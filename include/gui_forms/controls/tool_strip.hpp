@@ -206,6 +206,8 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // roving: one Tab stop; the arrow keys move between its items.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     // Its items as tooltip parts: an item without a tooltip of its own shows
     // its text, as Windows Forms' AutoToolTip does.
@@ -261,6 +263,13 @@ public:
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
+    // Asked for its min-content length on its main axis, a strip that
+    // overflows answers the least it lays out in: its insets, grip and end
+    // reserve, the items that never overflow (hosted ones and those marked
+    // never) and the overflow button; its max-content length is
+    // content_length (measure). A status strip, which does not overflow,
+    // answers its content both ways.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;

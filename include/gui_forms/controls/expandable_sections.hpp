@@ -50,6 +50,10 @@ public:
     [[nodiscard]] Event<std::int32_t, bool>& toggled() noexcept { return toggled_; }
     [[nodiscard]] Control* part(std::string_view name, std::int32_t index) const;
     void arrange(Rect bounds) override;
+    // Min- and max-content: the headings stacked with each open body's
+    // shown height, as arrange places them; across, the widest heading or
+    // shown body.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     // How far section `index`'s host is open, 0 to 1 (std::out_of_range
     // for a bad index), and whether a reveal is moving.
     [[nodiscard]] double section_reveal(std::int32_t index) const;

@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <unordered_set>
 
@@ -212,7 +213,7 @@ inline void validate_specs(const std::vector<MenuItemSpec>& items,
 
 // recursion-bound: maximum_menu_depth; stack 0 bytes per level (inlined into its caller at -O3)
 inline std::vector<MenuSnapshot> snapshot_items(
-    const std::vector<MenuItemSpec>& specs) {
+    const std::span<const MenuItemSpec> specs) {
     std::vector<MenuSnapshot> result;
     result.reserve(specs.size());
     for (const MenuItemSpec& spec : specs) {

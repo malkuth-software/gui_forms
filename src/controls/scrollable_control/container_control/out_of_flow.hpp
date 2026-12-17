@@ -89,6 +89,8 @@ struct AbsoluteContainer final {
     Size size{};
     Point scroll{};
     LayoutDirection direction{LayoutDirection::left_to_right};
+    // The surface's display scale, for the items' physical lengths.
+    double scale{1.0};
 };
 
 // The child's border box (CSS 2.1 10.3.7, then 10.6.4 at the used width) in

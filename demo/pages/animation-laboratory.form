@@ -4,44 +4,53 @@
    gui_forms_add_form() compiles this document into
    animation-laboratory_form.hpp at build time.
 
-   gallery.animation.document is a declared boundary only: the page moves
-   its children into the shell's page body (a 1000 x 660 design surface),
-   where each is placed by its bounds in design coordinates. Behaviour stays
+   The page flows (layout study, stage D): gallery.animation.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. The group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it.
+   Behaviour stays
    in the page (src/controls/gallery/pages/animation-laboratory.cpp): the
    board's tracks, the pause Command, the reduced-motion Value and the shell's
    MotionPolicy. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.animation.document"
     design-size="1000 660">
+  <flex-panel id="gallery.animation.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.animation.heading"
+        text="ANIMATION LABORATORY"
+        classes="heading page-title"/>
+    <label id="gallery.animation.lead"
+        text="Eight public easing curves, alternate direction, retained frame scheduling, hidden-page suspension."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.animation.heading"
-      text="ANIMATION LABORATORY"
-      classes="heading page-title"
-      bounds="24 18 520 34"/>
-  <label id="gallery.animation.lead"
-      text="Eight public easing curves, alternate direction, retained frame scheduling, hidden-page suspension."
-      classes="muted body"
-      bounds="26 52 900 24"/>
+    <easing-preview id="gallery.animation.easing"
+        title="TIMELINE AND EASING LAB"
+        item-style="height: 340px"/>
 
-  <easing-preview id="gallery.animation.easing"
-      title="TIMELINE AND EASING LAB"
-      bounds="24 92 930 340"/>
-
-  <scaled-group-box id="gallery.animation.controls"
-      text="Animation controls and motion policy"
-      design-size="930 168"
-      bounds="24 454 930 168"
-      classes="paper group-caption">
-    <button id="gallery.animation.pause"
-        text="Pause motion"
-        visual-style="accent"
-        bounds="24 42 160 36"/>
-    <label id="gallery.animation.policy"
-        text="Animation is deadline-driven and quiescent when hidden or paused. No perpetual redraw loop."
-        classes="ink body"
-        bounds="210 46 650 28"/>
-    <check-box id="gallery.animation.reduced"
-        text="Reduced-motion substitution"
-        indicator-style="toggle"
-        bounds="24 96 310 28"/>
-  </scaled-group-box>
+    <group-box id="gallery.animation.controls"
+        text="Animation controls and motion policy"
+        classes="paper group-caption">
+      <grid-panel id="gallery.animation.controls.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: auto 1fr; align-items: center; gap: 12px 24px">
+        <button id="gallery.animation.pause"
+            text="Pause motion"
+            visual-style="accent"
+            item-style="min-width: 160px"/>
+        <label id="gallery.animation.policy"
+            text="Animation is deadline-driven and quiescent when hidden or paused. No perpetual redraw loop."
+            classes="ink body"
+            text-wrapping="word"/>
+        <span anchor="1 0" columns="2"/>
+        <check-box id="gallery.animation.reduced"
+            cell="1 0"
+            text="Reduced-motion substitution"
+            indicator-style="toggle"/>
+      </grid-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

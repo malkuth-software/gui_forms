@@ -36,6 +36,24 @@ first configure only (harness/cmake/llvm.cmake puts the pinned libc++ in
 the _INIT flags a -DCMAKE_<LANG>_FLAGS would replace): a tree configured
 earlier without them must be deleted first, and the tool refuses one whose
 cache lacks -fsanitize=thread.
+
+The tree links the ThreadSanitizer variant of the C++ runtime, not the
+plain one. A program links libc++, libc++abi and libunwind statically, and
+TSan intercepts the C++ runtime only where it is imported from a shared
+library: with the plain libc++abi.a linked in, __cxa_guard_acquire and
+__cxa_guard_release are neither intercepted nor instrumented, so TSan cannot
+see a function-local static's guard publish it and reports its first
+concurrent reads as a data race (2026-12-15, SkPath::PeekErrorSingleton).
+The variant's libc++ and libc++abi are built with -fsanitize=thread
+(template_harness harness/runtime_recipe.py, sanitizer variants). It is
+GUI_FORMS_TSAN_LLVM_RUNTIME, by default
+``.build/sanitizer-runtimes/<plain runtime's directory>-tsan`` in the
+workspace; the tool refuses to build without it and prints the command that
+builds it. The build and the tests' tool see it as GUI_FORMS_LLVM_RUNTIME
+(and HARNESS_LLVM_RUNTIME), and the tool refuses a tree configured against
+another runtime. AddressSanitizer needs no variant (tools/ci_build.py
+--sanitize links the plain runtime): its interceptors, malloc, free and the C
+library's, stay imported.
 """
 from __future__ import annotations
 
@@ -54,27 +72,78 @@ TSAN_FLAGS: str = '-fsanitize=thread -fno-omit-frame-pointer -fdebug-compilation
 TSAN_LINK_FLAGS: str = '-fsanitize=thread'
 BUILD_TYPE_FLAGS: str = '-O1 -gline-tables-only -DNDEBUG'
 CACHE_KIND: str = 'tsan'
+# The ThreadSanitizer runtime variant: its directory is the plain runtime's with this suffix
+# (template_harness runtime_recipe.SANITIZER_SUFFIXES['thread']), under SANITIZER_RUNTIMES.
+TSAN_RUNTIME_SUFFIX: str = '-tsan'
+SANITIZER_RUNTIMES: str = '.build/sanitizer-runtimes'
+RUNTIME_MANIFEST: str = 'runtime-manifest.json'
 
 
-def tsan_build_environment() -> dict[str, str]:
-    """The configure and build environment: the flags only (the tests' tool
+def plain_runtime_name() -> str:
+    """The plain runtime's directory name: GUI_FORMS_LLVM_RUNTIME's, else this host's (runtime_recipe.py)."""
+    configured: str = os.environ.get('GUI_FORMS_LLVM_RUNTIME', '')
+    if configured:
+        return Path(configured).name
+    import runtime_recipe  # the harness's, on sys.path through harness_link
+    name: str = runtime_recipe.host_directory()
+    return name
+
+
+def tsan_runtime() -> Path:
+    """The ThreadSanitizer variant of the C++ runtime: GUI_FORMS_TSAN_LLVM_RUNTIME, else the workspace's
+    SANITIZER_RUNTIMES/<plain runtime>-tsan."""
+    configured: str = os.environ.get('GUI_FORMS_TSAN_LLVM_RUNTIME', '')
+    if configured:
+        return Path(configured).resolve()
+    name: str = plain_runtime_name()
+    if name.endswith(TSAN_RUNTIME_SUFFIX):
+        name = name[:-len(TSAN_RUNTIME_SUFFIX)]
+    runtime: Path = (ROOT / SANITIZER_RUNTIMES / (name + TSAN_RUNTIME_SUFFIX)).resolve()
+    return runtime
+
+
+def runtime_build_command(runtime: Path, host: str) -> str:
+    """The command, run from the workspace root, that builds the TSan runtime variant at runtime."""
+    script: str = 'build_macos_runtimes.py' if host == 'macos' else 'build_linux_runtimes.py'
+    work: Path = ROOT / '.build/runtimes-work'
+    command: str = (f'python3 -B template_harness/harness/{script} --sanitizer thread '
+                    f'--work {work} --prefix {runtime} --jobs 6')
+    return command
+
+
+def require_tsan_runtime(runtime: Path, host: str) -> None:
+    """Refuse to build without the TSan runtime variant, naming the command that builds it."""
+    if not (runtime / RUNTIME_MANIFEST).is_file():
+        raise SystemExit(f'abi_tsan: no ThreadSanitizer C++ runtime at {runtime} (no {RUNTIME_MANIFEST}); '
+                         f'build it with\n    {runtime_build_command(runtime, host)}\n'
+                         'or set GUI_FORMS_TSAN_LLVM_RUNTIME to one')
+
+
+def tsan_build_environment(runtime: Path) -> dict[str, str]:
+    """The configure and build environment: the flags and the TSan runtime variant (the tests' tool
     sets TSAN_OPTIONS for the run)."""
     return {
         'CFLAGS': TSAN_FLAGS,
         'CXXFLAGS': TSAN_FLAGS,
         'OBJCXXFLAGS': TSAN_FLAGS,
         'LDFLAGS': TSAN_LINK_FLAGS,
+        'GUI_FORMS_LLVM_RUNTIME': str(runtime),
+        'HARNESS_LLVM_RUNTIME': str(runtime),
     }
 
 
-def require_instrumented(tree: Path) -> None:
-    """Refuse a tree whose first configure did not see the TSan flags."""
+def require_instrumented(tree: Path, runtime: Path) -> None:
+    """Refuse a tree whose first configure did not see the TSan flags, or that links another C++ runtime
+    (cmake/llvm.cmake caches the runtime's archives in CMAKE_CXX_STANDARD_LIBRARIES)."""
     cache: Path = tree / 'CMakeCache.txt'
     if not cache.is_file():
         return
     text: str = cache.read_text(encoding='utf-8', errors='replace')
     if '-fsanitize=thread' not in text:
         raise SystemExit(f'abi_tsan: {tree} was configured without -fsanitize=thread; delete it and run again')
+    if (runtime.as_posix() + '/lib/libc++abi.a') not in text:
+        raise SystemExit(f'abi_tsan: {tree} links a C++ runtime other than {runtime}, the ThreadSanitizer '
+                         'variant; delete it and run again')
 
 
 def archive_path(output: Path, platform_label: str) -> Path:
@@ -123,9 +192,11 @@ def main() -> int:
     tree: Path = build / 'gui-forms-tsan'
     output: Path = build / 'gui-forms-tsan-cache'
     build.mkdir(parents=True, exist_ok=True)
-    require_instrumented(tree)
+    runtime: Path = tsan_runtime()
+    require_tsan_runtime(runtime, host)
+    require_instrumented(tree, runtime)
 
-    os.environ.update(tsan_build_environment())
+    os.environ.update(tsan_build_environment(runtime))
     prepare_host(ROOT / 'gui_forms', True)
     # Release, as toolkit_options sets, with the instrumented optimisation
     # level in its flags: the test cache records CMAKE_<LANG>_FLAGS_RELEASE
@@ -139,7 +210,7 @@ def main() -> int:
     configure: list[str] = ['cmake', '-S', str(ROOT / 'gui_forms'), '-B', str(tree), '-G', 'Ninja',
                             *toolkit_options(ROOT / 'gui_forms', build / 'gui-forms-sdk', True), *options]
     configure_tree(tree, configure)
-    require_instrumented(tree)
+    require_instrumented(tree, runtime)
     # The tests link the toolkit's libraries, its generated headers and its
     # programs, so the tree is built whole, as for any test cache.
     run('cmake', '--build', tree, '--parallel', args.jobs)
@@ -147,7 +218,9 @@ def main() -> int:
         '--platform', platform_label, '--kind', CACHE_KIND, '--output', output)
     command: list[str] = tests_command(tests_checkout, archive_path(output, platform_label), args)
     if args.pack_only:
-        print('abi_tsan: packed; run the tests with:\n    ' + ' '.join(command), flush=True)
+        # The tests link the same runtime variant (gui_forms_tests reads GUI_FORMS_LLVM_RUNTIME).
+        print('abi_tsan: packed; run the tests with:\n    '
+              f'GUI_FORMS_LLVM_RUNTIME={runtime} HARNESS_LLVM_RUNTIME={runtime} ' + ' '.join(command), flush=True)
         return 0
     run(*command)
     return 0

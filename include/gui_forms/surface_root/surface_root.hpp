@@ -17,6 +17,7 @@
 #include "gui_forms/diagnostics/blend_study/blend_study.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/event.hpp"
@@ -37,6 +38,7 @@
 #include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
 #include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
 #include "gui_forms/surface_root/requests/surface_requests.hpp"
+#include "gui_forms/surface_root/draw_trace/draw_trace.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
@@ -211,6 +213,7 @@ class SurfaceEngineAccess;
 class SurfaceHandleAccess;
 class SurfaceHelpAccess;
 class SurfaceMouseRuleAccess;
+class SurfaceAutomationAccess;
 class SurfaceFrameAccess;
 
 // The WinForms mouse events whose raising offers the window's rules first
@@ -267,7 +270,7 @@ protected:
 };
 }
 
-class GUI_FORMS_API OverlayToken final {
+class GUI_FORMS_API OverlayToken final : public LibraryAllocated {
 public:
     OverlayToken() = default;
     ~OverlayToken() { disconnect(); }
@@ -383,6 +386,23 @@ struct GUI_FORMS_API FocusedControlChange final {
     std::string stable_id;
 };
 
+// Focus was taken from a control that was disabled, hidden, detached,
+// made unfocusable or began initialization, and moves on at the settle
+// that follows (SurfaceRoot::focus_successor_proposed). `removed_id` and
+// `removed_stable_id` name the control focus left, which may be gone by
+// then. `proposed` is the next focusable control in tab order within the
+// active focus scope, or the previous one when none follows; null when
+// the scope has neither, and focus stays with the window. `successor`
+// starts as `proposed`; a handler may set another live, focusable control
+// in the same scope. A choice that is not one is ignored and `proposed`
+// taken instead.
+struct GUI_FORMS_API FocusSuccession final {
+    RuntimeId removed_id{};
+    std::string removed_stable_id;
+    Control::Ptr proposed;
+    Control::Ptr successor;
+};
+
 struct GUI_FORMS_API ControlAvailabilityChange final {
     RuntimeId control_id{};
     std::string stable_id;
@@ -395,6 +415,16 @@ struct GUI_FORMS_API OverlayOptions final {
     // providers such as ToolTip may opt out while still requiring a live,
     // attached, effectively visible owner.
     bool require_enabled_owner{true};
+    // Whether the overlay is a transient popup (a menu, drop-down, picker,
+    // flyout, tool tip or toast) placed against its anchor at the text
+    // metrics it opened with. A text scale or text class change dismisses
+    // a transient overlay opened under other metrics, since its anchor,
+    // rows and screen-edge placement move; it opens again at the new ones.
+    // False, the default: a dialog, a modal layer, a page-sized overlay or
+    // any overlay a program opens without saying otherwise is never closed
+    // by a text-scale change; it is measured and laid out again, as a
+    // Windows Forms dialog is, and the user's work in it stays.
+    bool transient{false};
 };
 
 struct GUI_FORMS_API FocusScopeId final {
@@ -1113,11 +1143,17 @@ public:
     // walk compose it above the root.
     [[nodiscard]] ScaleFrame root_frame() const noexcept { return root_frame_; }
     [[nodiscard]] double scale() const noexcept { return scale_; }
-    // The settings in force: the window's own (presentation_base) with its
-    // overrides applied.
-    [[nodiscard]] const PresentationSettings& presentation_settings() const noexcept {
-        return presentation_settings_;
-    }
+    // The settings in force: the window's own (presentation_base), its
+    // overrides and a session's layer, composed. A write only records its
+    // layer (presentation_base and presentation_overrides read the record at
+    // once); this read composes an owed write (pure: no handler runs, nothing
+    // is marked or dismissed), so every reader sees the new values at once.
+    // The consequences (presentation_changed, remeasure, motion, overlays,
+    // backdrop, the scheme's theme, the band) run once at the frame's settle
+    // or perform_layout, never inside a read. While the window presents,
+    // describes, lays out or settles, and off the UI thread, the last
+    // composition's.
+    [[nodiscard]] const PresentationSettings& presentation_settings() const noexcept;
     // Sets the window's own settings; its overrides still win. A joined
     // window's own settings are its application's, and the application's
     // changes (Application::set_presentation_settings) and the host's
@@ -1125,6 +1161,25 @@ public:
     // validate_presentation_settings, changing nothing.
     void set_presentation_settings(PresentationSettings settings);
     void set_text_scale(double text_scale);
+    // Records the client size this window's content wants from its native
+    // window (a native popup sized by its dialog's layout): nothing is asked
+    // of the host here, so a layout pass may record it. The window's next
+    // accepted present (notify_presented) asks the host once, keeping the
+    // frame's centre, when the size differs from what the host last got.
+    // A later record before that present replaces this one. Ignored outside
+    // a run's window, or for a size outside 1 to 32768 each way. UI thread.
+    void owe_host_client_size(Size client_size) noexcept;
+    // Hit slop, a diagnostic switch (owner, 2026-12-15): on, the default,
+    // the parts that take presses outside what they draw take them as they
+    // always have: a SplitContainer's or MasterDetailView's seam, a
+    // DockSite's seam, a ListView's or TreeListView's column divider, a
+    // TreeView's or PropertyList's expander, a DateTimePicker's check box.
+    // Off, each takes a press only inside what it draws. collect_hit_areas
+    // (diagnostics/hit_areas) reports both areas. Recorded here and applied
+    // at the next settle, which lays the window out again; reading
+    // hit_slop() gives the setting in force. Root thread.
+    void set_hit_slop(bool enabled);
+    [[nodiscard]] bool hit_slop() const noexcept { return hit_slop_; }
     // The window's own settings, before its overrides.
     [[nodiscard]] const PresentationSettings& presentation_base() const noexcept { return presentation_base_; }
     // Overrides fields of the window's settings, copy on write (the
@@ -1203,6 +1258,31 @@ public:
     // once the band draws nothing). Empty while the band is painted into the
     // raster. UI thread.
     [[nodiscard]] DamageRegion take_band_presentation();
+    // The draw trace (draw_trace.hpp; the MCP inspect section "draw"):
+    // turned on keeping the newest `frames` frames (at most
+    // maximum_draw_trace_frames; one already on keeps its newest frames up
+    // to the new count), or off with 0, which drops what it kept. While it
+    // is on, take_damage and take_band_presentation record what they hand
+    // the host, notify_presented closes the frame, and the host's notes
+    // (note_draw_invalidation, note_draw) join it. UI thread.
+    void set_draw_trace(std::size_t frames);
+    // The frames the trace keeps; 0 while it is off.
+    [[nodiscard]] std::size_t draw_trace_limit() const noexcept;
+    // Whether the trace is on: a host tests this before building a note.
+    [[nodiscard]] bool draw_traced() const noexcept { return draw_trace_ != nullptr; }
+    // Copies the kept frames into `frames` (cleared first), oldest first;
+    // nothing while the trace is off. UI thread.
+    void read_draw_trace(std::vector<DrawTraceFrame>& frames) const;
+    // What the attached host reports (DrawTraceHostReport); declared when
+    // it attaches, kept whether or not the trace is on. UI thread.
+    void declare_draw_trace_host(const DrawTraceHostReport& report) noexcept { draw_trace_host_ = report; }
+    [[nodiscard]] const DrawTraceHostReport& draw_trace_host() const noexcept { return draw_trace_host_; }
+    // A rectangle the host asked the platform to invalidate (window logical
+    // units, as asked). Nothing while the trace is off. UI thread.
+    void note_draw_invalidation(Rect rect);
+    // One draw of the platform or the host (DrawTraceDraw), joining the
+    // newest frame. Nothing while the trace is off. UI thread.
+    void note_draw(const DrawTraceDraw& draw);
     // The band's strips in whole device pixels at `scale` in a frame of
     // `width` by `height` (the corners' reach included where the host
     // rounds the window), apart from one another: the areas a present
@@ -1274,7 +1354,7 @@ public:
     // when that has a variant for the window's color scheme, else
     // GUI.Forms' own theme in that scheme (theme_fallback; T4 theme
     // variants). A scheme change that changes it raises theme_changed
-    // after presentation_changed.
+    // after presentation_changed, at the settle.
     [[nodiscard]] const Theme& theme() const noexcept { return *theme_; }
     // The theme the application chose (ApplicationResources::theme),
     // shown or not; the default theme without resources.
@@ -1690,6 +1770,21 @@ public:
     // may request focus again; that move raises its own event afterwards.
     [[nodiscard]] Event<const FocusedControlChange&>& focused_control_changed() noexcept {
         return focused_control_changed_;
+    }
+    // A focus successor (gui-study item 14). When the focused control is
+    // disabled, hidden, detached, made unfocusable or begins
+    // initialization, focus is dropped at once, as before, and the window
+    // keeps the control's place in tab order. At the next settle, unless
+    // focus was given elsewhere meanwhile, this event names the control and
+    // the proposed successor (FocusSuccession); then focus moves to the
+    // successor. Nothing runs inside the removal itself. A successor that
+    // cannot take focus by then gives way to the next candidate after it,
+    // then those before; focus stays with the window only when the scope
+    // has none. The window's own root withdrawn keeps restore_focus's rule
+    // instead. Root thread; a handler may close the window, which ends the
+    // move.
+    [[nodiscard]] Event<FocusSuccession&>& focus_successor_proposed() noexcept {
+        return focus_successor_proposed_;
     }
     // The window's rules (gui_forms/rules.hpp; notes:planning
     // APP_WINDOW_RULES_DESIGN Part C), made on first use; the window owns
@@ -2272,6 +2367,20 @@ public:
     // that publishes it. False, changing nothing, for a runtime identity no
     // attached control holds. UI thread only; while painting it is refused.
     bool reveal_semantic_control(RuntimeId control);
+    // Replaces `shortcuts` with the chords this window's accelerators bind to
+    // the command `control` presents (Control::set_semantic_command), in the
+    // platform's text (semantic_shortcut_text), registration order; leaves
+    // them when the control presents no command or the window binds it to
+    // no key. The semantic snapshot calls it for each control's node.
+    void replace_command_shortcuts(const Control& control, std::vector<std::string>& shortcuts) const;
+    // The author diagnostics debug builds write (gui-study item 17): once
+    // per focus change, at the first snapshot after it, when the focused
+    // node publishes the generic role or an empty name, one line on stderr
+    // naming the control and where it was made. Counts them since the
+    // window was made; 0 in release builds.
+    [[nodiscard]] std::uint64_t semantic_author_diagnostic_count() const noexcept {
+        return semantic_author_diagnostics_;
+    }
     // Fills `layout` (caller-owned storage, emptied first and reused) with
     // the text layout of the control with runtime identity `control`: its
     // visual lines, graphemes and word starts, built only now (owner
@@ -2362,10 +2471,40 @@ protected:
     // and disconnects it otherwise. Root thread; does nothing on a root
     // with no Window.
     void refresh_band();
+    // The focus ring at the settle (gui-study item 26): the part of the
+    // focused control its ancestors show now (none when they show none),
+    // read from committed geometry after the layout, whether the cue shows
+    // and its colours. A ring that moved damages its
+    // old and new rectangles in the overlay plane only: no control is
+    // invalidated. Arms the pulse wake while a ring shows and motion runs,
+    // and disconnects it otherwise. Root thread.
+    void refresh_focus_ring();
+    // The pulse wake: the gold breathes one step, the ring's rectangle is
+    // damaged in the overlay plane, and the next wake is armed.
+    void focus_ring_due(FrameTime now);
+    // Draws the ring, clipped only to each painted rectangle within
+    // `within` (client coordinates): no control's clip or scroll viewport
+    // cuts it.
+    void paint_focus_ring(Painter& candidate, std::span<const Rect> painted, Rect within);
+    // Damages `ring`'s rectangle (its outline grown by its width) in the
+    // overlay plane, marks the ring's splash stale and asks for a paint;
+    // nothing for an empty one.
+    void damage_focus_ring_rect(Rect ring);
+    // The rectangle the shown ring's stroke covers (client coordinates).
+    [[nodiscard]] Rect focus_ring_reach() const noexcept;
     // Damages the four strips of a band `widths` wide along the client
     // area's edges, in the overlay plane (the band is drawn after it), and
     // asks for a paint.
     void damage_band_strips(Insets widths);
+    // A sweep's step (band_flash_due): damages only the parts of the
+    // band's strips its glint covered at `from_phase` and covers at
+    // `to_phase` (fractions of the outline), the strips whole when that
+    // span reaches round the band.
+    void damage_band_glint(double from_phase, double to_phase);
+    // damage_band_strips' and damage_band_glint's end: `areas` (each
+    // already inside the strips) kept for the host while the band is
+    // composed at present time, else damaged in the overlay plane.
+    void damage_band_areas(std::span<const Rect> areas);
     // The in-use sign's state, made on first use (out of memory throws
     // std::bad_alloc).
     [[nodiscard]] detail::ModelSignState& model_sign_state();
@@ -2374,11 +2513,20 @@ protected:
     // through the host services, and raises backdrop_changed when it changed.
     // False when a handler of it destroyed the window (call_out.hpp).
     [[nodiscard]] bool refresh_backdrop();
-    // Puts `settings`, valid, in force (presentation_settings_), with every
-    // consequence: remeasure, motion, backdrop, the scheme's theme and
-    // presentation_changed. False when a handler it raised destroyed the
-    // window (call_out.hpp): nothing of it may be touched then.
+    // Puts `settings`, valid, in force (presentation_settings_) and runs its
+    // consequences now (settle_presentation_effects): the window's
+    // construction, which owes no settle. False when a handler it raised
+    // destroyed the window (call_out.hpp): nothing of it may be touched then.
     [[nodiscard]] bool apply_presentation(PresentationSettings settings);
+    // The settle's half: composes an owed write, then, when the settings in
+    // force differ from those the consequences last ran for
+    // (presentation_effected_), runs them once (run_presentation_effects):
+    // remeasure, motion, overlays, backdrop, the scheme's theme, the band
+    // and presentation_changed. Called at the frame's settle and by
+    // perform_layout, never by a read. False when a handler destroyed the
+    // window.
+    [[nodiscard]] bool settle_presentation_effects();
+    [[nodiscard]] bool run_presentation_effects(const PresentationSettings& previous);
     // The table the window holds, else the application's it reads; made
     // (one allocation) for a window with neither, which then holds it.
     // Used to seed or share a table.
@@ -2496,6 +2644,7 @@ private:
     friend class detail::SurfaceHandleAccess;
     friend class detail::SurfaceHelpAccess;
     friend class detail::SurfaceMouseRuleAccess;
+    friend class detail::SurfaceAutomationAccess;
     friend class detail::SurfaceFrameAccess;
     friend struct detail::SurfaceRootLayoutProbe;
     // The root's kept cascades (style resolver; style_rows.hpp,
@@ -2674,7 +2823,10 @@ private:
     [[nodiscard]] FrameRequestToken request_one_shot_wake(
         FrameTime deadline, std::function<void(FrameTime)> callback);
     // request_one_shot_wake for an ambient effect (ScheduledFrameRequest::
-    // ambient): next_settling_wake leaves it out.
+    // ambient): next_settling_wake leaves it out. Ambient wakes share the
+    // window's one motion clock: a frame poll runs every one due before the
+    // display's next refresh, each at its own deadline, so motions whose
+    // steps fall in one refresh share a frame.
     [[nodiscard]] FrameRequestToken request_ambient_wake(FrameTime deadline, std::function<void(FrameTime)> callback);
     // Whether this window has dispatched a pointer event (pointer_location
     // is all zero before one).
@@ -2695,15 +2847,45 @@ private:
     struct PointerHit final {
         Control::Ptr target{};
         Point position{};
+        // What the hit was taken for: a touch's hit may differ from a
+        // click's at the same point (touch_hit_test).
+        PointerSource source{PointerSource::mouse};
         std::uint64_t semantic_generation{};
         std::uint64_t layout_pass{};
         std::uint64_t mutation{};
         bool taken{};
     };
-    [[nodiscard]] PointerHit take_pointer_hit(Point position);
-    // `hit`'s target when it was taken at `position` and is still current;
-    // otherwise a new hit test's, kept in `hit`.
-    [[nodiscard]] Control::Ptr reuse_pointer_hit(PointerHit& hit, Point position);
+    [[nodiscard]] PointerHit take_pointer_hit(Point position, PointerSource source);
+    // `hit`'s target when it was taken at `position` for `source` and is
+    // still current; otherwise a new hit test's, kept in `hit`.
+    [[nodiscard]] Control::Ptr reuse_pointer_hit(PointerHit& hit, Point position, PointerSource source);
+    // The control a touch at `position` selects: the touch target
+    // (Control::takes_touch_press) that select_touch_target with
+    // touch_scorer (part_shape.hpp, the grown-size law) chooses over the
+    // touch index among those whose visible box or owned padding holds the
+    // point; hit_test's control where none does. Over a control that is no
+    // touch target, a padding reaches only for a target inside it. A click
+    // never comes here.
+    [[nodiscard]] Control::Ptr touch_hit_test(Point position);
+    // The touch index: every touch target in the window, topmost first, its
+    // window box cut to what its ancestors show, and its padding
+    // (assign_hit_padding). Laid out again only when the layout, the tree or
+    // the semantics changed since, and only when a touch asks. A press
+    // scores only the targets whose padded box holds it.
+    struct TouchIndex final {
+        std::vector<HitTarget> targets{};
+        std::vector<HitRegion> regions{};
+        std::vector<std::weak_ptr<Control>> controls{};
+        std::uint64_t semantic_generation{};
+        std::uint64_t layout_pass{};
+        std::uint64_t mutation{};
+        bool built{};
+    };
+    void lay_out_touch_index();
+    // Appends `control`'s touch targets and its descendants', front to
+    // back, the boxes cut to `shown` (window units). `parent_frame` as for
+    // hit_test_recursive.
+    void collect_touch_targets(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect shown);
     // dispatch_pointer's route of one event to its target: preview, target
     // and bubble. Sets `pressed_for_release` to the control a release ends
     // the press of (any button), `target_out` to the event's target, and
@@ -2836,9 +3018,18 @@ private:
     // (ControlVisualContext::host_high_contrast).
     [[nodiscard]] const HostHighContrast* shown_host_high_contrast() const noexcept;
     // Called by ApplicationResources when the host's high-contrast palette
-    // changed: every part resolves and paints again, taking the records of
-    // the new palette as it asks for them (no layout).
+    // changed: records the change, which the settle applies
+    // (apply_host_high_contrast); every part resolves and paints again,
+    // taking the records of the new palette as it asks for them (no
+    // layout).
     void show_host_high_contrast();
+    // At the settle, before any part resolves: after a recorded palette
+    // change, the window's theme's records in the resources' palette (or
+    // none) are made the ones in force. Nothing otherwise.
+    void apply_host_high_contrast();
+    // At the settle, before any mark is applied: a hit slop setting recorded
+    // by set_hit_slop takes force. Nothing otherwise.
+    void apply_hit_slop() noexcept;
     // The application's switch for following the host's color scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.
@@ -3198,6 +3389,29 @@ private:
         FocusScopeId scope, FocusScopeCloseReason reason,
         const Control::Ptr& notification_owner);
     void revoke_focus_scopes_for_subtree(const Control::Ptr& control) noexcept;
+    // Builds without NDEBUG: audits each semantic snapshot against the role
+    // contracts (gui_forms/semantics/contracts) and writes each defect not
+    // yet reported by this window to standard error, once.
+    void report_contract_defects(const SemanticSnapshot& snapshot);
+    // The candidates a focus successor is taken from (focus_successor_
+    // proposed): every Tab stop of the traversal root in tab order, the
+    // removed subtree left out, and where it stood.
+    struct SuccessionWalk final {
+        ControlList candidates{};
+        std::size_t removed_at{};
+        bool removed_seen{};
+    };
+    // Focus was revoked from `focused` inside `removed`: keeps its place in
+    // tab order for the next settle. Calls no application code.
+    void plan_focus_succession(const Control::Ptr& removed, const Control::Ptr& focused);
+    void collect_succession_candidates(const Control::Ptr& control, const Control::Ptr& removed,
+                                       SuccessionWalk& walk) const;
+    // Whether `control` may take focus as a successor now: live, in this
+    // window, eligible, focusable and allowed by the active scope.
+    [[nodiscard]] bool succession_target(const Control::Ptr& control) const;
+    // The settle's focus step: raises focus_successor_proposed and moves
+    // focus; false when the window did not survive it.
+    [[nodiscard]] bool settle_focus_succession();
     // Whether closing a subtree's overlays keeps the passive ones (opened
     // without an enabled owner): a disabled owner keeps them, a hidden or
     // detached one does not.
@@ -3272,6 +3486,18 @@ private:
     void mark_paint_dirty(Control& control, Rect local_damage);
     void mark_subtree_dirty(Control& control, Dirty dirty,
                             detail::tracker::StateOnlyMark states_only = detail::tracker::StateOnlyMark::none);
+    // A change of the text class factors in `changed` (bit n for TextClass
+    // n; gui-study item 29): every control of `control`'s subtree that read
+    // a changed class (Control::reads_text_class) is measured again; the
+    // others keep their layout.
+    void mark_text_class_readers(Control& control, std::uint8_t changed);
+    // A change of the window's media that lays nothing out (a colour scheme
+    // switch): every control of `control`'s subtree whose font or
+    // arrangement answers a rule may change is recorded
+    // (Control::record_media_change) and its style marked, so its settle
+    // decides from the final state whether it is measured again. The others
+    // take only the switch's style mark.
+    void record_media_readers(Control& control);
     // A content region of `control` noted its first pending item since its
     // last gather (Control::request_content_gather): the control is
     // gathered after the next layout and a paint is requested. May throw
@@ -3299,6 +3525,8 @@ private:
     // `roots`' trees: the window's semantic snapshot reached its stable pass
     // over them.
     void clear_semantic_dirt(const std::vector<Control::Ptr>& roots) noexcept;
+    // semantic_author_diagnostic_count's check of a converged snapshot.
+    void diagnose_focused_semantics(const SemanticSnapshot& snapshot);
     // The named settle for a control's reads: `marks`
     // settles the pending touches on the root's thread, and off it does
     // nothing but count a wrong-thread rejection (a mark read from another
@@ -3322,6 +3550,15 @@ private:
     // Marks for layout every control below `root` whose lengths use `rem`
     // (Control::uses_root_font_units), after the root's font moved.
     void mark_root_font_users(Control& root);
+    // Marks for layout every control of `root`'s tree, `root` included,
+    // whose lengths use `dpx` (Control::uses_device_pixel_units), after
+    // the surface's scale moved: a physical length's logical size is
+    // 1 / scale per device pixel.
+    void mark_device_pixel_users(Control& root);
+    // One control marked for layout as a write marks it (mark_dirty): the
+    // control, the subtree flags up to the root, and the ancestors its size
+    // reaches.
+    void mark_unit_user(Control& control);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout
@@ -3493,6 +3730,7 @@ private:
     // walks its ancestors (audit N83).
     [[nodiscard]] Control::Ptr hit_test_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
                                                   Point window_position) const;
+    TouchIndex touch_index_{};
     // Paints the window's backplane into one painted rectangle of the
     // candidate, in a copy group when the window starts clear.
     void paint_backplane_rectangle(Painter& candidate, Rect rectangle,
@@ -3521,6 +3759,12 @@ private:
     void emit_wash_end(Painter* direct);
     void emit_veil(Painter* direct, std::span<const Rect> painted);
     void emit_band(Painter* direct, std::span<const Rect> painted);
+    // The focus ring over the overlay plane (gui-study item 26;
+    // surface_root_focus_ring.cpp), recorded each frame it draws, as the
+    // veil is: nothing while no ring shows. `window_raster`: the window's
+    // own paint, which leaves the ring's part over a present-time band to
+    // compose_band (focus_ring_raster_area); a capture draws it whole.
+    void emit_focus_ring(Painter* direct, std::span<const Rect> painted, bool window_raster);
     // Drawing sub-plan 9: the window's pieces as chunks whose lists the
     // window writes itself, with no recorder, no painter call and no
     // recorded command (surface_root_direct_items.cpp). Null where a piece
@@ -4233,6 +4477,41 @@ private:
         WindowCornerReport corners{};
     };
     BandRecord band_{};
+    // The focus ring (gui-study item 26): the MCP band's sweep made small,
+    // sapphire with gold, drawn around the focused control in the overlay
+    // plane. Set only by refresh_focus_ring and focus_ring_due.
+    struct FocusRingRecord final {
+        // Whether the window draws focus rings at all: the controls' own
+        // `focus` parts stand down while it does.
+        bool enabled{true};
+        // Whether a ring shows now, and its centre line in client
+        // coordinates, corner radius and width (logical units, from
+        // device pixels).
+        bool shown{};
+        Rect line{};
+        double radius{};
+        double width{};
+        // The gold glints' width: one device pixel at the window's scale, in
+        // logical units (owner, 2026-12-15: a fixed hairline, neither scaled
+        // nor themed; the pulse makes it visible).
+        double glint_width{};
+        // The sapphire ground and the gold that runs over it; one solid
+        // colour (high contrast's focus colour) when `solid`.
+        Color sapphire{};
+        Color gold{};
+        bool solid{};
+        // The soft pulse: whether it runs (a ring shows and ambient motion
+        // is not suppressed), when it started, the gold's share now (1 at
+        // rest) and the frames it has damaged the ring for.
+        bool pulsing{};
+        FrameTime pulse_start{};
+        double gold_share{1.0};
+        std::uint64_t pulse_frames{};
+    };
+    FocusRingRecord focus_ring_{};
+    // The pulse's next wake. Kept beside the record, which refresh_focus_ring
+    // copies to compare, because a request token moves and never copies.
+    FrameRequestToken focus_ring_pulse_wake_{};
     double scale_{1.0};
     PresentationSettings presentation_settings_{};
     // The window's own settings (from its application, its host or the
@@ -4246,6 +4525,29 @@ private:
     WindowOverrides& edit_overrides();
     // Releases the record once nothing is overridden.
     void release_empty_overrides() noexcept;
+    // A model session's presentation layer (the MCP presentation tool,
+    // through SurfaceAutomationAccess): its own record over the program's
+    // overrides, so neither ever writes the other and clearing it drops it
+    // alone. presentation_overrides() never shows it.
+    PresentationOverrides session_presentation_{};
+    void set_session_presentation(const PresentationOverrides& overrides);
+    // The presentation is decided after the write, never at it: a write to
+    // any layer (the window's settings, the program's overrides, the
+    // session's) records it and asks for a frame (owe_presentation). The
+    // first read or layout composes the layers once
+    // (compose_owed_presentation: pure, noexcept, the values and the
+    // surface facts only); the frame's settle runs the consequences once
+    // (settle_presentation_effects), for the settings they last ran for
+    // (presentation_effected_) against those in force.
+    bool presentation_owed_{};
+    std::uint64_t presentation_compositions_{};
+    PresentationSettings presentation_effected_{};
+    void owe_presentation() noexcept;
+    void compose_owed_presentation() const noexcept;
+    // `base` with the program's overrides (`program`, null for none), then
+    // the session's layer.
+    [[nodiscard]] PresentationSettings composed_presentation(const PresentationSettings& base,
+                                                             const PresentationOverrides* program) const noexcept;
     // The theme the window follows: its override, else its resources'.
     [[nodiscard]] std::shared_ptr<const Theme> followed_theme() const;
     TextMetricsProvider* text_metrics_provider_{};
@@ -4268,6 +4570,21 @@ private:
     std::array<DevicePixelRect, 4> band_strip_devices_{};
     std::uint64_t band_strips_generation_{};
     double band_strips_scale_{};
+    // The focus ring's splash over a band composed at present time
+    // (compose_focus_ring_over_band): the ring alone, rendered at its reach
+    // through the framebuffer painter, and the ring's generation (raised by
+    // every damage_focus_ring_rect), scale and device rectangle it was
+    // rendered at. Released with the band's strips.
+    std::unique_ptr<PaintFramebuffer> focus_ring_splash_{};
+    DevicePixelRect focus_ring_splash_device_{};
+    double focus_ring_splash_scale_{};
+    std::uint64_t focus_ring_generation_{1};
+    std::uint64_t focus_ring_splash_generation_{};
+    // Whether the window's last paint of the ring left its part over the
+    // band to compose_band (band_presented then): when the band starts or
+    // stops drawing, the ring's rectangle is painted again so that the
+    // raster and the splash between them draw it once.
+    bool focus_ring_raster_spares_band_{};
     // Automatic opaque covers (owner, 2026-12-01: do not paint what is
     // covered): a control's recording turns them on (RecordingPainter::
     // set_automatic_cover) unless its theme declares it clear. A cover is
@@ -4307,6 +4624,22 @@ private:
     // The control whose focus a disable or hide took (restore_focus); empty
     // once focus moves elsewhere or it is given back. Observes only.
     Control::WeakPtr withdrawn_focus_;
+    // A focus successor owed at the next settle (focus_successor_proposed):
+    // the control focus left and, observed weakly, the Tab stops to try in
+    // order: those after it, nearest first, then those before it, nearest
+    // first. `owed` false holds no candidates.
+    struct PendingSuccession final {
+        bool owed{};
+        RuntimeId removed_id{};
+        std::string removed_stable_id{};
+        std::vector<Control::WeakPtr> candidates{};
+    };
+    PendingSuccession focus_succession_{};
+    // The role-contract defects report_contract_defects wrote: rule, runtime
+    // and stable ID. Bounded by maximum_reported_contract_defects; past it
+    // nothing more is written.
+    std::unordered_set<std::string> reported_contract_defects_{};
+    static constexpr std::size_t maximum_reported_contract_defects = 4096U;
     // Whether Tab past the last tab stop (or Shift+Tab before the first)
     // wraps around. A sub-surface does not wrap: the key goes back to its
     // parent, whose traversal moves focus past the host (design note
@@ -4405,6 +4738,7 @@ private:
     RelativePointerRecord relative_pointer_{};
     Event<const PointerCaptureChange&> pointer_capture_changed_;
     Event<const FocusedControlChange&> focused_control_changed_;
+    Event<FocusSuccession&> focus_successor_proposed_;
     Event<HelpRequestEvent&> help_requested_;
     Event<KeyEventArgs&> key_down_;
     Event<KeyPressEventArgs&> key_press_;
@@ -4620,6 +4954,26 @@ private:
     // The invalidation trace's newest lines, oldest first, kept only while
     // the trace is on (invalidation_trace).
     std::vector<std::string> invalidation_trace_{};
+    // The draw trace (set_draw_trace), made when it is turned on and
+    // dropped when it is turned off: the kept frames, newest last, at most
+    // `limit`; `next_sequence` numbers the next frame opened.
+    struct DrawTraceState final : public LibraryAllocated {
+        std::deque<DrawTraceFrame> frames{};
+        std::size_t limit{};
+        std::uint64_t next_sequence{1};
+    };
+    std::unique_ptr<DrawTraceState> draw_trace_{};
+    DrawTraceHostReport draw_trace_host_{};
+    // The frame the window's own notes join: the newest, or a new one when
+    // the newest was drawn or presented. Only while the trace is on.
+    DrawTraceFrame& open_draw_frame();
+    // Records damage taken from plane `plane_index` (take_damage) or the
+    // band's strips (take_band_presentation); nothing while the trace is
+    // off or the region is empty.
+    void note_draw_damage(std::size_t plane_index, const DamageRegion& damage);
+    void note_draw_band(const DamageRegion& band);
+    // notify_presented: the newest frame is on the screen.
+    void note_draw_presented() noexcept;
     // While release_tree detaches the tree for the window's destruction:
     // nothing will be presented again, so the detach places no damage
     // (whose bounds would resolve the controls' looks outside any settle).
@@ -4995,6 +5349,13 @@ private:
     bool host_occluded_{};
     NativeWindowState native_window_state_{NativeWindowState::normal};
     bool occluded_{};
+    // A host high-contrast palette change was recorded and the settle has
+    // not applied it yet (show_host_high_contrast, apply_host_high_contrast).
+    bool host_high_contrast_changed_{};
+    // The hit slop in force (hit_slop) and the one set_hit_slop recorded for
+    // the next settle.
+    bool hit_slop_{true};
+    bool hit_slop_requested_{true};
     void apply_occlusion();
     // The display timing frames are paced to (set_display_timing), and the
     // latest presentation time a poll handed to its frames, which the next
@@ -5021,6 +5382,10 @@ private:
     // A schedule wake was handed to the host and its poll has not run yet.
     bool schedule_wake_pending_{};
     std::uint64_t semantic_generation_{1U};
+    // The focused node the author diagnostic last looked at (0: none), and
+    // the diagnostics written (semantic_author_diagnostic_count).
+    std::uint64_t diagnosed_focus_{};
+    std::uint64_t semantic_author_diagnostics_{};
     HostServices* host_services_{};
     // Compositor cooperation. `host_session_bound_` is set by the
     // first HostSession and never cleared; it ends declare_non_opaque.
@@ -5042,6 +5407,12 @@ private:
     // window of one (detail::attach_application_window); observed, never
     // owned. Empty for a window outside a run.
     std::weak_ptr<detail::ApplicationWindowState> application_window_{};
+    // The client size recorded for the next present (owe_host_client_size),
+    // and the last one the host was asked for.
+    stxlib::Optional<Size> owed_host_client_size_{};
+    stxlib::Optional<Size> asked_host_client_size_{};
+    // Asks the host for the owed client size, at an accepted present.
+    void apply_owed_host_client_size();
     // Whether backdrop_chain_ is the application's (set_backdrop_chain)
     // rather than the theme's.
     bool application_backdrop_chain_{};
@@ -5064,10 +5435,28 @@ private:
     // compose_band and compose_band_region's kernel: the band source-over
     // onto `target`, whose pixel (0, 0) is the frame's (`origin_x`,
     // `origin_y`), inside `clip` (frame device pixels, already within
-    // `target`), with the strips of a `frame_width` by `frame_height` frame.
+    // `target`), with the strips of a `frame_width` by `frame_height` frame;
+    // then the focus ring's splash over the band, where the ring meets it.
     void compose_band_onto(const InvalidationOverlayTarget& target, std::int32_t origin_x, std::int32_t origin_y,
                            std::uint32_t frame_width, std::uint32_t frame_height, double scale,
                            DevicePixelRect clip);
+    // The focus ring over the band composed at present time (owner ruling,
+    // 2026-12-15: the ring is a splash on top, never under the band): the
+    // shown ring's part over `strips` (frame device pixels), inside `clip`,
+    // source-over onto `target` as compose_band_onto places it. Nothing
+    // while no ring shows or no splash can be rendered.
+    void compose_focus_ring_over_band(const InvalidationOverlayTarget& target, std::int32_t origin_x,
+                                      std::int32_t origin_y, DevicePixelRect frame, double scale, DevicePixelRect clip,
+                                      const std::array<DevicePixelRect, 4>& strips);
+    // Renders the ring alone into focus_ring_splash_ at its reach in `frame`
+    // (device pixels) and `scale`, unless it is current; false when no ring
+    // shows, its reach leaves the frame or the painter gives no framebuffer.
+    bool render_focus_ring_splash(DevicePixelRect frame, double scale);
+    // Where the raster holds the focus ring (client coordinates): the whole
+    // window, less the band's strips while the band is composed at present
+    // time and draws (band_presented), where compose_band draws that part
+    // of the ring over the band instead, so no ring pixel is drawn twice.
+    [[nodiscard]] Rect focus_ring_raster_area() const noexcept;
     // Whether `position` (client coordinates) lies in the reserved band.
     [[nodiscard]] bool band_contains(Point position) const noexcept;
     // Draws the band over every plane, clipped to each painted rectangle
@@ -5084,6 +5473,8 @@ private:
     void band_flash_due(FrameTime now);
     // The flash wake's target (window_band.cpp).
     struct BandFlashWake;
+    // The focus ring's pulse wake target (surface_root_focus_ring.cpp).
+    struct FocusRingWake;
     // Draws what the last gather found; gathers nothing (stage C, 2.3: the
     // gather runs in settle_for_presenting, before presenting).
     void paint_model_veil(Painter& candidate, std::span<const Rect> painted);

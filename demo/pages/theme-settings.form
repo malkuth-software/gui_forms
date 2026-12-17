@@ -7,177 +7,196 @@
    control's theme override). gui_forms_add_form() compiles this document
    into theme-settings_form.hpp at build time.
 
-   gallery.theme-settings.document is a declared boundary only: the page
-   moves its children into the shell's page body (a 1000 x 660 design
-   surface). Behaviour stays in the page (src/controls/gallery/pages/
+   The page flows (layout study, stage D): gallery.theme-settings.document
+   is a declared boundary only, and its one child, a FlexPanel column, takes
+   the shell's page body's place. Each group box holds a layout panel docked
+   to fill; nothing is placed by coordinates, so a longer text or a larger
+   text scale reflows the page instead of clipping it. Behaviour stays in the page (src/controls/gallery/pages/
    theme-settings.cpp): building and applying each theme, the scheme
-   overrides and the Command and Value the document binds (FD-6). -->
+   overrides and the Command and Value the document binds (FD-6). The theme
+   list's items are written there too, from the built-in theme registry
+   (built_in_themes), so it names no theme here. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.theme-settings.document"
     design-size="1000 660">
-
-  <label id="gallery.theme-settings.heading"
-      text="THEME SETTINGS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.theme-settings.lead"
-      text="Switch the running Gallery's theme and color scheme, for every window, this window alone, or one preview."
-      classes="muted body"
-      text-wrapping="word"
-      vertical-alignment="start"
-      bounds="26 52 920 24"/>
-
-  <scaled-group-box id="gallery.theme-settings.themes-group"
-      text="Theme"
-      classes="paper group-caption"
-      design-size="300 360"
-      bounds="24 92 300 360">
-    <list-box id="gallery.theme-settings.themes"
-        accessible-name="Themes"
-        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style glossy-messenger lodestone candy gui-material nacre euclid"
-        bounds="16 36 268 200"/>
-    <label id="gallery.theme-settings.themes.note"
-        text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."
+  <flex-panel id="gallery.theme-settings.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.theme-settings.heading"
+        text="THEME SETTINGS"
+        classes="heading page-title"/>
+    <label id="gallery.theme-settings.lead"
+        text="Switch the running Gallery's theme and color scheme, for every window, this window alone, or one preview."
         classes="muted body"
         text-wrapping="word"
-        vertical-alignment="start"
-        bounds="16 246 268 70"/>
-    <button id="gallery.theme-settings.restore"
-        text="Restore the Gallery theme"
-        visual-style="command"
-        bounds="16 318 268 32">
-      <bind property="command" to="restore_"/>
-    </button>
-  </scaled-group-box>
+        vertical-alignment="start"/>
 
-  <scaled-group-box id="gallery.theme-settings.scheme-group"
-      text="Color scheme"
-      classes="paper group-caption"
-      design-size="300 190"
-      bounds="344 92 300 190">
-    <radio-button id="gallery.theme-settings.scheme.light"
-        text="Light"
-        indicator-style="modern"
-        group-name="gallery-theme-scheme"
-        checked="true"
-        bounds="16 38 260 26"/>
-    <radio-button id="gallery.theme-settings.scheme.dark"
-        text="Dark"
-        indicator-style="modern"
-        group-name="gallery-theme-scheme"
-        bounds="16 72 260 26"/>
-    <radio-button id="gallery.theme-settings.scheme.high-contrast"
-        text="High contrast"
-        indicator-style="modern"
-        group-name="gallery-theme-scheme"
-        bounds="16 106 260 26"/>
-    <check-box id="gallery.theme-settings.follow-host"
-        text="Follow the host's scheme"
-        indicator-style="toggle"
-        bounds="16 146 270 26">
-      <bind property="checked" to="follow_host_"/>
-    </check-box>
-  </scaled-group-box>
+    <flex-panel id="gallery.theme-settings.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+      <group-box id="gallery.theme-settings.themes-group"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="Theme"
+          classes="paper group-caption">
+        <flex-panel id="gallery.theme-settings.themes-group.content"
+            dock="fill"
+            padding="8 16 12 16"
+            style="flex-direction: column; row-gap: 8px">
+          <list-box id="gallery.theme-settings.themes"
+              accessible-name="Themes"
+              item-style="height: 200px"/>
+          <label id="gallery.theme-settings.themes.note"
+              text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."
+              classes="muted body"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+          <button id="gallery.theme-settings.restore"
+              text="Restore the Gallery theme"
+              visual-style="command">
+            <bind property="command" to="restore_"/>
+          </button>
+        </flex-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.theme-settings.scope-group"
-      text="Applies to"
-      classes="paper group-caption"
-      design-size="310 190"
-      bounds="664 92 310 190">
-    <radio-button id="gallery.theme-settings.scope.every-window"
-        text="Every window"
-        indicator-style="modern"
-        group-name="gallery-theme-scope"
-        checked="true"
-        bounds="16 38 280 26"/>
-    <radio-button id="gallery.theme-settings.scope.this-window"
-        text="This window only"
-        indicator-style="modern"
-        group-name="gallery-theme-scope"
-        bounds="16 72 280 26"/>
-    <radio-button id="gallery.theme-settings.scope.preview"
-        text="The preview only"
-        indicator-style="modern"
-        group-name="gallery-theme-scope"
-        bounds="16 106 280 26"/>
-    <label id="gallery.theme-settings.scope.note"
-        text="This window keeps its own theme when every window's theme changes."
-        classes="muted body"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="16 140 280 42"/>
-  </scaled-group-box>
+      <flex-panel id="gallery.theme-settings.right"
+          item-style="flex-grow: 2"
+          style="flex-direction: column; row-gap: 16px">
+        <flex-panel id="gallery.theme-settings.row-2"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+          <group-box id="gallery.theme-settings.scheme-group"
+              item-style="flex-grow: 1; flex-basis: 0px"
+              text="Color scheme"
+              classes="paper group-caption">
+            <flex-panel id="gallery.theme-settings.scheme-group.content"
+                dock="fill"
+                padding="8 16 12 16"
+                style="flex-direction: column; row-gap: 8px">
+              <radio-button id="gallery.theme-settings.scheme.light"
+                  text="Light"
+                  indicator-style="modern"
+                  group-name="gallery-theme-scheme"
+                  checked="true"/>
+              <radio-button id="gallery.theme-settings.scheme.dark"
+                  text="Dark"
+                  indicator-style="modern"
+                  group-name="gallery-theme-scheme"/>
+              <radio-button id="gallery.theme-settings.scheme.high-contrast"
+                  text="High contrast"
+                  indicator-style="modern"
+                  group-name="gallery-theme-scheme"/>
+              <check-box id="gallery.theme-settings.follow-host"
+                  text="Follow the host's scheme"
+                  indicator-style="toggle">
+                <bind property="checked" to="follow_host_"/>
+              </check-box>
+            </flex-panel>
+          </group-box>
+          <group-box id="gallery.theme-settings.scope-group"
+              item-style="flex-grow: 1; flex-basis: 0px"
+              text="Applies to"
+              classes="paper group-caption">
+            <flex-panel id="gallery.theme-settings.scope-group.content"
+                dock="fill"
+                padding="8 16 12 16"
+                style="flex-direction: column; row-gap: 8px">
+              <radio-button id="gallery.theme-settings.scope.every-window"
+                  text="Every window"
+                  indicator-style="modern"
+                  group-name="gallery-theme-scope"
+                  checked="true"/>
+              <radio-button id="gallery.theme-settings.scope.this-window"
+                  text="This window only"
+                  indicator-style="modern"
+                  group-name="gallery-theme-scope"/>
+              <radio-button id="gallery.theme-settings.scope.preview"
+                  text="The preview only"
+                  indicator-style="modern"
+                  group-name="gallery-theme-scope"/>
+              <label id="gallery.theme-settings.scope.note"
+                  text="This window keeps its own theme when every window's theme changes."
+                  classes="muted body"
+                  text-wrapping="word"
+                  vertical-alignment="start"/>
+            </flex-panel>
+          </group-box>
+        </flex-panel>
 
-  <scaled-group-box id="gallery.theme-settings.preview"
-      text="Preview"
-      classes="paper group-caption"
-      design-size="630 188"
-      bounds="344 300 630 188">
-    <button id="gallery.theme-settings.preview.button"
-        text="Button"
-        bounds="16 40 120 32"/>
-    <button id="gallery.theme-settings.preview.default"
-        text="Default"
-        visual-style="accent"
-        bounds="148 40 120 32"/>
-    <check-box id="gallery.theme-settings.preview.check"
-        text="Check box"
-        bounds="284 42 150 26"/>
-    <radio-button id="gallery.theme-settings.preview.radio"
-        text="Radio button"
-        group-name="gallery-theme-preview"
-        checked="true"
-        bounds="444 42 170 26"/>
-    <text-box id="gallery.theme-settings.preview.text"
-        text="Editable text"
-        bounds="16 88 252 30"/>
-    <combo-box id="gallery.theme-settings.preview.choice"
-        items="'First choice' 'Second choice' 'Third choice'"
-        bounds="284 88 200 30"/>
-    <color-value-editor id="gallery.theme-settings.preview.seed"
-        accessible-name="Seed color for lodestone and candy"
-        bounds="496 88 118 30"/>
-    <check-box id="gallery.theme-settings.preview.host-accent"
-        text="Use the system accent"
-        indicator-style="toggle"
-        bounds="16 126 260 26">
-      <bind property="checked" to="host_accent_"/>
-    </check-box>
-    <track-bar id="gallery.theme-settings.preview.tint"
-        accessible-name="Candy tint strength in percent"
-        maximum="100"
-        minimum="0"
-        tick-frequency="25"
-        bounds="496 122 118 34">
-      <bind property="value" to="tint_"/>
-    </track-bar>
-    <label id="gallery.theme-settings.preview.caption"
-        text="Every stock control here takes the theme the scope selects."
-        classes="muted body"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="16 158 598 24"/>
-  </scaled-group-box>
+        <group-box id="gallery.theme-settings.preview"
+            text="Preview"
+            classes="paper group-caption">
+          <grid-panel id="gallery.theme-settings.preview.content"
+              dock="fill"
+              padding="8 16 12 16"
+              style="grid-template-columns: auto auto auto 1fr; align-items: center; gap: 12px 16px">
+            <button id="gallery.theme-settings.preview.button"
+                text="Button"
+                item-style="min-width: 120px"/>
+            <button id="gallery.theme-settings.preview.default"
+                text="Default"
+                visual-style="accent"
+                item-style="min-width: 120px"/>
+            <check-box id="gallery.theme-settings.preview.check"
+                text="Check box"/>
+            <radio-button id="gallery.theme-settings.preview.radio"
+                text="Radio button"
+                group-name="gallery-theme-preview"
+                checked="true"/>
+            <span anchor="1 0" columns="2"/>
+            <text-box id="gallery.theme-settings.preview.text"
+                accessible-name="Preview text"
+                cell="1 0"
+                text="Editable text"/>
+            <combo-box id="gallery.theme-settings.preview.choice"
+                accessible-name="Preview choice"
+                items="'First choice' 'Second choice' 'Third choice'"/>
+            <color-value-editor id="gallery.theme-settings.preview.seed"
+                accessible-name="Seed color for lodestone and candy"/>
+            <span anchor="2 0" columns="2"/>
+            <check-box id="gallery.theme-settings.preview.host-accent"
+                cell="2 0"
+                text="Use the system accent"
+                indicator-style="toggle">
+              <bind property="checked" to="host_accent_"/>
+            </check-box>
+            <span anchor="2 2" columns="2"/>
+            <track-bar id="gallery.theme-settings.preview.tint"
+                cell="2 2"
+                accessible-name="Candy tint strength in percent"
+                maximum="100"
+                minimum="0"
+                tick-frequency="25">
+              <bind property="value" to="tint_"/>
+            </track-bar>
+            <span anchor="3 0" columns="4"/>
+            <label id="gallery.theme-settings.preview.caption"
+                cell="3 0"
+                text="Every stock control here takes the theme the scope selects."
+                classes="muted body"
+                text-wrapping="word"
+                vertical-alignment="start"/>
+          </grid-panel>
+        </group-box>
+      </flex-panel>
+    </flex-panel>
 
-  <scaled-group-box id="gallery.theme-settings.state-group"
-      text="In effect"
-      classes="paper group-caption"
-      design-size="950 150"
-      bounds="24 490 950 150">
-    <label id="gallery.theme-settings.state.resources"
-        text="Resources' theme: the Gallery theme"
-        classes="body"
-        bounds="16 36 918 22"/>
-    <label id="gallery.theme-settings.state.window"
-        text="This window: follows the resources"
-        classes="body"
-        bounds="16 64 918 22"/>
-    <label id="gallery.theme-settings.state.preview"
-        text="Preview: follows the window"
-        classes="body"
-        bounds="16 92 918 22"/>
-    <label id="gallery.theme-settings.state.scheme"
-        text="Scheme: light"
-        classes="body"
-        bounds="16 120 918 22"/>
-  </scaled-group-box>
+    <group-box id="gallery.theme-settings.state-group"
+        text="In effect"
+        classes="paper group-caption">
+      <flex-panel id="gallery.theme-settings.state-group.content"
+          dock="fill"
+          padding="8 16 12 16"
+          style="flex-direction: column; row-gap: 6px">
+        <label id="gallery.theme-settings.state.resources"
+            text="Resources' theme: the Gallery theme"
+            classes="body"/>
+        <label id="gallery.theme-settings.state.window"
+            text="This window: follows the resources"
+            classes="body"/>
+        <label id="gallery.theme-settings.state.preview"
+            text="Preview: follows the window"
+            classes="body"/>
+        <label id="gallery.theme-settings.state.scheme"
+            text="Scheme: light"
+            classes="body"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

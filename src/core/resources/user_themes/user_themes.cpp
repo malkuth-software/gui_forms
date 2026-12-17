@@ -4,6 +4,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
+#include "../../application/library_options.hpp"
 #include "../../collections/vector.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/package/theme_manifest.hpp"
@@ -638,11 +639,22 @@ std::vector<std::string_view> program_arguments(std::span<const std::string_view
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
         const std::string_view argument = arguments[index];
         const bool theme_options = argument == theme_option || argument == export_option;
-        if (!theme_options) {
+        const detail::LibraryOptionValue automation = detail::mcp_option(argument);
+        if (!theme_options && automation == detail::LibraryOptionValue::none) {
             kept.push_back(argument);
             continue;
         }
-        if (value_follows(arguments, index)) {
+        // The value, as the option's own reader takes it.
+        bool takes_next = false;
+        if (theme_options) {
+            takes_next = value_follows(arguments, index);
+        } else if (automation == detail::LibraryOptionValue::value) {
+            takes_next = index + 1U < arguments.size();
+        } else if (automation == detail::LibraryOptionValue::optional_value) {
+            // index: the next argument, read only once index + 1U < arguments.size() holds.
+            takes_next = index + 1U < arguments.size() && !arguments[index + 1U].starts_with("-");
+        }
+        if (takes_next) {
             index = index + 1U;
         }
     }

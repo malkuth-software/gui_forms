@@ -6498,6 +6498,18 @@ Functions, constants and aliases
 
 ``#include <gui_forms/layout/types/layout_types.hpp>`` (:src:`source <include/gui_forms/layout/types/layout_types.hpp>`)
 
+.. cpp:function:: constexpr bool unconstrained_extent(double offered) noexcept
+
+   Whether ``offered`` is no constraint: practical_unbounded_extent or more (get_preferred_size turns a zero proposal into it), or not finite.
+
+.. cpp:function:: constexpr double offered_or_natural(double offered, double natural) noexcept
+
+   The extent a control that takes what it is offered measures on one axis: the offer, or, offered none (unconstrained_extent), its natural extent. Echoing an unconstrained offer reports a 1e9 control, which a scroll container then takes into its extent; every measure that returns its offer goes through this (gui_forms_natural_size_tests hunts the class).
+
+.. cpp:function:: constexpr Size min_content_within(const LayoutConstraint& constraint, Size measured, Size least) noexcept
+
+   A control's answer to a min-content query: ``measured`` (its measure_intrinsic answer), with each axis the query asks min-content of and that ``measured`` leaves unbounded (unconstrained_extent, the echo of a control that takes the area it is given) replaced by ``least`` there. Such a control has no content minimum; echoing the offer told a content-sized track or line (a grid's 1fr column, a flex item's automatic minimum) it needed 1e9. Each control whose measure echoes calls this from its own measure_intrinsic, not the shared path, so gui_forms_natural_size_tests still finds a new one (it hunts the class over every stock specimen).
+
 .. cpp:function:: constexpr AvailableExtent definite_extent(LogicalLength extent) noexcept
 
 .. cpp:function:: constexpr AvailableExtent at_most_extent(LogicalLength extent) noexcept

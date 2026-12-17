@@ -17,6 +17,7 @@
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/layout/spacing/spacing.hpp"
 
 #include <algorithm>
 #include <array>
@@ -84,8 +85,6 @@ enum class PropertyId : std::uint8_t {
     gap,
     row_gap,
     column_gap,
-    row_rule,
-    column_rule,
     place_content,
     flex_direction,
     flex_wrap,
@@ -151,7 +150,7 @@ struct PropertyEntry final {
     PropertyId id{PropertyId::display};
 };
 
-inline constexpr std::size_t admitted_property_count = 86U;
+inline constexpr std::size_t admitted_property_count = 84U;
 
 constexpr stx::Array<PropertyEntry, admitted_property_count> admitted_properties{{
     {"display", PropertyId::display},
@@ -181,8 +180,6 @@ constexpr stx::Array<PropertyEntry, admitted_property_count> admitted_properties
     {"gap", PropertyId::gap},
     {"row-gap", PropertyId::row_gap},
     {"column-gap", PropertyId::column_gap},
-    {"row-rule", PropertyId::row_rule},
-    {"column-rule", PropertyId::column_rule},
     {"place-content", PropertyId::place_content},
     {"flex-direction", PropertyId::flex_direction},
     {"flex-wrap", PropertyId::flex_wrap},
@@ -685,12 +682,15 @@ bool finite_calc_value(const CalcValue& value) noexcept {
 }
 
 // The units a length may be written in, and the component of the linear
-// sum each sets: `px`, and the font-relative `em`, `rem` and `ch` (layout
-// study, stage B). False for any other unit.
+// sum each sets: `px`, the font-relative `em`, `rem` and `ch` (layout
+// study, stage B), and the physical `dpx` (gui-study item 25), which its
+// readers check further (physical_admitted). False for any other unit.
 bool read_length_unit(std::string_view unit, double number, LengthPercentage& value) noexcept {
     LengthPercentage read{};
     if (equals_ascii_folded(unit, "px")) {
         read.length = LogicalLength{number};
+    } else if (equals_ascii_folded(unit, "dpx")) {
+        read.dpx = number;
     } else if (equals_ascii_folded(unit, "em")) {
         read.em = number;
     } else if (equals_ascii_folded(unit, "rem")) {
@@ -702,6 +702,22 @@ bool read_length_unit(std::string_view unit, double number, LengthPercentage& va
     }
     value = read;
     return true;
+}
+
+// A spacing name (gui-study item 22: optical, part, related, group,
+// groups, section, region) as the fixed length it stands for, in logical
+// pixels: it follows no font. False for any other word.
+bool read_spacing_name(const ValueReader& reader, std::size_t index, LengthPercentage& value) noexcept {
+    const std::string_view written = value_text(reader, index);
+    for (const SpacingName& entry : spacing_names) {
+        if (equals_ascii_folded(written, entry.name)) {
+            LengthPercentage read{};
+            read.length = LogicalLength{entry.length};
+            value = read;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool length_function(const ValueReader& reader, std::size_t index, std::size_t last) noexcept {
@@ -717,7 +733,7 @@ LengthPercentage linear_part(const LengthPercentage& value) {
 
 bool zero_linear(const LengthPercentage& value) noexcept {
     return value.length.value() == 0.0 && value.percent == 0.0 && value.em == 0.0 && value.rem == 0.0 &&
-           value.ch == 0.0;
+           value.ch == 0.0 && value.dpx == 0.0;
 }
 
 void scale_linear(LengthPercentage& value, double factor) noexcept {
@@ -726,6 +742,7 @@ void scale_linear(LengthPercentage& value, double factor) noexcept {
     value.em = value.em * factor;
     value.rem = value.rem * factor;
     value.ch = value.ch * factor;
+    value.dpx = value.dpx * factor;
 }
 
 void divide_linear(LengthPercentage& value, double divisor) noexcept {
@@ -734,6 +751,7 @@ void divide_linear(LengthPercentage& value, double divisor) noexcept {
     value.em = value.em / divisor;
     value.rem = value.rem / divisor;
     value.ch = value.ch / divisor;
+    value.dpx = value.dpx / divisor;
 }
 
 void add_linear(LengthPercentage& value, const LengthPercentage& operand, double sign) noexcept {
@@ -742,6 +760,7 @@ void add_linear(LengthPercentage& value, const LengthPercentage& operand, double
     value.em = value.em + sign * operand.em;
     value.rem = value.rem + sign * operand.rem;
     value.ch = value.ch + sign * operand.ch;
+    value.dpx = value.dpx + sign * operand.dpx;
 }
 
 // Appends one node; false when the expression is full.
@@ -754,8 +773,11 @@ bool append_node(LengthExpression& into, const LengthExpressionNode& node) {
     return true;
 }
 
+// `from` is never `into`. Its count is read once: a node stored into `into`
+// could alias `from`, so its count would be loaded again per node.
 bool append_nodes(LengthExpression& into, const LengthExpression& from) {
-    for (std::size_t node = 0U; node < from.count; ++node) {
+    const std::size_t added = from.count;
+    for (std::size_t node = 0U; node < added; ++node) {
         if (!append_node(into, from.nodes[node])) {
             return false;
         }
@@ -978,8 +1000,21 @@ bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last,
         if (!read_length_unit(dimension_unit(reader, index), token_number(reader, index), value.value)) {
             return refuse(reader, DiagnosticCode::unit_not_admitted, index, dimension_unit(reader, index));
         }
+        // A physical length stands alone (gui-study item 25): in a sum or
+        // a bound it would mix device pixels with scaled units.
+        if (physical_length(value.value)) {
+            return refuse(reader, DiagnosticCode::value_form_not_admitted, index,
+                          "a dpx length in calc(), min(), max() or clamp(): a physical length stands alone");
+        }
         ++index;
         return true;
+    }
+    if (kind == TokenKind::ident) {
+        value = CalcValue{};
+        if (read_spacing_name(reader, index, value.value)) {
+            ++index;
+            return true;
+        }
     }
     if (kind == TokenKind::left_paren || is_function(reader, index, last, "calc")) {
         const bool read = read_calc_group(reader, index, value);
@@ -1109,6 +1144,13 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
         if (!read_length_unit(dimension_unit(reader, index), number, read)) {
             return refuse(reader, DiagnosticCode::unit_not_admitted, index, dimension_unit(reader, index));
         }
+        // A physical length is a whole number of device pixels, at least
+        // one (gui-study item 25). The unit decides, not the value: 0dpx
+        // holds no device pixels yet is a physical length.
+        if (equals_ascii_folded(dimension_unit(reader, index), "dpx") && !admitted_physical_length(number)) {
+            return refuse(reader, DiagnosticCode::value_out_of_range, index,
+                          "a dpx length is a whole number of device pixels from 1 to 64");
+        }
     } else if (kind == TokenKind::percentage) {
         number = token_number(reader, index);
         read = LengthPercentage{LogicalLength{0.0}, number};
@@ -1117,6 +1159,8 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
         if (number != 0.0) {
             return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a length needs a unit");
         }
+    } else if (kind == TokenKind::ident && read_spacing_name(reader, index, read)) {
+        // A spacing name: its fixed length.
     } else {
         return refuse_not_a_quantity(reader, index);
     }
@@ -1159,6 +1203,14 @@ bool read_size(ValueReader& reader, std::size_t& index, std::size_t last, SizeSl
         }
         if (admitted) {
             value = SizeValue{kind, {}};
+            ++index;
+            return true;
+        }
+        // A spacing name is a fixed length in every size slot, as in a
+        // margin or a gap (gui-study item 22).
+        LengthPercentage named{};
+        if (read_spacing_name(reader, index, named)) {
+            value = SizeValue{SizeKind::length_percentage, named};
             ++index;
             return true;
         }
@@ -2057,49 +2109,6 @@ bool read_alignment_pair(ValueReader& reader, std::size_t& index, std::size_t la
     return true;
 }
 
-// The inline flex profile admits a nonnegative pixel width, solid and
-// optional currentColor in any order. Missing widths and styles are not
-// guessed. 'none' explicitly clears a previously declared rule.
-bool read_rule(ValueReader& reader, std::size_t& index, std::size_t last, LogicalLength& width) {
-    if (is_ident(reader, index, last, "none")) {
-        ++index;
-        width = LogicalLength{};
-        return true;
-    }
-    bool solid = false;
-    bool colour = false;
-    bool sized = false;
-    while (index < last) {
-        if (!solid && is_ident(reader, index, last, "solid")) {
-            solid = true;
-        } else if (!colour && is_ident(reader, index, last, "currentcolor")) {
-            colour = true;
-        } else if (!sized && (is_kind(reader, index, last, TokenKind::dimension) ||
-                              is_kind(reader, index, last, TokenKind::number))) {
-            const std::size_t width_index = index;
-            LengthPercentage length{};
-            if (!read_length_percentage(reader, index, last, false, length)) {
-                return false;
-            }
-            // A rule is drawn at a fixed width: px only.
-            const bool pixels = length.em == 0.0 && length.rem == 0.0 && length.ch == 0.0;
-            if (!pixels) {
-                return refuse(reader, DiagnosticCode::unit_not_admitted, width_index, "a rule width in px");
-            }
-            width = length.length;
-            sized = true;
-            continue;
-        } else {
-            return refuse_token(reader, DiagnosticCode::value_form_not_admitted, index);
-        }
-        ++index;
-    }
-    if (!solid || !sized) {
-        return refuse_missing(reader, index);
-    }
-    return true;
-}
-
 bool read_display(ValueReader& reader, std::size_t& index, std::size_t last, DisplayKind& display) {
     if (index + 1U < last && is_kind(reader, index, last, TokenKind::ident) &&
         is_kind(reader, index + 1U, last, TokenKind::ident)) {
@@ -2306,10 +2315,6 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_size(reader, index, last, SizeSlot::flex_basis, style.flex_item.basis);
     case PropertyId::order:
         return read_integer(reader, index, last, style.flex_item.order);
-    case PropertyId::row_rule:
-        return read_rule(reader, index, last, style.row_rule_width);
-    case PropertyId::column_rule:
-        return read_rule(reader, index, last, style.column_rule_width);
     case PropertyId::place_content:
         return read_alignment_pair<LayoutAlignment>(reader, index, last, content_alignment_keywords,
                                                     align_content_left_out, justify_content_left_out,
@@ -2682,14 +2687,15 @@ struct LinearComponent final {
 };
 
 // The nonzero components of a linear length, in the order written back:
-// percent, em, rem, ch, px. `count` is how many.
-std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearComponent, 5U>& components) {
-    const stx::Array<LinearComponent, 5U> all{{
+// percent, em, rem, ch, px, dpx. `count` is how many.
+std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearComponent, 6U>& components) {
+    const stx::Array<LinearComponent, 6U> all{{
         {value.percent, "%"},
         {value.em, "em"},
         {value.rem, "rem"},
         {value.ch, "ch"},
         {value.length.value(), "px"},
+        {value.dpx, "dpx"},
     }};
     std::size_t count = 0U;
     for (const LinearComponent& component : all) {
@@ -2704,7 +2710,7 @@ std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearCo
 
 // A linear length as a sum without calc(): `4px`, `2em - 4px`, or `0px`.
 void append_linear_sum(std::string& text, const LengthPercentage& value) {
-    stx::Array<LinearComponent, 5U> components{};
+    stx::Array<LinearComponent, 6U> components{};
     const std::size_t count = linear_components(value, components);
     if (count == 0U) {
         text += "0px";
@@ -2723,7 +2729,7 @@ void append_linear_sum(std::string& text, const LengthPercentage& value) {
 }
 
 bool single_component(const LengthPercentage& value) {
-    stx::Array<LinearComponent, 5U> components{};
+    stx::Array<LinearComponent, 6U> components{};
     return linear_components(value, components) <= 1U;
 }
 
@@ -3084,19 +3090,6 @@ void begin_declaration(std::string& text, std::string_view name) {
     text += ": ";
 }
 
-void describe_rule(std::string& text, std::string_view name, LogicalLength width, LogicalLength base) {
-    if (width == base) {
-        return;
-    }
-    begin_declaration(text, name);
-    if (width.value() == 0.0) {
-        text += "none";
-        return;
-    }
-    append_number(text, width.value());
-    text += "px solid currentColor";
-}
-
 void describe_size(std::string& text, std::string_view name, const SizeValue& value, const SizeValue& base) {
     if (value == base) {
         return;
@@ -3352,6 +3345,15 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
             break;
         }
         PropertyId property = PropertyId::display;
+        // A rule between rows or columns is a seam the form declares (owner
+        // ruling, decision 7): the old spelling is refused, naming it.
+        const bool row_rule = equals_ascii_folded(name, "row-rule");
+        if (row_rule || equals_ascii_folded(name, "column-rule")) {
+            report(diagnostics, positions, source.file, DiagnosticCode::property_not_admitted, name_token.offset, name,
+                   row_rule ? "a seam: declare <seam gaps=\"rows\"/> in the panel"
+                            : "a seam: declare <seam gaps=\"columns\"/> in the panel");
+            continue;
+        }
         if (!find_property(name, property)) {
             const DiagnosticCode code = contains_folded(left_out_properties, name)
                                             ? DiagnosticCode::property_not_admitted
@@ -3401,8 +3403,6 @@ std::string describe_layout_style(const LayoutStyle& style, const LayoutStyle& b
     describe_length(text, "row-gap", style.row_gap, base.row_gap);
     describe_length(text, "column-gap", style.column_gap, base.column_gap);
     describe_number(text, "aspect-ratio", style.aspect_ratio, base.aspect_ratio);
-    describe_rule(text, "row-rule", style.row_rule_width, base.row_rule_width);
-    describe_rule(text, "column-rule", style.column_rule_width, base.column_rule_width);
     if (style.flex.direction != base.flex.direction) {
         begin_declaration(text, "flex-direction");
         text += keyword_name<FlexDirection>(flex_direction_keywords, style.flex.direction);

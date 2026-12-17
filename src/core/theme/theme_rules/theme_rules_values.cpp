@@ -1207,6 +1207,11 @@ namespace {
 // holding only its own fields (STXC A2): reading allocates, so only
 // LengthReader's visit can throw; the writer and the em adder cannot, which
 // is what lets their callers be noexcept.
+//
+// Each walk works on its own copy of the walker it is given: the visits store
+// through `double&` lengths, which could alias a walker the caller owns, so
+// the em, the values and the index would be loaded again after every store.
+// No caller reads its walker after the walk.
 
 // Appends each length to `lengths`.
 struct LengthReader final {
@@ -1251,7 +1256,8 @@ bool width_field(MaterialField field) noexcept {
 }
 
 template <class Walker>
-void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
+void walk_material_lengths(MaterialDeclaration& declaration, const Walker& start) {
+    Walker walk = start;
     const MaterialField field = declaration.field;
     const bool corner = corner_field(field) && !declaration.relative;
     const bool seat = field == MaterialField::seat && !declaration.relative;
@@ -1308,6 +1314,7 @@ void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
 // The part metrics and shape lengths (RecipeField::block_size on).
 bool part_length_field(RecipeField field) noexcept {
     const bool length = field == RecipeField::block_size || field == RecipeField::minimum_inline_size ||
+                        field == RecipeField::minimum_block_size ||
                         field == RecipeField::padding_inline || field == RecipeField::gap ||
                         field == RecipeField::margin_block_start || field == RecipeField::margin_block_end ||
                         field == RecipeField::taper || field == RecipeField::flare ||
@@ -1320,7 +1327,8 @@ bool part_length_field(RecipeField field) noexcept {
 }
 
 template <class Walker>
-void walk_recipe_lengths(RecipeDeclaration& declaration, Walker& walk) {
+void walk_recipe_lengths(RecipeDeclaration& declaration, const Walker& start) {
+    Walker walk = start;
     const RecipeField field = declaration.field;
     if (field == RecipeField::outline_width || field == RecipeField::outline_offset) {
         walk.visit(declaration.number);
@@ -1361,6 +1369,17 @@ void add_material_em(MaterialDeclaration& declaration, double em) noexcept {
         return;
     }
     EmAdder walk{.values = declaration.em_lengths, .em = em};
+    walk_material_lengths(declaration, walk);
+}
+
+void add_material_dpx(MaterialDeclaration& declaration, double device_pixel) noexcept {
+    if (declaration.dpx_lengths.empty()) {
+        return;
+    }
+    // A count of device pixels times the logical size of one: the adder
+    // takes any coefficient.
+    const double size = device_pixel > 0.0 ? device_pixel : 1.0;
+    EmAdder walk{.values = declaration.dpx_lengths, .em = size};
     walk_material_lengths(declaration, walk);
 }
 
@@ -1525,10 +1544,20 @@ bool material_fields_read_em(const std::array<const MaterialDeclaration*, materi
     return false;
 }
 
+bool material_fields_read_dpx(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept {
+    for (const MaterialDeclaration* const declaration : fields) {
+        if (declaration != nullptr && !(*declaration).initial && !(*declaration).dpx_lengths.empty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void assemble_material(const SurfaceMaterial& floor,
                        const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box,
                        MaterialAssemblyContext context, SurfaceMaterial& material) {
-    if (!material_fields_read_em(fields) && !material_fields_read_current_colour(fields)) {
+    if (!material_fields_read_em(fields) && !material_fields_read_dpx(fields) &&
+        !material_fields_read_current_colour(fields)) {
         assemble_material(floor, fields, box, material);
         return;
     }
@@ -1542,11 +1571,13 @@ void assemble_material(const SurfaceMaterial& floor,
         if (declaration == nullptr) {
             continue;
         }
-        if ((*declaration).em_lengths.empty() && (*declaration).current_colours.empty()) {
+        if ((*declaration).em_lengths.empty() && (*declaration).dpx_lengths.empty() &&
+            (*declaration).current_colours.empty()) {
             continue;
         }
         scaled.push_back(*declaration);
         add_material_em(scaled.back(), context.em);
+        add_material_dpx(scaled.back(), context.device_pixel);
         set_material_current_colour(scaled.back(), context.current_colour);
         sized[position] = &scaled.back();
     }

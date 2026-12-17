@@ -9,6 +9,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "table_layout_panel_compat_ic_checks.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <array>
 #include <algorithm>
@@ -989,6 +990,8 @@ Size TableLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace&
             placed.x = available.width - placed.x - placed.width;
         }
         set_child_layout(item.control, placed);
+        placed_reach_ = Size{std::max(placed_reach_.width, placed.x + placed.width),
+                             std::max(placed_reach_.height, placed.y + placed.height)};
     }
     // The cells this pass did not resolve go.
     ResolvedCellMap::iterator stale = resolved_cells_.begin();
@@ -1055,9 +1058,60 @@ Size TableLayoutPanelCompat::measure(Size available) {
                      requested.height > 0.0 ? requested.height : available.height)};
 }
 
+// Without auto-size the measure echoes its offer; the least is what the
+// children's layout needs offered nothing on the asked axis, the other
+// axis at its offer (layout_children measures, assigns nothing).
+Size TableLayoutPanelCompat::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const Size offer = measure_available_size(constraint);
+    Size least{};
+    if (constraint.width.kind == AvailableExtentKind::min_content && unconstrained_extent(measured.width)) {
+        least.width = layout_children(Size{0.0, offer.height}, false).width;
+        if (!is_alive()) {
+            return measured;
+        }
+    }
+    if (constraint.height.kind == AvailableExtentKind::min_content && unconstrained_extent(measured.height)) {
+        least.height = layout_children(Size{offer.width, 0.0}, false).height;
+        if (!is_alive()) {
+            return measured;
+        }
+    }
+    return min_content_within(constraint, measured, least);
+}
+
+// Windows Forms' TableLayoutPanel with AutoScroll: the scroll range covers
+// the laid-out table and every child placed past it, plus the scroll
+// margin; the bars it needs narrow the area laid out against, until the
+// two settle (at most three passes, as FlexPanel).
 void TableLayoutPanelCompat::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
-    static_cast<void>(layout_children({final_bounds.width, final_bounds.height}, true));
+    const Size client{final_bounds.width, final_bounds.height};
+    if (!auto_scroll.read()) {
+        arrange_scroll_viewport(client, client);
+        static_cast<void>(layout_children(client, true));
+        return;
+    }
+    Size available = client;
+    bool settled = false;
+    for (std::int32_t pass = 0; pass < 3 && !settled; ++pass) {
+        placed_reach_ = Size{};
+        const Size used = layout_children(available, true);
+        if (!is_alive()) {
+            return;
+        }
+        const Size extra = auto_scroll_margin.read();
+        const Size content{std::max(used.width, placed_reach_.width) + extra.width,
+                           std::max(used.height, placed_reach_.height) + extra.height};
+        arrange_scroll_viewport(client, content);
+        const Rect viewport = scroll_snapshot().viewport_rectangle;
+        const Size next{viewport.width, viewport.height};
+        settled = next == available;
+        available = next;
+    }
+    if (!settled) {
+        static_cast<void>(layout_children(available, true));
+    }
 }
 
 void TableLayoutPanelCompat::on_paint(Painter& painter, Rect) {

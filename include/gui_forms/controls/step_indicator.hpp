@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/controls/step_indicator_capabilities.hpp"
 
@@ -40,8 +41,8 @@ public:
     // throws std::invalid_argument and keeps the old steps). A current step
     // past the new last step moves to the last (to zero when empty).
     void set_steps(std::vector<std::string> steps);
-    [[nodiscard]] const std::vector<std::string>& steps() const& noexcept { return steps_; }
-    const std::vector<std::string>& steps() const&& = delete;
+    [[nodiscard]] std::span<const std::string> steps() const& noexcept { return steps_; }
+    std::span<const std::string> steps() const&& = delete;
     // Whether the indicator agrees with itself (state hunt, 2026-11-23): the
     // current step names one of the steps, or is 0 with none. For tests and
     // diagnostics.
@@ -86,7 +87,8 @@ private:
     [[nodiscard]] FontSpec caption_font() const noexcept;
     [[nodiscard]] FontSpec number_font() const noexcept;
 
-    std::vector<std::string> steps_{};
+    // membrane: the elements are the std::string values steps() lends
+    LibraryVector<std::string> steps_{};
     Event<std::size_t> step_clicked_;
     Event<std::uint32_t> current_step_changed_;
     // property_codemod begin StepIndicator (tools/property_families/step_indicator.json; generated, do not edit)

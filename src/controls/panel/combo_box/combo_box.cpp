@@ -178,7 +178,7 @@ void ComboBox::write_view(const decltype(text)&, std::string incoming) {
         programmatic_text_ = false;
         return;
     }
-    const std::span<const std::string> listed = items.read();
+    const std::span<const std::string> listed = unchecked_view(items.read());
     const std::span<const std::string>::iterator found = std::find(listed.begin(), listed.end(), incoming);
     selected_index = found == listed.end()
         ? stxlib::Optional<std::size_t>::none()
@@ -763,7 +763,7 @@ void ComboBox::open_drop_down(std::string_view pattern) {
         (*list).select_index(*selected_index_.value());
     }
     DropDownOpening opening{};
-    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), layer);
+    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), layer, OverlayOptions{.transient = true});
     // In a Popup the list may reach past the owner onto the desktop; the
     // layer stays in the owner, takes outside clicks and holds the focus
     // scope while the Popup has the keys.
@@ -842,7 +842,7 @@ void ComboBox::open_field_list(double width, double height) {
     (*field_list).set_paint_plane(PaintPlane::overlay);
     (*field_list).font = font.read();
     DropDownOpening opening{};
-    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), anchored);
+    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), anchored, OverlayOptions{.transient = true});
     // The editor keeps the keys and drives the list wherever it shows.
     const Rect combo = absolute_bounds();
     const stxlib::Optional<Rect> face = drop_down_popup_face(*window(), combo, Size{width, height}, combo.x);
@@ -1094,7 +1094,7 @@ constexpr double empty_field_columns = 20.0;
 Size ComboBox::measure_intrinsic(const LayoutConstraint& constraint) {
     const FontSpec field_font = text_font(font.read());
     const FieldTextMetrics metrics = field_text_metrics(*this, field_font);
-    const std::span<const std::string> shown = items.read();
+    const std::span<const std::string> shown = unchecked_view(items.read());
     double text_width = widest_text_width(*this, shown, field_font);
     text_width = std::max(text_width, measure_text_extent_utf8(placeholder_text.read(), field_font).logical_size.width);
     if (text_width <= 0.0) {

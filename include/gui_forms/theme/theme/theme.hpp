@@ -8,6 +8,7 @@
 #include "gui_forms/presentation/backdrop/backdrop_chain.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -193,12 +194,13 @@ public:
     }
     // The overlay shadow's layers for ordinary or
     // high-contrast presentation; empty when the theme casts none.
-    [[nodiscard]] const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept {
+    [[nodiscard]] std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const& noexcept {
         if (high_contrast) {
             return definition_.high_contrast_overlay_shadow;
         }
         return definition_.overlay_shadow;
     }
+    std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const&& = delete;
     // The theme's engine, which paint_part calls for every part. The theme
     // owns it, so every window showing the theme shares it (T2 plan).
     [[nodiscard]] const ThemeEngine& engine() const noexcept { return engine_; }
@@ -223,6 +225,28 @@ public:
     // high_contrast_palette_of) in place of GUI.Forms' own.
     [[nodiscard]] stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts,
                                                                       const HighContrastPalette& palette) const noexcept;
+    // This theme's records in the host's high-contrast `palette`
+    // (HostHighContrast), made in it the first time it is asked for and
+    // held by the theme for its life, one per distinct palette (bounded by
+    // the palettes the host shows), so a context's pointer to one stays
+    // valid while the theme lives. Asking makes them the records in force:
+    // resolve draws a context carrying a host record in this theme's
+    // records in force, never in an older palette's. `make` false (another
+    // thread) only answers the records in force when they are `palette`'s,
+    // else null. ApplicationResources asks, on the UI thread, with the
+    // palette its hints hold (ApplicationResources::host_high_contrast);
+    // the records are made and switched there and at a window's settle,
+    // outside any paint. Throws std::bad_alloc when a record cannot be
+    // made, leaving the records in force as they were.
+    [[nodiscard]] const HostHighContrast* host_high_contrast(const HighContrastPalette& palette, bool make) const;
+    // The host reports no palette now: no records are in force, and a
+    // context still carrying one resolves in GUI.Forms' own palette. Kept
+    // records stay held. UI thread only.
+    void leave_host_high_contrast() const noexcept;
+    // The records in force (host_high_contrast), or null; any thread.
+    [[nodiscard]] const HostHighContrast* host_high_contrast_in_force() const noexcept {
+        return host_in_force_.load(std::memory_order_acquire);
+    }
 
 private:
     // The six-argument resolve() without the control's kept results; sets
@@ -250,6 +274,40 @@ private:
     // custom properties can be compiled against it (T3 P12b): a compiled
     // package's, else the empty sheet's (never null once created).
     std::shared_ptr<const detail::ThemeSourceRecord> source_{};
+    // The records host_high_contrast made, in the order made, owned here so
+    // that no hints change frees what a context of this theme names; and
+    // the ones in force (one of them, or null), read by resolve on any
+    // thread. Filled and switched on the UI thread only (hence mutable: a
+    // theme is shared const).
+    mutable std::vector<std::shared_ptr<const HostHighContrast>> host_records_{};
+    // The records in force, as an atomic that copies by its value, so that a
+    // copied theme (it copies host_records_ too) keeps Theme copyable and names
+    // the same record in force.
+    class InForce final {
+    public:
+        InForce() noexcept = default;
+        InForce(const InForce& other) noexcept : pointer_(other.load(std::memory_order_acquire)) {}
+        InForce& operator=(const InForce& other) noexcept {
+            store(other.load(std::memory_order_acquire), std::memory_order_release);
+            return *this;
+        }
+        // A move copies the pointer as a copy does: the record it names is
+        // held by host_records_, which moves with it.
+        InForce(InForce&& other) noexcept : pointer_(other.load(std::memory_order_acquire)) {}
+        InForce& operator=(InForce&& other) noexcept {
+            store(other.load(std::memory_order_acquire), std::memory_order_release);
+            return *this;
+        }
+        ~InForce() = default;
+        [[nodiscard]] const HostHighContrast* load(std::memory_order order) const noexcept {
+            return pointer_.load(order);
+        }
+        void store(const HostHighContrast* value, std::memory_order order) noexcept { pointer_.store(value, order); }
+
+    private:
+        std::atomic<const HostHighContrast*> pointer_{nullptr};
+    };
+    mutable InForce host_in_force_{};
 };
 
 // The Windows-familiar `windows-professional` theme's definition, a copy

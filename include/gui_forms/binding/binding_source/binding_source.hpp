@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/binding/binding_provider/binding_provider.hpp"
 #include "gui_forms/binding/binding_table/binding_table.hpp"
 #include "gui_forms/binding/currency_manager/currency_manager.hpp"
@@ -144,8 +145,8 @@ public:
     // An unknown column throws std::invalid_argument and changes nothing.
     void set_sort(std::vector<BindingSortKey> keys);
     void remove_sort();
-    [[nodiscard]] const std::vector<BindingSortKey>& sort() const& noexcept { return sort_; }
-    const std::vector<BindingSortKey>& sort() const&& = delete;
+    [[nodiscard]] std::span<const BindingSortKey> sort() const& noexcept { return sort_; }
+    std::span<const BindingSortKey> sort() const&& = delete;
     void set_filter(BindingFilter filter);
     void remove_filter();
     [[nodiscard]] const BindingFilter& filter() const noexcept { return filter_; }
@@ -182,10 +183,10 @@ public:
     void reset_current_item();
     bool reset_item(std::size_t index);
 
-    [[nodiscard]] const std::string& data_member() const& noexcept {
+    [[nodiscard]] std::string_view data_member() const& noexcept {
         return data_member_;
     }
-    const std::string& data_member() const&& = delete;
+    std::string_view data_member() const&& = delete;
     void set_data_member(std::string member);
     [[nodiscard]] CurrencyManager& currency_manager() noexcept {
         return *currency_manager_;
@@ -292,7 +293,7 @@ private:
     BindingProviderCapabilities capabilities_{};
     // The provider's row count as last validated.
     std::size_t provider_count_{};
-    std::vector<BindingSortKey> sort_;
+    LibraryVector<BindingSortKey> sort_;
     BindingFilter filter_;
     BindingViewMode view_mode_{BindingViewMode::provider_order};
     std::unique_ptr<detail::BindingView> view_;
@@ -318,7 +319,7 @@ private:
         std::vector<BindingValue> values;
     };
     stxlib::Optional<EditRecord> edit_{};
-    std::string data_member_;
+    LibraryString data_member_;
     std::ptrdiff_t position_{-1};
     // The current row's stable ID as last placed and announced: what a
     // notification or reset compares with, because by then the provider

@@ -39,7 +39,7 @@
   border: 1px solid #ffffff00;
   border-radius: 0;
 }
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: #1a4036;
   border: 1px solid #c3d6ce;
   border-radius: 4px;
@@ -53,7 +53,7 @@
   border: 1px solid #f8f6e8;
   border-radius: 3px;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(notice):state(selected) {
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected), :family(notice):state(selected) {
   background: #255971;
   color: #f5f5e7;
   muted-color: #f5f5e7;
@@ -65,7 +65,7 @@
   color: #000000;
   muted-color: #000000;
   glyph-color: #16382f;
-  border-color: #16382f;
+  border-color: #88d6fa;
 }
 
 /* Keys: chalk-drawn frames on a lighter slate; hot, the chalk turns

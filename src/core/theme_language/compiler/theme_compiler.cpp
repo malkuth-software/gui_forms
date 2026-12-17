@@ -14,6 +14,9 @@
 #include "../source_text/theme_source_text.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../layout/geometry/geometry_anatomy.hpp"
+#include "../../engine/theme_rules/focus_cue_parts.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
@@ -177,6 +180,26 @@ enum class PropertyClass : std::uint8_t {
     // A primitive parameter, or an unknown name.
     other,
 };
+
+// The properties that give a length or a placement (layout study 9.5,
+// decision 7): refused on a geometry object, whose width, depth and outset
+// are the form's. A font is a length too. The material properties named
+// here are a part's metrics, its seat and its stroke.
+constexpr stx::Array<std::string_view, 13> geometry_length_names{
+    {"seat", "height", "min-width", "min-height", "padding-inline", "gap", "margin-top", "margin-bottom", "taper", "flare",
+     "stroke-width", "translate", "scale"}};
+
+[[nodiscard]] bool geometry_length_property(PropertyClass kind, std::string_view folded) noexcept {
+    if (kind == PropertyClass::font || kind == PropertyClass::translate || kind == PropertyClass::scale) {
+        return true;
+    }
+    for (const std::string_view name : geometry_length_names.view()) {
+        if (name == folded) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // `name` is the property in lower case.
 [[nodiscard]] PropertyClass classify(std::string_view name) noexcept {
@@ -416,6 +439,17 @@ struct EmittedRule final {
 [[nodiscard]] std::optional<std::uint32_t> first_em_length(const ThemeValue& value) noexcept {
     for (const ValueComponent& component : value.components) {
         if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::em) {
+            return component.token;
+        }
+    }
+    return std::nullopt;
+}
+
+// The token of the value's first physical length (`dpx`, gui-study item
+// 25), if it has one.
+[[nodiscard]] std::optional<std::uint32_t> first_dpx_length(const ThemeValue& value) noexcept {
+    for (const ValueComponent& component : value.components) {
+        if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::dpx) {
             return component.token;
         }
     }
@@ -718,12 +752,19 @@ private:
     // fields are the control's (P6f).
     [[nodiscard]] bool rule_selects_part() const noexcept;
     [[nodiscard]] bool rule_names_parts_only() const noexcept;
+    [[nodiscard]] bool rule_names_focus_cues_only() const noexcept;
     // The advice for the first part the rule names that a themed control
     // does not paint, or does not let a rule reach, for a declaration of a
     // text colour (`text_colour`) or of anything else (part_not_themed);
     // empty when there is none.
     [[nodiscard]] std::string_view rule_unthemed_part(bool text_colour) const noexcept;
     [[nodiscard]] bool rule_has_states() const noexcept;
+    // Whether a selector of the rule reads a relation fact (layout study
+    // 9.5): its declarations reach paint only, a part's font included.
+    [[nodiscard]] bool rule_has_facts() const noexcept;
+    // Whether a selector of the rule's subject is a geometry kind (layout
+    // study 9.5): its lengths are the form's.
+    [[nodiscard]] bool rule_selects_geometry() const noexcept;
     // Registered style properties (theme extension): the control type a
     // selector's subject is (its named type, or an inline style's element),
     // or null where it names none.
@@ -782,6 +823,14 @@ private:
     // empty range.
     [[nodiscard]] std::string_view range_text(TokenRange range) const noexcept;
     void report(DiagnosticCode code, std::uint32_t token, std::string detail);
+    // Lists the physical length of `count` device pixels written at `token`
+    // in the sheet's audited exceptions (ThemeRuleSheet::physical_lengths),
+    // once however often its declaration is lowered.
+    void note_physical_length(std::uint32_t token, double count);
+    // Lowers the material value again at a device pixel of 1: each length
+    // that differs is a physical one, its count kept in dpx_lengths. A
+    // recipe field may hold none.
+    [[nodiscard]] bool lower_dpx_pass(MaterialProperty property, std::uint32_t start);
 
     const ThemeCompileInput& input_;
     ThemeRuleSheet& sheet_;
@@ -2908,6 +2957,22 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
                    property_ + ": a theme sets no gap; set it in the form");
             continue;
         }
+        // A rule between rows or columns is a seam the form declares (owner
+        // ruling, decision 7): `row-rule` and `column-rule` are retired.
+        if (folded_ == "row-rule" || folded_ == "column-rule") {
+            report(DiagnosticCode::property_not_admitted, property,
+                   property_ + ": a seam; declare <seam gaps=\"" + (folded_ == "row-rule" ? "rows" : "columns") +
+                       "\"/> in the form");
+            continue;
+        }
+        // A geometry object's lengths are the form's (decision 7): its
+        // width, depth and outset, and no metric, seat, transform or font
+        // of a theme's.
+        if (rule_selects_geometry() && geometry_length_property(kind, folded_)) {
+            report(DiagnosticCode::property_not_admitted, property,
+                   property_ + ": a geometry object's lengths are the form's");
+            continue;
+        }
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
         }
@@ -3108,6 +3173,20 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
             // A length in em (P8c), held within the range at the part's em.
             lowered.declaration = RuleDeclaration::number_value(declared.name, 0.0);
             lowered.declaration.number_em = first.number;
+            add_lowered(std::move(lowered));
+            return true;
+        }
+        if (first.kind == ValueComponentKind::number && first.unit == ValueUnit::dpx) {
+            // A physical length (gui-study item 25): whole device pixels,
+            // held within the range at the part's scale.
+            if (!admitted_physical_length(first.number)) {
+                report(DiagnosticCode::value_out_of_range, first.token,
+                       "a dpx length is a whole number of device pixels from 1 to 64");
+                return false;
+            }
+            lowered.declaration = RuleDeclaration::number_value(declared.name, 0.0);
+            lowered.declaration.number_dpx = first.number;
+            note_physical_length(first.token, first.number);
             add_lowered(std::move(lowered));
             return true;
         }
@@ -3771,7 +3850,10 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
 // the text colours (`color`, `muted-color`, `glyph-color`,
 // `fill-text-color`) are admitted on a named part, whose text and marks
 // they colour, and so are the dial and scrim properties (`stroke-width`,
-// `needle-shape`, `scrim-color`), the named part's own geometry.
+// `needle-shape`, `scrim-color`), the named part's own geometry. The
+// outline properties are admitted on an inner focus cue
+// (`::part(row-focus)`; focus_cue_parts.hpp), whose ring they draw while
+// the window draws the outer one.
 bool CompilePass::lower_material(const SyntaxNode& node) {
     // folded_ holds the property's name, which classify() found listed.
     const MaterialProperty property = *material_property(folded_);
@@ -3784,6 +3866,7 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     // paints it, in any of its states (look integration); on a control or a
     // role they are not admitted, as CSS layout properties are not.
     const bool part_field = property == MaterialProperty::height || property == MaterialProperty::min_width ||
+                            property == MaterialProperty::min_height ||
                             property == MaterialProperty::padding_inline || property == MaterialProperty::gap ||
                             property == MaterialProperty::margin_top || property == MaterialProperty::margin_bottom ||
                             property == MaterialProperty::taper || property == MaterialProperty::flare ||
@@ -3806,9 +3889,13 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     const bool part_geometry = property == MaterialProperty::stroke_width ||
                                property == MaterialProperty::needle_shape ||
                                property == MaterialProperty::scrim_color;
+    const bool outline = property == MaterialProperty::outline || property == MaterialProperty::outline_color ||
+                         property == MaterialProperty::outline_style || property == MaterialProperty::outline_width ||
+                         property == MaterialProperty::outline_offset;
+    const bool cue_outline = outline && rule_names_focus_cues_only();
     // A named part's font is its own too (Theme::resolve_font with the part).
     const bool on_named_part =
-        (text_colour || part_field || part_geometry || font_property_of(property)) && named_part;
+        ((text_colour || part_field || part_geometry || font_property_of(property)) && named_part) || cue_outline;
     if (recipe && rule_selects_part() && !on_named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " on a part or a role");
         return true;
@@ -3820,6 +3907,12 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     // the part out for the widest of them.
     if (font_property_of(property) && rule_has_states() && !named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a state rule");
+        return true;
+    }
+    // A relation fact is written after the layout it comes from, so no
+    // font follows it, a named part's either.
+    if (font_property_of(property) && rule_has_facts()) {
+        report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a relation-fact rule");
         return true;
     }
     // A control's fonts are resolved once for the control, for no family.
@@ -3887,10 +3980,12 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     // A gradient whose em lengths or current colours the rules take stays
     // authored, so the walks reach them.
     const std::optional<std::uint32_t> em_token = first_em_length(value_);
+    const std::optional<std::uint32_t> dpx_token = first_dpx_length(value_);
     material_lowering_.em = 0.0;
+    material_lowering_.device_pixel = 0.0;
     material_lowering_.current_colour = Color::rgba(0, 0, 0, 255);
     material_lowering_.admit_app_fonts = input_.admit_app_fonts;
-    material_lowering_.keep_gradients = em_token.has_value() || names_current_colour(value_);
+    material_lowering_.keep_gradients = em_token.has_value() || dpx_token.has_value() || names_current_colour(value_);
     // The sheet's @filter rules, lent for the one lowering.
     material_lowering_.filters = filters_;
     lower_material_value(property, value_, node.content.first.value, input_.images, material_lowering_);
@@ -3910,7 +4005,15 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
                                   property == MaterialProperty::mask_mode ||
                                   property == MaterialProperty::mask_composite;
     if (content_property && rule_selects_controls()) {
-        return lower_content_effect(value_.components[0].token, em_token.has_value() || reads_current);
+        return lower_content_effect(value_.components[0].token,
+                                    em_token.has_value() || dpx_token.has_value() || reads_current);
+    }
+    if (dpx_token && !lower_dpx_pass(property, node.content.first.value)) {
+        if (material_lowering_.outcome == MaterialLoweringOutcome::lowered) {
+            report(DiagnosticCode::value_form_not_admitted, *dpx_token, "a dpx length here");
+            material_lowering_.outcome = MaterialLoweringOutcome::refused;
+        }
+        return material_lowering_.outcome == MaterialLoweringOutcome::dropped;
     }
     if ((em_token || reads_current) &&
         !lower_relative(property, node.content.first.value, em_token, reads_current)) {
@@ -3952,7 +4055,7 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
 bool CompilePass::lower_content_effect(std::uint32_t value_token, bool relative) {
     if (relative) {
         report(DiagnosticCode::value_form_not_admitted, value_token,
-               "an em length or currentcolor in a control's content effect");
+               "an em or dpx length or currentcolor in a control's content effect");
         return false;
     }
     // Checked whole before any is kept.
@@ -4034,6 +4137,59 @@ bool CompilePass::lower_relative(MaterialProperty property, std::uint32_t start,
 // of 1, it differs by its em coefficient, exactly, since a component is in
 // one unit. A length the walk does not list (material_declaration_lengths)
 // that em changes is not admitted.
+// Each length lowered at a device pixel of 0 is its scaled part; lowered
+// again at 1, a physical length differs by its count of device pixels,
+// exactly, since a component is in one unit. The counts go into the base
+// declarations' dpx_lengths, which the em and current colour passes after
+// it carry. A recipe field holds no physical length, and a length the walk
+// does not list (material_declaration_lengths) that the device pixel
+// changes is not admitted.
+bool CompilePass::lower_dpx_pass(MaterialProperty property, std::uint32_t start) {
+    std::vector<MaterialDeclaration> base(material_lowering_.declarations.begin(),
+                                          material_lowering_.declarations.end());
+    const std::vector<RecipeDeclaration> base_recipes(material_lowering_.recipe_fields.begin(),
+                                                      material_lowering_.recipe_fields.end());
+    material_lowering_.device_pixel = 1.0;
+    // The sheet's @filter rules, lent for the one lowering.
+    material_lowering_.filters = filters_;
+    lower_material_value(property, value_, start, input_.images, material_lowering_);
+    material_lowering_.filters = {};
+    material_lowering_.device_pixel = 0.0;
+    if (material_lowering_.outcome != MaterialLoweringOutcome::lowered) {
+        static_cast<void>(report_material_problem());
+        return false;
+    }
+    bool admitted = base.size() == material_lowering_.declarations.size() &&
+                    base_recipes == material_lowering_.recipe_fields;
+    for (std::size_t index = 0U; admitted && index < base.size(); ++index) {
+        MaterialDeclaration& pixels = base[index];
+        MaterialDeclaration& at_one = material_lowering_.declarations[index];
+        material_declaration_lengths(pixels, em_pixels_);
+        material_declaration_lengths(at_one, em_at_one_);
+        admitted = em_pixels_.size() == em_at_one_.size();
+        if (!admitted) {
+            break;
+        }
+        set_material_declaration_lengths(at_one, em_pixels_);
+        admitted = at_one == pixels;
+        if (em_coefficients(pixels.dpx_lengths)) {
+            continue;
+        }
+        pixels.dpx_lengths.clear();
+    }
+    // The base lowering stands, now with its counts.
+    material_lowering_.declarations.assign(base.begin(), base.end());
+    material_lowering_.recipe_fields.assign(base_recipes.begin(), base_recipes.end());
+    if (admitted) {
+        for (const ValueComponent& component : value_.components) {
+            if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::dpx) {
+                note_physical_length(component.token, component.number);
+            }
+        }
+    }
+    return admitted;
+}
+
 bool CompilePass::lower_em_pass(MaterialProperty property, std::uint32_t start) {
     material_lowering_.em = 1.0;
     // The sheet's @filter rules, lent for the one lowering.
@@ -4057,6 +4213,8 @@ bool CompilePass::lower_em_pass(MaterialProperty property, std::uint32_t start) 
             break;
         }
         set_material_declaration_lengths(at_one, em_pixels_);
+        // The physical counts the device pixel pass found stand.
+        at_one.dpx_lengths = pixels.dpx_lengths;
         admitted = at_one == pixels;
         if (em_coefficients(pixels.em_lengths)) {
             continue;
@@ -4111,6 +4269,7 @@ bool CompilePass::lower_current_colour_pass(MaterialProperty property, std::uint
         }
         set_material_declaration_colours(at_white, base_colours_);
         at_white.em_lengths = base.em_lengths;
+        at_white.dpx_lengths = base.dpx_lengths;
         admitted = at_white == base;
         base.current_colours.clear();
         for (std::size_t position = 0U; position < base_colours_.size(); ++position) {
@@ -5174,7 +5333,7 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         const bool known =
             colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows" ||
-            name == "splitter-grip-reach";
+            name == "splitter-grip-reach" || name == "state-layers" || name == "focus-ring";
         if (!known) {
             report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
             continue;
@@ -5224,6 +5383,52 @@ bool CompilePass::collect_structure(std::size_t index) {
                 return false;
             }
             structure.pressed_content_offset = Point{components[0].number, components[1].number};
+            continue;
+        }
+        if (name == "state-layers") {
+            // `state-layers: <hover> <focus> <pressed> <dragged>
+            // <disabled-content> <disabled-ground>`: six fractions or
+            // percentages from 0 to 1 (StateLayerTable), the table as a
+            // whole (gui-study item 27).
+            std::array<double, 6> shares{};
+            bool shaped = components.size() == shares.size();
+            for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
+                const ValueComponent& part = components[at];
+                shaped = part.kind == ValueComponentKind::number &&
+                         (part.unit == ValueUnit::percent || part.unit == ValueUnit::none);
+                if (shaped) {
+                    const double share = part.unit == ValueUnit::percent ? part.number / 100.0 : part.number;
+                    shaped = share >= 0.0 && share <= 1.0;
+                    shares[at] = share;
+                }
+            }
+            if (!shaped) {
+                report(DiagnosticCode::value_wrong_kind, property, "six fractions or percentages from 0 to 1");
+                return false;
+            }
+            structure.state_layers = StateLayerTable{shares[0], shares[1], shares[2], shares[3], shares[4], shares[5]};
+            continue;
+        }
+        if (name == "focus-ring") {
+            // `focus-ring: <width> <offset>`: the window's focus ring
+            // (gui-study item 26) in physical lengths, two `dpx` lengths
+            // (gui-study item 25), each a whole number of device pixels from
+            // 1 to 64, listed with the sheet's other physical lengths.
+            bool shaped = components.size() == 2U;
+            for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
+                const ValueComponent& part = components[at];
+                shaped = part.kind == ValueComponentKind::number && part.unit == ValueUnit::dpx &&
+                         admitted_physical_length(part.number);
+            }
+            if (!shaped) {
+                report(DiagnosticCode::value_wrong_kind, property,
+                       "two dpx lengths, each a whole number of device pixels from 1 to 64");
+                return false;
+            }
+            note_physical_length(components[0].token, components[0].number);
+            note_physical_length(components[1].token, components[1].number);
+            structure.focus_ring_width = components[0].number;
+            structure.focus_ring_offset = components[1].number;
             continue;
         }
         if (name == "splitter-grip-reach") {
@@ -5469,6 +5674,48 @@ void CompilePass::add_recipe_field(const RecipeDeclaration& declaration) {
     recipe_fields_.push_back(declaration);
 }
 
+bool CompilePass::rule_selects_geometry() const noexcept {
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (gui_forms::detail::geometry_anatomy(lowered.selector.control_type) != nullptr) {
+            return true;
+        }
+    }
+    return false;
+}
+
+namespace {
+
+[[nodiscard]] bool relation_fact(AnatomyState state) noexcept {
+    const std::uint32_t value = static_cast<std::uint32_t>(state);
+    return value >= static_cast<std::uint32_t>(AnatomyState::within_well) &&
+           value <= static_cast<std::uint32_t>(AnatomyState::subject);
+}
+
+[[nodiscard]] bool reads_facts(const std::vector<AnatomyState>& states) noexcept {
+    for (const AnatomyState state : states) {
+        if (relation_fact(state)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+bool CompilePass::rule_has_facts() const noexcept {
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (reads_facts(lowered.selector.states)) {
+            return true;
+        }
+        for (const RuleExclusion& exclusion : lowered.selector.excluded) {
+            if (reads_facts(exclusion.states)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool CompilePass::rule_has_states() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
         if (!lowered.selector.states.empty() || !lowered.selector.custom_states.empty()) {
@@ -5659,7 +5906,8 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
         const bool zero = value.number == 0.0;
         bool admitted = value.unit == ValueUnit::none;
         if (registered.kind == StylePropertyKind::length) {
-            admitted = value.unit == ValueUnit::px || value.unit == ValueUnit::em || (zero && admitted);
+            admitted = value.unit == ValueUnit::px || value.unit == ValueUnit::em || value.unit == ValueUnit::dpx ||
+                       (zero && admitted);
         }
         if (registered.kind == StylePropertyKind::angle) {
             admitted = value.unit == ValueUnit::degrees || (zero && admitted);
@@ -5676,6 +5924,18 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
         // (product::part_value clamps it).
         if (value.unit == ValueUnit::em) {
             declaration.em = value.number;
+            return true;
+        }
+        // A physical length (gui-study item 25): whole device pixels, its
+        // range checked where the scale is known (declared_value clamps).
+        if (value.unit == ValueUnit::dpx) {
+            if (!admitted_physical_length(value.number)) {
+                report(DiagnosticCode::value_out_of_range, value.token,
+                       "a dpx length is a whole number of device pixels from 1 to 64");
+                return false;
+            }
+            declaration.dpx = value.number;
+            note_physical_length(value.token, value.number);
             return true;
         }
         if (value.number < registered.minimum || value.number > registered.maximum) {
@@ -5826,6 +6086,20 @@ bool CompilePass::rule_names_parts_only() const noexcept {
     }
     for (const LoweredSelector& lowered : lowered_selectors_) {
         if (lowered.selector.part.empty()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Whether every selector of the rule names an inner focus cue
+// (focus_cue_parts.hpp), such as `::part(row-focus)`.
+bool CompilePass::rule_names_focus_cues_only() const noexcept {
+    if (lowered_selectors_.empty()) {
+        return false;
+    }
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (lowered.selector.role.present() || !gui_forms::detail::inner_focus_cue_part(lowered.selector.part)) {
             return false;
         }
     }
@@ -6176,6 +6450,23 @@ RuleProvenance CompilePass::rule_provenance(std::uint32_t token) {
     return result;
 }
 
+void CompilePass::note_physical_length(std::uint32_t token, double count) {
+    if (token >= tokens_.tokens.size()) {
+        return;
+    }
+    const std::uint32_t offset = tokens_.tokens[token].offset.value;
+    for (const SheetPhysicalLength& listed : sheet_.physical_lengths) {
+        if (listed.source_offset == offset) {
+            return;
+        }
+    }
+    SheetPhysicalLength length{};
+    length.property = property_;
+    length.device_pixels = count;
+    length.source_offset = offset;
+    sheet_.physical_lengths.push_back(std::move(length));
+}
+
 void CompilePass::report(DiagnosticCode code, std::uint32_t token, std::string detail) {
     ThemeDiagnostic diagnostic{};
     diagnostic.code = code;
@@ -6204,6 +6495,7 @@ CompileOutcome ThemeCompiler::compile(const ThemeCompileInput& input, ThemeRuleS
     sheet.requires_engine = current_engine_version;
     sheet.colour_schemes.reset();
     sheet.application_roles.clear();
+    sheet.physical_lengths.clear();
     CompilePass pass(input, sheet, diagnostics, tokens_, lines_, tree_, custom_properties_, selectors_, substitution_,
                      reader_, lowered_selectors_, substituted_, value_, parameter_names_, declarations_, materials_,
                      material_lowering_, material_fields_, recipe_fields_, motion_, media_queries_, palette_,
@@ -6215,6 +6507,7 @@ CompileOutcome ThemeCompiler::compile(const ThemeCompileInput& input, ThemeRuleS
         sheet.requires_engine = current_engine_version;
         sheet.colour_schemes.reset();
         sheet.application_roles.clear();
+        sheet.physical_lengths.clear();
     }
     return outcome;
 }

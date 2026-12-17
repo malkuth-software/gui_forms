@@ -1465,18 +1465,23 @@ StockSpecimenInstance make_splitter_panel(const StockSpecimen&, StableId id) {
 
 // A splitter between a list docked left and a paragraph filling the rest.
 StockSpecimenInstance make_splitter(const StockSpecimen&, StableId id) {
+    // Docked in the order added (add_child puts a child on top, and dock
+    // consumes backmost first): the list at the left, the splitter beside
+    // it, then the paragraph filling the rest. Added fill first, the
+    // paragraph took the whole holder and left the splitter and the list
+    // 0x0 (b61).
     const std::shared_ptr<Panel> holder = make_control<Panel>(child_id(id, ".holder"));
-    const std::shared_ptr<TextBlock> detail = make_sample_paragraph(child_id(id, ".detail"));
-    (*detail).dock = DockStyle::fill;
-    (*holder).add_child(detail);
-    const std::shared_ptr<Splitter> splitter = make_control<Splitter>(id);
-    (*splitter).set_requested_bounds(Rect{0.0, 0.0, 6.0, 0.0});
-    (*splitter).dock = DockStyle::left;
-    (*holder).add_child(splitter);
     const std::shared_ptr<ListBox> list = make_sample_list(child_id(id, ".list"));
     (*list).set_requested_bounds(Rect{0.0, 0.0, 110.0, 0.0});
     (*list).dock = DockStyle::left;
     (*holder).add_child(list);
+    const std::shared_ptr<Splitter> splitter = make_control<Splitter>(id);
+    (*splitter).set_requested_bounds(Rect{0.0, 0.0, 6.0, 0.0});
+    (*splitter).dock = DockStyle::left;
+    (*holder).add_child(splitter);
+    const std::shared_ptr<TextBlock> detail = make_sample_paragraph(child_id(id, ".detail"));
+    (*detail).dock = DockStyle::fill;
+    (*holder).add_child(detail);
     StockSpecimenInstance instance = held(holder, splitter, holder);
     return instance;
 }
@@ -1796,10 +1801,12 @@ StockSpecimenInstance make_anchored_overlay_layer(const StockSpecimen&, StableId
     const std::shared_ptr<Button> anchor = make_control<Button>(child_id(id, ".anchor"), "Choose a port");
     (*anchor).set_requested_bounds(Rect{8.0, 8.0, 120.0, 28.0});
     (*holder).add_child(anchor);
-    const std::shared_ptr<AnchoredOverlayLayer> layer =
-        make_control<AnchoredOverlayLayer>(id, anchor, AnchoredOverlayPlacement{});
+    // The layer sizes its content from the placement's preferred size (the
+    // content's own requested size is not read): without one the list was
+    // laid out empty, a Tab stop nobody could see (b58).
+    const std::shared_ptr<AnchoredOverlayLayer> layer = make_control<AnchoredOverlayLayer>(
+        id, anchor, AnchoredOverlayPlacement{.preferred_size = Size{160.0, 120.0}});
     const std::shared_ptr<ListBox> list = make_sample_list(child_id(id, ".list"));
-    (*list).set_requested_bounds(Rect{0.0, 0.0, 160.0, 120.0});
     (*layer).set_content(list);
     (*holder).add_child(layer);
     StockSpecimenInstance instance = held(holder, layer, holder);

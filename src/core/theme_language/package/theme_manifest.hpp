@@ -5,6 +5,7 @@
 // bounded JSON reader:
 //
 //   {"format": "gui-forms-theme/1", "name": "harbour-dark",
+//    "title": "Harbour dark", "order": 40, "accent": "#0c736e",
 //    "version": "1.4.0", "engine": ">=0.3",
 //    "author": "...", "provenance": "...",
 //    "sheet": {"path": "theme.theme.css", "sha256": "<hex>"},
@@ -29,8 +30,11 @@
 // character or `:`); a name (the theme's, an import's, a published value's or a
 // coverage entry's) is `[a-z0-9][a-z0-9-]{0,63}`; a resource's name may
 // also hold `.` and `_` after its first character; `version` is
-// MAJOR.MINOR.PATCH and informational; `author` and `provenance` are at
-// most 256 bytes each. A published value ill-formed or listed twice is
+// MAJOR.MINOR.PATCH and informational; `title`, `author` and `provenance`
+// are at most 256 bytes each; `order`, where the built-in theme registry
+// lists a theme shipped in assets/themes (built_in_themes), is a whole
+// number below 10^9; `accent`, the colour the theme is written in, is
+// `#rrggbb` in lowercase. A published value ill-formed or listed twice is
 // published_value_invalid (E606), and more than maximum_imports imports
 // is too_many_imports (E506).
 
@@ -95,6 +99,14 @@ struct ThemeManifestResource final {
 
 struct ThemeManifest final {
     std::string name{};
+    // The title a program shows for the theme; empty where the manifest
+    // gives none (the name stands for it).
+    std::string title{};
+    // Where the built-in registry lists the theme (built_in_themes), lowest
+    // first; none lists it after every ordered theme.
+    std::optional<std::uint32_t> order{};
+    // The colour the theme is written in, `#rrggbb`; empty for none.
+    std::string accent{};
     std::string version{};
     EngineVersion engine{};
     std::string author{};
@@ -114,7 +126,9 @@ struct ThemeManifest final {
     std::vector<std::string> coverage{};
 
     friend bool operator==(const ThemeManifest& left, const ThemeManifest& right) noexcept {
-        return left.name == right.name && left.version == right.version && left.engine == right.engine &&
+        return left.name == right.name && left.title == right.title && left.order == right.order &&
+               left.accent == right.accent &&
+               left.version == right.version && left.engine == right.engine &&
                left.author == right.author && left.provenance == right.provenance && left.sheet == right.sheet &&
                left.floor == right.floor && left.floor_dark == right.floor_dark &&
                left.imports == right.imports && left.resources == right.resources &&

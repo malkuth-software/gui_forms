@@ -9,7 +9,7 @@ gui_forms::PageSet
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PageSet final
+.. cpp:class:: PageSet final : public LibraryAllocated
 
    ``#include <gui_forms/pages/page_set/page_set.hpp>`` (:src:`source <include/gui_forms/pages/page_set/page_set.hpp>`)
 

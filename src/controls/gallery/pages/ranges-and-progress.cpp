@@ -3,6 +3,7 @@
 #include "gui_forms/controls/h_scroll_bar.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "gui_forms/controls/range_control_values.hpp"
+#include "gui_forms/controls/timeline_strip.hpp"
 #include "gui_forms/controls/track_bar.hpp"
 #include "gui_forms/controls/v_scroll_bar.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -67,6 +68,22 @@ private:
         VScrollBar& vertical = *document_.gallery_ranges_scroll_vertical;
         vertical.bind(level_);
         on(vertical.scroll(), *this, &RangesPage::on_scroll, vertical_source);
+        connect_timeline();
+    }
+
+    // The TimelineStrip beside the vertical bar: the page is the subject and
+    // owns the sections (a year's months over the bar's 0 to 100); the strip
+    // follows only the bar.
+    void connect_timeline() {
+        const stx::Array<TimelineLabel, 6> months{{{.position = 0.0, .text = "Jan"},
+                                                   {.position = 100.0 / 6.0, .text = "Mar"},
+                                                   {.position = 200.0 / 6.0, .text = "May"},
+                                                   {.position = 50.0, .text = "Jul"},
+                                                   {.position = 400.0 / 6.0, .text = "Sep"},
+                                                   {.position = 500.0 / 6.0, .text = "Nov"}}};
+        TimelineStrip& timeline = *document_.gallery_ranges_scroll_timeline;
+        timeline.follow(document_.gallery_ranges_scroll_vertical);
+        timeline.set_labels(months);
     }
 
     void connect_progress(const std::shared_ptr<PageContext>& context) {

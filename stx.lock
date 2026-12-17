@@ -91,6 +91,17 @@
 # f9002c3 is the 2026-12-13 fold's stx; 5d7c14d (claude/svg-item) adds stx_svg's
 # element-path selection and an item's drawing independent of the rest of
 # its file (svg_reader_tests test_selection_is_independent_of_the_rest).
+# b727bcb is stx checkpoint 2026-12-15-fold: svg-text (5e1295e), graphics-engine
+# (67f40a2) and gui-study hosts (d0bf5b0), with stxlib.lock at STXlib 138c01e.
+# 0824d3a is stx main (the fold, stx#30) with STXlib fdeafd4 (stxlib#34: D-Bus dict entries); stx#31.
+# b0f1992 is stx claude/fold-b33-stxlib-pin: stx main (495c3cc) with stxlib.lock at
+# STXlib 402bf7c, the 2026-12-15 fold's STXlib (the membrane checker and minmalloc work).
+# 83392a1 moves that STXlib pin to d89bf7e (own-libc-controlfp).
+# c53f2fd moves it to bd9e738 (controlfp and the RAVEN Windows header fixes).
+# fd20676 moves it to ec71eb1 (winnt.h takes clang's _MM_HINT_*).
+# 1027fd9 is stx fontpack-tool-name (the tool renamed stx_fontpack_tool) with STXlib 5a11b87 (fontpack-noimplib).
+# 3d2117a moves its STXlib to 0bd2610 (the executable link rule passes no /implib).
+# dba753d moves it to 3d8ce50 (/noimplib in the link rule; the controlfp read cases).
 [stx]
 repository = "malkuth-software/stx"
-commit = "35558afead7f5e5b0c10026153a21b6becb23b43"
+commit = "f6ea6b15d4d85ad21acf61c2051335e0e7abaa8e"

@@ -20,7 +20,8 @@
       <label id="@caption" classes="bridge-caption" margin="0">
         <bind property="text" to="self.caption" mode="one-way"/>
       </label>
-      <radial-gauge id="@gauge" margin="0" bounds="0 0 112 112" maximum="100" minimum="0"
+      <radial-gauge id="@gauge"
+          accessible-name="Reading" margin="0" item-style="width: 112px; height: 112px" maximum="100" minimum="0"
           tick-frequency="10" show-value="false">
         <bind property="value" to="self.value" mode="one-way"/>
       </radial-gauge>

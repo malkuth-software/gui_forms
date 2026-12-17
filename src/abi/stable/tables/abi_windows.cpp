@@ -220,7 +220,7 @@ void disarm_all(RunCallbacks& callbacks) noexcept {
 void append_length(std::string& message, double length) {
     const double whole = std::floor(length);
     if (whole == length && std::abs(length) < 1.0e9) {
-        message += std::to_string(static_cast<long long>(whole));
+        message += std::to_string(static_cast<std::int64_t>(whole));
     } else {
         message += std::to_string(length);
     }

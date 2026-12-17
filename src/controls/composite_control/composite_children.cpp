@@ -13,6 +13,7 @@
 #include "../../core/control_language/control_model/control_model.hpp"
 #include "../../core/form_language/form_loader/form_loader.hpp"
 #include "../../core/form_language/form_model/form_model.hpp"
+#include "../form_catalog/form_catalog.hpp"
 #include "../../core/theme_language/diagnostics/theme_diagnostics.hpp"
 #include "gui_forms/controls/button_base.hpp"
 
@@ -334,6 +335,7 @@ CompositeLoadResult load_composite_definition(const std::string_view file, const
     form_language::FormSchema schema{};
     schema.types.reserve(child_types.size() + 1U);
     schema.types.push_back(form_language::form_control_type<UserControl>("user_control"));
+    schema.types.back().places_by_bounds = true;
     for (const CompositeChildType& type : child_types) {
         if (type.name.empty() || type.create == nullptr) {
             throw std::invalid_argument("load_composite_definition: a child type without a name or a creator");
@@ -344,6 +346,7 @@ CompositeLoadResult load_composite_definition(const std::string_view file, const
         }
         form_language::FormSchemaType described = form_language::describe_form_type(std::string(type.name), *prototype);
         described.create = type.create;
+        described.places_by_bounds = form_catalog::form_places_by_bounds(type.name);
         // A composite child (a generated class) takes the definition's
         // children into its slot, as a form's composite does.
         const CompositeControl* const nested = dynamic_cast<const CompositeControl*>(&*prototype);

@@ -42,6 +42,7 @@
 #include <memory>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render::frame {
 
@@ -77,7 +78,7 @@ struct FrameImagePixels final {
 using FrameImageSource = bool (*)(const void* context, ImageId image, std::uint32_t reduced_width,
                                   std::uint32_t reduced_height, FrameImagePixels& pixels);
 
-class FrameGenerator final {
+class FrameGenerator final : public LibraryAllocated {
 public:
     FrameGenerator();
     ~FrameGenerator();

@@ -197,7 +197,7 @@ void SurfaceRoot::damage_veil(const detail::ModelSignState& sign) {
 }
 
 void SurfaceRoot::gather_model_veil_if_due() {
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings().high_contrast) {
         return;
     }
     detail::ModelSignState& sign = *model_sign_;
@@ -207,7 +207,7 @@ void SurfaceRoot::gather_model_veil_if_due() {
 }
 
 void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> painted) {
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings().high_contrast) {
         return;
     }
     // Drawn from the last gather (gather_model_veil_if_due, at the
@@ -216,7 +216,7 @@ void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> pai
     if (sign.veil_rects.empty()) {
         return;
     }
-    const bool dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    const bool dark = presentation_settings().colour_scheme == ColourScheme::dark;
     const Color colour = dark ? veil_dark : veil_light;
     const double band = veil_pitch * veil_band_ratio;
     for (const Rect& surface : sign.veil_rects) {
@@ -255,11 +255,11 @@ void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> pai
 // draws, each a filled four-sided path in the band's colour under the area's
 // clip, written to a window chunk's list with no recorder.
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::veil_items_chunk(const std::span<const Rect> painted) {
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings().high_contrast) {
         return std::shared_ptr<const detail::DisplayChunk>{};
     }
     const detail::ModelSignState& sign = *model_sign_;
-    const bool dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    const bool dark = presentation_settings().colour_scheme == ColourScheme::dark;
     const Color colour = dark ? veil_dark : veil_light;
     const double band = veil_pitch * veil_band_ratio;
     const double scale = window_recording_scale();

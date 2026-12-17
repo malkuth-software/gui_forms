@@ -7,6 +7,16 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     endif()
 endif()
 project(GUIForms VERSION 1.0.6 LANGUAGES C CXX)
+# The compilation database: tools/api_reference.py --build compiles the
+# public headers with one unit's flags from it, and the clang-tidy and STXC
+# gates read it. On for a top-level tree unless it is turned off by name
+# (-DCMAKE_EXPORT_COMPILE_COMMANDS=OFF): a normal variable, so it also holds
+# where an older cache carries the entry empty (CMake writes
+# CMAKE_EXPORT_COMPILE_COMMANDS:BOOL= on its first configure), which a
+# default guarded by DEFINED would leave off.
+if(PROJECT_IS_TOP_LEVEL AND (NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS OR "${CMAKE_EXPORT_COMPILE_COMMANDS}" STREQUAL ""))
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
 
 # The browser target's compiler is the pinned emsdk's clang
 # (cmake/emscripten.cmake checks the release); every other target is LLVM 23.1.
@@ -28,7 +38,8 @@ endif()
 # Linux builds against libc++ 23 (cmake/llvm.cmake), like macOS and
 # Windows: a tree that would compile against libstdc++ is refused here
 # rather than at the first library difference (owner decision, 2026-11-15).
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# FreeBSD too: its base libc++ 21 over libcxxrt is refused (cmake/llvm-freebsd.cmake).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     include(CheckCXXSourceCompiles)
     check_cxx_source_compiles([=[
 #include <version>
@@ -51,6 +62,12 @@ endif()
 if(EMSCRIPTEN)
     set(GUI_FORMS_BUILD_GALLERY_MODEL OFF CACHE BOOL "Build the Gallery model")
     set(GUI_FORMS_BUILD_FORM_COMPILER OFF CACHE BOOL "Build and install the form compiler")
+    set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
+    set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
+endif()
+# A FreeBSD build is always a cross build (cmake/llvm-freebsd.cmake): the Clang
+# plugin passes load into the build host's LLVM, so they are built for no target.
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND CMAKE_CROSSCOMPILING)
     set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
@@ -185,7 +202,7 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # Store build turns this off; its corners are then reported only from
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
-option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer" OFF)
+option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer (Linux, FreeBSD)" OFF)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -228,15 +245,16 @@ include(cmake/LocalizablePlugin.cmake)
 # runtime statically, so no build output or program package imports a
 # runtime DLL. GUI.Forms 1.0 ships x86_64-pc-windows-msvc on STXlib's own
 # runtime (owner, 2026-11-24; cmake/llvm-windows-msvc-own.cmake): libc++
-# and STXlib's startup and C++ runtime are linked in, and the C library is
-# ucrtbase.dll. A MinGW-w64 build (MINGW, below) still links the LLVM
-# runtimes, winpthreads and the MinGW-w64 CRT statically and never a GCC
-# runtime (libgcc_s, libstdc++). A program is one module (owner, 2026-11-15: every
-# independently delivered program holds exactly one copy of any routine):
-# the C++ libraries are static archives linked into it, so it holds one copy
-# of the runtimes; the C ABI library (cmake/CAbi.cmake) is one module of its
-# own for C and C# programs. gui_forms_devkit's programs/tools/package_programs.py rejects a package
-# that imports a Microsoft, GCC or LLVM runtime DLL, or any DLL but the system's.
+# and STXlib's startup, C++ runtime and C library are linked in, so no
+# image imports ucrtbase.dll or an api-ms-win-crt-* forwarder. A MinGW-w64
+# build (MINGW, below) still links the LLVM runtimes, winpthreads and the
+# MinGW-w64 CRT statically and never a GCC runtime (libgcc_s, libstdc++).
+# A program is one module (owner, 2026-11-15: every independently delivered
+# program holds exactly one copy of any routine): the C++ libraries are static
+# archives linked into it, so it holds one copy of the runtimes; the C ABI
+# library (cmake/CAbi.cmake) is one module of its own for C and C# programs.
+# gui_forms_devkit's programs/tools/package_programs.py rejects a package that
+# imports a Microsoft, GCC or LLVM runtime DLL, or any DLL but the system's.
 if(MINGW)
     add_link_options(-static)
 endif()
@@ -567,18 +585,78 @@ _gui_forms_theme_bakes_command(${GUI_FORMS_THEME_BAKES_ALL_SOURCE} "every bake: 
 add_library(gui_forms_theme_bakes_all STATIC ${GUI_FORMS_THEME_BAKES_ALL_SOURCE})
 target_compile_features(gui_forms_theme_bakes_all PRIVATE cxx_std_20)
 
+# GUI.Forms application identity (cmake/GUIFormsApplicationIdentity.cmake):
+# a program that declares one compiles its own program_application_identity;
+# every other program takes the empty identity from this archive, which
+# Core names as an ordinary library (as gui_forms_theme_bakes_all), so its
+# one member is linked only where the program defines none.
+add_library(gui_forms_application_identity_none STATIC
+    src/core/resources/application_identity/application_identity_none.cpp)
+target_compile_features(gui_forms_application_identity_none PRIVATE cxx_std_20)
+target_include_directories(gui_forms_application_identity_none PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
 # The theme packages that ship with GUI.Forms (runtime themes, owner
 # 2026-11-29): each built-in theme is a package directory in assets/themes
 # (theme.json, floor.css, floor-dark.css where it has one, parts.css),
 # compiled into Core as bytes and built through compile_theme_package, the
 # path a program loading a theme from disk takes too
-# (src/core/theme/familiar_themes/theme_packages.hpp).
-set(GUI_FORMS_THEME_PACKAGES candy gui-material nacre euclid)
+# (src/core/theme/familiar_themes/theme_packages.hpp). The packages are the
+# directories found there (owner, 2026-12-16: the registry accumulates the
+# themes from the directory): every folder holding a theme.json is
+# embedded and registered, its id, title and order from its manifest, so
+# adding or removing a folder is the whole change. CONFIGURE_DEPENDS
+# re-runs the glob when a folder comes or goes.
+file(GLOB _gf_theme_manifests CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/*/theme.json)
+set(GUI_FORMS_THEME_PACKAGES)
+foreach(_gf_manifest IN LISTS _gf_theme_manifests)
+    get_filename_component(_gf_theme_directory ${_gf_manifest} DIRECTORY)
+    get_filename_component(_gf_theme ${_gf_theme_directory} NAME)
+    list(APPEND GUI_FORMS_THEME_PACKAGES ${_gf_theme})
+endforeach()
+list(SORT GUI_FORMS_THEME_PACKAGES)
 set(GUI_FORMS_THEME_PACKAGE_FILES)
 foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
-    file(GLOB _gf_theme_files ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
+    file(GLOB _gf_theme_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
     list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
 endforeach()
+# The themes written in C++ register themselves the same way (owner,
+# 2026-12-16): each is a file src/core/theme/built_in_themes/<id>.cpp
+# defining built_in_theme_registration_<id as a C identifier>
+# (src/core/theme/built_in_themes/code_theme_registration.hpp). The build
+# collects the folder and writes the table of every registration, so writing
+# the file is the whole change. A table, not a static initializer: Core is a
+# static library, and the linker keeps no object nothing references.
+file(GLOB GUI_FORMS_CODE_THEME_SOURCES CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/theme/built_in_themes/*.cpp)
+list(SORT GUI_FORMS_CODE_THEME_SOURCES)
+set(_gf_code_theme_externs "")
+set(_gf_code_theme_rows "")
+set(_gf_code_theme_count 0)
+foreach(_gf_code_theme_source IN LISTS GUI_FORMS_CODE_THEME_SOURCES)
+    get_filename_component(_gf_code_theme ${_gf_code_theme_source} NAME_WE)
+    if(NOT _gf_code_theme MATCHES "^[a-z0-9][a-z0-9-]*$")
+        message(FATAL_ERROR "A C++ theme's file is not named for its id: ${_gf_code_theme_source}")
+    endif()
+    string(MAKE_C_IDENTIFIER "${_gf_code_theme}" _gf_code_theme_identifier)
+    string(APPEND _gf_code_theme_externs
+           "extern const CodeThemeRegistration built_in_theme_registration_${_gf_code_theme_identifier};\n")
+    string(APPEND _gf_code_theme_rows "    &built_in_theme_registration_${_gf_code_theme_identifier},\n")
+    math(EXPR _gf_code_theme_count "${_gf_code_theme_count} + 1")
+endforeach()
+set(GUI_FORMS_CODE_THEME_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/code_themes.inc)
+set(_gf_code_theme_content
+    "// Generated from src/core/theme/built_in_themes by CMakeLists.txt; do not edit.\n")
+string(APPEND _gf_code_theme_content "${_gf_code_theme_externs}")
+string(APPEND _gf_code_theme_content
+       "inline constexpr std::array<const CodeThemeRegistration*, ${_gf_code_theme_count}> code_theme_registrations{{\n")
+string(APPEND _gf_code_theme_content "${_gf_code_theme_rows}}};\n")
+set(_gf_code_theme_existing "")
+if(EXISTS ${GUI_FORMS_CODE_THEME_RECORDS})
+    file(READ ${GUI_FORMS_CODE_THEME_RECORDS} _gf_code_theme_existing)
+endif()
+if(NOT _gf_code_theme_existing STREQUAL _gf_code_theme_content)
+    file(WRITE ${GUI_FORMS_CODE_THEME_RECORDS} "${_gf_code_theme_content}")
+endif()
 set(GUI_FORMS_THEME_PACKAGE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/theme_packages.inc)
 string(REPLACE ";" "|" _gf_theme_names "${GUI_FORMS_THEME_PACKAGES}")
 add_custom_command(
@@ -679,6 +757,9 @@ add_library(gui_forms_core STATIC
     src/core/types/rect/rect.cpp
     src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
+    # The shaded-triangle raster GUI.Drawing's fill_triangles and the graphics
+    # engine's meshes share (one copy; gui_drawing_skia links Core).
+    src/core/raster/shaded_triangles/shaded_triangles.cpp
     src/core/types/published_checking/published_checking.cpp
     src/core/types/item_pieces/item_pieces.cpp
     src/core/theme/theme/theme.cpp
@@ -689,6 +770,7 @@ add_library(gui_forms_core STATIC
     src/core/theme/familiar_themes/perceptual_sheets.cpp
     src/core/theme/perception/perception.cpp
     src/core/theme/perception/theme_depth.cpp
+    src/core/theme/state_layers/state_layers.cpp
     src/core/theme/gui_forms_theme/gui_forms_theme.cpp
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp
@@ -715,9 +797,12 @@ add_library(gui_forms_core STATIC
     src/core/engine/light_planes/light_planes.cpp
     src/core/resources/bundled_images/bundled_images.cpp
     src/core/resources/theme_bakes/theme_bakes.cpp
+    src/core/resources/application_identity/application_identity.cpp
     src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp
     ${GUI_FORMS_THEME_PACKAGE_RECORDS}
+    ${GUI_FORMS_CODE_THEME_RECORDS}
+    ${GUI_FORMS_CODE_THEME_SOURCES}
     src/core/engine/primitives/procedural/procedural_pattern.cpp
     src/core/engine/primitives/light/sheen_primitive.cpp
     src/core/engine/primitives/light/glass_primitive.cpp
@@ -732,6 +817,8 @@ add_library(gui_forms_core STATIC
     src/core/presentation/backdrop/backdrop_chain.cpp
     src/core/window/band/window_band.cpp
     src/core/surface_root/band/surface_root_band.cpp
+    src/core/surface_root/draw_trace/surface_root_draw_trace.cpp
+    src/core/surface_root/focus_ring/surface_root_focus_ring.cpp
     src/core/presentation/band/window_band_names.cpp
     src/core/window/model_sign/model_veil.cpp
     src/core/surface_root/model_sign/surface_root_model_veil.cpp
@@ -803,6 +890,8 @@ add_library(gui_forms_core STATIC
     src/core/layout/flex_solver/flex_solver.cpp
     src/core/layout/grid_solver/grid_solver.cpp
     src/core/layout/grid_span/grid_span.cpp
+    src/core/layout/geometry/geometry.cpp
+    src/core/layout/geometry/geometry_anatomy.cpp
     src/core/layout/radial_layout/radial_layout.cpp
     src/core/layout/block_flow_solver/block_flow_solver.cpp
     src/core/layout/positioning/positioning.cpp
@@ -855,9 +944,15 @@ add_library(gui_forms_core STATIC
     src/core/content/editing/content_text_layout.cpp
     src/core/content/hosted/hosted_channel.cpp
     src/core/content/hosted/hosted_protocol.cpp
+    src/core/content/hosted/hosted_program_link.cpp
+    src/core/content/hosted/hosted_program_wire.cpp
+    src/core/content/hosted/hosted_document_state.cpp
+    src/core/content/hosted/hosted_automation_hook.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
+    src/core/semantics/contracts/semantic_contracts.cpp
+    src/core/semantics/guidelines/window_guidelines.cpp
     src/core/semantics/relations/semantic_relations.cpp
     src/core/semantics/snapshot/semantic_snapshot.cpp
     src/core/semantics/types/semantic_types.cpp
@@ -876,6 +971,7 @@ add_library(gui_forms_core STATIC
     src/core/theme_language/syntax_tree/theme_sheet_parser.cpp
     src/core/form_language/form_xml/form_xml.cpp
     src/core/form_language/form_model/form_model.cpp
+    src/core/form_language/form_model/form_geometry.cpp
     src/core/control_language/control_expression/control_expression.cpp
     src/core/control_language/control_model/control_model.cpp
     src/core/control_language/control_lock/control_lock.cpp
@@ -884,6 +980,7 @@ add_library(gui_forms_core STATIC
     src/core/form_language/form_loader/form_loader.cpp
     src/core/form_language/form_loader/form_window_loader.cpp
     src/core/form_language/form_fixture/form_fixture.cpp
+    src/core/form_language/settings_schema/settings_schema.cpp
     src/core/form_language/form_editor/form_editor.cpp
     src/core/form_language/form_export/form_export.cpp
     src/core/form_language/form_generator/form_generator.cpp
@@ -969,6 +1066,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/surface_root.cpp
     src/core/surface_root/sub_surface/sub_surface.cpp
     src/core/surface_root/sub_surface/sub_surface_host.cpp
+    src/core/surface_root/sub_surface/sub_surface_nodes.cpp
     src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
     src/core/surface_root/requests/surface_alerts.cpp
@@ -1141,6 +1239,8 @@ endif()
 # (not the Application package, whose dependency archive carries it) takes
 # program_theme_bakes from it unless it defines its own.
 target_link_libraries(gui_forms_core PUBLIC gui_forms_theme_bakes_all)
+# The empty application identity, for a program that declares none (above).
+target_link_libraries(gui_forms_core PUBLIC gui_forms_application_identity_none)
 if(WIN32)
     target_compile_definitions(gui_forms_core PUBLIC _WIN32_WINNT=0x0A00 WINVER=0x0A00)
     if(MINGW)
@@ -1419,7 +1519,19 @@ target_link_libraries(gui_forms_host_headless PUBLIC gui_forms_core)
 # model, legend layout, signal programs and the batched mark painters.
 # Beside the core and the controls; the controls link it for Sparkline.
 add_library(gui_forms_plot_primitives STATIC
+    # The graphics engine (include/gui_forms/graphics): the retained 2D scene
+    # and its coverage rasterizer, stroker and paint kernels, the 3D scene
+    # over stx_raster3d (the 3D plots' renderer), and the LiveSurface
+    # presenter. The plots draw through the same kernels.
+    src/graphics/graphics_types.cpp
+    src/graphics/coverage/coverage_raster.cpp
+    src/graphics/stroke/stroke_outline.cpp
+    src/graphics/paint/paint_kernels.cpp
+    src/graphics/graphics_scene/graphics_scene.cpp
+    src/graphics/graphics_scene3d/graphics_scene3d.cpp
+    src/graphics/graphics_presenter/graphics_presenter.cpp
     src/plots/axis/axis.cpp
+    src/plots/chart_marks/chart_marks.cpp
     src/plots/colormap/colormap.cpp
     src/plots/mark_painters/mark_painters.cpp
     src/plots/plot3d_scene/plot3d_scene.cpp
@@ -1458,6 +1570,7 @@ add_library(gui_forms_controls STATIC
     src/controls/form_catalog/form_catalog.cpp
     src/controls/connected_controls/connected_controls.cpp
     src/controls/panel/panel.cpp
+    src/controls/layout_audit/layout_audit.cpp
     src/controls/panel/group_box/group_box.cpp
     src/controls/panel/picture_box/picture_box.cpp
     src/controls/label/label.cpp
@@ -1466,6 +1579,8 @@ add_library(gui_forms_controls STATIC
     src/controls/badge/badge.cpp
     src/controls/indicator_lamp/indicator_lamp.cpp
     src/controls/content_surface/content_surface.cpp
+    src/controls/hosted_document/hosted_document.cpp
+    src/controls/automation/router/frame_paths.cpp
     src/controls/content_text_editor/content_text_editor.cpp
     src/controls/info_banner/info_banner.cpp
     src/controls/empty_state/empty_state.cpp
@@ -1474,6 +1589,7 @@ add_library(gui_forms_controls STATIC
     src/controls/progress_ring/ring_dots.cpp
     src/controls/toast/toast.cpp
     src/controls/settings/settings.cpp
+    src/controls/settings/settings_schema.cpp
     src/controls/button_base/button_base.cpp
     src/controls/button_base/button/button.cpp
     src/controls/button_base/button/drop_down_button/drop_down_button.cpp
@@ -1488,6 +1604,7 @@ add_library(gui_forms_controls STATIC
     src/controls/panel/object_view/object_view.cpp
     src/controls/panel/list_view/list_view.cpp
     src/controls/panel/tree_list_view/tree_list_view.cpp
+    src/controls/hit_areas/hit_areas.cpp
     src/controls/panel/card/card.cpp
     src/controls/container/master_detail_view/master_detail_view.cpp
     src/controls/collections/expandable_sections.cpp
@@ -1586,6 +1703,7 @@ add_library(gui_forms_controls STATIC
     src/controls/panel/anchored_overlay_layer/anchored_overlay_placement/anchored_overlay_placement.cpp
     src/controls/panel/anchored_overlay_layer/anchored_overlay_layer.cpp
     src/controls/scrollable_control/container_control/container_control.cpp
+    src/controls/scrollable_control/container_control/layout_operators.cpp
     src/controls/scrollable_control/container_control/user_control/user_control.cpp
     src/controls/composite_control/composite_evaluator.cpp
     src/controls/composite_control/composite_control.cpp
@@ -1681,6 +1799,8 @@ add_library(gui_forms_controls STATIC
     src/controls/range_control/value_bar/value_text.cpp
     src/controls/range_control/value_bar/value_bar.cpp
     src/controls/range_control/track_bar/track_bar.cpp
+    src/controls/range_control/rating/rating.cpp
+    src/controls/range_control/timeline_strip/timeline_strip.cpp
     src/controls/range_control/progress_bar/progress_bar.cpp
     src/controls/instruments/sweep_scope/sweep_scope.cpp
     src/controls/instruments/sweep_scope/sweep_scope_effects.cpp
@@ -1690,6 +1810,7 @@ add_library(gui_forms_controls STATIC
     src/controls/plots/plot_axis_item/plot_axis_item.cpp
     src/controls/plots/plot_series_item/plot_series_item.cpp
     src/controls/plots/plot_series_item/plot_series_item_custom.cpp
+    src/controls/plots/plot_series_item/plot_series_chart_marks.cpp
     src/controls/plots/plot_annotation_item/plot_annotation_item.cpp
     src/controls/plots/plot_view/plot_engine.cpp
     src/controls/plots/pie_chart/pie_chart.cpp
@@ -1831,6 +1952,23 @@ if(GUI_FORMS_BUILD_FORM_COMPILER)
             FILE GUIFormsThemeCheckTargets.cmake
             NAMESPACE GUIForms::
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+    # GUI.Forms application identity's icon tool
+    # (cmake/GUIFormsApplicationIdentity.cmake): the .ico, .icns, hicolor
+    # sizes and compiled-in identity from one SVG or PNG source, drawn with
+    # Core's vector drawing and PNG path. Built and installed with the form
+    # compiler, the SDK's other build-time tools; a cross build runs the
+    # host's (cmake/HostTools.cmake).
+    add_executable(gui_forms_icon_tool tools/icon_tool/icon_tool.cpp)
+    target_compile_features(gui_forms_icon_tool PRIVATE cxx_std_20)
+    target_link_libraries(gui_forms_icon_tool PRIVATE gui_forms_core stx_png::stx_png stxlib::boundary stxlib::state)
+    set_target_properties(gui_forms_icon_tool PROPERTIES EXPORT_NAME icon_tool)
+    add_executable(GUIForms::icon_tool ALIAS gui_forms_icon_tool)
+    install(TARGETS gui_forms_icon_tool EXPORT GUIFormsIconToolTargets
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(EXPORT GUIFormsIconToolTargets
+            FILE GUIFormsIconToolTargets.cmake
+            NAMESPACE GUIForms::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 endif()
 # gui_forms_add_form(): form documents generated at build time, here and for
 # SDK consumers.
@@ -1841,6 +1979,12 @@ install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmak
 install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)
 include(cmake/GUIFormsThemes.cmake)
 install(FILES cmake/GUIFormsThemes.cmake cmake/GUIFormsThemeEmbed.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# gui_forms_application_identity(): a program's icon, name, version, vendor
+# and identifier in its executable and package, here and for SDK consumers.
+include(cmake/GUIFormsApplicationIdentity.cmake)
+install(FILES cmake/GUIFormsApplicationIdentity.cmake cmake/GUIFormsApplicationInfo.plist.in
+              tools/check_application_identity.py
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 # The ledgers an importer maps Windows Forms names through (controls,
 # members and the recorded behaviour differences), for tools built against
@@ -1902,7 +2046,7 @@ install(FILES $<TARGET_FILE:stx_skia::swizzle> DESTINATION ${CMAKE_INSTALL_LIBDI
 # them), privately in the same way: installed beside it and imported by GUIFormsConfig.
 install(FILES $<TARGET_FILE:stx_skia::blit> DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(TARGETS gui_forms_threading gui_forms_memory gui_forms_core gui_forms_controls gui_drawing_core
-        gui_forms_plot_primitives gui_forms_theme_bakes_all
+        gui_forms_plot_primitives gui_forms_theme_bakes_all gui_forms_application_identity_none
         EXPORT GUIFormsTargets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -2149,6 +2293,8 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     find_library(GUI_FORMS_COREGRAPHICS CoreGraphics REQUIRED)
     find_library(GUI_FORMS_UNIFORMTYPEIDENTIFIERS UniformTypeIdentifiers REQUIRED)
     find_library(GUI_FORMS_COREFOUNDATION CoreFoundation REQUIRED)
+    # The touch screen's own reports (IOHIDManager; macos_touch_source.mm).
+    find_library(GUI_FORMS_IOKIT IOKit REQUIRED)
     # Desktop notifications (UNUserNotificationCenter), which a
     # high-integrity build does not compile or link (cmake/HighIntegrity.cmake).
     set(_gf_user_notifications "")
@@ -2160,6 +2306,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/application/macos_host.mm
         src/surface/macos/application/macos_application_run.mm
         src/surface/macos/application/macos_host_start.mm
+        src/surface/macos/application/macos_identity_icon.mm
         src/surface/macos/application/macos_window_delegates.mm
         src/surface/macos/application/macos_window_requests.mm
         src/surface/macos/application/macos_main_work.mm
@@ -2171,6 +2318,12 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/view/macos_view_scheduling.mm
         src/surface/macos/view/macos_view_drawing.mm
         src/surface/macos/view/macos_view_input.mm
+        src/surface/macos/view/macos_touch_source.mm
+        src/host/touch/touch_contact_rules.cpp
+        src/host/touch/touch_digitizer.cpp
+        src/host/touch/touch_glass_mapping.cpp
+        src/host/touch/touch_hid_descriptor.cpp
+        src/host/touch/touch_surface_routes.cpp
         src/surface/macos/view/macos_view_accessibility.mm
         src/surface/macos/view/macos_view_diagnostics.mm
         src/surface/macos/accessibility/macos_accessibility_element.mm
@@ -2202,6 +2355,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
                 ${GUI_FORMS_COREGRAPHICS}
                 ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS}
                 ${GUI_FORMS_COREFOUNDATION}
+                ${GUI_FORMS_IOKIT}
                 ${_gf_user_notifications}
     )
 
@@ -2228,13 +2382,18 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         GUI_FORMS_APPLICATION_MACOS=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_skia gui_forms_host_macos)
+    if(GUI_FORMS_ENABLE_SKIA)
+        # The hosted program host (src/host/hosted), chosen at run time.
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
+        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
+    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
     endif()
     set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE}
         ${GUI_FORMS_COREGRAPHICS} ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS} ${GUI_FORMS_COREFOUNDATION}
-        ${_gf_user_notifications})
+        ${GUI_FORMS_IOKIT} ${_gf_user_notifications})
     gui_forms_application_library(gui_forms_application
         ARCHIVES ${_gf_application_archives}
         LIBRARIES ${_gf_application_libraries} ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
@@ -2242,12 +2401,39 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
 endif()
 
 if(GUI_FORMS_ENABLE_LINUX_HOST)
-    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT GUI_FORMS_ENABLE_SKIA)
-        message(FATAL_ERROR "The Linux X11 host requires Linux and the private CPU Skia adapter")
+    # FreeBSD runs the same X11 host: XInput 2 over evdev (xf86-input-libinput),
+    # no xdg-desktop-portal (the dialogs fall back as on a desktop without one) and
+    # the accessibility bus where at-spi2 is installed. Its sysroot must carry the
+    # X11, ATK and GIO packages; the appliance's base has none, so FreeBSD builds
+    # leave the host off until a sysroot with them is pinned (toolkit_configure.py).
+    if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD") OR NOT GUI_FORMS_ENABLE_SKIA)
+        message(FATAL_ERROR "The X11 host requires Linux or FreeBSD and the private CPU Skia adapter")
     endif()
     find_package(X11 REQUIRED)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET atk atk-bridge-2.0 gio-2.0)
+    # The accessibility bridge (src/surface/linux/accessibility/
+    # linux_accessibility.hpp): atk, ATK with GNOME's atk-bridge; or atspi,
+    # GUI.Forms' own AT-SPI bridge on STXlib's D-Bus client (stxlib::dbus),
+    # with no ATK. ATK stays the default until client walks match on both.
+    set(GUI_FORMS_LINUX_ACCESSIBILITY "atk" CACHE STRING "The Linux host's accessibility bridge: atk or atspi")
+    set_property(CACHE GUI_FORMS_LINUX_ACCESSIBILITY PROPERTY STRINGS atk atspi)
+    if(NOT GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atk" AND NOT GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atspi")
+        message(FATAL_ERROR "GUI_FORMS_LINUX_ACCESSIBILITY must be atk or atspi, not '${GUI_FORMS_LINUX_ACCESSIBILITY}'")
+    endif()
+    if(GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atspi" AND NOT TARGET stxlib::dbus)
+        message(FATAL_ERROR "GUI_FORMS_LINUX_ACCESSIBILITY=atspi needs STXlib's stxlib::dbus target "
+                            "(stx cmake/Stxlib.cmake exports it from an STXlib that has stx_dbus)")
+    endif()
+    # The pkg-config modules the host links: gio always (desktop
+    # notifications, and the GLib main context the host waits on), ATK and
+    # its bridge only for the atk bridge. The target keeps its name for both,
+    # so the installed package and the tests name one target.
+    if(GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atk")
+        set(GUI_FORMS_LINUX_PKG_MODULES atk atk-bridge-2.0 gio-2.0)
+    else()
+        set(GUI_FORMS_LINUX_PKG_MODULES gio-2.0)
+    endif()
+    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET ${GUI_FORMS_LINUX_PKG_MODULES})
     if(TARGET X11::Xcursor)
         set(GUI_FORMS_XCURSOR_AVAILABLE ON)
     endif()
@@ -2258,6 +2444,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
     endif()
     add_library(gui_forms_host_linux STATIC
         src/surface/linux/application/linux_host.cpp
+        src/surface/linux/application/linux_identity_icon.cpp
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>
         src/surface/linux/application/x11_windowing.cpp
         src/surface/linux/application/x11_shm_present.cpp
@@ -2267,7 +2454,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         src/host/linux/application/linux_input_rules.cpp
         src/host/touch/touch_contact_rules.cpp
         src/surface/linux/settings/xsettings_watch.cpp
-        src/surface/linux/accessibility/linux_accessibility.cpp
+        src/surface/linux/application/linux_event_wait.cpp
         src/surface/linux/services/linux_services.cpp
         src/surface/linux/services/x11_foreign_window.cpp
         src/surface/linux/services/x11_tray_icons.cpp
@@ -2281,6 +2468,26 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
     # high-integrity build does not read (cmake/HighIntegrity.cmake).
     if(NOT GUI_FORMS_HIGH_INTEGRITY)
         target_sources(gui_forms_host_linux PRIVATE src/surface/linux/locale/posix_locale.cpp)
+    endif()
+    if(GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atk")
+        target_sources(gui_forms_host_linux PRIVATE src/surface/linux/accessibility/linux_accessibility.cpp)
+    else()
+        target_sources(gui_forms_host_linux PRIVATE
+            src/host/linux/accessibility/atspi_mapping.cpp
+            src/surface/linux/accessibility/atspi_bridge.cpp)
+        target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_ACCESSIBILITY_ATSPI=1)
+    endif()
+    # The session bus through STXlib's own D-Bus client: the desktop
+    # portal's appearance (high contrast, color scheme, reduced motion) and
+    # the accessibility status (an assistive technology attached). Without
+    # stxlib::dbus (an STXlib before stx_dbus) the host reads neither.
+    if(TARGET stxlib::dbus)
+        target_sources(gui_forms_host_linux PRIVATE
+            src/host/linux/settings/desktop_bus_parse.cpp
+            src/surface/linux/services/linux_desktop_bus.cpp
+            src/surface/linux/settings/desktop_bus_watch.cpp)
+        target_link_libraries(gui_forms_host_linux PRIVATE stxlib::dbus)
+        target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_DBUS=1)
     endif()
     set_target_properties(gui_forms_host_linux PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_link_libraries(gui_forms_host_linux PUBLIC gui_forms_core gui_forms_controls gui_forms_skia
@@ -2323,6 +2530,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         GUI_FORMS_APPLICATION_LINUX=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_host_linux gui_forms_skia)
+    if(GUI_FORMS_ENABLE_SKIA)
+        # The hosted program host (src/host/hosted), chosen at run time.
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
+        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
+    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2356,6 +2568,14 @@ if(GUI_FORMS_ENABLE_SKIA)
         src/host/surface/manager/surface_services.cpp
         src/host/surface/manager/surface_dialogs.cpp)
     target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia)
+    if(NOT EMSCRIPTEN)
+        # A program a frame program runs as one of its documents
+        # (src/host/hosted): the window manager's layered mode over the
+        # hosted channel. Linked whole into every desktop Application
+        # library, which chooses it at run time from the environment.
+        add_library(gui_forms_host_hosted STATIC src/host/hosted/hosted_host.cpp)
+        target_link_libraries(gui_forms_host_hosted PUBLIC gui_forms_host_surface gui_forms_hosted_client)
+    endif()
 endif()
 
 if(GUI_FORMS_ENABLE_WEB_HOST)
@@ -2479,9 +2699,15 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
             GUI_FORMS_APPLICATION_WINDOWS=1 GUI_FORMS_APPLICATION_SKIA=1)
         set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES
             user32 gdi32 imm32 ole32 oleaut32 oleacc uiautomationcore uuid comdlg32 shell32)
+        set(_gf_windows_hosted_archives)
+        if(GUI_FORMS_ENABLE_SKIA)
+            # The hosted program host (src/host/hosted), chosen at run time.
+            target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
+            set(_gf_windows_hosted_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
+        endif()
         gui_forms_application_library(gui_forms_application
             ARCHIVES gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls gui_forms_host_windows
-                     gui_forms_skia gui_forms_text_engine
+                     gui_forms_skia gui_forms_text_engine ${_gf_windows_hosted_archives}
             LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
         gui_forms_install_bundled_fonts()
     endif()
@@ -2507,6 +2733,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp
         src/controls/automation/core/automation_dialogs.cpp
+        src/controls/automation/core/automation_router.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
         src/controls/automation/model_extensions/diagnostic_sections.cpp
@@ -2559,6 +2786,7 @@ if(GUI_FORMS_MCP)
         endif()
         add_library(gui_forms_automation STATIC
             src/runtime/automation/automation_run.cpp
+            src/runtime/automation/hosted_automation.cpp
             src/runtime/automation/automation_script.cpp
             src/runtime/automation/attach_protocol.cpp
             src/runtime/automation/attach_server.cpp
@@ -2678,19 +2906,42 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/node-graphs.cpp
         src/controls/gallery/pages/composite-controls.cpp
         src/controls/gallery/pages/lookups-and-pickers.cpp
+        src/controls/gallery/pages/hit-areas.cpp
         src/controls/gallery/pages/media-and-motion.cpp
+        src/controls/gallery/pages/graphics_exhibit.cpp
+        src/controls/gallery/pages/graphics-polygons.cpp
+        src/controls/gallery/pages/graphics-curves.cpp
+        src/controls/gallery/pages/graphics-paths.cpp
+        src/controls/gallery/pages/graphics-stress.cpp
+        src/controls/gallery/pages/graphics-spheres.cpp
+        src/controls/gallery/pages/graphics-mesh.cpp
+        src/controls/gallery/pages/graphics-surface.cpp
+        src/controls/gallery/pages/chart-marks.cpp
         src/controls/gallery/pages/navigation-patterns.cpp
         src/controls/gallery/pages/dashboard-pieces.cpp
         src/controls/gallery/pages/lcd-panes.cpp
         src/controls/gallery/pages/authoring-pieces.cpp
         src/controls/gallery/pages/workspaces-and-themes.cpp
         src/controls/gallery/pages/ui-templates.cpp
-        src/controls/gallery/pages/bridge_panels.cpp
-        src/controls/gallery/pages/avionics-panel.cpp
-        src/controls/gallery/pages/naval-panel.cpp
-        src/controls/gallery/pages/radio-panel.cpp
-        src/controls/gallery/pages/engine-room-panel.cpp
     )
+    # The four bridge panels show an ARINC 661 half imported from definition
+    # files (GUIForms::A661): without GUI_FORMS_BUILD_A661 they are left out
+    # of the model and of its page lists (GUI_FORMS_GALLERY_BRIDGE_PANELS,
+    # demo/gallery_page_specs.hpp and pages.hpp), and every other page is
+    # built unchanged. (cmake/A661.cmake is included only outside a
+    # high-integrity build, which has no Gallery model either.)
+    if(GUI_FORMS_BUILD_A661 AND NOT GUI_FORMS_HIGH_INTEGRITY)
+        set(gui_forms_gallery_bridge_panels 1)
+        list(APPEND gui_forms_gallery_page_sources
+            src/controls/gallery/pages/bridge_panels.cpp
+            src/controls/gallery/pages/bridge_panels_a661.cpp
+            src/controls/gallery/pages/avionics-panel.cpp
+            src/controls/gallery/pages/naval-panel.cpp
+            src/controls/gallery/pages/radio-panel.cpp
+            src/controls/gallery/pages/engine-room-panel.cpp)
+    else()
+        set(gui_forms_gallery_bridge_panels 0)
+    endif()
     add_library(gui_forms_gallery_model STATIC
         src/controls/gallery_controls.cpp
         src/controls/gallery_pages.cpp
@@ -2738,6 +2989,16 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # Installed, the model names GUIForms::Lab (GUI_FORMS_INSTALL_LAB) and
     # GUIForms::DemoControls (installed beside it).
     target_link_libraries(gui_forms_gallery_model PUBLIC gui_forms_lab gui_forms_demo_controls)
+    # Whether the four bridge panels are in the model: public, so that every
+    # reader of the page lists (the shell, the tests, an installed model's
+    # programs) sees the same pages. The panels import their ARINC 661
+    # halves through GUIForms::A661 (cmake/A661.cmake, included later: the
+    # name is resolved at generation).
+    target_compile_definitions(gui_forms_gallery_model PUBLIC
+        GUI_FORMS_GALLERY_BRIDGE_PANELS=${gui_forms_gallery_bridge_panels})
+    if(gui_forms_gallery_bridge_panels)
+        target_link_libraries(gui_forms_gallery_model PRIVATE gui_forms_a661)
+    endif()
     # The Gallery's window (stage B): demo/gallery.form, compiled into
     # gallery_window.hpp, the GalleryWindow class bound to its GalleryModel
     # (demo/gallery_model.hpp); gallery_context.hpp includes it, so its
@@ -2893,143 +3154,145 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         COMPOSITES
             "demo/composites/toggle-pill.control,gui_forms::gallery::composites::TogglePill,toggle_pill_control.hpp"
             "demo/composites/card-with-action.control,gui_forms::gallery::composites::CardWithAction,card_with_action_control.hpp")
-    # The four bridge panels: the bridge composites (demo/bridge/controls),
-    # OpenBridge-style controls made of stock controls, generated as classes
-    # for the panel pages; the panel forms naming them; and the Lodestar
-    # theme the pages set on each panel (its sheet only: the theme sets no
-    # lengths, and its palette is its own).
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-button.control
-        CLASS BridgeAlertButton NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-row.control
-        CLASS BridgeAlertRow NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-attitude.control
-        CLASS BridgeAttitude NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-bar-gauge.control
-        CLASS BridgeBarGauge NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-brilliance.control
-        CLASS BridgeBrilliance NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-command-lever.control
-        CLASS BridgeCommandLever NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-frequency.control
-        CLASS BridgeFrequency NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-heading.control
-        CLASS BridgeHeading NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-mode-key.control
-        CLASS BridgeModeKey NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-radial-gauge.control
-        CLASS BridgeRadialGauge NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rate-of-turn.control
-        CLASS BridgeRateOfTurn NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-readout.control
-        CLASS BridgeReadout NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rudder.control
-        CLASS BridgeRudder NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-setpoint-readout.control
-        CLASS BridgeSetpointReadout NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-switch-unit.control
-        CLASS BridgeSwitchUnit NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-top-bar.control
-        CLASS BridgeTopBar NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/avionics-panel.form
-        CLASS AvionicsPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/naval-panel.form
-        CLASS NavalPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/naval-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/radio-panel.form
-        CLASS RadioPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/radio-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/engine-room-panel.form
-        CLASS EngineRoomPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/engine-room-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/lodestar CHECK
-        FUNCTION lodestar_theme_package NAMESPACE gui_forms::gallery
-        FORMS demo/pages/avionics-panel.form demo/pages/naval-panel.form
-            demo/pages/radio-panel.form demo/pages/engine-room-panel.form)
+    if(gui_forms_gallery_bridge_panels)
+        # The four bridge panels: the bridge composites (demo/bridge/controls),
+        # OpenBridge-style controls made of stock controls, generated as classes
+        # for the panel pages; the panel forms naming them; and the Lodestar
+        # theme the pages set on each panel (its sheet only: the theme sets no
+        # lengths, and its palette is its own).
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-button.control
+            CLASS BridgeAlertButton NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-row.control
+            CLASS BridgeAlertRow NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-attitude.control
+            CLASS BridgeAttitude NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-bar-gauge.control
+            CLASS BridgeBarGauge NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-brilliance.control
+            CLASS BridgeBrilliance NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-command-lever.control
+            CLASS BridgeCommandLever NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-frequency.control
+            CLASS BridgeFrequency NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-heading.control
+            CLASS BridgeHeading NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-mode-key.control
+            CLASS BridgeModeKey NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-radial-gauge.control
+            CLASS BridgeRadialGauge NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rate-of-turn.control
+            CLASS BridgeRateOfTurn NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-readout.control
+            CLASS BridgeReadout NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rudder.control
+            CLASS BridgeRudder NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-setpoint-readout.control
+            CLASS BridgeSetpointReadout NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-switch-unit.control
+            CLASS BridgeSwitchUnit NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-top-bar.control
+            CLASS BridgeTopBar NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/avionics-panel.form
+            CLASS AvionicsPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/naval-panel.form
+            CLASS NavalPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/naval-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/radio-panel.form
+            CLASS RadioPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/radio-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/engine-room-panel.form
+            CLASS EngineRoomPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/engine-room-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_theme(gui_forms_gallery_model demo/themes/lodestar CHECK
+            FUNCTION lodestar_theme_package NAMESPACE gui_forms::gallery
+            FORMS demo/pages/avionics-panel.form demo/pages/naval-panel.form
+                demo/pages/radio-panel.form demo/pages/engine-room-panel.form)
+    endif()
     # The ui-templates page's four starting screens, one document class
     # each, placed on the page whole.
     gui_forms_add_form(gui_forms_gallery_model demo/pages/templates/template-sign-in.form
@@ -3140,6 +3403,52 @@ if(TARGET gui_forms_gallery_model)
     add_library(gui_forms_custom_chrome_lab_model STATIC demo/labs/custom_chrome_lab.cpp)
     target_include_directories(gui_forms_custom_chrome_lab_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/demo/labs)
     target_link_libraries(gui_forms_custom_chrome_lab_model PUBLIC gui_forms_controls gui_forms_demo_controls)
+endif()
+
+# The internal-allocation gate's runtime leg (tools/internal_allocation_trace;
+# owner, 2026-12-15: "anything internal is on our allocator"): the Gallery,
+# headless, in a program that links GUI.Forms statically without the
+# library-allocator opt-in, recording each call of its own operator new.
+# tools/internal_allocations/trace_report.py judges the records. It links no
+# desktop host, so the opt-in loop below leaves it alone. Not on Windows
+# (the POSIX trace and symbolizer route) nor the browser target.
+if(TARGET gui_forms_gallery_model AND NOT EMSCRIPTEN AND NOT WIN32)
+    add_executable(gui_forms_internal_allocation_trace tools/internal_allocation_trace/internal_allocation_trace.cpp)
+    target_link_libraries(gui_forms_internal_allocation_trace PRIVATE gui_forms_gallery_model gui_forms_host_headless
+                                                                      stxlib::boundary)
+    if(NOT APPLE)
+        target_link_libraries(gui_forms_internal_allocation_trace PRIVATE ${CMAKE_DL_LIBS})
+    endif()
+endif()
+
+# The internal-allocation gate's static leg (tools/check_internal_allocations.py):
+# a call graph over the first-party archives' bitcode, so it needs a tree
+# whose archives are ThinLTO bitcode (GUI_FORMS_LTO=ON, Release). `cmake
+# --build <tree> --target gui_forms_check_internal_allocations` runs it in
+# report mode until tools/internal_allocations/baseline.toml is gone.
+set(GUI_FORMS_INTERNAL_ALLOCATION_ARCHIVES
+    gui_forms_memory gui_forms_core gui_forms_controls gui_forms_module gui_forms_text_engine gui_forms_audio
+    gui_forms_a661 gui_forms_plot_primitives gui_forms_threading gui_forms_host_headless gui_forms_theme_bakes_all
+    gui_drawing_core gui_drawing_c_api)
+set(_gf_internal_allocation_files)
+set(_gf_internal_allocation_targets)
+foreach(_gf_archive IN LISTS GUI_FORMS_INTERNAL_ALLOCATION_ARCHIVES)
+    if(TARGET ${_gf_archive})
+        list(APPEND _gf_internal_allocation_files "$<TARGET_FILE:${_gf_archive}>")
+        list(APPEND _gf_internal_allocation_targets ${_gf_archive})
+    endif()
+endforeach()
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_custom_target(gui_forms_check_internal_allocations
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_internal_allocations.py"
+                --root "${CMAKE_CURRENT_SOURCE_DIR}" --cache "${CMAKE_CURRENT_BINARY_DIR}/internal_allocations"
+                --llvm-bin "$<PATH:GET_PARENT_PATH,${CMAKE_CXX_COMPILER}>"
+                --json "${CMAKE_CURRENT_BINARY_DIR}/internal_allocations/report.json"
+                ${_gf_internal_allocation_files}
+        DEPENDS ${_gf_internal_allocation_targets}
+        COMMENT "Internal allocations off STXlib's allocator (tools/check_internal_allocations.py)"
+        VERBATIM)
 endif()
 
 if(GUI_FORMS_INSTALL_GALLERY_MODEL AND NOT TARGET gui_forms_gallery_model)
@@ -3290,7 +3599,7 @@ endif()
 # package configs, and the licences and provenance under share/licenses/<package>),
 # so GUIFormsConfig's find_dependency calls find the packages beside GUI.Forms.
 # The licences are also copied beside GUI.Forms' others. The package's tools
-# (stx_fontpack, stx_svg_pack) keep their execute bits (USE_SOURCE_PERMISSIONS).
+# (stx_fontpack_tool, stx_svg_pack) keep their execute bits (USE_SOURCE_PERMISSIONS).
 install(DIRECTORY "${GUI_FORMS_STX_PREFIX_DIR}/" DESTINATION . USE_SOURCE_PERMISSIONS
         PATTERN gui-forms-stx.stamp EXCLUDE)
 set(gui_forms_stx_licenses "${GUI_FORMS_STX_PREFIX_DIR}/share/licenses")
@@ -3382,10 +3691,10 @@ if(MINGW)
         endif()
     endforeach()
 endif()
-# Linux: the installed shared libraries embed libc++, libc++abi and LLVM's
+# Linux and FreeBSD: the installed shared libraries embed libc++, libc++abi and LLVM's
 # libunwind (cmake/llvm.cmake links their archives), so the SDK carries
 # their notices, the checked-in LLVM 23.1.7 files (packaging/licenses/llvm).
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     install(FILES packaging/licenses/llvm/libcxx-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libcxx-LICENSE.txt)
     install(FILES packaging/licenses/llvm/libcxxabi-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libcxxabi-LICENSE.txt)
     install(FILES packaging/licenses/llvm/libunwind-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libunwind-LICENSE.txt)

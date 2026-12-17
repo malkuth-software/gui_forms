@@ -36,6 +36,21 @@ void TabPage::written(const decltype(text)&) {
     invalidate_tab();
 }
 
+void TabPage::set_status(PageStatus status) {
+    require_mutable();
+    if (!validate_utf8(status.text).valid() || status.text.size() > maximum_page_status_bytes) {
+        throw std::invalid_argument("TabPage status text must be valid UTF-8 of at most 48 bytes");
+    }
+    if (status.kind == PageStatusKind::none && (status.count != 0U || !status.text.empty())) {
+        throw std::invalid_argument("TabPage status of kind none carries no count or text");
+    }
+    if (status_ == status) {
+        return;
+    }
+    status_ = std::move(status);
+    invalidate_tab();
+}
+
 // The key and the index are views: writing one clears the other, so an
 // equal key still writes while an index is set, and the reverse.
 void TabPage::write_view(const decltype(image_key)&, std::string incoming) {

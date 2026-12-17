@@ -53,6 +53,10 @@ Findings, over src/ and include/ with comments and literals masked:
   manifests/call_out_own_token_baseline.txt (shrink-only, by file, member
   and caller; seeded with --write-baseline).
 
+A name the raw rule reads that is not application code (a D-Bus signal's
+`Bus::emit`, which sends a message and runs no handler of ours) says so on
+the line or the line before: `// not a call-out: <reason>`.
+
 There is no baseline for raw and tail: every site fails. Code that runs no application
 code calls detail::call_library_failing_fast (fail_fast_gate.hpp); code
 whose caller cannot be destroyed by the code it runs uses a held form
@@ -119,6 +123,7 @@ CALLER_FORMS: re.Pattern[str] = re.compile(
 # or a held form.
 OWN_CALLER: re.Pattern[str] = re.compile(r"\bthis\b|\bof_window\s*\(|\bheld_by_caller\s*\(")
 OWN_EXEMPTION: re.Pattern[str] = re.compile(r"//\s*own token:")
+NOT_A_CALL_OUT: re.Pattern[str] = re.compile(r"//\s*not a call-out:\s*\S")
 BASELINE: str = "manifests/call_out_own_token_baseline.txt"
 MEMBER_HEAD: re.Pattern[str] = re.compile(r"\b([A-Za-z_]\w*)\s*::\s*(~?[A-Za-z_]\w*)\s*\(")
 CLASS_HEAD: re.Pattern[str] = re.compile(r"\b(?:class|struct)\b(?:\s+[A-Z_]{4,})*\s+([A-Za-z_]\w*)")
@@ -421,6 +426,9 @@ def findings_of(path: Path, relative: str,
     match: re.Match[str]
     for match in RAW.finditer(masked):
         number: int = line_of(masked, match.start())
+        before: str = lines[number - 2] if number >= 2 else ""
+        if NOT_A_CALL_OUT.search(lines[number - 1]) or NOT_A_CALL_OUT.search(before):
+            continue
         raws.append(("raw", lines[number - 1].strip()))
     if handlers and relative not in OVERRIDE_SHIMS:
         offset: int

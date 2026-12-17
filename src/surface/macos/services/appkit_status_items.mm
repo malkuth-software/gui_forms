@@ -2,6 +2,7 @@
 
 #include "appkit_status_items.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "stxlib/rounding.hpp"
 #include "appkit_clipboard_image.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -9,6 +10,7 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // The target of one status item's button. It holds the item's portable
 // identity and borrows the owner's sink; the owner clears `sink` before it
@@ -108,7 +110,8 @@ NSString* native_text(const std::string& text) {
 // An NSImage from the image nearest the status bar's size in pixels.
 NSImage* status_image(const HostTrayIconRequest& request) {
     const CGFloat scale = NSScreen.mainScreen != nil ? NSScreen.mainScreen.backingScaleFactor : 1.0;
-    const std::uint32_t wanted = static_cast<std::uint32_t>(std::lround(status_icon_points * scale));
+    const std::uint32_t wanted =
+        static_cast<std::uint32_t>(stxlib::round_to_i64_saturated(status_icon_points * scale));
     const HostImage& image = request.images[select_tray_icon_image(request.images, wanted)];
     // A copy of the premultiplied BGRA8 pixels, as they are.
     NSBitmapImageRep* representation = host_image_representation(image.view());
@@ -125,7 +128,7 @@ NSImage* status_image(const HostTrayIconRequest& request) {
 
 } // namespace
 
-struct AppKitStatusItems::Impl final {
+struct AppKitStatusItems::Impl final : public LibraryAllocated {
     struct Entry final {
         HostTrayIconId id{};
         __strong NSStatusItem* item{};

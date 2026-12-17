@@ -6,8 +6,9 @@
    in COMPOSITES.
 
    One panel holds both styles side by side: the OpenBridge-style
-   composites and the ARINC 661-style widgets (stock controls until the
-   ARINC 661 importer supplies them). The panel is a CSS flex row that
+   composites and the ARINC 661 widgets, imported from the page's definition
+   file by gui_forms.a661 in the flow layout and addressed by layer and
+   widget ID. The panel is a CSS flex row that
    wraps its two halves, and each half wraps its items, so a larger text
    scale reflows the panel and, past its height, scrolls it; nothing in
    it has a fixed position. The page sets the Lodestar theme
@@ -17,7 +18,7 @@
    gallery.avionics.document is a declared boundary only: the page
    moves its children into the shell's page body (a 1000 x 760
    design surface). -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.avionics.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.avionics.document" placement="absolute"
     design-size="1000 760">
 
   <label id="gallery.avionics.heading"
@@ -25,7 +26,7 @@
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.avionics.lead"
-      text="A flight deck page in both styles: OpenBridge-style composites and ARINC 661-style widgets, in the Lodestar palette."
+      text="A flight deck page in both styles: OpenBridge-style composites and ARINC 661 widgets imported from a definition file, in the Lodestar palette."
       classes="muted body"
       bounds="26 52 920 24"/>
 
@@ -112,125 +113,20 @@
             margin="0"/>
       </flex-panel>
       <flex-panel id="gallery.avionics.a661"
-          accessible-name="ARINC 661 style"
+          accessible-name="ARINC 661"
           margin="0"
           item-style="flex: 1 1 360px"
           style="flex-direction: column; align-items: stretch; row-gap: 10px">
         <label id="gallery.avionics.a661.title"
-            text="ARINC 661 style"
+            text="ARINC 661"
             classes="a661-title"
             margin="0"/>
-        <flex-panel id="gallery.avionics.a661.fcu"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <label id="gallery.avionics.a661.fcu.speed-caption"
-              text="SPD"
-              classes="a661-label"
-              margin="0"/>
-          <numeric-up-down id="gallery.avionics.a661.fcu.speed"
-              accessible-name="Selected speed"
-              maximum="350"
-              minimum="100"
-              value="285"
-              increment="1"
-              classes="a661-setpoint"
-              margin="0"/>
-          <label id="gallery.avionics.a661.fcu.heading-caption"
-              text="HDG"
-              classes="a661-label"
-              margin="0"/>
-          <numeric-up-down id="gallery.avionics.a661.fcu.heading"
-              accessible-name="Selected heading"
-              maximum="360"
-              minimum="0"
-              value="274"
-              increment="1"
-              classes="a661-setpoint"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.avionics.a661.keys"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <button id="gallery.avionics.a661.key.hdg-sel"
-              text="HDG SEL"
-              classes="a661-key"
-              margin="0"/>
-          <button id="gallery.avionics.a661.key.alt-hold"
-              text="ALT HOLD"
-              classes="a661-key"
-              margin="0"/>
-          <button id="gallery.avionics.a661.key.vnav"
-              text="VNAV"
-              classes="a661-key"
-              margin="0"/>
-          <toggle-switch id="gallery.avionics.a661.key.athr"
-              text="A/THR"
-              checked="true"
-              on-text="ON"
-              off-text="OFF"
-              classes="a661-label"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.avionics.a661.annunciators"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <label id="gallery.avionics.a661.fma.thrust"
-              text="SPEED"
-              classes="a661-active"
-              margin="0"/>
-          <label id="gallery.avionics.a661.fma.vertical"
-              text="VNAV PTH"
-              classes="a661-active"
-              margin="0"/>
-          <label id="gallery.avionics.a661.fma.lateral"
-              text="LNAV"
-              classes="a661-active"
-              margin="0"/>
-          <label id="gallery.avionics.a661.fma.armed"
-              text="APP"
-              classes="a661-select"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.avionics.a661.gauges"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <radial-gauge id="gallery.avionics.a661.n1"
-              accessible-name="Engine 1 N1"
-              bounds="0 0 112 112"
-              maximum="110"
-              minimum="0"
-              value="86"
-              units="%N1"
-              tick-frequency="10"
-              show-value="true"
-              margin="0"/>
-          <radial-gauge id="gallery.avionics.a661.egt"
-              accessible-name="Engine 1 EGT"
-              bounds="0 0 112 112"
-              maximum="1000"
-              minimum="0"
-              value="612"
-              units="°C"
-              tick-frequency="100"
-              show-value="true"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.avionics.a661.messages"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <label id="gallery.avionics.a661.message.fuel"
-              text="FUEL IMBAL"
-              classes="a661-caution"
-              margin="0"/>
-          <check-box id="gallery.avionics.a661.message.ack"
-              text="ACK"
-              classes="a661-select"
-              margin="0"/>
-          <indicator-lamp id="gallery.avionics.a661.message.master"
-              text="MASTER CAUT"
-              state="on"
-              margin="0"/>
-        </flex-panel>
+        <label id="gallery.avionics.a661.event"
+            text="No crew event yet"
+            classes="a661-select"
+            margin="0"/>
+        <!-- The page imports its ARINC 661 definition file (avionics-panel.cpp) -->
+        <!-- here with gui_forms.a661: the display panel follows this line. -->
       </flex-panel>
     </flex-panel>
   </panel>

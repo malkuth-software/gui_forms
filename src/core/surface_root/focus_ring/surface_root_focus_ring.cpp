@@ -1,0 +1,446 @@
+// The focus ring (gui-study item 26, owner's words of 2026-12-15): the MCP
+// effect that draws around a window, made small, gold and sapphire, drawn
+// around the focused control as a non-invalidating animation on top of the
+// controls.
+//
+// The MCP effect is the window's outer band in WindowBandState::sweeping
+// (gui_forms/presentation/band/window_band.hpp; painted by
+// surface_root_band.cpp's paint_band_pattern, set by the automation
+// presenter's sign_appearance): a rest stroke along the outline with a
+// glint fading over three layers. The ring is that pattern on the focused
+// control's outline: a sapphire stroke with two gold glints, tapered both
+// ways over the same three layers, on opposite corners. Its motion is a
+// soft pulse of the gold, not a sweep, so it never draws the eye round the
+// window.
+//
+// Where it lies. The window computes it at the settle (refresh_focus_ring,
+// from FrameSequence::prepare_frame after the layout), from committed
+// geometry: the active control's `focus` part, else its client rectangle,
+// mapped into the window and cut to what its ancestors show (each one's
+// client rectangle), grown by a fixed offset. So the ring follows the part
+// of the control the user can see: a control a panel clips is ringed
+// around its visible part, and one scrolled wholly out of view has none.
+// The ring is the window's, a splash on top (owner ruling, 2026-12-15):
+// drawn over every plane, every overlay and the window's band, in the
+// overlay plane, and clipped only to the painted rectangles (the window).
+// Where the host composes the band at present time, the ring's part over
+// the band is composed after it (compose_band), from a raster of the ring
+// alone kept until the ring next changes; the window's raster holds the
+// rest (focus_ring_raster_area). So a ring at the window's edge shows whole
+// over the band, and the band is never repainted for it. The ring lies
+// its outset past a clipping panel's edge, where the panel's clip
+// would have cut a control's own ring. A move damages its old and new
+// rectangles in the overlay plane alone: no control is invalidated, and it
+// moves with focus in one frame, with no motion between. The controls' own
+// outer `focus` parts stand down (paint_part's window_draws_focus_ring
+// check), and so does the room they kept outside their boxes
+// (ButtonBase::resolved_visual_outsets), so focus damages no neighbour.
+// Inner cues (a row's, a cell's, a tab's, an item's) still draw.
+//
+// Captures. A window capture draws the ring, as the screen shows it; a
+// control capture is the control's own paint and has none
+// (FrameSequence::capture_control).
+//
+// Lengths. Its width and offset are physical, the `dpx` length kind of
+// gui-study item 25: whole device pixels at the window's scale, read from
+// the theme (ThemeGeometryTokens::focus_ring_width and focus_ring_offset,
+// the floor sheet's `focus-ring: <width> <offset>`, 3dpx and 2dpx by
+// default). No text scale or text class factor reaches them. The gold
+// glints are a fixed hairline (owner ruling, 2026-12-15: the pulse makes it
+// visible): one device pixel at every scale, 1x, 2x or fractional, on the
+// stroke's centre line; no theme sets it.
+//
+// Cost. The pulse is an ambient wake at focus_ring_frames_per_second that
+// damages the ring's rectangle only, which the overlay plane repaints from
+// the retained chunks beneath. Reduced motion, ambient motion off and an
+// occluded window still it at full gold (MotionClock::ambient_suppressed).
+// High contrast draws the theme's high-contrast focus colour, solid and
+// still.
+
+#include "gui_forms/surface_root/surface_root.hpp"
+
+#include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "gui_forms/control/control/control.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
+#include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/types/paint_path/paint_path.hpp"
+#include "gui_forms/types/painter/painter.hpp"
+#include "gui_forms/types/scale_frame/scale_frame.hpp"
+#include "../../collections/array.hpp"
+#include "../../display/recording_painter/recording_painter.hpp"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <numbers>
+#include <span>
+#include <string_view>
+
+#include <stxlib/math.hpp>
+#include <stxlib/require.hpp>
+#include <stxlib/rounding.hpp>
+
+namespace gui_forms {
+
+// The pulse wake's target: the window whose ring breathes.
+struct SurfaceRoot::FocusRingWake final {
+    SurfaceRoot* root{};
+
+    void operator()(FrameTime now) const { (*root).focus_ring_due(now); }
+};
+
+namespace {
+
+// The colours: sapphire under the gold of perception's reserved active
+// gold (PerceptualPalette::reserved_gold), so the ring reads as the window's
+// own active sign.
+constexpr Color focus_ring_sapphire = Color::rgba(15, 82, 186);
+constexpr Color focus_ring_gold = Color::rgba(255, 207, 102);
+
+// The pulse: one breath every two seconds, the gold between
+// focus_ring_gold_low and 1 of itself, stepped at
+// focus_ring_frames_per_second.
+constexpr double focus_ring_pulse_frequency = 0.5;
+constexpr double focus_ring_gold_low = 0.55;
+constexpr double focus_ring_frames_per_second = 24.0;
+
+// Each glint's share of the outline, and its three layers: the whole glint
+// faint, its middle two thirds stronger, its middle third full (the band's
+// shares, tapered both ways).
+constexpr double focus_ring_glint_fraction = 0.16;
+constexpr stx::Array<double, 3> glint_lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
+constexpr std::array<double, 3> glint_shares{0.35, 0.6, 1.0};
+// Where the two glints are centred along the outline, which starts at the
+// end of the top-left corner and runs clockwise: on the top-left and the
+// bottom-right corners.
+constexpr std::array<double, 2> glint_centres{0.0, 0.5};
+
+FrameInterval focus_ring_step() noexcept {
+    const std::chrono::duration<double> seconds(1.0 / focus_ring_frames_per_second);
+    const FrameInterval step = std::chrono::ceil<FrameInterval>(seconds);
+    return step;
+}
+
+// The pulse's next step after `now`: step n falls at `start` plus n steps,
+// phase-locked to the breath. Before, each step was due one step after the
+// wake that answered the last one. An ambient wake is answered at the
+// display's next refresh, so every step ran late by up to a refresh, and
+// the lateness added up: 24 steps a second presented at about 22
+// (RING_COST.md part 3). A wake late by more than a step skips to the next
+// step still ahead, never two at once.
+FrameTime next_focus_ring_step(const FrameTime start, const FrameTime now) noexcept {
+    const FrameInterval step = focus_ring_step();
+    if (step.count() <= 0 || now < start) {
+        return now + step;
+    }
+    const FrameInterval::rep steps_done = (now - start) / step;
+    const FrameTime next = start + step * (steps_done + 1);
+    return next;
+}
+
+// The ring's centre line as a path: a rectangle with each corner rounded by
+// `radius` (0 keeps it square), clockwise from the end of the top-left
+// corner, closed: a move, four corners, a close.
+struct RingOutline final {
+    stx::Array<PaintPathVerb, 6> verbs{};
+    stx::Array<Point, 13> points{};
+    std::size_t verb_count{};
+    std::size_t point_count{};
+
+    void append(PaintPathVerb verb) {
+        STXLIB_REQUIRE(verb_count < verbs.size(), "focus ring verb capacity");
+        verbs.data()[verb_count] = verb;
+        ++verb_count;
+    }
+    void append(Point point) {
+        STXLIB_REQUIRE(point_count < points.size(), "focus ring point capacity");
+        points.data()[point_count] = point;
+        ++point_count;
+    }
+    [[nodiscard]] PaintPathView view() const& noexcept {
+        const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verb_count),
+                                 std::span<const Point>(points.data(), point_count)};
+        return path;
+    }
+    PaintPathView view() const&& = delete;
+};
+
+void append_corner(RingOutline& outline, Point corner, Point centre, double radius, double start_degrees) {
+    if (radius <= 0.0) {
+        outline.append(PaintPathVerb::line_to);
+        outline.append(corner);
+        return;
+    }
+    outline.append(PaintPathVerb::arc_to);
+    outline.append(centre);
+    outline.append(Point{radius, radius});
+    outline.append(Point{start_degrees, 90.0});
+}
+
+void fill_ring_outline(Rect line, double radius, RingOutline& outline) {
+    const double right = line.x + line.width;
+    const double bottom = line.y + line.height;
+    outline.append(PaintPathVerb::move_to);
+    outline.append(Point{line.x + radius, line.y});
+    append_corner(outline, Point{right, line.y}, Point{right - radius, line.y + radius}, radius, -90.0);
+    append_corner(outline, Point{right, bottom}, Point{right - radius, bottom - radius}, radius, 0.0);
+    append_corner(outline, Point{line.x, bottom}, Point{line.x + radius, bottom - radius}, radius, 90.0);
+    append_corner(outline, Point{line.x, line.y}, Point{line.x + radius, line.y + radius}, radius, 180.0);
+    outline.append(PaintPathVerb::close);
+}
+
+Color with_share(Color colour, double share) noexcept {
+    const double alpha = std::clamp(static_cast<double>(colour.alpha) * share, 0.0, 255.0);
+    Color shaded = colour;
+    shaded.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(alpha));
+    return shaded;
+}
+
+// The rectangle the ring's stroke covers: its centre line grown by its
+// whole width (round joins and antialiasing reach past half of it).
+Rect ring_reach(Rect line, double width) noexcept {
+    const Rect reach{line.x - width, line.y - width, line.width + 2.0 * width, line.height + 2.0 * width};
+    return reach;
+}
+
+// The control's `focus` part in its own coordinates, or none: the part a
+// control declares for its focus cue.
+stxlib::Optional<Rect> focus_part_bounds(const Control& control) {
+    const ControlAnatomy& anatomy = control.anatomy();
+    std::size_t found = anatomy.parts.size();
+    for (std::size_t index = 0U; index < anatomy.parts.size(); ++index) {
+        const PartDeclaration& part = anatomy.parts[index];
+        if (part.role == PartRole::focus && part.name == "focus") {
+            found = index;
+            break;
+        }
+    }
+    if (found == anatomy.parts.size() || anatomy.parts.size() > maximum_control_parts) {
+        return stxlib::Optional<Rect>::none();
+    }
+    PartGeometryBuffer buffer{};
+    buffer.count = anatomy.parts.size();
+    control.fill_part_geometry(std::span<PartGeometry>(buffer.geometry.data(), buffer.count));
+    const PartGeometry& geometry = buffer.geometry[found];
+    if (!geometry.present || geometry.bounds.empty()) {
+        return stxlib::Optional<Rect>::none();
+    }
+    return stxlib::Optional<Rect>::of(geometry.bounds);
+}
+
+// The part of `rect` (window coordinates) inside every ancestor's client
+// rectangle, or none: what the user sees of the control. The ring goes
+// around this, so it marks what can be seen, not what a clip hides; a
+// control scrolled wholly out of its viewport shows no ring.
+stxlib::Optional<Rect> visible_through_ancestors(const Control& control, Rect rect) {
+    Rect visible = rect;
+    for (Control::Ptr above = control.parent(); above; above = (*above).parent()) {
+        const Rect box = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*above), (*above).client_rectangle());
+        visible = Rect::intersection(visible, box);
+        if (visible.empty()) {
+            return stxlib::Optional<Rect>::none();
+        }
+    }
+    return stxlib::Optional<Rect>::of(visible);
+}
+
+} // namespace
+
+void SurfaceRoot::damage_focus_ring_rect(Rect ring) {
+    if (ring.empty()) {
+        return;
+    }
+    // The splash composed over a present-time band shows the ring as it
+    // was: rendered again at the next compose.
+    ++focus_ring_generation_;
+    add_damage(ring, PaintPlane::overlay);
+    touch_paint();
+}
+
+Rect SurfaceRoot::focus_ring_reach() const noexcept {
+    const Rect reach = ring_reach(focus_ring_.line, focus_ring_.width);
+    return reach;
+}
+
+void SurfaceRoot::refresh_focus_ring() {
+    FocusRingRecord next = focus_ring_;
+    next.shown = false;
+    const Control::Ptr active = active_control();
+    const bool candidate = focus_ring_.enabled && focus_cue_visible() && theme_ != nullptr && active &&
+                           (*active).is_alive() && (*active).effectively_visible();
+    if (candidate) {
+        ControlVisualContext context;
+        context.high_contrast = presentation_settings().high_contrast;
+        context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
+        context.focused = true;
+        context.host_high_contrast = shown_host_high_contrast();
+        // The house shape and the theme's say: a theme whose keys take no
+        // focus outline (`outline-style: none`, focus width 0) draws no ring.
+        const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::button, context);
+        // Physical lengths (`dpx`): the theme's counts of device pixels, one
+        // device pixel being 1 / the window's scale in logical units.
+        const double scale = scale_ > 0.0 && std::isfinite(scale_) ? scale_ : 1.0;
+        const ThemeGeometryTokens& geometry = (*theme_).structure().geometry;
+        const double width = geometry.focus_ring_width / scale;
+        const double offset = geometry.focus_ring_offset / scale;
+        const stxlib::Optional<Rect> part = focus_part_bounds(*active);
+        const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
+        const Rect placed = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
+        const stxlib::Optional<Rect> seen = !placed.empty() && placed.finite()
+                                                ? visible_through_ancestors(*active, placed)
+                                                : stxlib::Optional<Rect>::none();
+        if (recipe.focus_width > 0.0 && seen.present()) {
+            const Rect shown = *seen.value();
+            // Snapped to device pixels, so the stroke's edges land on them.
+            const double outset = offset + width * 0.5;
+            const double left = std::round((shown.x - outset) * scale) / scale;
+            const double top = std::round((shown.y - outset) * scale) / scale;
+            const double right = std::round((shown.x + shown.width + outset) * scale) / scale;
+            const double bottom = std::round((shown.y + shown.height + outset) * scale) / scale;
+            next.line = Rect{left, top, std::max(right - left, 0.0), std::max(bottom - top, 0.0)};
+            const double limit = std::min(next.line.width, next.line.height) * 0.5;
+            next.radius = std::clamp(recipe.material.corner_radius + outset, 0.0, std::max(limit, 0.0));
+            next.width = width;
+            next.glint_width = 1.0 / scale;
+            next.solid = context.high_contrast;
+            next.sapphire = context.high_contrast ? recipe.focus_ring : focus_ring_sapphire;
+            next.gold = context.high_contrast ? recipe.focus_ring : focus_ring_gold;
+            next.shown = !next.line.empty();
+        }
+    }
+    next.pulsing = next.shown && !next.solid && !motion_clock_.ambient_suppressed();
+    if (!next.pulsing) {
+        next.gold_share = 1.0;
+    }
+    const bool moved = next.shown != focus_ring_.shown || !(next.line == focus_ring_.line) ||
+                       next.radius != focus_ring_.radius || next.width != focus_ring_.width ||
+                       next.glint_width != focus_ring_.glint_width ||
+                       !(next.sapphire == focus_ring_.sapphire) || !(next.gold == focus_ring_.gold) ||
+                       next.gold_share != focus_ring_.gold_share;
+    if (moved) {
+        // The old ring's pixels and the new ring's, in the overlay plane:
+        // what lies beneath is presented again from its chunks.
+        if (focus_ring_.shown) {
+            damage_focus_ring_rect(ring_reach(focus_ring_.line, focus_ring_.width));
+        }
+        if (next.shown) {
+            damage_focus_ring_rect(ring_reach(next.line, next.width));
+        }
+    }
+    const bool started = next.pulsing && !focus_ring_.pulsing;
+    focus_ring_.shown = next.shown;
+    focus_ring_.line = next.line;
+    focus_ring_.radius = next.radius;
+    focus_ring_.width = next.width;
+    focus_ring_.glint_width = next.glint_width;
+    focus_ring_.sapphire = next.sapphire;
+    focus_ring_.gold = next.gold;
+    focus_ring_.solid = next.solid;
+    focus_ring_.pulsing = next.pulsing;
+    focus_ring_.gold_share = next.gold_share;
+    if (!focus_ring_.pulsing) {
+        focus_ring_pulse_wake_.disconnect();
+        return;
+    }
+    if (started) {
+        // A breath starts at full gold where focus lands.
+        focus_ring_.pulse_start = motion_clock_.now();
+        focus_ring_.gold_share = 1.0;
+    }
+    if (focus_ring_pulse_wake_.connected()) {
+        return;
+    }
+    // Ambient: the pulse never holds the window from settling.
+    focus_ring_pulse_wake_ = request_ambient_wake(motion_clock_.now() + focus_ring_step(), FocusRingWake{this});
+}
+
+void SurfaceRoot::focus_ring_due(FrameTime now) {
+    focus_ring_pulse_wake_.disconnect();
+    if (!focus_ring_.shown || !focus_ring_.pulsing) {
+        return;
+    }
+    if (motion_clock_.ambient_suppressed()) {
+        // Stilled since the settle: full gold, no further wake.
+        focus_ring_.pulsing = false;
+        if (focus_ring_.gold_share != 1.0) {
+            focus_ring_.gold_share = 1.0;
+            damage_focus_ring_rect(ring_reach(focus_ring_.line, focus_ring_.width));
+        }
+        return;
+    }
+    const std::chrono::duration<double> elapsed = now - focus_ring_.pulse_start;
+    const double breath = 0.5 + 0.5 * stxlib::math::cos(2.0 * std::numbers::pi * focus_ring_pulse_frequency * elapsed.count());
+    focus_ring_.gold_share = focus_ring_gold_low + (1.0 - focus_ring_gold_low) * breath;
+    ++focus_ring_.pulse_frames;
+    damage_focus_ring_rect(ring_reach(focus_ring_.line, focus_ring_.width));
+    focus_ring_pulse_wake_ = request_ambient_wake(next_focus_ring_step(focus_ring_.pulse_start, now), FocusRingWake{this});
+}
+
+void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> painted, const Rect within) {
+    if (!focus_ring_.shown) {
+        return;
+    }
+    const Rect reach = Rect::intersection(ring_reach(focus_ring_.line, focus_ring_.width), within);
+    RingOutline outline{};
+    fill_ring_outline(focus_ring_.line, focus_ring_.radius, outline);
+    StrokeStyle base{};
+    base.width = focus_ring_.width;
+    base.join = StrokeJoin::round;
+    base.color = focus_ring_.sapphire;
+    for (const Rect& rectangle : painted) {
+        const Rect area = Rect::intersection(rectangle, reach);
+        if (area.empty()) {
+            continue;
+        }
+        candidate.save();
+        candidate.clip_rect(area);
+        candidate.stroke_path(outline.view(), base);
+        if (!focus_ring_.solid) {
+            StrokeStyle glint = base;
+            glint.width = focus_ring_.glint_width;
+            glint.cap = StrokeCap::round;
+            for (const double centre : glint_centres) {
+                std::size_t layer = 0U;
+                for (const double& share_of_length : glint_lengths.view()) {
+                    const double length = focus_ring_glint_fraction * share_of_length;
+                    glint.color = with_share(focus_ring_.gold, glint_shares[layer] * focus_ring_.gold_share);
+                    glint.trim = StrokeTrim{0.0, length, centre - length * 0.5};
+                    candidate.stroke_path(outline.view(), glint);
+                    ++layer;
+                }
+            }
+        }
+        candidate.restore();
+    }
+}
+
+void SurfaceRoot::emit_focus_ring(Painter* const direct, const std::span<const Rect> painted,
+                                  const bool window_raster) {
+    if (!focus_ring_.shown) {
+        return;
+    }
+    const Rect whole{0.0, 0.0, client_extent_.width(), client_extent_.height()};
+    Rect within = whole;
+    if (window_raster) {
+        within = focus_ring_raster_area();
+        focus_ring_raster_spares_band_ = band_presented();
+    }
+    if (direct != nullptr) {
+        flush_frame_batch(*direct);
+        paint_focus_ring(*direct, painted, within);
+        return;
+    }
+    // Recorded each frame it draws, as the veil is: strokes only, so no
+    // raster is kept from one recording to the next.
+    detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
+    paint_focus_ring(recorder, painted, within);
+    const std::shared_ptr<const detail::DisplayChunk> recorded =
+        recorder.finish(display_generation_, PaintPlane::overlay, whole);
+    batch_window_chunk(recorded);
+}
+
+} // namespace gui_forms

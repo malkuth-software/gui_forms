@@ -52,7 +52,7 @@ gui_forms::DockWorkspace
          Hover opens a flyout only while :cpp:func:`auto_hide_opens_on_hover <gui_forms::DockWorkspace::auto_hide_opens_on_hover>` is also
          true.
 
-      **stable_id** : ``std::string``, read-only
+      **stable_id** : ``std::string_view``, read-only
          The identity given to the constructor, used in diagnostics. The
          :cpp:class:`DockSite <gui_forms::DockSite>` at the root of each floating window, and that window, are
          named ``<stable_id>.floating.<site id>``.
@@ -451,7 +451,7 @@ gui_forms::DockWorkspace
       Hover opens a flyout only while :cpp:func:`auto_hide_opens_on_hover <gui_forms::DockWorkspace::auto_hide_opens_on_hover>` is also
       true.
 
-   .. cpp:function:: const std::string& stable_id() const& noexcept
+   .. cpp:function:: std::string_view stable_id() const& noexcept
 
       The identity given to the constructor, used in diagnostics. The
       :cpp:class:`DockSite <gui_forms::DockSite>` at the root of each floating window, and that window, are

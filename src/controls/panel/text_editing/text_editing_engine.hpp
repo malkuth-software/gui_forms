@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -57,12 +58,15 @@ public:
     [[nodiscard]] virtual CallOutCaller editing_caller() const = 0;
 };
 
-class TextEditingEngine final {
+class TextEditingEngine final : public LibraryAllocated {
 public:
     // host must outlive the engine; the engine keeps a reference to it.
     TextEditingEngine(TextEditingHost& host, std::string_view text);
     TextEditingEngine(const TextEditingEngine&) = delete;
     TextEditingEngine& operator=(const TextEditingEngine&) = delete;
+    TextEditingEngine(TextEditingEngine&&) = delete;
+    TextEditingEngine& operator=(TextEditingEngine&&) = delete;
+    ~TextEditingEngine() = default;
 
     [[nodiscard]] const TextStore& store() const noexcept { return store_; }
     [[nodiscard]] BorrowedText text() const& noexcept { return store_.utf8(); }

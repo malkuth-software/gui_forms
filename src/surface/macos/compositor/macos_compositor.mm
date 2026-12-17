@@ -89,6 +89,10 @@ CompositorState read_macos_compositor_state(CompositorGeneration generation) {
     // system text size for applications: text_scale stays 1.
     state.reduced_motion = workspace.accessibilityDisplayShouldReduceMotion == YES;
     state.increased_contrast = workspace.accessibilityDisplayShouldIncreaseContrast == YES;
+    // VoiceOver, observed by key-value observing (macos_view.mm). Other
+    // assistive clients (Switch Control, Voice Control) are not reported:
+    // AppKit says nothing of them.
+    state.assistive_technology = workspace.voiceOverEnabled == YES;
     // T4 theme variants: the application's effective appearance (the
     // system's Light or Dark unless the application set its own), matched
     // against Aqua and Dark Aqua; the accent and text-selection colours as

@@ -30,6 +30,9 @@ bool SurfaceInputQueue::carries_level(SurfaceInputKind kind) noexcept {
     case SurfaceInputKind::safe_insets:
     case SurfaceInputKind::close:
     case SurfaceInputKind::locale:
+    // The host's work is one level: the host runs everything it has queued
+    // at each record, so only the latest matters.
+    case SurfaceInputKind::host_work:
         return true;
     default: // Pointer, wheel, key and the other events are edges, not levels.
         return false;

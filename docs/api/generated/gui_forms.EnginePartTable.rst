@@ -81,7 +81,7 @@ gui_forms::EnginePartTable
          per backplane generation, extent and scale and lent to every part that
          samples it; the image is null when none is held.
 
-      **backplane_reader_slots** : ``std::vector<std::uint32_t>``, read-only
+      **backplane_reader_slots** : ``std::span<const std::uint32_t>``, read-only
          The slots of the live records whose last paint sampled the backplane (note_backplane_reader), ascending: kept when a record notes it and when the record is released, so that backplane damage reads its readers alone rather than every slot. Valid until the next note_backplane_reader or release.
 
    .. rubric:: Methods
@@ -222,7 +222,7 @@ gui_forms::EnginePartTable
       per backplane generation, extent and scale and lent to every part that
       samples it; the image is null when none is held.
 
-   .. cpp:function:: const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept
+   .. cpp:function:: std::span<const std::uint32_t> backplane_reader_slots() const& noexcept
 
       The slots of the live records whose last paint sampled the backplane (note_backplane_reader), ascending: kept when a record notes it and when the record is released, so that backplane damage reads its readers alone rather than every slot. Valid until the next note_backplane_reader or release.
 

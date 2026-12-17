@@ -37,6 +37,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render {
 
@@ -55,7 +56,7 @@ namespace gui_forms::render {
 //   floor(device origin) - margin, blitted in the shadow's colour
 //   (stx_skia::kernels::mask_blit, or the canvas's shader-mask draw);
 //   `blur` is unprepared.
-struct ShadowMaskMemo final : public RetainedDrawMemo {
+struct ShadowMaskMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     SkScalar scale_x{};
     SkScalar scale_y{};
@@ -83,7 +84,7 @@ public:
 // made at unit radius about the origin (the fill places it by the canvas), so
 // its key is its stops and spread alone; a linear one's also holds its two
 // points.
-struct GradientShaderMemo final : public RetainedDrawMemo {
+struct GradientShaderMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     bool radial{};
     std::array<GradientStop, maximum_gradient_stops> stops{};
@@ -122,7 +123,7 @@ public:
 // colour. Kept with the geometry it was made from, the device scale and the
 // subpixel phase of the rectangle's device origin; pixel (0, 0) lies at
 // floor(device origin).
-struct InsetShadowMemo final : public RetainedDrawMemo {
+struct InsetShadowMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     Size size{};
     double corner_radius{};
@@ -150,7 +151,7 @@ public:
 
 // Shaping of one retained draw_text_utf8 command. Text and font are fixed by
 // the command; the result also depends on which faces the engine holds.
-struct ShapedTextMemo final : public RetainedDrawMemo {
+struct ShapedTextMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     std::weak_ptr<const bool> engine;
     std::uint64_t face_revision{};
@@ -227,7 +228,7 @@ struct OrientedRunKey final {
 // for the key it was made for, relative to the device origin's whole pixel;
 // the image borrows it for the draws Skia blends (a turned run always, a
 // rotated one where the canvas cannot be composited).
-struct OrientedTextMemo final : public RetainedDrawMemo {
+struct OrientedTextMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     std::weak_ptr<const bool> engine;
     std::uint64_t face_revision{};
@@ -280,7 +281,7 @@ public:
 // owns the copy; `prepared` holds the same image for the executor's
 // image_rect (stx_skia::kernels::PreparedImage), source its whole bounds,
 // destination `destination`, linear sampling at `opacity`.
-struct PartImageMemo final : public RetainedDrawMemo {
+struct PartImageMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     std::shared_ptr<const PartRaster> raster;
     Rect destination{};
@@ -307,7 +308,7 @@ public:
 // over `box`, grown by `outset`. Kept with the material (held, compared by
 // identity at the draw), the box and the device scale. `raster` is null
 // where the kernel refused the bake (the draw then paints the layers).
-struct MaterialBakeMemo final : public RetainedDrawMemo {
+struct MaterialBakeMemo final : public RetainedDrawMemo, public LibraryAllocated {
 public:
     std::shared_ptr<const SurfaceMaterial> material;
     Size box{};

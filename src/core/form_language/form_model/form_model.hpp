@@ -105,6 +105,71 @@
 // to 1; `anchor` is required. The children write `area="<name>"` or
 // `cell="<row> <column>"`, the child properties such a type provides.
 //
+// Placement (layout study, decisions 2 and 3): a CSS layout panel (a type
+// that provides its children `item_style`: flex-panel, grid-panel,
+// block-panel) places its children by flow, so `bounds` on one of its
+// children, written or bound, is refused (E822 form_bounds_in_flow): the
+// child's size is its item style's `width` and `height`. A container that
+// places its children by their bounds (FormSchemaType::places_by_bounds:
+// panel, group-box, their scaled kinds, tab-page, user-control) admits the
+// reserved attribute `placement="absolute"`, which states that placement
+// and changes nothing: such a container places absolutely whether or not
+// it is written (FormObject::placement_marked records it, for the example
+// lint). Any other value there, or `placement` on a CSS layout panel, is
+// E823 form_placement_invalid. Elsewhere `placement` is an ordinary name:
+// a type's own property of that name (an anchored overlay layer's), or
+// E804.
+//
+// The window's size (layout study, decision 4): the form root's
+// `client-size` is two numbers, or the word `content`
+// (form_client_size_content), which sizes the client area to the root
+// control's max-content size and takes the window's minimum size from its
+// min-content width (Window::size_client_to_content). The model holds
+// `content` as the text "content" in the property's value; two numbers
+// are a Size, as for any size property.
+//
+// Geometry (layout study 9.5): directly inside an object whose type holds
+// geometry (FormSchemaType::holds_geometry), an element named for a kind,
+// `well`, `seam`, `fold`, `shelf` or `relief`, declares one geometry object
+// of its container. Like `span` it is no object: its `name` is in the
+// container's geometry namespace and may be omitted, and it holds nothing.
+// Each kind takes exactly one placement, every one relative to the layout:
+// - well: `fill="content"`, `area="<grid area>"` or `around="<ids>"`;
+// - seam: `between="<id> <id>"`, `edge="top|bottom|start|end"` or
+//   `gaps="rows|columns|both"`;
+// - fold: `from="[<id>:]<point> [<n>%]"` and `to=` the same, a point being
+//   a corner (`top-start`), a side (`top`) or `center`;
+// - shelf: `line="<n>"` (from 1) or `under="<ids>"`;
+// - relief: `for="<id>"`.
+// The ids are the container's direct children's (`around` and a fold's
+// target may also name an earlier well of the container). Lengths are
+// the form's: `width`, `depth` and `outset` in px, em, rem or % (a depth in
+// no %); `classes` gives the theme its classes. E824 refuses an absolute
+// coordinate (x, y, left, top, right, bottom, bounds, height, points, or a
+// fold end written as numbers), a placement the kind or the container does
+// not admit, a reference to anything but a child, and an unknown
+// attribute; a repeated name is E805.
+//
+// Operators (gui-study items 18 to 20): two reserved elements relate the
+// objects inside them, and are no objects themselves: no `id`, no member
+// in a generated class, no node at run time. Their objects are children
+// of the operator's container, in document order; the container lowers
+// the relation in its own layout (ContainerControl::pair_children,
+// run_children):
+// - `<pair>` holds exactly two objects, the lead (a caption, a glyph) and
+//   the subject (the field), and nothing else (E825). It sits in a
+//   grid-panel or a flex-panel, directly or in a run (E828).
+// - `<run axis="row|column" distribute="left|center|right|justify|
+//   equispaced">` holds two or more members, objects or pairs (E826), in a
+//   flex-panel (E828); axis defaults to row and distribute to left.
+// Neither takes another attribute; one whose value names an object of the
+// document is E830, any other E825 or E826. `bounds` on a member is E827
+// (in place of E822). A pair or a run inside a pair, or a run inside a run,
+// is E829; a run of pairs is admitted. The reserved attribute
+// `lead-scope="yes"` (or "no") on any container makes every pair below it
+// share one lead column (FormObject::lead_scope, LeadColumn); another
+// value, or the attribute on a component, is E807.
+//
 // The root declares the vocabulary, `xmlns="urn:gui-forms:form:1"`
 // (form_namespace); a missing or other namespace, or any other `xmlns`
 // attribute, is E821. Every object has an `id`; one without is E801.
@@ -118,6 +183,7 @@
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
 #include "gui_forms/layout/grid_span/grid_span.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -152,6 +218,10 @@ using FormObjectCreator = Component::Ptr (*)(StableId stable_id);
 // a named function per type, made from the template below.
 using FormSpanDefiner = GridSpanOutcome (*)(Component& owner, const GridSpan& span);
 
+// Defines a geometry object on an object of a type that holds geometry,
+// for the loader.
+using FormGeometryDefiner = GeometryOutcome (*)(Component& owner, const GeometryDeclaration& declaration);
+
 // Binds a Command to an object of a type that takes one (a button's
 // bind(Command&)), for the loader: a named function per type, made from
 // the template below.
@@ -172,6 +242,16 @@ using FormSlotFinder = Control::Ptr (*)(Control& owner);
 // loader: true when it took the child, false to leave it to add_child.
 // Throws what the collection refuses.
 using FormChildAdopter = bool (*)(Control& owner, const Control::Ptr& child);
+
+// How the loader lowers the operators (gui-study items 18 to 20) onto an
+// object of a type that lays them out (ContainerControl): a pair, a run,
+// and a lead column shared through `column`, which the first container of
+// a scope makes and the others take. Each throws what the container
+// refuses.
+using FormPairDefiner = void (*)(Control& owner, const Control::Ptr& lead, const Control::Ptr& subject);
+using FormRunDefiner = void (*)(Control& owner, RunAxis axis, RunDistribution distribute,
+                                const std::vector<RunMember>& members);
+using FormLeadColumnSharer = void (*)(Control& owner, std::shared_ptr<void>& column);
 
 // Where a document's child objects of an object go (cp34).
 enum class FormChildPlacement : std::uint8_t {
@@ -207,10 +287,20 @@ struct FormSchemaType final {
     // child writes in its own block (attached properties: a table cell, a
     // flow break). No name here is also a property of every control.
     std::vector<PropertyDescriptor> child_properties{};
+    // Whether objects of the type place their children by their bounds
+    // (the Windows Forms model, with Dock and Anchor), and so admit the
+    // reserved attribute `placement="absolute"` (Placement above). Set by
+    // the catalog for the containers that do.
+    bool places_by_bounds{};
     // Whether objects of the type hold `span` blocks (HoldsGridSpans), and
     // how the loader defines one.
     bool holds_spans{};
     FormSpanDefiner define_span{};
+    // Whether objects of the type hold geometry elements (HoldsGeometry),
+    // the placements their layout gives, and how the loader defines one.
+    bool holds_geometry{};
+    GeometryPlacements geometry_placements{};
+    FormGeometryDefiner define_geometry{};
     // How the loader binds a Command to an object of the type; none for a
     // type that takes no Command. A type that takes one also lists a
     // bindable `command` property of kind object (form_command_slot_name),
@@ -233,6 +323,11 @@ struct FormSchemaType final {
     // How the loader adds a child the type keeps in a collection of its
     // own; none adds every child with add_child.
     FormChildAdopter adopt_child{};
+    // How the loader lowers the operators onto an object of the type; none
+    // for a type that holds no operators (form_holds_operators).
+    FormPairDefiner pair_children{};
+    FormRunDefiner run_children{};
+    FormLeadColumnSharer share_lead_column{};
     // The same for the generator: a child of the C++ class `adopted_type`
     // is added with `adopt_method` (`gui_forms::TabPage`, `add_page`);
     // empty for none.
@@ -291,6 +386,14 @@ template <typename ControlType>
     return outcome;
 }
 
+// The geometry definer of a type that holds geometry.
+template <typename ControlType>
+[[nodiscard]] GeometryOutcome define_form_geometry(Component& owner, const GeometryDeclaration& declaration) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    const GeometryOutcome outcome = control.define_geometry(declaration);
+    return outcome;
+}
+
 // The Command binder of a type whose objects take a Command.
 template <typename ControlType>
 void bind_form_command(Component& owner, Command& command) {
@@ -320,6 +423,42 @@ inline constexpr bool form_has_slot = requires(const ControlType& control) {
     requires std::convertible_to<decltype(control.slot()), Control::Ptr>;
 };
 
+// Whether objects of a type hold the operators: they have pair_children,
+// run_children and share_lead_column (ContainerControl).
+template <typename ControlType>
+inline constexpr bool form_holds_operators = requires(ControlType& control, const Control::Ptr& member) {
+    control.pair_children(member, member);
+    control.run_children(RunAxis::row, RunDistribution::left, std::vector<RunMember>{});
+    control.lead_column();
+};
+
+// The operator definers of a type that holds operators.
+template <typename ControlType>
+void pair_form_children(Control& owner, const Control::Ptr& lead, const Control::Ptr& subject) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    control.pair_children(lead, subject);
+}
+
+template <typename ControlType>
+void run_form_children(Control& owner, RunAxis axis, RunDistribution distribute,
+                       const std::vector<RunMember>& members) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    control.run_children(axis, distribute, members);
+}
+
+// The column is the type's own (LeadColumn), held as void so that the
+// loader, which knows no control type, can pass it from one container of
+// a scope to the next.
+template <typename ControlType>
+void share_form_lead_column(Control& owner, std::shared_ptr<void>& column) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    using Column = typename decltype(control.lead_column())::element_type;
+    if (!column) {
+        column = gui_forms::detail::make_library_shared<Column>();
+    }
+    control.share_lead_column(std::static_pointer_cast<Column>(column));
+}
+
 // Lists the `command` slot of a type that takes a Command, unless the type
 // already describes a property of that name.
 void add_form_command_slot(FormSchemaType& type);
@@ -337,9 +476,19 @@ template <typename ControlType>
         type.holds_spans = true;
         type.define_span = &define_form_span<ControlType>;
     }
+    if constexpr (HoldsGeometry<ControlType>::value) {
+        type.holds_geometry = true;
+        type.geometry_placements = HoldsGeometry<ControlType>::placements;
+        type.define_geometry = &define_form_geometry<ControlType>;
+    }
     if constexpr (form_takes_command<ControlType>) {
         type.bind_command = &bind_form_command<ControlType>;
         add_form_command_slot(type);
+    }
+    if constexpr (form_holds_operators<ControlType>) {
+        type.pair_children = &pair_form_children<ControlType>;
+        type.run_children = &run_form_children<ControlType>;
+        type.share_lead_column = &share_form_lead_column<ControlType>;
     }
     // A composite's children go into its slot, or are refused without
     // one; every object of the class has the same definition.
@@ -372,6 +521,10 @@ inline constexpr std::string_view form_root_type_name = "form";
 // object whose type holds spans.
 inline constexpr std::string_view form_span_type_name = "span";
 
+// Whether an element's name is a geometry kind's: reserved, admitted only
+// directly inside an object whose type holds geometry.
+[[nodiscard]] bool form_geometry_element(std::string_view name) noexcept;
+
 // The reserved element of a binding, admitted directly inside any object
 // (Bindings above), and its attributes.
 inline constexpr std::string_view form_bind_type_name = "bind";
@@ -381,6 +534,31 @@ inline constexpr std::string_view form_bind_field_attribute = "field";
 inline constexpr std::string_view form_bind_mode_attribute = "mode";
 inline constexpr std::string_view form_bind_update_attribute = "update";
 inline constexpr std::string_view form_bind_converter_attribute = "converter";
+
+// The reserved elements of the operators and the lead scope's attribute
+// (Operators above).
+inline constexpr std::string_view form_pair_type_name = "pair";
+inline constexpr std::string_view form_run_type_name = "run";
+inline constexpr std::string_view form_lead_scope_attribute = "lead-scope";
+
+// Whether an element's name is an operator's: `pair` or `run`.
+[[nodiscard]] bool form_operator_element(std::string_view name) noexcept;
+
+// The reserved placement attribute and its one value (Placement above).
+inline constexpr std::string_view form_placement_attribute = "placement";
+inline constexpr std::string_view form_placement_absolute = "absolute";
+
+// The word a form root's `client-size` may hold instead of two numbers
+// (form_model.hpp, The window's size), and how the model holds it.
+inline constexpr std::string_view form_client_size_content = "content";
+
+// Whether objects of `type` place their children by flow: the type provides
+// its children `item_style` (a CSS layout panel).
+[[nodiscard]] bool form_type_flows_children(const FormSchemaType& type) noexcept;
+
+// Whether `value`, a form root's client_size as the model holds it, is
+// `content` rather than a Size.
+[[nodiscard]] bool form_client_size_is_content(const BindingValue& value) noexcept;
 
 // The reserved form type's schema, for the caller to list with the
 // registry's types.
@@ -407,6 +585,13 @@ struct FormObject final {
     // start tags; FormSyntax), and where its start tag begins.
     std::uint32_t element{};
     theme_language::SourcePosition position{};
+    // Whether the object writes `placement="absolute"` (Placement above):
+    // only an object whose type places its children by their bounds.
+    bool placement_marked{};
+    // Whether it writes `lead-scope="yes"` (Operators above).
+    bool lead_scope{};
+    // Whether it is a member of a pair or a run.
+    bool operator_member{};
 };
 
 // Which type declares a written property.
@@ -482,6 +667,56 @@ struct FormSpan final {
     theme_language::SourcePosition position{};
 };
 
+// One geometry element: its container, its declaration and its node.
+struct FormGeometry final {
+    ObjectIndex owner{};
+    GeometryDeclaration declaration{};
+    std::uint32_t element{};
+    theme_language::SourcePosition position{};
+};
+
+// One pair (Operators above): its container, its two objects and its
+// element.
+struct FormPair final {
+    ObjectIndex container{};
+    ObjectIndex lead{};
+    ObjectIndex subject{};
+    std::uint32_t element{};
+    theme_language::SourcePosition position{};
+};
+
+// One member of a run: an object (first and last the same) or a pair (its
+// lead first, its subject last).
+struct FormRunMember final {
+    ObjectIndex first{};
+    ObjectIndex last{};
+};
+
+// One run (Operators above): its container, its axis and distribution,
+// its members in document order, and its element.
+struct FormRun final {
+    ObjectIndex container{};
+    RunAxis axis{RunAxis::row};
+    RunDistribution distribute{RunDistribution::left};
+    std::vector<FormRunMember> members{};
+    std::uint32_t element{};
+    theme_language::SourcePosition position{};
+};
+
+// One physical length a document writes (gui-study item 25): a `dpx`
+// length, which stays whole device pixels at every scale, is an audited
+// exception to lengths following the scale, so the compiler lists each.
+// `property` is the property's registered name (`style`, `item_style`),
+// or a geometry element's kind and member (`seam width`); `written` the
+// length as written (`1dpx`); `position` where the attribute or element
+// begins.
+struct FormPhysicalLength final {
+    ObjectIndex object{};
+    std::string property{};
+    std::string written{};
+    theme_language::SourcePosition position{};
+};
+
 // Caller-owned: replaced whole by a build that succeeds, left as it was by
 // one that refuses. Objects are in document order, each before its
 // children; spans and properties are in document order, an object's
@@ -490,10 +725,22 @@ struct FormSpan final {
 struct FormModel final {
     std::vector<FormObject> objects{};
     std::vector<FormSpan> spans{};
+    // In document order.
+    std::vector<FormGeometry> geometry{};
     std::vector<FormProperty> properties{};
     // In document order; empty unless the build admitted handlers.
     std::vector<FormHandler> handlers{};
+    // Every physical length written, in document order (FormPhysicalLength).
+    std::vector<FormPhysicalLength> physical_lengths{};
+    // The operators, in document order of their elements.
+    std::vector<FormPair> pairs{};
+    std::vector<FormRun> runs{};
 };
+
+// Appends to `found` each `<number>dpx` length `text` writes, as written,
+// in order: a number (with its sign) directly followed by `dpx` (any ASCII
+// case) and no further name character. Borrowed from `text`.
+void find_physical_lengths(std::string_view text, std::vector<std::string_view>& found);
 
 // How a model is built. The form compiler, the generator, the editor and
 // the run-time loader take the defaults.

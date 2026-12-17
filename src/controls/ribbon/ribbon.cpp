@@ -3,6 +3,7 @@
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "../menu/command_tool_tips.hpp"
@@ -800,7 +801,7 @@ void Ribbon::configure_hosted(const RibbonCommandSpec& command, Control& control
     control.accessible_name = parse_mnemonic_text(command.text).display_text;
     if (command.kind == RibbonCommandKind::combo_box) {
         ComboBox& combo = static_cast<ComboBox&>(control);
-        const std::span<const std::string> current = combo.items.read();
+        const std::span<const std::string> current = unchecked_view(combo.items.read());
         const bool same = current.size() == command.choices.size() &&
                           std::equal(current.begin(), current.end(), command.choices.begin());
         if (!same) {
@@ -1043,7 +1044,7 @@ bool Ribbon::holds(const stxlib::Optional<Stop>& held, const Stop& value) noexce
 
 // The command's text as authored, mnemonic marker included: its own, or its
 // Command's when it has none.
-const std::string& Ribbon::authored_text(const RibbonCommandSpec& command) const noexcept {
+std::string_view Ribbon::authored_text(const RibbonCommandSpec& command) const noexcept {
     if (command.text.empty() && command.command) {
         return (*command.command).state().text;
     }
@@ -1242,7 +1243,20 @@ Size Ribbon::measure(Size available) {
         invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     }
     const double height = tab_row_height() + (minimized.read() || plane_hidden_ ? 0.0 : plane_height()) + below;
-    const Size result{available.width, std::min(available.height, height)};
+    // A Ribbon takes the width it is offered. Offered none (an unconstrained
+    // proposal, practical_unbounded_extent), it reports its natural width:
+    // its selected tab's widest ladder entry, every group at its largest,
+    // plus its own padding. Echoing the proposal made a 1e9-wide Ribbon.
+    double width = available.width;
+    if (width >= practical_unbounded_extent) {
+        const Insets own_padding = padding.read();
+        double widest = 0.0;
+        if (selected_tab_.present() && !tabs_[*selected_tab_.value()].groups.empty()) {
+            widest = tab_scaling(*selected_tab_.value()).ladder.front().width;
+        }
+        width = widest + own_padding.left + own_padding.right;
+    }
+    const Size result{width, std::min(available.height, height)};
     return result;
 }
 
@@ -3280,7 +3294,7 @@ bool Ribbon::show_group_overlay(std::string_view group_id, MenuOpenMode mode) {
         if (opening_record == nullptr) {
             return false;
         }
-        (*opening_record).lease.overlay = (*window).open_overlay(self, group_layer_);
+        (*opening_record).lease.overlay = (*window).open_overlay(self, group_layer_, OverlayOptions{.transient = true});
         if (Event<>* closed = (*opening_record).lease.overlay.closed_event()) {
             (*opening_record).lease.overlay_closed =
                 (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_group_overlay_revoked>(*this));
@@ -3671,7 +3685,7 @@ bool Ribbon::show_plane_popup() {
         if (opening_lease == nullptr) {
             return plane_presentation_.held_state() != nullptr;
         }
-        (*opening_lease).overlay = (*window).open_overlay(self, plane_layer_);
+        (*opening_lease).overlay = (*window).open_overlay(self, plane_layer_, OverlayOptions{.transient = true});
         if (Event<>* closed = (*opening_lease).overlay.closed_event()) {
             (*opening_lease).overlay_closed =
                 (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_plane_popup_revoked>(*this));

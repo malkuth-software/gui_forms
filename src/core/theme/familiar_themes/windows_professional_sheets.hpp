@@ -75,7 +75,7 @@ inline constexpr std::string_view windows_professional_floor_sheet =
   border-radius: 0;
 }
 /* A card and a notice lift off the stock: paper with a gentle shadow. */
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: #ffffff;
   border: 1px solid #767674;
   border-radius: 3px;
@@ -90,7 +90,7 @@ inline constexpr std::string_view windows_professional_floor_sheet =
   box-shadow: 0 2px 4px #2a2a2833;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #dbeafa;
   border-color: #336fb3;
@@ -371,7 +371,7 @@ inline constexpr std::string_view windows_professional_floor_sheet =
 
 /* The original accents (owner, 2026-11-10, candidate DX): blue buttons,
    selection, links, progress fill and scroll-thumb hover. */
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #dbeafa;
   border-color: #336fb3;
 }
@@ -472,7 +472,7 @@ inline constexpr std::string_view windows_professional_dark_floor_sheet =
   border-color: #757573 #1e1e1c #1e1e1c #757573;
   border-radius: 0;
 }
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: #373735;
   border: 1px solid #888886;
   border-radius: 3px;
@@ -484,7 +484,7 @@ inline constexpr std::string_view windows_professional_dark_floor_sheet =
   border-radius: 2px;
   box-shadow: 0 2px 4px #00000080;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #264f78;
   border-color: #4f8fd6;
@@ -737,7 +737,7 @@ inline constexpr std::string_view windows_professional_dark_floor_sheet =
 
 /* The original accents (owner, 2026-11-10, candidate DX): blue buttons,
    selection, links, progress fill and scroll-thumb hover. */
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #264f78;
   border-color: #4f8fd6;
 }

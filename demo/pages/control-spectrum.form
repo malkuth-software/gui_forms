@@ -5,148 +5,165 @@
    gui_forms_add_form() compiles this document into
    control-spectrum_form.hpp at build time.
 
-   gallery.controls.document is a declared boundary only: the page moves its
-   children into the shell's page body (a 1000 x 660 design surface), where
-   each is placed by its bounds in design coordinates. Behaviour stays in
-   the page (src/controls/gallery/pages/control-spectrum.cpp): the click,
-   state and cue handlers and the sound Value<bool>. -->
+   The page flows (layout study, stage D): gallery.controls.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger
+   text scale reflows the page instead of clipping it.
+   Behaviour stays in the page (src/controls/gallery/pages/
+   control-spectrum.cpp): the click, state and cue handlers and the sound
+   Value<bool>. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.controls.document"
     design-size="1000 660">
+  <flex-panel id="gallery.controls.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.controls.heading"
+        text="CONTROL SPECTRUM"
+        classes="heading page-title"/>
+    <label id="gallery.controls.lead"
+        text="Every public stock control, variant, state, and keyboard path lives here."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.controls.heading"
-      text="CONTROL SPECTRUM"
-      classes="heading page-title"
-      bounds="24 18 500 34"/>
-  <label id="gallery.controls.lead"
-      text="Every public stock control, variant, state, and keyboard path lives here."
-      classes="muted body"
-      bounds="26 52 760 24"/>
+    <group-box id="gallery.controls.buttons"
+        text="Buttons · four public styles"
+        classes="paper group-caption">
+      <grid-panel id="gallery.controls.buttons.content"
+          dock="fill"
+          padding="8 24 12 24"
+          style="grid-template-columns: 1fr 1fr 1fr 1fr; align-items: center; gap: 12px 30px">
+        <button id="gallery.controls.button.0"
+            text="&amp;Standard"
+            visual-style="standard"/>
+        <button id="gallery.controls.button.1"
+            text="&amp;Flat"
+            visual-style="flat"/>
+        <button id="gallery.controls.button.2"
+            text="&amp;Accent"
+            visual-style="accent"/>
+        <button id="gallery.controls.button.3"
+            text="&amp;Command"
+            visual-style="command"/>
+        <button id="gallery.controls.button.disabled"
+            text="Disabled state"
+            enabled="false"/>
+        <button id="gallery.controls.button.default"
+            text="&amp;Default action"/>
+        <span anchor="1 2" columns="2"/>
+        <link-label id="gallery.controls.link"
+            cell="1 2"
+            text="LinkLabel · visited on activation"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.controls.buttons"
-      text="Buttons · four public styles"
-      classes="paper group-caption"
-      design-size="930 142"
-      bounds="24 92 930 142">
-    <button id="gallery.controls.button.0"
-        text="&amp;Standard"
-        visual-style="standard"
-        bounds="24 42 185 42"/>
-    <button id="gallery.controls.button.1"
-        text="&amp;Flat"
-        visual-style="flat"
-        bounds="239 42 185 42"/>
-    <button id="gallery.controls.button.2"
-        text="&amp;Accent"
-        visual-style="accent"
-        bounds="454 42 185 42"/>
-    <button id="gallery.controls.button.3"
-        text="&amp;Command"
-        visual-style="command"
-        bounds="669 42 185 42"/>
-    <button id="gallery.controls.button.disabled"
-        text="Disabled state"
-        enabled="false"
-        bounds="24 92 185 30"/>
-    <button id="gallery.controls.button.default"
-        text="&amp;Default action"
-        bounds="239 92 185 30"/>
-    <link-label id="gallery.controls.link"
-        text="LinkLabel · visited on activation"
-        bounds="454 92 260 30"/>
-  </scaled-group-box>
+    <flex-panel id="gallery.controls.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+      <group-box id="gallery.controls.checks"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="Check boxes · classic, modern, toggle"
+          classes="paper group-caption">
+        <flex-panel id="gallery.controls.checks.content"
+            dock="fill"
+            padding="8 24 12 24"
+            style="flex-direction: column; row-gap: 8px">
+          <check-box id="gallery.controls.check.0"
+              text="C&amp;lassic checkbox"
+              indicator-style="classic"/>
+          <check-box id="gallery.controls.check.1"
+              text="&amp;Modern checkbox"
+              indicator-style="modern"
+              checked="true"/>
+          <check-box id="gallery.controls.check.2"
+              text="&amp;Toggle checkbox"
+              indicator-style="toggle"
+              checked="true"/>
+          <check-box id="gallery.controls.check.tri"
+              text="Three-state indeterminate"
+              three-state="true"
+              check-state="indeterminate"/>
+        </flex-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.controls.checks"
-      text="Check boxes · classic, modern, toggle"
-      classes="paper group-caption"
-      design-size="450 210"
-      bounds="24 252 450 210">
-    <check-box id="gallery.controls.check.0"
-        text="C&amp;lassic checkbox"
-        indicator-style="classic"
-        bounds="24 42 300 28"/>
-    <check-box id="gallery.controls.check.1"
-        text="&amp;Modern checkbox"
-        indicator-style="modern"
-        checked="true"
-        bounds="24 84 300 28"/>
-    <check-box id="gallery.controls.check.2"
-        text="&amp;Toggle checkbox"
-        indicator-style="toggle"
-        checked="true"
-        bounds="24 126 300 28"/>
-    <check-box id="gallery.controls.check.tri"
-        text="Three-state indeterminate"
-        three-state="true"
-        check-state="indeterminate"
-        bounds="24 168 300 28"/>
-  </scaled-group-box>
+      <group-box id="gallery.controls.radios"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="Radio buttons · three indicator systems"
+          classes="paper group-caption">
+        <flex-panel id="gallery.controls.radios.content"
+            dock="fill"
+            padding="8 24 12 24"
+            style="flex-direction: column; row-gap: 8px">
+          <radio-button id="gallery.controls.radio.0"
+              text="Classic radio"
+              indicator-style="classic"
+              group-name="gallery-radio-style"/>
+          <radio-button id="gallery.controls.radio.1"
+              text="Modern radio"
+              indicator-style="modern"
+              group-name="gallery-radio-style"
+              checked="true"/>
+          <radio-button id="gallery.controls.radio.2"
+              text="Toggle radio"
+              indicator-style="toggle"
+              group-name="gallery-radio-style"/>
+        </flex-panel>
+      </group-box>
+    </flex-panel>
 
-  <scaled-group-box id="gallery.controls.radios"
-      text="Radio buttons · three indicator systems"
-      classes="paper group-caption"
-      design-size="460 210"
-      bounds="494 252 460 210">
-    <radio-button id="gallery.controls.radio.0"
-        text="Classic radio"
-        indicator-style="classic"
-        group-name="gallery-radio-style"
-        bounds="24 42 310 28"/>
-    <radio-button id="gallery.controls.radio.1"
-        text="Modern radio"
-        indicator-style="modern"
-        group-name="gallery-radio-style"
-        checked="true"
-        bounds="24 84 310 28"/>
-    <radio-button id="gallery.controls.radio.2"
-        text="Toggle radio"
-        indicator-style="toggle"
-        group-name="gallery-radio-style"
-        bounds="24 126 310 28"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.controls.typography"
-      text="Labels and typography roles"
-      classes="paper group-caption"
-      design-size="930 150"
-      bounds="24 480 930 150">
-    <label id="gallery.controls.type.title"
-        text="Portsmouth Rapids control title"
-        classes="heading control-title"
-        bounds="24 38 420 30"/>
-    <label id="gallery.controls.type.content"
-        text="Carlito body specimen: editable and field text stays quiet, clear, and host-independent."
-        classes="ink body"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="24 76 430 48"/>
-    <label id="gallery.controls.type.center"
-        text="Centered label"
-        classes="accent-text body-emphasis"
-        alignment="center"
-        bounds="24 118 250 20"/>
-    <label id="gallery.controls.sound.title"
-        text="SEMANTIC SOUND CUES · OPTIONAL HOST"
-        classes="heading strong"
-        bounds="500 34 390 22"/>
-    <check-box id="gallery.controls.sound.enabled"
-        text="Sound enabled"
-        indicator-style="modern"
-        bounds="500 108 160 26"/>
-    <button id="gallery.controls.sound.0"
-        text="Notice"
-        visual-style="command"
-        bounds="500 64 88 32"/>
-    <button id="gallery.controls.sound.1"
-        text="Success"
-        visual-style="command"
-        bounds="598 64 88 32"/>
-    <button id="gallery.controls.sound.2"
-        text="Warning"
-        visual-style="command"
-        bounds="696 64 88 32"/>
-    <button id="gallery.controls.sound.3"
-        text="Error"
-        visual-style="standard"
-        bounds="794 64 88 32"/>
-  </scaled-group-box>
+    <group-box id="gallery.controls.typography"
+        text="Labels and typography roles"
+        classes="paper group-caption">
+      <flex-panel id="gallery.controls.typography.content"
+          dock="fill"
+          padding="8 24 12 24"
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 40px; row-gap: 16px; align-items: flex-start">
+        <flex-panel id="gallery.controls.typography.specimens"
+            item-style="flex-grow: 1; flex-basis: 0px"
+            style="flex-direction: column; row-gap: 8px">
+          <label id="gallery.controls.type.title"
+              text="Portsmouth Rapids control title"
+              classes="heading control-title"/>
+          <label id="gallery.controls.type.content"
+              text="Carlito body specimen: editable and field text stays quiet, clear, and host-independent."
+              classes="ink body"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+          <label id="gallery.controls.type.center"
+              text="Centered label"
+              classes="accent-text body-emphasis"
+              alignment="center"/>
+        </flex-panel>
+        <grid-panel id="gallery.controls.sound.panel"
+            item-style="flex-grow: 1; flex-basis: 0px"
+            style="grid-template-columns: auto auto auto auto; justify-content: start; column-gap: 10px; row-gap: 10px; align-items: center">
+          <span anchor="0 0" columns="4"/>
+          <label id="gallery.controls.sound.title"
+              cell="0 0"
+              text="SEMANTIC SOUND CUES · OPTIONAL HOST"
+              classes="heading strong"/>
+          <button id="gallery.controls.sound.0"
+              text="Notice"
+              visual-style="command"
+              item-style="min-width: 88px"/>
+          <button id="gallery.controls.sound.1"
+              text="Success"
+              visual-style="command"
+              item-style="min-width: 88px"/>
+          <button id="gallery.controls.sound.2"
+              text="Warning"
+              visual-style="command"
+              item-style="min-width: 88px"/>
+          <button id="gallery.controls.sound.3"
+              text="Error"
+              visual-style="standard"
+              item-style="min-width: 88px"/>
+          <span anchor="2 0" columns="4"/>
+          <check-box id="gallery.controls.sound.enabled"
+              cell="2 0"
+              text="Sound enabled"
+              indicator-style="modern"/>
+        </grid-panel>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

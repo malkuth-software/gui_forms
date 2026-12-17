@@ -5,6 +5,7 @@
 #include <directmanipulation.h>
 
 #include <atomic>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::windows_detail {
 
@@ -165,7 +166,7 @@ HRESULT STDMETHODCALLTYPE DirectManipulationHandler::OnContentUpdated(IDirectMan
 }
 
 // The COM objects one window holds, released in reverse order.
-struct DirectManipulationObjects final {
+struct DirectManipulationObjects final : public LibraryAllocated {
   IDirectManipulationManager *manager{};
   IDirectManipulationUpdateManager *updates{};
   IDirectManipulationViewport *viewport{};

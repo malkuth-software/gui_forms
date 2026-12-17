@@ -170,7 +170,7 @@ bool PopupContainerBox::show_popup() {
     const std::string prefix(stable_id().value());
     state.layer_ = make_control<AnchoredOverlayLayer>(StableId(prefix + ".popup.layer"), retained, placement);
     (*state.layer_).set_content(content_);
-    overlay_ = (*host).open_overlay(retained, state.layer_);
+    overlay_ = (*host).open_overlay(retained, state.layer_, OverlayOptions{.transient = true});
     dismissal_ = (*state.layer_).dismiss_requested().subscribe(
         *this, Delegate<OverlayDismissReason>::bind<PopupContainerBox, &PopupContainerBox::on_dismiss>(*this));
     if (Event<>* revoked = overlay_.closed_event()) {

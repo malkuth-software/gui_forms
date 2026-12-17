@@ -9,6 +9,7 @@
 #include "gui_forms/typography/font_families/font_families.hpp"
 
 #include "gui_forms/theme/authored_gradient/authored_gradient.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "stxlib/math.hpp"
 #include "stxlib/path_data.hpp"
 #include "stxlib/view.hpp"
@@ -50,7 +51,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr stx::Array<NamedMaterialProperty, 105> material_properties{{
+constexpr stx::Array<NamedMaterialProperty, 106> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -122,6 +123,7 @@ constexpr stx::Array<NamedMaterialProperty, 105> material_properties{{
     {.name = "mask-position", .property = MaterialProperty::mask_position},
     {.name = "mask-repeat", .property = MaterialProperty::mask_repeat},
     {.name = "mask-size", .property = MaterialProperty::mask_size},
+    {.name = "min-height", .property = MaterialProperty::min_height},
     {.name = "min-width", .property = MaterialProperty::min_width},
     {.name = "muted-color", .property = MaterialProperty::muted_color},
     {.name = "needle-shape", .property = MaterialProperty::needle_shape},
@@ -164,9 +166,10 @@ struct RecipeLonghand final {
     RecipeField field{RecipeField::text};
 };
 
-constexpr stx::Array<RecipeLonghand, 42> recipe_longhands{{
+constexpr stx::Array<RecipeLonghand, 43> recipe_longhands{{
     {.property = MaterialProperty::height, .field = RecipeField::block_size},
     {.property = MaterialProperty::min_width, .field = RecipeField::minimum_inline_size},
+    {.property = MaterialProperty::min_height, .field = RecipeField::minimum_block_size},
     {.property = MaterialProperty::padding_inline, .field = RecipeField::padding_inline},
     {.property = MaterialProperty::gap, .field = RecipeField::gap},
     {.property = MaterialProperty::margin_top, .field = RecipeField::margin_block_start},
@@ -928,10 +931,21 @@ bool MaterialReader::read_length(std::size_t index, bool percentages, bool negat
         return fail(DiagnosticCode::value_wrong_kind, component.token, expected);
     }
     const bool zero = component.unit == ValueUnit::none && component.number == 0.0;
-    const bool pixels = component.unit == ValueUnit::px || component.unit == ValueUnit::em;
+    const bool physical = component.unit == ValueUnit::dpx;
+    const bool pixels = component.unit == ValueUnit::px || component.unit == ValueUnit::em || physical;
     const bool percent = percentages && component.unit == ValueUnit::percent;
     if (!zero && !pixels && !percent) {
         return fail(DiagnosticCode::value_wrong_kind, component.token, expected);
+    }
+    // A physical length is a whole number of device pixels, at least one
+    // (gui-study item 25), read at the lowering's device pixel.
+    if (physical) {
+        if (!admitted_physical_length(component.number)) {
+            return fail(DiagnosticCode::value_out_of_range, component.token,
+                        "a dpx length is a whole number of device pixels from 1 to 64");
+        }
+        length = BoxLength{0.0, component.number * lowering_.device_pixel};
+        return true;
     }
     if (!negatives && component.number < 0.0) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -5006,6 +5020,9 @@ void MaterialReader::lower(MaterialProperty property) {
     case MaterialProperty::min_width:
         static_cast<void>(lower_part_length(RecipeField::minimum_inline_size, 0.0, maximum_part_metric));
         return;
+    case MaterialProperty::min_height:
+        static_cast<void>(lower_part_length(RecipeField::minimum_block_size, 0.0, maximum_part_metric));
+        return;
     case MaterialProperty::padding_inline:
         static_cast<void>(lower_part_length(RecipeField::padding_inline, 0.0, maximum_part_metric));
         return;
@@ -5234,6 +5251,7 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::letter_spacing:
     case MaterialProperty::height:
     case MaterialProperty::min_width:
+    case MaterialProperty::min_height:
     case MaterialProperty::padding_inline:
     case MaterialProperty::gap:
     case MaterialProperty::margin_top:

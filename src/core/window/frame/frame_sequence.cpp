@@ -209,6 +209,27 @@ void append_rect_text(std::string& out, const Rect rect) {
     append_number_text(out, stxlib::text::to_text(rect.height));
 }
 
+// The nanoseconds between two reads of the frame clock.
+std::uint64_t elapsed_nanoseconds(FrameTime from, FrameTime to) noexcept {
+    const std::uint64_t nanoseconds =
+        static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(to - from).count());
+    return nanoseconds;
+}
+
+// Counts plane `index`'s declared damage, `damage`, as taken by a frame
+// (MetricsSnapshot::overlay_damage_area, content_damage_area): a sum over
+// its rectangles, with no allocation.
+void record_plane_damage(Metrics& metrics, std::size_t index, const DamageRegion& damage) noexcept {
+    if (damage.empty()) {
+        return;
+    }
+    double area = 0.0;
+    for (const Rect& rectangle : damage.rectangles()) {
+        area += rectangle.area();
+    }
+    metrics.record_plane_damage(index == paint_plane_index(PaintPlane::overlay), area);
+}
+
 } // namespace
 
 // Four stages: validate the request; record the subtree's planes into one
@@ -340,6 +361,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     if (!(*Access::root(surface_)).is_alive()) {
         return std::nullopt;
     }
+    Access::refresh_focus_ring(surface_);
     const Size logical = Access::client_extent(surface_).size();
     const Rect window_bounds{0.0, 0.0, logical.width, logical.height};
     if (window_bounds.empty() || !window_bounds.finite()) {
@@ -441,6 +463,11 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
         const stx::Array<Rect, 1> whole{window_bounds};
         Access::emit_band(surface_, nullptr, whole);
     }
+    // The focus ring over every plane and the band, as the screen shows it:
+    // it is the window's, so a window capture has it and a control capture
+    // (capture_control) does not.
+    const stx::Array<Rect, 1> ring_bounds{window_bounds};
+    Access::emit_focus_ring(surface_, nullptr, ring_bounds, false);
     // Rebuilt chunks consumed their paint dirt without reaching the screen.
     // They are what the next paint would record (a capture at another scale
     // records transiently and consumes none), so the screen owes only their
@@ -506,7 +533,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
 
 // capture_window's sequence over one subtree: validate; record the
 // backplane under the area and the subtree's planes; replay offscreen; copy
-// the pixels out.
+// the pixels out. The picture is the subtree's own paint, so the window's
+// focus ring, drawn over every control rather than by one, is not in it,
+// even within the margin; the control's inner focus cues are.
 std::optional<WindowCapture> detail::FrameSequence::capture_control(const Control::Ptr& control,
                                                          const ControlCaptureOptions& options) {
     require_root_thread("capture_control");
@@ -1095,6 +1124,14 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
         if (!Access::band_composed_at_present(surface_)) {
             Access::emit_band(surface_, direct, painted);
         }
+        // The focus ring (gui-study item 26) is a splash on top of the
+        // window (owner ruling, 2026-12-15): over every plane, overlay and
+        // the band, clipped only by the window. Where the band is composed
+        // at present time, the part of the ring over the band is composed
+        // there too, after the band (SurfaceRoot::compose_band), and the
+        // raster holds the rest. Its damage is the overlay plane's, so no
+        // control under it, and not the band, repaints.
+        Access::emit_focus_ring(surface_, direct, painted, true);
         if (transaction_frame) {
             // What the batch still holds, into the recording.
             Access::flush_frame_batch(surface_, *candidate);
@@ -1182,6 +1219,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
                 }
             }
             if (covered) {
+                record_plane_damage(Access::metrics(surface_), index, Access::plane_damage(surface_)[index]);
                 Access::plane_damage(surface_)[index].clear();
             }
         }
@@ -1294,7 +1332,11 @@ DamageRegion detail::FrameSequence::take_damage() {
     frame_.frame_open = true;
     prepare_frame_in_shadow_frame();
     DamageRegion result;
+    std::size_t plane_index = 0U;
     for (DamageRegion& plane : Access::plane_damage(surface_)) {
+        record_plane_damage(Access::metrics(surface_), plane_index, plane);
+        Access::note_draw_damage(surface_, plane_index, plane);
+        ++plane_index;
         for (const Rect rect : plane.rectangles()) {
             result.add(rect);
         }
@@ -1329,6 +1371,8 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(Access::plane_damage(surface_)[index]);
     Access::plane_damage(surface_)[index] = {};
+    record_plane_damage(Access::metrics(surface_), index, result);
+    Access::note_draw_damage(surface_, index, result);
     Access::acknowledge_paint_wake_if_damage_drained(surface_);
     // As take_damage(): damage taken is presented by its paint's receipt.
     if (result.empty()) {
@@ -1347,17 +1391,33 @@ void detail::FrameSequence::prepare_frame() {
     frame_.frame_described = 0U;
     frame_.frame_presented = 0U;
     frame_.frame_visited = 0U;
+    // The settle's and the recording's times (MetricsSnapshot::
+    // settle_nanoseconds, record_nanoseconds): the settle's end read is the
+    // recording's start.
+    const FrameTime settling = FrameClock::now();
+    // The settle runs an owed presentation's consequences once, before the
+    // marks they make are settled; a handler that closed the window ends the
+    // frame.
+    if (!Access::settle_presentation_effects(surface_)) {
+        return;
+    }
     Access::settle_dirty(surface_);
     run_resolve_engine();
     Access::ensure_layout(surface_, true);
     if (!Access::root(surface_) || !(*Access::root(surface_)).is_alive()) {
+        Access::metrics(surface_).record_frame_phases(elapsed_nanoseconds(settling, FrameClock::now()), 0U);
         return;
     }
+    // The focus ring follows focus at the settle, from the layout just
+    // committed (gui-study item 26): its damage is the overlay plane's.
+    Access::refresh_focus_ring(surface_);
+    const FrameTime settled = FrameClock::now();
     // With retained presenting off the walks record as they paint (the
     // reference path): the settle placed the damage, and the window's
     // backplane image is made between the backplane plane's recording and
     // the rest (record_ahead).
     if (!detail::retained_presenting()) {
+        Access::metrics(surface_).record_frame_phases(elapsed_nanoseconds(settling, settled), 0U);
         return;
     }
     // The kept draw order after layout and before describe (D-2).
@@ -1392,6 +1452,8 @@ void detail::FrameSequence::prepare_frame() {
     // rebuilt draw order marked the plan whole; placed once, here, from
     // the chunks the controls now hold, so that Gather only selects.
     refresh_frame_plan();
+    Access::metrics(surface_).record_frame_phases(elapsed_nanoseconds(settling, settled),
+                                                  elapsed_nanoseconds(settled, FrameClock::now()));
     // The input that arrived while the routines ran. An image atlas's fills
     // they deferred wait for the frame's end (the paint pass's, or
     // take_damage's when it leaves nothing to paint): written now, their

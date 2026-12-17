@@ -13,7 +13,9 @@
 #                                         Skia adapter and text engine),
 #                                         linked whole into the program;
 #   lib/libgui_forms_application_deps.a   stx_skia and every theme bake
-#                                         (gui_forms_theme_bakes_all), linked
+#                                         (gui_forms_theme_bakes_all) and the
+#                                         empty application identity
+#                                         (gui_forms_application_identity_none), linked
 #                                         ordinarily, so
 #                                         the program takes only the members
 #                                         it reaches;
@@ -32,6 +34,8 @@
 # optimisation (GUI_FORMS_LTO) merges with llvm-ar too: its archives hold
 # LLVM 23 bitcode, whose symbols Apple's libtool reads through Xcode's
 # libLTO, an older LLVM, and ld64.lld needs them in the archive's index.
+# A macOS build on Linux or Windows (STXlib's cmake/macos-from-linux.cmake)
+# has no libtool and merges with llvm-ar, in the Darwin archive format.
 if(NOT TARGET gui_forms_application OR EMSCRIPTEN)
     return()
 endif()
@@ -44,15 +48,18 @@ endforeach()
 set(_gf_package_dependency_inputs "")
 # gui_forms_theme_bakes_all: every theme bake, linked ordinarily, so a
 # program that defines its own program_theme_bakes does not take it
-# (cmake/GUIFormsThemeBakes.cmake).
-foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes_all)
+# (cmake/GUIFormsThemeBakes.cmake); gui_forms_application_identity_none
+# the same way for program_application_identity
+# (cmake/GUIFormsApplicationIdentity.cmake).
+foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes_all
+                                        gui_forms_application_identity_none)
     if(TARGET ${_gf_package_dependency})
         list(APPEND _gf_package_dependency_inputs "$<TARGET_FILE:${_gf_package_dependency}>")
     endif()
 endforeach()
 
 set(_gf_package_libtool OFF)
-if(APPLE AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
+if(APPLE AND CMAKE_HOST_APPLE AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
     set(_gf_package_libtool ON)
 endif()
 # A merger cached by a configure with the other LTO setting is found again.
@@ -92,10 +99,10 @@ set(_gf_package_dependencies "${_gf_package_directory}/libgui_forms_application_
 # Application library itself, which the tests link without needing it.
 add_custom_target(gui_forms_application_package ALL
     COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${_gf_package_engine}" "-DINPUTS=${_gf_package_engine_inputs}"
-            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}"
+            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}" "-DFORMAT=$<$<BOOL:${APPLE}>:darwin>"
             -P "${CMAKE_CURRENT_LIST_DIR}/MergeArchives.cmake"
     COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${_gf_package_dependencies}" "-DINPUTS=${_gf_package_dependency_inputs}"
-            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}"
+            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}" "-DFORMAT=$<$<BOOL:${APPLE}>:darwin>"
             -P "${CMAKE_CURRENT_LIST_DIR}/MergeArchives.cmake"
     BYPRODUCTS "${_gf_package_engine}" "${_gf_package_dependencies}"
     COMMENT "GUI.Forms: the installed Application's merged archives"
@@ -110,7 +117,7 @@ install(FILES "${_gf_package_engine}" "${_gf_package_dependencies}" DESTINATION 
 set(GUI_FORMS_PACKAGE_FIND_DEPENDENCIES "")
 if(APPLE)
     set(GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES
-        "-framework AppKit;-framework QuartzCore;-framework CoreGraphics;-framework CoreText;-framework UniformTypeIdentifiers;-framework CoreFoundation")
+        "-framework AppKit;-framework QuartzCore;-framework CoreGraphics;-framework CoreText;-framework UniformTypeIdentifiers;-framework CoreFoundation;-framework IOKit")
     # Desktop notifications; not linked in a high-integrity build.
     if(NOT GUI_FORMS_HIGH_INTEGRITY)
         string(APPEND GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES ";-framework UserNotifications")
@@ -135,9 +142,12 @@ else()
 find_dependency(X11)
 find_dependency(PkgConfig)
 if(NOT TARGET PkgConfig::GUI_FORMS_ATK)
-    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET atk atk-bridge-2.0 gio-2.0)
+    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET @GUI_FORMS_LINUX_PKG_MODULES_TEXT@)
 endif()
 ]=])
+    # The modules the host was built with (GUI_FORMS_LINUX_ACCESSIBILITY).
+    string(REPLACE ";" " " GUI_FORMS_LINUX_PKG_MODULES_TEXT "${GUI_FORMS_LINUX_PKG_MODULES}")
+    string(CONFIGURE "${GUI_FORMS_PACKAGE_FIND_DEPENDENCIES}" GUI_FORMS_PACKAGE_FIND_DEPENDENCIES @ONLY)
     set(GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES "X11::X11;X11::Xfixes;X11::Xrender;PkgConfig::GUI_FORMS_ATK")
     foreach(_gf_package_x11 IN ITEMS Xcursor Xrandr Xext Xi)
         if(TARGET X11::${_gf_package_x11})
@@ -162,6 +172,12 @@ endif()
 set(GUI_FORMS_PACKAGE_MCP_LIBRARIES "")
 if(GUI_FORMS_MCP AND NOT GUI_FORMS_HIGH_INTEGRITY AND TARGET stxlib::mcp)
     set(GUI_FORMS_PACKAGE_MCP_LIBRARIES "stxlib::mcp;")
+endif()
+# The Linux host's D-Bus client (CMakeLists.txt: gui_forms_host_linux links
+# stxlib::dbus privately when STXlib has it), named the same way.
+set(GUI_FORMS_PACKAGE_DBUS_LIBRARIES "")
+if(GUI_FORMS_ENABLE_LINUX_HOST AND TARGET stxlib::dbus)
+    set(GUI_FORMS_PACKAGE_DBUS_LIBRARIES "stxlib::dbus;")
 endif()
 # The prefix, from lib/cmake/GUIForms where the targets file is installed.
 file(RELATIVE_PATH GUI_FORMS_PACKAGE_PREFIX_FROM_CONFIG

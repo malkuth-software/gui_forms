@@ -1,6 +1,7 @@
 #include "windows_compositor.hpp"
 
 #include <dwmapi.h>
+#include <uiautomation.h>
 #include <versionhelpers.h>
 
 #include <cstdint>
@@ -269,7 +270,13 @@ CompositorState read_windows_compositor_state(HWND window, CompositorGeneration 
         state.system_colours.accent.set(*accent);
     }
     state.system_colours.highlight.set(highlight_colour());
+    state.assistive_technology = windows_assistive_technology_listening();
     return state;
+}
+
+bool windows_assistive_technology_listening() noexcept {
+    const bool listening = UiaClientsAreListening() != FALSE;
+    return listening;
 }
 
 bool windows_compositor_message(UINT message, WPARAM wparam, LPARAM lparam) noexcept {

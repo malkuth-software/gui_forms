@@ -38,7 +38,7 @@ gui_forms::HostedDocument
 
       **status** : ``ContentSurfaceStatus``, read-only
 
-      **failure** : ``std::string``, read-only
+      **failure** : ``std::string_view``, read-only
 
       **layers** : ``std::vector<HostedLayerView>``, read-only
          The program's layers open now (the document layer included).
@@ -135,7 +135,7 @@ gui_forms::HostedDocument
 
    .. cpp:function:: ContentSurfaceStatus status() const noexcept
 
-   .. cpp:function:: const std::string& failure() const& noexcept
+   .. cpp:function:: std::string_view failure() const& noexcept
 
    .. cpp:function:: std::vector<HostedLayerView> layers() const
 
@@ -228,6 +228,14 @@ gui_forms::HostedDocument
 
    .. rubric:: Extension points
 
+   .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
+   .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      The base anatomy (region and focus) under the registry's name.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
       Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
@@ -314,7 +322,7 @@ gui_forms::HostedDocument
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 12 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 20 supported, 0 deferred, 0 excluded, 11 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -364,7 +372,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 19 s
    * - property
      - GUI.Forms-only
      - ``statistics``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``status``

@@ -3,6 +3,8 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/child_property_view/child_property_view.hpp"
 #include "gui_forms/controls/container_control.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
+#include "gui_forms/layout/geometry/geometry_store.hpp"
 #include "gui_forms/layout/grid_solver/grid_solver.hpp"
 #include "gui_forms/layout/grid_span/grid_span.hpp"
 #include "gui_forms/layout/positioning/positioning.hpp"
@@ -168,6 +170,15 @@ public:
     [[nodiscard]] GridSpanOutcome remove_span(GridCell anchor);
     // Replaces every span.
     [[nodiscard]] GridSpanOutcome set_spans(std::span<const GridSpan> spans);
+    // The grid's registered geometry (layout study 9.5), in declaration
+    // order, placed from the kept layout at each arrange that changed it and
+    // described behind the children; every placement, `area` naming a
+    // named span or area. Each edit marks only the arrange; a refusal
+    // changes nothing. The borrow lasts until the next edit.
+    [[nodiscard]] GeometryOutcome define_geometry(GeometryDeclaration declaration);
+    [[nodiscard]] GeometryOutcome remove_geometry(std::string_view name);
+    [[nodiscard]] std::span<const GeometryDeclaration> geometry() const& noexcept { return geometry_.declarations(); }
+    std::span<const GeometryDeclaration> geometry() const&& = delete;
     // A direct child's placement, read-only: which form is in force.
     // Throws std::invalid_argument for a control that is not a live direct
     // child.
@@ -230,14 +241,20 @@ public:
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
     // Whether the last layout's style or item records use `rem`.
     [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
+    [[nodiscard]] bool uses_device_pixel_units() const noexcept override { return uses_dpx_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:
+    void on_paint(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return geometry_.paints(); }
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
     void child_leaving(const Control& child) noexcept override;
+    // Pairs (gui-study item 18; ContainerControl): a GridPanel lays them
+    // out in the first two columns of a row; runs are a FlexPanel's.
+    [[nodiscard]] bool lays_out_pairs() const noexcept override { return true; }
 
 private:
     friend struct GridAreaCapability<GridPanel>;
@@ -377,6 +394,9 @@ private:
     // The grid's own font basis, for its tracks and gaps.
     FontRelativeBasis container_font_{};
     bool uses_rem_{};
+    // Whether the last layout read a physical length (`dpx`): a display
+    // scale change then lays the panel out again.
+    bool uses_dpx_{};
     std::vector<GridItemStyle> placements_{};
     std::vector<GridItemInput> inputs_{};
     std::vector<GridItemContribution> column_contributions_{};
@@ -393,6 +413,16 @@ private:
     std::vector<RuntimeId> dependency_path_{};
     bool registered_dependencies_{};
     GridSolveOutcome arranged_outcome_{GridSolveOutcome::solved};
+    // The registered geometry, and the pass's view of the layout for it
+    // (cleared after each resolve: it borrows the children).
+    detail::GeometryStore geometry_;
+    std::vector<detail::GeometryItemView> geometry_items_{};
+    std::vector<Rect> geometry_lines_{};
+    std::vector<detail::GeometryGutter> geometry_gutters_{};
+    std::vector<detail::GeometryAreaView> geometry_areas_{};
+    // Resolves the geometry from the final arrange's workspace.
+    void resolve_geometry(const GridLayoutWorkspace& workspace, Size content);
+    [[nodiscard]] static Point geometry_client_offset(const Control& panel) noexcept;
     // property_codemod begin GridPanel (tools/property_families/grid_panel.json; generated, do not edit)
 public:
     // GridPanel's property table: ScrollableControl's entries, then its own.
@@ -441,5 +471,16 @@ private:
 // GridPanel holds spans (the form schema and loader's opt-in).
 template <>
 struct HoldsGridSpans<GridPanel> : std::true_type {};
+
+// The placements a GridPanel's layout gives its geometry: all of them.
+template <>
+struct HoldsGeometry<GridPanel> : std::true_type {
+    static constexpr GeometryPlacements placements = static_cast<GeometryPlacements>(
+        geometry_placement_bit(GeometryPlacement::fill) | geometry_placement_bit(GeometryPlacement::area) |
+        geometry_placement_bit(GeometryPlacement::around) | geometry_placement_bit(GeometryPlacement::between) |
+        geometry_placement_bit(GeometryPlacement::edge) | geometry_placement_bit(GeometryPlacement::gaps) |
+        geometry_placement_bit(GeometryPlacement::line) | geometry_placement_bit(GeometryPlacement::under) |
+        geometry_placement_bit(GeometryPlacement::control) | geometry_placement_bit(GeometryPlacement::points));
+};
 
 } // namespace gui_forms

@@ -7,59 +7,101 @@
    and its label from the reading (inline styles) and reads again when the window's theme
    changes, never per frame.
 
-   gallery.depth.document is a declared boundary only: the page moves its
-   children into the shell's page body (a 1000 x 660 design surface). -->
+   The page flows (layout study, stage D): gallery.depth.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each plate is a Panel (the page paints its
+   ground) holding a layout panel docked to fill that holds the label;
+   nothing is placed by coordinates. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.depth.document"
     design-size="1000 660">
+  <flex-panel id="gallery.depth.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.depth.heading"
+        text="PERCEPTUAL DEPTH"
+        classes="heading page-title"/>
+    <label id="gallery.depth.lead"
+        text="The window's theme: each layer's ground and ink, back to front, and every relation it states, measured."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.depth.heading"
-      text="PERCEPTUAL DEPTH"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.depth.lead"
-      text="The window's theme: each layer's ground and ink, back to front, and every relation it states, measured."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <flex-panel id="gallery.depth.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+      <flex-panel id="gallery.depth.light.ladder"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          style="flex-direction: column; row-gap: 4px">
+        <label id="gallery.depth.light.caption" text="Light" classes="body-emphasis"/>
+        <panel id="gallery.depth.light.back.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.light.back.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.light.back" text="back"/>
+          </flex-panel>
+        </panel>
+        <panel id="gallery.depth.light.surface.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.light.surface.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.light.surface" text="surface"/>
+          </flex-panel>
+        </panel>
+        <panel id="gallery.depth.light.raised.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.light.raised.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.light.raised" text="raised"/>
+          </flex-panel>
+        </panel>
+        <panel id="gallery.depth.light.overlay.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.light.overlay.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.light.overlay" text="overlay"/>
+          </flex-panel>
+        </panel>
+      </flex-panel>
+      <flex-panel id="gallery.depth.dark.ladder"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          style="flex-direction: column; row-gap: 4px">
+        <label id="gallery.depth.dark.caption" text="Dark" classes="body-emphasis"/>
+        <panel id="gallery.depth.dark.back.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.dark.back.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.dark.back" text="back"/>
+          </flex-panel>
+        </panel>
+        <panel id="gallery.depth.dark.surface.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.dark.surface.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.dark.surface" text="surface"/>
+          </flex-panel>
+        </panel>
+        <panel id="gallery.depth.dark.raised.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.dark.raised.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.dark.raised" text="raised"/>
+          </flex-panel>
+        </panel>
+        <panel id="gallery.depth.dark.overlay.plate" item-style="height: 34px">
+          <flex-panel id="gallery.depth.dark.overlay.content" dock="fill" padding="8 10"
+              style="flex-direction: column">
+            <label id="gallery.depth.dark.overlay" text="overlay"/>
+          </flex-panel>
+        </panel>
+      </flex-panel>
+    </flex-panel>
 
-  <label id="gallery.depth.light.caption" text="Light" classes="body-emphasis" bounds="24 86 300 20"/>
-  <panel id="gallery.depth.light.back.plate" bounds="24 110 452 34">
-    <label id="gallery.depth.light.back" text="back" bounds="10 8 432 20"/>
-  </panel>
-  <panel id="gallery.depth.light.surface.plate" bounds="24 146 452 34">
-    <label id="gallery.depth.light.surface" text="surface" bounds="10 8 432 20"/>
-  </panel>
-  <panel id="gallery.depth.light.raised.plate" bounds="24 182 452 34">
-    <label id="gallery.depth.light.raised" text="raised" bounds="10 8 432 20"/>
-  </panel>
-  <panel id="gallery.depth.light.overlay.plate" bounds="24 218 452 34">
-    <label id="gallery.depth.light.overlay" text="overlay" bounds="10 8 432 20"/>
-  </panel>
-
-  <label id="gallery.depth.dark.caption" text="Dark" classes="body-emphasis" bounds="500 86 300 20"/>
-  <panel id="gallery.depth.dark.back.plate" bounds="500 110 452 34">
-    <label id="gallery.depth.dark.back" text="back" bounds="10 8 432 20"/>
-  </panel>
-  <panel id="gallery.depth.dark.surface.plate" bounds="500 146 452 34">
-    <label id="gallery.depth.dark.surface" text="surface" bounds="10 8 432 20"/>
-  </panel>
-  <panel id="gallery.depth.dark.raised.plate" bounds="500 182 452 34">
-    <label id="gallery.depth.dark.raised" text="raised" bounds="10 8 432 20"/>
-  </panel>
-  <panel id="gallery.depth.dark.overlay.plate" bounds="500 218 452 34">
-    <label id="gallery.depth.dark.overlay" text="overlay" bounds="10 8 432 20"/>
-  </panel>
-
-  <label id="gallery.depth.summary"
-      text="No theme read yet"
-      classes="body-emphasis"
-      bounds="24 266 700 22"/>
-  <button id="gallery.depth.measure"
-      text="Measure again"
-      visual-style="command"
-      bounds="804 262 150 28"/>
-  <text-box id="gallery.depth.report"
-      accessible-name="Depth report"
-      multiline="true"
-      read-only="true"
-      bounds="24 298 930 340"/>
+    <flex-panel id="gallery.depth.row-2"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px; align-items: center">
+      <label id="gallery.depth.summary"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="No theme read yet"
+          classes="body-emphasis"/>
+      <button id="gallery.depth.measure"
+          text="Measure again"
+          visual-style="command"
+          item-style="min-width: 150px"/>
+    </flex-panel>
+    <text-box id="gallery.depth.report"
+        accessible-name="Depth report"
+        multiline="true"
+        read-only="true"
+        item-style="height: 340px"/>
+  </flex-panel>
 </scaled-panel>

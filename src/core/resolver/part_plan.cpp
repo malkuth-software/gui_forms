@@ -1,4 +1,5 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -75,7 +76,11 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
     return font.role;
 }
 
-ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint& part) const noexcept {
+ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint& painted) const noexcept {
+    // The part's states with the control's relation facts (layout study
+    // 9.5), so that a kept plan is told apart by its facts too.
+    PartPaint part = painted;
+    part.states = detail::ControlGeometryAccess::with_facts(control, painted.states);
     bool reads_ancestor_states = false;
     const SurfaceRoot* const window = control.attached_surface_root();
     if (rules_.empty() || window == nullptr || !part_bounds_paintable(part.bounds)) {
@@ -190,7 +195,9 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             facts.part = (*part.key.value()).part;
         }
         facts.role = part.role;
-        facts.states = part.states;
+        // With the control's relation facts (layout study 9.5); plan()
+        // merged them already, and the merge is idempotent.
+        facts.states = detail::ControlGeometryAccess::with_facts(control, part.states);
         facts.family = control_visual_role_name(part.family);
         facts.media = window_media_facts(*window);
         facts.user_rules = (*window).user_theme_rules();
@@ -238,6 +245,22 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
                 const PrimitiveParameterDeclaration& declared = described.parameters[index];
                 PrimitiveParameterValue& value = result.resolution.parameters.values[index];
                 const double taken = value.number + em * coefficient;
+                value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
+            }
+        }
+        if (result.resolution.parameters_read_dpx) {
+            // A physical length (gui-study item 25): whole device pixels at
+            // the surface's scale, within the parameter's range.
+            const double device_pixel = device_pixel_size(control);
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                const double count = result.resolution.parameter_dpx[index];
+                if (count == 0.0 || index >= described.parameters.size()) {
+                    continue;
+                }
+                const PrimitiveParameterDeclaration& declared = described.parameters[index];
+                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
+                const double taken = count * device_pixel;
                 value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
             }
         }

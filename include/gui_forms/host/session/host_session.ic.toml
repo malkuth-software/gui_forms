@@ -8,7 +8,7 @@ schema = 1
 component = "HostSession"
 namespace = "gui_forms"
 header = "include/gui_forms/host/session/host_session.hpp"
-anchor = "class GUI_FORMS_API HostSession final {"
+anchor = "class GUI_FORMS_API HostSession final : public LibraryAllocated {"
 keys = { manifest = "gui_forms::HostSession" }
 thread = "ui"
 states = ["constructed", "attached", "close_authorized", "closed", "shutdown"]

@@ -254,7 +254,7 @@ Related types
    * - :cpp:class:`TextItemsCapability <gui_forms::TextItemsCapability>`
      - An ordered list of text items edited in place (in-place collections design, owner 2026-11-07; the ListBox pilot): ``(*list).items.read()``, ``(*list).items[i]``, ``(*list).items = {...}``, ``items.insert(i, x)``, ``items.erase(i, n)``, ``items.replace(i, x)`` and ``items.clear()``.
    * - :cpp:class:`VisualRoleCapability <gui_forms::VisualRoleCapability>`
-     - The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), or notice (a staged InstrumentRack module).
+     - The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), notice (a staged InstrumentRack module), or popup (a menu panel, the popup family every popup resolves from).
    * - :cpp:class:`Wizard::Parts <gui_forms::Wizard::Parts>`
      - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`WizardBackTextCapability <gui_forms::WizardBackTextCapability>`
@@ -1129,7 +1129,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PageControlContent final : public PageContent
+.. cpp:class:: PageControlContent final : public PageContent, public LibraryAllocated
 
    ``#include <gui_forms/controls/page_view.hpp>`` (:src:`source <include/gui_forms/controls/page_view.hpp>`)
 
@@ -1808,7 +1808,7 @@ Related types
 
    .. cpp:member:: ControlVisualRole visual_role
 
-      The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), or notice (a staged InstrumentRack module).
+      The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), notice (a staged InstrumentRack module), or popup (a menu panel, the popup family every popup resolves from).
 
 .. cpp:namespace:: gui_forms
 
@@ -2304,7 +2304,7 @@ Related types
 
    ``#include <gui_forms/controls/panel_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/panel_capabilities.hpp>`)
 
-   The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), or notice (a staged InstrumentRack module).
+   The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), notice (a staged InstrumentRack module), or popup (a menu panel, the popup family every popup resolves from).
 
 
    .. rubric:: Methods
@@ -2315,7 +2315,7 @@ Related types
 
    .. cpp:member:: PropertyCell<ControlVisualRole, VisualRoleCapability<Declaring>> visual_role
 
-      The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), or notice (a staged InstrumentRack module). Default: ``{ControlVisualRole::panel}``.
+      The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), notice (a staged InstrumentRack module), or popup (a menu panel, the popup family every popup resolves from). Default: ``{ControlVisualRole::panel}``.
 
 .. cpp:namespace:: gui_forms
 

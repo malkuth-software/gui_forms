@@ -174,7 +174,7 @@ std::int32_t result_sign(std::int32_t result) noexcept {
 // Orders unbound row indices by an application's DataGridViewRowComparer.
 struct RowComparerOrder final {
     const DataGridViewRowComparer* comparer{};
-    std::span<const DataGridViewRow> rows{};
+    BorrowedSpan<DataGridViewRow> rows{};
 
     std::int32_t operator()(std::size_t left, std::size_t right) const {
         const std::int32_t result = (*comparer).compare(rows[left], rows[right]);
@@ -322,6 +322,10 @@ void DataGridView::initialize_control_tree() {
     (*editor_).font = font.read();
     vertical_bar_ = make_control<VScrollBar>(StableId(prefix + ".vertical-scroll"));
     horizontal_bar_ = make_control<HScrollBar>(StableId(prefix + ".horizontal-scroll"));
+    // Named as ScrollableControl names its own bars' nodes: a bar publishes
+    // increment, decrement and set_value, and an action needs a name.
+    (*vertical_bar_).accessible_name = "Vertical scroll bar";
+    (*horizontal_bar_).accessible_name = "Horizontal scroll bar";
     // The bars scroll the grid; keyboard focus stays on the grid.
     (*vertical_bar_).focusable = false;
     (*horizontal_bar_).focusable = false;
@@ -2184,7 +2188,7 @@ void DataGridView::generate_columns(const BindingSchema& schema) {
         }
         // The provider's spelling ("City"), as Windows Forms heads a
         // generated column with its property's name; it folds to the field.
-        const std::string& spelling = schema.spelling(index);
+        const std::string_view spelling = schema.spelling(index);
         if (named || !validate_utf8(spelling).valid()) {
             continue;
         }
@@ -2352,7 +2356,7 @@ bool DataGridView::sort(std::size_t column, DataGridViewSortDirection direction)
     const EventStatistics statistics = sort_compare_.statistics();
     const bool application_decides = statistics.subscriptions_connected > statistics.subscriptions_disconnected;
     if (!application_decides) {
-        const RowValueOrder compare{rows.read(), column, descending};
+        const RowValueOrder compare{unchecked_view(rows.read()), column, descending};
         std::stable_sort(order.begin(), order.end(), compare);
     } else {
         const SortingScope scope(*this);
@@ -6344,6 +6348,34 @@ SemanticDescriptor DataGridView::semantic_descriptor() const {
     }
     descriptor.exposed = true;
     return descriptor;
+}
+
+stxlib::Optional<SemanticScroll> DataGridView::semantic_scroll() const {
+    SemanticScroll scroll{};
+    if (horizontal_bar_) {
+        scroll.horizontal = (*horizontal_bar_).semantic_scroll_axis();
+    }
+    if (vertical_bar_) {
+        scroll.vertical = (*vertical_bar_).semantic_scroll_axis();
+    }
+    if (!scroll.horizontal.scrolls && !scroll.vertical.scrolls) {
+        return stxlib::Optional<SemanticScroll>::none();
+    }
+    return stxlib::Optional<SemanticScroll>::of(scroll);
+}
+
+bool DataGridView::on_semantic_scroll(const SemanticScrollRequest& request) {
+    bool moved = false;
+    const bool horizontal_asked = request.horizontal_percent.present() ||
+                                  request.horizontal != SemanticScrollAmount::none;
+    if (horizontal_bar_ && horizontal_asked) {
+        moved = (*horizontal_bar_).scroll_semantically(request.horizontal, request.horizontal_percent) || moved;
+    }
+    const bool vertical_asked = request.vertical_percent.present() || request.vertical != SemanticScrollAmount::none;
+    if (vertical_bar_ && vertical_asked) {
+        moved = (*vertical_bar_).scroll_semantically(request.vertical, request.vertical_percent) || moved;
+    }
+    return moved;
 }
 
 std::vector<SemanticNode> DataGridView::semantic_virtual_children() const {

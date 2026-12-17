@@ -1154,7 +1154,7 @@ void DockSite::announce_drag() {
     } else {
         text += "no target here";
     }
-    if (text == drag_.announcement) {
+    if (std::string_view(drag_.announcement) == text) {
         return;
     }
     drag_.announcement = std::move(text);

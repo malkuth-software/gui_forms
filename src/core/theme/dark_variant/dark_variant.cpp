@@ -308,6 +308,7 @@ DarkColourClass face_class_of(ControlVisualRole family) noexcept {
     case ControlVisualRole::window:
     case ControlVisualRole::panel:
     case ControlVisualRole::card:
+    case ControlVisualRole::popup:
     case ControlVisualRole::tool_tip:
     case ControlVisualRole::notice: return DarkColourClass::stock_surface;
     case ControlVisualRole::choice:

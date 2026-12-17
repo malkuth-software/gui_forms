@@ -103,6 +103,7 @@ struct GUI_FORMS_API ControlStripePattern final {
 struct GUI_FORMS_API ControlPartMetrics final {
     stxlib::Optional<double> block_size{};
     stxlib::Optional<double> minimum_inline_size{};
+    stxlib::Optional<double> minimum_block_size{};
     stxlib::Optional<double> padding_inline{};
     stxlib::Optional<double> gap{};
     stxlib::Optional<double> margin_block_start{};
@@ -116,6 +117,7 @@ struct GUI_FORMS_API ControlPartMetrics final {
     ControlStripePattern stripes{};
     friend bool operator==(const ControlPartMetrics& left, const ControlPartMetrics& right) noexcept {
         return left.block_size == right.block_size && left.minimum_inline_size == right.minimum_inline_size &&
+               left.minimum_block_size == right.minimum_block_size &&
                left.padding_inline == right.padding_inline && left.gap == right.gap &&
                left.margin_block_start == right.margin_block_start &&
                left.margin_block_end == right.margin_block_end && left.taper == right.taper &&
@@ -474,11 +476,10 @@ class Theme;
 // A theme's high-contrast records derived again in a host's palette
 // (derive_high_contrast_recipes with `palette`): the records Theme::resolve
 // draws for `theme` while a context carries them (ControlVisualContext::
-// host_high_contrast). ApplicationResources makes one per theme the first
-// time a context asks for it while the host reports its palette, and keeps
-// it until the palette or the program theme changes. `theme` is observed
-// and named with its rules' serial (unique per theme), so a record never
-// answers for a later theme at the same address.
+// host_high_contrast). The theme makes and owns its records
+// (Theme::host_high_contrast), one per palette the host showed, for its
+// life; a context only observes one. `theme` names the theme that made it,
+// with its rules' serial.
 struct GUI_FORMS_API HostHighContrast final {
     const Theme* theme{};
     std::uint64_t rules_serial{};
@@ -486,15 +487,13 @@ struct GUI_FORMS_API HostHighContrast final {
     ControlRoleTable roles{};
 };
 
-// The palette forced high contrast draws `context` in: the host's where
-// the context carries it, else GUI.Forms' own.
-[[nodiscard]] inline HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept {
-    if (context.host_high_contrast == nullptr) {
-        return gui_forms_high_contrast_palette();
-    }
-    const HighContrastPalette palette = (*context.host_high_contrast).palette;
-    return palette;
-}
+// The palette forced high contrast draws `context` in: where the context
+// carries host records, the palette of the records in force in the theme
+// that made them (Theme::host_high_contrast), so a context kept from
+// before a palette change reads the new one; else, and where none are in
+// force, GUI.Forms' own. The carried record is valid while its theme
+// lives (the theme owns it).
+[[nodiscard]] GUI_FORMS_API HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept;
 
 struct GUI_FORMS_API ThemeSpacingTokens final {
     double micro{2.0};
@@ -535,6 +534,13 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
     // the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a
     // ScrollableControl; their button extent then reads as zero).
     bool scroll_arrows{true};
+    // The window's focus ring (gui-study item 26) in physical lengths
+    // (`dpx`, gui-study item 25): its stroke's width and its gap outside
+    // the focused part, each a whole number of device pixels from 1 to 64
+    // (admitted_physical_length) that stays that many at every scale. The
+    // floor sheet's `focus-ring: <width> <offset>`.
+    double focus_ring_width{3.0};
+    double focus_ring_offset{2.0};
     friend constexpr bool operator==(const ThemeGeometryTokens& left,
                                      const ThemeGeometryTokens& right) noexcept {
         return left.compact_control_height == right.compact_control_height &&
@@ -548,7 +554,9 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
                left.navigation_minimum == right.navigation_minimum &&
                left.content_minimum == right.content_minimum &&
                left.compact_breakpoint == right.compact_breakpoint &&
-               left.scroll_arrows == right.scroll_arrows;
+               left.scroll_arrows == right.scroll_arrows &&
+               left.focus_ring_width == right.focus_ring_width &&
+               left.focus_ring_offset == right.focus_ring_offset;
     }
 };
 struct GUI_FORMS_API ThemeTypographyTokens final {
@@ -584,12 +592,16 @@ struct GUI_FORMS_API ThemeStructureTokens final {
     ThemeGeometryTokens geometry;
     ThemeTypographyTokens typography;
     ThemeMotionTokens motion;
+    // The state derivation's table (gui-study item 27): every unset state
+    // slot of every family follows it.
+    StateLayerTable state_layers;
     friend constexpr bool operator==(const ThemeStructureTokens& left,
                                      const ThemeStructureTokens& right) noexcept {
         return left.spacing == right.spacing &&
                left.geometry == right.geometry &&
                left.typography == right.typography &&
-               left.motion == right.motion;
+               left.motion == right.motion &&
+               left.state_layers == right.state_layers;
     }
 };
 // The accent ramp a theme offers parts that carry an AccentIndex (design

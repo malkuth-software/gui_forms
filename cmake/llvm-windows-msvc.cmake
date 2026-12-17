@@ -182,6 +182,9 @@ set(GUI_FORMS_LLVM_LIB "${_gf_llvm_lib}" CACHE FILEPATH "LLVM import library wri
 #     the Windows SDK or MinGW (cmake/llvm-windows-msvc-own.cmake).
 # The settings each mode reads reach try_compile's projects too, which read
 # this file again.
+# Programs are linked without an import library, in both modes
+# (cmake/llvm-windows-msvc-rules.cmake, read after the platform's rules).
+set(CMAKE_USER_MAKE_RULES_OVERRIDE "${CMAKE_CURRENT_LIST_DIR}/llvm-windows-msvc-rules.cmake")
 set(GUI_FORMS_MSVC_RUNTIME "MICROSOFT" CACHE STRING
     "MICROSOFT (Visual C++ tools and Windows SDK) or OWN (STXlib's runtime and headers only)")
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES GUI_FORMS_MSVC_RUNTIME GUI_FORMS_OWN_RUNTIME_SOURCE

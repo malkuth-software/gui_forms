@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/controls/overlay_presentation.hpp"
@@ -93,8 +94,8 @@ public:
     void close_drop_down();
     [[nodiscard]] bool is_dropped_down() const noexcept { return presentation_.is_open(); }
     // The typed filter while open (empty when closed).
-    [[nodiscard]] const std::string& filter() const& noexcept { return filter_; }
-    const std::string& filter() const&& = delete;
+    [[nodiscard]] std::string_view filter() const& noexcept { return filter_; }
+    std::string_view filter() const&& = delete;
     // The rows the open list shows, as indices into rows(), in order.
     [[nodiscard]] BorrowedSpan<std::size_t> filtered_rows() const& noexcept { return detail::lend_view(filtered_); }
     BorrowedSpan<std::size_t> filtered_rows() const&& = delete;
@@ -163,7 +164,7 @@ private:
     detail::LendingVector<LookupRow> rows_{};
     detail::LendingVector<std::size_t> filtered_{};
     stxlib::Optional<std::size_t> highlighted_{};
-    std::string filter_{};
+    LibraryString filter_{};
     // One opening of the list: its anchored layer and list, the lease (no
     // focus scope: the field keeps the keys) and the list's and layer's
     // subscriptions. Open as soon as it is shown; there is no opening phase.

@@ -93,6 +93,12 @@ Related types
      - One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k \* refresh_period for whole k.
    * - :cpp:class:`DisplayTimingEstimator <gui_forms::DisplayTimingEstimator>`
      - Display timing measured from the times a host's presentations completed, for a host whose system reports no timing (design note frame-source, section 4): an X11 copy presenter without Present, the shared single-surface manager, a vertical-blank waiter that stamps each refresh.
+   * - :cpp:class:`DrawTraceDraw <gui_forms::DrawTraceDraw>`
+     - One draw, in window logical units, origin top left.
+   * - :cpp:class:`DrawTraceFrame <gui_forms::DrawTraceFrame>`
+     - One frame: the notes from the first damage the window handed out after the previous frame was drawn or presented, up to the next such damage.
+   * - :cpp:class:`DrawTraceHostReport <gui_forms::DrawTraceHostReport>`
+     - What the attached host reports to the trace (declared once it attaches, SurfaceRoot::declare_draw_trace_host).
    * - :cpp:class:`FocusedControlChange <gui_forms::FocusedControlChange>`
      - Focus moved from one control to another (or to or from none) through request_focus.
    * - :cpp:class:`FocusScopeChange <gui_forms::FocusScopeChange>`
@@ -115,6 +121,8 @@ Related types
      - One held physical key (a USB HID usage, PhysicalKey) and when it went down, in the window's input time (InputTimeSource).
    * - :cpp:class:`HighContrastPalette <gui_forms::HighContrastPalette>`
      - The palette GUI.Forms' high-contrast mode draws with (forced high contrast, PresentationSettings::high_contrast), named after the Win32 system colours a host fills it from.
+   * - :cpp:class:`HitArea <gui_forms::HitArea>`
+     - One part.
    * - :cpp:class:`InputTimeSource <gui_forms::InputTimeSource>`
      - Where the window's input state reads the time of an input event (a held key's press time, the start of a hover).
    * - :cpp:class:`InteractionSnapshot <gui_forms::InteractionSnapshot>`
@@ -135,6 +143,8 @@ Related types
      - Not final: libstdc++'s containers derive from their allocator.
    * - :cpp:class:`LibraryAllocator::rebind <gui_forms::LibraryAllocator::rebind>`
      - The allocator-traits rebind of :cpp:class:`LibraryAllocator <gui_forms::LibraryAllocator>`: ``other`` is ``LibraryAllocator<Other>``, so a container that allocates nodes of another type keeps the GUI.Forms library allocator.
+   * - :cpp:class:`LibraryDeleter <gui_forms::LibraryDeleter>`
+     - The deleter of LibraryUnique: destroys the object and releases its block to the library seam.
    * - :cpp:class:`LiveSurfacePairingListener <gui_forms::LiveSurfacePairingListener>`
      - Told that a live surface's frame was presented unpaired: older than the content tag its control required (Window::require_live_surface_content), once per required tag.
    * - :cpp:class:`LiveSurfacePresentation <gui_forms::LiveSurfacePresentation>`
@@ -1084,6 +1094,104 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: DrawTraceDraw final
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   One draw, in window logical units, origin top left.
+
+   .. cpp:member:: DrawTraceDrawKind kind
+
+      Default: ``{DrawTraceDrawKind::platform_paint}``.
+
+   .. cpp:member:: FrameTime started
+
+   .. cpp:member:: Rect bounds
+
+      The area the draw covered (macOS drawRect:'s dirty rectangle, Windows' update rectangle, the bounds of a present's rectangles).
+
+   .. cpp:member:: std::vector<Rect> rectangles
+
+      The platform's rectangles within it (getRectsBeingDrawn:count:, the Windows update region, a present's rectangles); empty when the host reports none (DrawTraceHostReport::draw_rectangles).
+
+   .. cpp:member:: std::uint64_t duration_nanoseconds
+
+      0 when the host reports none (DrawTraceHostReport::draw_durations).
+
+   .. cpp:member:: bool presented
+
+      The draw put pixels on the screen. A present of the band's strips alone has no paint receipt (notify_presented), so it marks its frame presented through this. Default: ``{false}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DrawTraceFrame final
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   One frame: the notes from the first damage the window handed out after the previous frame was drawn or presented, up to the next such damage.
+
+   .. cpp:member:: std::uint64_t sequence
+
+      Numbered from 1 since the trace was turned on.
+
+   .. cpp:member:: FrameTime opened
+
+      The first note's time.
+
+   .. cpp:member:: std::vector<Rect> overlay
+
+      The damage take_damage handed the host, by plane: the overlay plane, and the backplane and control planes together as content.
+
+   .. cpp:member:: std::vector<Rect> content
+
+   .. cpp:member:: std::vector<Rect> band
+
+      The strips take_band_presentation handed the host.
+
+   .. cpp:member:: std::vector<Rect> invalidated
+
+      What the host asked the platform to invalidate (after aligning it to device pixels), when the host reports it.
+
+   .. cpp:member:: std::vector<DrawTraceDraw> draws
+
+   .. cpp:member:: bool presented
+
+      The frame reached the screen: the host reported its paint presented (notify_presented), or a draw of it presented (DrawTraceDraw::presented). Default: ``{false}``.
+
+   .. cpp:member:: std::size_t rectangles_dropped
+
+      Rectangles past maximum_draw_trace_rectangles in any list, and draws past it.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DrawTraceHostReport final
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   What the attached host reports to the trace (declared once it attaches, SurfaceRoot::declare_draw_trace_host). ``host`` is a static name ("macos", "windows", "x11", "headless"); a window no host declared reads "unreported" with every part n/a.
+
+   .. cpp:member:: const char* host
+
+      Default: ``{"unreported"}``.
+
+   .. cpp:member:: bool invalidations
+
+      The host notes each rectangle it asks the platform to invalidate. Default: ``{false}``.
+
+   .. cpp:member:: bool draws
+
+      The host notes each draw: the platform's paint callback or its own present. Default: ``{false}``.
+
+   .. cpp:member:: bool draw_rectangles
+
+      Each draw carries the platform's rectangles, not only their bounds. Default: ``{false}``.
+
+   .. cpp:member:: bool draw_durations
+
+      Each draw carries its duration. Default: ``{false}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: FocusedControlChange final
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
@@ -1387,6 +1495,22 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HitArea final
+
+   ``#include <gui_forms/diagnostics/hit_areas/hit_areas.hpp>`` (:src:`source <include/gui_forms/diagnostics/hit_areas/hit_areas.hpp>`)
+
+   One part. ``part`` names it by its anatomy part: "seam" (SplitContainer, and MasterDetailView through its SplitContainer; DockSite), "column_divider" (ListView, TreeListView), "expander" (TreeView), "group_expander" and "row_expander" (PropertyList), "check" (DateTimePicker). Boxes in window logical units.
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: std::string_view part
+
+   .. cpp:member:: Rect drawn
+
+   .. cpp:member:: Rect hit
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: InputTimeSource
 
    ``#include <gui_forms/surface_root/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/surface_root/interaction/interaction_snapshot.hpp>`)
@@ -1628,6 +1752,21 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: template <typename Value> LibraryDeleter
+
+   ``#include <gui_forms/allocation/library_memory/library_containers.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_containers.hpp>`)
+
+   The deleter of LibraryUnique: destroys the object and releases its block to the library seam. A deleter of a base accepts a derived owner's; for a polymorphic type the block is found from the most-derived object, so a base that is not the first subobject releases the right address.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr LibraryDeleter() noexcept = default
+
+   .. cpp:function:: template <typename Other, typename = std::enable_if_t<std::is_convertible_v<Other*, Value*>>> constexpr LibraryDeleter(const LibraryDeleter<Other>&) noexcept
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: LiveSurfacePairingListener
 
    ``#include <gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`` (:src:`source <include/gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`)
@@ -1760,6 +1899,10 @@ Related types
    .. cpp:function:: Event<>* closed_event() noexcept
 
       Raised once, on the UI thread, when the popup closes, whatever closed it (this token, the opener's death, the host closing the window, or for an overlay its owner leaving the window). Null for an empty token. A subscriber that disconnects the token itself should unsubscribe first if it does not want to hear its own close.
+
+   .. cpp:function:: bool resize(Size client_size) const
+
+      Records that the native popup's client area should become ``client_size`` (logical units, 1 to 32768 each way): the popup window's next present asks the host once (SurfaceRoot::owe_host_client_size), keeping the frame's centre, so a layout pass may call it. The model follows only through the host's resize. False for an overlay (its content is sized by the owner's layout), a closed popup or a size out of range. UI thread.
 
 .. cpp:namespace:: gui_forms
 
@@ -1931,9 +2074,13 @@ Related types
 
       Interactive menus and editors require an enabled owner. Passive providers such as ToolTip may opt out while still requiring a live, attached, effectively visible owner. Default: ``{true}``.
 
+   .. cpp:member:: bool transient
+
+      Whether the overlay is a transient popup (a menu, drop-down, picker, flyout, tool tip or toast) placed against its anchor at the text metrics it opened with. A text scale or text class change dismisses a transient overlay opened under other metrics, since its anchor, rows and screen-edge placement move; it opens again at the new ones. False, the default: a dialog, a modal layer, a page-sized overlay or any overlay a program opens without saying otherwise is never closed by a text-scale change; it is measured and laid out again, as a Windows Forms dialog is, and the user's work in it stays. Default: ``{false}``.
+
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: OverlayToken final
+.. cpp:class:: OverlayToken final : public LibraryAllocated
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
@@ -3680,6 +3827,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: DrawTraceDrawKind
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   .. cpp:enumerator:: platform_paint
+
+   .. cpp:enumerator:: host_present
+
+   .. cpp:enumerator:: platform_expose
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: FocusScopeCloseReason
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
@@ -4167,6 +4326,58 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/allocation/library_memory/library_containers.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_containers.hpp>`)
+
+.. cpp:function:: inline std::string to_public(const LibraryString& text)
+
+   The public std::string of internal text, made with the program's allocator: the value crosses the membrane.
+
+.. cpp:function:: inline std::string to_public(const std::string_view text)
+
+.. cpp:function:: inline LibraryString to_library(const std::string_view text)
+
+   Internal text from any text, a public std::string included.
+
+.. cpp:function:: template <typename Value> std::vector<Value> to_public(const LibraryVector<Value>& values)
+
+   The public std::vector of internal values (copies).
+
+.. cpp:function:: template <typename Value> std::vector<Value> to_public(const std::span<const Value> values)
+
+   The public std::vector of the values a public getter lends (copies).
+
+.. cpp:function:: template <typename Value> LibraryVector<Value> to_library(const std::vector<Value>& values)
+
+   Internal values from a public std::vector (copies).
+
+.. cpp:function:: template <typename Value> LibraryVector<Value> to_library(std::vector<Value>&& values)
+
+   Internal values from a public std::vector the caller gave up: each value moves, only the vector's buffer is made again on STXlib's allocator.
+
+.. cpp:function:: template <typename Value> LibraryVector<Value> to_library(const std::span<const Value> values)
+
+   Internal values from the values a public getter lends (copies).
+
+.. cpp:type:: LibraryString = std::basic_string<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:type:: LibraryU16String = std::basic_string<char16_t, std::char_traits<char16_t>, LibraryAllocator<char16_t>>
+
+.. cpp:type:: LibraryU32String = std::basic_string<char32_t, std::char_traits<char32_t>, LibraryAllocator<char32_t>>
+
+.. cpp:type:: LibraryWString = std::basic_string<wchar_t, std::char_traits<wchar_t>, LibraryAllocator<wchar_t>>
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/allocation/library_memory/library_streams.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_streams.hpp>`)
+
+.. cpp:type:: LibraryOStringStream = std::basic_ostringstream<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:type:: LibraryIStringStream = std::basic_istringstream<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:type:: LibraryStringStream = std::basic_stringstream<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/allocation/statistics/allocation_statistics.hpp>`` (:src:`source <include/gui_forms/allocation/statistics/allocation_statistics.hpp>`)
 
 .. cpp:function:: std::string_view allocation_subsystem_name(AllocationSubsystem subsystem) noexcept
@@ -4252,6 +4463,14 @@ Functions, constants and aliases
 ``#include <gui_forms/diagnostics/fail_fast/fail_fast.hpp>`` (:src:`source <include/gui_forms/diagnostics/fail_fast/fail_fast.hpp>`)
 
 .. cpp:function:: void fail_fast(stxlib::Operation site, std::string_view message) noexcept
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/diagnostics/hit_areas/hit_areas.hpp>`` (:src:`source <include/gui_forms/diagnostics/hit_areas/hit_areas.hpp>`)
+
+.. cpp:function:: void collect_hit_areas(const Control& root, std::vector<HitArea>& areas)
+
+   Appends the hit areas of ``root`` and of every shown control inside it, in tree order. A control hidden, or a part it does not show (a collapsed panel's seam, a row scrolled away), reports none. recursion-bound: maximum_control_tree_depth (64 levels); about 64 bytes of stack per level.
 
 .. cpp:namespace:: gui_forms
 
@@ -4642,6 +4861,22 @@ Functions, constants and aliases
 .. cpp:var:: constexpr FrameInterval minimum_ui_timer_interval
 
    Value: ``std::chrono::milliseconds(1)``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+.. cpp:var:: constexpr std::size_t default_draw_trace_frames
+
+   The frames an enabled trace keeps when no number is given, and the most it keeps at all; older frames are dropped first. Value: ``64U``.
+
+.. cpp:var:: constexpr std::size_t maximum_draw_trace_frames
+
+   Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_draw_trace_rectangles
+
+   The most rectangles one frame keeps in each list; more are counted in DrawTraceFrame::rectangles_dropped. Value: ``64U``.
 
 .. cpp:namespace:: gui_forms
 

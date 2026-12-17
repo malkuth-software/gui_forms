@@ -53,6 +53,8 @@ gui_forms::HostedClient
       **connected** : ``bool``, read-only
          Whether the channel to the parent is open.
 
+      **answers_pings** : ``bool``
+
       **channel_descriptor** : ``std::int32_t``, read-only
          The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
 
@@ -79,6 +81,8 @@ gui_forms::HostedClient
         - Sends the frame in ``record.slot``; the slot is in use until the parent releases it.
       * - :cpp:func:`heartbeat <gui_forms::HostedClient::heartbeat>`
         - Tells the parent the program is alive but has nothing new to show.
+      * - :cpp:func:`pong <gui_forms::HostedClient::pong>`
+        - The answer to a ping (HostedClientInput); counted by the frame as a heartbeat.
       * - :cpp:func:`publish_semantics <gui_forms::HostedClient::publish_semantics>`
         - Sends the content's accessibility name, text and description (:cpp:class:`ContentSemantics <gui_forms::ContentSemantics>`), which the surface publishes for assistive technology.
       * - :cpp:func:`goodbye <gui_forms::HostedClient::goodbye>`
@@ -159,6 +163,12 @@ gui_forms::HostedClient
 
       Whether the channel to the parent is open.
 
+   .. cpp:function:: bool answers_pings() const noexcept
+
+   .. cpp:function:: void set_answers_pings(bool answers) noexcept
+
+      Whether pump answers a ping at once (the default) or queues it as input for the child to answer with pong.
+
    .. cpp:function:: std::int32_t channel_descriptor() const noexcept
 
       The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
@@ -200,6 +210,10 @@ gui_forms::HostedClient
       surface's watchdog counts frames and heartbeats; a program that sends
       neither within its timeout is shown as stale. Returns false when the
       channel is closed.
+
+   .. cpp:function:: bool pong()
+
+      The answer to a ping (HostedClientInput); counted by the frame as a heartbeat.
 
    .. cpp:function:: bool publish_semantics(const ContentSemantics& semantics)
 

@@ -463,6 +463,18 @@ void ContentSurface::check_watchdog(FrameTime now) {
         set_status(framed ? ContentSurfaceStatus::live : ContentSurfaceStatus::waiting);
         return;
     }
+    // Half the interval without activity: the surface asks its content
+    // whether it lives (a hosted program answers with a pong, a heartbeat).
+    // Liveness is the surface's question, asked only while it watches, so
+    // idle content is never woken on a timer of its own. Once per silence:
+    // the deadline moves with every activity and every restart.
+    if (watchdog_.enabled() && watchdog_.watching()) {
+        const FrameTime deadline = watchdog_.deadline();
+        if (deadline != ping_deadline_ && now >= deadline - watchdog_.interval() / 2) {
+            ping_deadline_ = deadline;
+            detail::ask_content_ping(channel);
+        }
+    }
     if (status_ == ContentSurfaceStatus::waiting && framed) {
         set_status(ContentSurfaceStatus::live);
     }
@@ -498,7 +510,7 @@ void ContentSurface::set_status_caption(ContentSurfaceStatus status, std::string
     }
 }
 
-const std::string& ContentSurface::status_caption(ContentSurfaceStatus status) const noexcept {
+std::string_view ContentSurface::status_caption(ContentSurfaceStatus status) const& noexcept {
     const std::size_t index = status_index(status);
     // An unknown status reads the disconnected caption, which is empty.
     if (index >= captions_.size()) {
@@ -666,7 +678,7 @@ void ContentSurface::on_paint(Painter& painter, Rect) {
     veil.bounds = declared.veil.bounds;
     veil.states = declared.veil.drawn_state_set();
     paint_part(painter, *this, veil);
-    const std::string& caption = status_caption(status_);
+    const std::string_view caption = status_caption(status_);
     if (caption.empty()) {
         return;
     }

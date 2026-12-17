@@ -233,7 +233,9 @@ bool same_resolution(const CompiledThemeRules::Resolution& left, const CompiledT
         left.materials_authored != right.materials_authored || left.inline_serial != right.inline_serial ||
         left.user_serial != right.user_serial || left.look_serial != right.look_serial ||
         left.expressions != right.expressions || left.parameter_em != right.parameter_em ||
-        left.parameters_read_em != right.parameters_read_em) {
+        left.parameters_read_em != right.parameters_read_em || left.parameter_dpx != right.parameter_dpx ||
+        left.parameters_read_dpx != right.parameters_read_dpx || left.state_layer != right.state_layer ||
+        left.state_disabled != right.state_disabled || left.materials_state_named != right.materials_state_named) {
         return false;
     }
     for (std::size_t index = 0U; index < left.parameters.count; ++index) {

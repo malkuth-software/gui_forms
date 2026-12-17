@@ -65,7 +65,7 @@ protected:
     template <typename Order>
     static void sort_items(TextItemsCapability& capability, Order order) {
         capability.items.mark_all();
-        const std::span<std::string> elements = capability.items.owner_elements();
+        const std::span<std::string> elements = unchecked_view(capability.items.owner_elements());
         std::sort(elements.begin(), elements.end(), order);
     }
 };

@@ -2,6 +2,7 @@
 #include "../../collections/array.hpp"
 #include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
@@ -55,6 +56,8 @@
 #include <cstdlib>
 #include <cstdio>
 #include <functional>
+#include <source_location>
+#include <map>
 #include <limits>
 #include <new>
 #include <stdexcept>
@@ -312,6 +315,16 @@ std::shared_ptr<const PropertyEnumDescriptor> right_to_left_property_enum_impl()
     return value;
 }
 
+// The landmark property's choices at SemanticLandmark's values.
+std::shared_ptr<const PropertyEnumDescriptor> landmark_property_enum_impl() {
+    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
+        PropertyEnumDescriptor{
+            "semantic_landmark",
+            {{"none", 0}, {"main", 1}, {"navigation", 2}, {"search", 3}, {"form", 4}, {"region", 5}},
+            false});
+    return value;
+}
+
 // A container of the control's retained state whose size no write can make
 // (its header corrupted): the defect report, naming what was read.
 [[noreturn]] void fail_impossible_retained_size(std::string_view what) noexcept {
@@ -533,6 +546,21 @@ BindingValue PropertyValueTraits<LayoutDirection>::to_binding(LayoutDirection va
     const BindingValue general = current_enum_property_value_impl(layout_direction_property_enum_impl(),
                                                                   static_cast<std::int64_t>(value));
     return general;
+}
+
+PropertyType PropertyValueTraits<SemanticLandmark>::type() {
+    return PropertyType{BindingValueKind::enumeration, false, landmark_property_enum_impl()};
+}
+
+BindingValue PropertyValueTraits<SemanticLandmark>::to_binding(SemanticLandmark value) {
+    const BindingValue general = current_enum_property_value_impl(landmark_property_enum_impl(),
+                                                                  static_cast<std::int64_t>(value));
+    return general;
+}
+
+SemanticLandmark PropertyValueTraits<SemanticLandmark>::from_binding(const BindingValue& value) {
+    const SemanticLandmark typed = enumeration_value_from_binding<SemanticLandmark>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<stxlib::Optional<CursorKind>>::type() {
@@ -768,6 +796,11 @@ Control::layout_direction_property_enum() {
 std::shared_ptr<const PropertyEnumDescriptor>
 Control::right_to_left_property_enum() {
     return right_to_left_property_enum_impl();
+}
+
+std::shared_ptr<const PropertyEnumDescriptor>
+Control::landmark_property_enum() {
+    return landmark_property_enum_impl();
 }
 
 BindingValue Control::current_enum_property_value(
@@ -1315,6 +1348,42 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         keywords.bindable = false;
         return keywords;
     }
+    case RegisteredProperty::language: {
+        PropertyDescriptor language;
+        language.name = "language";
+        language.kind = BindingValueKind::text;
+        language.category = "Accessibility";
+        language.description =
+            "The BCP 47 language of this control and the controls below it that set none; empty inherits.";
+        language.default_value = BindingValue{std::string{}};
+        language.invalidation_effects = Dirty::semantics;
+        language.bindable = false;
+        return language;
+    }
+    case RegisteredProperty::required: {
+        PropertyDescriptor required;
+        required.name = "required";
+        required.kind = BindingValueKind::boolean;
+        required.category = "Accessibility";
+        required.description = "Whether the field must be filled before its form is submitted.";
+        required.default_value = BindingValue{false};
+        required.invalidation_effects = Dirty::semantics;
+        required.bindable = false;
+        return required;
+    }
+    case RegisteredProperty::landmark: {
+        PropertyDescriptor landmark;
+        landmark.name = "landmark";
+        landmark.kind = BindingValueKind::enumeration;
+        landmark.category = "Accessibility";
+        landmark.description =
+            "The page structure the control marks for assistive technology: main, navigation, search, form or region.";
+        landmark.default_value = BindingValue{PropertyEnumValue{"semantic_landmark", "none", 0}};
+        landmark.invalidation_effects = Dirty::semantics;
+        landmark.enumeration = landmark_property_enum();
+        landmark.bindable = false;
+        return landmark;
+    }
     case RegisteredProperty::name: {
         // The default is the stable ID, which differs per control: the
         // entry's should_serialize and origin compare with it
@@ -1630,6 +1699,12 @@ const std::array<PropertyEntry, Control::control_property_count>& Control::contr
          &write_registered<RegisteredProperty::help>, nullptr, nullptr, nullptr, nullptr},
         {"keywords", &describe_registered<RegisteredProperty::keywords>, &read_registered<RegisteredProperty::keywords>,
          &write_registered<RegisteredProperty::keywords>, nullptr, nullptr, nullptr, nullptr},
+        {"language", &describe_registered<RegisteredProperty::language>, &read_registered<RegisteredProperty::language>,
+         &write_registered<RegisteredProperty::language>, nullptr, nullptr, nullptr, nullptr},
+        {"required", &describe_registered<RegisteredProperty::required>, &read_registered<RegisteredProperty::required>,
+         &write_registered<RegisteredProperty::required>, nullptr, nullptr, nullptr, nullptr},
+        {"landmark", &describe_registered<RegisteredProperty::landmark>, &read_registered<RegisteredProperty::landmark>,
+         &write_registered<RegisteredProperty::landmark>, nullptr, nullptr, nullptr, nullptr},
         {"active_border", &describe_registered<RegisteredProperty::active_border>,
          &read_registered<RegisteredProperty::active_border>, &write_registered<RegisteredProperty::active_border>,
          nullptr, &active_border_serialized<RegisteredProperty::active_border>, nullptr, nullptr},
@@ -1708,6 +1783,11 @@ const detail::tracker::SurfaceFacts* Control::surface_facts() const noexcept {
         return nullptr;
     }
     const detail::tracker::SurfaceFacts& facts = (*segment).surface_facts();
+    // A presentation write not yet composed is composed by this read
+    // (outside the root's frame phases, on its thread): pure, no handler
+    // runs, so the facts below are the written ones. Its consequences wait
+    // for the settle.
+    (*segment).compose_owed_facts();
     return &facts;
 }
 
@@ -1856,7 +1936,8 @@ void Control::sample_published_states() {
     detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
     // Unsampled while the virtual runs: a sample that throws is never read.
     own.states_sampled = false;
-    const AnatomyStateSet states = anatomy_states();
+    // With the relation facts the parent's geometry wrote (layout study 9.5).
+    const AnatomyStateSet states = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
     own.states = states;
     own.visual_status = visual_status_;
     own.specimen_states = specimen_states_;
@@ -1878,11 +1959,11 @@ AnatomyStateSet Control::published_anatomy_states() const {
     // nothing is sampled, the virtual answers, as before stage B.
     const bool painting = root != nullptr && detail::SurfaceTreeAccess::painting(*root);
     if (!painting || !own.states_sampled) {
-        const AnatomyStateSet asked = anatomy_states();
+        const AnatomyStateSet asked = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
         return asked;
     }
     if (detail::published_checking()) {
-        const AnatomyStateSet asked = anatomy_states();
+        const AnatomyStateSet asked = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
         if (!(asked == own.states)) {
             fail_published_check(anatomy().control_id,
                                  std::string_view{" states differ from its published states in the paint pass"});
@@ -2104,9 +2185,70 @@ void Control::release_children_iteratively(ChildList& children) noexcept {
 }
 
 double Control::effective_text_scale() const noexcept {
-    const detail::tracker::SurfaceFacts* const facts = surface_facts();
-    const double scale = facts != nullptr ? (*facts).presentation.text_scale : 1.0;
+    const double scale = effective_text_scale(TextClass::body);
     return scale;
+}
+
+double Control::effective_text_scale(TextClass text_class) const noexcept {
+    const std::size_t index = static_cast<std::size_t>(text_class);
+    if (index < static_cast<std::size_t>(TextClass::count)) {
+        text_classes_read_ = static_cast<std::uint8_t>(text_classes_read_ | (1U << index));
+    }
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    if (facts == nullptr) {
+        return 1.0;
+    }
+    const PresentationSettings& presentation = (*facts).presentation;
+    // The minimum sizes follow their own factor alone; text follows the
+    // text scale and its class's factor.
+    if (text_class == TextClass::minimum_size) {
+        return presentation.text_classes.minimum_size;
+    }
+    const double scale = presentation.text_scale * text_class_factor(presentation.text_classes, text_class);
+    return scale;
+}
+
+double Control::effective_minimum_size_scale() const noexcept {
+    const double scale = effective_text_scale(TextClass::minimum_size);
+    return scale;
+}
+
+bool Control::reads_text_class(TextClass text_class) const noexcept {
+    const std::size_t index = static_cast<std::size_t>(text_class);
+    if (index >= static_cast<std::size_t>(TextClass::count)) {
+        return false;
+    }
+    const bool read = (text_classes_read_ & (1U << index)) != 0U;
+    return read;
+}
+
+TextClass Control::text_class_of_font(const FontSpec& font) const noexcept {
+    const ThemeTypographyTokens& tokens = product::typography(*this);
+    if (font == tokens.caption) {
+        return TextClass::caption;
+    }
+    if (font == tokens.heading || font == tokens.title) {
+        return TextClass::title;
+    }
+    if (font == tokens.monospace) {
+        return TextClass::monospace;
+    }
+    return TextClass::body;
+}
+
+namespace {
+
+// Defined below with admit_font's other helpers.
+FontContext font_context_of(const Control& control) noexcept;
+
+} // namespace
+
+FontSpec Control::classed_font(FontSpec authored, TextClass text_class) const noexcept {
+    authored = admit_font(authored, font_context_of(*this));
+    const double scale = effective_text_scale(text_class);
+    authored.size *= scale;
+    authored.letter_spacing *= scale;
+    return authored;
 }
 
 namespace {
@@ -2128,11 +2270,8 @@ FontContext font_context_of(const Control& control) noexcept {
 } // namespace
 
 FontSpec Control::effective_font(FontSpec authored) const noexcept {
-    authored = admit_font(authored, font_context_of(*this));
-    const double scale = effective_text_scale();
-    authored.size *= scale;
-    authored.letter_spacing *= scale;
-    return authored;
+    const FontSpec scaled = classed_font(authored, text_class_of_font(authored));
+    return scaled;
 }
 
 ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
@@ -2161,7 +2300,9 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
 
 FontSpec Control::text_font(FontSpec own) const noexcept {
     const ResolvedFont resolved = resolved_text_font(own);
-    const FontSpec scaled = effective_font(resolved.font);
+    // The class is the font the control holds, before the theme's fields:
+    // a caption stays a caption whatever face the theme gives it.
+    const FontSpec scaled = classed_font(resolved.font, text_class_of_font(own));
     return scaled;
 }
 
@@ -2188,7 +2329,24 @@ void Control::refresh_text_font() noexcept {
     // state (settle_style_layout, called from SurfaceRoot::settle_touch):
     // the write records the mark and keeps the answers from before it.
     last_text_font_.settle_owed = true;
-    detail::record_arrangement_write(*this);
+    static_cast<void>(detail::record_arrangement_write(*this));
+}
+
+bool Control::record_media_change() noexcept {
+    // The window's media changed (a colour scheme switch): a rule under a
+    // media query may answer another font or arrangement value. The
+    // control's style facts are unchanged, so its place stands and nothing
+    // resolves here; the record keeps the answers from before the switch
+    // for the settle's decision (settle_style_layout). A control that was
+    // given no theme font, or whose font code set, and that holds no
+    // arrangement answer owes no decision.
+    const bool font_owed = last_text_font_.answered && !font_from_code_;
+    const bool arrangement_owed = detail::record_arrangement_write(*this);
+    if (!font_owed && !arrangement_owed) {
+        return false;
+    }
+    last_text_font_.settle_owed = true;
+    return true;
 }
 
 Dirty Control::settle_style_layout() noexcept {
@@ -2474,7 +2632,7 @@ void Control::refresh_inline_style() {
 
 namespace detail {
 
-struct ControlThemeSheet final {
+struct ControlThemeSheet final : public LibraryAllocated {
     std::string text{};
     std::string name{};
     // Whether the sheet waits for an attachment to compile.
@@ -2903,6 +3061,33 @@ void Control::write_view(const decltype(keywords)&, std::string incoming) {
 
 std::string Control::read_view(const decltype(keywords)&) const {
     std::string held = help_fields_ != nullptr ? (*help_fields_).keywords : std::string{};
+    return held;
+}
+
+void Control::write_view(const decltype(language)&, std::string incoming) {
+    set_semantic_language(std::move(incoming));
+}
+
+std::string Control::read_view(const decltype(language)&) const {
+    std::string held = semantic_facts_ != nullptr ? (*semantic_facts_).language : std::string{};
+    return held;
+}
+
+void Control::write_view(const decltype(required)&, bool incoming) {
+    set_semantic_required(incoming);
+}
+
+bool Control::read_view(const decltype(required)&) const {
+    const bool held = semantic_facts_ != nullptr && (*semantic_facts_).required;
+    return held;
+}
+
+void Control::write_view(const decltype(landmark)&, SemanticLandmark incoming) {
+    set_semantic_landmark(incoming);
+}
+
+SemanticLandmark Control::read_view(const decltype(landmark)&) const {
+    const SemanticLandmark held = semantic_facts_ != nullptr ? (*semantic_facts_).landmark : SemanticLandmark::none;
     return held;
 }
 
@@ -4145,6 +4330,8 @@ FontSpec Control::layout_font() const noexcept {
 
 bool Control::uses_root_font_units() const noexcept { return false; }
 
+bool Control::uses_device_pixel_units() const noexcept { return false; }
+
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) {
@@ -4513,6 +4700,17 @@ void Control::on_margin_changed() {}
 void Control::prepare_write(const decltype(padding)&, Insets& value) {
     require_mutable();
     validate_insets(value, "GUI.Forms padding must be finite and nonnegative");
+}
+
+std::shared_ptr<const ChildRelations> Control::child_relations() const {
+    return std::shared_ptr<const ChildRelations>{};
+}
+
+void Control::set_child_relations(const std::shared_ptr<const ChildRelations>& relations) {
+    require_mutable();
+    if (relations) {
+        throw std::invalid_argument("GUI.Forms child relations: this control keeps none over its children");
+    }
 }
 
 void Control::written(const decltype(padding)&) {
@@ -5993,6 +6191,8 @@ Size Control::measure(Size available) {
     return result;
 }
 
+void Control::append_hit_areas(std::vector<HitArea>& areas) const { static_cast<void>(areas); }
+
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // The cache is UI-thread state, like the tree the answer reads.
@@ -6087,6 +6287,8 @@ stxlib::Optional<double> Control::inline_baseline(double width) {
 
 bool Control::fills_layout_slot() const noexcept { return false; }
 
+Insets Control::dock_insets() const noexcept { return Insets{}; }
+
 // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
@@ -6163,7 +6365,10 @@ void Control::arrange(Rect final_bounds) {
         viewport.y + padding.read().top,
         std::max(0.0, viewport.width - padding.read().left - padding.read().right),
         std::max(0.0, viewport.height - padding.read().top - padding.read().bottom)};
-    Rect remaining = client;
+    const Insets reserved = dock_insets();
+    Rect remaining{client.x + reserved.left, client.y + reserved.top,
+                   std::max(0.0, client.width - reserved.left - reserved.right),
+                   std::max(0.0, client.height - reserved.top - reserved.bottom)};
     // In a right-to-left parent the dock and anchor layout is computed left
     // to right and mirrored about the viewport, padding included: dock
     // left docks right, anchor left anchors right, and a requested x is
@@ -6279,6 +6484,48 @@ void Control::arrange(Rect final_bounds) {
                                               (*child).anchor.read());
         set_child_layout(child, mirrored ? mirror_horizontally(anchored, viewport) : anchored);
     }
+}
+
+Rect Control::anchored_child_bounds(const Control& child, Rect client) const noexcept {
+    if (child.anchor_reference_.absent()) {
+        return child.requested_bounds_;
+    }
+    const AnchorReference& reference = *child.anchor_reference_.value();
+    const Rect anchored = anchored_bounds(reference.bounds, reference.client, client, child.anchor.read());
+    return anchored;
+}
+
+Size Control::anchored_child_reach(const Control& child, Rect client) const noexcept {
+    const Rect anchored = anchored_child_bounds(child, client);
+    Size reach{std::max(0.0, anchored.x) + anchored.width, std::max(0.0, anchored.y) + anchored.height};
+    if (child.anchor_reference_.absent()) {
+        return reach;
+    }
+    const AnchorReference& reference = *child.anchor_reference_.value();
+    const Rect written = reference.bounds;
+    const Rect taken = reference.client;
+    const AnchorStyles anchor = child.anchor.read();
+    const double left = written.x - taken.x;
+    const double right = taken.x + taken.width - (written.x + written.width);
+    const double top = written.y - taken.y;
+    const double bottom = taken.y + taken.height - (written.y + written.height);
+    // Distances below zero (a child overhanging its client) keep where it
+    // lies: such a child overflows whatever the viewport.
+    if (has_anchor(anchor, AnchorStyles::right) && right >= 0.0) {
+        const bool stretched = has_anchor(anchor, AnchorStyles::left);
+        const double near = stretched ? left : written.width;
+        if (near >= 0.0) {
+            reach.width = client.x + near + right;
+        }
+    }
+    if (has_anchor(anchor, AnchorStyles::bottom) && bottom >= 0.0) {
+        const bool stretched = has_anchor(anchor, AnchorStyles::top);
+        const double near = stretched ? top : written.height;
+        if (near >= 0.0) {
+            reach.height = client.y + near + bottom;
+        }
+    }
+    return reach;
 }
 
 std::vector<Control::Ptr> Control::snapshot_layout_children() const {
@@ -6452,6 +6699,14 @@ bool Control::paint_depends_on_size() const noexcept {
     return depends;
 }
 
+bool Control::claims_boundary_line(BoundarySide) const noexcept {
+    return false;
+}
+
+bool Control::draws_boundary_line(BoundarySide) const noexcept {
+    return false;
+}
+
 namespace {
 
 // What one child's dock and anchor layout asks of its parent's extent
@@ -6614,7 +6869,189 @@ SemanticDescriptor Control::semantic_descriptor() const {
     return descriptor;
 }
 
+namespace {
+
+// Appends each identity of `added` that `ids` does not hold yet.
+void append_identities(std::vector<std::string>& ids, const std::vector<std::string>& added) {
+    for (const std::string& id : added) {
+        if (std::find(ids.begin(), ids.end(), id) == ids.end()) {
+            ids.push_back(id);
+        }
+    }
+}
+
+// Adds a control's set facts to its descriptor; a field the descriptor
+// already sets wins (Control::set_semantic_language and the rest).
+void add_semantic_facts(const detail::ControlSemanticFacts& facts, SemanticDescriptor& descriptor) {
+    if (descriptor.language.empty()) {
+        descriptor.language = facts.language;
+    }
+    if (facts.required) {
+        descriptor.states |= SemanticState::required;
+    }
+    if (descriptor.labelled_by.empty()) {
+        descriptor.labelled_by = facts.labelled_by;
+    }
+    append_identities(descriptor.described_by, facts.described_by);
+    append_identities(descriptor.controlled_nodes, facts.controlled_nodes);
+    if (descriptor.item_status.empty()) {
+        descriptor.item_status = facts.item_status;
+    }
+    if (descriptor.item_type.empty()) {
+        descriptor.item_type = facts.item_type;
+    }
+    if (descriptor.landmark == SemanticLandmark::none) {
+        descriptor.landmark = facts.landmark;
+    }
+    // A landmark is a node a reader jumps to: a control that publishes no
+    // node of its own (a plain panel) becomes a group over its children.
+    if (facts.landmark != SemanticLandmark::none && !descriptor.exposed) {
+        descriptor.exposed = true;
+        descriptor.include_descendants = true;
+        if (descriptor.role == SemanticRole::generic) {
+            descriptor.role = SemanticRole::group;
+        }
+    }
+    if (facts.peripheral) {
+        descriptor.peripheral = true;
+    }
+    for (const SemanticCustomActionBinding& binding : facts.custom_actions) {
+        const bool listed = std::find(descriptor.custom_actions.begin(), descriptor.custom_actions.end(),
+                                      binding.action) != descriptor.custom_actions.end();
+        if (!listed) {
+            descriptor.custom_actions.push_back(binding.action);
+        }
+    }
+    if (descriptor.shortcuts.empty() && !facts.command_shortcut.empty()) {
+        descriptor.shortcuts.push_back(facts.command_shortcut);
+    }
+}
+
+// Whether `text` is a language tag a control may set: letters, digits and
+// '-', not starting or ending with '-', at most maximum_language_tag_bytes.
+// Empty (inherit) passes.
+bool valid_semantic_language(std::string_view text) noexcept {
+    if (text.empty()) {
+        return true;
+    }
+    if (text.size() > maximum_language_tag_bytes || text.front() == '-' || text.back() == '-') {
+        return false;
+    }
+    for (const char character : text) {
+        const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
+        const bool digit = character >= '0' && character <= '9';
+        if (!letter && !digit && character != '-') {
+            return false;
+        }
+    }
+    return true;
+}
+
+void require_semantic_identity(std::string_view id, const char* what) {
+    if (!id.empty() && !valid_stable_id(id)) {
+        throw std::invalid_argument(std::string("GUI.Forms ") + what +
+                                    " names a node by an identity that breaks the stable ID segment rule");
+    }
+}
+
+void require_semantic_identities(const std::vector<std::string>& ids, const char* what) {
+    for (const std::string& id : ids) {
+        if (id.empty()) {
+            throw std::invalid_argument(std::string("GUI.Forms ") + what + " holds an empty identity");
+        }
+        require_semantic_identity(id, what);
+    }
+}
+
+void require_semantic_text(std::string_view text, const char* what) {
+    if (!validate_utf8(text).valid()) {
+        throw std::invalid_argument(std::string("GUI.Forms ") + what + " must be valid UTF-8");
+    }
+}
+
+// Every action has an ID by the segment rule, given once, and a UTF-8 label.
+void require_custom_actions(const std::vector<SemanticCustomActionBinding>& actions) {
+    for (std::size_t index = 0U; index < actions.size(); ++index) {
+        const SemanticCustomAction& action = actions[index].action;
+        if (!valid_stable_id(action.id)) {
+            throw std::invalid_argument("GUI.Forms custom semantic action IDs follow the stable ID segment rule");
+        }
+        require_semantic_text(action.label, "a custom semantic action's label");
+        for (std::size_t earlier = 0U; earlier < index; ++earlier) {
+            if (actions[earlier].action.id == action.id) {
+                throw std::invalid_argument("GUI.Forms custom semantic action IDs are unique within one node");
+            }
+        }
+    }
+}
+
+// Whether `nodes` or a node below them has stable identity `id`.
+// recursion-bound: maximum_virtual_semantic_depth; stack 64 bytes per level
+bool publishes_child(const std::vector<SemanticNode>& nodes, std::string_view id) noexcept {
+    for (const SemanticNode& node : nodes) {
+        if (node.stable_id == id || publishes_child(node.children, id)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The binding of action `id` among `actions`, or null.
+const SemanticCustomActionBinding* find_custom_binding(const std::vector<SemanticCustomActionBinding>& actions,
+                                                       std::string_view id) noexcept {
+    for (const SemanticCustomActionBinding& binding : actions) {
+        if (binding.action.id == id) {
+            return &binding;
+        }
+    }
+    return nullptr;
+}
+// A temporary list's binding would outlive the list.
+const SemanticCustomActionBinding* find_custom_binding(std::vector<SemanticCustomActionBinding>&& actions,
+                                                       std::string_view id) noexcept = delete;
+
+// Gives each node of `nodes` and below the custom actions `facts` holds for
+// its identity, and the custom action itself.
+// recursion-bound: maximum_virtual_semantic_depth; stack 96 bytes per level
+void add_child_custom_actions(const detail::ControlSemanticFacts& facts, std::vector<SemanticNode>& nodes) {
+    for (SemanticNode& node : nodes) {
+        const std::map<std::string, std::vector<SemanticCustomActionBinding>>::const_iterator found =
+            facts.child_custom_actions.find(node.stable_id);
+        if (found != facts.child_custom_actions.end()) {
+            for (const SemanticCustomActionBinding& binding : (*found).second) {
+                if (find_semantic_custom_action(node, binding.action.id) == nullptr) {
+                    node.custom_actions.push_back(binding.action);
+                }
+            }
+        }
+        add_child_custom_actions(facts, node.children);
+    }
+}
+
+} // namespace
+
 void Control::apply_provider_semantics(SemanticDescriptor& descriptor) const {
+    if (semantic_facts_ != nullptr) {
+        add_semantic_facts(*semantic_facts_, descriptor);
+        // The command's reason is spoken while the command disables the
+        // control (item 10), and removed when it is enabled again.
+        const detail::ControlSemanticFacts& facts = *semantic_facts_;
+        if (!facts.command_enabled && !effectively_enabled() && !facts.availability_reason.empty()) {
+            append_semantic_description(descriptor, {}, facts.availability_reason);
+        }
+    }
+    if (descriptor.scroll.absent()) {
+        descriptor.scroll = semantic_scroll();
+    }
+    // A named control that scrolls is a pane assistive technology can
+    // scroll (gui-study item 13): it publishes its node, which takes the
+    // scroll action. An unnamed one stays structure, as it was.
+    if (!descriptor.exposed && descriptor.scroll.present() && !descriptor.name.empty()) {
+        descriptor.exposed = true;
+        if (descriptor.role == SemanticRole::generic) {
+            descriptor.role = SemanticRole::pane;
+        }
+    }
     if ((!provider_errors_.empty() || !provider_help_.empty()) &&
         !descriptor.exposed) {
         descriptor.exposed = true;
@@ -6631,6 +7068,18 @@ void Control::apply_provider_semantics(SemanticDescriptor& descriptor) const {
         // readers and models).
         if (descriptor.validation_message.empty()) {
             descriptor.validation_message = error;
+        }
+        // The node showing the message describes the field and says why it
+        // is invalid (item 5); the link goes with the error.
+        if (semantic_facts_ != nullptr) {
+            const std::map<std::uint64_t, std::string>& nodes = (*semantic_facts_).provider_error_nodes;
+            const std::map<std::uint64_t, std::string>::const_iterator shown = nodes.find(provider_error.first);
+            if (shown != nodes.end()) {
+                if (descriptor.error_by.empty()) {
+                    descriptor.error_by = (*shown).second;
+                }
+                append_identities(descriptor.described_by, std::vector<std::string>{(*shown).second});
+            }
         }
     }
     if (semantic_dialog_button_ != SemanticDialogButton::none) {
@@ -6651,6 +7100,256 @@ void Control::set_semantic_dialog_button(SemanticDialogButton button) noexcept {
     invalidate_if_alive(Dirty::semantics);
 }
 
+detail::ControlSemanticFacts& Control::writable_semantic_facts() {
+    if (semantic_facts_ == nullptr) {
+        semantic_facts_ = std::make_unique<detail::ControlSemanticFacts>();
+    }
+    return *semantic_facts_;
+}
+
+void Control::set_semantic_language(std::string language_tag) {
+    if (!valid_semantic_language(language_tag)) {
+        throw std::invalid_argument("GUI.Forms semantic language must be a BCP 47 tag: letters, digits and '-'");
+    }
+    if (semantic_facts_ == nullptr && language_tag.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.language == language_tag) {
+        return;
+    }
+    facts.language = std::move(language_tag);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_required(bool is_required) {
+    if (semantic_facts_ == nullptr && !is_required) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.required == is_required) {
+        return;
+    }
+    facts.required = is_required;
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_labelled_by(std::string stable_id) {
+    require_semantic_identity(stable_id, "labelled-by");
+    if (semantic_facts_ == nullptr && stable_id.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.labelled_by == stable_id) {
+        return;
+    }
+    facts.labelled_by = std::move(stable_id);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_described_by(std::vector<std::string> stable_ids) {
+    require_semantic_identities(stable_ids, "described-by");
+    if (semantic_facts_ == nullptr && stable_ids.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.described_by == stable_ids) {
+        return;
+    }
+    facts.described_by = std::move(stable_ids);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_controlled_nodes(std::vector<std::string> stable_ids) {
+    require_semantic_identities(stable_ids, "controlled nodes");
+    if (semantic_facts_ == nullptr && stable_ids.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.controlled_nodes == stable_ids) {
+        return;
+    }
+    facts.controlled_nodes = std::move(stable_ids);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_item_status(std::string status) {
+    require_semantic_text(status, "item status");
+    if (semantic_facts_ == nullptr && status.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.item_status == status) {
+        return;
+    }
+    facts.item_status = std::move(status);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_item_type(std::string type) {
+    require_semantic_text(type, "item type");
+    if (semantic_facts_ == nullptr && type.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.item_type == type) {
+        return;
+    }
+    facts.item_type = std::move(type);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_landmark(SemanticLandmark semantic_landmark) {
+    if (semantic_facts_ == nullptr && semantic_landmark == SemanticLandmark::none) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.landmark == semantic_landmark) {
+        return;
+    }
+    facts.landmark = semantic_landmark;
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_peripheral(bool peripheral) {
+    if (semantic_facts_ == nullptr && !peripheral) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (facts.peripheral == peripheral) {
+        return;
+    }
+    facts.peripheral = peripheral;
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_custom_actions(std::vector<SemanticCustomActionBinding> actions) {
+    require_custom_actions(actions);
+    if (semantic_facts_ == nullptr && actions.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    facts.custom_actions = std::move(actions);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_child_custom_actions(std::string child_stable_id,
+                                                std::vector<SemanticCustomActionBinding> actions) {
+    if (!valid_stable_id(child_stable_id)) {
+        throw std::invalid_argument("GUI.Forms custom semantic actions name their child by a valid stable ID");
+    }
+    require_custom_actions(actions);
+    if (semantic_facts_ == nullptr && actions.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    if (actions.empty()) {
+        if (facts.child_custom_actions.erase(child_stable_id) != 0U) {
+            invalidate_if_alive(Dirty::semantics);
+        }
+        return;
+    }
+    facts.child_custom_actions[std::move(child_stable_id)] = std::move(actions);
+    invalidate_if_alive(Dirty::semantics);
+}
+
+void Control::set_semantic_command(const std::shared_ptr<Component>& command, const CommandState& state) {
+    if (semantic_facts_ == nullptr && !command) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    const std::shared_ptr<Component> held = facts.command.lock();
+    const bool same = held == command && facts.command_shortcut == state.shortcut &&
+                      facts.availability_reason == state.availability_reason &&
+                      facts.command_enabled == state.enabled;
+    if (same) {
+        return;
+    }
+    if (command) {
+        facts.command = command;
+        facts.command_shortcut = state.shortcut;
+        facts.availability_reason = state.availability_reason;
+        facts.command_enabled = state.enabled;
+    } else {
+        facts.command.reset();
+        facts.command_shortcut.clear();
+        facts.availability_reason.clear();
+        facts.command_enabled = true;
+    }
+    invalidate_if_alive(Dirty::semantics);
+}
+
+const char* Control::creation_file() const noexcept {
+    if (semantic_facts_ == nullptr) {
+        return nullptr;
+    }
+    return (*semantic_facts_).creation_file;
+}
+
+std::uint32_t Control::creation_line() const noexcept {
+    if (semantic_facts_ == nullptr) {
+        return 0U;
+    }
+    return (*semantic_facts_).creation_line;
+}
+
+void Control::note_creation_site(const std::source_location& site) {
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    facts.creation_file = site.file_name();
+    facts.creation_line = static_cast<std::uint32_t>(site.line());
+}
+
+stxlib::Optional<SemanticScroll> Control::semantic_scroll() const {
+    return stxlib::Optional<SemanticScroll>::none();
+}
+
+bool Control::on_semantic_scroll(const SemanticScrollRequest&) { return false; }
+
+bool Control::perform_semantic_custom_action(SurfaceRoot& window, std::string_view id) {
+    if (semantic_facts_ == nullptr) {
+        return false;
+    }
+    const SemanticCustomActionBinding* const binding = find_custom_binding((*semantic_facts_).custom_actions, id);
+    if (binding == nullptr || !(*binding).perform) {
+        return false;
+    }
+    // A copy: the action may change this control's actions.
+    std::function<bool(SurfaceRoot&)> perform = (*binding).perform;
+    return detail::call_out_last_gated("control.semantic_custom_action", perform, window);
+}
+
+bool Control::perform_semantic_child_custom_action(SurfaceRoot& window, std::string_view child_stable_id,
+                                                   std::string_view id) {
+    if (semantic_facts_ == nullptr) {
+        return false;
+    }
+    const std::map<std::string, std::vector<SemanticCustomActionBinding>>& children =
+        (*semantic_facts_).child_custom_actions;
+    const std::map<std::string, std::vector<SemanticCustomActionBinding>>::const_iterator found =
+        children.find(std::string(child_stable_id));
+    if (found == children.end()) {
+        return false;
+    }
+    const SemanticCustomActionBinding* const binding = find_custom_binding((*found).second, id);
+    if (binding == nullptr || !(*binding).perform) {
+        return false;
+    }
+    // Refused once stale: the child must still be published.
+    std::function<bool(SurfaceRoot&)> perform = (*binding).perform;
+    const std::vector<SemanticNode> published = semantic_virtual_children();
+    if (!publishes_child(published, child_stable_id)) {
+        return false;
+    }
+    return detail::call_out_last_gated("control.semantic_child_custom_action", perform, window);
+}
+
+void Control::apply_provider_child_semantics(std::vector<SemanticNode>& children) const {
+    if (semantic_facts_ == nullptr || (*semantic_facts_).child_custom_actions.empty()) {
+        return;
+    }
+    add_child_custom_actions(*semantic_facts_, children);
+}
+
 std::vector<SemanticNode> Control::tool_tip_items() const {
     return semantic_virtual_children();
 }
@@ -6659,6 +7358,14 @@ bool Control::begin_keyboard_drag() { return false; }
 
 std::vector<SemanticNode> Control::semantic_virtual_children() const {
     return {};
+}
+
+std::string Control::semantic_virtual_parent_of(const Control&) const {
+    return {};
+}
+
+KeyboardNavigation Control::keyboard_navigation() const noexcept {
+    return KeyboardNavigation{};
 }
 
 bool Control::on_semantic_action(SemanticAction action, std::string_view) {
@@ -6891,6 +7598,11 @@ bool Control::paints_content() const noexcept {
 
 bool Control::clicks_primary_button_only() const noexcept {
     return false;
+}
+
+bool Control::takes_touch_press() const {
+    const bool takes = focusable.read();
+    return takes;
 }
 
 Control::MouseEvents& Control::mouse_events() {
@@ -7174,9 +7886,36 @@ void Control::set_provider_error(std::uint64_t provider_id, std::string error) {
 
 void Control::clear_provider_error(std::uint64_t provider_id) {
     require_mutable();
+    // The message node goes with the error (item 5).
+    if (semantic_facts_ != nullptr) {
+        static_cast<void>((*semantic_facts_).provider_error_nodes.erase(provider_id));
+    }
     if (provider_errors_.erase(provider_id) != 0U) {
         invalidate(Dirty::semantics | Dirty::accessibility);
     }
+}
+
+void Control::set_provider_error_node(std::uint64_t provider_id, std::string stable_id) {
+    require_mutable();
+    require_semantic_identity(stable_id, "a provider's message node");
+    if (semantic_facts_ == nullptr && stable_id.empty()) {
+        return;
+    }
+    detail::ControlSemanticFacts& facts = writable_semantic_facts();
+    std::map<std::uint64_t, std::string>& nodes = facts.provider_error_nodes;
+    const std::map<std::uint64_t, std::string>::iterator found = nodes.find(provider_id);
+    if (stable_id.empty()) {
+        if (found != nodes.end()) {
+            nodes.erase(found);
+            invalidate(Dirty::semantics | Dirty::accessibility);
+        }
+        return;
+    }
+    if (found != nodes.end() && (*found).second == stable_id) {
+        return;
+    }
+    nodes[provider_id] = std::move(stable_id);
+    invalidate(Dirty::semantics | Dirty::accessibility);
 }
 
 void Control::set_provider_help(std::uint64_t provider_id, std::string description) {

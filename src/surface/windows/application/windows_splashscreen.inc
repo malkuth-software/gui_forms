@@ -55,7 +55,7 @@ LRESULT CALLBACK splashscreen_window_procedure(HWND window, UINT message, WPARAM
     return gui_forms::detail::call_failing_fast("windows.splashscreen_window_procedure", &answer_splashscreen_window_procedure, window, message, wparam, lparam);
 }
 
-class WindowsSplashscreenSurface final : public gui_forms::detail::SplashscreenSurface {
+class WindowsSplashscreenSurface final : public gui_forms::detail::SplashscreenSurface, public gui_forms::LibraryAllocated {
 public:
     WindowsSplashscreenSurface() = default;
     ~WindowsSplashscreenSurface() override {

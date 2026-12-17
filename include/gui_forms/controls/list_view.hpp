@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/list_view_capabilities.hpp"
@@ -391,12 +392,20 @@ public:
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // Each shown column divider's hit area (collect_hit_areas): the drawn
+    // divider and the band a press on it lands in (details_detail::
+    // divider_hit_area, which the hit test reads).
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     // A finger pans the rows when they overflow (TouchAction); its pan
     // position is the top row in logical units plus the offset a
     // precise wheel left in the top row; its snap travel is the way to the
     // row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
     [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    // Its bars' axes (gui-study item 13); a scroll moves the bars as the
+    // user's input would.
+    [[nodiscard]] stxlib::Optional<SemanticScroll> semantic_scroll() const override;
+    bool on_semantic_scroll(const SemanticScrollRequest& request) override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
@@ -652,7 +661,8 @@ private:
     [[nodiscard]] std::size_t realized_group_band(const Layout& placed, std::size_t position) const noexcept;
     [[nodiscard]] GroupParts group_parts(const Layout& placed, std::size_t band, Rect clip) const;
     [[nodiscard]] std::string group_identity(std::size_t group) const;
-    [[nodiscard]] const std::string& group_header(std::size_t group) const noexcept;
+    [[nodiscard]] std::string_view group_header(std::size_t group) const& noexcept;
+    std::string_view group_header(std::size_t group) const&& = delete;
     void paint_group(Painter& painter, const Layout& placed, std::size_t band);
     // The realized items: display positions [first, end).
     [[nodiscard]] std::size_t first_realized(const Layout& placed) const noexcept;

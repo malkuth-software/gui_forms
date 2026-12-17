@@ -1,4 +1,5 @@
 #include "gui_forms/presentation/backdrop/backdrop_chain.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -109,10 +110,10 @@ Color backdrop_chain_solid(const BackdropChain& chain) noexcept {
         return Color::rgba(0, 0, 0, 0);
     }
     // Back to straight alpha, rounded to the nearest step.
-    const Color solid = Color::rgba(static_cast<std::uint8_t>(std::lround(red / alpha * 255.0)),
-                                    static_cast<std::uint8_t>(std::lround(green / alpha * 255.0)),
-                                    static_cast<std::uint8_t>(std::lround(blue / alpha * 255.0)),
-                                    static_cast<std::uint8_t>(std::lround(alpha * 255.0)));
+    const Color solid = Color::rgba(static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(red / alpha * 255.0)),
+                                    static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(green / alpha * 255.0)),
+                                    static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(blue / alpha * 255.0)),
+                                    static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(alpha * 255.0)));
     return solid;
 }
 

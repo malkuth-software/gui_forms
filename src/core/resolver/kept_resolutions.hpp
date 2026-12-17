@@ -79,6 +79,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 class SurfaceRoot;
@@ -201,7 +202,7 @@ struct AnsweredArrangement final {
 // `progress` the property stands at `to`: settled, nothing on the clock.
 // Held by pointer, as a motion value never moves; never cleared by a mark;
 // released with the control.
-struct StyleMotion final {
+struct StyleMotion final : public LibraryAllocated {
     std::string part;
     std::string name;
     StyleValue from{};
@@ -215,7 +216,7 @@ inline constexpr std::size_t maximum_kept_recipes = 32U;
 inline constexpr std::size_t maximum_kept_plans = 32U;
 inline constexpr std::size_t maximum_kept_style_values = 32U;
 
-struct KeptResolutions final {
+struct KeptResolutions final : public LibraryAllocated {
 public:
     // What the entries were made under: the control's root, its content
     // marks, the inherited generation, and outside a root the style epoch.

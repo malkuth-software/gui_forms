@@ -436,6 +436,10 @@ gui_forms::ToolStrip
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: KeyboardNavigation keyboard_navigation() const noexcept override
+
+      roving: one Tab stop; the arrow keys move between its items.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
@@ -469,6 +473,12 @@ gui_forms::ToolStrip
       realized (visible) item. Throws ``std::out_of_range`` past
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
+
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Asked for its min-content length on its main axis, a strip that overflows answers the least it lays out in: its insets, grip and end reserve, the items that never overflow (hosted ones and those marked never) and the overflow button; its max-content length is content_length (measure). A status strip, which does not overflow, answers its content both ways.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 

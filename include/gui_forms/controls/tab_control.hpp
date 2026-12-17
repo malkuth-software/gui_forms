@@ -106,6 +106,9 @@ public:
     [[nodiscard]] Event<const TabControlEvent&>& selected() noexcept { return selected_; }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: the tab band and the selected page's min-content
+    // beside it, the strip's own minimum across the band.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_preview(KeyEvent& event) override;

@@ -15,7 +15,6 @@ src/core/engine/motion_clock/motion_clock.cpp	MotionClock::notify	detail::Surfac
 src/core/surface_root/access/surface_request_access.hpp	SurfaceRequestAccess::publish_tool_tip_change	root.call_out_caller()
 src/core/surface_root/backdrop/surface_root_backdrop_grant.cpp	SurfaceRoot::refresh_backdrop	call_out_caller()
 src/core/surface_root/interaction/window_interaction.cpp	SurfaceRoot::dispatch_context_request	caller
-src/core/surface_root/lifecycle/surface_root_lifecycle.cpp	SurfaceRoot::apply_presentation	call_out_caller()
 src/core/surface_root/lifecycle/surface_root_lifecycle.cpp	SurfaceRoot::set_active	call_out_caller()
 src/core/surface_root/lifecycle/surface_root_lifecycle.cpp	SurfaceRoot::show_theme	call_out_caller()
 src/core/surface_root/relative_pointer/window_relative_pointer.cpp	SurfaceRoot::raise_relative_sample	call_out_caller()

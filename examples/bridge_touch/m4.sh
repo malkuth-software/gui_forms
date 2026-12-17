@@ -8,7 +8,7 @@ b=$PWD/.build/bridge-touch
 mkdir -p "$b"
 mac() {
     sdk=$base/ck-sdk/gui-forms-sdk
-    cmake -S "$source" -DHELM_WAVESHARE=ON -B "$b/mac" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$sdk" -DCMAKE_TOOLCHAIN_FILE="$sdk/lib/cmake/GUIForms/llvm22.cmake"
+    cmake -S "$source" -B "$b/mac" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$sdk" -DCMAKE_TOOLCHAIN_FILE="$sdk/lib/cmake/GUIForms/llvm22.cmake"
     cmake --build "$b/mac" --parallel 4
     (cd "$b/mac" && ./bridge-touch --check)
 }

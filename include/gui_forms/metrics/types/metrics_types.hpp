@@ -172,6 +172,22 @@ struct GUI_FORMS_API MetricsSnapshot {
     // above also cover painting and composing; this one compares the copy
     // itself across hosts.
     std::uint64_t screen_copy_nanoseconds{};
+    // The frame's own phases, summed over every frame that ran them, read
+    // from the frame clock the frame already reads (two reads a phase): the
+    // settle (dirt, resolve, layout and the focus ring), and the recording
+    // that follows it under retained presenting (the describe and present
+    // engines and the plan). Under the reference path the walks record as
+    // they paint, and record_nanoseconds stays zero.
+    std::uint64_t settle_nanoseconds{};
+    std::uint64_t record_nanoseconds{};
+    // The declared damage frames took, by plane, in logical square units
+    // (each plane's rectangles as declared, when a frame drains them: a
+    // host's take_damage, or the paint pass that consumes them): the
+    // overlay plane's (the focus ring, the band, overlays), and the content
+    // planes' (backplane and control). A window whose only change is its
+    // focus ring's pulse takes overlay damage and no content damage.
+    double overlay_damage_area{};
+    double content_damage_area{};
     // The theme engine's part records (T2 plan, EnginePartTable): those
     // live now, those made with the index fallback (an item part without a
     // stable ID, whose record follows its position rather than the item;

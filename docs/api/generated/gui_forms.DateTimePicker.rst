@@ -467,6 +467,10 @@ gui_forms::DateTimePicker
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      The check box's hit area while it shows (collect_hit_areas): the 14-unit box drawn, and where a press on it lands.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view action_value) override
 
       Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or

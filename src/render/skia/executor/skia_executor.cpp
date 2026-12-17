@@ -1084,7 +1084,7 @@ struct FaceRecord final {
 // over STXlib's shaper) and a rasterizer
 // over the same bytes (ADR-004). Declared in that order so the rasterizer is
 // destroyed before the engine it borrows.
-struct TextFamily final {
+struct TextFamily final : public gui_forms::LibraryAllocated {
     // The registry family these faces are, or zero for a family outside the registry.
     gui_forms::FontFamilyId id{};
     std::array<std::optional<FaceRecord>, 4> faces;
@@ -1195,7 +1195,7 @@ constexpr std::uint32_t no_clip_flag = UINT32_C(0x4000);
 
 } // namespace
 
-struct SkiaExecutor::Impl final {
+struct SkiaExecutor::Impl final : public gui_forms::LibraryAllocated {
 public:
     // The families of the font family registry
     // (gui_forms/typography/font_families/font_families.hpp), one slot per

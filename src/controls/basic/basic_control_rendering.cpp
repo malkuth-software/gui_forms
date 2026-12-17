@@ -435,13 +435,16 @@ std::vector<std::string> label_lines(
     return lines;
 }
 
-void paint_theme_cues(Painter& painter, Rect bounds,
+void paint_theme_cues(Painter& painter, const Control& control, Rect bounds,
                       const ControlVisualRecipe& recipe,
                       ControlVisualContext context) {
     PartPaint cue;
     cue.bounds = bounds;
     cue.role = PartRole::preselect;
     paint_part_from_recipe(painter, cue, recipe, context);
+    if (window_draws_focus_ring(control)) {
+        return;
+    }
     cue.role = PartRole::focus;
     paint_part_from_recipe(painter, cue, recipe, context);
 }

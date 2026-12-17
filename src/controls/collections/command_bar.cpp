@@ -2,6 +2,7 @@
 #include "gui_forms/controls/command_bar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../panel/panel_anatomy.hpp"
 
@@ -219,6 +220,28 @@ void CommandBar::invoke_item(const std::int32_t id) {
     }
 }
 
+Size CommandBar::measure(const Size available) {
+    double natural_width = padding.read().left + padding.read().right;
+    double tallest = 0.0;
+    if (const std::shared_ptr<Revision> revision = revision_) {
+        for (const std::shared_ptr<Entry>& entry : (*revision).entries) {
+            Button& button = *(*entry).button;
+            if (!button.visible.read()) {
+                continue;
+            }
+            const Size wanted = button.get_preferred_size(Size{});
+            natural_width += wanted.width;
+            tallest = std::max(tallest, wanted.height);
+        }
+    }
+    const double height = tallest + padding.read().top + padding.read().bottom;
+    Size result{.width = offered_or_natural(available.width, natural_width),
+                .height = std::min(std::max(0.0, available.height), height)};
+    result.width = std::max(result.width, minimum_size.read().width);
+    result.height = std::max(result.height, minimum_size.read().height);
+    return result;
+}
+
 void CommandBar::arrange(const Rect bounds) {
     arrange_self(bounds);
     if (!revision_) {
@@ -289,6 +312,11 @@ void CommandBar::on_key_down(KeyEventArgs& arguments) {
     if (event.handled) {
         arguments.handled = true;
     }
+}
+
+// Its commands lie side by side; the vertical arrows move as well.
+KeyboardNavigation CommandBar::keyboard_navigation() const noexcept {
+    return KeyboardNavigation{.model = KeyboardNavigationModel::roving, .axis = ArrowAxis::horizontal};
 }
 
 SemanticDescriptor CommandBar::semantic_descriptor() const {

@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -81,14 +82,6 @@ enum class FamiliarTheme : std::uint8_t {
     // rims are drawn by the dithered bulge law, and illuminated keys lit by a
     // soft green lamp; light and dark.
     gui_material,
-    // `nacre`: a creased pearl-and-paper sheet over its keys: one matte
-    // paper ground, satin keys seated above it in the paper's own pearl,
-    // ink in a deep blue-slate and a sea-teal accent; light only.
-    nacre,
-    // `euclid`: a chalk construction on a school slate: one dusted green
-    // board, keys and wells drawn in chalk, the construction's sky blue,
-    // yellow and rose as its accents; the same board in both schemes.
-    euclid,
     count,
 };
 
@@ -96,7 +89,7 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
 // `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
-// `candy`, `gui-material`, `nacre`, `euclid`); empty for `count`.
+// `candy`, `gui-material`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
@@ -195,5 +188,40 @@ struct GUI_FORMS_API GuiMaterialSeed final {
 // familiar_theme_count.
 [[nodiscard]] GUI_FORMS_API const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme);
 [[nodiscard]] GUI_FORMS_API std::shared_ptr<const Theme> familiar_theme(FamiliarTheme theme);
+
+// The built-in theme registry (owner, 2026-12-16: the registry accumulates
+// the themes from a directory, so no list is kept by hand). It holds every
+// theme GUI.Forms ships: those written in C++ (FamiliarTheme, without its
+// own package) and every package in assets/themes, which the build collects
+// by folder and embeds (cmake/embed_theme_packages.cmake), each with the id,
+// title and order its manifest gives. Adding or removing a theme folder is
+// the whole change: the registry, and every list a program builds from it,
+// follows. A package that is also a FamiliarTheme (candy, gui-material,
+// whose builds derive from an accent) keeps its FamiliarTheme, so its
+// seeded builders still apply.
+struct GUI_FORMS_API BuiltInTheme final {
+    // The theme's id: a FamiliarTheme's, or its package's directory name.
+    std::string_view id{};
+    // The title a program shows for it.
+    std::string_view title{};
+    // Where the registry lists it, lowest first; ties by id.
+    std::uint32_t order{};
+    // The C++ theme of the same id, where there is one.
+    stxlib::Optional<FamiliarTheme> familiar{};
+    // Whether it ships as a package in assets/themes.
+    bool packaged{};
+};
+
+// Every built-in theme, by order and then id. Static storage, made on the
+// first call (thread-safe).
+[[nodiscard]] GUI_FORMS_API std::span<const BuiltInTheme> built_in_themes();
+// The built-in theme `id` names, or null.
+[[nodiscard]] GUI_FORMS_API const BuiltInTheme* built_in_theme_named(std::string_view id);
+// The theme's build, made on its first call (thread-safe) and kept for the
+// life of the program: a FamiliarTheme's familiar_theme_build, else its
+// package compiled as a program loading it from disk compiles it.
+[[nodiscard]] GUI_FORMS_API const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme);
+// The theme `id` names, built on first use; null for none.
+[[nodiscard]] GUI_FORMS_API std::shared_ptr<const Theme> built_in_theme(std::string_view id);
 
 } // namespace gui_forms

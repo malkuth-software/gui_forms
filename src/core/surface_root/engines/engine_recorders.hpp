@@ -12,10 +12,11 @@
 
 #include "../../display/paint_list/paint_keeper.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
-struct EngineRecorders final {
+struct EngineRecorders final : public LibraryAllocated {
     RecordingPainter specifying{};
     RecordingPainter presenting{};
     PaintKeeper keeper{minimum_kept_product_budget_bytes};

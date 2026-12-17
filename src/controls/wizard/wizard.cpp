@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -231,7 +232,8 @@ void Wizard::sync() {
         names.push_back(shown.title.read());
         set_child_layout_collapsed(found[index], index != current);
     }
-    if (names != (*indicator_).steps()) {
+    const std::span<const std::string> shown = (*indicator_).steps();
+    if (!std::equal(names.begin(), names.end(), shown.begin(), shown.end())) {
         (*indicator_).set_steps(std::move(names));
     }
     if ((*indicator_).current_step.read() != current && current < std::max<std::size_t>(1U, found.size())) {

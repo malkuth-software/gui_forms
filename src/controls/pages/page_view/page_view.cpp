@@ -1,6 +1,7 @@
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/page_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -435,6 +436,30 @@ Rect PageView::panel_bounds(Rect content) const {
 
 Size PageView::measure(Size available) {
     return available;
+}
+
+Size PageView::measure_intrinsic(const LayoutConstraint& constraint) {
+    Size measured = Control::measure_intrinsic(constraint);
+    const bool across = constraint.width.kind == AvailableExtentKind::min_content;
+    const bool down = constraint.height.kind == AvailableExtentKind::min_content;
+    if (!across && !down) {
+        return measured;
+    }
+    // The page area is its host's (a filler, no content minimum); the
+    // strip, which overflows rather than grows, sets the least on each axis.
+    Size least{};
+    if (strip_ && (*strip_).visible.read()) {
+        // Held: the view's own strip, library-made; its measure runs no
+        // application code.
+        least = detail::call_out_held_to(&Control::measure_for_layout, *strip_, constraint);
+    }
+    if (across) {
+        measured.width = std::min(measured.width, unconstrained_extent(least.width) ? 0.0 : least.width);
+    }
+    if (down) {
+        measured.height = std::min(measured.height, unconstrained_extent(least.height) ? 0.0 : least.height);
+    }
+    return measured;
 }
 
 void PageView::arrange(Rect final_bounds) {

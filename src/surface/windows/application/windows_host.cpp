@@ -5,6 +5,7 @@
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
 #include "windows_host_start.hpp"
+#include "windows_program_icon.hpp"
 #include "../../../core/host/windowing/frame_turn.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
@@ -64,6 +65,7 @@
 // (Theme, ThemeDefinition and the role recipes).
 #include "gui_forms/theme/theme/theme.hpp"
 #endif
+#include "stxlib/rounding.hpp"
 
 #include <windows.h>
 #include <windowsx.h>
@@ -157,6 +159,12 @@ constexpr UINT pointer_hit_test_message = 0x0250;
 // Wakes the window at a touch or pen contact's hold deadline
 // (touch_contact_rules.hpp: a contact held still completes its ring).
 constexpr UINT_PTR touch_hold_timer = 6;
+// Asks again whether a UI Automation client listens
+// (detail::windows_assistive_technology_listening): armed by a client's
+// request and kept while one listens, at most once a second. Without a
+// client it is not armed.
+constexpr UINT_PTR assistive_timer = 7;
+constexpr UINT assistive_timer_milliseconds = 1000;
 // A finger's contact jitters more than a mouse moves between a press and
 // its release: touch measures its slop and double-tap distance at twice
 // the system's mouse drag and double-click rectangles, and at least at the
@@ -1293,6 +1301,22 @@ Function load_function(HMODULE module, const char* name) noexcept {
     return function;
 }
 
+// The window's DPI (GetDpiForWindow, Windows 10 1607), or 0 before it or
+// for no window, where the system DPI's icon sizes serve.
+UINT window_dpi(HWND window) noexcept {
+    using GetDpiForWindowFunction = decltype(&::GetDpiForWindow);
+    const HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    if (user32 == nullptr || window == nullptr) {
+        return 0U;
+    }
+    const GetDpiForWindowFunction function = load_function<GetDpiForWindowFunction>(user32, "GetDpiForWindow");
+    if (function == nullptr) {
+        return 0U;
+    }
+    const UINT dpi = function(window);
+    return dpi;
+}
+
 // The window's device scale as the system sees it, ignoring
 // run_scale_override: the scale the system draws the window's frame at.
 double query_system_scale(HWND window) noexcept {
@@ -1343,7 +1367,7 @@ void adjust_client_frame(RECT& frame, DWORD style, DWORD extended_style,
         const AdjustForDpiFunction function = load_function<AdjustForDpiFunction>(
             user32, "AdjustWindowRectExForDpi");
         if (function != nullptr && function(&frame, style, FALSE, extended_style,
-                static_cast<UINT>(std::lround(frame_scale * 96.0)))) {
+                static_cast<UINT>(stxlib::round_to_i64_saturated(frame_scale * 96.0)))) {
             return;
         }
     }
@@ -2227,7 +2251,7 @@ struct RequestWindowTitle final {
 // passes, which describes the same pixels. `window`, `target`, `copied` and
 // `overlay_shown` are set by the host for one present and `target` and
 // `copied` cleared after it. One execution context: the window's UI thread.
-class WindowsCopyPath final : public presentation::PresentationCopyPath {
+class WindowsCopyPath final : public presentation::PresentationCopyPath, public LibraryAllocated {
 public:
     explicit WindowsCopyPath(WindowsRaster& raster) noexcept : raster_(raster) {}
 
@@ -2303,7 +2327,7 @@ struct RequestClientSize final {
     std::weak_ptr<ClientSizeCallbackState> owner{};
     HostServiceStatus operator()(Size client_size) const;
 };
-class WindowsHostState final : private windows_detail::DirectManipulationInput::Sink {
+class WindowsHostState final : private windows_detail::DirectManipulationInput::Sink, public LibraryAllocated {
     // Reaches request_client_size through its revocable callback state.
     friend struct RequestClientSize;
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)
@@ -2435,6 +2459,9 @@ public:
         }
         const std::optional<gui_forms::detail::PositiveFiniteScale> own = gui_forms::detail::PositiveFiniteScale::of(options_.scale_override);
         scale_ = own ? (*own).value() : query_scale(window);
+        // The program's icon at this monitor's DPI, unless the program set
+        // its own (windows_program_icon.hpp).
+        services_.apply_program_icons(window_dpi(window));
         const gui_forms::detail::BundledFontLocation font_location = bundled_font_location();
         std::shared_ptr<gui_forms::detail::BundledFontSet> fonts = load_bundled_fonts(font_location);
         RECT client{};
@@ -2492,6 +2519,16 @@ public:
             gui_forms::detail::BoundMemberFunction<
                 void (WindowsHostState::*)() noexcept>(
                     *this, &WindowsHostState::request_render_wake));
+        // What this host reports to the window's draw trace: every
+        // InvalidateRect of damage, each WM_PAINT with its update region
+        // and duration, and each band blit it presents without one.
+        DrawTraceHostReport draw_report{};
+        draw_report.host = "windows";
+        draw_report.invalidations = true;
+        draw_report.draws = true;
+        draw_report.draw_rectangles = true;
+        draw_report.draw_durations = true;
+        (*model_).declare_draw_trace_host(draw_report);
         // A frame request made outside the frame poll (a Timer restarted
         // from another window's callback, the idle frames a paint arms)
         // posts schedule_wake_message, whose handler polls and re-arms. The
@@ -2597,8 +2634,32 @@ public:
             return;
         }
         compositor_generation_ = next;
+        if (state.assistive_technology) {
+            arm_assistive_check();
+        }
         static_cast<void>(dispatch(HostCompositorEvent{state}));
         collect_damage();
+    }
+
+    // A UI Automation client asked for the tree, or one listens: ask again
+    // within a second (at most once a second), so a client arriving or
+    // leaving reaches CompositorState::assistive_technology.
+    void arm_assistive_check() noexcept {
+        if (assistive_timer_armed_ || hwnd_ == nullptr) {
+            return;
+        }
+        assistive_timer_armed_ = SetTimer(hwnd_, assistive_timer, assistive_timer_milliseconds, nullptr) != 0;
+    }
+
+    void check_assistive_technology() {
+        const bool listening = detail::windows_assistive_technology_listening();
+        if (!listening) {
+            KillTimer(hwnd_, assistive_timer);
+            assistive_timer_armed_ = false;
+        }
+        if (listening != (*model_).compositor_state().assistive_technology) {
+            report_compositor_state();
+        }
     }
 
     // The next frame keeps alpha while the window's backdrop is not opaque.
@@ -3120,6 +3181,10 @@ public:
                 touch_hold_wake();
                 return 0;
             }
+            if (wparam == assistive_timer) {
+                check_assistive_technology();
+                return 0;
+            }
             if (wparam == modal_live_surface_timer) {
                 // Do not enter retained polling/layout from the native modal
                 // loop. Sample and present only the newest live generation,
@@ -3242,6 +3307,7 @@ public:
         case WM_GETOBJECT:
             if (static_cast<LONG>(lparam) == OBJID_CLIENT) { return accessibility_.object(wparam); }
             if (WindowsAccessibility::automation_request(lparam)) {
+                arm_assistive_check();
                 return accessibility_.automation_object(wparam, lparam);
             }
             break;
@@ -3252,6 +3318,8 @@ public:
         case WM_ENDSESSION: return end_session(wparam != FALSE);
         case WM_DESTROY:
             unmark_outside_modality(hwnd_);
+            KillTimer(hwnd_, assistive_timer);
+            assistive_timer_armed_ = false;
             stop_manipulation();
             stop_touch();
             (*title_state_).window = nullptr;
@@ -3359,6 +3427,7 @@ public:
         if (dc == nullptr) {
             return;
         }
+        const std::chrono::steady_clock::time_point band_started = std::chrono::steady_clock::now();
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         static_cast<void>(raster_.publish_band(dc, band_rects_));
 #else
@@ -3367,7 +3436,60 @@ public:
         }
 #endif
         ReleaseDC(hwnd_, dc);
+        if ((*model_).draw_traced()) {
+            note_traced_present(band_started, band_rects_);
+        }
         present_invalidation_overlay();
+    }
+
+    // The window's draw trace (MCP inspect "draw"): a present this host
+    // made with no WM_PAINT, of the device rectangles `areas`, begun at
+    // `started`.
+    void note_traced_present(std::chrono::steady_clock::time_point started, std::span<const RECT> areas) {
+        DrawTraceDraw traced{};
+        traced.kind = DrawTraceDrawKind::host_present;
+        traced.started = started;
+        DamageRegion bounds{};
+        for (const RECT& area : areas) {
+            const Rect logical = logical_rect(area);
+            traced.rectangles.push_back(logical);
+            bounds.add(logical);
+        }
+        traced.bounds = bounds.bounds();
+        const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - started);
+        traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+        traced.presented = true;
+        (*model_).note_draw(traced);
+    }
+
+    // The window's draw trace: the update region a WM_PAINT is about to
+    // draw, read before BeginPaint validates it, into `traced` (its bounds
+    // and rectangles, logical).
+    void read_traced_update_region(DrawTraceDraw& traced) {
+        RECT update{};
+        if (GetUpdateRect(hwnd_, &update, FALSE) != FALSE) {
+            traced.bounds = logical_rect(update);
+        }
+        HRGN region = CreateRectRgn(0, 0, 0, 0);
+        if (region == nullptr) {
+            return;
+        }
+        const int kind = GetUpdateRgn(hwnd_, region, FALSE);
+        if (kind == SIMPLEREGION || kind == COMPLEXREGION) {
+            const DWORD bytes = GetRegionData(region, 0, nullptr);
+            // RGNDATA needs DWORD alignment, so the buffer is held in DWORDs.
+            std::vector<DWORD> storage((bytes + sizeof(DWORD) - 1U) / sizeof(DWORD));
+            RGNDATA* data = reinterpret_cast<RGNDATA*>(storage.data());
+            if (bytes != 0U && GetRegionData(region, bytes, data) == bytes) {
+                const RECT* rectangles = reinterpret_cast<const RECT*>((*data).Buffer);
+                const DWORD count = (*data).rdh.nCount;
+                for (DWORD index = 0; index < count; ++index) {
+                    traced.rectangles.push_back(logical_rect(rectangles[index]));
+                }
+            }
+        }
+        DeleteObject(region);
     }
 
     // The invalidation overlay at present time (invalidation_overlay.hpp):
@@ -3575,8 +3697,8 @@ private:
             return {HostServiceError::unsupported};
         }
         RECT frame{0, 0,
-                   static_cast<LONG>(std::lround(client_size.width * scale_)),
-                   static_cast<LONG>(std::lround(client_size.height * scale_))};
+                   static_cast<LONG>(stxlib::round_to_i64_saturated(client_size.width * scale_)),
+                   static_cast<LONG>(stxlib::round_to_i64_saturated(client_size.height * scale_))};
         adjust_client_frame(frame, static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_STYLE)),
             static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_EXSTYLE)), scale_);
         const BOOL moved = SetWindowPos(hwnd_, nullptr, 0, 0,
@@ -3757,6 +3879,10 @@ private:
             next = (*own).value();
         }
         if (next != scale_) { scale_ = next; dispatch(HostScaleEvent{scale_}); }
+        // The icons follow the monitor's DPI, not an overridden scale.
+        if (HIWORD(wparam) != 0U) {
+            services_.apply_program_icons(static_cast<UINT>(HIWORD(wparam)));
+        }
         if (const RECT* suggested = reinterpret_cast<const RECT*>(lparam)) {
             SetWindowPos(hwnd_, nullptr, (*suggested).left, (*suggested).top,
                          (*suggested).right - (*suggested).left,
@@ -4092,12 +4218,17 @@ private:
         // them as one update region, so distant changes do not repaint what
         // lies between them.
         const std::span<const Rect> rectangles = damage.rectangles();
+        // The window's draw trace notes each rectangle asked of Windows.
+        const bool draw_traced = (*model_).draw_traced();
         for (std::size_t index = 0; index < rectangles.size(); ++index) {
             pending_damage_.add(rectangles[index]);
             const RECT native_damage = device_rect(rectangles[index]);
             if (native_damage.right > native_damage.left &&
                 native_damage.bottom > native_damage.top) {
                 InvalidateRect(hwnd_, &native_damage, FALSE);
+                if (draw_traced) {
+                    (*model_).note_draw_invalidation(logical_rect(native_damage));
+                }
             }
         }
         if (poll) {
@@ -4803,6 +4934,15 @@ private:
     void paint() {
         // Re-entry guard over the whole WM_PAINT (callback lifetimes), the first-frame copy included.
         const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.paint");
+        // The window's draw trace (MCP inspect "draw"): the update region
+        // this WM_PAINT draws, read before anything validates it.
+        const bool draw_traced = model_ && (*model_).draw_traced();
+        DrawTraceDraw traced{};
+        traced.kind = DrawTraceDrawKind::platform_paint;
+        traced.started = std::chrono::steady_clock::now();
+        if (draw_traced && hwnd_ != nullptr) {
+            read_traced_update_region(traced);
+        }
         bool copied_first = false;
         if (first_show_copy_pending_) {
             first_show_copy_pending_ = false;
@@ -4812,6 +4952,13 @@ private:
         first_paint_pending_ = false;
         const std::chrono::steady_clock::time_point painting = std::chrono::steady_clock::now();
         const bool presented = copied_first || paint_frame();
+        if (draw_traced && model_) {
+            const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - traced.started);
+            traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+            traced.presented = presented;
+            (*model_).note_draw(traced);
+        }
         // A first paint that presented nothing shows the window without a
         // frame: an error, logged as on the other hosts (first_frame_show_log.hpp).
         if (first_paint && !presented) {
@@ -5993,6 +6140,8 @@ private:
     windows_detail::DirectManipulationInput manipulation_;
     windows_detail::ManipulationTracker manipulation_tracker_{};
     bool manipulation_timer_armed_{};
+    // assistive_timer runs (arm_assistive_check).
+    bool assistive_timer_armed_{};
     bool manipulation_refused_{};
     bool in_manipulation_report_{};
     // Touch and pen contacts in progress (touch_pointer), and whether the
@@ -6390,7 +6539,9 @@ bool register_host_window_class(HINSTANCE instance) noexcept {
     native_class.lpfnWndProc = window_procedure;
     native_class.hInstance = instance;
     native_class.hCursor = load_system_cursor(IDC_ARROW);
-    native_class.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    // The executable's icon group 1 (gui_forms_application_identity), or
+    // Windows' generic icon when it has none (windows_program_icon.hpp).
+    gui_forms::host::windows_detail::fill_program_class_icons(native_class, instance);
     native_class.hbrBackground = nullptr;
     native_class.lpszClassName = window_class_name;
     const bool registered = RegisterClassExW(&native_class) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
@@ -6493,9 +6644,9 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     adjust_client_frame(frame, style, 0, initial_scale);
     const std::wstring title = wide_from_utf8(options.title);
     const int initial_x = options.popup_window
-        ? static_cast<int>(std::lround(options.initial_position.x)) : CW_USEDEFAULT;
+        ? static_cast<int>(stxlib::round_to_i64_saturated(options.initial_position.x)) : CW_USEDEFAULT;
     const int initial_y = options.popup_window
-        ? static_cast<int>(std::lround(options.initial_position.y)) : CW_USEDEFAULT;
+        ? static_cast<int>(stxlib::round_to_i64_saturated(options.initial_position.y)) : CW_USEDEFAULT;
     HWND window = CreateWindowExW(0, window_class_name, title.c_str(),
                                   style, initial_x, initial_y,
                                   frame.right - frame.left, frame.bottom - frame.top,

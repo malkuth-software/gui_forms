@@ -312,6 +312,94 @@ function(gui_forms_add_form target document)
     target_include_directories(${target} PRIVATE "${output_directory}")
 endfunction()
 
+# Settings schemas (gui-study item 31): the form compiler's settings mode
+# generates a `.settings` document's typed class and its settings form at
+# build time. A consumer writes:
+#
+#   gui_forms_add_settings(my_app settings/editor.settings CLASS EditorSettings NAMESPACE my_app
+#                          FORM_CLASS EditorSettingsForm)
+#
+# and includes "editor_settings.hpp" (the class over gui_forms::SettingsFields)
+# and, with FORM_CLASS, "editor_settings_form.hpp" (the settings form, a
+# document class template over the owner, which holds the BindingSource
+# SettingsFields::make_binding_source made under the FORM_SOURCE name).
+# Arguments:
+#   <target>     the target that includes the headers, as gui_forms_add_form's.
+#   <document>   the .settings file, relative to the current source directory.
+#   CLASS        the settings class's name (required).
+#   NAMESPACE    its namespace, and the form class's; the global one when omitted.
+#   OUTPUT       the class header's path; default
+#                <binary dir>/gui_forms_settings/<stem>_settings.hpp. The form
+#                document is written beside it as <stem>_settings.form.
+#   FORM_CLASS   when given, the settings form is compiled too
+#                (gui_forms_add_form) into <stem>_settings_form.hpp beside it.
+#   FORM_ROOT    the form's root stable ID (default `settings`).
+#   FORM_SOURCE  the owner member the form's bindings read (default `settings`).
+#   USED_BY, COMPILER as gui_forms_add_form's.
+# The settings form puts each setting in a `pair` (form layout item 18).
+function(gui_forms_add_settings target document)
+    cmake_parse_arguments(PARSE_ARGV 2 SETTINGS "" "CLASS;NAMESPACE;OUTPUT;FORM_CLASS;FORM_ROOT;FORM_SOURCE;COMPILER"
+                          "USED_BY")
+    if(SETTINGS_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "gui_forms_add_settings: unknown arguments ${SETTINGS_UNPARSED_ARGUMENTS}")
+    endif()
+    if(NOT SETTINGS_CLASS)
+        message(FATAL_ERROR "gui_forms_add_settings: CLASS is required")
+    endif()
+    if(SETTINGS_COMPILER)
+        set(compiler "${SETTINGS_COMPILER}")
+    else()
+        set(compiler GUIForms::form_compiler)
+    endif()
+    set(form_compiler "${compiler}")
+    gui_forms_host_form_compiler(compiler)
+    if(NOT TARGET ${compiler})
+        message(FATAL_ERROR "gui_forms_add_settings: ${compiler} is not available "
+                            "(build or install GUI.Forms with GUI_FORMS_BUILD_FORM_COMPILER)")
+    endif()
+    get_filename_component(source "${document}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+    get_filename_component(stem "${document}" NAME_WE)
+    string(REPLACE "-" "_" stem "${stem}")
+    if(SETTINGS_OUTPUT)
+        get_filename_component(output "${SETTINGS_OUTPUT}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+    else()
+        set(output "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_settings/${stem}_settings.hpp")
+    endif()
+    get_filename_component(output_directory "${output}" DIRECTORY)
+    set(form "${output_directory}/${stem}_settings.form")
+    set(arguments "${source}" --settings --class "${SETTINGS_CLASS}" --output "${output}" --form "${form}")
+    if(SETTINGS_NAMESPACE)
+        list(APPEND arguments --namespace "${SETTINGS_NAMESPACE}")
+    endif()
+    if(SETTINGS_FORM_ROOT)
+        list(APPEND arguments --form-root "${SETTINGS_FORM_ROOT}")
+    endif()
+    if(SETTINGS_FORM_SOURCE)
+        list(APPEND arguments --form-source "${SETTINGS_FORM_SOURCE}")
+    endif()
+    add_custom_command(
+        OUTPUT "${output}" "${form}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${output_directory}"
+        COMMAND ${compiler} ${arguments}
+        DEPENDS "${source}" "$<TARGET_FILE:${compiler}>"
+        COMMENT "Generating ${stem}_settings.hpp and ${stem}_settings.form from ${document}"
+        VERBATIM)
+    gui_forms_used_by_paths(SETTINGS_USED_BY used_by)
+    gui_forms_order_generated_header(${target} "${output}" "${compiler}" "${used_by}")
+    target_include_directories(${target} PRIVATE "${output_directory}")
+    if(SETTINGS_FORM_CLASS)
+        set(form_arguments CLASS "${SETTINGS_FORM_CLASS}" OUTPUT "${output_directory}/${stem}_settings_form.hpp"
+            COMPILER "${form_compiler}")
+        if(SETTINGS_NAMESPACE)
+            list(APPEND form_arguments NAMESPACE "${SETTINGS_NAMESPACE}")
+        endif()
+        if(SETTINGS_USED_BY)
+            list(APPEND form_arguments USED_BY ${SETTINGS_USED_BY})
+        endif()
+        gui_forms_add_form(${target} "${form}" ${form_arguments})
+    endif()
+endfunction()
+
 # Composite controls (cp34): the form compiler's control mode generates a
 # `.control` document's C++ header at build time, checking the document as
 # the run-time loader does. A consumer writes:

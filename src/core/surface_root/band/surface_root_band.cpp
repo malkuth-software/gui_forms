@@ -27,6 +27,7 @@
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/damage_region/damage_region.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 #include "../../display/chunk/display_chunk.hpp"
 #include "../../display/paint_list/direct_emission.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
@@ -40,6 +41,7 @@
 #include <cstdint>
 #include <exception>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <stxlib/optional.hpp>
 #include <span>
@@ -79,6 +81,20 @@ FrameInterval band_cycle_interval() noexcept {
     const std::chrono::duration<double> seconds(1.0 / band_cycling_frames_per_second);
     const FrameInterval interval = std::chrono::ceil<FrameInterval>(seconds);
     return interval;
+}
+
+// The first frame after `now` of a cycle or sweep that began at `start`,
+// on its own grid of band_cycle_interval: a wake taken early (inside a
+// refresh another motion shares) or late keeps the band's rate, where
+// now + interval would drift by each wake's offset.
+FrameTime next_band_step(FrameTime start, FrameTime now) noexcept {
+    const FrameInterval step = band_cycle_interval();
+    if (step <= FrameInterval::zero() || now < start) {
+        return now + step;
+    }
+    const FrameInterval::rep taken = (now - start) / step;
+    const FrameTime next = start + step * (taken + 1);
+    return next;
 }
 
 bool uniform_edges(const Insets& widths) noexcept {
@@ -270,6 +286,99 @@ PaintCornerRadii band_centre_radii(const WindowCornerReport& corners, double wid
     return radii;
 }
 
+// The band outline (fill_band_outline's path) as its eight pieces in
+// order: the top, right, bottom and left straight runs, each followed by
+// its clockwise corner. A straight piece runs from `from` to `to`; a
+// corner's `box` is its arc's square. `length` is each piece's, `total`
+// the outline's.
+struct OutlinePiece final {
+    double length{};
+    Point from{};
+    Point to{};
+    Rect box{};
+    bool corner{};
+};
+struct OutlinePieces final {
+    std::array<OutlinePiece, 8> pieces{};
+    double total{};
+};
+
+constexpr std::size_t maximum_glint_areas = 16U;
+
+OutlinePiece straight_piece(Point from, Point to) noexcept {
+    OutlinePiece piece{};
+    piece.from = from;
+    piece.to = to;
+    piece.length = std::abs(to.x - from.x) + std::abs(to.y - from.y);
+    return piece;
+}
+
+OutlinePiece corner_piece(Point centre, double radius) noexcept {
+    OutlinePiece piece{};
+    piece.corner = true;
+    piece.length = radius * std::numbers::pi * 0.5;
+    piece.box = Rect{centre.x - radius, centre.y - radius, radius * 2.0, radius * 2.0};
+    return piece;
+}
+
+OutlinePieces outline_pieces(Rect line, PaintCornerRadii radii) noexcept {
+    const double right = line.x + line.width;
+    const double bottom = line.y + line.height;
+    OutlinePieces outline{};
+    outline.pieces = {
+        straight_piece(Point{line.x + radii.top_left, line.y}, Point{right - radii.top_right, line.y}),
+        corner_piece(Point{right - radii.top_right, line.y + radii.top_right}, radii.top_right),
+        straight_piece(Point{right, line.y + radii.top_right}, Point{right, bottom - radii.bottom_right}),
+        corner_piece(Point{right - radii.bottom_right, bottom - radii.bottom_right}, radii.bottom_right),
+        straight_piece(Point{right - radii.bottom_right, bottom}, Point{line.x + radii.bottom_left, bottom}),
+        corner_piece(Point{line.x + radii.bottom_left, bottom - radii.bottom_left}, radii.bottom_left),
+        straight_piece(Point{line.x, bottom - radii.bottom_left}, Point{line.x, line.y + radii.top_left}),
+        corner_piece(Point{line.x + radii.top_left, line.y + radii.top_left}, radii.top_left),
+    };
+    for (const OutlinePiece& piece : outline.pieces) {
+        outline.total += piece.length;
+    }
+    return outline;
+}
+
+// The point `distance` along the straight `piece` from its start.
+Point along_piece(const OutlinePiece& piece, double distance) noexcept {
+    const double share = piece.length > 0.0 ? distance / piece.length : 0.0;
+    const Point point{piece.from.x + (piece.to.x - piece.from.x) * share,
+                      piece.from.y + (piece.to.y - piece.from.y) * share};
+    return point;
+}
+
+// Appends to `covered` (`count` long, at most maximum_glint_areas) the
+// rectangles the outline's part between fractions `from` and `to` (from <=
+// to, both in [0, 1]) covers, each grown by `pad`: a straight run's
+// covered stretch, a corner's whole square.
+void add_outline_span(const OutlinePieces& outline, double from, double to, double pad,
+                      std::array<Rect, maximum_glint_areas>& covered, std::size_t& count) noexcept {
+    const double first = from * outline.total;
+    const double last = to * outline.total;
+    double reached = 0.0;
+    for (const OutlinePiece& piece : outline.pieces) {
+        const double begins = reached;
+        const double ends = reached + piece.length;
+        reached = ends;
+        const double low = std::max(first, begins);
+        const double high = std::min(last, ends);
+        if (high < low || piece.length <= 0.0 || count >= covered.size()) {
+            continue;
+        }
+        Rect area = piece.box;
+        if (!piece.corner) {
+            const Point start = along_piece(piece, low - begins);
+            const Point end = along_piece(piece, high - begins);
+            area = Rect{std::min(start.x, end.x), std::min(start.y, end.y), std::abs(end.x - start.x),
+                        std::abs(end.y - start.y)};
+        }
+        covered[count] = Rect{area.x - pad, area.y - pad, area.width + pad * 2.0, area.height + pad * 2.0};
+        ++count;
+    }
+}
+
 bool any_radius(PaintCornerRadii radii) noexcept {
     const bool any = radii.top_left > 0.0 || radii.top_right > 0.0 || radii.bottom_right > 0.0 ||
                      radii.bottom_left > 0.0;
@@ -279,10 +388,11 @@ bool any_radius(PaintCornerRadii radii) noexcept {
 // `from` moved `share` of the way to `to`, channel by channel.
 Color mixed_colour(Color from, Color to, double share) noexcept {
     const double keep = 1.0 - share;
-    const Color colour{static_cast<std::uint8_t>(std::lround(from.red * keep + to.red * share)),
-                       static_cast<std::uint8_t>(std::lround(from.green * keep + to.green * share)),
-                       static_cast<std::uint8_t>(std::lround(from.blue * keep + to.blue * share)),
-                       static_cast<std::uint8_t>(std::lround(from.alpha * keep + to.alpha * share))};
+    const Color colour{
+        static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(from.red * keep + to.red * share)),
+        static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(from.green * keep + to.green * share)),
+        static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(from.blue * keep + to.blue * share)),
+        static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(from.alpha * keep + to.alpha * share))};
     return colour;
 }
 
@@ -307,7 +417,7 @@ void emit_band_stroke(detail::PaintListWriter& writer, const detail::PaintPlacem
 Color with_alpha_share(Color colour, double share) noexcept {
     const double alpha = std::clamp(static_cast<double>(colour.alpha) * share, 0.0, 255.0);
     Color shaded = colour;
-    shaded.alpha = static_cast<std::uint8_t>(std::lround(alpha));
+    shaded.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(alpha));
     return shaded;
 }
 
@@ -396,20 +506,78 @@ void SurfaceRoot::damage_band_strips(Insets widths) {
         return;
     }
     const std::array<Rect, 4> strips = band_reach_strips(widths);
+    damage_band_areas(strips);
+}
+
+void SurfaceRoot::damage_band_glint(const double from_phase, const double to_phase) {
+    ++band_generation_;
+    const Insets& widths = band_.reserved;
+    if (!any_edge(widths)) {
+        return;
+    }
+    // The glint lies behind its head over band_glint_fraction of the
+    // outline: from the old tail to the new head, forward.
+    double advance = to_phase - from_phase;
+    advance = advance - std::floor(advance);
+    const double span = advance + band_glint_fraction;
+    if (!(span < 1.0)) {
+        damage_band_strips(widths);
+        return;
+    }
+    const double width = widths.left;
+    const double half = width * 0.5;
+    const Rect line{half, half, std::max(client_extent_.width() - width, 0.0),
+                    std::max(client_extent_.height() - width, 0.0)};
+    const PaintCornerRadii radii = band_centre_radii(band_.corners, width, Size{line.width, line.height});
+    const OutlinePieces pieces = outline_pieces(line, radii);
+    // Half the stroke, its round caps and a device pixel of anti-aliasing
+    // either side (at the scale's smallest, a whole logical unit).
+    const double pad = half + 1.0 + (scale_ > 0.0 ? 1.0 / scale_ : 1.0);
+    double start = to_phase - span;
+    start = start - std::floor(start);
+    std::array<Rect, maximum_glint_areas> covered{};
+    std::size_t count = 0U;
+    add_outline_span(pieces, start, std::min(start + span, 1.0), pad, covered, count);
+    if (start + span > 1.0) {
+        add_outline_span(pieces, 0.0, start + span - 1.0, pad, covered, count);
+    }
+    // Each covered piece cut to the strips it lies in: only band pixels.
+    const std::array<Rect, 4> strips = band_reach_strips(widths);
+    std::array<Rect, maximum_glint_areas * 4U> areas{};
+    std::size_t area_count = 0U;
+    for (std::size_t index = 0U; index < count; ++index) {
+        for (const Rect& strip : strips) {
+            const Rect area = Rect::intersection(covered[index], strip);
+            if (!area.empty() && area_count < areas.size()) {
+                areas[area_count] = area;
+                ++area_count;
+            }
+        }
+    }
+    damage_band_areas(std::span<const Rect>(areas.data(), area_count));
+}
+
+void SurfaceRoot::damage_band_areas(const std::span<const Rect> areas) {
     if (band_composed_at_present()) {
         // Composed at present time (owner ruling, 2026-12-04): nothing is
-        // painted; the host presents the strips again from its raster.
-        for (const Rect& strip : strips) {
-            if (!strip.empty()) {
-                band_presentation_.add(strip);
+        // painted; the host presents the areas again from its raster.
+        for (const Rect& area : areas) {
+            if (!area.empty()) {
+                band_presentation_.add(area);
             }
+        }
+        // A band that starts or stops drawing moves the focus ring's part
+        // over it between the raster and the splash (focus_ring_raster_area):
+        // the ring's rectangle alone is painted again, in the overlay plane.
+        if (focus_ring_.shown && focus_ring_raster_spares_band_ != band_presented()) {
+            damage_focus_ring_rect(focus_ring_reach());
         }
         request_paint_wake();
         return;
     }
-    for (const Rect& strip : strips) {
-        if (!strip.empty()) {
-            add_damage(strip, PaintPlane::overlay);
+    for (const Rect& area : areas) {
+        if (!area.empty()) {
+            add_damage(area, PaintPlane::overlay);
         }
     }
     touch_paint();
@@ -428,8 +596,8 @@ void SurfaceRoot::refresh_band() {
     if (band_.declared && !hidden) {
         const BandDeclaration themed = (*theme_).window_band(*window);
         ControlVisualContext context;
-        context.high_contrast = presentation_settings_.high_contrast;
-        context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.high_contrast = presentation_settings().high_contrast;
+        context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
         context.host_high_contrast = shown_host_high_contrast();
         const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::window, context);
         Insets asked{};
@@ -596,10 +764,13 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
         // The pattern's place on the motion clock: a fraction of a cycle.
         const std::chrono::duration<double> elapsed = now - band_.motion_start;
         const double cycles = elapsed.count() * band_.frequency;
+        const double previous_phase = band_.motion_phase;
         band_.motion_phase = cycles - std::floor(cycles);
         ++band_.motion_frames;
-        damage_band_strips(band_.reserved);
-        band_.flash_wake = request_ambient_wake(now + band_cycle_interval(), BandFlashWake{this});
+        // Only the glint moves: its old and new place are drawn again, not
+        // the whole band (the rest colour under the rest is unchanged).
+        damage_band_glint(previous_phase, band_.motion_phase);
+        band_.flash_wake = request_ambient_wake(next_band_step(band_.motion_start, now), BandFlashWake{this});
         return;
     }
     if (band_.cycling) {
@@ -615,7 +786,7 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
             band_.drawn = drawn;
             damage_band_strips(band_.reserved);
         }
-        band_.flash_wake = request_ambient_wake(now + band_cycle_interval(), BandFlashWake{this});
+        band_.flash_wake = request_ambient_wake(next_band_step(band_.cycle_start, now), BandFlashWake{this});
         return;
     }
     band_.lit_phase = !band_.lit_phase;
@@ -857,6 +1028,13 @@ void SurfaceRoot::repaint_band_strips() {
         strip.reset();
     }
     band_strips_generation_ = 0U;
+    focus_ring_splash_.reset();
+    focus_ring_splash_generation_ = 0U;
+    // The band moves into or out of the raster, and the focus ring's part
+    // over it with it (focus_ring_raster_area).
+    if (focus_ring_.shown) {
+        damage_focus_ring_rect(focus_ring_reach());
+    }
     band_presentation_.clear();
     ++band_generation_;
     if (!any_edge(band_.reserved)) {
@@ -887,6 +1065,7 @@ DamageRegion SurfaceRoot::take_band_presentation() {
     require_root_thread("take_band_presentation");
     DamageRegion taken = std::move(band_presentation_);
     band_presentation_.clear();
+    note_draw_band(taken);
     // A wake asked only for the band is answered by this take.
     acknowledge_paint_wake_if_damage_drained();
     return taken;
@@ -1037,6 +1216,147 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
         }
         const BorrowedMutableSpan<std::byte> source = (*framebuffer).pixels();
         const std::size_t source_row = (*framebuffer).row_bytes();
+        for (std::int32_t y = area.top; y < area.bottom; ++y) {
+            // index: area is the device rectangle clipped, so the row lies in the strip's framebuffer.
+            const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
+                                    static_cast<std::size_t>(area.left - device.left) * 4U;
+            // index: area lies in the clip, which lies in the target.
+            std::byte* to = target.pixels.data() + static_cast<std::size_t>(y - origin_y) * target.row_bytes +
+                            static_cast<std::size_t>(area.left - origin_x) * 4U;
+            for (std::int32_t x = area.left; x < area.right; ++x) {
+                const std::uint8_t alpha = std::to_integer<std::uint8_t>(from[3]);
+                if (alpha == 255U) {
+                    std::copy(from, from + 4, to);
+                } else if (alpha != 0U) {
+                    for (std::size_t channel = 0; channel < 4U; ++channel) {
+                        to[channel] = std::byte{source_over(std::to_integer<std::uint8_t>(from[channel]),
+                                                            std::to_integer<std::uint8_t>(to[channel]), alpha)};
+                    }
+                }
+                from += 4;
+                to += 4;
+            }
+        }
+    }
+    const DevicePixelRect frame{0, 0, static_cast<std::int32_t>(std::min<std::uint32_t>(frame_width, 1U << 20U)),
+                                static_cast<std::int32_t>(std::min<std::uint32_t>(frame_height, 1U << 20U))};
+    compose_focus_ring_over_band(target, origin_x, origin_y, frame, scale, clip, devices);
+}
+
+// The focus ring as a splash on top of the band (owner ruling, 2026-12-15).
+// The band is composed over a copy of the raster as the host presents, so
+// a ring drawn in the raster would lie under it. The ring's part over the
+// strips is left out of the raster (focus_ring_raster_area) and composed
+// here, after the band, from a framebuffer of the ring alone, rendered once
+// a change of the ring (focus_ring_generation_) and kept: a pulse step
+// renders the ring's rectangle once and composes it; the band's strips are
+// neither rendered nor damaged for it.
+
+Rect SurfaceRoot::focus_ring_raster_area() const noexcept {
+    const Rect whole{0.0, 0.0, client_extent_.width(), client_extent_.height()};
+    if (!band_presented() || !(scale_ > 0.0) || !std::isfinite(scale_)) {
+        return whole;
+    }
+    // The interior band_device_strips leaves, in logical units: each strip's
+    // reach widened to whole device pixels as the strips are, so the raster
+    // and the splash meet on the strips' pixel edges.
+    constexpr std::int32_t unbounded = 1 << 20;
+    const std::array<Rect, 4> logical = band_reach_strips(band_.reserved);
+    const double client_width = static_cast<double>(device_extent(client_extent_.width(), scale_, unbounded));
+    const double client_height = static_cast<double>(device_extent(client_extent_.height(), scale_, unbounded));
+    const double top = static_cast<double>(device_extent(logical[0].height, scale_, unbounded));
+    const double bottom = static_cast<double>(device_extent(logical[1].height, scale_, unbounded));
+    const double left = static_cast<double>(device_extent(logical[2].width, scale_, unbounded));
+    const double right = static_cast<double>(device_extent(logical[3].width, scale_, unbounded));
+    const double width = std::max(0.0, client_width - left - right);
+    const double height = std::max(0.0, client_height - top - bottom);
+    const Rect interior{left / scale_, top / scale_, width / scale_, height / scale_};
+    return interior;
+}
+
+bool SurfaceRoot::render_focus_ring_splash(const DevicePixelRect frame, const double scale) {
+    if (!focus_ring_.shown || framebuffer_painter_ == nullptr || !(scale > 0.0) || !std::isfinite(scale)) {
+        return false;
+    }
+    const Rect reach = focus_ring_reach();
+    const DevicePixelRect wanted{
+        gui_forms::detail::saturating_cast<std::int32_t>(std::floor(reach.x * scale)),
+        gui_forms::detail::saturating_cast<std::int32_t>(std::floor(reach.y * scale)),
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(reach.right() * scale)),
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(reach.bottom() * scale))};
+    const DevicePixelRect device = device_intersection(wanted, frame);
+    if (device_empty(device)) {
+        return false;
+    }
+    if (focus_ring_splash_ && focus_ring_splash_generation_ == focus_ring_generation_ &&
+        focus_ring_splash_scale_ == scale && focus_ring_splash_device_ == device) {
+        return true;
+    }
+    focus_ring_splash_generation_ = 0U;
+    const std::uint32_t width = static_cast<std::uint32_t>(device.right - device.left);
+    const std::uint32_t height = static_cast<std::uint32_t>(device.bottom - device.top);
+    // A quarter pixel short of the extent, as render_band_strips asks.
+    const Size logical{(static_cast<double>(width) - 0.25) / scale, (static_cast<double>(height) - 0.25) / scale};
+    const bool reusable = focus_ring_splash_ && focus_ring_splash_scale_ == scale &&
+                          (*focus_ring_splash_).width() == width && (*focus_ring_splash_).height() == height;
+    if (!reusable) {
+        focus_ring_splash_ = (*framebuffer_painter_).create_framebuffer(logical, scale);
+    }
+    if (!focus_ring_splash_ || (*focus_ring_splash_).width() != width || (*focus_ring_splash_).height() != height ||
+        (*focus_ring_splash_).row_bytes() < static_cast<std::size_t>(width) * 4U) {
+        focus_ring_splash_.reset();
+        return false;
+    }
+    const BorrowedMutableSpan<std::byte> pixels = (*focus_ring_splash_).pixels();
+    if (pixels.size() < (*focus_ring_splash_).row_bytes() * height) {
+        focus_ring_splash_.reset();
+        return false;
+    }
+    // Clear, then the ring over nothing: the splash holds the ring alone.
+    std::fill(pixels.begin(), pixels.end(), std::byte{0});
+    if (!(*focus_ring_splash_).begin(image_resources(), Rect{0.0, 0.0, logical.width, logical.height})) {
+        focus_ring_splash_.reset();
+        return false;
+    }
+    const Rect area{static_cast<double>(device.left) / scale, static_cast<double>(device.top) / scale,
+                    static_cast<double>(width) / scale, static_cast<double>(height) / scale};
+    Painter& painter = (*focus_ring_splash_).painter();
+    painter.save();
+    painter.translate(Point{-area.x, -area.y});
+    const stx::Array<Rect, 1> painted{area};
+    paint_focus_ring(painter, painted, area);
+    painter.restore();
+    (*focus_ring_splash_).end();
+    keep_offscreen_live_frames(*focus_ring_splash_);
+    focus_ring_splash_device_ = device;
+    focus_ring_splash_scale_ = scale;
+    focus_ring_splash_generation_ = focus_ring_generation_;
+    return true;
+}
+
+void SurfaceRoot::compose_focus_ring_over_band(const InvalidationOverlayTarget& target, const std::int32_t origin_x,
+                                               const std::int32_t origin_y, const DevicePixelRect frame,
+                                               const double scale, const DevicePixelRect clip,
+                                               const std::array<DevicePixelRect, 4>& strips) {
+    if (!focus_ring_.shown) {
+        return;
+    }
+    bool meets = false;
+    for (const DevicePixelRect& strip : strips) {
+        meets = meets || !device_empty(device_intersection(strip, clip));
+    }
+    if (!meets || !render_focus_ring_splash(frame, scale)) {
+        return;
+    }
+    const DevicePixelRect device = focus_ring_splash_device_;
+    const BorrowedMutableSpan<std::byte> source = (*focus_ring_splash_).pixels();
+    const std::size_t source_row = (*focus_ring_splash_).row_bytes();
+    // The strips meet without overlapping, so no pixel is composed twice.
+    for (const DevicePixelRect& strip : strips) {
+        const DevicePixelRect area = device_intersection(device_intersection(strip, clip), device);
+        if (device_empty(area)) {
+            continue;
+        }
         for (std::int32_t y = area.top; y < area.bottom; ++y) {
             const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
                                     static_cast<std::size_t>(area.left - device.left) * 4U;

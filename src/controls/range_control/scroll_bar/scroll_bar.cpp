@@ -454,6 +454,10 @@ void ScrollBar::on_mouse_up(MouseEventArgs& arguments) {
             invalidate(Dirty::paint);
         }
         arguments.handled = true;
+        // A dragged thumb's release ends the drag where it stands.
+        if (was_thumb && !end_thumb_drag(value.read())) {
+            return;
+        }
     }
     RangeControl::on_mouse_up(arguments);
 }
@@ -552,6 +556,7 @@ void ScrollBar::on_mouse_capture_changed() {
     stop_interaction();
     if (was_thumb) {
         invalidate(Dirty::paint | Dirty::semantics);
+        static_cast<void>(end_thumb_drag(value.read()));
     } else {
         invalidate(Dirty::paint);
     }
@@ -632,6 +637,82 @@ bool ScrollBar::on_semantic_action(SemanticAction action,
         }
     }
     return RangeControl::on_semantic_action(action, value_text);
+}
+
+SemanticScrollAxis ScrollBar::semantic_scroll_axis() const {
+    SemanticScrollAxis axis{};
+    const double low = minimum.read();
+    const double high = maximum.read();
+    const double page = std::max(0.0, large_change.read());
+    const double reachable = std::max(low, high - page + 1.0);
+    axis.scrolls = effectively_visible() && effectively_enabled() && reachable > low;
+    if (!axis.scrolls) {
+        return axis;
+    }
+    axis.position = std::clamp((value.read() - low) / (reachable - low) * 100.0, 0.0, 100.0);
+    const double whole = high - low + 1.0;
+    axis.view_size = whole > 0.0 ? std::clamp(page / whole * 100.0, 0.0, 100.0) : 100.0;
+    return axis;
+}
+
+namespace {
+
+// A semantic amount's move from the value, and the action it reports.
+struct SemanticStep final {
+    double delta{};
+    RangeAction action{RangeAction::thumb_position};
+};
+
+// The step `amount` takes with these changes; none for
+// SemanticScrollAmount::none.
+stxlib::Optional<SemanticStep> semantic_step(const SemanticScrollAmount amount, const double small,
+                                             const double large) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::small_decrement:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{-small, RangeAction::small_decrement});
+    case SemanticScrollAmount::small_increment:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{small, RangeAction::small_increment});
+    case SemanticScrollAmount::large_decrement:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{-large, RangeAction::large_decrement});
+    case SemanticScrollAmount::large_increment:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{large, RangeAction::large_increment});
+    case SemanticScrollAmount::none:
+        // No amount: no move (a percentage, when given, is read instead).
+        break;
+    default:
+        // A value outside the enumeration: no move, as for none.
+        break;
+    }
+    return stxlib::Optional<SemanticStep>::none();
+}
+
+} // namespace
+
+bool ScrollBar::scroll_semantically(SemanticScrollAmount amount, stxlib::Optional<double> percent) {
+    if (!semantic_scroll_axis().scrolls) {
+        return false;
+    }
+    const double low = minimum.read();
+    const double reachable = std::max(low, maximum.read() - std::max(0.0, large_change.read()) + 1.0);
+    const double before = value.read();
+    const stxlib::Optional<SemanticStep> step = percent.present()
+                                                    ? stxlib::Optional<SemanticStep>::none()
+                                                    : semantic_step(amount, small_change.read(), large_change.read());
+    const double* const wanted_percent = percent.value();
+    const SemanticStep* const taken = step.value();
+    if (wanted_percent == nullptr && taken == nullptr) {
+        return false;
+    }
+    const double unclamped =
+        taken != nullptr ? before + (*taken).delta : low + (reachable - low) * (*wanted_percent / 100.0);
+    const RangeAction action = taken != nullptr ? (*taken).action : RangeAction::thumb_position;
+    const double target = std::clamp(unclamped, low, reachable);
+    // A refusal by a bound value's validation fails the client's request.
+    try {
+        return set_value_from_input(target, action) && value.read() != before;
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
 namespace {

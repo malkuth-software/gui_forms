@@ -27,6 +27,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 using namespace input_control_detail;
@@ -94,7 +95,7 @@ void require_source(std::string_view source) {
 
 // How the box's editing engine reaches the box: each call forwards to the
 // box, which keeps its parse, layout, invalidation and event order.
-class RichTextBox::EditingHost final : public detail::TextEditingHost {
+class RichTextBox::EditingHost final : public detail::TextEditingHost, public LibraryAllocated {
 public:
     explicit EditingHost(RichTextBox& box) noexcept : box_(box) {}
 
@@ -168,12 +169,12 @@ void RichTextBox::on_dispose() noexcept {
 // -- the document ---------------------------------------------------------------
 
 std::string_view RichTextBox::markdown() const noexcept {
-    const std::string_view source = (*editing_).text();
+    const std::string_view source = unchecked_view((*editing_).text());
     return source;
 }
 
 void RichTextBox::reparse() {
-    const MarkdownParseResult parsed = parse_markdown((*editing_).text(), document_);
+    const MarkdownParseResult parsed = parse_markdown(unchecked_view((*editing_).text()), document_);
     // A source within the box's bounds always parses; a failure leaves the
     // document empty, and the source is shown as markup.
     if (!parsed.succeeded()) {
@@ -241,7 +242,7 @@ RtfConversionResult RichTextBox::set_rtf(std::span<const std::byte> rtf) {
 }
 
 RtfConversionResult RichTextBox::rtf(std::vector<std::byte>& output) const {
-    const RtfConversionResult result = export_rtf((*editing_).text(), output);
+    const RtfConversionResult result = export_rtf(unchecked_view((*editing_).text()), output);
     return result;
 }
 
@@ -800,7 +801,7 @@ SemanticDescriptor RichTextBox::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     // The value is the source, as shown: the text layout and the selection
     // are offsets into it.
-    descriptor.value = std::string((*editing_).text());
+    descriptor.value = std::string(unchecked_view((*editing_).text()));
     descriptor.description = accessible_description.read();
     if (read_only.read()) {
         descriptor.states |= SemanticState::read_only;

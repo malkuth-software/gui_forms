@@ -115,7 +115,7 @@ bool Ribbon::show_application_overlay(MenuOpenMode mode) {
     (*application_overlay_).reset(keyboard);
     sync_overlay_themes();
     ApplicationOpening opening{};
-    opening.lease.overlay = (*window).open_overlay(self, application_overlay_);
+    opening.lease.overlay = (*window).open_overlay(self, application_overlay_, OverlayOptions{.transient = true});
     if (Event<>* closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_application_overlay_revoked>(*this));
@@ -375,7 +375,8 @@ bool Ribbon::show_backstage() {
     close_plane_popup();
     place_backstage();
     sync_backstage_theme();
-    backstage_token_ = (*window).open_overlay(shared_from_this(), backstage.read());
+    // A page, not a popup: a text-scale change lays it out again.
+    backstage_token_ = (*window).open_overlay(shared_from_this(), backstage.read(), OverlayOptions{.transient = false});
     backstage_open_ = true;
     if (Event<>* closed = backstage_token_.closed_event()) {
         backstage_revoked_ = (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_backstage_revoked>(*this));

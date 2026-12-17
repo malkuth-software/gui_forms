@@ -4,6 +4,8 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/container_control.hpp"
 #include "gui_forms/layout/flex_solver/flex_solver.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
+#include "gui_forms/layout/geometry/geometry_store.hpp"
 #include "gui_forms/layout/positioning/positioning.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/controls/flex_panel_capabilities.hpp"
@@ -12,6 +14,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -97,6 +101,18 @@ public:
     }
     BorrowedSpan<RuntimeId> laid_out_children() const&& = delete;
 
+    // The panel's registered geometry (layout study 9.5), in declaration
+    // order: wells, seams, folds, shelves and reliefs, placed from the kept
+    // layout at each arrange that changed it and described behind the
+    // children. Each edit marks only the arrange; a refusal changes nothing.
+    // Placements: fill, around, between, edge, gaps, line, under, control,
+    // points (no `area`, which is a grid's). The borrow lasts until the next
+    // edit.
+    [[nodiscard]] GeometryOutcome define_geometry(GeometryDeclaration declaration);
+    [[nodiscard]] GeometryOutcome remove_geometry(std::string_view name);
+    [[nodiscard]] std::span<const GeometryDeclaration> geometry() const& noexcept { return geometry_.declarations(); }
+    std::span<const GeometryDeclaration> geometry() const&& = delete;
+
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
     // CSS Flexbox 8.5: the first line's baseline set (in a row, the shared
@@ -116,10 +132,11 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // Whether the last layout's style or item records use `rem`.
     [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
+    [[nodiscard]] bool uses_device_pixel_units() const noexcept override { return uses_dpx_; }
 
 protected:
     void on_paint(Painter& painter, Rect local_damage) override;
-    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return !gap_rules_.empty(); }
+    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return geometry_.paints(); }
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
@@ -196,6 +213,20 @@ private:
     // parent's coordinates (Control::set_contents_item_layout).
     void publish_item_slot(const Control::Ptr& item, Rect slot);
     void forget_departed_children();
+    // Pairs and runs (gui-study items 18 and 19; ContainerControl): a
+    // FlexPanel lays out both.
+    [[nodiscard]] bool lays_out_pairs() const noexcept override { return true; }
+    [[nodiscard]] bool lays_out_runs() const noexcept override { return true; }
+    // After gather_children: the lead column's width and, in a column, the
+    // inset of a subject whose lead stands beside it (the column and its
+    // gap, `column-gap` against `width`).
+    void resolve_pairs(const FlexAvailableExtent& width);
+    // The extra cross-start inset of item `index`: lead_inset_ when its lead
+    // stands beside it, else 0.
+    [[nodiscard]] double lead_inset_of(std::size_t index) const noexcept;
+    // Places `lead` in the column before `subject`, whose slot is `slot`,
+    // its first baseline on the subject's.
+    void publish_lead(const Control::Ptr& lead, Control& subject, Rect slot);
 
     ItemMap items_{};
 
@@ -207,6 +238,12 @@ private:
     // transferred, and its font basis (zero where no unit asks for it).
     std::vector<FlexItemLayout> effective_{};
     std::vector<FontRelativeBasis> item_fonts_{};
+    // Per item in a column, parallel to children_: the lead of a pair that
+    // stands beside it (no item of its own), or null. The lead column's
+    // margin-box width, and that width with the gap after it.
+    std::vector<Control::Ptr> item_leads_{};
+    double lead_width_{};
+    double lead_inset_{};
     // The children laid out as contents, outermost first, and the content
     // box's origin their items' slots are offset from.
     std::vector<Control::Ptr> contents_children_{};
@@ -214,6 +251,9 @@ private:
     // The panel's own font basis, for its gaps.
     FontRelativeBasis container_font_{};
     bool uses_rem_{};
+    // Whether the last layout read a physical length (`dpx`): a display
+    // scale change then lays the panel out again.
+    bool uses_dpx_{};
     std::vector<FlexItemInput> inputs_{};
     std::vector<ItemContent> contents_{};
     std::vector<FlexItemCross> crosses_{};
@@ -237,9 +277,15 @@ private:
     // in view, and a first layout with a reversed axis opens on the
     // main-axis start, as CSS's scroll origin does.
     Point scrolled_shift_{};
-    LogicalLength row_rule_width_{};
-    LogicalLength column_rule_width_{};
-    stxlib::Vector<Rect> gap_rules_{};
+    // The registered geometry, and the pass's view of the layout for it
+    // (cleared after each resolve: it borrows the children).
+    detail::GeometryStore geometry_;
+    std::vector<detail::GeometryItemView> geometry_items_{};
+    std::vector<Rect> geometry_lines_{};
+    std::vector<detail::GeometryGutter> geometry_gutters_{};
+    // Resolves the geometry from the final arrange's workspace.
+    void resolve_geometry(const FlexContainerInput& container, const FlexLayoutWorkspace& workspace, Size content);
+    [[nodiscard]] static Point geometry_client_offset(const Control& panel) noexcept;
     // property_codemod begin FlexPanel (tools/property_families/flex_panel.json; generated, do not edit)
 public:
     // FlexPanel's property table: ScrollableControl's entries, then its own.
@@ -271,6 +317,17 @@ private:
     void prepare_write(const decltype(column_gap)& cell, LengthPercentage& incoming);
     void written(const decltype(column_gap)& cell);
     // property_codemod end FlexPanel
+};
+
+// The placements a FlexPanel's layout gives its geometry.
+template <>
+struct HoldsGeometry<FlexPanel> : std::true_type {
+    static constexpr GeometryPlacements placements = static_cast<GeometryPlacements>(
+        geometry_placement_bit(GeometryPlacement::fill) | geometry_placement_bit(GeometryPlacement::around) |
+        geometry_placement_bit(GeometryPlacement::between) | geometry_placement_bit(GeometryPlacement::edge) |
+        geometry_placement_bit(GeometryPlacement::gaps) | geometry_placement_bit(GeometryPlacement::line) |
+        geometry_placement_bit(GeometryPlacement::under) | geometry_placement_bit(GeometryPlacement::control) |
+        geometry_placement_bit(GeometryPlacement::points));
 };
 
 } // namespace gui_forms

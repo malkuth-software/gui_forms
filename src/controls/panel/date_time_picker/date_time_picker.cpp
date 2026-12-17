@@ -258,6 +258,31 @@ void DateTimePicker::follow_host_locale() {
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
+Rect DateTimePicker::check_box_area(double height, bool slop, bool drawn) noexcept {
+    const double check_y = std::max(3.0, (height - 14.0) * 0.5);
+    const Rect box{5.0, check_y, 14.0, 14.0};
+    const Rect band{0.0, 0.0, 25.0, height};
+    const Rect area = drawn || !slop ? box : band;
+    return area;
+}
+
+void DateTimePicker::append_hit_areas(std::vector<HitArea>& areas) const {
+    if (!show_check_box.read()) {
+        return;
+    }
+    const Rect bounds = committed_arranged_bounds();
+    const Rect frame{0.0, 0.0, bounds.width, bounds.height};
+    const LayoutDirection direction = effective_layout_direction();
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const ScaleFrame window = committed_window_frame();
+    HitArea area{};
+    area.runtime_id = runtime_id().value;
+    area.part = "check";
+    area.drawn = frame_to_outer(window, directed_rect(check_box_area(bounds.height, slop, true), frame, direction));
+    area.hit = frame_to_outer(window, directed_rect(check_box_area(bounds.height, slop, false), frame, direction));
+    areas.push_back(area);
+}
+
 DateTimePicker::HitPart DateTimePicker::part_at(Point absolute) const noexcept {
     const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
     if (hit_bounds.absent()) {
@@ -271,7 +296,10 @@ DateTimePicker::HitPart DateTimePicker::part_at(Point absolute) const noexcept {
     const Rect frame{0.0, 0.0, bounds.width, bounds.height};
     const double local_x = directed_x(absolute.x - bounds.x, frame, effective_layout_direction());
     const double local_y = absolute.y - bounds.y;
-    if (show_check_box.read() && local_x < 25.0) {
+    // The window's hit slop off (SurfaceRoot::set_hit_slop), a press takes
+    // the check box only inside the box it draws.
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    if (show_check_box.read() && check_box_area(bounds.height, slop, false).contains(Point{local_x, local_y})) {
         return HitPart::check;
     }
     if (local_x >= bounds.width - 24.0) {
@@ -530,7 +558,7 @@ void DateTimePicker::open_drop_down() {
         effective_format_provider());
     (*calendar).set_requested_bounds({x, y, width, height});
     DropDownOpening opening{};
-    opening.lease.overlay = (*window()).open_overlay(owner, layer);
+    opening.lease.overlay = (*window()).open_overlay(owner, layer, OverlayOptions{.transient = true});
     const stxlib::Optional<Rect> face =
         drop_down_popup_face(*window(), picker, Size{width, height}, requested_x);
     const bool lifted = face.present() && lift_.lift(*window(), calendar, (*face.value()));

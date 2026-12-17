@@ -18,10 +18,11 @@
 #
 # The tools (file name on the host, the target a native build compiles):
 #   gui_forms_stock_icon_generator  gui_forms_stock_icon_generator (stock icon records)
-#   stx_fontpack                    stx_fontpack::tool (the font pack and its embedding)
+#   stx_fontpack_tool               stx_fontpack::tool (the font pack and its embedding)
 #   gui_forms_form_compiler         GUIForms::form_compiler (gui_forms_add_form, _add_control, _add_form_schema)
 #   gui_forms_form_compiler_lab     gui_forms_form_compiler_lab (the Gallery's page documents)
 #   gui_forms_theme_check           GUIForms::theme_check (gui_forms_add_theme_check)
+#   gui_forms_icon_tool             GUIForms::icon_tool (gui_forms_application_identity)
 #   gui_forms_lamp_keys             gui_forms_lamp_keys (gui_forms_light_planes, outside ALL; optional)
 # Their outputs do not depend on the target: the stock icon records and the
 # generated headers are text, and the font pack's format is little-endian
@@ -56,10 +57,11 @@ set_property(GLOBAL PROPERTY GUI_FORMS_USE_HOST_TOOLS ${GUI_FORMS_USE_HOST_TOOLS
 # by commas), then the host file name.
 set(_GUI_FORMS_HOST_TOOLS
     "gui_forms_stock_icon_generator|gui_forms_stock_icon_generator"
-    "stx_fontpack::tool|stx_fontpack"
+    "stx_fontpack::tool|stx_fontpack_tool"
     "GUIForms::form_compiler,gui_forms_form_compiler|gui_forms_form_compiler"
     "gui_forms_form_compiler_lab,GUIForms::form_compiler_lab|gui_forms_form_compiler_lab"
     "GUIForms::theme_check,gui_forms_theme_check|gui_forms_theme_check"
+    "GUIForms::icon_tool,gui_forms_icon_tool|gui_forms_icon_tool"
     "gui_forms_lamp_keys|gui_forms_lamp_keys")
 set_property(GLOBAL APPEND PROPERTY GUI_FORMS_HOST_TOOLS ${_GUI_FORMS_HOST_TOOLS})
 

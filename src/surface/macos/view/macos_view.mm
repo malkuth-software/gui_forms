@@ -8,6 +8,10 @@
 #include "../application/macos_bundled_fonts.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
+#include "macos_touch_source.hpp"
+
+#include <atomic>
+
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../services/appkit_drag_release.hpp"
 #endif
@@ -134,6 +138,12 @@ void run_draw_retained(GUIFormsView* view, NSRect dirty) {
 void run_view_accessibility_display_options_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerAccessibilityDisplayOptionsChanged:notification];
 }
+void run_view_voice_over_changed(GUIFormsView* object) {
+    [object answerVoiceOverChanged];
+}
+// The key-value observing context of voiceOverEnabled: its address only,
+// never written (atomic, so the static is safe to share all the same).
+std::atomic<char> voice_over_context{0};
 void run_view_system_colours_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerSystemColoursChanged:notification];
 }
@@ -385,6 +395,16 @@ void link_view_categories() noexcept {
         }
         (*_model).set_dispatch_wake_handler(DrainPostedWorkWake(self));
         (*_model).set_paint_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::repaint>(self));
+        // What this view reports to the window's draw trace: every
+        // invalidation it asks of AppKit, and each drawRect: with its
+        // rectangles and duration.
+        gui_forms::DrawTraceHostReport drawReport{};
+        drawReport.host = "macos";
+        drawReport.invalidations = true;
+        drawReport.draws = true;
+        drawReport.draw_rectangles = true;
+        drawReport.draw_durations = true;
+        (*_model).declare_draw_trace_host(drawReport);
         // A frame request made outside this view's own wakes (a Timer
         // restarted from posted work or another window's callback, idle
         // frames armed while painting) re-arms the wake timer through a
@@ -423,6 +443,13 @@ void link_view_categories() noexcept {
                selector:@selector(accessibilityDisplayOptionsChanged:)
                    name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
                  object:nil];
+        // VoiceOver turned on or off (CompositorState::assistive_technology):
+        // NSWorkspace has no notification for it, only key-value observing.
+        [NSWorkspace.sharedWorkspace addObserver:self
+                                      forKeyPath:@"voiceOverEnabled"
+                                         options:0
+                                         context:&voice_over_context];
+        _observingVoiceOver = YES;
         // The accent and highlight colours (System Settings, Appearance).
         [[NSNotificationCenter defaultCenter]
             addObserver:self
@@ -473,6 +500,7 @@ void link_view_categories() noexcept {
     [self notifyWindowState];
     [self collectDamage];
     [self startDisplayLinkIfNeeded];
+    [self registerTouchSurface];
     return YES;
 }
 
@@ -486,6 +514,38 @@ void link_view_categories() noexcept {
     gui_forms::detail::call_failing_fast(
         "macos.view.accessibilityDisplayOptionsChanged:",
         &run_view_accessibility_display_options_changed, self, notification);
+}
+
+- (void)observeValueForKeyPath:(NSString*)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary<NSKeyValueChangeKey, id>*)change
+                       context:(void*)context {
+    if (context != &voice_over_context) {
+        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+        return;
+    }
+    // Key-value observing calls on the thread that changed the value: the
+    // report goes to the main thread, where the window lives.
+    [self performSelectorOnMainThread:@selector(voiceOverChanged) withObject:nil waitUntilDone:NO];
+}
+
+- (void)voiceOverChanged {
+    gui_forms::detail::call_failing_fast("macos.view.voiceOverChanged", &run_view_voice_over_changed, self);
+}
+
+- (void)answerVoiceOverChanged {
+    if (!_observingVoiceOver) {
+        return;
+    }
+    [self reportCompositorState];
+}
+
+- (void)stopObservingVoiceOver {
+    if (!_observingVoiceOver) {
+        return;
+    }
+    _observingVoiceOver = NO;
+    [NSWorkspace.sharedWorkspace removeObserver:self forKeyPath:@"voiceOverEnabled" context:&voice_over_context];
 }
 
 - (void)answerAccessibilityDisplayOptionsChanged:(NSNotification*)notification {
@@ -724,6 +784,11 @@ void link_view_categories() noexcept {
     if (_hostAttached == NO) {
         return;
     }
+    // On screen: the first window that accepts touch opens the touch
+    // screen, once for the process (macos_touch_source.hpp).
+    if (_appKitVisible == YES) {
+        gui_forms::host::macos::touch_surface_shown(_touchSurfaceToken);
+    }
     const bool showing = _firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due ||
                          _firstShowPhase == MacFirstShowPhase::ordered;
     const BOOL occluded = _appKitVisible == YES || showing ? NO : YES;
@@ -920,10 +985,34 @@ void link_view_categories() noexcept {
 
 - (void)answerViewDidMoveToWindow {
     [super viewDidMoveToWindow];
+    [self adoptWindowColorSpace];
     [self notifyScaleChanged];
     [self notifyDisplaysChanged];
     [self collectDamage];
     [self startDisplayLinkIfNeeded];
+    // In a window, the view takes the touch screen's contacts that land on
+    // it (macos_touch_source.hpp).
+    [self registerTouchSurface];
+}
+
+- (void)adoptWindowColorSpace {
+    NSWindow* const window = self.window;
+    if (window == nil || _presentColorSpace == nullptr) {
+        return;
+    }
+    NSColorSpace* const raster = NSColorSpace.sRGBColorSpace;
+    if (![window.colorSpace isEqual:raster]) {
+        window.colorSpace = raster;
+    }
+    // The window's own object, when it is the raster's space (a program
+    // that set another keeps its own, and the images stay tagged sRGB).
+    CGColorSpaceRef const backing = window.colorSpace.CGColorSpace;
+    if (backing == nullptr || backing == _presentColorSpace || !CFEqual(backing, _presentColorSpace)) {
+        return;
+    }
+    CGColorSpaceRetain(backing);
+    CGColorSpaceRelease(_presentColorSpace);
+    _presentColorSpace = backing;
 }
 
 - (void)viewWillMoveToWindow:(NSWindow*)newWindow {
@@ -940,6 +1029,9 @@ void link_view_categories() noexcept {
         [_displayLink invalidate];
         _displayLink = nil;
         [self stopInvalidationOverlayTimer];
+        // Out of its window it takes no contacts; those it follows end as
+        // lost, as the X11 host ends them at an unmap.
+        [self withdrawTouchSurface];
     }
     [super viewWillMoveToWindow:newWindow];
 }
@@ -949,8 +1041,10 @@ void link_view_categories() noexcept {
 }
 
 - (void)answerDealloc {
+    [self forgetTouchSurface];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
+    [self stopObservingVoiceOver];
     [self stopDisplayLink];
     [_displayLink invalidate];
     _displayLink = nil;
@@ -966,6 +1060,7 @@ void link_view_categories() noexcept {
         CGColorSpaceRelease(_presentColorSpace);
         _presentColorSpace = nullptr;
     }
+    [self releaseBandStripBuffers];
     if (_hostSession != nullptr) {
         (*_hostSession).shutdown();
         _hostSession.reset();
@@ -1080,8 +1175,11 @@ void link_view_categories() noexcept {
     static_cast<void>(_firstShow.cancel());
     _firstShowPhase = MacFirstShowPhase::none;
     [self stopDisplayLink];
+    // The contacts the view follows end before the session does.
+    [self withdrawTouchSurface];
     // No compositor report reaches a session that is shutting down.
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
+    [self stopObservingVoiceOver];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSSystemColorsDidChangeNotification object:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSApplicationDidResignActiveNotification object:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSApplicationDidBecomeActiveNotification object:nil];

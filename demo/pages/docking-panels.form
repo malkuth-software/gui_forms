@@ -18,7 +18,7 @@
    in design coordinates. The DockSite needs its workspace to be made, so
    the page makes it and places it first in the group; the page also keeps
    the workspace, its panels' factory and every event handler in code. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.panels.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.panels.document" placement="absolute"
     design-size="1000 760">
 
   <label id="gallery.panels.heading"
@@ -30,7 +30,7 @@
       classes="muted body"
       bounds="26 52 940 24"/>
 
-  <scaled-group-box id="gallery.panels.group"
+  <scaled-group-box id="gallery.panels.group" placement="absolute"
       text="DockSite · DockWorkspace · every operation"
       design-size="950 660"
       bounds="24 88 950 660"
@@ -94,11 +94,11 @@
         bounds="784 354 148 28"/>
     <button id="gallery.panels.narrow"
         text="Splitter −24"
-        accessible-name="Move the panel's splitter back"
+        accessible-name="Splitter −24: move the panel's splitter back"
         bounds="632 396 148 28"/>
     <button id="gallery.panels.widen"
         text="Splitter +24"
-        accessible-name="Move the panel's splitter on"
+        accessible-name="Splitter +24: move the panel's splitter on"
         bounds="784 396 148 28"/>
     <button id="gallery.panels.save"
         text="Save layout"

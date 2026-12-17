@@ -43,15 +43,9 @@ stock button sheet is embedded at configure time. The named presets in
 faces.hpp supply the colours of the custom instruments. The face drawing
 adapts the earlier GUI.Forms navigation study.
 
-The optional macOS host pilot is built with -DHELM_WAVESHARE=ON in the full
-checkout. It uses the WaveShare WS170120 USB digitizer on a single 1280 by
-800 display, normal orientation. It opens the matching touchscreen
-nonexclusively while the simulator runs. Only the active app's client
-area takes a new contact. The adapter routes a single finger through
-GUI.Forms' existing touch rules. It does not change the system pointer,
-install a driver or route contacts to other apps. The Windows build uses
-its normal GUI.Forms host. Use the mouse to activate the Mac window if
-needed. Close the app to end its listener.
+On macOS the GUI.Forms host reads any HID touch screen itself, by the
+layout its own descriptor declares, one pointer per finger, as the Windows
+and Linux hosts read theirs. No build option is needed.
 
 The cross-compiled demonstration uses the installed SDKs. The stock gauge
 caption changes in the accompanying toolkit patch are verified separately

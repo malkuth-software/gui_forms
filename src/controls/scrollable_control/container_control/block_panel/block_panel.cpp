@@ -15,6 +15,8 @@
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
 #include "../out_of_flow.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
+#include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
@@ -70,7 +72,7 @@ bool admitted_length(const LengthPercentage& value) noexcept {
         return true;
     }
     return value.length.value() >= 0.0 || value.percent > 0.0 || value.em > 0.0 || value.rem > 0.0 ||
-           value.ch > 0.0;
+           value.ch > 0.0 || value.dpx > 0.0;
 }
 
 bool admitted_size(const SizeValue& value, bool maximum) noexcept {
@@ -243,9 +245,86 @@ bool item_style_serialized(const Component& container, const Control& child) {
 
 } // namespace
 
-BlockPanel::BlockPanel(StableId stable_id) : ContainerControl(std::move(stable_id)) {
+BlockPanel::BlockPanel(StableId stable_id)
+    : ContainerControl(std::move(stable_id)), geometry_(HoldsGeometry<BlockPanel>::placements) {
     // A CSS panel reflows, then scrolls (stage VA, section 8).
     viewport_fit = reflowing_viewport_fit;
+    detail::ControlGeometryAccess::hold(*this, geometry_, &BlockPanel::geometry_client_offset);
+}
+
+Point BlockPanel::geometry_client_offset(const Control& panel) noexcept {
+    const BlockPanel& block = static_cast<const BlockPanel&>(panel);
+    const Insets inset = block.padding.read();
+    const Point scroll = block.scroll_position();
+    const Point offset{inset.left - scroll.x, inset.top - scroll.y};
+    return offset;
+}
+
+GeometryOutcome BlockPanel::define_geometry(GeometryDeclaration declaration) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.define(std::move(declaration));
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+GeometryOutcome BlockPanel::remove_geometry(std::string_view geometry_name) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.remove(geometry_name);
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+void BlockPanel::resolve_geometry(const BlockFlowLayoutWorkspace& workspace, Size content) {
+    // A panel without geometry still resolves: the relation facts (joined
+    // and free edges) are its children's whether or not it declares any
+    // object, and the theme's :edge() rules read them.
+    const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
+    const BorrowedSpan<BlockFlowItemResult> results = workspace.items();
+    geometry_items_.clear();
+    for (std::size_t index = 0U; index < children_.size() && index < results.size(); ++index) {
+        const Rect border = results[index].bounds;
+        const BoxSides<double>& margin = inputs_[index].margin;
+        const Rect outer{border.x - margin.left, border.y - margin.top, border.width + margin.left + margin.right,
+                         border.height + margin.top + margin.bottom};
+        Control& child = *children_[index];
+        geometry_items_.push_back(
+            detail::GeometryItemView{child.stable_id().value(), border, outer, results[index].line, &child});
+    }
+    geometry_lines_.clear();
+    for (const BlockFlowLine& line : workspace.lines()) {
+        const double x = right_to_left ? content.width - line.offset - line.used_width : line.offset;
+        geometry_lines_.push_back(Rect{x, line.top, line.used_width, line.height});
+    }
+    detail::GeometryLayoutView view{};
+    view.content = content;
+    view.right_to_left = right_to_left;
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
+    view.items = geometry_items_;
+    view.lines = geometry_lines_;
+    if (geometry_.resolve(view)) {
+        invalidate(Dirty::paint);
+    }
+    // The view borrowed the children: nothing of it is kept.
+    geometry_items_.clear();
+}
+
+void BlockPanel::on_paint(Painter& painter, Rect local_damage) {
+    ScrollableControl::on_paint(painter, local_damage);
+    // Laid out as contents, the panel places no geometry (arrange cleared it).
+    if (!geometry_.paints()) {
+        return;
+    }
+    // The geometry is the panel's own parts, behind its children, which
+    // paint after this (layout study 9.5, settle step 5).
+    const Rect viewport = scroll_snapshot().viewport_rectangle;
+    painter.save();
+    painter.clip_rect(viewport);
+    geometry_.paint(painter, *this, geometry_client_offset(*this));
+    painter.restore();
 }
 
 std::span<const ChildPropertyEntry> BlockPanel::child_property_table() const noexcept {
@@ -423,6 +502,8 @@ void BlockPanel::gather_children() {
     absolute_children_.clear();
     item_fonts_.clear();
     bool rem = false;
+    bool dpx = geometry_.font_units().dpx;
+    const double scale = surface_scale();
     for (const Control::Ptr& child : all) {
         if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
             continue;
@@ -430,14 +511,16 @@ void BlockPanel::gather_children() {
         const BlockFlowItemLayout& record = record_for(*child);
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem = rem || use.rem;
+        dpx = dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(child);
             continue;
         }
         children_.push_back(child);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*child, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*child, use, scale));
     }
     uses_rem_ = rem;
+    uses_dpx_ = dpx;
 }
 
 // recursion-bound: maximum_control_tree_depth; stack 1536 bytes per level
@@ -593,6 +676,7 @@ BlockPanel::SolveResult BlockPanel::solve(const SolveRequest& request, BlockFlow
     }
     if (request.assign) {
         publish_slots(workspace, Size{request.width, request.height});
+        resolve_geometry(workspace, Size{request.width, request.height});
     }
     double content = workspace.content_height();
     if (container.shares_leading_margin) {
@@ -832,6 +916,9 @@ void BlockPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Laid out as contents, its parent places its children.
     if (laid_out_as_contents()) {
+        if (geometry_.clear_shapes(*this)) {
+            invalidate(Dirty::paint);
+        }
         return;
     }
     forget_departed_children();
@@ -903,6 +990,7 @@ void BlockPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!is_current_layout_child(child)) {
             continue;

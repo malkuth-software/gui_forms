@@ -119,6 +119,11 @@ enum class PartMark : std::uint8_t {
     // below its point, as the shell drew it. Heavier and larger than
     // chevron_left, which sizes a navigation control's caret.
     back,
+    // Rating's item (gui-study item 35): a five-pointed star, point up,
+    // filling the largest square in the box, its inner points at 0.38 of
+    // its outer radius and its height centred. Provisional drawing in glyph
+    // ink; its look is T4's.
+    star,
     count,
 };
 
@@ -473,6 +478,13 @@ struct GUI_FORMS_API PartPaint final {
 // inherited foreground, and its own background, or an inherited one on any
 // role but a well.
 GUI_FORMS_API void paint_part(Painter& painter, const Control& control, const PartPaint& part);
+// Whether `control`'s window draws the focus ring (gui-study item 26): the
+// window's ring then replaces the control's own outer focus ring, whatever
+// recipe it comes from, stock or the program's own (the focus part named
+// `focus`, or one painted with no key). Inner cues, the keyed focus parts
+// of other names that show which row, cell, tab or item has focus, still
+// draw.
+[[nodiscard]] GUI_FORMS_API bool window_draws_focus_ring(const Control& control) noexcept;
 
 namespace detail {
 // paint_part's first step: while the

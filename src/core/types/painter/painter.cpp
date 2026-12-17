@@ -4,6 +4,7 @@
 #include "stxlib/math.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/prepared_text/types/prepared_text_types.hpp"
+#include "stxlib/rounding.hpp"
 #include "../../theme/theme/material_layers.hpp"
 #include "painter_support.hpp"
 #include "text_turn.hpp"
@@ -170,7 +171,7 @@ void Painter::fill_focal_radial_gradient(Rect rect, Point center, Size radii, Po
     clip_rect(rect);
     fill_rect(rect, stops.back().color);
     constexpr std::uint32_t rings = 40U;
-    for (unsigned ring = rings; ring > 0U; --ring) {
+    for (std::uint32_t ring = rings; ring > 0U; --ring) {
         const double amount = static_cast<double>(ring) / rings;
         const double width = radii.width * 2.0 * amount;
         const double height = radii.height * 2.0 * amount;
@@ -192,7 +193,7 @@ void Painter::fill_radial_gradient(Rect rect, Point center, Size radii,
     save();
     clip_rect(rect);
     constexpr std::uint32_t rings = 40U;
-    for (unsigned ring = rings; ring > 0U; --ring) {
+    for (std::uint32_t ring = rings; ring > 0U; --ring) {
         const double amount = static_cast<double>(ring) / rings;
         const double width = std::min(rect.width, radii.width * 2.0 * amount);
         const double height = std::min(rect.height, radii.height * 2.0 * amount);
@@ -212,11 +213,11 @@ void Painter::draw_box_shadow(Rect rect, double corner_radius, Point offset,
     }
     constexpr std::uint32_t rings = 12U;
     const double extent = std::max(0.0, spread) + blur_radius * 1.5;
-    for (unsigned ring = rings; ring > 0U; --ring) {
+    for (std::uint32_t ring = rings; ring > 0U; --ring) {
         const double amount = static_cast<double>(ring) / rings;
         const double expansion = spread + extent * amount;
         Color ring_color = color;
-        ring_color.alpha = static_cast<std::uint8_t>(std::lround(
+        ring_color.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(
             static_cast<double>(color.alpha) * (1.0 - amount) /
             static_cast<double>(rings)));
         stroke_rounded_rect(
@@ -246,7 +247,7 @@ void Painter::draw_inset_box_shadow(Rect rect, double corner_radius,
         const double amount = static_cast<double>(ring) /
                               static_cast<double>(rings - 1U);
         Color ring_color = color;
-        ring_color.alpha = static_cast<std::uint8_t>(std::lround(
+        ring_color.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(
             static_cast<double>(color.alpha) * (1.0 - amount) /
             static_cast<double>(rings)));
         const double inset = amount * reach;

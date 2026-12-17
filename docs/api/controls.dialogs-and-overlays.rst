@@ -368,6 +368,8 @@ Related types
 
    .. cpp:member:: Size preferred_size
 
+      The content's size; an axis left 0, AnchoredOverlayLayer fills from the content's requested bounds, else its natural size.
+
    .. cpp:member:: OverlayHorizontalAlignment horizontal_alignment
 
       Default: ``{OverlayHorizontalAlignment::start}``.
@@ -788,6 +790,10 @@ Related types
    .. cpp:function:: bool shown_with(const Control& layer) const noexcept
 
       Whether it is shown with :cpp:func:`layer <gui_forms::DialogPresentation::layer>`, the layer one show() made: false once a handler closed it, even if it was shown again since.
+
+   .. cpp:function:: bool resize_popup(Size client_size) const
+
+      While shown natively, records ``client_size`` for the popup window's next present (NativePopupToken::resize); false otherwise.
 
    .. cpp:function:: bool adopt_scope(const Control& layer, FocusScopeId scope) noexcept
 

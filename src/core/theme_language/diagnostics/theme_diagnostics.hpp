@@ -272,6 +272,46 @@ enum class DiagnosticCode : std::uint16_t {
     // object element holding text, and a missing, wrong or extra namespace
     // declaration (form_model.hpp).
     form_xml_invalid = 821,
+    // A size or position written on a child of a CSS layout panel
+    // (`bounds` on a child of a flex-panel, grid-panel or block-panel,
+    // as an attribute or bound): the panel places its children, so a
+    // child's size is its item style's `width` and `height`, which the
+    // detail names (layout study, decision 2).
+    form_bounds_in_flow = 822,
+    // `placement` written where it means nothing (layout study, decision
+    // 3): on a CSS layout panel, which places its children by flow, or
+    // with a value other than `absolute` on a container that places its
+    // children by their bounds; the detail says which.
+    form_placement_invalid = 823,
+    // A geometry element (layout study 9.5) the form cannot hold: an
+    // absolute coordinate, a placement its kind or its container does not
+    // admit, a reference to anything but a direct child (or an earlier
+    // well), an unknown attribute, or content; the detail names which.
+    form_geometry_invalid = 824,
+    // The form operators (gui-study items 18 to 20; form_model.hpp,
+    // Operators): a `pair` without exactly two object children, or holding
+    // anything else (a binding, a span, geometry, text) or an attribute.
+    form_pair_invalid = 825,
+    // A `run` with fewer than two members, an `axis` other than row or
+    // column, a `distribute` other than left, center, right, justify or
+    // equispaced, anything but objects and pairs inside it, or another
+    // attribute.
+    form_run_invalid = 826,
+    // `bounds` written or bound on a member of a pair or a run: placement
+    // inside the operator is the operator's.
+    form_operator_bounds = 827,
+    // A pair or a run in a container that has no tracks for it: one that
+    // places its children absolutely (panel, group-box, any container
+    // that is no CSS layout panel) or a block-panel; a run anywhere but a
+    // flex-panel. The detail names the container.
+    form_operator_placement = 828,
+    // An operator inside an operator other than a pair inside a run (a
+    // run of pairs): a pair or a run in a pair, a run in a run. One
+    // relation per child.
+    form_operator_nesting = 829,
+    // An operator attribute whose value names an object of the document:
+    // no operator names another control.
+    form_operator_reference = 830,
     // E9xx composite-control documents (cp34, the composite-control language,
     // design note 5.3): the document is refused, every defect reported.
     // A composite-control document (`.control`) that is not XML of the bounded subset: the detail

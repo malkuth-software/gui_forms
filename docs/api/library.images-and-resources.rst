@@ -311,7 +311,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: ImageRegistry final
+.. cpp:class:: ImageRegistry final : public LibraryAllocated
 
    ``#include <gui_forms/resources/image_registry/image_registry.hpp>`` (:src:`source <include/gui_forms/resources/image_registry/image_registry.hpp>`)
 

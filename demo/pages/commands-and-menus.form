@@ -6,186 +6,226 @@
    set of application-owned Commands. gui_forms_add_form() compiles this
    document into commands-and-menus_form.hpp at build time.
 
-   gallery.commands.document is a declared boundary only: the page moves
-   its children into the shell's page body, where each is placed by its
-   bounds in design coordinates. The page keeps in code the Commands, each
-   surface's items, menus, tabs and galleries, the strips joined into the
-   container's panels, the run button's split mode, the Values the check
-   boxes bind, the menu bar's font and every event handler. -->
+   The page flows (layout study, stage D): gallery.commands.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it. The page keeps in code the
+   Commands, each surface's items, menus, tabs and galleries, the strips
+   joined into the container's panels, the run button's split mode, the
+   Values the check boxes bind, the menu bar's font and every event
+   handler. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.commands.document"
     design-size="1000 1830">
+  <flex-panel id="gallery.commands.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.commands-and-menus.heading"
+        text="COMMANDS AND MENUS"
+        classes="heading page-title"/>
+    <label id="gallery.commands-and-menus.lead"
+        text="One Command per action: the menu bar, command bar, context menu, drop-down menus, a button, a check box and Ctrl+S all invoke the same retained authority."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.commands-and-menus.heading"
-      text="COMMANDS AND MENUS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.commands-and-menus.lead"
-      text="One Command per action: the menu bar, command bar, context menu, drop-down menus, a button, a check box and Ctrl+S all invoke the same retained authority."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <menu-strip id="gallery.commands.menu"
+        accessible-name="Document menu"
+        item-style="height: 28px"/>
 
-  <menu-strip id="gallery.commands.menu"
-      accessible-name="Document menu"
-      bounds="24 88 930 28"/>
+    <group-box id="gallery.commands.row"
+        text="CommandBar · DropDownButton (menu and split modes)"
+        classes="paper group-caption">
+      <grid-panel id="gallery.commands.row.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr auto auto; align-items: center; gap: 8px 16px">
+        <command-bar id="gallery.commands.bar"
+            accessible-name="Document commands"
+            item-style="height: 36px"/>
+        <drop-down-button id="gallery.commands.export"
+            text="Export"
+            accessible-name="Export document"
+            item-style="min-width: 150px; height: 36px"/>
+        <drop-down-button id="gallery.commands.run"
+            text="Run"
+            accessible-name="Run document"
+            item-style="min-width: 170px; height: 36px"/>
+        <span anchor="1 0" columns="3"/>
+        <label id="gallery.commands.row.note"
+            cell="1 0"
+            text="Ctrl+N and Ctrl+S are CommandBar shortcuts · Arrow keys rove the bar · Alt+Down opens a focused drop-down · the split button keeps a primary click region"
+            classes="muted note"
+            text-wrapping="word"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.commands.row"
-      text="CommandBar · DropDownButton (menu and split modes)"
-      design-size="930 116"
-      bounds="24 128 930 116"
-      classes="paper group-caption">
-    <command-bar id="gallery.commands.bar"
-        accessible-name="Document commands"
-        bounds="22 36 520 36"/>
-    <drop-down-button id="gallery.commands.export"
-        text="Export"
-        accessible-name="Export document"
-        bounds="566 36 150 36"/>
-    <drop-down-button id="gallery.commands.run"
-        text="Run"
-        accessible-name="Run document"
-        bounds="732 36 170 36"/>
-    <label id="gallery.commands.row.note"
-        text="Ctrl+N and Ctrl+S are CommandBar shortcuts · Arrow keys rove the bar · Alt+Down opens a focused drop-down · the split button keeps a primary click region"
-        classes="muted note"
-        bounds="22 80 890 20"/>
-  </scaled-group-box>
+    <flex-panel id="gallery.commands.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+      <group-box id="gallery.commands.state"
+          item-style="flex-grow: 1"
+          text="Command · one authority, projected everywhere"
+          classes="paper group-caption">
+        <flex-panel id="gallery.commands.state.content"
+            dock="fill"
+            padding="8 22 12 22"
+            style="flex-direction: column; row-gap: 12px">
+          <check-box id="gallery.commands.modified"
+              text="Document modified (enables Save)"
+              indicator-style="modern">
+            <bind property="checked" to="dirty_"/>
+          </check-box>
+          <flex-panel id="gallery.commands.state.buttons"
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 12px">
+            <button id="gallery.commands.save.button"
+                text="Save"
+                visual-style="accent"
+                item-style="min-width: 150px"/>
+            <button id="gallery.commands.delete.button"
+                text="Delete"
+                item-style="min-width: 150px"/>
+          </flex-panel>
+          <check-box id="gallery.commands.wrap.check"
+              text="Word wrap"
+              indicator-style="toggle">
+            <bind property="checked" to="wrap_"/>
+          </check-box>
+          <label id="gallery.commands.saves"
+              text="Saves: 0"
+              classes="heading emphasis"/>
+          <label id="gallery.commands.state.note"
+              text="Save is one Command: the bar item, File &gt; Save, the context-menu row, this button and Ctrl+S invoke it, and its enabled state follows the modified flag. Delete is disabled with an availability reason. Word wrap is a Value bound to the check box and projected onto the check Command, so the bar item, the View menu and the context menu stay in step."
+              classes="muted note"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+        </flex-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.commands.state"
-      text="Command · one authority, projected everywhere"
-      design-size="450 336"
-      bounds="24 256 450 336"
-      classes="paper group-caption">
-    <check-box id="gallery.commands.modified"
-        text="Document modified (enables Save)"
-        indicator-style="modern"
-        bounds="22 36 400 26">
-      <bind property="checked" to="dirty_"/>
-    </check-box>
-    <button id="gallery.commands.save.button"
-        text="Save"
-        visual-style="accent"
-        bounds="22 74 150 34"/>
-    <button id="gallery.commands.delete.button"
-        text="Delete"
-        bounds="186 74 150 34"/>
-    <check-box id="gallery.commands.wrap.check"
-        text="Word wrap"
-        indicator-style="toggle"
-        bounds="22 120 300 26">
-      <bind property="checked" to="wrap_"/>
-    </check-box>
-    <label id="gallery.commands.saves"
-        text="Saves: 0"
-        classes="heading emphasis"
-        bounds="22 156 400 22"/>
-    <label id="gallery.commands.state.note"
-        text="Save is one Command: the bar item, File &gt; Save, the context-menu row, this button and Ctrl+S invoke it, and its enabled state follows the modified flag. Delete is disabled with an availability reason. Word wrap is a Value bound to the check box and projected onto the check Command, so the bar item, the View menu and the context menu stay in step."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="22 186 400 136"/>
-  </scaled-group-box>
+      <group-box id="gallery.commands.context-group"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="ContextMenu · stable rows over bound Commands"
+          classes="paper group-caption">
+        <flex-panel id="gallery.commands.context-group.content"
+            dock="fill"
+            padding="8 22 12 22"
+            style="flex-direction: column; row-gap: 14px; align-items: flex-start">
+          <button id="gallery.commands.context.open"
+              text="Open context menu"
+              item-style="min-width: 240px"/>
+          <label id="gallery.commands.context.note"
+              text="Rows are temporary overlay presentations over stable MenuItemSpec identities. Arrow keys and Enter invoke; Escape and click-away revoke the overlay and restore the invoker's focus. Command state (enabled, checked, destructive, availability reason) is snapshotted as the menu opens."
+              classes="muted note"
+              text-wrapping="word"
+              vertical-alignment="start"
+              item-style="align-self: stretch"/>
+        </flex-panel>
+      </group-box>
+    </flex-panel>
 
-  <scaled-group-box id="gallery.commands.context-group"
-      text="ContextMenu · stable rows over bound Commands"
-      design-size="460 336"
-      bounds="494 256 460 336"
-      classes="paper group-caption">
-    <button id="gallery.commands.context.open"
-        text="Open context menu"
-        bounds="22 36 240 34"/>
-    <label id="gallery.commands.context.note"
-        text="Rows are temporary overlay presentations over stable MenuItemSpec identities. Arrow keys and Enter invoke; Escape and click-away revoke the overlay and restore the invoker's focus. Command state (enabled, checked, destructive, availability reason) is snapshotted as the menu opens."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="22 84 410 120"/>
-  </scaled-group-box>
+    <label id="gallery.commands.status"
+        text="Ready · toggle &quot;Document modified&quot; to enable Save on every surface"
+        classes="positive emphasis"
+        text-wrapping="word"/>
 
-  <scaled-group-box id="gallery.commands.strips"
-      text="QuickAccessToolbar · ToolStrip · StatusStrip · by-role painted items"
-      design-size="930 170"
-      bounds="24 636 930 170"
-      classes="paper group-caption">
-    <quick-access-toolbar id="gallery.commands.quick-access"
-        bounds="22 36 250 27"/>
-    <label id="gallery.commands.quick-access.note"
-        text="The customize button lists each command with a check · placement: above the ribbon"
-        classes="muted note"
-        bounds="290 40 610 20"/>
-    <tool-strip id="gallery.commands.tool-strip"
-        accessible-name="Document tools"
-        bounds="22 74 430 27"/>
-    <status-strip id="gallery.commands.status-strip"
-        accessible-name="Document status"
-        bounds="22 122 880 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.commands.strips"
+        text="QuickAccessToolbar · ToolStrip · StatusStrip · by-role painted items"
+        classes="paper group-caption">
+      <grid-panel id="gallery.commands.strips.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: auto 1fr; align-items: center; gap: 14px 18px">
+        <quick-access-toolbar id="gallery.commands.quick-access"
+            item-style="width: 250px; height: 27px"/>
+        <label id="gallery.commands.quick-access.note"
+            text="The customize button lists each command with a check · placement: above the ribbon"
+            classes="muted note"
+            text-wrapping="word"/>
+        <span anchor="1 0" columns="2"/>
+        <tool-strip id="gallery.commands.tool-strip"
+            cell="1 0"
+            accessible-name="Document tools"
+            item-style="height: 27px"/>
+        <span anchor="2 0" columns="2"/>
+        <status-strip id="gallery.commands.status-strip"
+            cell="2 0"
+            accessible-name="Document status"
+            item-style="height: 24px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.commands.container"
-      text="ToolStripContainer · top, left and bottom panels around content"
-      design-size="930 230"
-      bounds="24 818 930 230"
-      classes="paper group-caption">
-    <tool-strip-container id="gallery.commands.container.frame"
-        accessible-name="Drawing frame"
-        bounds="22 36 880 176"/>
-  </scaled-group-box>
+    <group-box id="gallery.commands.container"
+        text="ToolStripContainer · top, left and bottom panels around content"
+        classes="paper group-caption">
+      <grid-panel id="gallery.commands.container.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr">
+        <tool-strip-container id="gallery.commands.container.frame"
+            accessible-name="Drawing frame"
+            item-style="height: 176px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.commands.ribbon"
-      text="Ribbon · phases 1 and 5: tabs, groups, launchers, hosted controls, a contextual set"
-      design-size="930 160"
-      bounds="24 1068 930 160"
-      classes="paper group-caption">
-    <ribbon id="gallery.commands.ribbon.bar"
-        accessible-name="Document ribbon"
-        bounds="22 36 880 112"/>
-  </scaled-group-box>
+    <group-box id="gallery.commands.ribbon"
+        text="Ribbon · phases 1 and 5: tabs, groups, launchers, hosted controls, a contextual set"
+        classes="paper group-caption">
+      <grid-panel id="gallery.commands.ribbon.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr">
+        <ribbon id="gallery.commands.ribbon.bar"
+            accessible-name="Document ribbon"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.commands.gallery"
-      text="RibbonGallery · value command, live preview, more button, drop-down form"
-      design-size="930 150"
-      bounds="24 1240 930 150"
-      classes="paper group-caption">
-    <ribbon-gallery id="gallery.commands.styles"
-        accessible-name="Styles"
-        bounds="22 36 312 84"/>
-    <button id="gallery.commands.styles.button"
-        text="Styles"
-        bounds="354 40 110 32"/>
-    <label id="gallery.commands.gallery.status"
-        text="Hover an item for 300 ms to preview it"
-        classes="muted small"
-        bounds="484 44 420 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.commands.gallery"
+        text="RibbonGallery · value command, live preview, more button, drop-down form"
+        classes="paper group-caption">
+      <flex-panel id="gallery.commands.gallery.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; align-items: center; column-gap: 20px">
+        <ribbon-gallery id="gallery.commands.styles"
+            accessible-name="Styles"
+            item-style="width: 312px; height: 84px"/>
+        <button id="gallery.commands.styles.button"
+            text="Styles"
+            item-style="min-width: 110px"/>
+        <label id="gallery.commands.gallery.status"
+            text="Hover an item for 300 ms to preview it"
+            classes="muted small"/>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.commands.ribbon-scaling"
-      text="Ribbon · phase 2b: the same tab at 560 and 300 units wide"
-      design-size="930 160"
-      bounds="24 1402 930 160"
-      classes="paper group-caption">
-    <ribbon id="gallery.commands.ribbon-scaling.wide"
-        accessible-name="Ribbon at 560 units"
-        bounds="22 36 560 112"/>
-    <ribbon id="gallery.commands.ribbon-scaling.narrow"
-        accessible-name="Ribbon at 300 units"
-        bounds="602 36 300 112"/>
-  </scaled-group-box>
+    <group-box id="gallery.commands.ribbon-scaling"
+        text="Ribbon · phase 2b: the same tab at 560 and 300 units wide"
+        classes="paper group-caption">
+      <flex-panel id="gallery.commands.ribbon-scaling.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; align-items: flex-start; column-gap: 20px">
+        <ribbon id="gallery.commands.ribbon-scaling.wide"
+            accessible-name="Ribbon at 560 units"
+            item-style="width: 560px"/>
+        <ribbon id="gallery.commands.ribbon-scaling.narrow"
+            accessible-name="Ribbon at 300 units"
+            item-style="width: 300px"/>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.commands.ribbon-file-area"
-      text="Ribbon · phase 6: font control, color picker, Backstage (File) and a Backstage in place"
-      design-size="930 230"
-      bounds="24 1574 930 230"
-      classes="paper group-caption">
-    <ribbon id="gallery.commands.ribbon-file-area.bar"
-        accessible-name="Ribbon with a file area"
-        bounds="22 36 430 112"/>
-    <backstage-view id="gallery.commands.ribbon-file-area.backstage-in-place"
-        accessible-name="Backstage in place"
-        bounds="472 36 430 180"/>
-  </scaled-group-box>
-
-  <label id="gallery.commands.status"
-      text="Ready · toggle &quot;Document modified&quot; to enable Save on every surface"
-      classes="positive emphasis"
-      bounds="24 600 930 26"/>
+    <group-box id="gallery.commands.ribbon-file-area"
+        text="Ribbon · phase 6: font control, color picker, Backstage (File) and a Backstage in place"
+        classes="paper group-caption">
+      <flex-panel id="gallery.commands.ribbon-file-area.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; align-items: flex-start; column-gap: 20px">
+        <ribbon id="gallery.commands.ribbon-file-area.bar"
+            accessible-name="Ribbon with a file area"
+            item-style="width: 430px"/>
+        <backstage-view id="gallery.commands.ribbon-file-area.backstage-in-place"
+            accessible-name="Backstage in place"
+            item-style="width: 430px; height: 180px"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

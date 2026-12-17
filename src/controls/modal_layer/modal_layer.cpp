@@ -1,4 +1,6 @@
+#include "../client_spanning_bounds.hpp"
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/modal_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -84,7 +86,15 @@ Size ModalLayer::measure(Size available) {
     return available;
 }
 
-void ModalLayer::arrange(Rect final_bounds) {
+Size ModalLayer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
+}
+
+void ModalLayer::arrange(Rect handed) {
+    // Over the whole client at each layout (client_spanning_bounds).
+    const Rect final_bounds = detail::client_spanning_bounds(*this, handed);
     arrange_self(final_bounds);
     content_bounds_ = Rect{};
     const Control::Ptr content_shown = content();
@@ -241,7 +251,8 @@ bool ModalLayer::show(const Control::Ptr& owner, Control::Ptr content) {
     ProvisionalChild in_layer(self, content);
     Shown shown{};
     shown.content = std::move(content);
-    shown.lease.overlay = host.open_overlay(owner, self);
+    // Modal: a text-scale change lays it out again, never closes it.
+    shown.lease.overlay = host.open_overlay(owner, self, OverlayOptions{.transient = false});
     if (Event<>* revoked = shown.lease.overlay.closed_event()) {
         shown.lease.overlay_closed =
             (*revoked).subscribe(*this, Delegate<>::bind<ModalLayer, &ModalLayer::on_overlay_revoked>(*this));

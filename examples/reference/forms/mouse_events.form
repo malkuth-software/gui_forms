@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A panel holding a button; mouse_events.cpp listens to both. -->
+<!-- A panel holding a button; mouse_events.cpp listens to both and presses
+   the pointer at fixed points, so the panel places the button by bounds. -->
 <form xmlns="urn:gui-forms:form:1" id="example.window"
     text="Mouse events"
     client-size="240 120">
 
-  <panel id="example.surface">
+  <panel id="example.surface" placement="absolute">
     <button id="example.ok" text="OK" bounds="10 10 100 30"/>
   </panel>
 </form>

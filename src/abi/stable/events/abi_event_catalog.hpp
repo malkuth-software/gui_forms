@@ -33,6 +33,7 @@
 #include "gui_forms/components/thread_exception_dialog/thread_exception_dialog.hpp"
 #include "gui_forms/components/toast_notification/toast_notification.hpp"
 #include "gui_forms/components/tool_tip/tool_tip.hpp"
+#include "gui_forms/content/hosted/hosted_program_wire.hpp"
 #include "gui_forms/content/types/content_types.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
@@ -75,6 +76,7 @@
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/controls/help_book_viewer.hpp"
+#include "gui_forms/controls/hosted_document.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
 #include "gui_forms/controls/lcd_pane.hpp"
@@ -650,6 +652,19 @@ struct EnumerationChoices<HostSoundCue> {
 };
 
 template <>
+struct EnumerationChoices<HostedRequestKind> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 6> choices{{
+        {"clipboard_write", static_cast<std::int64_t>(HostedRequestKind::clipboard_write)},
+        {"alert", static_cast<std::int64_t>(HostedRequestKind::alert)},
+        {"open_file", static_cast<std::int64_t>(HostedRequestKind::open_file)},
+        {"save_file", static_cast<std::int64_t>(HostedRequestKind::save_file)},
+        {"folder", static_cast<std::int64_t>(HostedRequestKind::folder)},
+        {"color", static_cast<std::int64_t>(HostedRequestKind::color)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<ImageListChangeKind> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 6> choices{{
@@ -965,7 +980,7 @@ struct EnumerationChoices<PageSelectionCause> {
 template <>
 struct EnumerationChoices<PartMark> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 41> choices{{
+    static constexpr std::array<EnumerationChoice, 42> choices{{
         {"none", static_cast<std::int64_t>(PartMark::none)},
         {"check", static_cast<std::int64_t>(PartMark::check)},
         {"indeterminate", static_cast<std::int64_t>(PartMark::indeterminate)},
@@ -1006,6 +1021,7 @@ struct EnumerationChoices<PartMark> {
         {"motion_off", static_cast<std::int64_t>(PartMark::motion_off)},
         {"gear", static_cast<std::int64_t>(PartMark::gear)},
         {"back", static_cast<std::int64_t>(PartMark::back)},
+        {"star", static_cast<std::int64_t>(PartMark::star)},
         {"count", static_cast<std::int64_t>(PartMark::count)},
     }};
 };
@@ -1530,6 +1546,12 @@ void read_field(EventFields& fields, std::string_view name, HelpPrintRequest& va
 void append_field(EventFields& fields, std::string_view name, const HelpRequestEvent& value);
 void read_field(EventFields& fields, std::string_view name, HelpRequestEvent& value);
 void append_field(EventFields& fields, std::string_view name, const HelpSectionToggle& value);
+void append_field(EventFields& fields, std::string_view name, const HostedDocumentRequest& value);
+void read_field(EventFields& fields, std::string_view name, HostedDocumentRequest& value);
+void append_field(EventFields& fields, std::string_view name, const HostedRecoveryOffer& value);
+void read_field(EventFields& fields, std::string_view name, HostedRecoveryOffer& value);
+void append_field(EventFields& fields, std::string_view name, const HostedRequestRecord& value);
+void read_field(EventFields& fields, std::string_view name, HostedRequestRecord& value);
 void append_field(EventFields& fields, std::string_view name, const ImageId& value);
 void append_field(EventFields& fields, std::string_view name, const ImageListChange& value);
 void append_field(EventFields& fields, std::string_view name, const ItemCheckEvent& value);
@@ -1658,6 +1680,7 @@ void append_field(EventFields& fields, std::string_view name, const TabSelection
 void append_field(EventFields& fields, std::string_view name, const TaskDialogButtonClick& value);
 void read_field(EventFields& fields, std::string_view name, TaskDialogButtonClick& value);
 void append_field(EventFields& fields, std::string_view name, const TaskDialogResult& value);
+void append_field(EventFields& fields, std::string_view name, const TextClassFactors& value);
 void append_field(EventFields& fields, std::string_view name, const TextLanguage& value);
 void read_field(EventFields& fields, std::string_view name, TextLanguage& value);
 void append_field(EventFields& fields, std::string_view name, const TextSelection& value);
@@ -2644,6 +2667,60 @@ inline void append_field(EventFields& fields, std::string_view name, const HelpS
     fields.leave(prefix);
 }
 
+inline void append_field(EventFields& fields, std::string_view name, const HostedDocumentRequest& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "request", value.request);
+    append_field(fields, "handled", value.handled);
+    fields.leave(prefix);
+}
+
+inline void read_field(EventFields& fields, std::string_view name, HostedDocumentRequest& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    read_field(fields, "request", value.request);
+    read_field(fields, "handled", value.handled);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const HostedRecoveryOffer& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "path", value.path);
+    append_field(fields, "recover", value.recover);
+    fields.leave(prefix);
+}
+
+inline void read_field(EventFields& fields, std::string_view name, HostedRecoveryOffer& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    read_field(fields, "path", value.path);
+    read_field(fields, "recover", value.recover);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const HostedRequestRecord& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "request", value.request);
+    append_field(fields, "layer", value.layer);
+    append_field(fields, "kind", value.kind);
+    append_field(fields, "value", value.value);
+    append_field(fields, "title", value.title);
+    append_field(fields, "text", value.text);
+    append_field(fields, "name", value.name);
+    append_field(fields, "filters", value.filters);
+    fields.leave(prefix);
+}
+
+inline void read_field(EventFields& fields, std::string_view name, HostedRequestRecord& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    read_field(fields, "request", value.request);
+    read_field(fields, "layer", value.layer);
+    read_field(fields, "kind", value.kind);
+    read_field(fields, "value", value.value);
+    read_field(fields, "title", value.title);
+    read_field(fields, "text", value.text);
+    read_field(fields, "name", value.name);
+    read_field(fields, "filters", value.filters);
+    fields.leave(prefix);
+}
+
 inline void append_field(EventFields& fields, std::string_view name, const ImageId& value) {
     // An identity: the field is its one value.
     append_field(fields, name, value.value);
@@ -3405,6 +3482,7 @@ inline void append_field(EventFields& fields, std::string_view name, const PortR
 inline void append_field(EventFields& fields, std::string_view name, const PresentationSettings& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "text_scale", value.text_scale);
+    append_field(fields, "text_classes", value.text_classes);
     append_field(fields, "high_contrast", value.high_contrast);
     append_field(fields, "reduced_motion", value.reduced_motion);
     append_field(fields, "sound_enabled", value.sound_enabled);
@@ -3416,6 +3494,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Prese
     append_field(fields, "caret", value.caret);
     append_field(fields, "colour_scheme", value.colour_scheme);
     append_field(fields, "minimum_content_scale", value.minimum_content_scale);
+    append_field(fields, "assistive_technology_active", value.assistive_technology_active);
     fields.leave(prefix);
 }
 
@@ -3796,6 +3875,16 @@ inline void append_field(EventFields& fields, std::string_view name, const TaskD
     append_field(fields, "verification_checked", value.verification_checked);
     append_field(fields, "radio_button_id", value.radio_button_id);
     append_field(fields, "input_text", value.input_text);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const TextClassFactors& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "body", value.body);
+    append_field(fields, "caption", value.caption);
+    append_field(fields, "title", value.title);
+    append_field(fields, "monospace", value.monospace);
+    append_field(fields, "minimum_size", value.minimum_size);
     fields.leave(prefix);
 }
 
@@ -4671,6 +4760,15 @@ inline SubscriptionToken connect_button_base_clicked(Component& source, const Ev
     return token;
 }
 
+inline SubscriptionToken connect_hosted_document_close_answered(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).close_answered(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_help_book_close_requested(Component& source, const EventSink& sink) {
     HelpBook* typed = dynamic_cast<HelpBook*>(&source);
     if (typed == nullptr) {
@@ -4682,6 +4780,15 @@ inline SubscriptionToken connect_help_book_close_requested(Component& source, co
 
 inline SubscriptionToken connect_backstage_view_close_requested(Component& source, const EventSink& sink) {
     BackstageView* typed = dynamic_cast<BackstageView*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).close_requested(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_hosted_document_close_requested(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
     if (typed == nullptr) {
         return SubscriptionToken{};
     }
@@ -6080,6 +6187,15 @@ inline SubscriptionToken connect_window_mdi_child_activate(Component& source, co
     return token;
 }
 
+inline SubscriptionToken connect_hosted_document_menu_changed(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).menu_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_notify_icon_menu_item_invoked(Component& source, const EventSink& sink) {
     NotifyIcon* typed = dynamic_cast<NotifyIcon*>(&source);
     if (typed == nullptr) {
@@ -6606,6 +6722,15 @@ inline SubscriptionToken connect_ribbon_recent_item_invoked(Component& source, c
     return token;
 }
 
+inline SubscriptionToken connect_hosted_document_recovery_offered(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).recovery_offered(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_control_relative_pointer(Component& source, const EventSink& sink) {
     Control* typed = dynamic_cast<Control*>(&source);
     if (typed == nullptr) {
@@ -6624,12 +6749,30 @@ inline SubscriptionToken connect_control_relative_pointer_ended(Component& sourc
     return token;
 }
 
+inline SubscriptionToken connect_hosted_document_request_raised(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).request_raised(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_window_capsule_requested(Component& source, const EventSink& sink) {
     WindowCapsule* typed = dynamic_cast<WindowCapsule*>(&source);
     if (typed == nullptr) {
         return SubscriptionToken{};
     }
     SubscriptionToken token = subscribe_forwarded((*typed).requested(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_hosted_document_requests_revoked(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).requests_revoked(), sink);
     return token;
 }
 
@@ -7191,6 +7334,15 @@ inline SubscriptionToken connect_content_surface_status_changed(Component& sourc
     return token;
 }
 
+inline SubscriptionToken connect_hosted_document_status_changed(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).status_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_step_indicator_step_clicked(Component& source, const EventSink& sink) {
     StepIndicator* typed = dynamic_cast<StepIndicator*>(&source);
     if (typed == nullptr) {
@@ -7375,6 +7527,15 @@ inline SubscriptionToken connect_timer_tick(Component& source, const EventSink& 
     return token;
 }
 
+inline SubscriptionToken connect_hosted_document_title_changed(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).title_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_expandable_sections_toggled(Component& source, const EventSink& sink) {
     ExpandableSections* typed = dynamic_cast<ExpandableSections*>(&source);
     if (typed == nullptr) {
@@ -7411,6 +7572,15 @@ inline SubscriptionToken connect_control_tool_tip_text_changed(Component& source
     return token;
 }
 
+inline SubscriptionToken connect_list_box_top_index_changed(Component& source, const EventSink& sink) {
+    ListBox* typed = dynamic_cast<ListBox*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).top_index_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_backstage_view_topic_changed(Component& source, const EventSink& sink) {
     BackstageView* typed = dynamic_cast<BackstageView*>(&source);
     if (typed == nullptr) {
@@ -7426,6 +7596,15 @@ inline SubscriptionToken connect_masked_text_box_type_validation_completed(Compo
         return SubscriptionToken{};
     }
     SubscriptionToken token = subscribe_forwarded((*typed).type_validation_completed(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_hosted_document_unsaved_changed(Component& source, const EventSink& sink) {
+    HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).unsaved_changed(), sink);
     return token;
 }
 
@@ -7682,7 +7861,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 399> event_connectors{{
+inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -7752,8 +7931,10 @@ inline constexpr std::array<EventConnector, 399> event_connectors{{
     {"click", "Control", &connect_control_click},
     {"click", "NotifyIcon", &connect_notify_icon_click},
     {"clicked", "ButtonBase", &connect_button_base_clicked},
+    {"close_answered", "HostedDocument", &connect_hosted_document_close_answered},
     {"close_requested", "HelpBook", &connect_help_book_close_requested},
     {"close_requested", "BackstageView", &connect_backstage_view_close_requested},
+    {"close_requested", "HostedDocument", &connect_hosted_document_close_requested},
     {"closed", "FontDialog", &connect_font_dialog_closed},
     {"closed", "Callout", &connect_callout_closed},
     {"closed", "InfoBanner", &connect_info_banner_closed},
@@ -7905,6 +8086,7 @@ inline constexpr std::array<EventConnector, 399> event_connectors{{
     {"mask_input_rejected", "MaskedTextBox", &connect_masked_text_box_mask_input_rejected},
     {"material_changed", "MaterialPanel", &connect_material_panel_material_changed},
     {"mdi_child_activate", "Window", &connect_window_mdi_child_activate},
+    {"menu_changed", "HostedDocument", &connect_hosted_document_menu_changed},
     {"menu_item_invoked", "NotifyIcon", &connect_notify_icon_menu_item_invoked},
     {"minimized_changed", "Ribbon", &connect_ribbon_minimized_changed},
     {"mouse_capture_changed", "Control", &connect_control_mouse_capture_changed},
@@ -7963,9 +8145,12 @@ inline constexpr std::array<EventConnector, 399> event_connectors{{
     {"radio_button_changed", "TaskDialog", &connect_task_dialog_radio_button_changed},
     {"range_changed", "RangeControl", &connect_range_control_range_changed},
     {"recent_item_invoked", "Ribbon", &connect_ribbon_recent_item_invoked},
+    {"recovery_offered", "HostedDocument", &connect_hosted_document_recovery_offered},
     {"relative_pointer", "Control", &connect_control_relative_pointer},
     {"relative_pointer_ended", "Control", &connect_control_relative_pointer_ended},
+    {"request_raised", "HostedDocument", &connect_hosted_document_request_raised},
     {"requested", "WindowCapsule", &connect_window_capsule_requested},
+    {"requests_revoked", "HostedDocument", &connect_hosted_document_requests_revoked},
     {"reset_requested", "PropertyList", &connect_property_list_reset_requested},
     {"right_to_left_changed", "Control", &connect_control_right_to_left_changed},
     {"right_to_left_changed", "ErrorProvider", &connect_error_provider_right_to_left_changed},
@@ -8028,6 +8213,7 @@ inline constexpr std::array<EventConnector, 399> event_connectors{{
     {"state_changed", "NavigationPane", &connect_navigation_pane_state_changed},
     {"state_changed", "Command", &connect_command_state_changed},
     {"status_changed", "ContentSurface", &connect_content_surface_status_changed},
+    {"status_changed", "HostedDocument", &connect_hosted_document_status_changed},
     {"step_clicked", "StepIndicator", &connect_step_indicator_step_clicked},
     {"stopped", "SubSurfaceHost", &connect_sub_surface_host_stopped},
     {"strip_moved", "ToolStripContainer", &connect_tool_strip_container_strip_moved},
@@ -8048,12 +8234,15 @@ inline constexpr std::array<EventConnector, 399> event_connectors{{
     {"theme_changed", "Window", &connect_window_theme_changed},
     {"theme_sheet_compiled", "Control", &connect_control_theme_sheet_compiled},
     {"tick", "Timer", &connect_timer_tick},
+    {"title_changed", "HostedDocument", &connect_hosted_document_title_changed},
     {"toggled", "ExpandableSections", &connect_expandable_sections_toggled},
     {"token_added", "TokenBox", &connect_token_box_token_added},
     {"token_removed", "TokenBox", &connect_token_box_token_removed},
     {"tool_tip_text_changed", "Control", &connect_control_tool_tip_text_changed},
+    {"top_index_changed", "ListBox", &connect_list_box_top_index_changed},
     {"topic_changed", "BackstageView", &connect_backstage_view_topic_changed},
     {"type_validation_completed", "MaskedTextBox", &connect_masked_text_box_type_validation_completed},
+    {"unsaved_changed", "HostedDocument", &connect_hosted_document_unsaved_changed},
     {"user_added_row", "DataGridView", &connect_data_grid_view_user_added_row},
     {"user_deleted_row", "DataGridView", &connect_data_grid_view_user_deleted_row},
     {"user_deleting_row", "DataGridView", &connect_data_grid_view_user_deleting_row},

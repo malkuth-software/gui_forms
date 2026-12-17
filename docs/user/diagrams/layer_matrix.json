@@ -24,7 +24,7 @@
    ]
   },
   "core/surface_root -> core/control": {
-   "names": 18,
+   "names": 19,
    "exempt": [],
    "sample": [
     "ActiveBorder",
@@ -33,12 +33,12 @@
     "ActiveBorderPose",
     "AutoValidate",
     "Control",
-    "ControlStyles",
-    "ControlTreeAccess"
+    "ControlSemanticFacts",
+    "ControlStyles"
    ]
   },
   "core/surface_root -> core/dispatcher": {
-   "names": 12,
+   "names": 13,
    "exempt": [],
    "sample": [
     "DispatchDrainResult",
@@ -89,7 +89,7 @@
    ]
   },
   "core/surface_root -> core/presentation": {
-   "names": 27,
+   "names": 29,
    "exempt": [],
    "sample": [
     "BackdropChain",
@@ -112,7 +112,7 @@
    ]
   },
   "core/surface_root -> core/theme": {
-   "names": 11,
+   "names": 13,
    "exempt": [],
    "sample": [
     "BandDeclaration",
@@ -122,16 +122,17 @@
     "ControlVisualContext",
     "ControlVisualRecipe",
     "ExpressionInputIndex",
-    "Theme"
+    "HostHighContrast"
    ]
   },
   "core/theme -> core/presentation": {
-   "names": 4,
+   "names": 5,
    "exempt": [],
    "sample": [
     "BackdropChain",
     "ColourScheme",
     "ColourSchemeSet",
+    "HighContrastPalette",
     "SystemColourHints"
    ]
   },
@@ -232,7 +233,7 @@
     "SurfaceTreeAccess"
    ],
    "upward_names": [],
-   "upward_includes": 3
+   "upward_includes": 4
   },
   "core/control -> core/dispatcher": {
    "names": 4,
@@ -258,11 +259,13 @@
    ]
   },
   "core/control -> core/presentation": {
-   "names": 2,
+   "names": 4,
    "exempt": [],
    "sample": [
     "ColourScheme",
-    "PresentationSettings"
+    "HighContrastPalette",
+    "PresentationSettings",
+    "TextClass"
    ]
   },
   "core/control -> core/window": {
@@ -322,19 +325,20 @@
     "SurfaceTreeAccess"
    ]
   },
+  "core/resolver -> core/presentation": {
+   "names": 3,
+   "exempt": [],
+   "sample": [
+    "BackdropChain",
+    "BackdropOperation",
+    "HighContrastPalette"
+   ]
+  },
   "core/resolver -> core/window": {
    "names": 1,
    "exempt": [],
    "sample": [
     "Window"
-   ]
-  },
-  "core/resolver -> core/presentation": {
-   "names": 2,
-   "exempt": [],
-   "sample": [
-    "BackdropChain",
-    "BackdropOperation"
    ]
   },
   "render -> core/window": {
@@ -383,22 +387,8 @@
     "GradientRamp"
    ]
   },
-  "controls -> core/theme": {
-   "names": 61,
-   "exempt": [],
-   "sample": [
-    "BasicControlStyle",
-    "CandySeed",
-    "CanvasFlowStyle",
-    "ColourPosition",
-    "ContrastVerdict",
-    "ControlPartMetrics",
-    "ControlStateRecipes",
-    "ControlStripePattern"
-   ]
-  },
   "controls -> core/control": {
-   "names": 21,
+   "names": 22,
    "exempt": [],
    "sample": [
     "AnchorStyles",
@@ -412,7 +402,7 @@
    ]
   },
   "controls -> core/surface_root": {
-   "names": 39,
+   "names": 46,
    "exempt": [],
    "sample": [
     "AcceleratorOptions",
@@ -421,28 +411,33 @@
     "ControlCaptureOptions",
     "ControlLookup",
     "ControlSnapshot",
-    "FocusScopeCloseReason",
-    "FocusScopeId"
+    "DrawTraceDraw",
+    "DrawTraceDrawKind"
    ]
   },
-  "controls -> core/presentation": {
-   "names": 7,
+  "controls -> core/theme": {
+   "names": 46,
    "exempt": [],
    "sample": [
-    "ColourScheme",
-    "PresentationOverrides",
-    "PresentationSettings",
-    "SystemColourHints",
-    "WindowBandAppearance",
-    "WindowBandOptions",
-    "WindowBandState"
+    "BasicControlStyle",
+    "CanvasFlowStyle",
+    "ColourPosition",
+    "ContrastVerdict",
+    "ControlPartMetrics",
+    "ControlStateRecipes",
+    "ControlStripePattern",
+    "ControlSurfaceState"
    ]
   },
-  "controls -> core/display": {
-   "names": 1,
+  "controls -> core/dispatcher": {
+   "names": 5,
    "exempt": [],
    "sample": [
-    "PaintPlane"
+    "DispatchOperation",
+    "DispatchOperationState",
+    "DispatcherSnapshot",
+    "ModelCauseScope",
+    "WindowDispatcher"
    ]
   },
   "controls -> core/window": {
@@ -459,15 +454,23 @@
     "NativePopupToken"
    ]
   },
-  "controls -> core/dispatcher": {
-   "names": 5,
+  "controls -> core/display": {
+   "names": 1,
    "exempt": [],
    "sample": [
-    "DispatchCancelledError",
-    "DispatchOperation",
-    "DispatchOperationState",
-    "DispatcherSnapshot",
-    "WindowDispatcher"
+    "PaintPlane"
+   ]
+  },
+  "controls -> core/presentation": {
+   "names": 6,
+   "exempt": [],
+   "sample": [
+    "ColourScheme",
+    "PresentationOverrides",
+    "PresentationSettings",
+    "WindowBandAppearance",
+    "WindowBandOptions",
+    "WindowBandState"
    ]
   },
   "core/tracker -> core/theme": {
@@ -478,6 +481,17 @@
     "MediaFacts",
     "Theme"
    ]
+  },
+  "core/tracker -> core/surface_root": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "SurfaceRoot"
+   ],
+   "upward_names": [
+    "SurfaceRoot"
+   ],
+   "upward_includes": 0
   },
   "core/tracker -> core/presentation": {
    "names": 1,
@@ -503,16 +517,6 @@
    "sample": [
     "Window"
    ]
-  },
-  "core/* -> host": {
-   "names": 0,
-   "exempt": [],
-   "sample": [],
-   "upward_names": [
-    "PageFileAnswer",
-    "PageFileStatus"
-   ],
-   "upward_includes": 2
   }
  },
  "exceptions": [
@@ -628,18 +632,17 @@
    "reason": "Header-only fail-fast used by the worker pool (step 11), as E6"
   }
  ],
- "files": 2253,
+ "files": 2432,
  "upward": {
-  "core/* -> host": {
-   "names": [
-    "PageFileAnswer",
-    "PageFileStatus"
-   ],
-   "includes": 2
-  },
   "core/control -> core/surface_root": {
    "names": [],
-   "includes": 3
+   "includes": 4
+  },
+  "core/tracker -> core/surface_root": {
+   "names": [
+    "SurfaceRoot"
+   ],
+   "includes": 0
   }
  }
 }

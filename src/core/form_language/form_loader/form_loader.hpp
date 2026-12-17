@@ -31,14 +31,19 @@
 #include <string_view>
 #include <variant>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::form_language {
 
 // The window a form root describes, for the caller to apply: its title,
 // client size, and the stable IDs of its accept and cancel buttons.
+// `client-size="content"` sets size_to_content and leaves client_size
+// empty: the caller sizes the window from its root
+// (Window::size_client_to_content).
 struct LoadedWindow final {
     std::string title{};
     std::optional<Size> client_size{};
+    bool size_to_content{};
     std::string accept_button{};
     std::string cancel_button{};
 };
@@ -51,7 +56,7 @@ using FormSourceReference =
 
 // The sources a run-time load binds, by the names the document's bindings
 // write. Caller-owned; borrowed by load_form for its call.
-class FormSources final {
+class FormSources final : public LibraryAllocated {
 public:
     // Adds `source` under `name`. A name added before, or one that is not a
     // binding source's spelling (one C++ identifier), is

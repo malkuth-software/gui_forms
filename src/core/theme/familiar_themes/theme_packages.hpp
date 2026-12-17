@@ -3,6 +3,7 @@
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -22,6 +23,24 @@ struct EmbeddedThemeFile final {
     std::string_view path{};
     std::span<const unsigned char> bytes{};
 };
+
+// One embedded package as the built-in registry lists it (built_in_themes):
+// its id (its directory's name, which its manifest's `name` repeats), the
+// manifest's title (the id where it gives none), order (`ordered` false
+// where it gives none) and accent, 0xRRGGBB (`has_accent` false where it
+// gives none): the colour a package that is no FamiliarTheme is compiled
+// at, and its build's palettes are derived from.
+struct EmbeddedThemePackage final {
+    std::string_view id{};
+    std::string_view title{};
+    std::uint32_t order{};
+    bool ordered{};
+    std::uint32_t accent{};
+    bool has_accent{};
+};
+
+// Every package in assets/themes, by id (cmake/embed_theme_packages.cmake).
+[[nodiscard]] std::span<const EmbeddedThemePackage> built_in_theme_packages() noexcept;
 
 // The built-in package `id` (its manifest and every file it names), or an
 // empty package (no manifest) where no package of that id ships.

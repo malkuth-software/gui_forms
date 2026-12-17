@@ -83,7 +83,7 @@ gui_forms::BindingSource
       **bindings** : ``std::vector<std::shared_ptr<Binding>>``, read-only
          The bindings currently connected to the source.
 
-      **sort** : ``std::vector<BindingSortKey>``
+      **sort** : ``std::span<const BindingSortKey>``
          The sort keys, each a column name and a :cpp:enum:`BindingSortDirection <gui_forms::BindingSortDirection>`.
          ``set_sort(keys)`` sorts the shown rows and :cpp:func:`remove_sort <gui_forms::BindingSource::remove_sort>` restores the
          provider's order. A provider that sorts is asked to; otherwise the
@@ -134,7 +134,7 @@ gui_forms::BindingSource
       **raise_list_changed_events** : ``bool``, default ``true``
          Whether :cpp:func:`list_changed <gui_forms::BindingSource::list_changed>` is raised. Bound controls are updated either way.
 
-      **data_member** : ``std::string``, default ``""``
+      **data_member** : ``std::string_view``, default ``""``
          A name stored for consumers of the source. Changing it raises
          :cpp:func:`data_member_changed <gui_forms::BindingSource::data_member_changed>` and refreshes the bindings; the source itself
          does not use it to look up fields.
@@ -430,7 +430,7 @@ gui_forms::BindingSource
 
       The bindings currently connected to the source.
 
-   .. cpp:function:: const std::vector<BindingSortKey>& sort() const& noexcept
+   .. cpp:function:: std::span<const BindingSortKey> sort() const& noexcept
 
       The sort keys, each a column name and a :cpp:enum:`BindingSortDirection <gui_forms::BindingSortDirection>`.
       ``set_sort(keys)`` sorts the shown rows and :cpp:func:`remove_sort <gui_forms::BindingSource::remove_sort>` restores the
@@ -516,7 +516,7 @@ gui_forms::BindingSource
 
       Sets :cpp:func:`raise_list_changed_events <gui_forms::BindingSource::raise_list_changed_events>`; see the property's description above.
 
-   .. cpp:function:: const std::string& data_member() const& noexcept
+   .. cpp:function:: std::string_view data_member() const& noexcept
 
       A name stored for consumers of the source. Changing it raises
       :cpp:func:`data_member_changed <gui_forms::BindingSource::data_member_changed>` and refreshes the bindings; the source itself

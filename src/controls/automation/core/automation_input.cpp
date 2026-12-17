@@ -88,7 +88,7 @@ struct ActionName final {
     SemanticAction action{SemanticAction::press};
 };
 
-constexpr stx::Array<ActionName, 10> action_names{{
+constexpr stx::Array<ActionName, 12> action_names{{
     {"focus", SemanticAction::focus},
     {"press", SemanticAction::press},
     {"select", SemanticAction::select},
@@ -99,6 +99,10 @@ constexpr stx::Array<ActionName, 10> action_names{{
     {"show_menu", SemanticAction::show_menu},
     {"set_value", SemanticAction::set_value},
     {"close", SemanticAction::close},
+    // The window's own (gui-study items 11 and 13): value is the scroll
+    // request ("h=..;v=..") or the custom action's ID.
+    {"scroll", SemanticAction::scroll},
+    {"custom", SemanticAction::custom},
 }};
 
 } // namespace

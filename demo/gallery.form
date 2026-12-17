@@ -29,34 +29,51 @@
       classes="shell-canvas"
       bounds="0 0 1280 820">
 
-    <panel id="gallery.command-strip"
-        bounds="0 0 1280 34"
-        dock="top">
+    <!-- The command strip flows: its items keep their natural sizes on one
+       line, the status takes the rest and wraps its text, and the strip is
+       as tall as its content (auto-size; docked at the top, it takes its
+       measured height). Larger text, a longer status or a narrower window
+       wrap it instead of scrolling it. -->
+    <flex-panel id="gallery.command-strip"
+        dock="top"
+        auto-size="true"
+        padding="5 6 4 6"
+        style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 4px">
       <button id="gallery.command.reset"
           text="Reset"
-          bounds="6 5 72 24"/>
+          item-style="min-width: 72px"/>
       <button id="gallery.command.diagnostics"
           text="Diagnostics"
-          bounds="84 5 96 24"/>
-      <picture-box id="gallery.command.status-badge" accessible-name="Host status" bounds="188 9 16 16"/>
+          item-style="min-width: 96px"/>
+      <picture-box id="gallery.command.status-badge" accessible-name="Host status"
+          item-style="width: 16px; height: 16px"/>
       <label id="gallery.command.status"
           text="Portable core · drop-ready"
           classes="control-body"
-          bounds="210 5 1064 24"/>
-    </panel>
+          text-wrapping="word"
+          vertical-alignment="start"
+          item-style="flex-grow: 1; flex-basis: 0px"/>
+    </flex-panel>
     <!-- The navigation lists every page, more than fit in one column, so it
-       scrolls; the program adds the rows above the paper. -->
+       scrolls; the program adds the rows above the paper. The shell's
+       landmarks (navigation, main, the status strip's region and the
+       diagnostics' region) let a reader jump between them. -->
     <scrollable-control id="gallery.sidebar"
         bounds="0 34 238 786"
         dock="left"
-        auto-scroll="true">
+        auto-scroll="true"
+        landmark="navigation">
       <panel id="gallery.sidebar.paper" classes="navigation-paper" bounds="0 0 206 786"/>
     </scrollable-control>
-    <!-- Before the page area, so it claims its edge first. -->
+    <!-- Before the page area, so it claims its edge first. The status
+       strip is the shell's region landmark that is always shown (the
+       diagnostics' region is hidden until asked for). -->
     <panel id="gallery.status"
         classes="status-strip"
         bounds="238 776 1042 44"
-        dock="bottom">
+        dock="bottom"
+        landmark="region"
+        accessible-name="Status">
       <panel id="gallery.status.rule" classes="rule-line" bounds="0 0 1042 1" dock="top"/>
       <label id="gallery.status.text" bounds="18 10 800 24" anchor="top left right"/>
       <check-box id="gallery.status.live"
@@ -71,7 +88,8 @@
     <group-box id="gallery.diagnostics"
         text="Diagnostics"
         bounds="1000 34 280 742"
-        dock="right">
+        dock="right"
+        landmark="region">
       <bind property="visible" to="diagnostics_visible" mode="one-way"/>
       <label id="gallery.diagnostics.about" text="GUI.Forms Gallery" classes="note" bounds="10 22 260 52"/>
       <label id="gallery.diagnostics.renderer" text="renderer" classes="body" bounds="10 80 260 20"/>
@@ -95,6 +113,8 @@
     <panel id="gallery.content"
         classes="shell-canvas"
         bounds="238 34 1042 742"
-        dock="fill"/>
+        dock="fill"
+        landmark="main"
+        accessible-name="Page"/>
   </panel>
 </form>

@@ -1,4 +1,5 @@
 #include "../../core/anatomy/field_tables.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/controls/backstage_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -223,6 +224,12 @@ BackstageView::Geometry BackstageView::geometry() const {
 
 Size BackstageView::measure(Size available) {
     return available;
+}
+
+Size BackstageView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 // The selected topic's page fills the page part; the other pages collapse.
@@ -496,9 +503,12 @@ bool BackstageView::process_mnemonic_self(char32_t character) {
 
 // -- semantics -----------------------------------------------------------------
 
+// The view holds its column's topic tabs, so it is their tab list, as a
+// TabControl is its tabs' (the column runs top to bottom).
 SemanticDescriptor BackstageView::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
-    descriptor.role = SemanticRole::group;
+    descriptor.role = SemanticRole::tab_group;
+    descriptor.orientation.set(SemanticOrientation::vertical);
     descriptor.name = accessible_name.read().empty() ? "Backstage" : accessible_name.read();
     descriptor.description = accessible_description.read();
     descriptor.actions = {SemanticAction::focus};

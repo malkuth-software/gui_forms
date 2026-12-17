@@ -99,6 +99,8 @@ gui_forms::SurfaceRoot
          motion on puts every motion value of the window at its end in the same
          call.
 
+      **hit_slop** : ``bool``
+
       **presentation_base** : ``PresentationSettings``, read-only
          The window's own presentation settings, before its overrides.
 
@@ -129,6 +131,14 @@ gui_forms::SurfaceRoot
 
       **band_presented** : ``bool``
          Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+
+      **draw_trace_limit** : ``std::size_t``, read-only
+         The frames the trace keeps; 0 while it is off.
+
+      **draw_traced** : ``bool``, read-only
+         Whether the trace is on: a host tests this before building a note.
+
+      **draw_trace_host** : ``DrawTraceHostReport``, read-only
 
       **blend_study_setting** : ``stxlib::Optional<BlendStudyMode>``, read-only
          The window's own setting for the blend study, which counts how each
@@ -641,6 +651,8 @@ gui_forms::SurfaceRoot
         - Zeroes the activity counters, keeping the population and depth values, so a test can measure one workload.
       * - :cpp:func:`control <gui_forms::SurfaceRoot::control>`
         - The control attached to the window with ``stable_id`` (stage B, B.3: a runtime-loaded form's controls, a rule's target), as find() gives it but with the reason when there is none.
+      * - :cpp:func:`owe_host_client_size <gui_forms::SurfaceRoot::owe_host_client_size>`
+        - Records the client size this window's content wants from its native window (a native popup sized by its dialog's layout): nothing is asked of the host here, so a layout pass may record it.
       * - :cpp:func:`create_framebuffer <gui_forms::SurfaceRoot::create_framebuffer>`
         - Makes an offscreen :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>` of a logical size at a scale, through the framebuffer painter the host installed, or returns null when none is installed.
       * - :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
@@ -653,6 +665,14 @@ gui_forms::SurfaceRoot
         - Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on.
       * - :cpp:func:`take_band_presentation <gui_forms::SurfaceRoot::take_band_presentation>`
         - The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing).
+      * - :cpp:func:`read_draw_trace <gui_forms::SurfaceRoot::read_draw_trace>`
+        - Copies the kept frames into ``frames`` (cleared first), oldest first; nothing while the trace is off.
+      * - :cpp:func:`declare_draw_trace_host <gui_forms::SurfaceRoot::declare_draw_trace_host>`
+        - What the attached host reports (DrawTraceHostReport); declared when it attaches, kept whether or not the trace is on.
+      * - :cpp:func:`note_draw_invalidation <gui_forms::SurfaceRoot::note_draw_invalidation>`
+        - A rectangle the host asked the platform to invalidate (window logical units, as asked).
+      * - :cpp:func:`note_draw <gui_forms::SurfaceRoot::note_draw>`
+        - One draw of the platform or the host (DrawTraceDraw), joining the newest frame.
       * - :cpp:func:`band_device_strips <gui_forms::SurfaceRoot::band_device_strips>`
         - The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in.
       * - :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`
@@ -875,6 +895,8 @@ gui_forms::SurfaceRoot
         - Shows :cpp:func:`theme <gui_forms::SurfaceRoot::theme>` in this window alone, whatever its resources' theme (ApplicationResources::set_theme no longer reaches it); null returns to the resources' theme.
       * - :cpp:func:`set_invalidation_overlay <gui_forms::SurfaceRoot::set_invalidation_overlay>`
         - The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp).
+      * - :cpp:func:`set_draw_trace <gui_forms::SurfaceRoot::set_draw_trace>`
+        - The draw trace (draw_trace.hpp; the MCP inspect section "draw"): turned on keeping the newest ``frames`` frames (at most maximum_draw_trace_frames; one already on keeps its newest frames up to the new count), or off with 0, which drops what it kept.
       * - :cpp:func:`set_blend_study <gui_forms::SurfaceRoot::set_blend_study>`
         - The blend and opaque study (2026-11-16; see blend_study.hpp).
       * - :cpp:func:`set_paint_wake_handler <gui_forms::SurfaceRoot::set_paint_wake_handler>`
@@ -1007,6 +1029,12 @@ gui_forms::SurfaceRoot
 
       Sets :cpp:func:`presentation_settings <gui_forms::SurfaceRoot::presentation_settings>`; see the property's description above.
 
+   .. cpp:function:: bool hit_slop() const noexcept
+
+   .. cpp:function:: void set_hit_slop(bool enabled)
+
+      Hit slop, a diagnostic switch (owner, 2026-12-15): on, the default, the parts that take presses outside what they draw take them as they always have: a SplitContainer's or MasterDetailView's seam, a DockSite's seam, a ListView's or TreeListView's column divider, a TreeView's or PropertyList's expander, a DateTimePicker's check box. Off, each takes a press only inside what it draws. collect_hit_areas (diagnostics/hit_areas) reports both areas. Recorded here and applied at the next settle, which lays the window out again; reading hit_slop() gives the setting in force. Root thread.
+
    .. cpp:function:: const PresentationSettings& presentation_base() const noexcept
 
       The window's own presentation settings, before its overrides.
@@ -1051,6 +1079,16 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void set_band_presented(bool presented)
 
       The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new color) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
+
+   .. cpp:function:: std::size_t draw_trace_limit() const noexcept
+
+      The frames the trace keeps; 0 while it is off.
+
+   .. cpp:function:: bool draw_traced() const noexcept
+
+      Whether the trace is on: a host tests this before building a note.
+
+   .. cpp:function:: const DrawTraceHostReport& draw_trace_host() const noexcept
 
    .. cpp:function:: stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept
 
@@ -1782,6 +1820,10 @@ gui_forms::SurfaceRoot
 
       The control attached to the window with ``stable_id`` (stage B, B.3: a runtime-loaded form's controls, a rule's target), as find() gives it but with the reason when there is none. Stable IDs are unique within a window (attaching a repeated one is refused). Changes nothing.
 
+   .. cpp:function:: void owe_host_client_size(Size client_size) noexcept
+
+      Records the client size this window's content wants from its native window (a native popup sized by its dialog's layout): nothing is asked of the host here, so a layout pass may record it. The window's next accepted present (notify_presented) asks the host once, keeping the frame's centre, when the size differs from what the host last got. A later record before that present replaces this one. Ignored outside a run's window, or for a size outside 1 to 32768 each way. UI thread.
+
    .. cpp:function:: std::unique_ptr<PaintFramebuffer> create_framebuffer(Size logical_size, double scale)
 
       Makes an offscreen :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>` of a logical size at a scale,
@@ -1807,6 +1849,22 @@ gui_forms::SurfaceRoot
    .. cpp:function:: DamageRegion take_band_presentation()
 
       The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. UI thread.
+
+   .. cpp:function:: void read_draw_trace(std::vector<DrawTraceFrame>& frames) const
+
+      Copies the kept frames into ``frames`` (cleared first), oldest first; nothing while the trace is off. UI thread.
+
+   .. cpp:function:: void declare_draw_trace_host(const DrawTraceHostReport& report) noexcept
+
+      What the attached host reports (DrawTraceHostReport); declared when it attaches, kept whether or not the trace is on. UI thread.
+
+   .. cpp:function:: void note_draw_invalidation(Rect rect)
+
+      A rectangle the host asked the platform to invalidate (window logical units, as asked). Nothing while the trace is off. UI thread.
+
+   .. cpp:function:: void note_draw(const DrawTraceDraw& draw)
+
+      One draw of the platform or the host (DrawTraceDraw), joining the newest frame. Nothing while the trace is off. UI thread.
 
    .. cpp:function:: std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width, std::uint32_t height) const noexcept
 
@@ -2415,6 +2473,10 @@ gui_forms::SurfaceRoot
 
       The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
 
+   .. cpp:function:: void set_draw_trace(std::size_t frames)
+
+      The draw trace (draw_trace.hpp; the MCP inspect section "draw"): turned on keeping the newest ``frames`` frames (at most maximum_draw_trace_frames; one already on keeps its newest frames up to the new count), or off with 0, which drops what it kept. While it is on, take_damage and take_band_presentation record what they hand the host, notify_presented closes the frame, and the host's notes (note_draw_invalidation, note_draw) join it. UI thread.
+
    .. cpp:function:: void set_blend_study(stxlib::Optional<BlendStudyMode> mode)
 
       The blend and opaque study (2026-11-16; see blend_study.hpp). The window's own setting: a mode, or none to follow the process switch (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first). While the study is on, each paint counts how its frame's device pixels were written (BlendFrameCounters); turning it off keeps the counts and frees the planes. Neither damages the window. UI thread.
@@ -2556,7 +2618,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The focus ring at the settle (gui-study item 26): where the focused control lies now, read from committed geometry after the layout, whether the cue shows and its colours. A ring that moved damages its old and new rectangles in the overlay plane only: no control is invalidated. Arms the pulse wake while a ring shows and motion runs, and disconnects it otherwise. Root thread.
+      The focus ring at the settle (gui-study item 26): the part of the focused control its ancestors show now (none when they show none), read from committed geometry after the layout, whether the cue shows and its colours. A ring that moved damages its old and new rectangles in the overlay plane only: no control is invalidated. Arms the pulse wake while a ring shows and motion runs, and disconnects it otherwise. Root thread.
 
    .. cpp:function:: void focus_ring_due(FrameTime now)
 
@@ -2564,23 +2626,41 @@ gui_forms::SurfaceRoot
 
       The pulse wake: the gold breathes one step, the ring's rectangle is damaged in the overlay plane, and the next wake is armed.
 
-   .. cpp:function:: void paint_focus_ring(Painter& candidate, std::span<const Rect> painted)
+   .. cpp:function:: void paint_focus_ring(Painter& candidate, std::span<const Rect> painted, Rect within)
 
       *Protected.*
 
-      Draws the ring, clipped only to each painted rectangle: no control's clip or scroll viewport cuts it.
+      Draws the ring, clipped only to each painted rectangle within ``within`` (client coordinates): no control's clip or scroll viewport cuts it.
 
    .. cpp:function:: void damage_focus_ring_rect(Rect ring)
 
       *Protected.*
 
-      Damages ``ring``'s rectangle (its outline grown by its width) in the overlay plane and asks for a paint; nothing for an empty one.
+      Damages ``ring``'s rectangle (its outline grown by its width) in the overlay plane, marks the ring's splash stale and asks for a paint; nothing for an empty one.
+
+   .. cpp:function:: Rect focus_ring_reach() const noexcept
+
+      *Protected.*
+
+      The rectangle the shown ring's stroke covers (client coordinates).
 
    .. cpp:function:: void damage_band_strips(Insets widths)
 
       *Protected.*
 
       Damages the four strips of a band ``widths`` wide along the client area's edges, in the overlay plane (the band is drawn after it), and asks for a paint.
+
+   .. cpp:function:: void damage_band_glint(double from_phase, double to_phase)
+
+      *Protected.*
+
+      A sweep's step (band_flash_due): damages only the parts of the band's strips its glint covered at ``from_phase`` and covers at ``to_phase`` (fractions of the outline), the strips whole when that span reaches round the band.
+
+   .. cpp:function:: void damage_band_areas(std::span<const Rect> areas)
+
+      *Protected.*
+
+      damage_band_strips' and damage_band_glint's end: ``areas`` (each already inside the strips) kept for the host while the band is composed at present time, else damaged in the overlay plane.
 
    .. cpp:function:: detail::ModelSignState& model_sign_state()
 
@@ -2598,7 +2678,17 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      Puts ``settings``, valid, in force (presentation_settings\_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+      Puts ``settings``, valid, in force (presentation_settings\_) and runs its consequences now (settle_presentation_effects): the window's construction, which owes no settle. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+
+   .. cpp:function:: bool settle_presentation_effects()
+
+      *Protected.*
+
+      The settle's half: composes an owed write, then, when the settings in force differ from those the consequences last ran for (presentation_effected\_), runs them once (run_presentation_effects): remeasure, motion, overlays, backdrop, the scheme's theme, the band and presentation_changed. Called at the frame's settle and by perform_layout, never by a read. False when a handler destroyed the window.
+
+   .. cpp:function:: bool run_presentation_effects(const PresentationSettings& previous)
+
+      *Protected.*
 
    .. cpp:function:: KeyBindings& held_key_bindings()
 

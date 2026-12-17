@@ -803,16 +803,25 @@ void Plot3DView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.region.present = true;
     record.plot.bounds = plot;
     record.plot.present = true;
-    record.picture.bounds = plot;
-    record.picture.present = picture_ != nullptr;
+    // The picture is rendered in paint, after this publish, for any plot
+    // area with device pixels (render_picture): it is present from the
+    // first layout that gives the plot an area, or while one is kept.
+    record.picture.present = picture_ != nullptr || (plot.width > 0.0 && plot.height > 0.0);
+    if (record.picture.present) {
+        record.picture.bounds = plot;
+    }
     record.x_axis.bounds = axis_bounds(plots::Plot3DAxis::x);
     record.x_axis.present = record.x_axis.bounds.width > 0.0;
     record.y_axis.bounds = axis_bounds(plots::Plot3DAxis::y);
     record.y_axis.present = record.y_axis.bounds.width > 0.0;
     record.z_axis.bounds = axis_bounds(plots::Plot3DAxis::z);
     record.z_axis.present = record.z_axis.bounds.width > 0.0;
-    record.readout.bounds = readout_bounds();
+    // No readout shown, no bounds (an absent part's bounds are empty, as
+    // the picture's above).
     record.readout.present = !readout_.empty();
+    if (record.readout.present) {
+        record.readout.bounds = readout_bounds();
+    }
     record.focus.bounds = Rect{plot.x - 2.0, plot.y - 2.0, plot.width + 4.0, plot.height + 4.0};
     record.focus.present = true;
     // Plot, picture, readout and focus are drawn in the view's states.

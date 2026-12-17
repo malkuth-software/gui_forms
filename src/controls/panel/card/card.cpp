@@ -29,12 +29,15 @@ bool valid_layout(const CardLayout& layout) noexcept {
                        valid_card_extent);
 }
 
-CardLayout themed_card_layout(const ThemeStructureTokens& structure) noexcept {
+// The header and footer are a control height high: a minimum control size,
+// which the user's minimum-size factor scales (gui-study item 29).
+CardLayout themed_card_layout(const ThemeStructureTokens& structure, double minimum_size_scale) noexcept {
+    const double extent = structure.geometry.control_height * minimum_size_scale;
     return {{structure.spacing.large, structure.spacing.medium,
              structure.spacing.large, structure.spacing.medium},
             structure.spacing.medium,
-            structure.geometry.control_height,
-            structure.geometry.control_height};
+            extent,
+            extent};
 }
 
 } // namespace
@@ -95,7 +98,7 @@ Control::Ptr Card::set_footer(Control::Ptr control) {
 }
 
 CardLayout Card::effective_card_layout() const noexcept {
-    return uses_theme_layout_ ? themed_card_layout(product::structure(*this)) : layout_;
+    return uses_theme_layout_ ? themed_card_layout(product::structure(*this), effective_minimum_size_scale()) : layout_;
 }
 
 CardLayout Card::read_view(const decltype(card_layout)&) const {

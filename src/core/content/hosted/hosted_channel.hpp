@@ -106,10 +106,14 @@ public:
                                                               HostedPeerEnd peer_end = HostedPeerEnd::closes);
 
     // Waits up to `timeout` (negative: until one comes) until received
-    // bytes wait, the stream ended, wake() was called or a process of the
-    // watched job exited since the last wait, or, with `writable`, lanes
-    // freed since the last wait.
-    [[nodiscard]] HostedWait wait(std::chrono::milliseconds timeout, bool writable);
+    // bytes wait, the stream ended, wake() was called, a process of the
+    // watched job exited, or lanes freed after a refused send, since the
+    // last wait. The freed lanes always end it: the loop tells of them only
+    // after a send was refused (StreamEvents::writable), so some thread
+    // holds bytes to send, and the owner cannot know that before it waits
+    // (a refusal on another thread may follow its last look). The owner
+    // sends what waits after every wait.
+    [[nodiscard]] HostedWait wait(std::chrono::milliseconds timeout);
     // Appends the bytes received to `out`; a held stream goes on. Returns
     // the bytes taken.
     std::size_t take(std::vector<std::byte>& out);
@@ -182,7 +186,6 @@ private:
     bool exited_{};
     bool closed_{};
     bool woken_{};
-    bool want_writable_{};
     std::uint64_t writable_{};
     std::uint64_t seen_writable_{};
     // send_all's wait (one sender): the writable count it started from.
@@ -194,13 +197,19 @@ private:
 // Wakes `channel`'s owner, for as long as this lives, whenever the surface
 // behind `sink` gets a new size or scale, a stop or a revocation (the
 // content channel's request waker), so the worker reads the request after
-// a wake instead of looking at it on a tick. Destroy it before the channel.
+// a wake instead of looking at it on a tick. The surface's watchdog asking
+// for a ping wakes it the same way (take_ping). Destroy it before the
+// channel.
 class HostedRequestWake final {
 public:
     HostedRequestWake(const ContentFrameSink& sink, HostedChannel& channel) noexcept;
     ~HostedRequestWake();
     HostedRequestWake(const HostedRequestWake&) = delete;
     HostedRequestWake& operator=(const HostedRequestWake&) = delete;
+
+    // Whether the surface asked for a ping since the last call (clears it):
+    // the worker then sends the program one.
+    [[nodiscard]] bool take_ping() const noexcept;
 
 private:
     static void wake_channel(void* context) noexcept;
@@ -240,9 +249,9 @@ enum class HostedQueued : std::uint8_t {
 [[nodiscard]] HostedQueued hosted_queue_message(HostedInputState& state, std::span<const std::byte> message,
                                                 bool droppable);
 // Sends as much of the backlog as the lanes take. False when the channel
-// is broken.
+// is broken. The channel's owner calls it after every wait: a backlog
+// started on another thread ends the wait by the lanes freeing.
 bool hosted_flush_backlog(HostedInputState& state);
-[[nodiscard]] bool hosted_backlog_pending(HostedInputState& state);
 // Connects `channel` as the input (an empty backlog), or disconnects it
 // (null): the input then drops everything.
 void hosted_connect_input(HostedInputState& state, std::shared_ptr<HostedChannel> channel);

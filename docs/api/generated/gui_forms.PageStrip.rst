@@ -715,6 +715,12 @@ gui_forms::PageStrip
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Asked for its min-content length on its main axis, the strip answers the least it lays out in: its edge insets and its overflow buttons (scroll back, scroll forward, list), since it overflows rather than grow; its max-content length is its tabs side by side (measure). A container sizing a track or a line from content (a grid's 1fr column, a flex item's automatic minimum) then lets the strip overflow.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*

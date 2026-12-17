@@ -1,0 +1,378 @@
+name: GUI.Forms sanitizers (checkpoints, NUC)
+# The scheduled sanitizer builds of the newest checkpoint branch, on the
+# self-hosted NUC (the org variable LINUX_X64_RUNNER). Each builds one
+# instrumented Linux x64 tree and publishes its test cache under the
+# checkpoint head (test-cache-<commit>), where gui_forms_tests' sanitizer
+# and thread-sanitizer jobs fetch it:
+#
+#   address  ASan, UBSan and LSan (tools/ci_build.py --sanitize), the
+#            sanitize kind, with the stack-frame check;
+#   thread   ThreadSanitizer (tools/abi_tsan.py --pack-only), the tsan kind.
+#
+# The daily schedules that built them went with the GitHub-hosted schedules
+# (2026-12-08, the CI spend hold); the builds belong on the local runners.
+# Split by sanitizer, one run each on its own schedule, so each run is one
+# job inside the 30-minute budget when its compiler cache is warm: the
+# cache is restored from the newest entry of its family (this workflow's,
+# then native.yml's dispatch jobs', which share the keys) and saved after a
+# passing build, so a day's run compiles only what the checkpoint changed.
+# A cold build (a new compiler or stx pin) may not fit; the answer is a
+# split build (tools/ci_build.py --compile-shard for the sanitized tree),
+# never a longer limit.
+#
+# Not on the checkpoint pull request itself (owner, 2026-12-06: sanitizer
+# jobs run on their own pull request or elsewhere, never on the
+# merge-stacked one): this reads the checkpoint branch on its own schedule.
+# A head whose test cache already holds the kind is not built again.
+#
+# The CI freeze (CI_FREEZE=1) leaves this workflow running: every job is on
+# the NUC. With no NUC configured (LINUX_X64_RUNNER unset) it would fall back
+# to GitHub's ubuntu-24.04, which the freeze forbids, so then it runs only
+# while the freeze is off.
+on:
+  schedule:
+    # 08:23 UTC: address (ASan, UBSan, LSan).
+    - cron: '23 8 * * *'
+    # 09:23 UTC: thread (TSan).
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      sanitizer:
+        description: Which build (address is ASan + UBSan + LSan; thread is TSan; both runs the two at once)
+        type: choice
+        options: [address, thread, both]
+        default: both
+      ref:
+        description: The branch or commit to build (empty takes the newest checkpoint/* branch)
+        type: string
+        default: ''
+      force:
+        description: Build even if the commit's test cache already holds the kind
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  # One build of each kind at a time; a schedule that finds the previous run
+  # still going waits for it.
+  group: gui-forms-sanitizers-${{ github.event.schedule || inputs.sanitizer }}
+  cancel-in-progress: false
+jobs:
+  # Which commit, and which kinds it still lacks.
+  choose:
+    if: vars.LINUX_X64_RUNNER != '' || vars.CI_FREEZE != '1'
+    runs-on: ${{ vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+      ref: ${{ steps.commit.outputs.ref }}
+      address: ${{ steps.kinds.outputs.address }}
+      thread: ${{ steps.kinds.outputs.thread }}
+    steps:
+      - name: Find the commit to build
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.ref }}
+        run: |
+          set -eu
+          git init -q probe
+          cd probe
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "$REQUESTED" ]; then
+            ref="$REQUESTED"
+          else
+            # The newest checkpoint branch by its head's commit time.
+            git fetch -q --depth 1 origin '+refs/heads/checkpoint/*:refs/remotes/origin/checkpoint/*'
+            ref="$(git for-each-ref --sort=-committerdate --count 1 --format '%(refname:lstrip=3)' refs/remotes/origin/checkpoint/)"
+            if [ -z "$ref" ]; then
+              echo "::notice::no checkpoint branch: nothing to build"
+              echo "commit=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            ref="checkpoint/$ref"
+          fi
+          git fetch -q --depth 1 origin "$ref"
+          commit="$(git rev-parse FETCH_HEAD)"
+          echo "Building $ref at $commit"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Choose the kinds this run builds
+        id: kinds
+        if: steps.commit.outputs.commit != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+          SCHEDULE: ${{ github.event.schedule }}
+          REQUESTED: ${{ inputs.sanitizer }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -eu
+          case "$SCHEDULE" in
+            '23 8 * * *') wanted="address" ;;
+            '23 9 * * *') wanted="thread" ;;
+            '') case "$REQUESTED" in both) wanted="address thread" ;; *) wanted="$REQUESTED" ;; esac ;;
+            *) echo "::error::unknown schedule '$SCHEDULE'"; exit 1 ;;
+          esac
+          # The assets test-cache-<commit> already holds (tools/test_cache.py
+          # publish); none when the release does not exist yet.
+          assets="$(gh release view "test-cache-$COMMIT" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          for kind in address thread; do
+            case "$kind" in address) asset=gui_forms_test_cache-linux-x64-sanitize.tar.gz ;; thread) asset=gui_forms_test_cache-linux-x64-tsan.tar.gz ;; esac
+            due=false
+            case " $wanted " in *" $kind "*) due=true ;; esac
+            if [ "$due" = true ] && [ "$FORCE" != true ] && printf '%s\n' "$assets" | grep -qxF "$asset"; then
+              echo "test-cache-$COMMIT already holds $asset: no $kind build"
+              due=false
+            fi
+            echo "$kind=$due" >> "$GITHUB_OUTPUT"
+          done
+
+  # ASan, UBSan and LSan: the sanitize test cache, as native.yml's
+  # Sanitizers job builds it on a dispatch.
+  address:
+    name: address (linux-x64, ASan + UBSan + LSan)
+    needs: choose
+    if: needs.choose.outputs.address == 'true'
+    runs-on: ${{ vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    # 50, the owner's line; 30 is the budget, which a warm cache meets.
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      actions: read
+    env:
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          ref: ${{ needs.choose.outputs.commit }}
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Name the Linux package cache
+        id: linux-image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-packages
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Key the pinned LLVM cache
+        id: linux-llvm-key
+        run: |
+          echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
+          python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-llvm
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
+      - name: Install Linux dependencies
+        timeout-minutes: 20
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/cache/save@v4
+        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true'
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
+      - name: Configure compiler cache
+        run: |
+          {
+            echo "CCACHE_DIR=$PWD/.ccache"
+            echo "CCACHE_BASEDIR=$PWD"
+            echo "CCACHE_COMPILERCHECK=content"
+            # As native.yml's sanitizer jobs and native-platform.yml (the comment there).
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale"
+            echo "CCACHE_MAXSIZE=2G"
+            echo "GUI_FORMS_SANITIZER_DEBUG_INFO=lines"
+            echo "GUI_FORMS_JOB_START=$(date +%s)"
+          } >> "$GITHUB_ENV"
+      # native.yml's Sanitizers job's family (line tables): the newest entry
+      # for this stx pin, else the newest of any pin, whose objects of the
+      # sources the pin does not reach still hit.
+      - uses: actions/cache/restore@v4
+        id: sanitizer-cache
+        with:
+          path: |
+            .ccache
+          key: gui-sanitize-v1-lines-${{ hashFiles('gui_forms/stx.lock') }}-${{ needs.choose.outputs.commit }}
+          restore-keys: |
+            gui-sanitize-v1-lines-${{ hashFiles('gui_forms/stx.lock') }}-
+            gui-sanitize-v1-lines-
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python template_harness/harness/compiler_identity.py
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - name: Build under the sanitizers and pack the test cache
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/ci_build.py --jobs 4 --sanitize --test-cache .ci/test-cache
+      - name: Publish the sanitize test cache for the checkpoint head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.choose.outputs.commit }}
+        run: |
+          for archive in .ci/test-cache/gui_forms_test_cache-*.tar.gz; do
+            python gui_forms/tools/test_cache.py publish --archive "$archive" --commit "$COMMIT" --repository "$GITHUB_REPOSITORY"
+          done
+      # No first-party function may need a stack frame over 256 KB under the
+      # sanitizers (native.yml's Sanitizers job, #283).
+      - name: Check stack frames
+        if: ${{ !cancelled() }}
+        run: python gui_forms/tools/stack_frames.py check --tree .build/native-linux-x64/gui-forms-sanitize --jobs 4 --top 15
+      - name: Report cache statistics
+        if: always()
+        run: ccache --show-stats --verbose
+      # The working set of a passing build only (owner, 2026-11-01).
+      - name: Keep only the compiler cache entries this build used
+        if: success() && steps.sanitizer-cache.outputs.cache-hit != 'true'
+        run: python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@v4
+        if: success() && steps.sanitizer-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .ccache
+          key: ${{ steps.sanitizer-cache.outputs.cache-primary-key }}
+
+  # ThreadSanitizer: the tsan test cache, as native.yml's Thread sanitizer
+  # job builds it on a dispatch (STXC F5).
+  thread:
+    name: thread (linux-x64, TSan)
+    needs: choose
+    if: needs.choose.outputs.thread == 'true'
+    runs-on: ${{ vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    # 50, the owner's line; 30 is the budget, which a warm cache meets.
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      actions: read
+    env:
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          ref: ${{ needs.choose.outputs.commit }}
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Name the Linux package cache
+        id: linux-image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-packages
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Key the pinned LLVM cache
+        id: linux-llvm-key
+        run: |
+          echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
+          python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-llvm
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
+      - name: Install Linux dependencies
+        timeout-minutes: 20
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/cache/save@v4
+        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true'
+        with:
+          path: ${{ steps.linux-llvm-key.outputs.path }}
+          key: ${{ steps.linux-llvm-key.outputs.key }}
+      - name: Configure compiler cache
+        run: |
+          {
+            echo "CCACHE_DIR=$PWD/.ccache"
+            echo "CCACHE_BASEDIR=$PWD"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale"
+            echo "CCACHE_MAXSIZE=2G"
+            echo "GUI_FORMS_JOB_START=$(date +%s)"
+          } >> "$GITHUB_ENV"
+      # native.yml's Thread sanitizer job's family.
+      - uses: actions/cache/restore@v4
+        id: tsan-cache
+        with:
+          path: |
+            .ccache
+          key: gui-tsan-v1-${{ hashFiles('gui_forms/stx.lock') }}-${{ needs.choose.outputs.commit }}
+          restore-keys: |
+            gui-tsan-v1-${{ hashFiles('gui_forms/stx.lock') }}-
+            gui-tsan-v1-
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python template_harness/harness/compiler_identity.py
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - name: Build under ThreadSanitizer and pack the tsan test cache
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/abi_tsan.py --pack-only --jobs 4
+      - name: Publish the tsan test cache for the checkpoint head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.choose.outputs.commit }}
+        run: |
+          for archive in .build/native-linux-x64/gui-forms-tsan-cache/gui_forms_test_cache-*.tar.gz; do
+            python gui_forms/tools/test_cache.py publish --archive "$archive" --commit "$COMMIT" --repository "$GITHUB_REPOSITORY"
+          done
+      - name: Report cache statistics
+        if: always()
+        run: ccache --show-stats --verbose
+      - name: Keep only the compiler cache entries this build used
+        if: success() && steps.tsan-cache.outputs.cache-hit != 'true'
+        run: python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@v4
+        if: success() && steps.tsan-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .ccache
+          key: ${{ steps.tsan-cache.outputs.cache-primary-key }}

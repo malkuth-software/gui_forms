@@ -38,15 +38,18 @@
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
-class DataGridViewBoundIndex final {
+class DataGridViewBoundIndex final : public LibraryAllocated {
 public:
     DataGridViewBoundIndex();
     ~DataGridViewBoundIndex();
     DataGridViewBoundIndex(const DataGridViewBoundIndex&) = delete;
     DataGridViewBoundIndex& operator=(const DataGridViewBoundIndex&) = delete;
+    DataGridViewBoundIndex(DataGridViewBoundIndex&&) = delete;
+    DataGridViewBoundIndex& operator=(DataGridViewBoundIndex&&) = delete;
 
     // Replaces every row with ids, in row order.
     void assign(std::span<const std::string> ids);

@@ -452,5 +452,66 @@ class StxcPassesTests(unittest.TestCase):
                                         '--changed-from', 'HEAD^1'))
 
 
+class FreeBSDTargetTests(unittest.TestCase):
+    """The class: every part that names a platform follows GUI_FORMS_FREEBSD_TARGET together (label,
+    host family, toolchain file and host options), so a FreeBSD build never takes the Linux build
+    host's own toolchain or X11 host, and a bad target is refused before anything is configured."""
+
+    def test_label_host_and_toolchain_follow_the_target(self) -> None:
+        import toolkit_configure
+        target: str
+        for target in toolkit_configure.FREEBSD_ARCHES:
+            environment: dict[str, str] = {toolkit_configure.FREEBSD_TARGET_VARIABLE: target}
+            self.assertEqual(toolkit_configure.host_label(environment), 'freebsd-' + target)
+            self.assertEqual(toolkit_configure.host_name(environment), 'freebsd')
+            with mock.patch.dict('os.environ', environment), mock.patch('platform.system', return_value='Linux'):
+                options: list[str] = toolkit_configure.toolchain_options(CHECKOUT)
+            self.assertIn('-DCMAKE_TOOLCHAIN_FILE=' + str(CHECKOUT / 'cmake/llvm-freebsd.cmake'), options)
+            self.assertIn('-DGUI_FORMS_FREEBSD_TARGET=' + target, options)
+        self.assertTrue((CHECKOUT / 'cmake/llvm-freebsd.cmake').is_file())
+
+    def test_a_bad_target_or_build_host_is_refused(self) -> None:
+        import toolkit_configure
+        with self.assertRaises(RuntimeError):
+            toolkit_configure.host_label({toolkit_configure.FREEBSD_TARGET_VARIABLE: 'riscv64'})
+        with mock.patch.dict('os.environ', {toolkit_configure.FREEBSD_TARGET_VARIABLE: 'arm64'}), \
+                mock.patch('platform.system', return_value='Darwin'), self.assertRaises(RuntimeError):
+            toolkit_configure.toolchain_options(CHECKOUT)
+
+    def test_host_options_build_x11_only_when_the_sysroot_has_it(self) -> None:
+        import toolkit_configure
+        with mock.patch.dict('os.environ', {toolkit_configure.FREEBSD_X11_VARIABLE: ''}):
+            self.assertNotIn('-DGUI_FORMS_ENABLE_LINUX_HOST=ON', toolkit_configure.host_options('freebsd'))
+        with mock.patch.dict('os.environ', {toolkit_configure.FREEBSD_X11_VARIABLE: '1'}):
+            self.assertIn('-DGUI_FORMS_ENABLE_LINUX_HOST=ON', toolkit_configure.host_options('freebsd'))
+
+    def test_the_testhost_job_is_a_run_list_stxtest_accepts(self) -> None:
+        """The lines run_list.h's grammar takes: the header, NAME=value, then five tab fields with a
+        timeout of 1..60 and paths relative to the job, and every program is in the job."""
+        with tempfile.TemporaryDirectory() as folder:
+            toolkit: Path = Path(folder) / 'gui-forms'
+            toolkit.mkdir()
+            name: str
+            for name in ('gui_forms_allocator_probe', 'gui_forms_allocator_probe_control'):
+                (toolkit / name).write_bytes(b'probe')
+            job: Path = Path(folder) / 'job'
+            with mock.patch('sys.stdout', io.StringIO()):
+                ci_build.write_testhost_job(toolkit, job)
+            lines: list[str] = (job / 'run.tsv').read_text(encoding='ascii').splitlines()
+            self.assertEqual(lines[0], 'stxtest-run\t1')
+            line: str
+            for line in lines[1:]:
+                fields: list[str] = line.split('\t')
+                if fields[0] == 'env':
+                    self.assertRegex(fields[1], r'^[A-Z][A-Z0-9_]*=[ -~]*$')
+                    continue
+                self.assertEqual(fields[0], 'test')
+                self.assertGreaterEqual(len(fields), 5)
+                self.assertRegex(fields[1], r'^[A-Za-z0-9._-]{1,128}$')
+                self.assertTrue(1 <= int(fields[2]) <= 60 and not fields[2].startswith('0'))
+                self.assertFalse(fields[3].startswith('/') or fields[4].startswith('/'))
+                self.assertTrue((job / fields[3]).is_dir() and (job / fields[4]).is_file())
+
+
 if __name__ == '__main__':
     unittest.main()

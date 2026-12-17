@@ -95,6 +95,9 @@ LoadedWindowResult load_window(Application& application, std::string_view file, 
     const Size client_size = (*loaded.window).client_size.value_or(Size{});
     result.window = std::make_unique<Window>(application, loaded.root, client_size);
     finish(result, workspace.model, loaded);
+    if ((*loaded.window).size_to_content) {
+        static_cast<void>((*result.window).size_client_to_content());
+    }
     return result;
 }
 
@@ -110,6 +113,9 @@ LoadedWindowResult load_window(std::string_view file, std::string_view document,
     const Size client_size = (*loaded.window).client_size.value_or(Size{});
     result.window = std::make_unique<Window>(loaded.root, client_size);
     finish(result, workspace.model, loaded);
+    if ((*loaded.window).size_to_content) {
+        static_cast<void>((*result.window).size_client_to_content());
+    }
     return result;
 }
 

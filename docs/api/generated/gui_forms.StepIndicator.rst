@@ -39,7 +39,7 @@ gui_forms::StepIndicator
          complete. A step past the last throws ``std::invalid_argument``; zero is
          always accepted.
 
-      **steps** : ``std::vector<std::string>``
+      **steps** : ``std::span<const std::string>``
          The steps' names, in order. :cpp:func:`set_steps <gui_forms::StepIndicator::set_steps>` replaces them; a name that is
          not valid UTF-8 throws ``std::invalid_argument`` and keeps the old steps.
          A current step past the new last step moves to the last, or to zero
@@ -108,7 +108,7 @@ gui_forms::StepIndicator
       complete. A step past the last throws ``std::invalid_argument``; zero is
       always accepted.
 
-   .. cpp:function:: const std::vector<std::string>& steps() const& noexcept
+   .. cpp:function:: std::span<const std::string> steps() const& noexcept
 
       The steps' names, in order. :cpp:func:`set_steps <gui_forms::StepIndicator::set_steps>` replaces them; a name that is
       not valid UTF-8 throws ``std::invalid_argument`` and keeps the old steps.

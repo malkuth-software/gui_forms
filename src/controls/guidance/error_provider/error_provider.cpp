@@ -27,12 +27,13 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 namespace ic = detail::ic::error_provider;
 
 using namespace guidance_detail;
-struct ErrorProvider::Entry final {
+struct ErrorProvider::Entry final : public LibraryAllocated {
     std::weak_ptr<Control> target;
     std::string error;
     ErrorIconAlignment alignment{ErrorIconAlignment::middle_right};
@@ -41,6 +42,15 @@ struct ErrorProvider::Entry final {
     std::shared_ptr<ErrorGlyph> glyph;
     std::unique_ptr<OverlayToken> overlay;
     SubscriptionToken bounds_subscription;
+    // The shown overlay's closed event: the visual is dropped when the
+    // window closes the overlay (its target disposed or hidden, a text-scale
+    // change, the window going).
+    SubscriptionToken closed_subscription;
+    // Visuals opened for the entry: each opening's layer and glyph take
+    // their own stable ids. A visual closed in this turn (a text-scale
+    // change closes every overlay) can still hold its ids until the window
+    // settles, and the one opened again at once must not reuse them.
+    std::uint64_t openings{};
 };
 
 struct ErrorProvider::TargetBoundsObserver final {
@@ -56,6 +66,16 @@ struct ErrorProvider::TargetBoundsObserver final {
         if (entry != nullptr) {
             (*provider).position_visual(*entry);
         }
+    }
+};
+
+// The window closed the entry's overlay: the visual goes with it.
+struct ErrorProvider::VisualClosedObserver final {
+    ErrorProvider* provider{};
+    std::uint64_t runtime_id{};
+
+    void operator()() const {
+        (*provider).visual_closed(runtime_id);
     }
 };
 
@@ -108,24 +128,30 @@ void ErrorProvider::presentation_settings_changed(
     refresh_all_visuals(false);
 }
 
+// By id, each entry found again after a write: a bounds write may settle,
+// and what the settle raises may reach this provider (a visual closed, an
+// entry erased).
 void ErrorProvider::root_bounds_changed(Rect) {
     Window* owner = bound_window();
     if (owner == nullptr || !is_alive()) {
         return;
     }
-    for (std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped_entry :
-         entries_) {
-        std::unique_ptr<Entry>& entry = mapped_entry.second;
+    for (const std::uint64_t id : entry_ids()) {
+        Entry* entry = find_entry(id);
+        if (entry == nullptr) {
+            continue;
+        }
         if (!visual_live(*entry)) {
             close_visual(*entry);
             continue;
         }
-        if ((*entry).layer) {
-            (*(*entry).layer).set_requested_bounds(
-                {0.0, 0.0, (*owner).client_size().width,
-                 (*owner).client_size().height});
+        const std::shared_ptr<ErrorLayer> layer = (*entry).layer;
+        (*layer).set_requested_bounds(
+            {0.0, 0.0, (*owner).client_size().width, (*owner).client_size().height});
+        entry = find_entry(id);
+        if (entry != nullptr) {
+            position_visual(*entry);
         }
-        position_visual(*entry);
     }
 }
 
@@ -158,6 +184,20 @@ bool ErrorProvider::can_extend(const std::shared_ptr<Control>& target) const {
 ErrorProvider::Entry* ErrorProvider::find_entry(const Control& target) {
     const EntryMap::iterator found = entries_.find(target.runtime_id().value);
     return found == entries_.end() ? nullptr : (*found).second.get();
+}
+
+ErrorProvider::Entry* ErrorProvider::find_entry(std::uint64_t runtime_id) {
+    const EntryMap::iterator found = entries_.find(runtime_id);
+    return found == entries_.end() ? nullptr : (*found).second.get();
+}
+
+std::vector<std::uint64_t> ErrorProvider::entry_ids() const {
+    std::vector<std::uint64_t> ids;
+    ids.reserve(entries_.size());
+    for (const std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped_entry : entries_) {
+        ids.push_back(mapped_entry.first);
+    }
+    return ids;
 }
 
 const ErrorProvider::Entry* ErrorProvider::find_entry(const Control& target) const {
@@ -220,15 +260,18 @@ std::string ErrorProvider::error(const Control& target) const {
 
 void ErrorProvider::clear() {
     require_access("ErrorProvider clear");
+    // Taken out first: closing a visual settles and publishes, and what that
+    // raises may reach this provider, which then finds no entry to change.
+    EntryMap cleared = std::move(entries_);
+    entries_.clear();
     for (std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped_entry :
-         entries_) {
+         cleared) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
         if (const std::shared_ptr<gui_forms::Control> target = (*entry).target.lock(); target && (*target).is_alive()) {
             detail::ControlProviderAccess::clear_provider_error(*target, provider_id_);
         }
         close_visual(*entry);
     }
-    entries_.clear();
 }
 
 bool ErrorProvider::has_errors() const noexcept {
@@ -521,7 +564,7 @@ void ErrorProvider::update_binding() {
         Aggregate& aggregate = aggregates[(*target).runtime_id().value];
         aggregate.target = target;
         append_unique_error(aggregate.errors, (*source).current_error({}));
-        std::string field = (*binding).data_member();
+        std::string field((*binding).data_member());
         if (!data_member.read().empty()) {
             field = data_member.read() + "." + field;
         }
@@ -636,79 +679,144 @@ Rect ErrorProvider::icon_bounds(const Entry& entry) const noexcept {
     return {x, y, icon_size.read(), icon_size.read()};
 }
 
-// Whether the entry's visual can still be changed: its overlay connected and
-// its layer and glyph not disposed (the window disposes an overlay's
-// controls with the overlay's owner).
+// Whether the entry shows its visual: an entry holds a visual only while
+// its overlay is open, since the closed event drops it (visual_closed).
 bool ErrorProvider::visual_live(const Entry& entry) noexcept {
-    const bool live = entry.overlay && (*entry.overlay).connected() && entry.layer && (*entry.layer).is_alive() &&
-                      entry.glyph && (*entry.glyph).is_alive();
+    const bool live = entry.overlay && (*entry.overlay).connected() && entry.layer && entry.glyph;
     return live;
 }
 
+// Whether the entry should show a visual: an error on a live, visible target
+// of this provider's window.
+bool ErrorProvider::visual_wanted(const Entry& entry) const {
+    Window* owner = bound_window();
+    const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
+    const bool wanted = !entry.error.empty() && (owner != nullptr) && target && (*target).is_alive() &&
+                        (*target).attached_window() == owner && (*target).effectively_visible();
+    return wanted;
+}
+
 void ErrorProvider::position_visual(Entry& entry) {
-    if (visual_live(entry)) {
-        (*entry.glyph).set_requested_bounds(icon_bounds(entry));
+    if (!visual_live(entry)) {
+        return;
+    }
+    const Rect bounds = icon_bounds(entry);
+    const std::shared_ptr<ErrorGlyph> glyph = entry.glyph;
+    (*glyph).set_requested_bounds(bounds);
+}
+
+// Taken out of the entry before the overlay is closed: closing detaches the
+// layer, whose settle and publications may reach this provider again (a
+// bounds change, a refresh, the closed event). They find the entry empty,
+// and nothing this frame releases is still written to.
+void ErrorProvider::close_visual(Entry& entry) noexcept {
+    const std::unique_ptr<OverlayToken> overlay = std::move(entry.overlay);
+    const std::shared_ptr<ErrorGlyph> glyph = std::move(entry.glyph);
+    const std::shared_ptr<ErrorLayer> layer = std::move(entry.layer);
+    entry.closed_subscription.disconnect();
+    // The glyph's tooltip (its error text) goes with the glyph: closing the
+    // overlay detaches it, which closes a tooltip that shows for it.
+    if (overlay) {
+        (*overlay).disconnect();
     }
 }
 
-void ErrorProvider::close_visual(Entry& entry) noexcept {
-    // The glyph's tooltip (its error text) goes with the glyph: closing the
-    // overlay detaches it, which closes a tooltip that shows for it.
-    if (entry.overlay) {
-        (*entry.overlay).disconnect();
+void ErrorProvider::visual_closed(std::uint64_t runtime_id) {
+    Entry* entry = find_entry(runtime_id);
+    if (entry != nullptr && (*entry).overlay && !(*(*entry).overlay).connected()) {
+        close_visual(*entry);
     }
-    entry.overlay.reset();
-    entry.glyph.reset();
-    entry.layer.reset();
+}
+
+// The visual is built and opened from locals, and published into the entry
+// only once the window shows it: opening attaches the layer, and what the
+// attachment raises may reach this provider again (a refresh, a bounds
+// change). None of it finds a half-built visual in the entry, or frees one
+// this frame still writes to.
+void ErrorProvider::open_visual(Entry& entry, const std::shared_ptr<Control>& target) {
+    Window* owner = bound_window();
+    const std::uint64_t id = (*target).runtime_id().value;
+    const std::string error_text = entry.error;
+    ++entry.openings;
+    const std::string prefix = "error-provider." + std::to_string(provider_id_) + "." + std::to_string(id) + "." +
+                               std::to_string(entry.openings);
+    const std::shared_ptr<ErrorLayer> layer = make_control<ErrorLayer>(StableId(prefix + ".layer"));
+    (*layer).set_requested_bounds({0.0, 0.0, (*owner).client_size().width, (*owner).client_size().height});
+    const std::shared_ptr<ErrorGlyph> glyph = make_control<ErrorGlyph>(StableId(prefix + ".glyph"));
+    (*glyph).set_requested_bounds(icon_bounds(entry));
+    (*glyph).set_error(error_text);
+    (*glyph).set_icon(icon.read());
+    (*glyph).configure_blink(blink_style.read(), blink_rate.read(), true);
+    (*glyph).tool_tip_text = error_text;
+    (*layer).add_child(glyph);
+    std::unique_ptr<OverlayToken> overlay = std::make_unique<OverlayToken>(
+        (*owner).open_overlay(target, layer, OverlayOptions{.require_enabled_owner = false, .transient = true}));
+    // A refresh the opening raised may have erased the entry, cleared its
+    // error, hidden its target or shown a visual of its own: the overlay
+    // opened here then closes as its token goes.
+    Entry* current = find_entry(id);
+    if (current == nullptr || (*current).overlay || !visual_wanted(*current) || !(*overlay).connected()) {
+        return;
+    }
+    Entry& shown = *current;
+    if (Event<>* closed = (*overlay).closed_event()) {
+        shown.closed_subscription = (*closed).subscribe(*this, VisualClosedObserver{this, id});
+    }
+    shown.layer = layer;
+    shown.glyph = glyph;
+    shown.overlay = std::move(overlay);
+    if (shown.error != error_text) {
+        (*glyph).set_error(shown.error);
+        (*glyph).tool_tip_text = shown.error;
+    }
+    // The glyph's node shows the message: the field names it as its
+    // error and description (gui-study item 5) while the error stands.
+    detail::ControlProviderAccess::set_provider_error_node(*target, provider_id_,
+                                                           std::string((*glyph).stable_id().value()));
 }
 
 void ErrorProvider::refresh_visual(Entry& entry, bool error_changed) {
-    Window* owner = bound_window();
-    const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
-    const bool available = (owner != nullptr) && target && (*target).is_alive() &&
-        (*target).attached_window() == owner && (*target).effectively_visible();
-    if (entry.error.empty() || !available) {
+    if (!visual_wanted(entry)) {
         close_visual(entry);
         return;
     }
-
+    // An overlay whose closed event is still owed (its owner initializing)
+    // is closed here.
     if (entry.overlay && !visual_live(entry)) {
         close_visual(entry);
     }
+    const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
     if (!entry.overlay) {
-        const std::string prefix = "error-provider." +
-            std::to_string(provider_id_) + "." +
-            std::to_string((*target).runtime_id().value);
-        entry.layer = make_control<ErrorLayer>(StableId(prefix + ".layer"));
-        (*entry.layer).set_requested_bounds(
-            {0.0, 0.0, (*owner).client_size().width, (*owner).client_size().height});
-        entry.glyph = make_control<ErrorGlyph>(StableId(prefix + ".glyph"));
-        (*entry.glyph).set_requested_bounds(icon_bounds(entry));
-        (*entry.glyph).set_error(entry.error);
-        (*entry.glyph).set_icon(icon.read());
-        (*entry.glyph).configure_blink(blink_style.read(), blink_rate.read(), true);
-        (*entry.layer).add_child(entry.glyph);
-        OverlayToken overlay = (*owner).open_overlay(
-            target, entry.layer, OverlayOptions{.require_enabled_owner = false});
-        entry.overlay = std::make_unique<OverlayToken>(std::move(overlay));
-        (*entry.glyph).tool_tip_text = entry.error;
+        open_visual(entry, target);
         return;
     }
-
-    (*entry.glyph).set_error(entry.error);
-    (*entry.glyph).set_icon(icon.read());
-    (*entry.glyph).configure_blink(blink_style.read(), blink_rate.read(), error_changed);
-    (*entry.glyph).tool_tip_text = entry.error;
-    position_visual(entry);
+    // The shown glyph and its text are held for the writes: a write may
+    // settle, and what the settle raises may close the visual or change the
+    // entry, which is found again for the placement.
+    const std::uint64_t id = (*target).runtime_id().value;
+    const std::shared_ptr<ErrorGlyph> glyph = entry.glyph;
+    const std::string error_text = entry.error;
+    (*glyph).set_error(error_text);
+    (*glyph).set_icon(icon.read());
+    (*glyph).configure_blink(blink_style.read(), blink_rate.read(), error_changed);
+    (*glyph).tool_tip_text = error_text;
+    if (Entry* current = find_entry(id)) {
+        position_visual(*current);
+    }
 }
 
+// By id, each entry found again after its refresh (see root_bounds_changed).
 void ErrorProvider::refresh_all_visuals(bool restart_blink) {
-    for (std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped_entry :
-         entries_) {
-        std::unique_ptr<Entry>& entry = mapped_entry.second;
+    for (const std::uint64_t id : entry_ids()) {
+        Entry* entry = find_entry(id);
+        if (entry == nullptr) {
+            continue;
+        }
         refresh_visual(*entry, restart_blink);
-        if (visual_live(*entry)) {
-            (*(*entry).glyph).refresh_motion_policy();
+        entry = find_entry(id);
+        if (entry != nullptr && visual_live(*entry)) {
+            const std::shared_ptr<ErrorGlyph> glyph = (*entry).glyph;
+            (*glyph).refresh_motion_policy();
         }
     }
 }
@@ -771,15 +879,17 @@ void ErrorProvider::on_dispose() noexcept {
         data_source_.reset();
         binding_errors_.clear();
         bound_targets_.clear();
+        // Taken out first, as clear does.
+        EntryMap disposed = std::move(entries_);
+        entries_.clear();
         for (std::pair<const std::uint64_t, std::unique_ptr<Entry>>&
-                 mapped_entry : entries_) {
+                 mapped_entry : disposed) {
             std::unique_ptr<Entry>& entry = mapped_entry.second;
             if (const std::shared_ptr<gui_forms::Control> target = (*entry).target.lock(); target && (*target).is_alive()) {
                 detail::ControlProviderAccess::clear_provider_error(*target, provider_id_);
             }
             close_visual(*entry);
         }
-        entries_.clear();
     } catch (...) {
     }
     availability_subscription_.disconnect();

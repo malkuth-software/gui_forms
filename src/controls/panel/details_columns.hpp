@@ -66,6 +66,22 @@ inline ColumnHeaderGeometry column_header_geometry(Rect cell, Rect clip, bool so
     return result;
 }
 
+// The band a press on the divider at the right edge of `cell` lands in:
+// with the window's hit slop on (SurfaceRoot::set_hit_slop), `reach`
+// either side of the edge over the visible header `clip`, the resize
+// grip's zone; off, the divider column_header_geometry draws, alone. The
+// views' hit tests and their hit areas (collect_hit_areas) both read it.
+inline Rect divider_hit_area(Rect cell, Rect clip, double scale, double reach, bool slop) noexcept {
+    if (!slop) {
+        const Rect drawn = column_header_geometry(cell, clip, false, scale).divider;
+        return drawn;
+    }
+    const double edge = cell.x + cell.width;
+    const Rect band{edge - reach, clip.y, reach * 2.0, clip.height};
+    const Rect area = Rect::intersection(band, clip);
+    return area;
+}
+
 // `byte` with ASCII upper case folded to lower case; every other byte as is.
 inline unsigned char folded_byte(unsigned char byte) noexcept {
     const bool upper = byte >= 'A' && byte <= 'Z';

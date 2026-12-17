@@ -19,8 +19,8 @@
       "name": "auto_scroll",
       "capability": "AutoScroll",
       "value": "bool",
-      "initial": "false",
-      "comment": "Whether scroll bars appear when the content exceeds the client area (AutoScroll).",
+      "initial": "true",
+      "comment": "Whether the content scrolls when it overflows the space available (AutoScroll); true by default, unlike Windows Forms. With has_scrollbars off it is autohide.",
       "getter": "auto_scroll",
       "setter": "set_auto_scroll",
       "clear": null,
@@ -31,8 +31,8 @@
       "table": {
         "kind": "boolean",
         "category": "Layout",
-        "description": "Whether scroll bars appear when content exceeds the client area.",
-        "default": "BindingValue{false}",
+        "description": "Whether the content scrolls when it overflows the space available.",
+        "default": "BindingValue{true}",
         "effects": "Dirty::measure | Dirty::arrange | Dirty::paint",
         "subtree": false,
         "bindable": false,
@@ -45,7 +45,41 @@
       "hooks": "hand",
       "hand": [
         "written updates the scroll state, resets the position when turned off and reports a moved position; TextBox and RichTextBox react through on_auto_scroll_changed (study 15.3)"
-      ]
+      ],
+      "sample": "false"
+    },
+    {
+      "name": "has_scrollbars",
+      "capability": "HasScrollbars",
+      "value": "bool",
+      "initial": "true",
+      "comment": "Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).",
+      "getter": null,
+      "setter": null,
+      "clear": null,
+      "field": null,
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "boolean",
+        "category": "Layout",
+        "description": "Whether scroll bars are shown; off with auto_scroll on is autohide.",
+        "default": "BindingValue{true}",
+        "effects": "Dirty::arrange | Dirty::paint",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "hand",
+      "hand": [
+        "written lays the viewport out again: the bars take space or stand over the content"
+      ],
+      "sample": "false"
     },
     {
       "name": "auto_scroll_margin",

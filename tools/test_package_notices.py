@@ -62,8 +62,10 @@ class RuleTests(unittest.TestCase):
     def test_compiler_runtimes_are_forbidden_and_system_dlls_admitted(self) -> None:
         self.assertIsNotNone(package_notices.WINDOWS_FORBIDDEN_RUNTIME_DLL.fullmatch("vcruntime140.dll"))
         self.assertIsNotNone(package_notices.WINDOWS_FORBIDDEN_RUNTIME_DLL.fullmatch("libc++.dll"))
-        self.assertIsNone(package_notices.WINDOWS_FORBIDDEN_RUNTIME_DLL.fullmatch("ucrtbase.dll"))
-        self.assertIn("ucrtbase.dll", package_notices.WINDOWS_SYSTEM_DLLS)
+        self.assertIsNotNone(package_notices.WINDOWS_FORBIDDEN_RUNTIME_DLL.fullmatch("ucrtbase.dll"))
+        self.assertIsNotNone(package_notices.WINDOWS_FORBIDDEN_RUNTIME_DLL.fullmatch("UCRTBASED.DLL"))
+        self.assertIsNotNone(package_notices.WINDOWS_FORBIDDEN_RUNTIME_DLL.fullmatch("api-ms-win-crt-runtime-l1-1-0.dll"))
+        self.assertNotIn("ucrtbase.dll", package_notices.WINDOWS_SYSTEM_DLLS)
 
     def test_gpl_titles_are_recognised(self) -> None:
         self.assertIsNotNone(package_notices.GPL_TITLE.search("GNU LESSER GENERAL PUBLIC LICENSE"))

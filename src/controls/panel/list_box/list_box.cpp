@@ -75,7 +75,7 @@ ListBox::ListBox(StableId stable_id) : ListControl(std::move(stable_id)) {
 }
 
 BindingValue ListBox::items_property_value() const {
-    BindingValue value = text_items_property::value_of(items.read());
+    BindingValue value = text_items_property::value_of(unchecked_view(items.read()));
     return value;
 }
 
@@ -165,6 +165,7 @@ void ListBox::written(const decltype(items)&, const CollectionEdit& edit) {
         effects |= Dirty::paint;
     }
     invalidate(effects);
+    report_top_index();
     if (selection_changed) {
         const bool index_moved = record_selected_index(first_selected(selected_));
         publish_change(selection_changed_,
@@ -347,6 +348,7 @@ void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
         invalidate(Dirty::semantics);
         mark_items_moved();
     }
+    report_top_index();
 }
 
 TouchDeclaration ListBox::touch_declaration(Point window_position) const {
@@ -405,6 +407,15 @@ void ListBox::ensure_visible(std::size_t index) {
         hovered_index_.reset();
         row_offset_ = 0.0;
     }
+    report_top_index();
+}
+
+void ListBox::report_top_index() {
+    if (top_index_ == reported_top_index_) {
+        return;
+    }
+    reported_top_index_ = top_index_;
+    publish_change(top_index_changed_, top_index_);
 }
 
 void ListBox::arrange(Rect final_bounds) {
@@ -593,7 +604,7 @@ double ListBox::row_text_left() const noexcept {
 
 Size ListBox::measure_intrinsic(const LayoutConstraint& constraint) {
     const FontSpec label_font = text_font(font.read());
-    const std::span<const std::string> shown = items.read();
+    const std::span<const std::string> shown = unchecked_view(items.read());
     double text_width = widest_text_width(*this, shown, label_font);
     if (text_width <= 0.0) {
         text_width = 20.0 * field_text_metrics(*this, label_font).character_advance;
@@ -1150,9 +1161,10 @@ std::vector<ListBox::Item> ListBox::realized_items() const {
 namespace {
 
 // The events ListBox adds to those of ListControl, in declaration order.
-constexpr stx::Array<InteractionDeclaration, 2> list_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> list_box_interactions{{
     {.name = "selection_changed", .payload = "ListSelectionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "std::size_t", .mutable_payload = false},
+    {.name = "top_index_changed", .payload = "std::size_t", .mutable_payload = false},
 }};
 
 } // namespace

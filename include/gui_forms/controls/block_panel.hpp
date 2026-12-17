@@ -4,6 +4,8 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/container_control.hpp"
 #include "gui_forms/layout/block_flow_solver/block_flow_solver.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
+#include "gui_forms/layout/geometry/geometry_store.hpp"
 #include "gui_forms/layout/positioning/positioning.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/controls/block_panel_capabilities.hpp"
@@ -12,6 +14,8 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -146,10 +150,24 @@ public:
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
     // Whether the last layout's item records use `rem`.
     [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
+    [[nodiscard]] bool uses_device_pixel_units() const noexcept override { return uses_dpx_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
+    // The panel's registered geometry (layout study 9.5), in declaration
+    // order, placed from the kept layout at each arrange that changed it and
+    // described behind the children. Placements: fill, around, between,
+    // edge, line (a line box), under, control, points; a block flow has no
+    // grid areas and no gaps. Each edit marks only the arrange; a refusal
+    // changes nothing. The borrow lasts until the next edit.
+    [[nodiscard]] GeometryOutcome define_geometry(GeometryDeclaration declaration);
+    [[nodiscard]] GeometryOutcome remove_geometry(std::string_view name);
+    [[nodiscard]] std::span<const GeometryDeclaration> geometry() const& noexcept { return geometry_.declarations(); }
+    std::span<const GeometryDeclaration> geometry() const&& = delete;
+
 protected:
+    void on_paint(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return geometry_.paints(); }
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
@@ -214,6 +232,9 @@ private:
     // asks for it).
     std::vector<FontRelativeBasis> item_fonts_{};
     bool uses_rem_{};
+    // Whether the last layout read a physical length (`dpx`): a display
+    // scale change then lays the panel out again.
+    bool uses_dpx_{};
     std::vector<BlockFlowItemInput> inputs_{};
     BlockFlowLayoutWorkspace workspace_{};
     BlockFlowLayoutWorkspace arranged_{};
@@ -226,6 +247,14 @@ private:
     bool registered_dependencies_{};
     BlockFlowSolveOutcome arranged_outcome_{BlockFlowSolveOutcome::solved};
     SharedMarginsEntry shared_entry_{};
+    // The registered geometry, and the pass's view of the layout for it
+    // (cleared after each resolve: it borrows the children).
+    detail::GeometryStore geometry_;
+    std::vector<detail::GeometryItemView> geometry_items_{};
+    std::vector<Rect> geometry_lines_{};
+    // Resolves the geometry from the final arrange's workspace.
+    void resolve_geometry(const BlockFlowLayoutWorkspace& workspace, Size content);
+    [[nodiscard]] static Point geometry_client_offset(const Control& panel) noexcept;
     // The baselines first_baseline and last_baseline answer, for `width`,
     // while the measure generation is `generation`.
     struct BaselineEntry final {
@@ -257,6 +286,16 @@ private:
     void prepare_write(const decltype(font)& cell, stxlib::Optional<FontSpec>& incoming);
     void written(const decltype(font)& cell);
     // property_codemod end BlockPanel
+};
+
+// The placements a BlockPanel's layout gives its geometry.
+template <>
+struct HoldsGeometry<BlockPanel> : std::true_type {
+    static constexpr GeometryPlacements placements = static_cast<GeometryPlacements>(
+        geometry_placement_bit(GeometryPlacement::fill) | geometry_placement_bit(GeometryPlacement::around) |
+        geometry_placement_bit(GeometryPlacement::between) | geometry_placement_bit(GeometryPlacement::edge) |
+        geometry_placement_bit(GeometryPlacement::line) | geometry_placement_bit(GeometryPlacement::under) |
+        geometry_placement_bit(GeometryPlacement::control) | geometry_placement_bit(GeometryPlacement::points));
 };
 
 } // namespace gui_forms

@@ -646,6 +646,10 @@ gui_forms::NodeCanvas
 
       -- Control ----------------------------------------------------------------
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content: none on either axis. A canvas pans and zooms its graph in whatever area it is given, so no content sets a minimum.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Control::arrange``: Override to place the control and its children. The base version stores

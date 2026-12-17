@@ -125,6 +125,42 @@ section. The switch is read once per run; with it off, a mark costs one
 cached test. A high-integrity build reads no environment variable and never
 traces.
 
+## The draw trace
+
+The invalidation trace says what GUI.Forms marked. The draw trace says what
+each frame handed the host and what the platform drew. A connected model
+turns it on for its session with the MCP `inspect` tool: `draw: "on"` keeps
+the last 64 frames, a number keeps that many (at most 1024), and `"off"`
+drops the trace. The trace also ends with the session. It is read in the
+`draw` section:
+
+```text
+host macos: invalidations reported, draws reported, draw rects reported, durations reported
+the draw trace keeps the last 64 frames; 2 kept
+frame 41 +0 ms, presented
+  overlay: 14,14 104x34
+  content: none
+  band: none
+  invalidated: 14,14 104x34
+  drawn: platform paint +3.1 ms, bounds 14,14 104x34, rects 14,14 104x34, 0.42 ms
+```
+
+| Line | Meaning |
+|---|---|
+| `overlay`, `content` | The damage `take_damage` handed the host. `overlay` is the overlay plane; `content` is the backplane and control planes. |
+| `band` | The strips `take_band_presentation` handed the host. |
+| `invalidated` | What the host asked the platform to invalidate, after aligning to device pixels. |
+| `drawn` | Each draw: `platform paint` (macOS `drawRect:` with `getRectsBeingDrawn:count:`, Windows `WM_PAINT` with its update region), `host present` (an X11 image put, a Windows band blit, the macOS band's layers) or `platform expose` (an X11 `Expose`), with its bounds, its rectangles and its duration. |
+
+A frame starts with the first damage handed out after the previous frame
+was drawn or presented. It reads `presented` once its paint was presented
+(`notify_presented`) or one of its draws reached the screen; a change of
+the band alone has no paint, so its draw marks it. A host that cannot report a part shows `n/a`. X11
+asks the server to invalidate nothing. The headless host reports only the
+window's own parts. While the trace is off, each host note costs one
+pointer test. In C++, `SurfaceRoot::set_draw_trace` and `read_draw_trace`
+control and read the same trace (`gui_forms/surface_root/draw_trace/draw_trace.hpp`).
+
 ## Native exceptions in a binding
 
 An exception inside the library that reaches a C ABI function refuses the

@@ -9,6 +9,7 @@
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "glossy_messenger_sheets.hpp"
 #include "theme_packages.hpp"
+#include "../built_in_themes/code_theme_registration.hpp"
 #include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
@@ -16,6 +17,8 @@
 
 #include <exception>
 #include <stxlib/optional.hpp>
+#include <stxlib/threads.hpp>
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -83,7 +86,7 @@ constexpr std::string_view classic_sheet = R"css(/* classic: the Windows 2000 lo
   border-radius: 0;
   keylines: #404040 #d4d0c8 #d4d0c8 #404040;
 }
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: #d4d0c8;
   border: 1px solid #404040;
   border-color: #ffffff #404040 #404040 #ffffff;
@@ -96,7 +99,7 @@ constexpr std::string_view classic_sheet = R"css(/* classic: the Windows 2000 lo
   border-radius: 0;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #ffffff;
   border-color: #404040;
@@ -335,7 +338,7 @@ constexpr std::string_view modern_flat_sheet = R"css(/* modern-flat: a flat mode
   border: 1px solid #e0e0e0;
   border-radius: 0;
 }
-:family(card), :family(notice), :family(tool-tip) {
+:family(card), :family(popup), :family(notice), :family(tool-tip) {
   background: #ffffff;
   border: 1px solid #767676;
   border-radius: 4px;
@@ -344,7 +347,7 @@ constexpr std::string_view modern_flat_sheet = R"css(/* modern-flat: a flat mode
   border-radius: 2px;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #cce4f7;
   border-color: #005499;
@@ -567,7 +570,7 @@ constexpr std::string_view xp_style_sheet = R"css(/* xp-style: a Luna-like look 
   border: 1px solid #aca899;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff;
   border: 1px solid #86867b;
   border-radius: 4px;
@@ -583,7 +586,7 @@ constexpr std::string_view xp_style_sheet = R"css(/* xp-style: a Luna-like look 
   border-radius: 0;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #dde7f7;
   border-color: #2267cb;
@@ -906,7 +909,7 @@ constexpr std::string_view windows7_style_sheet = R"css(/* windows7-style: an Ae
   border: 1px solid #a0a0a0;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff;
   border: 1px solid #858c8e;
   border-radius: 3px;
@@ -924,7 +927,7 @@ constexpr std::string_view windows7_style_sheet = R"css(/* windows7-style: an Ae
   border-radius: 3px;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #cce8ff;
   border-color: #3c7fb1;
@@ -1381,7 +1384,7 @@ constexpr std::string_view macos_style_sheet = R"css(/* macos-style, light: a ma
   border: 1px solid #0000001f;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #00000004;
   border: 1px solid #949494;
   border-radius: 12px;
@@ -1399,7 +1402,7 @@ constexpr std::string_view macos_style_sheet = R"css(/* macos-style, light: a ma
   color: #000000;
   glyph-color: #1a1a1a;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #00000024;
   border-color: #949494;
@@ -1613,7 +1616,7 @@ constexpr std::string_view macos_style_dark_sheet = R"css(/* macos-style, dark: 
   border: 1px solid #ffffff1a;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff04;
   border: 1px solid #676767;
   border-radius: 12px;
@@ -1631,7 +1634,7 @@ constexpr std::string_view macos_style_dark_sheet = R"css(/* macos-style, dark: 
   color: #f5f5f5;
   glyph-color: #f5f5f5;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #ffffff24;
   border-color: #676767;
@@ -2005,10 +2008,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // (build_gui_material_theme), as candy is; its sheets and their notes
     // are its package, assets/themes/gui-material.
     {.id = "gui-material"},
-    // nacre and euclid: their packages as written (assets/themes/nacre,
-    // assets/themes/euclid); neither takes an accent from the host.
-    {.id = "nacre"},
-    {.id = "euclid"},
 }};
 
 // A theme's evaluated floor: its definition with the floor sheet's
@@ -2269,28 +2268,6 @@ const PerceptualThemeBuild& gui_material_build() {
     return build.get();
 }
 
-// The accents nacre and euclid are written in: the colours their palettes
-// and reports are derived from. The packages name their colours
-// themselves and follow no host accent.
-constexpr Color nacre_accent = Color::rgba(0x0c, 0x73, 0x6e);
-constexpr Color euclid_accent = Color::rgba(0x88, 0xd6, 0xfa);
-
-// nacre, built on first use and never changed.
-const PerceptualThemeBuild& nacre_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const HeldPerceptualBuild build{build_from_package, std::string_view("nacre"), nacre_accent,
-                                           ThemeAccentSeeding{}};
-    return build.get();
-}
-
-// euclid, built on first use and never changed.
-const PerceptualThemeBuild& euclid_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const HeldPerceptualBuild build{build_from_package, std::string_view("euclid"), euclid_accent,
-                                           ThemeAccentSeeding{}};
-    return build.get();
-}
-
 } // namespace
 
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
@@ -2396,12 +2373,6 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::gui_material) {
             return gui_material_build().floor_sheet;
         }
-        if (theme == FamiliarTheme::nacre) {
-            return nacre_build().floor_sheet;
-        }
-        if (theme == FamiliarTheme::euclid) {
-            return euclid_build().floor_sheet;
-        }
         return descriptions[index].sheet;
     } catch (const std::exception& error) {
         detail::fail_fast("familiar_themes.floor_sheet", error.what());
@@ -2424,12 +2395,6 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::gui_material) {
             return gui_material_build().dark_floor_sheet;
         }
-        if (theme == FamiliarTheme::nacre) {
-            return nacre_build().dark_floor_sheet;
-        }
-        if (theme == FamiliarTheme::euclid) {
-            return euclid_build().dark_floor_sheet;
-        }
         return descriptions[index].dark_sheet;
     } catch (const std::exception& error) {
         detail::fail_fast("familiar_themes.floor_sheet", error.what());
@@ -2447,8 +2412,6 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::lodestone: return lodestone_build().build;
     case FamiliarTheme::candy: return candy_build().build;
     case FamiliarTheme::gui_material: return gui_material_build().build;
-    case FamiliarTheme::nacre: return nacre_build().build;
-    case FamiliarTheme::euclid: return euclid_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the
@@ -2475,5 +2438,152 @@ const ThemeDefinition& windows_professional_floor_definition() {
 }
 
 } // namespace detail
+
+namespace detail {
+
+// Every C++ theme's registration, one file each in
+// src/core/theme/built_in_themes (code_theme_registration.hpp).
+#include "code_themes.inc"
+
+} // namespace detail
+
+namespace {
+
+// The registry's rows, sorted; the C++ themes' builds; and the builds of its
+// packages, made one at a time on first use.
+struct BuiltInRegistry final {
+    // Built in place (ProcessStatic), since its lock neither copies nor
+    // moves.
+    BuiltInRegistry();
+
+    std::vector<BuiltInTheme> themes{};
+    // Parallel to `themes`: a C++ theme's build; null for a package.
+    std::vector<detail::CodeThemeBuild> code_builds{};
+    // Parallel to `themes`; set only for a package with no FamiliarTheme.
+    mutable stxlib::Mutex mutex{};
+    mutable std::vector<std::optional<PerceptualThemeBuild>> builds{};
+};
+
+// A package's place where its manifest gives no order: after every theme
+// that has one.
+constexpr std::uint32_t unordered = 0xffffffffU;
+
+// The registry's order: by order, then by id.
+bool listed_before(const std::pair<BuiltInTheme, detail::CodeThemeBuild>& left,
+                   const std::pair<BuiltInTheme, detail::CodeThemeBuild>& right) noexcept {
+    const bool before = left.first.order != right.first.order ? left.first.order < right.first.order
+                                                              : left.first.id < right.first.id;
+    return before;
+}
+
+BuiltInRegistry::BuiltInRegistry() {
+    // Each C++ theme from its own registration, then each package from its
+    // manifest; an id registered twice stands twice, which the registry's
+    // test refuses (tests/familiar_themes_tests).
+    std::vector<std::pair<BuiltInTheme, detail::CodeThemeBuild>> rows{};
+    for (const detail::CodeThemeRegistration* const registration : detail::code_theme_registrations) {
+        BuiltInTheme theme{};
+        theme.id = (*registration).id;
+        theme.title = (*registration).title.empty() ? (*registration).id : (*registration).title;
+        theme.order = (*registration).order;
+        theme.familiar = familiar_theme_named((*registration).id);
+        rows.emplace_back(theme, (*registration).build);
+    }
+    for (const detail::EmbeddedThemePackage& package : detail::built_in_theme_packages()) {
+        BuiltInTheme theme{};
+        theme.id = package.id;
+        theme.title = package.title;
+        theme.order = package.ordered ? package.order : unordered;
+        theme.familiar = familiar_theme_named(package.id);
+        theme.packaged = true;
+        rows.emplace_back(theme, nullptr);
+    }
+    std::stable_sort(rows.begin(), rows.end(), listed_before);
+    for (const std::pair<BuiltInTheme, detail::CodeThemeBuild>& row : rows) {
+        themes.push_back(row.first);
+        code_builds.push_back(row.second);
+    }
+    builds.resize(themes.size());
+}
+
+using HeldBuiltInRegistry = detail::ProcessStatic<const BuiltInRegistry>;
+static_assert(std::is_trivially_destructible_v<HeldBuiltInRegistry>);
+
+const BuiltInRegistry& built_in_registry() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldBuiltInRegistry registry{};
+    return registry.get();
+}
+
+} // namespace
+
+std::span<const BuiltInTheme> built_in_themes() {
+    const BuiltInRegistry& registry = built_in_registry();
+    return std::span<const BuiltInTheme>(registry.themes);
+}
+
+const BuiltInTheme* built_in_theme_named(std::string_view id) {
+    for (const BuiltInTheme& theme : built_in_themes()) {
+        if (theme.id == id) {
+            return &theme;
+        }
+    }
+    return nullptr;
+}
+
+const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme) {
+    const BuiltInRegistry& registry = built_in_registry();
+    std::size_t slot = registry.themes.size();
+    for (std::size_t index = 0U; index < registry.themes.size(); ++index) {
+        if (registry.themes[index].id == theme.id && registry.themes[index].packaged == theme.packaged) {
+            slot = index;
+        }
+    }
+    if (slot == registry.themes.size()) {
+        // A row not from the registry: the one fallback, as
+        // familiar_theme_build's.
+        return familiar_theme_build(FamiliarTheme::classic);
+    }
+    // A C++ theme builds itself (its registration).
+    if (registry.code_builds[slot] != nullptr) {
+        return registry.code_builds[slot]();
+    }
+    // A package that is also a FamiliarTheme (candy, gui-material) builds
+    // through its seeded builder.
+    if (theme.familiar.present()) {
+        return familiar_theme_build(*theme.familiar.value());
+    }
+    // Any other package is compiled from its files at the accent its
+    // manifest gives (the default seed's where it gives none), taking no
+    // accent from the host.
+    const detail::EmbeddedThemePackage* package = nullptr;
+    for (const detail::EmbeddedThemePackage& candidate : detail::built_in_theme_packages()) {
+        if (candidate.id == theme.id) {
+            package = &candidate;
+        }
+    }
+    Color accent = PerceptualSeed{}.accent;
+    if (package != nullptr && (*package).has_accent) {
+        const std::uint32_t rgb = (*package).accent;
+        const std::uint8_t red = static_cast<std::uint8_t>((rgb >> 16U) & 0xffU);
+        const std::uint8_t green = static_cast<std::uint8_t>((rgb >> 8U) & 0xffU);
+        const std::uint8_t blue = static_cast<std::uint8_t>(rgb & 0xffU);
+        accent = Color::rgba(red, green, blue);
+    }
+    const stxlib::ScopedLock lock(registry.mutex);
+    std::optional<PerceptualThemeBuild>& build = registry.builds[slot];
+    if (!build) {
+        build.emplace(build_from_package(theme.id, accent, ThemeAccentSeeding{}));
+    }
+    return (*build).build;
+}
+
+std::shared_ptr<const Theme> built_in_theme(std::string_view id) {
+    const BuiltInTheme* const theme = built_in_theme_named(id);
+    if (theme == nullptr) {
+        return nullptr;
+    }
+    return built_in_theme_build(*theme).theme;
+}
 
 } // namespace gui_forms

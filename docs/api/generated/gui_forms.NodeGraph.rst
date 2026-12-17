@@ -9,7 +9,7 @@ gui_forms::NodeGraph
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: NodeGraph final
+.. cpp:class:: NodeGraph final : public LibraryAllocated
 
    ``#include <gui_forms/controls/node_graph.hpp>`` (:src:`source <include/gui_forms/controls/node_graph.hpp>`)
 

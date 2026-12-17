@@ -39,6 +39,7 @@
 #include <string>
 #include <stxlib/threads.hpp>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::surface_detail {
 
@@ -55,7 +56,7 @@ struct NativeWindow;
 // it), inactive, failed. release forgets the surface, so that the next
 // acquire asks the host again. The host outlives the path; the manager's
 // thread only.
-class SurfaceHostDirectPath final : public presentation::PresentationDirectPath {
+class SurfaceHostDirectPath final : public presentation::PresentationDirectPath, public LibraryAllocated {
 public:
     explicit SurfaceHostDirectPath(SurfaceHost& host) noexcept : host_(host) {}
     presentation::DirectAcquire acquire(presentation::PresentExtent extent) override;
@@ -101,7 +102,7 @@ struct ActionQueue final {
 void register_fonts(render::SkiaRaster& raster, const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts);
 
 // The run's windowing: the desk's layers behind the portable seam.
-class SurfaceWindowing final : public HostWindowing {
+class SurfaceWindowing final : public HostWindowing, public LibraryAllocated {
 public:
     explicit SurfaceWindowing(Runtime& runtime);
     // Creates one window: admission, the desk layer, attachment and, for a
@@ -135,10 +136,14 @@ private:
     Runtime& runtime_;
 };
 
-class Services final : public HostServices {
+class Services final : public HostServices, public LibraryAllocated {
 public:
     explicit Services(NativeWindow& window);
     ~Services() override;
+    Services(const Services&) = delete;
+    Services& operator=(const Services&) = delete;
+    Services(Services&&) = delete;
+    Services& operator=(Services&&) = delete;
     // The host's locale read again after it reported a change
     // (Runtime::handle_locale): published (host_locale_changed) unless equal
     // to the last. Returns whether it was taken.
@@ -188,12 +193,14 @@ struct SurfaceCapsuleHelpTarget final {
 // capsule), painted by GUI.Forms controls into a raster of its own, in the
 // desk theme's colours. The edge is a solid layer. No input reaches it:
 // the desk hit-tests the title bar, its boxes and the capsule.
-class FrameChrome final {
+class FrameChrome final : public LibraryAllocated {
 public:
     FrameChrome(Runtime& runtime, std::string_view title, double width, double scale);
     ~FrameChrome();
     FrameChrome(const FrameChrome&) = delete;
     FrameChrome& operator=(const FrameChrome&) = delete;
+    FrameChrome(FrameChrome&&) = delete;
+    FrameChrome& operator=(FrameChrome&&) = delete;
     void set_title(std::string_view title);
     void set_active(bool active);
     // Which boxes the strip shows, and whether the maximise box shows the
@@ -540,6 +547,8 @@ private:
     [[nodiscard]] SurfaceDeskHit pointer_target(Point point) const noexcept;
     // Composes the damage into the host's surface and presents it.
     void compose();
+    // A layered host's compose (SurfaceHost::layered).
+    void compose_layered();
     // The reference host scroll for one window whose copies are composable:
     // moves the surface's pixels for each eligible copy, in order, and adds
     // the clip of every other one to the surface damage. `foreign` is the
@@ -556,6 +565,8 @@ private:
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;
+    // compose_layered's list, reused.
+    std::vector<SurfaceHostLayer> host_layers_;
     std::vector<SurfaceDeskTab> tabs_;
     std::vector<SurfaceDeskTab> composed_tabs_;
     // The surface's damage, logical units, until composed.

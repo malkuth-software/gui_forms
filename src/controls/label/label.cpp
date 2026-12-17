@@ -522,6 +522,14 @@ bool Label::process_mnemonic_self(char32_t character) {
     if (!mnemonic_matches(character)) {
         return false;
     }
+    // The control it labels takes the focus (a pair's subject, gui-study
+    // item 18); with none set, or one that cannot take it, the next Tab
+    // stop after the label, as a Windows Forms label's mnemonic.
+    const Control::Ptr labelled = labelled_control();
+    SurfaceRoot* const root = attached_surface_root();
+    if (labelled && (*labelled).is_alive() && root != nullptr && (*root).request_focus(labelled)) {
+        return true;
+    }
     static_cast<void>(focus_next_after_self());
     return true;
 }
@@ -563,6 +571,25 @@ SemanticDescriptor Label::semantic_descriptor() const {
     Control::Ptr labelled = labelled_control_.lock();
     if (!labelled && use_mnemonic.read() && descriptor.exposed) {
         labelled = focus_target_after_self();
+    }
+    // A mnemonic's focus target can be a part of a composite field (a
+    // NumericUpDown's or a MaskedTextBox's inner editor) that publishes no
+    // node: the relation names the control whose node stands for it, the
+    // outermost ancestor that publishes no descendants, else the nearest
+    // exposed one, and never one that holds this label.
+    if (labelled && (*labelled).is_alive()) {
+        Control::Ptr standing = (*labelled).semantic_descriptor().exposed ? labelled : Control::Ptr{};
+        for (Control::Ptr owner = (*labelled).parent(); owner && !(*owner).contains(*this);
+             owner = (*owner).parent()) {
+            const SemanticDescriptor above = (*owner).semantic_descriptor();
+            if (!standing && above.exposed) {
+                standing = owner;
+            }
+            if (above.exposed && !above.include_descendants) {
+                standing = owner;
+            }
+        }
+        labelled = standing;
     }
     if (labelled && (*labelled).is_alive()) {
         descriptor.label_for.assign((*labelled).stable_id().value());

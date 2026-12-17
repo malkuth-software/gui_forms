@@ -64,7 +64,7 @@ gui_forms::LookupComboBox
       **is_dropped_down** : ``bool``, read-only
          Whether the list is open.
 
-      **filter** : ``std::string``, read-only
+      **filter** : ``std::string_view``, read-only
          The typed filter while the list is open; empty when closed.
 
       **filtered_rows** : ``BorrowedSpan<std::size_t>``, read-only
@@ -183,7 +183,7 @@ gui_forms::LookupComboBox
 
       Whether the list is open.
 
-   .. cpp:function:: const std::string& filter() const& noexcept
+   .. cpp:function:: std::string_view filter() const& noexcept
 
       The typed filter while the list is open; empty when closed.
 

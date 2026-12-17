@@ -31,9 +31,10 @@ handlers that only record themselves):
       style="flex-direction: column; row-gap: 1rem">
     <grid-panel id="settings.fields"
         style="grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.75rem; row-gap: 0.5rem">
+      <span anchor="0 0" columns="2"/>
       <check-box id="settings.autosave"
           text="Save automatically"
-          item-style="grid-column: 1 / 3">
+          cell="0 0">
         <bind property="checked" to="autosave"/>
       </check-box>
       <label id="settings.interval.caption" text="Interval (minutes)"/>

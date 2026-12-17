@@ -374,6 +374,12 @@ gui_forms::PageView
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Asked for its min-content width, the view answers its strip's (the strip overflows; the content well shrinks), so a content-sized track (a grid's 1fr column) leaves the strip to overflow. Other queries are measure's: the view takes the area it is given.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*

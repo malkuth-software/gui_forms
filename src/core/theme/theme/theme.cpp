@@ -1,5 +1,6 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -21,6 +22,7 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <atomic>
 #include <exception>
 #include <array>
 #include <cmath>
@@ -579,6 +581,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
         return false;
     }
+    // The focus ring's lengths are physical (`dpx`): whole device pixels.
+    if (!admitted_physical_length(geometry.focus_ring_width) ||
+        !admitted_physical_length(geometry.focus_ring_offset)) {
+        return false;
+    }
 
     const ThemeTypographyTokens& typography = structure.typography;
     if (!valid_font_spec(typography.control) ||
@@ -587,6 +594,10 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         !valid_font_spec(typography.heading) ||
         !valid_font_spec(typography.title) ||
         !valid_font_spec(typography.monospace)) {
+        return false;
+    }
+
+    if (!valid_state_layer_table(structure.state_layers)) {
         return false;
     }
 
@@ -2233,7 +2244,8 @@ ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, Cont
     // Pressed keeps the plain plate and ink inside the pressed edge, and
     // selected the state's palette inside the selection line.
     const bool container = family == ControlVisualRole::window || family == ControlVisualRole::panel ||
-                           family == ControlVisualRole::card || family == ControlVisualRole::choice ||
+                           family == ControlVisualRole::card || family == ControlVisualRole::popup ||
+                           family == ControlVisualRole::choice ||
                            family == ControlVisualRole::editor;
     const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection, palette);
     for (std::size_t index = 0; index < control_surface_state_count; ++index) {
@@ -2444,6 +2456,7 @@ std::string_view control_visual_role_name(ControlVisualRole role) noexcept {
     case ControlVisualRole::visited_link: return "visited_link";
     case ControlVisualRole::notice: return "notice";
     case ControlVisualRole::badge: return "badge";
+    case ControlVisualRole::popup: return "popup";
     case ControlVisualRole::count: return {};
     }
     return {};
@@ -2461,10 +2474,13 @@ const ControlVisualRecipe& Theme::resolve(
     }
     const ControlRoleRecipes& recipes = definition_.roles[role_index];
     if (context.high_contrast) {
-        // In the host's palette where the context carries this theme's
-        // records in it (ApplicationResources::host_high_contrast).
-        const HostHighContrast* const host = context.host_high_contrast;
-        const bool in_host_palette = host != nullptr && (*host).theme == this;
+        // In the host's palette where the context carries host records:
+        // this theme's records in force (host_high_contrast), never the
+        // carried pointer itself, which may name an older palette's records
+        // or another theme's (a kept context). Only compared, never read.
+        const HostHighContrast* const host =
+            context.host_high_contrast != nullptr ? host_in_force_.load(std::memory_order_acquire) : nullptr;
+        const bool in_host_palette = host != nullptr;
         const ControlRoleRecipes& contrast = in_host_palette ? (*host).roles[role_index] : recipes;
         return context.selected ? contrast.high_contrast_selected[state_index]
                                 : contrast.high_contrast[state_index];
@@ -2474,6 +2490,53 @@ const ControlVisualRecipe& Theme::resolve(
     }
     return context.selected ? recipes.selected[state_index]
                             : recipes.ordinary[state_index];
+}
+
+const HostHighContrast* Theme::host_high_contrast(const HighContrastPalette& palette, bool make) const {
+    const HostHighContrast* const in_force = host_in_force_.load(std::memory_order_acquire);
+    if (in_force != nullptr && (*in_force).palette == palette) {
+        return in_force;
+    }
+    if (!make) {
+        return nullptr;
+    }
+    const HostHighContrast* found = nullptr;
+    for (const std::shared_ptr<const HostHighContrast>& record : host_records_) {
+        if ((*record).palette == palette) {
+            found = record.get();
+            break;
+        }
+    }
+    if (found == nullptr) {
+        std::shared_ptr<HostHighContrast> made = gui_forms::detail::make_library_shared<HostHighContrast>();
+        (*made).theme = this;
+        (*made).rules_serial = engine_.rules().serial();
+        (*made).palette = palette;
+        (*made).roles = definition_.roles;
+        for (std::size_t index = 0U; index < (*made).roles.size(); ++index) {
+            ControlRoleRecipes& role = (*made).roles[index];
+            role = derive_high_contrast_recipes(std::move(role), static_cast<ControlVisualRole>(index), palette);
+        }
+        host_records_.reserve(host_records_.size() + 1U);
+        found = made.get();
+        host_records_.push_back(std::move(made));
+    }
+    host_in_force_.store(found, std::memory_order_release);
+    return found;
+}
+
+void Theme::leave_host_high_contrast() const noexcept {
+    host_in_force_.store(nullptr, std::memory_order_release);
+}
+
+HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept {
+    const HostHighContrast* const carried = context.host_high_contrast;
+    // The carried record's theme owns it, so it lives while the record
+    // does; the theme's records in force are the palette now.
+    const HostHighContrast* const in_force =
+        carried != nullptr && (*carried).theme != nullptr ? (*(*carried).theme).host_high_contrast_in_force() : nullptr;
+    const HighContrastPalette palette = in_force != nullptr ? (*in_force).palette : gui_forms_high_contrast_palette();
+    return palette;
 }
 
 namespace detail {
@@ -2550,6 +2613,12 @@ ThemeDefinition windows_professional_theme_definition() {
                           Color::rgba(232, 237, 242),
                           Color::rgba(148, 162, 175), ink, 0.0);
     fill_professional_role(result.roles[static_cast<std::size_t>(ControlVisualRole::card)],
+        Color::rgba(255, 255, 255),
+                          Color::rgba(244, 247, 250),
+                          Color::rgba(151, 166, 179), ink, 6.0);
+    // Popups (gui-study item 36): the one surface every menu, drop-down,
+    // lookup list and calendar resolves from, a card's plate.
+    fill_professional_role(result.roles[static_cast<std::size_t>(ControlVisualRole::popup)],
         Color::rgba(255, 255, 255),
                           Color::rgba(244, 247, 250),
                           Color::rgba(151, 166, 179), ink, 6.0);

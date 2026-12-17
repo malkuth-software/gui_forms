@@ -1,3 +1,4 @@
+#include "../../client_spanning_bounds.hpp"
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -81,7 +82,7 @@ namespace {
 
 } // namespace
 
-struct ContextMenu::Impl final {
+struct ContextMenu::Impl final : public LibraryAllocated {
     class MenuLayer;
     class MenuPanel;
     class PopupFrame;
@@ -119,6 +120,8 @@ struct ContextMenu::Impl final {
     explicit Impl(ContextMenu& public_owner) : owner(public_owner) {}
     Impl(const Impl&) = delete;
     Impl& operator=(const Impl&) = delete;
+    Impl(Impl&&) = delete;
+    Impl& operator=(Impl&&) = delete;
     // Marks the menu destroyed for a call still running inside it (see
     // destroyed below).
     ~Impl() {
@@ -143,11 +146,18 @@ struct ContextMenu::Impl final {
         MenuLayer(StableId id, Impl& impl) : Panel(std::move(id)), link_(impl.link) {
             // The menu places its panels itself (Control's clip, not a
             // Windows Forms panel's contain): a panel past the layer is
-            // never scaled.
+            // never scaled, and never scrolled (auto_scroll is on by
+            // default).
             viewport_fit = ViewportFit{OverflowAnswer::clip};
+            auto_scroll = false;
             set_paint_plane(PaintPlane::overlay);
             border_style = BorderStyle::none;
             set_background(Color::rgba(0, 0, 0, 0));
+        }
+
+        // Over the whole client at each layout (client_spanning_bounds).
+        void arrange(Rect final_bounds) override {
+            Panel::arrange(detail::client_spanning_bounds(*this, final_bounds));
         }
 
         // The menu's owner sees a pointer event on the layer first (a menu
@@ -253,13 +263,16 @@ struct ContextMenu::Impl final {
     public:
         MenuPanel(StableId id, Impl& impl, std::size_t depth)
             : Panel(std::move(id)), link_(impl.link), depth_(depth) {
-            // It places its rows itself and scrolls them: never scaled.
+            // It places its rows itself and scrolls them: never scaled, and
+            // never scrolled by ScrollableControl (auto_scroll is on by
+            // default).
             viewport_fit = ViewportFit{OverflowAnswer::clip};
+            auto_scroll = false;
             focusable = true;
             set_paint_plane(PaintPlane::overlay);
-            // The theme's card role, an overlay surface resolved per
-            // colour scheme, not a fixed light colour.
-            visual_role = ControlVisualRole::card;
+            // The theme's popup family, the one surface every popup
+            // resolves from (gui-study item 36), per colour scheme.
+            visual_role = ControlVisualRole::popup;
             border_style = BorderStyle::line;
         }
 
@@ -270,7 +283,7 @@ struct ContextMenu::Impl final {
             if (shadow_) {
                 PartPaint shadow;
                 shadow.role = PartRole::shadow;
-                shadow.family = ControlVisualRole::panel;
+                shadow.family = ControlVisualRole::popup;
                 shadow.bounds = local_bounds();
                 shadow.corner_radius.set(0.0);
                 paint_part(painter, *this, shadow);
@@ -792,11 +805,11 @@ struct ContextMenu::Impl final {
             descriptor.name = menu_display_text(item_.text);
             descriptor.access_key = mnemonic_access_key(item_.text);
             descriptor.description = item_.command_state.description;
+            // The chord the item shows, published as its shortcut (UIA's
+            // AcceleratorKey, AppKit's menu item key; gui-study item 3)
+            // rather than in its description, so it is spoken once.
             if (!item_.command_state.shortcut.empty()) {
-                if (!descriptor.description.empty()) {
-                    descriptor.description += " · ";
-                }
-                descriptor.description += item_.command_state.shortcut;
+                descriptor.shortcuts.push_back(item_.command_state.shortcut);
             }
             if (!enabled_item() && !item_.command_state.availability_reason.empty()) {
                 if (!descriptor.description.empty()) {
@@ -925,7 +938,7 @@ struct ContextMenu::Impl final {
     };
 
     void show(const Control::Ptr& invoker, Point position,
-              const std::vector<MenuItemSpec>& specs, const MenuOpenMode mode) {
+              const std::span<const MenuItemSpec> specs, const MenuOpenMode mode) {
         if (!invoker || ((*invoker).attached_window() == nullptr)) {
             throw std::logic_error("ContextMenu requires an attached owner control");
         }
@@ -960,7 +973,7 @@ struct ContextMenu::Impl final {
         link = gui_forms::detail::make_library_shared<OpenLink>();
         (*link).impl = this;
         layer = make_control<MenuLayer>(
-            StableId(owner.stable_id_ + ".overlay.layer"), *this);
+            StableId(std::string(owner.stable_id_) + ".overlay.layer"), *this);
         // Fresh controls without inline styles: the override cannot be refused.
         if (invoker_theme) {
             (*layer).set_theme_override(invoker_theme);
@@ -970,7 +983,7 @@ struct ContextMenu::Impl final {
         // with Popup windows, the owner's focus. The panels open in the
         // owner's warm Popup windows when the run has them (owner: menus
         // are Popups, before 0.5), else on the layer.
-        overlay_token = (*window).open_overlay(invoker, layer);
+        overlay_token = (*window).open_overlay(invoker, layer, OverlayOptions{.transient = true});
         if (Event<>* closed = overlay_token.closed_event()) {
             overlay_revocation = (*closed).subscribe(
                 owner, Delegate<>::bind<Impl, &Impl::on_overlay_revoked>(*this));
@@ -1179,7 +1192,7 @@ struct ContextMenu::Impl final {
         std::shared_ptr<PopupFrame>& frame = frames[depth];
         if (!frame) {
             frame = make_control<PopupFrame>(
-                StableId(owner.stable_id_ + ".popup.frame." + std::to_string(depth)));
+                StableId(std::string(owner.stable_id_) + ".popup.frame." + std::to_string(depth)));
         }
         // The window first, so the shadow follows what it was granted.
         static_cast<void>((*window).prepare_popup_window(depth));
@@ -1317,7 +1330,7 @@ struct ContextMenu::Impl final {
         state.viewport_height = viewport;
         state.width = panel_width;
         state.panel = make_control<MenuPanel>(
-            StableId(owner.stable_id_ + ".overlay.panel." + std::to_string(depth)),
+            StableId(std::string(owner.stable_id_) + ".overlay.panel." + std::to_string(depth)),
             *this, depth);
         (*state.panel).set_requested_bounds({x, y, panel_width, viewport});
         // A panel in a Popup window is not under the layer: it carries the
@@ -1329,7 +1342,7 @@ struct ContextMenu::Impl final {
         state.rows.reserve(items.size());
         for (std::size_t index = 0; index < items.size(); ++index) {
             std::shared_ptr<gui_forms::ContextMenu::Impl::MenuRow> row = make_control<MenuRow>(
-                StableId(owner.stable_id_ + ".overlay.row." + items[index].stable_id),
+                StableId(std::string(owner.stable_id_) + ".overlay.row." + items[index].stable_id),
                 *this, depth, index, items[index]);
             (*state.panel).add_child(row);
             state.rows.push_back(std::move(row));
@@ -1847,7 +1860,7 @@ struct ContextMenu::Impl final {
         // was not destroyed (A-gf-controls-06-F1).
         const std::shared_ptr<bool> gone = destroyed;
         const Control::Ptr invoker = owner_control;
-        const std::string command_id = command ? (*command).stable_id() : std::string{};
+        const std::string command_id = command ? std::string((*command).stable_id()) : std::string{};
         // Release containment and restore the invoker before application code
         // runs. A command may deliberately focus its resulting surface; doing
         // this after execution would overwrite that destination with the menu
@@ -1866,7 +1879,7 @@ struct ContextMenu::Impl final {
             return;
         }
         if (executed && owner.is_alive()) {
-            MenuItemInvocation invocation{owner.stable_id_, item_id,
+            MenuItemInvocation invocation{to_public(owner.stable_id_), item_id,
                                           command_id, source_id};
             // The menu owns this state: its survival is this state's.
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(owner),
@@ -2025,7 +2038,7 @@ void ContextMenu::set_items(std::vector<MenuItemSpec> items) {
     std::size_t count{};
     validate_specs(items, identities, 1U, count);
     close();
-    items_ = std::move(items);
+    items_ = to_library(std::move(items));
 }
 
 // A changed width closes an open menu first.

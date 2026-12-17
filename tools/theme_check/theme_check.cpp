@@ -406,12 +406,11 @@ std::int32_t report_depth(const Arguments& arguments) {
     gui_forms::ImageRegistry images{};
     std::shared_ptr<const gui_forms::Theme> theme{};
     if (!arguments.familiar.empty()) {
-        const stxlib::Optional<gui_forms::FamiliarTheme> named = gui_forms::familiar_theme_named(arguments.familiar);
-        if (named.absent()) {
-            std::cerr << arguments.familiar << ": no familiar theme of that name\n";
+        theme = gui_forms::built_in_theme(arguments.familiar);
+        if (theme == nullptr) {
+            std::cerr << arguments.familiar << ": no built-in theme of that name\n";
             return exit_usage;
         }
-        theme = gui_forms::familiar_theme(*named.value());
     } else {
         std::vector<ThemePackage> packages{};
         for (const std::string& directory : arguments.packages) {

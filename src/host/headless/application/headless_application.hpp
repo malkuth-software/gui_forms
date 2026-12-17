@@ -4,6 +4,7 @@
 #include "../session/headless_host.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/host/windowing/host_windowing.hpp"
+#include "gui_forms/types/painter/painter.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,6 +14,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 struct ApplicationRunState;
@@ -236,6 +238,14 @@ public:
         return refused_models_;
     }
     const std::vector<std::unique_ptr<Window>>& refused_models() const&& = delete;
+    // One frame of every open window, in opening order, as a native host's
+    // loop turn presents them: each window paints its whole client into
+    // `screen` (the test's stand-in for the screen) and its present is
+    // acknowledged (Window::notify_presented), so what a present applies
+    // (a native popup's recorded size, SurfaceRoot::owe_host_client_size)
+    // runs as on macOS, Windows and X11. A window a present closes is
+    // skipped. Returns how many presents were accepted.
+    std::size_t present_frames(Painter& screen);
     // Releases the models and protocol adapters of windows closed earlier.
     // A test calls it between steps, as a native host does at the end of a
     // loop turn, so a window is never released inside one of its own
@@ -250,7 +260,7 @@ private:
         HeadlessApplication* application{};
         ApplicationWindowOpenResult operator()(ApplicationWindow&& entry) const;
     };
-    struct WindowEntry final {
+    struct WindowEntry final : public LibraryAllocated {
         HostWindowId id{};
         std::string stable_id{};
         // Declared before `host`, which borrows it, so the host is destroyed

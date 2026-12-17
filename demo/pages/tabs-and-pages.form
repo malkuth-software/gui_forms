@@ -5,126 +5,162 @@
    with side strips, and a NavigationPane. gui_forms_add_form() compiles
    this document into tabs-and-pages_form.hpp at build time.
 
-   gallery.tabs.document is a declared boundary only: the page moves its
-   children into the shell's page body, where each is placed by its bounds
-   in design coordinates. The page keeps in code the tab pages and their
+   The page flows (layout study, stage D): gallery.tabs.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it.
+   The page keeps in code the tab pages and their
    content, the page records and late content, the tab controls' sizes,
    alignments and appearances, the two controls a document cannot make
    alone (the PageStrip over the page's set and the document-preset
    PageView, each placed ahead of its status line) and every event handler. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.tabs.document"
     design-size="1000 2020">
+  <flex-panel id="gallery.tabs.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.tabs.heading"
+        text="TABS AND RETAINED PAGES"
+        classes="heading page-title"/>
+    <label id="gallery.tabs.lead"
+        text="Owned page identity, selection events, focus restoration, keyboard traversal, four alignments, and three appearances."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.tabs.heading"
-      text="TABS AND RETAINED PAGES"
-      classes="heading page-title"
-      bounds="24 18 680 34"/>
-  <label id="gallery.tabs.lead"
-      text="Owned page identity, selection events, focus restoration, keyboard traversal, four alignments, and three appearances."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <group-box id="gallery.tabs.primary.group"
+        text="TabControl · interactive retained pages"
+        classes="paper group-caption">
+      <flex-panel id="gallery.tabs.primary.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="flex-direction: column; row-gap: 8px">
+        <label id="gallery.tabs.status"
+            text="Activity selected · hidden pages are fully quiescent"
+            classes="positive emphasis"
+            text-wrapping="word"/>
+        <tab-control id="gallery.tabs.primary"
+            accessible-name="Primary workspace tabs"
+            item-style="height: 220px"/>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tabs.primary.group"
-      text="TabControl · interactive retained pages"
-      design-size="930 280"
-      bounds="24 92 930 280"
-      classes="paper group-caption">
-    <tab-control id="gallery.tabs.primary"
-        accessible-name="Primary workspace tabs"
-        bounds="20 36 890 220"/>
-    <label id="gallery.tabs.status"
-        text="Activity selected · hidden pages are fully quiescent"
-        classes="positive emphasis"
-        bounds="620 7 286 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.tabs.variants"
+        text="Alignment and appearance matrix"
+        classes="paper group-caption">
+      <flex-panel id="gallery.tabs.variants.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 23px; row-gap: 16px">
+        <flex-panel id="gallery.tabs.variants.column-0"
+            item-style="flex-grow: 1; flex-basis: 0px"
+            style="flex-direction: column; row-gap: 4px">
+          <label id="gallery.tabs.variant.caption.0"
+              text="Bottom · buttons"
+              classes="heading note-strong"/>
+          <tab-control id="gallery.tabs.variant.0"
+              accessible-name="Bottom · buttons tabs"
+              item-style="height: 148px"/>
+        </flex-panel>
+        <flex-panel id="gallery.tabs.variants.column-1"
+            item-style="flex-grow: 1; flex-basis: 0px"
+            style="flex-direction: column; row-gap: 4px">
+          <label id="gallery.tabs.variant.caption.1"
+              text="Left · flat"
+              classes="heading note-strong"/>
+          <tab-control id="gallery.tabs.variant.1"
+              accessible-name="Left · flat tabs"
+              item-style="height: 148px"/>
+        </flex-panel>
+        <flex-panel id="gallery.tabs.variants.column-2"
+            item-style="flex-grow: 1; flex-basis: 0px"
+            style="flex-direction: column; row-gap: 4px">
+          <label id="gallery.tabs.variant.caption.2"
+              text="Right · normal"
+              classes="heading note-strong"/>
+          <tab-control id="gallery.tabs.variant.2"
+              accessible-name="Right · normal tabs"
+              item-style="height: 148px"/>
+        </flex-panel>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tabs.variants"
-      text="Alignment and appearance matrix"
-      design-size="930 230"
-      bounds="24 394 930 230"
-      classes="paper group-caption">
-    <label id="gallery.tabs.variant.caption.0"
-        text="Bottom · buttons"
-        classes="heading note-strong"
-        bounds="20 34 280 22"/>
-    <tab-control id="gallery.tabs.variant.0"
-        accessible-name="Bottom · buttons tabs"
-        bounds="20 60 280 148"/>
-    <label id="gallery.tabs.variant.caption.1"
-        text="Left · flat"
-        classes="heading note-strong"
-        bounds="323 34 280 22"/>
-    <tab-control id="gallery.tabs.variant.1"
-        accessible-name="Left · flat tabs"
-        bounds="323 60 280 148"/>
-    <label id="gallery.tabs.variant.caption.2"
-        text="Right · normal"
-        classes="heading note-strong"
-        bounds="626 34 280 22"/>
-    <tab-control id="gallery.tabs.variant.2"
-        accessible-name="Right · normal tabs"
-        bounds="626 60 280 148"/>
-  </scaled-group-box>
+    <group-box id="gallery.tabs.strip.group"
+        text="PageStrip · content-sized tabs, scroll and list overflow"
+        classes="paper group-caption">
+      <!-- The page inserts the PageStrip ahead of the status label, into the first column. -->
+      <grid-panel id="gallery.tabs.strip.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 1fr 250px; grid-template-rows: 28px; column-gap: 20px">
+        <label id="gallery.tabs.strip.status"
+            text="Strip · Overview selected"
+            classes="positive emphasis"
+            item-style="align-self: center"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tabs.strip.group"
-      text="PageStrip · content-sized tabs, scroll and list overflow"
-      design-size="930 100"
-      bounds="24 646 930 100"
-      classes="paper group-caption">
-    <label id="gallery.tabs.strip.status"
-        text="Strip · Overview selected"
-        classes="positive emphasis"
-        bounds="660 42 250 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.tabs.view.group"
+        text="PageView · strip preset, focus memory and late content"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tabs.view.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 1fr 270px; grid-template-rows: 196px; column-gap: 20px">
+        <page-view id="gallery.tabs.view"/>
+        <label id="gallery.tabs.view.status"
+            text="Report and Log are created on first selection"
+            classes="positive emphasis"
+            text-wrapping="word"
+            item-style="align-self: start"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tabs.view.group"
-      text="PageView · strip preset, focus memory and late content"
-      design-size="930 250"
-      bounds="24 766 930 250"
-      classes="paper group-caption">
-    <page-view id="gallery.tabs.view"
-        bounds="20 36 600 196"/>
-    <label id="gallery.tabs.view.status"
-        text="Report and Log are created on first selection"
-        classes="positive emphasis"
-        bounds="640 40 270 44"/>
-  </scaled-group-box>
+    <group-box id="gallery.tabs.documents.group"
+        text="PageView · document preset: close, modified, pinned, shrink then list, drag to reorder"
+        classes="paper group-caption">
+      <!-- The page inserts the document PageView ahead of the status label, into the first column. -->
+      <grid-panel id="gallery.tabs.documents.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 1fr 270px; grid-template-rows: 146px; column-gap: 20px">
+        <label id="gallery.tabs.documents.status"
+            text="Close a document to see its cause"
+            classes="positive emphasis"
+            text-wrapping="word"
+            item-style="align-self: start"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tabs.documents.group"
-      text="PageView · document preset: close, modified, pinned, shrink then list, drag to reorder"
-      design-size="930 200"
-      bounds="24 1036 930 200"
-      classes="paper group-caption">
-    <label id="gallery.tabs.documents.status"
-        text="Close a document to see its cause"
-        classes="positive emphasis"
-        bounds="640 40 270 44"/>
-  </scaled-group-box>
+    <group-box id="gallery.tabs.side.group"
+        text="PageView · side strips with turned labels"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tabs.side.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 1fr 1fr; grid-template-rows: 286px; column-gap: 20px">
+        <page-view id="gallery.tabs.side.left"
+            accessible-name="left side pages"/>
+        <page-view id="gallery.tabs.side.right"
+            accessible-name="right side pages"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tabs.side.group"
-      text="PageView · side strips with turned labels"
-      design-size="930 340"
-      bounds="24 1256 930 340"
-      classes="paper group-caption">
-    <page-view id="gallery.tabs.side.left"
-        accessible-name="left side pages"
-        bounds="20 36 430 286"/>
-    <page-view id="gallery.tabs.side.right"
-        accessible-name="right side pages"
-        bounds="470 36 430 286"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.tabs.navigation.group"
-      text="NavigationPane · grip, overflow strip, configure menu and collapse"
-      design-size="930 380"
-      bounds="24 1616 930 380"
-      classes="paper group-caption">
-    <navigation-pane id="gallery.tabs.navigation"
-        accessible-name="Gallery navigation"
-        bounds="20 36 240 324"/>
-    <label id="gallery.tabs.navigation.status"
-        text="Drag the grip or use the configure menu; Notes is hidden"
-        classes="positive emphasis"
-        bounds="290 40 620 44"/>
-  </scaled-group-box>
+    <group-box id="gallery.tabs.navigation.group"
+        text="NavigationPane · grip, overflow strip, configure menu and collapse"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tabs.navigation.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 240px 1fr; grid-template-rows: 324px; column-gap: 30px">
+        <navigation-pane id="gallery.tabs.navigation"
+            accessible-name="Gallery navigation"/>
+        <label id="gallery.tabs.navigation.status"
+            text="Drag the grip or use the configure menu; Notes is hidden"
+            classes="positive emphasis"
+            text-wrapping="word"
+            item-style="align-self: start"/>
+      </grid-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

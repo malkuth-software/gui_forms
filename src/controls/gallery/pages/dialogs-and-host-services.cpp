@@ -201,10 +201,9 @@ void HostServicesPage::register_model_forms() {
     }
 }
 
-// The document's root is a declared boundary only: its children move into
-// the shell's page body, where each is placed by its bounds in design
-// coordinates. The copy of the child list keeps the iteration valid while
-// the root shrinks.
+// The document's root is a declared boundary only: its one child, the flow
+// panel, takes the shell's page body's place. The copy of the child list
+// keeps the iteration valid while the root shrinks.
 void HostServicesPage::mount_document(const std::shared_ptr<Surface>& body) {
     Control& root = *document_.gallery_host_document;
     mount_form_children(root, *body);
@@ -338,7 +337,7 @@ void HostServicesPage::build_font_dialog() {
     (*font_button_).bind(choose_font_);
     font_sample_ = label("gallery.host.font.sample", "Sample text in the chosen font", 12.0, 400,
                          "heading");
-    (*document_.gallery_host_services).add_at(font_sample_, {650.0, 142.0, 246.0, 56.0});
+    (*document_.gallery_host_services_lower).add_child(font_sample_);
     font_dialog_ = make_control<FontDialog>(StableId("gallery.host.font.dialog"));
     (*font_dialog_).font = (*font_sample_).resolved_font();
     on(choose_font_.invoked(), *this, &HostServicesPage::on_choose_font);

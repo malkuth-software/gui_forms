@@ -10,6 +10,7 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -208,6 +209,7 @@ InfoBanner::Placement InfoBanner::placement(Size size) const {
     tallest = std::max(tallest, heading_height + between + body_height);
     const double text_natural = std::ceil(std::max(heading_size.width, body_size.width));
     placed.natural = Size{text_x + text_natural + trailing_natural, inset + tallest + inset};
+    placed.fixed_width = text_x + trailing_natural;
     return placed;
 }
 
@@ -243,6 +245,19 @@ Size InfoBanner::measure(Size available) {
     }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
+}
+
+// The text is clipped to what is left, so the banner's least width is its
+// chrome: the measure just run set the action's natural size, which the
+// placement's fixed width counts.
+Size InfoBanner::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    if (!is_alive()) {
+        return measured;
+    }
+    const Placement placed = placement(Size{});
+    const Size least = min_content_within(constraint, measured, Size{placed.fixed_width, placed.natural.height});
+    return least;
 }
 
 // The action is measured again against the arranged width, since a parent

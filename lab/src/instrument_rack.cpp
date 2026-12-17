@@ -6,6 +6,7 @@
 #include "gui_forms/window.hpp"
 #include "panel/panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <array>
 #include <algorithm>
@@ -678,6 +679,46 @@ struct InstrumentRack::Impl final {
         }
     };
 
+    // The width that holds every module on one line at its preferred
+    // width, and the action content at its minimum, with the padding: the
+    // rack's natural width, offered none.
+    double natural_width() const {
+        const double s = scale();
+        const Insets inset = owner.padding.read();
+        double width = inset.left + inset.right;
+        std::size_t placed = states.size();
+        width += static_cast<double>(states.size()) * module_width * s;
+        if (action_content) {
+            width += action_minimum_width * s;
+            ++placed;
+        }
+        if (placed > 1U) {
+            width += static_cast<double>(placed - 1U) * rack_gap * s;
+        }
+        return width;
+    }
+
+    // The rack's min-content width: one module a line (the rack wraps its
+    // modules, compute_slots), each narrowed to its compact field width
+    // when its preferred width is wider (a slot narrows to the line, and a
+    // module below the compact width stacks its fields), or the action
+    // content at its minimum, with the padding. A module's preferred width
+    // is no minimum: the Gallery's rack prefers 640 units, which at 200 %
+    // text passed the page.
+    double minimum_width() const {
+        const double s = scale();
+        const Insets inset = owner.padding.read();
+        double widest = 0.0;
+        if (!states.empty()) {
+            widest = std::min(module_width, compact_field_width) * s;
+        }
+        if (action_content) {
+            widest = std::max(widest, action_minimum_width * s);
+        }
+        const double width = inset.left + inset.right + widest;
+        return width;
+    }
+
     std::vector<Slot> compute_slots(double available_width) const {
         const double s = scale();
         const Insets inset = owner.padding.read();
@@ -1128,9 +1169,27 @@ void InstrumentRack::write_view(const decltype(scroll_offset)&, double incoming)
 Size InstrumentRack::measure(Size available) {
     available = {std::max(0.0, available.width),
                  std::max(0.0, available.height)};
-    const double desired_height = available.width > 0.0
-        ? preferred_height(available.width) : 0.0;
-    return {available.width, std::min(available.height, desired_height)};
+    // Offered no width, the rack is one line of its modules.
+    const double width = offered_or_natural(available.width, (*impl_).natural_width());
+    const double desired_height = width > 0.0
+        ? preferred_height(width) : 0.0;
+    const Size desired{width, std::min(available.height, desired_height)};
+    return desired;
+}
+
+Size InstrumentRack::measure_intrinsic(const LayoutConstraint& constraint) {
+    if (constraint.width.kind != AvailableExtentKind::min_content) {
+        const Size measured = Panel::measure_intrinsic(constraint);
+        return measured;
+    }
+    const double width = (*impl_).minimum_width();
+    double height = width > 0.0 ? preferred_height(width) : 0.0;
+    if (constraint.height.kind == AvailableExtentKind::definite ||
+        constraint.height.kind == AvailableExtentKind::at_most) {
+        height = std::min(height, constraint.height.extent.value());
+    }
+    const Size measured{width, height};
+    return measured;
 }
 
 void InstrumentRack::arrange(Rect final_bounds) {

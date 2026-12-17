@@ -14,10 +14,26 @@
 // subtree through Control::set_theme_sheet. The sheet is an intermediate
 // form: callers never write or parse it.
 //
+// User colour overrides (gui-study item 28) come at two levels:
+// - the simple level is the colour roles (set_role_colour). Everything
+//   derived from a role follows it, the state colours by the theme's one
+//   state rule (gui_forms/theme/state_layers);
+// - the extended level addresses one slot: a family, a part and a state
+//   (ThemeOverrideTarget::family, `:family(button)::part(face):active`).
+//   A slot that is set is used as set, a state slot included; every unset
+//   slot follows the rule.
+// package writes the overrides as the last package of the program's
+// cascade (compile_theme_packages), where a role reaches every rule that
+// reads it. user_theme_files writes them as a user theme: layered, its
+// slots stand over the program's, but its roles reach only its own rules,
+// since a layered user theme reads none of the program's values; under the
+// replaces_program_sheet policy it is the program theme, roles included.
+//
 // Threads and memory: a value type; no state is shared.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
@@ -64,18 +80,26 @@ enum class ThemeOverrideCheck : std::uint8_t {
     value_out_of_range,
     // The overrides already hold maximum_entries entries.
     too_many,
+    // The family is not a registered visual family (control_visual_role_name),
+    // or a target names both a family and a control type.
+    unknown_family,
 };
 
 // Where an entry applies: a stock control type by its id (`button`,
-// `track_bar`), optionally one of its parts by name (`face`, empty for the
-// control as a whole) and one of its states (none for every state).
+// `track_bar`), or a visual family by its registered name (`button`,
+// `menu_item`; `family`, with `control` empty), optionally a part by name
+// (`face`, empty for the control or family as a whole) and one state (none
+// for every state). A family target's part is one some stock control
+// declares, and its state a standard one.
 struct GUI_FORMS_API ThemeOverrideTarget final {
     std::string control{};
     std::string part{};
     stxlib::Optional<AnatomyState> state{};
+    std::string family{};
 
     friend bool operator==(const ThemeOverrideTarget& left, const ThemeOverrideTarget& right) noexcept {
-        return left.control == right.control && left.part == right.part && left.state == right.state;
+        return left.control == right.control && left.part == right.part && left.state == right.state &&
+               left.family == right.family;
     }
 };
 
@@ -109,6 +133,18 @@ public:
     // same entries write the same text. Empty overrides write an empty
     // sheet.
     [[nodiscard]] std::string sheet_text() const;
+
+    // The overrides as a user theme named `name` (a theme name as a user
+    // theme folder's file would carry, such as `my-colours`): sheet_text as
+    // its main sheet, its header implied. Compile it with
+    // ApplicationResources::compile_user_theme and select it with
+    // set_user_theme, before the first window.
+    [[nodiscard]] UserThemeFiles user_theme_files(std::string_view name) const;
+
+    // The overrides as a theme package named `name`, for the end of the
+    // program's packages (compile_theme_packages), so that a role reaches
+    // every family drawn from it.
+    [[nodiscard]] ThemePackage package(std::string_view name) const;
 
 private:
     struct RoleEntry final {

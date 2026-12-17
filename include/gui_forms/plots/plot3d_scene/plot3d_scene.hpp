@@ -34,6 +34,8 @@
 // moved-from scene can only be destroyed or assigned. One thread: the
 // scene's owner.
 
+#include "gui_forms/graphics/graphics_presenter/graphics_presenter.hpp"
+#include "gui_forms/graphics/graphics_types/graphics_types.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
@@ -307,6 +309,9 @@ public:
     // where nothing is drawn, of device_extent(frame)) and lays out the
     // labels. Builds the data mesh first when it is stale.
     Plot3DCheck render(const Plot3DFrame& frame, const PartRasterView& destination);
+    // The same into a graphics target (a LiveSurface lease through the
+    // graphics engine's presenter), of device_extent(frame).
+    Plot3DCheck render(const Plot3DFrame& frame, const graphics::GraphicsTarget& destination);
     // The labels of the last render, valid until the next render.
     [[nodiscard]] std::span<const Plot3DLabel> labels() const& noexcept;
     std::span<const Plot3DLabel> labels() const&& = delete;
@@ -327,7 +332,17 @@ public:
     [[nodiscard]] std::size_t triangles_drawn() const noexcept;
 
 private:
+    // render's body once the destination is checked: rows `row_bytes` apart.
+    Plot3DCheck render_rows(const Plot3DFrame& frame, void* pixels, std::size_t row_bytes);
+
     std::unique_ptr<detail::Plot3DSceneState> state_;
 };
+
+// Draws `scene` whole as the presenter's next frame, one device pixel per
+// logical unit, `supersample` per side, its transparent ground flattened
+// onto `ground` so the frame goes out opaque. The caller presents only when
+// the scene or its camera changed.
+GUI_FORMS_API graphics::GraphicsPresented present_plot3d(graphics::GraphicsPresenter& presenter, Plot3DScene& scene,
+                                                         std::size_t supersample, Color ground);
 
 } // namespace gui_forms::plots

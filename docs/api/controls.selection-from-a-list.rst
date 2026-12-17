@@ -2672,7 +2672,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: DataGridViewCellsContent final : public SubSurfaceContent
+.. cpp:class:: DataGridViewCellsContent final : public SubSurfaceContent, public LibraryAllocated
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
@@ -2908,7 +2908,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: DataGridViewCellsUpdate final : public SubSurfaceContentUpdate
+.. cpp:struct:: DataGridViewCellsUpdate final : public SubSurfaceContentUpdate, public LibraryAllocated
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 

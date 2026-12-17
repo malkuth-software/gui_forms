@@ -4,9 +4,12 @@
    AboutDialog. gui_forms_add_form() compiles this document into
    guided-tasks_form.hpp at build time.
 
-   gallery.guided-tasks.document is a declared boundary only: the page
-   moves its children into the shell's page body (a 1000 x 660 design
-   surface). gallery.guided.modal-content is the modal layer's content,
+   The page flows (layout study, stage D): gallery.guided-tasks.document
+   is a declared boundary only, and its one child, a FlexPanel column, takes
+   the shell's page body's place. Each group box holds a layout panel docked
+   to fill; nothing is placed by coordinates, except the modal layer's
+   content panel (placement="absolute": a fixed card the layer centres).
+   gallery.guided.modal-content is the modal layer's content,
    shown only while the layer is open, and gallery.guided.popup.calendar
    is the due date field's popup content. Behaviour stays in the page
    (src/controls/gallery/pages/guided-tasks.cpp): the lookup's rows, the
@@ -14,121 +17,145 @@
    modal layer and the About box. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.guided-tasks.document"
     design-size="1000 660">
+  <flex-panel id="gallery.guided-tasks.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.guided-tasks.heading"
+        text="GUIDED TASKS"
+        classes="heading page-title"/>
+    <label id="gallery.guided-tasks.lead"
+        text="Wizards and steps, a multi-column lookup, a teaching callout, an in-window modal layer and an About box."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.guided-tasks.heading"
-      text="GUIDED TASKS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.guided-tasks.lead"
-      text="Wizards and steps, a multi-column lookup, a teaching callout, an in-window modal layer and an About box."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <flex-panel id="gallery.guided-tasks.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+      <group-box id="gallery.guided.wizard-group"
+          item-style="flex-grow: 5; flex-basis: 0px"
+          text="Wizard · pages, a step indicator, a gate on Next"
+          classes="paper group-caption">
+        <flex-panel id="gallery.guided.wizard-group.content"
+            dock="fill"
+            padding="8 16 12 16"
+            style="flex-direction: column; row-gap: 12px">
+          <wizard id="gallery.guided.wizard"
+              accessible-name="New account"
+              item-style="height: 420px">
+            <wizard-page id="gallery.guided.wizard.account"
+                title="Account"
+                description="Choose a name for the account.">
+              <flex-panel id="gallery.guided.wizard.account.content"
+                  dock="fill"
+                  padding="8 0 0 0"
+                  style="flex-direction: column; align-items: start; row-gap: 8px">
+                <check-box id="gallery.guided.wizard.agree"
+                    text="I accept the terms (enables Next)"/>
+              </flex-panel>
+            </wizard-page>
+            <wizard-page id="gallery.guided.wizard.details"
+                title="Details"
+                description="Where is the account based?">
+              <flex-panel id="gallery.guided.wizard.details.content"
+                  dock="fill"
+                  padding="8 0 0 0"
+                  style="flex-direction: column; align-items: start; row-gap: 8px">
+                <lookup-combo-box id="gallery.guided.wizard.country"
+                    accessible-name="Country"
+                    display-column="1"
+                    item-style="width: 260px"/>
+              </flex-panel>
+            </wizard-page>
+            <wizard-page id="gallery.guided.wizard.review"
+                title="Review"
+                description="Finish creates the account.">
+              <flex-panel id="gallery.guided.wizard.review.content"
+                  dock="fill"
+                  padding="8 0 0 0"
+                  style="flex-direction: column; align-items: start; row-gap: 8px">
+                <label id="gallery.guided.wizard.summary"
+                    text="Everything is ready."/>
+              </flex-panel>
+            </wizard-page>
+          </wizard>
+          <label id="gallery.guided.wizard.outcome"
+              text="Not finished yet."
+              classes="muted note"/>
+        </flex-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.guided.wizard-group"
-      text="Wizard · pages, a step indicator, a gate on Next"
-      classes="paper group-caption"
-      design-size="580 540"
-      bounds="24 92 580 540">
-    <wizard id="gallery.guided.wizard"
-        accessible-name="New account"
-        bounds="14 36 552 420">
-      <wizard-page id="gallery.guided.wizard.account"
-          title="Account"
-          description="Choose a name for the account.">
-        <check-box id="gallery.guided.wizard.agree"
-            text="I accept the terms (enables Next)"
-            bounds="0 8 320 24"/>
-      </wizard-page>
-      <wizard-page id="gallery.guided.wizard.details"
-          title="Details"
-          description="Where is the account based?">
-        <lookup-combo-box id="gallery.guided.wizard.country"
-            accessible-name="Country"
-            display-column="1"
-            bounds="0 8 260 24"/>
-      </wizard-page>
-      <wizard-page id="gallery.guided.wizard.review"
-          title="Review"
-          description="Finish creates the account.">
-        <label id="gallery.guided.wizard.summary"
-            text="Everything is ready."
-            bounds="0 8 360 24"/>
-      </wizard-page>
-    </wizard>
-    <label id="gallery.guided.wizard.outcome"
-        text="Not finished yet."
-        classes="muted note"
-        bounds="14 470 552 24"/>
-  </scaled-group-box>
+      <group-box id="gallery.guided.side"
+          item-style="flex-grow: 3; flex-basis: 0px"
+          text="StepIndicator, LookupComboBox and overlays"
+          classes="paper group-caption">
+        <flex-panel id="gallery.guided.side.content"
+            dock="fill"
+            padding="8 16 12 16"
+            style="flex-direction: column; align-items: start; row-gap: 10px">
+          <step-indicator id="gallery.guided.steps"
+              accessible-name="Order progress"
+              current-step="0"
+              item-style="align-self: stretch; height: 52px"/>
+          <label id="gallery.guided.lookup.label"
+              text="Currency"
+              classes="heading note-strong"/>
+          <lookup-combo-box id="gallery.guided.lookup"
+              accessible-name="Currency"
+              display-column="1"
+              item-style="width: 260px"/>
+          <button id="gallery.guided.callout-target"
+              text="Show a callout"
+              item-style="min-width: 200px"/>
+          <callout id="gallery.guided.callout"
+              title="New: callouts"
+              text="A callout points out a control without blocking the window. Press Escape or the close mark to dismiss it."
+              action-text="Got it"/>
+          <button id="gallery.guided.open-modal"
+              text="Open a modal layer"
+              item-style="min-width: 200px"/>
+          <button id="gallery.guided.about"
+              text="About this Gallery"
+              item-style="min-width: 200px"/>
+          <label id="gallery.guided.result"
+              text=""
+              classes="muted note"
+              text-wrapping="word"
+              vertical-alignment="start"
+              item-style="align-self: stretch; height: 80px"/>
+          <label id="gallery.guided.popup.label"
+              text="Due date"
+              classes="heading note-strong"/>
+          <popup-container-box id="gallery.guided.popup"
+              accessible-name="Due date"
+              text="Choose a date"
+              item-style="width: 260px"/>
+        </flex-panel>
+      </group-box>
+    </flex-panel>
 
-  <scaled-group-box id="gallery.guided.side"
-      text="StepIndicator, LookupComboBox and overlays"
-      classes="paper group-caption"
-      design-size="350 540"
-      bounds="624 92 350 540">
-    <step-indicator id="gallery.guided.steps"
-        accessible-name="Order progress"
-        current-step="0"
-        bounds="14 40 322 52"/>
-    <label id="gallery.guided.lookup.label"
-        text="Currency"
-        classes="heading note-strong"
-        bounds="14 116 200 20"/>
-    <lookup-combo-box id="gallery.guided.lookup"
-        accessible-name="Currency"
-        display-column="1"
-        bounds="14 138 260 24"/>
-    <button id="gallery.guided.callout-target"
-        text="Show a callout"
-        bounds="14 200 200 32"/>
-    <callout id="gallery.guided.callout"
-        title="New: callouts"
-        text="A callout points out a control without blocking the window. Press Escape or the close mark to dismiss it."
-        action-text="Got it"/>
-    <button id="gallery.guided.open-modal"
-        text="Open a modal layer"
-        bounds="14 250 200 32"/>
-    <button id="gallery.guided.about"
-        text="About this Gallery"
-        bounds="14 300 200 32"/>
-    <label id="gallery.guided.result"
-        text=""
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="14 350 322 80"/>
-    <label id="gallery.guided.popup.label"
-        text="Due date"
-        classes="heading note-strong"
-        bounds="14 440 200 20"/>
-    <popup-container-box id="gallery.guided.popup"
-        accessible-name="Due date"
-        text="Choose a date"
-        bounds="14 462 260 24"/>
-  </scaled-group-box>
+    <month-calendar id="gallery.guided.popup.calendar"
+        accessible-name="Due date calendar"/>
 
-  <month-calendar id="gallery.guided.popup.calendar"
-      accessible-name="Due date calendar"/>
-
-  <panel id="gallery.guided.modal-content"
-      accessible-name="Modal layer"
-      border-style="raised"
-      bounds="0 0 320 160">
-    <label id="gallery.guided.modal.title"
-        text="An in-window modal layer"
-        classes="heading body-strong"
-        bounds="14 12 290 22"/>
-    <label id="gallery.guided.modal.note"
-        text="The window behind takes no input until this closes. Tab stays inside; Escape cancels."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="14 40 290 60"/>
-    <button id="gallery.guided.modal.ok"
-        text="OK"
-        bounds="104 116 96 30"/>
-    <button id="gallery.guided.modal.cancel"
-        text="Cancel"
-        bounds="208 116 96 30"/>
-  </panel>
+    <panel id="gallery.guided.modal-content"
+        accessible-name="Modal layer"
+        border-style="raised"
+        placement="absolute"
+        item-style="width: 320px; height: 160px">
+      <label id="gallery.guided.modal.title"
+          text="An in-window modal layer"
+          classes="heading body-strong"
+          bounds="14 12 290 22"/>
+      <label id="gallery.guided.modal.note"
+          text="The window behind takes no input until this closes. Tab stays inside; Escape cancels."
+          classes="muted note"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="14 40 290 60"/>
+      <button id="gallery.guided.modal.ok"
+          text="OK"
+          bounds="104 116 96 30"/>
+      <button id="gallery.guided.modal.cancel"
+          text="Cancel"
+          bounds="208 116 96 30"/>
+    </panel>
+  </flex-panel>
 </scaled-panel>

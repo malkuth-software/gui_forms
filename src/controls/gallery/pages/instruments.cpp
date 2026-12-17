@@ -7,6 +7,7 @@
 #include "gui_forms/controls/range_control_values.hpp"
 #include "gui_forms/controls/seven_segment_display.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "instruments_form.hpp"
 
@@ -96,11 +97,8 @@ void InstrumentsPage::fill_charts() {
 }
 
 void InstrumentsPage::mount_document(const std::shared_ptr<Surface>& body) {
-    // The document's root is a declared boundary only: its children move
-    // into the shell's page body, a design surface of the same 1000 x 960
-    // size, where each is placed by its bounds in design coordinates. The
-    // copy of the child list keeps the iteration valid while the root
-    // shrinks.
+    // The document's root is a declared boundary only: its one child, the
+    // flow, moves into the shell's page body and takes its place.
     Control& root = *document_.gallery_instruments_document;
     mount_form_children(root, *body);
 }
@@ -119,7 +117,8 @@ void InstrumentsPage::on_ghosts_changed(bool ghosts) {
 void InstrumentsPage::on_dial_changed(double value) {
     std::ostringstream text;
     text.imbue(std::locale::classic());
-    text << static_cast<long>(std::lround(value));
+    const std::int64_t whole = stxlib::round_to_i64_saturated(value);
+    text << whole;
     (*document_.gallery_instruments_dial_readout).text = text.str();
     (*document_.gallery_instruments_dial_gauge).value = value;
 }

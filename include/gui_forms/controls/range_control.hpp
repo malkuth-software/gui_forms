@@ -65,6 +65,12 @@ protected:
     // puts its minimum at the right edge.
     [[nodiscard]] bool mirrored_axis() const noexcept;
     bool set_value_from_input(double requested, RangeAction action);
+    // Ends a thumb drag at `requested`: the scroll event fires with
+    // thumb_position whether or not the value moved, as Windows Forms
+    // raises ThumbPosition at the release, so a listener that shows
+    // something while the thumb is tracked learns that the drag ended.
+    // False when the control was dropped by a handler.
+    bool end_thumb_drag(double requested);
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
 
 private:

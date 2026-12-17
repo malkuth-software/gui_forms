@@ -278,6 +278,7 @@ bool gates_boundary(ControlVisualRole family, ControlSurfaceState state, bool se
     case ControlVisualRole::choice:
     case ControlVisualRole::editor:
     case ControlVisualRole::card:
+    case ControlVisualRole::popup:
     case ControlVisualRole::tool_tip:
     case ControlVisualRole::notice: return true;
     // A row or item is flat until it is selected, hot or pressed.
@@ -314,6 +315,7 @@ bool gates_focus(ControlVisualRole family, ControlSurfaceState state) noexcept {
     case ControlVisualRole::window:
     case ControlVisualRole::panel:
     case ControlVisualRole::card:
+    case ControlVisualRole::popup:
     case ControlVisualRole::selection:
     case ControlVisualRole::progress:
     case ControlVisualRole::tool_tip:
@@ -496,6 +498,29 @@ bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& 
     }
     const double count = static_cast<double>(samples.size());
     face = Color{channel_byte(red / count), channel_byte(green / count), channel_byte(blue / count), 255U};
+    return true;
+}
+
+double text_contrast_minimum(bool high_contrast) noexcept {
+    const double minimum = high_contrast ? high_contrast_text_minimum : text_minimum;
+    return minimum;
+}
+
+bool worst_text_contrast(const SurfaceMaterial& material, Color ground, std::span<const Color> inks,
+                         std::span<double> ratios) noexcept {
+    if (inks.size() != ratios.size()) {
+        return false;
+    }
+    FaceSamples flat{};
+    flat.fill(ground);
+    FaceSamples face{};
+    if (!sample_material(material, flat, face)) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < inks.size(); ++index) {
+        const WorstPair pair = worst_over(inks[index], face);
+        ratios[index] = pair.ratio;
+    }
     return true;
 }
 

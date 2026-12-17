@@ -1,4 +1,5 @@
 #include "../collections/array.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/control/control/control.hpp"
@@ -174,7 +175,7 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
     facts.classes = control.classes.read();
     facts.inline_rules = control.inline_style_rules();
     facts.look_rules = control.look_rules();
-    facts.states = detail::visual_context_states(context);
+    facts.states = detail::ControlGeometryAccess::with_facts(control, detail::visual_context_states(context));
     facts.forced_high_contrast = forced;
     facts.family = control_visual_role_name(role);
     const SurfaceRoot* const window = control.attached_surface_root();
@@ -229,7 +230,7 @@ void Theme::part_provenance(const Control& control, const PartQuery& query,
     facts.look_rules = control.look_rules();
     facts.part = query.part;
     facts.role = query.role;
-    facts.states = query.states;
+    facts.states = detail::ControlGeometryAccess::with_facts(control, query.states);
     facts.family = control_visual_role_name(query.family);
     const SurfaceRoot* const window = control.attached_surface_root();
     if (window != nullptr) {
@@ -648,7 +649,7 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     facts.inline_rules = control.inline_style_rules();
     facts.look_rules = control.look_rules();
     facts.part = part;
-    facts.states = states;
+    facts.states = detail::ControlGeometryAccess::with_facts(control, states);
     facts.forced_high_contrast = forced;
     facts.family = control_visual_role_name(role);
     facts.item_id = item.id;
@@ -818,6 +819,9 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     }
     ControlVisualRecipe authored = floor;
     detail::apply_recipe_fields(fields, authored);
+    // A disabled control's text a stateless rule set follows the state
+    // rule (gui-study item 27).
+    detail::apply_disabled_text(structure().state_layers, fields, authored);
     if (!valid_control_visual_recipe(authored)) {
         return ResolvedControlRecipe(floor);
     }

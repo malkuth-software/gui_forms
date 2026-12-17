@@ -64,7 +64,7 @@ gui_forms::PropertyList
          throws ``std::invalid_argument``. Replacing the groups scrolls back to the
          top.
 
-      **groups** : ``std::vector<PropertyGroupSpec>``
+      **groups** : ``std::span<const PropertyGroupSpec>``
          The groups and rows, as given to :cpp:func:`set_groups <gui_forms::PropertyList::set_groups>` and updated as values
          and expansion states change. Setting it replaces every row and disposes
          every editor, including editors returned earlier by :cpp:func:`editor <gui_forms::PropertyList::editor>`; see the
@@ -298,7 +298,7 @@ gui_forms::PropertyList
       throws ``std::invalid_argument``. Replacing the groups scrolls back to the
       top.
 
-   .. cpp:function:: const std::vector<PropertyGroupSpec>& groups() const noexcept
+   .. cpp:function:: std::span<const PropertyGroupSpec> groups() const& noexcept
 
       The groups and rows, as given to :cpp:func:`set_groups <gui_forms::PropertyList::set_groups>` and updated as values
       and expansion states change. Setting it replaces every row and disposes
@@ -447,6 +447,12 @@ gui_forms::PropertyList
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Takes the area it is given (measure echoes it), so it has no content minimum: asked for min-content on an axis its measure leaves unbounded, it answers 0 there (min_content_within), and a content-sized track or line holding it does not grow without bound.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Panel::arrange``: A moved or resized line-bordered panel repaints the bordered panels whose shared edges it may have joined or left: its siblings and its children.
@@ -465,11 +471,32 @@ gui_forms::PropertyList
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: void on_focus_changed(bool focused) override
+
+      Overrides ``Control::on_focus_changed``: Override to react when the control gains or loses focus. It runs before
+      ``focus_observed`` is raised.
+
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      Each shown expander's hit area (collect_hit_areas): a group's and an expandable row's 10-unit square, and where a press on it lands.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
       as list rows or tab headers, to assistive technology and automation. The
       base returns none.
+
+   .. cpp:function:: std::string semantic_virtual_parent_of(const Control& child) const override
+
+      Overrides ``Control::semantic_virtual_parent_of``: The stable identity of the virtual child (semantic_virtual_children) whose node holds the nodes of ``child``, a direct child control: a property row holding its editor, as a grid row holds its cells. Empty (the default), or naming no published virtual child, keeps them beside the virtual children.
+
+   .. cpp:function:: KeyboardNavigation keyboard_navigation() const noexcept override
+
+      selection: Up, Down, Home, End and the page keys move the selected row; Tab enters only its editor and reset button.
+
+   .. cpp:function:: bool reveal_focused_descendant(const Control& descendant) override
+
+      A focused editor or reset button, however deep, selects its row and scrolls it wholly into view.
 
    .. cpp:function:: std::vector<SemanticNode> tool_tip_items() const override
 

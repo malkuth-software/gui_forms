@@ -18,6 +18,8 @@
 #include "../layout_style_property.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
+#include "gui_forms/types/painter/painter.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -586,9 +588,155 @@ constexpr ControlAnatomy grid_panel_anatomy{
 
 } // namespace
 
-GridPanel::GridPanel(StableId stable_id) : ContainerControl(std::move(stable_id)) {
+GridPanel::GridPanel(StableId stable_id)
+    : ContainerControl(std::move(stable_id)), geometry_(HoldsGeometry<GridPanel>::placements) {
     // A CSS panel reflows, then scrolls (stage VA, section 8).
     viewport_fit = reflowing_viewport_fit;
+    detail::ControlGeometryAccess::hold(*this, geometry_, &GridPanel::geometry_client_offset);
+}
+
+Point GridPanel::geometry_client_offset(const Control& panel) noexcept {
+    const GridPanel& grid = static_cast<const GridPanel&>(panel);
+    const Insets inset = grid.padding.read();
+    const Point scroll = grid.scroll_position();
+    const Point offset{inset.left - scroll.x, inset.top - scroll.y};
+    return offset;
+}
+
+GeometryOutcome GridPanel::define_geometry(GeometryDeclaration declaration) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.define(std::move(declaration));
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+GeometryOutcome GridPanel::remove_geometry(std::string_view geometry_name) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.remove(geometry_name);
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+namespace {
+
+// The physical extent of tracks [first, first + count) on one axis; a
+// column's is mirrored in a right-to-left grid of content width `width`.
+[[nodiscard]] bool track_extent(BorrowedSpan<GridTrack> tracks, std::size_t first, std::size_t count, double& start,
+                                double& extent) noexcept {
+    if (count == 0U || first >= tracks.size() || count > tracks.size() - first) {
+        return false;
+    }
+    const GridTrack& low = tracks[first];
+    // index: first + count <= tracks.size() was checked above.
+    const GridTrack& high = tracks[first + count - 1U];
+    start = low.position;
+    extent = high.position + high.size - low.position;
+    return true;
+}
+
+} // namespace
+
+void GridPanel::resolve_geometry(const GridLayoutWorkspace& workspace, Size content) {
+    // A panel without geometry still resolves: the relation facts (joined
+    // and free edges) are its children's whether or not it declares any
+    // object, and the theme's :edge() rules read them.
+    const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
+    const BorrowedSpan<GridItemResult> results = workspace.items();
+    const BorrowedSpan<GridTrack> columns = workspace.columns();
+    const BorrowedSpan<GridTrack> rows = workspace.rows();
+    geometry_items_.clear();
+    for (std::size_t index = 0U; index < children_.size() && index < results.size(); ++index) {
+        const Rect border = results[index].bounds;
+        const BoxSides<GridMargin>& margin = inputs_[index].margin;
+        const Rect outer{border.x - margin.left.length, border.y - margin.top.length,
+                         border.width + margin.left.length + margin.right.length,
+                         border.height + margin.top.length + margin.bottom.length};
+        const std::uint32_t row = results[index].area.row_start;
+        Control& child = *children_[index];
+        geometry_items_.push_back(detail::GeometryItemView{child.stable_id().value(), border, outer, row, &child});
+    }
+    const double width = content.width;
+    geometry_lines_.clear();
+    for (const GridTrack& row : rows) {
+        geometry_lines_.push_back(Rect{0.0, row.position, width, row.size});
+    }
+    geometry_gutters_.clear();
+    // Each gap runs from one track's far edge to the next track's start.
+    bool first_row = true;
+    double row_end = 0.0;
+    for (const GridTrack& row : rows) {
+        const double gap = row.position - row_end;
+        if (!first_row && gap > 0.0) {
+            geometry_gutters_.push_back(detail::GeometryGutter{Rect{0.0, row_end, width, gap}, true});
+        }
+        first_row = false;
+        row_end = row.position + row.size;
+    }
+    const double height = row_end;
+    bool first_column = true;
+    double column_end = 0.0;
+    for (const GridTrack& column : columns) {
+        const double gap = column.position - column_end;
+        if (!first_column && gap > 0.0) {
+            const double x = right_to_left ? width - column_end - gap : column_end;
+            geometry_gutters_.push_back(detail::GeometryGutter{Rect{x, 0.0, gap, height}, false});
+        }
+        first_column = false;
+        column_end = column.position + column.size;
+    }
+    // The named spans, as areas over their tracks (the implicit tracks
+    // before the explicit ones shift the explicit lines).
+    geometry_areas_.clear();
+    for (const GridSpan& span : spans_) {
+        if (span.name.empty()) {
+            continue;
+        }
+        const std::size_t column = static_cast<std::size_t>(span.anchor.column) + workspace.leading_implicit_columns();
+        const std::size_t row = static_cast<std::size_t>(span.anchor.row) + workspace.leading_implicit_rows();
+        double x = 0.0;
+        double area_width = 0.0;
+        double y = 0.0;
+        double area_height = 0.0;
+        if (!track_extent(columns, column, span.columns, x, area_width) ||
+            !track_extent(rows, row, span.rows, y, area_height)) {
+            continue;
+        }
+        const double physical = right_to_left ? width - x - area_width : x;
+        geometry_areas_.push_back(detail::GeometryAreaView{span.name, Rect{physical, y, area_width, area_height}});
+    }
+    detail::GeometryLayoutView view{};
+    view.content = content;
+    view.right_to_left = right_to_left;
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
+    view.items = geometry_items_;
+    view.lines = geometry_lines_;
+    view.gutters = geometry_gutters_;
+    view.areas = geometry_areas_;
+    if (geometry_.resolve(view)) {
+        invalidate(Dirty::paint);
+    }
+    // The view borrowed the children and the spans: nothing of it is kept.
+    geometry_items_.clear();
+    geometry_areas_.clear();
+}
+
+void GridPanel::on_paint(Painter& painter, Rect local_damage) {
+    ScrollableControl::on_paint(painter, local_damage);
+    // Laid out as contents, the grid places no geometry (arrange cleared it).
+    if (!geometry_.paints()) {
+        return;
+    }
+    // The geometry is the grid's own parts, behind its children, which
+    // paint after this (layout study 9.5, settle step 5).
+    const Rect viewport = scroll_snapshot().viewport_rectangle;
+    painter.save();
+    painter.clip_rect(viewport);
+    geometry_.paint(painter, *this, geometry_client_offset(*this));
+    painter.restore();
 }
 
 BindingValue GridPanel::style_property() const {
@@ -1017,6 +1165,7 @@ void GridPanel::effective_lines(const ItemRecord& record, GridItemStyle& lines) 
 
 void GridPanel::child_leaving(const Control& child) noexcept {
     items_.erase(child.runtime_id().value);
+    ContainerControl::child_leaving(child);
 }
 
 void GridPanel::write_view(const decltype(template_columns)&, GridTrackList incoming) {
@@ -1243,6 +1392,9 @@ void GridPanel::forget_departed_children() {
 // and the template use, for the font bases and the root font marks.
 void GridPanel::gather_children() {
     const Control::ChildView all = children();
+    // A pair's two members are items: the lead in its row's first column,
+    // the subject in the second (resolve_item_inputs).
+    index_operators(true);
     children_.clear();
     children_.reserve(all.size());
     absolute_children_.clear();
@@ -1256,6 +1408,8 @@ void GridPanel::gather_children() {
     add_track_sizes_units(container_use, style_.auto_columns);
     add_track_sizes_units(container_use, style_.auto_rows);
     bool rem = container_use.rem;
+    bool dpx = container_use.dpx || geometry_.font_units().dpx;
+    const double scale = surface_scale();
     // The children in order; a child laid out as contents puts its own
     // children first, on `pending`, which allocates only then (a pass over
     // plain children allocates nothing).
@@ -1293,16 +1447,18 @@ void GridPanel::gather_children() {
         }
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem = rem || use.rem;
+        dpx = dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(item);
             continue;
         }
         children_.push_back(item);
         effective_.push_back(record);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, scale));
     }
     uses_rem_ = rem;
-    container_font_ = layout_style_property::font_relative_basis(*this, container_use);
+    uses_dpx_ = dpx;
+    container_font_ = layout_style_property::font_relative_basis(*this, container_use, scale);
 }
 
 GridContainerInput GridPanel::container_input(const SolveRequest& request) const {
@@ -1336,6 +1492,25 @@ void GridPanel::resolve_item_inputs(const SolveRequest& request) {
         // the grid area, unknown here: only lengths transfer.
         const FontRelativeBasis& font = item_fonts_[index];
         effective_[index] = recorded ? (*found).layout : default_item_layout();
+        const OperatorItem* const operated = has_operators() ? operator_item(child) : nullptr;
+        const PairRole role = operated == nullptr ? PairRole::none : (*operated).role;
+        // A pair's members align by their first baselines unless their
+        // records align them; a lead takes at least the lead column a
+        // lead scope shares (a grid's own auto column already fits its
+        // widest lead).
+        if (role != PairRole::none && effective_[index].align_self == LayoutAlignment::automatic) {
+            effective_[index].align_self = LayoutAlignment::baseline;
+        }
+        if (role == PairRole::lead && lead_column()) {
+            const Insets lead_margin = child.margin.read();
+            const double shared = std::max(0.0, used_lead_width() - lead_margin.left - lead_margin.right);
+            SizeValue& minimum = effective_[index].min_width;
+            if (minimum.kind == SizeKind::automatic) {
+                minimum = SizeValue{SizeKind::length_percentage, LengthPercentage{LogicalLength{shared}, 0.0}};
+            } else {
+                minimum = used_minimum(minimum, shared, item_fonts_[index]);
+            }
+        }
         GridItemLayout& transferred = effective_[index];
         layout_style_property::transfer_aspect_ratio(transferred.aspect_ratio, transferred.width, transferred.height,
                                                      request.width.extent, false, request.height.extent, false, font);
@@ -1344,6 +1519,13 @@ void GridPanel::resolve_item_inputs(const SolveRequest& request) {
             effective_lines(*found, placements_[index]);
         } else {
             placements_[index] = default_item_layout().placement;
+        }
+        // A pair occupies the first two columns of a row; auto-placement
+        // finds the row.
+        GridItemStyle& lines = placements_[index];
+        if (role != PairRole::none && lines.column_start.kind == GridLineKind::automatic &&
+            lines.column_end.kind == GridLineKind::automatic) {
+            set_number_line(lines.column_start, GridLineKind::line, role == PairRole::lead ? 1U : 2U);
         }
         GridItemInput& input = inputs_[index];
         input = GridItemInput{};
@@ -1380,7 +1562,7 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
         GridItemContribution& contribution = column_contributions_[index];
         contribution = GridItemContribution{};
         const GridItemArea& area = results[index].area;
-        const bool fixed = fixed_tracks(columns, area.column_start, area.column_end, definite);
+        const bool fixed = fixed_tracks(unchecked_view(columns), area.column_start, area.column_end, definite);
         const bool definite_width = plain_length(layout.width);
         // Fixed columns ignore contributions, and a stretched item takes
         // its area whatever its content: nothing to measure.
@@ -1524,6 +1706,12 @@ void GridPanel::publish_slots(const GridLayoutWorkspace& workspace, Size content
 
 GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutWorkspace& workspace) {
     gather_children();
+    if (has_operators()) {
+        static_cast<void>(settle_lead_column());
+        if (!is_alive()) {
+            return SolveResult{};
+        }
+    }
     const GridContainerInput container = container_input(request);
     SolveResult result{};
     if (children_.size() > maximum_grid_items) {
@@ -1568,6 +1756,7 @@ GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutW
     }
     if (request.assign) {
         publish_slots(workspace, Size{request.width.extent, request.height.extent});
+        resolve_geometry(workspace, Size{request.width.extent, request.height.extent});
     }
     const double height = request.height.kind == GridSizingKind::definite ? request.height.extent
                                                                            : workspace.content_height();
@@ -1758,6 +1947,9 @@ void GridPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Laid out as contents, its parent places its children.
     if (laid_out_as_contents()) {
+        if (geometry_.clear_shapes(*this)) {
+            invalidate(Dirty::paint);
+        }
         return;
     }
     forget_departed_children();
@@ -1827,6 +2019,7 @@ void GridPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!current_item(child)) {
             continue;

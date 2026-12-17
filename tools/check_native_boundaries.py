@@ -50,14 +50,29 @@ APPKIT_SELECTOR = re.compile(
 CONSTANT_RETURN = re.compile(r'^\{\s*return\s+(YES|NO|nil|true|false|-?\d+|[A-Z]\w*)\s*;\s*\}$')
 
 
+def digit_separator(text, index):
+    """Whether the quote at `index` separates a number's digits (1'000): the
+    token it ends starts with a digit, and a digit or letter follows."""
+    if index == 0 or index + 1 >= len(text) or not text[index + 1].isalnum():
+        return False
+    begin = index
+    while begin > 0 and (text[begin - 1].isalnum() or text[begin - 1] in "'._"):
+        begin -= 1
+    return begin < index and text[begin].isdigit()
+
+
 def matching(text, start, open_char, close_char):
     """The index of the bracket closing the one at `start`, skipping string
-    and character literals and comments."""
+    and character literals and comments, or -1 when none closes it. A digit
+    separator (1'000'000) is part of its number, not a character literal."""
     depth = 0
     index = start
     length = len(text)
     while index < length:
         char = text[index]
+        if char == "'" and digit_separator(text, index):
+            index += 1
+            continue
         if char in '"\'':
             quote = char
             index += 1
@@ -196,6 +211,11 @@ def objc_entries(path, text):
             first = keywords[0] if keywords else selector
             brace = match.end() - 1
             close = matching(text, brace, '{', '}')
+            if close == -1:
+                # An unbalanced body ends the scan of this block (searching
+                # again from the start would never end): the method is an
+                # unrouted entry, so the finding names it.
+                close = block_end
             body = text[brace:close + 1]
             position = close + 1
             if not APPKIT_SELECTOR.match(first):

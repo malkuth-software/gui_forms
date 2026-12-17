@@ -9,7 +9,7 @@ gui_forms::Event
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: template <typename... Arguments> Event final
+.. cpp:class:: template <typename... Arguments> Event final : public LibraryAllocated
 
    ``#include <gui_forms/event/event/event.hpp>`` (:src:`source <include/gui_forms/event/event/event.hpp>`)
 

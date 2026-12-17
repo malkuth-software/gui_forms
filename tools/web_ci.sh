@@ -11,7 +11,7 @@
 #   sh gui_forms/tools/web_ci.sh host-tools <build-dir>
 #       a native build of this checkout's build-time tools (the form
 #       compiler, the theme check, the stock icon generator, and the stx
-#       package's stx_fontpack and stx_svg_pack), which a cross build takes
+#       package's stx_fontpack_tool and stx_svg_pack), which a cross build takes
 #       through GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake). Built with
 #       cmake/llvm.cmake, without Skia, a host or the Gallery model.
 #   sh gui_forms/tools/web_ci.sh web <emsdk-dir> <host-tools-dir> <build-dir>
@@ -112,7 +112,7 @@ host-tools)
         -DGUI_FORMS_BUILD_FORM_COMPILER=ON
     cmake --build "$build" --target gui_forms_form_compiler gui_forms_theme_check gui_forms_stock_icon_generator
     # The stx package's tools, which the configure built and installed.
-    for tool in stx_fontpack stx_svg_pack; do
+    for tool in stx_fontpack_tool stx_svg_pack; do
         if [ ! -x "$build/stx-package/stx/bin/$tool" ]; then
             echo "web_ci: the stx package in $build has no $tool" >&2
             exit 1

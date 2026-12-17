@@ -16,7 +16,7 @@ into the window system's own storage.
 
 | Host | Copy path |
 |---|---|
-| macOS | a CoreGraphics draw of the raster into AppKit's backing store, clipped to the rectangles being drawn |
+| macOS | a CoreGraphics draw of the raster into AppKit's backing store, clipped to the rectangles being drawn. The window's backing store is sRGB, the raster's space, and the view's images carry the window's own colour space, so the draw copies and never converts; the window server matches the window to the display. |
 | Linux X11 | conversion into an `XImage`, sent with `XShmPutImage` where MIT-SHM works and `XPutImage` otherwise |
 | Windows | a DIB blit |
 | GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies |

@@ -76,6 +76,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -505,11 +506,14 @@ private:
 
 // -- the engine -------------------------------------------------------------------
 
-class DragEngine final {
+class DragEngine final : public LibraryAllocated {
 public:
     explicit DragEngine(SurfaceRoot& root) noexcept;
     DragEngine(const DragEngine&) = delete;
     DragEngine& operator=(const DragEngine&) = delete;
+    DragEngine(DragEngine&&) = delete;
+    DragEngine& operator=(DragEngine&&) = delete;
+    ~DragEngine() = default;
 
     // A pointer press on `subject` arms a session for `client`, whose
     // control `owner` is observed (its disposal ends the session without

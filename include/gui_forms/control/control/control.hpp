@@ -13,6 +13,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/binding_types.hpp"
+#include "gui_forms/commands/types/command_types.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/control/control_capabilities/control_capabilities.hpp"
@@ -25,6 +26,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
+#include "gui_forms/layout/geometry/geometry_facts.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/semantics.hpp"
@@ -50,6 +52,7 @@
 #include <map>
 #include <optional>
 #include <stxlib/optional.hpp>
+#include <source_location>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -65,6 +68,8 @@ namespace gui_forms {
 class Window;
 class SurfaceRoot;
 class Control;
+// A container's relations over its children (Control::child_relations).
+struct ChildRelations;
 class Painter;
 struct PartPaint;
 // The theme, named here and defined in gui_forms/theme.hpp: control.hpp
@@ -74,6 +79,7 @@ class Theme;
 struct ThemeRoleColours;
 class InlineStyleResult;
 struct ThemeCompileDiagnostic;
+struct HitArea;
 class ThemeCompileResult;
 class ThemeOverrides;
 class CompiledThemeRules;
@@ -82,6 +88,18 @@ class Binding;
 class ControlBindingsCollection;
 class PropertyLink;
 struct HelpRequestEvent;
+
+// One custom semantic action a control offers for its own node or for one
+// of its virtual children (gui-study item 11; Control::set_semantic_custom_actions):
+// the published action (its ID and localizable label) and what performing
+// it runs. `perform` runs the same command as the action's visible route
+// (a menu item, a button), through the window it is asked in, and answers
+// whether it ran; make_command_custom_action builds one over a Command. A
+// missing `perform` refuses the action.
+struct GUI_FORMS_API SemanticCustomActionBinding final {
+    SemanticCustomAction action{};
+    std::function<bool(SurfaceRoot&)> perform{};
+};
 
 namespace detail {
 class ControlInputAccess;
@@ -92,6 +110,13 @@ class ControlContainerAccess;
 class ControlProviderAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
+// A geometry container's entry to its own geometry record and its
+// children's relation facts (gui_forms/layout/geometry/geometry_access.hpp).
+class ControlGeometryAccess;
+class GeometryStore;
+// How a geometry container takes its solver content coordinates to its
+// client coordinates (its padding and overflow shift, less its scroll).
+using GeometryClientOffset = Point (*)(const Control& container) noexcept;
 class DisplayChunk;
 // Whether controls keep their layouts (S5); on by default. Off, every
 // layout is made afresh: for tests that compare kept layouts with fresh ones.
@@ -114,10 +139,43 @@ enum class ReadSettle : std::uint8_t {
     layout_now,
 };
 struct DispatcherState;
+struct ControlSemanticFacts;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
 class CompositeLook;
 struct InlineRestyle;
+// A control's semantic node facts beside its descriptor (gui-study items 3
+// to 11 and 17; Control's set_semantic_* setters), made on the first write
+// and kept, so a control without any pays one pointer. Debug builds make it
+// for every control made through make_control, to hold where it was made.
+struct GUI_FORMS_API ControlSemanticFacts final {
+    std::string language{};
+    bool required{};
+    std::string labelled_by{};
+    std::vector<std::string> described_by{};
+    std::vector<std::string> controlled_nodes{};
+    std::string item_status{};
+    std::string item_type{};
+    SemanticLandmark landmark{SemanticLandmark::none};
+    bool peripheral{};
+    std::vector<SemanticCustomActionBinding> custom_actions{};
+    // Per virtual child (by its stable identity), ordered by identity.
+    std::map<std::string, std::vector<SemanticCustomActionBinding>> child_custom_actions{};
+    // The command the control presents (set_semantic_command): observed,
+    // never kept alive; its accelerators give the node's shortcuts.
+    std::weak_ptr<Component> command{};
+    std::string command_shortcut{};
+    std::string availability_reason{};
+    bool command_enabled{true};
+    // Each guidance provider's message node, by provider identity: the node
+    // whose text says why the control is invalid (ErrorProvider's glyph).
+    std::map<std::uint64_t, std::string> provider_error_nodes{};
+    // make_control's caller, in debug builds; null and 0 otherwise. The
+    // file name is a literal of the program (std::source_location).
+    const char* creation_file{};
+    std::uint32_t creation_line{};
+};
+
 // A control's help fields (Control::help_line, help and keywords), made on
 // the first non-empty write and released when all three are empty again,
 // so a control without help pays one pointer.
@@ -594,6 +652,24 @@ public:
     // look: look_rules()) and in a sub-surface (a root that presents no
     // Window), and is dropped everywhere else.
     [[nodiscard]] double effective_text_scale() const noexcept;
+    // The text scale of one class (gui-study item 29): the surface's text
+    // scale times the user's factor for `text_class`. The plain
+    // effective_text_scale is the body class's. Each call records the class
+    // as read (reads_text_class), so a change of its factor alone measures
+    // this control again.
+    [[nodiscard]] double effective_text_scale(TextClass text_class) const noexcept;
+    // The user's factor for the theme's minimum control sizes
+    // (TextClass::minimum_size), recorded as read. It multiplies scaled
+    // lengths only, never a physical one (`dpx`, device_pixel_size).
+    [[nodiscard]] double effective_minimum_size_scale() const noexcept;
+    // Whether this control has read `text_class`'s scale since it was made:
+    // a font of the class (effective_font, text_font), a role's em
+    // (text_role_em) or the class's scale. A control that never read a class
+    // is not measured again when only that class's factor changes.
+    [[nodiscard]] bool reads_text_class(TextClass text_class) const noexcept;
+    // `authored` scaled for where the control is. Its class is the theme's
+    // typography token it is (the caption token a caption, the heading and
+    // title tokens a title, the monospace token monospace), else body.
     [[nodiscard]] FontSpec effective_font(FontSpec authored) const noexcept;
     // The control's primary text font (T4 fonts, owner ruling of
     // 2026-11-04), scaled as effective_font: `own`, the font the control
@@ -772,6 +848,10 @@ public:
         return auto_size_changed_;
     }
     [[nodiscard]] virtual Size get_preferred_size(Size proposed);
+    // The parts this control takes presses on outside what it draws, for the
+    // hit-area diagnostic (collect_hit_areas). A control with hit slop reports
+    // its own, with the function its hit test uses; by default none.
+    virtual void append_hit_areas(std::vector<HitArea>& areas) const;
 
     // Per-control layout transactions are independent from Window update
     // scopes. Nested suspension preserves committed geometry; the final
@@ -1155,7 +1235,7 @@ public:
     void adopt_property_link(std::unique_ptr<PropertyLink> link);
     // Control's own table (its capabilities' entries); a derived type joins
     // it first (join_property_tables) and returns the joined table.
-    static constexpr std::size_t control_property_count = 42U;
+    static constexpr std::size_t control_property_count = 45U;
     [[nodiscard]] static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
     // The properties below are the instance registry's
@@ -1306,6 +1386,22 @@ public:
     // containers answer from their last layout's styles and item records;
     // the default is false.
     [[nodiscard]] virtual bool uses_root_font_units() const noexcept;
+    // Whether this control's layout reads physical lengths (`dpx`, a whole
+    // number of device pixels; gui-study item 25): then a display scale
+    // change lays it out again, at the settle's scale step. The CSS
+    // containers answer from their last layout; the default is false.
+    [[nodiscard]] virtual bool uses_device_pixel_units() const noexcept;
+    // The relations a container keeps over its own children (the GUI.Forms
+    // pairs, runs and shared lead column of a ContainerControl), held
+    // opaquely, so that children moved to another control can take theirs
+    // along (the form export's apply). Null when it keeps none.
+    [[nodiscard]] virtual std::shared_ptr<const ChildRelations> child_relations() const;
+    // Replaces the relations with `relations`, as child_relations gave
+    // them, naming this control's direct children; null clears them.
+    // Throws std::invalid_argument, keeping the relations it had, for a
+    // member that is no direct child or relations this control does not
+    // lay out. UI thread.
+    virtual void set_child_relations(const std::shared_ptr<const ChildRelations>& relations);
     // The container's invalidation policy (property-capabilities study,
     // decision 9): the kinds of a descendant's touch that escalate to this
     // control's subtree mark instead of staying with the descendant (for
@@ -1418,6 +1514,17 @@ public:
     // the strips the resize exposed or vacated are repainted. The default is
     // the resize_redraw style, which is on unless the control clears it.
     [[nodiscard]] virtual bool paint_depends_on_size() const noexcept;
+    // A hairline belongs to one boundary (gui-study item 24): where two
+    // regions meet, exactly one draws the line between them, the container
+    // holding both or, between siblings, the earlier one in child order
+    // (shared_boundary_owner, gui_forms/controls/layout_audit.hpp).
+    // claims_boundary_line: this control's look puts a line on `side` (a
+    // Panel's line border). draws_boundary_line: its paint draws that line
+    // now, the claim less the edges another region owns. Both false by
+    // default; a control that draws a boundary line answers both, and the
+    // layout audit reports two regions that both draw one edge's line.
+    [[nodiscard]] virtual bool claims_boundary_line(BoundarySide side) const noexcept;
+    [[nodiscard]] virtual bool draws_boundary_line(BoundarySide side) const noexcept;
     // The axes of the control's own size along which its children's layout
     // changes: a resize along another axis leaves every child where it was.
     // Read by the arrange pass when the control's size changes and kept as
@@ -1470,7 +1577,90 @@ public:
     // task dialog's) names them here. none leaves the control's own.
     void set_semantic_dialog_button(SemanticDialogButton button) noexcept;
     [[nodiscard]] SemanticDialogButton semantic_dialog_button() const noexcept { return semantic_dialog_button_; }
+    // The node facts of the gui-study handoff, set by a program or a stock
+    // control beside the control's own descriptor and added to it by
+    // apply_provider_semantics (a field the descriptor already sets wins).
+    // Each setter marks the control's semantics when the value changes and
+    // validates before it stores: a stable identity that breaks the segment
+    // rule, a language tag that is not letters, digits and '-' (at most
+    // maximum_language_tag_bytes), text that is not valid UTF-8 or a custom
+    // action ID that breaks the segment rule or repeats throws
+    // std::invalid_argument, changing nothing. Identities may name any node
+    // of the window, a control's or a virtual child's; one that names no
+    // node of a snapshot is dropped from it.
+    // - language: a BCP 47 tag for this node and the nodes below it that set
+    //   none; empty inherits (item 4). Also the registered property
+    //   `language` (a form's language="fr"; control.language = "fr").
+    // - required: SemanticState::required (item 5); also the registered
+    //   property `required`.
+    // - labelled_by: the node whose text names this one (item 6). Temporary
+    //   until `pair` (item 18) sets it from its lead.
+    // - described_by and controlled_nodes: items 6 and 7.
+    // - item_status and item_type: item 8; landmark: item 8, also the
+    //   registered property `landmark` (a form's landmark="navigation");
+    //   peripheral: item 9.
+    // language, required and landmark are authored with the layout, so
+    // they are properties; the other facts come from a control's data,
+    // validation or bindings and stay setters.
+    // - custom actions: item 11; the control's own, and each virtual
+    //   child's by the child's stable identity (an empty list removes them).
+    void set_semantic_language(std::string tag);
+    void set_semantic_required(bool required);
+    void set_semantic_labelled_by(std::string stable_id);
+    void set_semantic_described_by(std::vector<std::string> stable_ids);
+    void set_semantic_controlled_nodes(std::vector<std::string> stable_ids);
+    void set_semantic_item_status(std::string status);
+    void set_semantic_item_type(std::string type);
+    void set_semantic_landmark(SemanticLandmark landmark);
+    void set_semantic_peripheral(bool peripheral);
+    void set_semantic_custom_actions(std::vector<SemanticCustomActionBinding> actions);
+    void set_semantic_child_custom_actions(std::string child_stable_id,
+                                           std::vector<SemanticCustomActionBinding> actions);
+    // The command this control presents (a CommandBinding's button), with
+    // its current state: its window's accelerators for `command` become the
+    // node's shortcuts (item 3; else `state.shortcut`), and while the
+    // control is disabled and the command is, `state.availability_reason`
+    // is added to the node's description (item 10). The control observes
+    // the command and never keeps it alive. A null command clears it.
+    void set_semantic_command(const std::shared_ptr<Component>& command, const CommandState& state);
+    // The facts set, or null while none is.
+    [[nodiscard]] const detail::ControlSemanticFacts* semantic_facts() const noexcept { return semantic_facts_.get(); }
+    // Where make_control was called for this control, in debug builds; null
+    // and 0 in release builds and for a control made another way.
+    [[nodiscard]] const char* creation_file() const noexcept;
+    [[nodiscard]] std::uint32_t creation_line() const noexcept;
+    // Records `site` as where the control was made. make_control calls it
+    // in debug builds. Throws std::bad_alloc when memory runs out.
+    void note_creation_site(const std::source_location& site);
+    // The control's scroll position and view for assistive technology (item
+    // 13), or none for a control that does not scroll. apply_provider_semantics
+    // publishes it as the node's `scroll`. ScrollableControl answers from its
+    // axes; a control scrolling another way answers its own.
+    [[nodiscard]] virtual stxlib::Optional<SemanticScroll> semantic_scroll() const;
+    // Scrolls as `request` asks, as the user's own scroll of that amount
+    // would (no other layout input changes). False when the control does
+    // not scroll that way. The window calls it for SemanticAction::scroll.
+    virtual bool on_semantic_scroll(const SemanticScrollRequest& request);
+    // Runs custom action `id` of this control's own node, or of its virtual
+    // child `child_stable_id`, as SemanticAction::custom asks: false when the
+    // control lists no such action now (a stale one), when the child is no
+    // longer published, or when the action refused. Root thread.
+    bool perform_semantic_custom_action(SurfaceRoot& window, std::string_view id);
+    bool perform_semantic_child_custom_action(SurfaceRoot& window, std::string_view child_stable_id,
+                                              std::string_view id);
+    // Adds the per-child custom actions to the control's published virtual
+    // children, for the window (apply_provider_semantics' counterpart).
+    void apply_provider_child_semantics(std::vector<SemanticNode>& children) const;
     [[nodiscard]] virtual std::vector<SemanticNode> semantic_virtual_children() const;
+    // The stable identity of the virtual child (semantic_virtual_children)
+    // whose node holds the nodes of `child`, a direct child control: a
+    // property row holding its editor, as a grid row holds its cells. Empty
+    // (the default), or naming no published virtual child, keeps them
+    // beside the virtual children.
+    [[nodiscard]] virtual std::string semantic_virtual_parent_of(const Control& child) const;
+    // How the keyboard reaches the controls inside this one
+    // (KeyboardNavigation): tab_stops by default.
+    [[nodiscard]] virtual KeyboardNavigation keyboard_navigation() const noexcept;
     // Enters the control's keyboard drag mode (the window's drag engine,
     // roadmap 2.1) on its subject: the begin_keyboard_drag rule action and
     // the move command reach it. True when a keyboard drag started; false
@@ -1554,6 +1744,13 @@ public:
     // release of any button over the control it pressed is a click.
     // ButtonBase answers true.
     [[nodiscard]] virtual bool clicks_primary_button_only() const noexcept;
+    // Whether the control is a touch target: a touch in its owned padding
+    // (owned_hit_padding, part_shape.hpp) outside its bounds may select it
+    // (SurfaceRoot's touch selection, read when the window lays out its
+    // touch targets). The base answers `focusable`: a control that takes
+    // focus takes presses. A type that takes presses without focus (a
+    // link, a strip of items) answers true. A click never reads it.
+    [[nodiscard]] virtual bool takes_touch_press() const;
 
     // Anatomy. A control type opts in by overriding anatomy(),
     // publish_part_geometry() and anatomy_states() together; the defaults
@@ -1809,6 +2006,11 @@ protected:
     // Text that wraps (Label) overrides it to answer min-content from its
     // widest unbreakable segment.
     [[nodiscard]] virtual Size measure_intrinsic(const LayoutConstraint& constraint);
+    // The band inside the padding that docked children leave free (Windows
+    // Forms' DisplayRectangle less the client): none by default; GroupBox
+    // answers its caption band, so a child docked to fill sits below the
+    // caption. Children placed by bounds are not moved by it.
+    [[nodiscard]] virtual Insets dock_insets() const noexcept;
     // Called by fill_part_geometry with `geometry` already sized to
     // anatomy().parts.size() and every record reset to absent.
     virtual void publish_part_geometry(std::span<PartGeometry> geometry) const;
@@ -1939,6 +2141,20 @@ protected:
     // picked up by the next bounded layout pass.
     [[nodiscard]] std::vector<Ptr> snapshot_layout_children() const;
     [[nodiscard]] bool is_current_layout_child(const Ptr& child) const noexcept;
+    // Where the dock and anchor layout puts `child`, an undocked child, in
+    // `client`: its anchor reference carried to `client`, or its requested
+    // bounds before a sized layout took a reference. A scrolling container
+    // measures its content by it, since a child anchored to an edge moves
+    // with that edge and is never overflow, whatever its requested bounds.
+    [[nodiscard]] Rect anchored_child_bounds(const Control& child, Rect client) const noexcept;
+    // How far `child`, an undocked child, reaches in `client` on each axis,
+    // from the control's origin: the client extent it needs not to be cut
+    // off. On an axis it is anchored to the far edge of, it follows that
+    // edge, so a narrower viewport (a scroll bar's share) moves it in: there
+    // it needs its distances from the anchored edges and, anchored to the
+    // far edge alone, its size; elsewhere, where it lies (the far edge of
+    // anchored_child_bounds, its near edge no less than 0).
+    [[nodiscard]] Size anchored_child_reach(const Control& child, Rect client) const noexcept;
     // Publish a parent-owned arranged slot without destroying the child's
     // authored/requested bounds. Every retained layout family uses this seam;
     // it is protected because application absolute positioning is expressed
@@ -2072,6 +2288,14 @@ private:
     // (settle_style_layout, from SurfaceRoot::settle_touch), which decides
     // once from the final state. Nothing resolves at the write.
     void refresh_text_font() noexcept;
+    // Records a change of the window's media (a colour scheme switch) for
+    // the settle's decision, as refresh_text_font records a style write,
+    // without advancing the style revision: the control's style facts are
+    // unchanged. True where a decision is owed (the theme answered the
+    // control's primary font, or it holds arrangement answers); the caller
+    // then marks the control's style so its settle decides. False, and
+    // nothing recorded, for any other control.
+    [[nodiscard]] bool record_media_change() noexcept;
     // The settle's decision for the style writes recorded since the last
     // one (refresh_text_font): Dirty::layout where the primary font, or a
     // registered arrangement property (StylePropertyUse::arrangement),
@@ -2135,6 +2359,8 @@ private:
     friend class detail::ControlTreeAccess;
     // A content region's gather request (control_container_access.hpp).
     friend class detail::ControlContainerAccess;
+    // A geometry container's record (geometry_access.hpp).
+    friend class detail::ControlGeometryAccess;
     // A content region's first pending item since its last gather: asks the
     // window to gather this control's regions after its next layout. False,
     // asking nothing, while detached or initializing.
@@ -2225,6 +2451,16 @@ private:
     // Stores one help field through `slot` (a member of ControlHelpFields),
     // making or releasing help_fields_.
     void write_help_field(std::string detail::ControlHelpFields::* slot, LocaleField field, std::string incoming);
+    // language, required and landmark are views onto semantic_facts_: each
+    // write goes through the set_semantic_* setter of its fact (which
+    // validates and marks semantics), each read returns the fact or its
+    // default while no facts are held.
+    void write_view(const decltype(language)& cell, std::string incoming);
+    [[nodiscard]] std::string read_view(const decltype(language)& cell) const;
+    void write_view(const decltype(required)& cell, bool incoming);
+    [[nodiscard]] bool read_view(const decltype(required)& cell) const;
+    void write_view(const decltype(landmark)& cell, SemanticLandmark incoming);
+    [[nodiscard]] SemanticLandmark read_view(const decltype(landmark)& cell) const;
     void prepare_write(const decltype(ceremonial)& cell, bool& value);
     void written(const decltype(ceremonial)& cell);
     void write_view(const decltype(tag)& cell, std::any incoming);
@@ -2255,6 +2491,12 @@ private:
     void clear_provider_error(std::uint64_t provider_id);
     void set_provider_help(std::uint64_t provider_id, std::string description);
     void clear_provider_help(std::uint64_t provider_id);
+    // The node of a provider's message (ErrorProvider's glyph), which the
+    // control's node names as error_by and described_by while the
+    // provider's error stands; empty clears it.
+    void set_provider_error_node(std::uint64_t provider_id, std::string stable_id);
+    // The facts record, made on the first write.
+    [[nodiscard]] detail::ControlSemanticFacts& writable_semantic_facts();
     [[nodiscard]] bool perform_validation(Control* destination, bool bulk);
     [[nodiscard]] virtual AutoValidate authored_auto_validate() const noexcept {
         return AutoValidate::inherit;
@@ -2350,6 +2592,8 @@ private:
         layout_direction_property_enum();
     [[nodiscard]] static std::shared_ptr<const PropertyEnumDescriptor>
         right_to_left_property_enum();
+    [[nodiscard]] static std::shared_ptr<const PropertyEnumDescriptor>
+        landmark_property_enum();
     // The right_to_left property: layout_direction in RightToLeft's
     // spelling. Setting it writes layout_direction.
     [[nodiscard]] BindingValue right_to_left_property_value() const;
@@ -2623,9 +2867,31 @@ private:
         ResolvedFont resolved{};
     };
     mutable LastTextFont last_text_font_{};
+    // The text classes read (bit n for TextClass n; reads_text_class).
+    mutable std::uint8_t text_classes_read_{};
+    // The class `font` belongs to, by the theme's typography tokens.
+    [[nodiscard]] TextClass text_class_of_font(const FontSpec& font) const noexcept;
+    // `authored` admitted and scaled for `text_class`.
+    [[nodiscard]] FontSpec classed_font(FontSpec authored, TextClass text_class) const noexcept;
     bool font_from_code_{};
     // Laid out as `display: contents` by its parent (laid_out_as_contents).
     bool laid_out_as_contents_{};
+    // A geometry container's own geometry (FlexPanel, GridPanel and
+    // BlockPanel point it at their member store, once, at construction, so
+    // it lives exactly as long as the control) and how to place it in the
+    // client area; null for every other control (layout study 9.5).
+    const detail::GeometryStore* held_geometry_{};
+    detail::GeometryClientOffset geometry_offset_{};
+    // The relation facts the parent's geometry last wrote for this
+    // control, and the store that wrote them: read only while the parent
+    // still holds that store (ControlGeometryAccess::facts).
+    GeometryFacts geometry_facts_{};
+    const detail::GeometryStore* geometry_facts_owner_{};
+    // The form-operator facts its container last wrote (gui-study items 18
+    // and 19), and that container: read only while it is still the parent
+    // (ControlGeometryAccess::operator_facts).
+    OperatorFacts operator_facts_{};
+    const Control* operator_facts_owner_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};
@@ -2639,6 +2905,7 @@ private:
     ProviderTextMap provider_errors_;
     ProviderTextMap provider_help_;
     SemanticDialogButton semantic_dialog_button_{SemanticDialogButton::none};
+    std::unique_ptr<detail::ControlSemanticFacts> semantic_facts_{};
     Event<Dirty, bool> initialization_completed_;
     Event<const std::string&> name_changed_;
     Event<const std::string&> tool_tip_text_changed_;
@@ -2748,6 +3015,9 @@ private:
         help_line,
         help,
         keywords,
+        language,
+        required,
+        landmark,
         tool_tip_text,
         cursor,
         classes,
@@ -2895,6 +3165,14 @@ private:
                 return BindingValue{(*control).help.read()};
             } else if constexpr (Property == RegisteredProperty::keywords) {
                 return BindingValue{(*control).keywords.read()};
+            } else if constexpr (Property == RegisteredProperty::language) {
+                return BindingValue{(*control).language.read()};
+            } else if constexpr (Property == RegisteredProperty::required) {
+                return BindingValue{(*control).required.read()};
+            } else if constexpr (Property == RegisteredProperty::landmark) {
+                return Control::current_enum_property_value(
+                    Control::landmark_property_enum(),
+                    static_cast<std::int64_t>((*control).landmark.read()));
             } else if constexpr (Property == RegisteredProperty::cursor) {
                 return (*control).cursor_property_value();
             } else if constexpr (Property == RegisteredProperty::classes) {
@@ -3020,6 +3298,16 @@ private:
                 (*control).help = std::get<std::string>(value);
             } else if constexpr (Property == RegisteredProperty::keywords) {
                 (*control).keywords = std::get<std::string>(value);
+            } else if constexpr (Property == RegisteredProperty::language) {
+                (*control).language = std::get<std::string>(value);
+            } else if constexpr (Property == RegisteredProperty::required) {
+                (*control).required = std::get<bool>(value);
+            } else if constexpr (Property == RegisteredProperty::landmark) {
+                const std::int64_t choice = std::get<PropertyEnumValue>(value).value;
+                if (choice < 0 || choice > static_cast<std::int64_t>(SemanticLandmark::region)) {
+                    throw std::invalid_argument("GUI.Forms landmark is not a landmark");
+                }
+                (*control).landmark = static_cast<SemanticLandmark>(choice);
             } else if constexpr (Property == RegisteredProperty::cursor) {
                 (*control).set_cursor_property_value(value);
             } else if constexpr (Property == RegisteredProperty::classes) {
@@ -3084,12 +3372,27 @@ private:
     };
 };
 
+// A control's stable identity as make_control takes it, with where the call
+// was made: the conversion from StableId runs at the caller, so its default
+// source location is the caller's (gui-study item 17).
+struct GUI_FORMS_API LocatedStableId final {
+    // Implicit by design: it converts at make_control's call site.
+    LocatedStableId(StableId value, std::source_location site = std::source_location::current())
+        : id(std::move(value)), where(site) {}
+    StableId id;
+    std::source_location where;
+};
+
 template <typename ControlType, typename... Arguments>
-[[nodiscard]] std::shared_ptr<ControlType> make_control(StableId stable_id,
+[[nodiscard]] std::shared_ptr<ControlType> make_control(LocatedStableId stable_id,
                                                         Arguments&&... arguments) {
     static_assert(std::is_base_of_v<Control, ControlType>);
     std::shared_ptr<ControlType> control = gui_forms::detail::make_library_shared<ControlType>(
-        std::move(stable_id), std::forward<Arguments>(arguments)...);
+        std::move(stable_id.id), std::forward<Arguments>(arguments)...);
+#if !defined(NDEBUG)
+    // Debug builds record the caller for the semantic snapshot (item 17).
+    (*control).note_creation_site(stable_id.where);
+#endif
     // Retained compound controls cannot safely establish parent links from
     // their constructor because Control::add_child intentionally requires a
     // live shared owner for cycle checks. A type may opt into this bounded

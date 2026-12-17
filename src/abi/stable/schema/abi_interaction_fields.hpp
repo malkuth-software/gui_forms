@@ -15,7 +15,7 @@ struct InteractionFieldsEntry final {
     std::string_view fields;
 };
 
-inline constexpr std::array<InteractionFieldsEntry, 207> interaction_fields{{
+inline constexpr std::array<InteractionFieldsEntry, 210> interaction_fields{{
     {"", ""},
     {"AutoValidate", "value: enumeration"},
     {"BackgroundWorkerCompleted", "result: any, error_message: text, cancelled: boolean"},
@@ -87,6 +87,8 @@ inline constexpr std::array<InteractionFieldsEntry, 207> interaction_fields{{
     {"HelpPrintRequest", "page: text, book: boolean, handled: boolean"},
     {"HelpRequestEvent", "target_stable_id: text, position: point, help_namespace: text, help_string: text, keyword: text, navigator: enumeration, keyboard_initiated: boolean, handled: boolean"},
     {"HelpSectionToggle", "section: unsigned_integer, open: boolean"},
+    {"HostedDocumentRequest", "request.request: unsigned_integer, request.layer: unsigned_integer, request.kind: enumeration, request.value: unsigned_integer, request.title: text, request.text: text, request.name: text, request.filters: collection, handled: boolean"},
+    {"HostedRecoveryOffer", "path: text, recover: boolean"},
     {"ImageId", "value: unsigned_integer"},
     {"ImageListChange", "kind: enumeration, index: unsigned_integer, key: text, revision: unsigned_integer"},
     {"Insets", "value: insets"},
@@ -139,7 +141,7 @@ inline constexpr std::array<InteractionFieldsEntry, 207> interaction_fields{{
     {"Point", "value: point"},
     {"PointerEvent", "action: enumeration, button: enumeration, position: point, wheel_delta: point, modifiers: enumeration, pointer_id: unsigned_integer, phase: enumeration, handled: boolean, click_count: unsigned_integer, wheel_unit: enumeration, wheel_phase: enumeration, timestamp_nanoseconds: unsigned_integer"},
     {"PopupClosed", "reason: enumeration"},
-    {"PresentationSettings", "text_scale: number, high_contrast: boolean, reduced_motion: boolean, sound_enabled: boolean, ambient_motion: boolean, reduced_transparency: boolean, double_click_milliseconds: unsigned_integer, double_click_origin: enumeration, pointer.drag_width: number, pointer.drag_height: number, pointer.drag_origin: enumeration, pointer.hover_milliseconds: unsigned_integer, pointer.hover_width: number, pointer.hover_height: number, pointer.hover_origin: enumeration, pointer.native_hover: boolean, pointer.menu_show_milliseconds: unsigned_integer, pointer.menu_show_origin: enumeration, caret.blink_milliseconds: unsigned_integer, caret.origin: enumeration, colour_scheme: enumeration, minimum_content_scale: number"},
+    {"PresentationSettings", "text_scale: number, text_classes.body: number, text_classes.caption: number, text_classes.title: number, text_classes.monospace: number, text_classes.minimum_size: number, high_contrast: boolean, reduced_motion: boolean, sound_enabled: boolean, ambient_motion: boolean, reduced_transparency: boolean, double_click_milliseconds: unsigned_integer, double_click_origin: enumeration, pointer.drag_width: number, pointer.drag_height: number, pointer.drag_origin: enumeration, pointer.hover_milliseconds: unsigned_integer, pointer.hover_width: number, pointer.hover_height: number, pointer.hover_origin: enumeration, pointer.native_hover: boolean, pointer.menu_show_milliseconds: unsigned_integer, pointer.menu_show_origin: enumeration, caret.blink_milliseconds: unsigned_integer, caret.origin: enumeration, colour_scheme: enumeration, minimum_content_scale: number, assistive_technology_active: boolean"},
     {"PreviewKeyDownEventArgs", "key_code: unsigned_integer, physical_key: unsigned_integer, modifiers: enumeration, repeat: boolean, is_input_key: boolean"},
     {"PropertyEditorInputError", "attempted_value: text, message: text"},
     {"PropertyEnumValue", "type_name: text, name: text, value: signed_integer"},
@@ -218,6 +220,7 @@ inline constexpr std::array<InteractionFieldsEntry, 207> interaction_fields{{
     {"std::uint32_t", "value: unsigned_integer"},
     {"std::uint64_t", "value: unsigned_integer"},
     {"std::vector<std::string>", "value: collection"},
+    {"std::vector<std::uint64_t>", "value: collection"},
     {"stxlib::Optional<Color>", "value: color optional"},
     {"stxlib::Optional<DataGridViewCellAddress>", "row: unsigned_integer optional, column: unsigned_integer optional"},
     {"stxlib::Optional<TokenId>", "value: unsigned_integer optional"},

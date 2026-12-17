@@ -4,6 +4,7 @@
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
+#include "linux_identity_icon.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -26,6 +27,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 #include <X11/XKBlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -716,6 +718,30 @@ namespace {
 // then stays empty. `scrolls` are the host scrolls the raster's pixels
 // took since the last present (device pixels), applied before the damage
 // where the path can move presented pixels.
+// The window's draw trace: a present of the device rectangles `sent`,
+// begun at `started`, in logical units.
+void note_traced_present(NativeWindow& window, const std::chrono::steady_clock::time_point started,
+                         const std::span<const presentation::PresentRect> sent) {
+  const double scale = window.scale();
+  gui_forms::DrawTraceDraw traced{};
+  traced.kind = gui_forms::DrawTraceDrawKind::host_present;
+  traced.started = started;
+  DamageRegion bounds{};
+  for (const presentation::PresentRect& device : sent) {
+    const Rect logical{static_cast<double>(device.left) / scale, static_cast<double>(device.top) / scale,
+                       static_cast<double>(device.right - device.left) / scale,
+                       static_cast<double>(device.bottom - device.top) / scale};
+    traced.rectangles.push_back(logical);
+    bounds.add(logical);
+  }
+  traced.bounds = bounds.bounds();
+  const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now() - started);
+  traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+  traced.presented = true;
+  (*window.entry.model).note_draw(traced);
+}
+
 bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect> requested,
                                PresentedArea& copied,
                                std::span<const presentation::PresentScroll> scrolls = {}) {
@@ -809,6 +835,7 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   window.copy_path.copied = &copied;
   // The extended sync counter odd while the frame is sent and even after,
   // so the compositor times it (NativeWindow::begin_frame_sync).
+  const std::chrono::steady_clock::time_point present_started = std::chrono::steady_clock::now();
   window.begin_frame_sync();
   const presentation::PresentReport report = presenter.present(frame);
   window.end_frame_sync();
@@ -818,6 +845,11 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
     copied.rectangles += report.rects;
   }
   const bool presented = report.outcome == presentation::PresentOutcome::presented;
+  // The window's draw trace (MCP inspect "draw"): X11 draws nothing on its
+  // own, so a draw is this present, of the rectangles it sent.
+  if (presented && (*window.entry.model).draw_traced()) {
+    note_traced_present(window, present_started, window.present_rects);
+  }
   return presented;
 }
 
@@ -1252,6 +1284,13 @@ Runtime::Runtime() {
     }
     compositor = std::make_unique<X11CompositorWatch>(display, DefaultScreen(display));
   input_settings = std::make_unique<XSettingsWatch>(display, DefaultScreen(display));
+#if defined(GUI_FORMS_LINUX_DBUS)
+  LinuxDesktopBus* const process_bus = LinuxDesktopBus::acquire();
+  if (process_bus != nullptr) {
+    desktop_bus_held = true;
+    desktop_bus = std::make_unique<DesktopBusWatch>(*process_bus);
+  }
+#endif
   if (session_end_wake < 0) {
     session_end_signalled = 0;
     session_end_wake = wake_pipe[1];
@@ -1341,6 +1380,13 @@ void Runtime::close_down() {
 #endif
   compositor.reset();
   input_settings.reset();
+#if defined(GUI_FORMS_LINUX_DBUS)
+  desktop_bus.reset();
+  if (desktop_bus_held) {
+    desktop_bus_held = false;
+    LinuxDesktopBus::release();
+  }
+#endif
   actions.reset();
   if (input_method != nullptr) {
         XCloseIM(input_method);
@@ -1552,8 +1598,11 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   XStoreName(runtime.display, xid, entry.options.title.c_str());
   XClassHint identity{};
   identity.res_name = const_cast<char *>(entry.options.title.c_str());
-  identity.res_class = const_cast<char *>("GUI.Forms");
+  // The class the installed .desktop file's StartupWMClass names, and the
+  // program's own icon until the program sets one (linux_identity_icon.hpp).
+  identity.res_class = const_cast<char *>(identity_wm_class());
   XSetClassHint(runtime.display, xid, &identity);
+  write_identity_wm_icon(runtime.display, xid, runtime.atom("_NET_WM_ICON"));
   const unsigned long process_id = static_cast<unsigned long>(getpid());
   XChangeProperty(runtime.display, xid, runtime.atom("_NET_WM_PID"),
                   XA_CARDINAL, 32, PropModeReplace,
@@ -1704,8 +1753,7 @@ void NativeWindow::report_compositor_state() {
   const bool present = (*runtime.compositor).compositor_present();
   // Read by the copy path's host scroll (X11CopyPath::scrolls).
   compositor_running = present;
-  const bool reduced_motion = runtime.input_settings && (*runtime.input_settings).reduced_motion();
-  const CompositorState state = x11_compositor_state(present, argb, reduced_motion, next);
+  const CompositorState state = x11_compositor_state(present, argb, runtime.desktop_preferences(), next);
   CompositorState unchanged = state;
   unchanged.generation = (*entry.model).compositor_state().generation;
   if (compositor_generation.value != 0U && unchanged == (*entry.model).compositor_state()) {
@@ -1738,6 +1786,16 @@ void NativeWindow::report_window_state() {
 void NativeWindow::attach() {
   (*entry.model).set_dispatch_wake_handler(Wake{runtime.wake_channel});
   (*entry.model).set_paint_wake_handler(Wake{runtime.wake_channel});
+  // What this host reports to the window's draw trace: X11 asks the server
+  // to invalidate nothing (n/a); a draw is each present with its
+  // rectangles and duration, and each Expose.
+  gui_forms::DrawTraceHostReport draw_report{};
+  draw_report.host = "x11";
+  draw_report.invalidations = false;
+  draw_report.draws = true;
+  draw_report.draw_rectangles = true;
+  draw_report.draw_durations = true;
+  (*entry.model).declare_draw_trace_host(draw_report);
   // A frame request made outside this window's poll (a Timer restarted from
   // another window's callback, idle frames armed while painting) writes the
   // wake pipe, so that the wait in Runtime::step ends and the next turn
@@ -2148,6 +2206,15 @@ void NativeWindow::event(XEvent &event) {
                        static_cast<double>(event.xexpose.y) / scale(),
                        static_cast<double>(event.xexpose.width) / scale(),
                        static_cast<double>(event.xexpose.height) / scale()};
+    // The window's draw trace: the area the X server reported exposed.
+    if ((*entry.model).draw_traced()) {
+      gui_forms::DrawTraceDraw traced{};
+      traced.kind = gui_forms::DrawTraceDrawKind::platform_expose;
+      traced.started = std::chrono::steady_clock::now();
+      traced.bounds = exposed;
+      traced.rectangles.push_back(exposed);
+      (*entry.model).note_draw(traced);
+    }
     if (first_show_copy_pending) {
       // The first Expose burst after a show the first frame released: the
       // raster holds that frame, so each exposed rectangle is copied, with
@@ -2282,6 +2349,9 @@ void NativeWindow::event(XEvent &event) {
             }
         }
     if (real && focused != was_focused) {
+            if (accessibility) {
+                (*accessibility).set_active(focused);
+            }
             static_cast<void>(dispatch(HostActivationEvent{focused}));
         }
         return;
@@ -2394,6 +2464,25 @@ void NativeWindow::event(XEvent &event) {
         }
         key.scan_code = event.xkey.keycode;
     key.modifiers = modifiers(event.xkey.state);
+    if (accessibility) {
+      // The key as assistive clients hear it, before the window takes it.
+      XKeyEvent copy = event.xkey;
+      char typed[32]{};
+      KeySym looked_up = NoSymbol;
+      const int typed_count = XLookupString(&copy, typed, static_cast<int>(sizeof(typed)), &looked_up, nullptr);
+      AccessibleKey heard{};
+      heard.pressed = event.type == KeyPress;
+      heard.keysym = static_cast<std::uint32_t>(looked_up != NoSymbol ? looked_up : symbol);
+      heard.keycode = event.xkey.keycode;
+      heard.modifiers = event.xkey.state;
+      heard.time = static_cast<std::uint32_t>(event.xkey.time);
+      if (typed_count > 0) {
+        heard.text.assign(typed, static_cast<std::size_t>(typed_count));
+      }
+      heard.is_text = typed_count > 0 && static_cast<unsigned char>(typed[0]) >= 0x20U &&
+                      static_cast<unsigned char>(typed[0]) != 0x7fU;
+      (*accessibility).forward_key(heard);
+    }
     const HostDispatchResult result = dispatch(key);
     // The Menu key and Shift+F10 the window left unhandled ask for a
     // context menu (the desktop convention, emulated: X has no such event).
@@ -2797,8 +2886,9 @@ bool NativeWindow::gather_live_frames() {
         }
         // The region on whole device pixels, counted in device pixels.
     const Rect aligned = gui_forms::detail::align_damage_outward(region, scale());
-    const std::uint64_t columns = static_cast<std::uint64_t>(std::lround(aligned.width * scale()));
-    const std::uint64_t rows = static_cast<std::uint64_t>(std::lround(aligned.height * scale()));
+    const std::uint64_t columns =
+      static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(aligned.width * scale()));
+    const std::uint64_t rows = static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(aligned.height * scale()));
     live_frame_pixels[source] += columns * rows;
     ++live_frame_rectangles[source];
   }
@@ -3159,8 +3249,40 @@ bool Runtime::run_woken_work() {
         }
     }
   accessibility_dispatch();
+  take_desktop_bus_changes();
   const bool ran = !queued.empty();
   return ran;
+}
+X11DesktopPreferences Runtime::desktop_preferences() const {
+  X11DesktopPreferences preferences{};
+  preferences.reduced_motion = input_settings && (*input_settings).reduced_motion();
+#if defined(GUI_FORMS_LINUX_DBUS)
+  if (desktop_bus) {
+    // The portal's reduced-motion key, where it has one, before the
+    // settings manager's Gtk/EnableAnimations.
+    const PortalAppearance &appearance = (*desktop_bus).appearance();
+    if (appearance.reduced_motion.has_value()) {
+      preferences.reduced_motion = *appearance.reduced_motion;
+    }
+    preferences.high_contrast = appearance.high_contrast.value_or(false);
+    preferences.dark_scheme = appearance.dark_scheme.value_or(false);
+    preferences.assistive_technology = (*desktop_bus).assistive_technology();
+  }
+#endif
+  return preferences;
+}
+void Runtime::take_desktop_bus_changes() {
+#if defined(GUI_FORMS_LINUX_DBUS)
+  if (!desktop_bus || !(*desktop_bus).take_changed()) {
+    return;
+  }
+  // In window-open order, as for a compositor change; an unchanged state
+  // is not sent again.
+  const std::vector<std::shared_ptr<NativeWindow>> reporting = windows;
+  for (std::size_t i = 0; i < reporting.size(); ++i) {
+    (*reporting[i]).report_compositor_state();
+  }
+#endif
 }
 RunWait Runtime::service_windows(int maximum_wait) {
   RunWait result{maximum_wait, false};
@@ -3390,8 +3512,8 @@ HostServiceStatus NativeWindow::request_frame(Rect content) {
   // the window manager places its frame around it (ICCCM 4.1.2.3).
   XSizeHints hints{};
   hints.flags = PMinSize | USPosition | USSize | PWinGravity;
-  hints.x = static_cast<int>(std::lround(origin.x));
-  hints.y = static_cast<int>(std::lround(origin.y));
+  hints.x = static_cast<int>(stxlib::round_to_i64_saturated(origin.x));
+  hints.y = static_cast<int>(stxlib::round_to_i64_saturated(origin.y));
   hints.width = static_cast<int>(device_extent(content.width, target_scale));
   hints.height = static_cast<int>(device_extent(content.height, target_scale));
   hints.min_width = gui_forms::detail::saturating_cast<int>(std::ceil(minimum.width * target_scale));
@@ -3743,9 +3865,14 @@ HostCapabilities linux_capabilities() {
               HostCapability::window_ordering |
               HostCapability::transparent_windows |
               HostCapability::compositor_notifications |
-              // Reduced motion only (Gtk/EnableAnimations); text size is
-              // the Xft.dpi scale.
+              // Reduced motion (the portal's reduced-motion, else
+              // Gtk/EnableAnimations); text size is the Xft.dpi scale.
               HostCapability::accessibility_preferences |
+#if defined(GUI_FORMS_LINUX_DBUS)
+              // High contrast and the color scheme from the desktop portal
+              // (desktop_bus_watch.hpp).
+              HostCapability::presentation_preferences |
+#endif
               HostCapability::transient_surfaces |
               HostCapability::opaque_transient_surfaces |
               HostCapability::window_state_reports |

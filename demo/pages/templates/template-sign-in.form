@@ -5,9 +5,9 @@
    page adds only the check that the fields are filled in.
    gui_forms_add_form() compiles it into template-sign-in_form.hpp. The password
    box's masking is set by the page (use_system_password_character). -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.templates.sign-in.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.templates.sign-in.document" placement="absolute"
     design-size="640 460">
-  <scaled-group-box id="gallery.templates.sign-in.card"
+  <scaled-group-box id="gallery.templates.sign-in.card" placement="absolute"
       text="Sign in"
       classes="paper group-caption"
       design-size="340 380"

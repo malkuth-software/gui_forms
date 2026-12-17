@@ -31,6 +31,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cinttypes>
 #include <cstdio>
 #include <memory>
 #include <span>
@@ -159,12 +160,14 @@ gf_status refuse_load(const AppFontLoad& loaded) {
                                        static_cast<char>((tag >> 8U) & 0xFFU), static_cast<char>(tag & 0xFFU), '\0'};
     if (tag != 0U) {
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-        static_cast<void>(std::snprintf(message.data(), message.size(), "load_family refused face %llu: %s ('%s')",
-                                        static_cast<unsigned long long>(loaded.face_index), app_font_status_name(validation.status),
-                                        tag_text.data()));
+        static_cast<void>(std::snprintf(message.data(), message.size(),
+                                        "load_family refused face %" PRIu64 ": %s ('%s')",
+                                        static_cast<std::uint64_t>(loaded.face_index),
+                                        app_font_status_name(validation.status), tag_text.data()));
     } else {
-        static_cast<void>(std::snprintf(message.data(), message.size(), "load_family refused face %llu: %s",
-                                        static_cast<unsigned long long>(loaded.face_index), app_font_status_name(validation.status)));
+        static_cast<void>(std::snprintf(message.data(), message.size(), "load_family refused face %" PRIu64 ": %s",
+                                        static_cast<std::uint64_t>(loaded.face_index),
+                                        app_font_status_name(validation.status)));
     }
     const gf_status status = validation.status == AppFontStatus::capacity_exhausted ? GF_STATUS_LIMIT_EXCEEDED
                                                                                     : GF_STATUS_INVALID_ARGUMENT;

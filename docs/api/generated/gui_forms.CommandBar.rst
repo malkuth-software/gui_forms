@@ -212,6 +212,10 @@ gui_forms::CommandBar
 
    .. rubric:: Extension points
 
+   .. cpp:function:: Size measure(Size available) override
+
+      As tall as its tallest item; as wide as its offer, or, offered none, its items side by side. Placed in a flow, it was otherwise zero high.
+
    .. cpp:function:: void arrange(Rect bounds) override
 
       Overrides ``Panel::arrange``: A moved or resized line-bordered panel repaints the bordered panels whose shared edges it may have joined or left: its siblings and its children.
@@ -227,6 +231,10 @@ gui_forms::CommandBar
       Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
+
+   .. cpp:function:: KeyboardNavigation keyboard_navigation() const noexcept override
+
+      roving: one Tab stop; the arrow keys move between its commands.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 

@@ -7,6 +7,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string_view>
 
 namespace gui_forms::a661 {
 
@@ -129,6 +131,82 @@ constexpr std::array<WidgetType, 84> types{{
     {"A661_MAP_BOUNDARY", 0xA1BAU, 6U, 0U, true, map, "", "a map boundary"},
 }};
 
+
+// The events each type raises, as the J661 data's widget entries list them
+// (each <event> of a <widget>, in its order, once). Lists shared by several
+// types are written once; a type absent here raises none.
+struct TypeEvents final {
+    std::string_view type;
+    std::span<const std::string_view> events;
+};
+
+constexpr std::array<std::string_view, 1> events_0{{"A661_EVT_TABBED_PANEL_CHANGE"}};
+constexpr std::array<std::string_view, 1> events_1{{"A661_EVT_FRAME_POS_CHANGE"}};
+constexpr std::array<std::string_view, 1> events_2{{"A661_EVT_POPUP_PANEL_CLOSED"}};
+constexpr std::array<std::string_view, 1> events_3{{"A661_EVT_POPUP_CLOSED"}};
+constexpr std::array<std::string_view, 1> events_4{{"A661_EVT_SEL_ENTRY_CHANGE"}};
+constexpr std::array<std::string_view, 4> events_5{{"A661_EVT_SEL_ENTRY_CHANGE", "A661_EVT_STRING_CHANGE_ABORTED", "A661_EVT_STRING_CHANGE", "A661_EVT_STRING_CONFIRMED"}};
+constexpr std::array<std::string_view, 2> events_6{{"A661_EVT_SEL_ENTRY_CHANGE", "A661_EVT_FIRST_VIS_ENTRY_CHANGE"}};
+constexpr std::array<std::string_view, 1> events_7{{"A661_EVT_SELECTION"}};
+constexpr std::array<std::string_view, 1> events_8{{"A661_EVT_STATE_CHANGE"}};
+constexpr std::array<std::string_view, 1> events_9{{"A661_EVT_VALUE_CHANGE"}};
+constexpr std::array<std::string_view, 4> events_10{{"A661_EVT_STRING_CHANGE_ABORTED", "A661_EVT_STRING_CHANGE", "A661_EVT_STRING_CONFIRMED", "A661_EVT_EDITBOX_OPENED"}};
+constexpr std::array<std::string_view, 1> events_11{{"A661_EVT_CURSOR_POS_CHANGE"}};
+constexpr std::array<std::string_view, 3> events_12{{"A661_EVT_CURSOR_ENTER", "A661_EVT_CURSOR_INSIDE", "A661_EVT_CURSOR_EXIT"}};
+constexpr std::array<std::string_view, 2> events_13{{"A661_EVT_WATCHDOG_EXPIRED", "A661_EVT_WATCHDOG_NORMAL"}};
+constexpr std::array<std::string_view, 1> events_14{{"A661_EVT_ITEM_SYNCHRONIZATION"}};
+constexpr std::array<std::string_view, 2> events_15{{"A661_EVT_SELECTION_MAP", "A661_EVT_INCREMENT"}};
+constexpr std::array<std::string_view, 1> events_16{{"A661_EVT_SELECTION_MAP"}};
+constexpr std::array<std::string_view, 2> events_17{{"A661_EVT_ONSCREEN", "A661_EVT_OFFSCREEN"}};
+constexpr std::array<std::string_view, 8> events_18{{"A661_EVT_GESTURE_TAP", "A661_EVT_GESTURE_DOUBLE_TAP", "A661_EVT_GESTURE_PRESS_AND_HOLD", "A661_EVT_GESTURE_PINCH", "A661_EVT_GESTURE_ROTATE", "A661_EVT_GESTURE_DRAG", "A661_EVT_GESTURE_FLICK", "A661_EVT_GESTURE_DIR_FLICK"}};
+constexpr std::array<std::string_view, 1> events_19{{"A661_EVT_KEY"}};
+constexpr std::array<std::string_view, 1> events_20{{"A661_EVT_INCREMENT"}};
+constexpr std::array<std::string_view, 1> events_21{{"A661_EVT_ANIMATION_STATUS_CHANGE"}};
+
+constexpr std::array<TypeEvents, 41> type_events{{
+    {"A661_TABBED_PANEL_GROUP", events_0},
+    {"A661_SCROLL_PANEL", events_1},
+    {"A661_POP_UP_PANEL", events_2},
+    {"A661_POP_UP_MENU", events_3},
+    {"A661_POP_UP_MENU_BUTTON", events_3},
+    {"A661_POP_UP_PANEL_BUTTON", events_2},
+    {"A661_COMBO_BOX", events_4},
+    {"A661_COMBO_BOX_EDIT", events_5},
+    {"A661_SCROLL_LIST", events_6},
+    {"A661_PUSH_BUTTON", events_7},
+    {"A661_PICTURE_PUSH_BUTTON", events_7},
+    {"A661_CHECK_BUTTON", events_8},
+    {"A661_TOGGLE_BUTTON", events_8},
+    {"A661_PICTURE_TOGGLE_BUTTON", events_8},
+    {"A661_SLIDER", events_9},
+    {"A661_EDIT_BOX_TEXT", events_10},
+    {"A661_EDIT_BOX_MASKED", events_10},
+    {"A661_EDIT_BOX_MULTILINE", events_10},
+    {"A661_EDIT_BOX_NUMERIC", events_10},
+    {"A661_EDIT_BOX_NUMERIC_BCD", events_10},
+    {"A661_ACTIVE_AREA", events_7},
+    {"A661_CURSOR_POS_OVERLAY", events_11},
+    {"A661_CURSOR_OVER", events_12},
+    {"A661_WATCHDOG_CONTAINER", events_13},
+    {"A661_MAPHORZ", events_14},
+    {"A661_MAPHORZ_SOURCE", events_15},
+    {"A661_MAPHORZ_ITEMLIST", events_7},
+    {"A661_MAPVERT", events_14},
+    {"A661_MAPVERT_SOURCE", events_16},
+    {"A661_MAPVERT_ITEMLIST", events_7},
+    {"A661_MAPHORZ_CONTAINER", events_17},
+    {"A661_MULTI_STATE_BUTTON", events_8},
+    {"A661_GESTURE_AREA", events_18},
+    {"A661_KEYBOARD_AREA", events_19},
+    {"A661_SCROLL_WHEEL_AREA", events_20},
+    {"A661_ANIMATION_GROUP", events_21},
+    {"A661_ANIMATION_ONPARAM", events_21},
+    {"A661_ANIMATION_ROTATION", events_21},
+    {"A661_ANIMATION_SCALE", events_21},
+    {"A661_ANIMATION_TRANSLATION", events_21},
+    {"A661_MAPVERT_CONTAINER", events_17},
+}};
+
 } // namespace
 
 std::string_view widget_status_name(const WidgetStatus status) noexcept {
@@ -159,6 +237,17 @@ const WidgetType* find_widget_type(const std::string_view name) noexcept {
         }
     }
     return nullptr;
+}
+
+// lifetimebound: none, the result is static storage, not a piece of the type name
+std::span<const std::string_view> widget_events(const std::string_view type) noexcept {
+    for (const TypeEvents& entry : type_events) {
+        if (entry.type == type) {
+            return entry.events;
+        }
+    }
+    const std::span<const std::string_view> none{};
+    return none;
 }
 
 bool widget_type_in_supplement(const WidgetType& type, const std::uint8_t supplement) noexcept {

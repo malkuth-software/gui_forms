@@ -23,6 +23,7 @@
 //     // pump returned false: the parent asked to stop or went away; exit.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/hosted/hosted_program_wire.hpp"
 #include "gui_forms/content/hosted/hosted_protocol.hpp"
 
 #include <stxlib/optional.hpp>
@@ -49,6 +50,20 @@ struct HostedClientChannelState;
 // One input event the parent forwarded. `kind` is key, text, pointer or
 // focus and says which fields are set. They arrive in the order the
 // surface received them (ContentSurface::start_hosted_content).
+//
+// A ping (no fields) is the frame asking whether the child is alive after
+// half its stale interval of silence. By default HostedClient answers it
+// itself, from pump, and never queues it; a child with an interface thread
+// whose health the answer should stand for turns that off
+// (set_answers_pings) and answers with pong from that thread (a hosted
+// host does so from its host work).
+//
+// A hosted program (role() is HostedRole::program) receives the program
+// kinds as well: layer_key (`sequence`, `key`), layer_text (`text`,
+// `composing`), layer_pointer (`layer`, `pointer`), layer_focus (`layer`,
+// `focused`), layer_dismiss (`layer`), environment (`environment`) and
+// close_query (`query`); answer, semantic_action and automation_call
+// arrive as their payload (`payload`), for the hosted host to decode.
 struct GUI_FORMS_API HostedClientInput final {
     HostedMessageKind kind{HostedMessageKind::key};
     HostedKeyRecord key{};
@@ -56,6 +71,11 @@ struct GUI_FORMS_API HostedClientInput final {
     std::string text{};
     bool composing{};
     bool focused{};
+    std::uint32_t layer{};
+    std::uint64_t sequence{};
+    std::uint64_t query{};
+    HostedEnvironmentRecord environment{};
+    std::vector<std::byte> payload{};
 };
 
 class GUI_FORMS_API HostedClient final {
@@ -69,6 +89,9 @@ public:
     HostedClient& operator=(const HostedClient&) = delete;
 
     [[nodiscard]] std::uint32_t slot_count() const noexcept { return slot_count_; }
+    // Content, or a program that runs as a document of a frame program
+    // (the parent's GUI_FORMS_HOSTED_ROLE).
+    [[nodiscard]] HostedRole role() const noexcept { return role_; }
     [[nodiscard]] std::uint64_t slot_bytes() const noexcept { return slot_bytes_; }
 
     // Waits up to `timeout` for parent messages and handles every one that
@@ -77,6 +100,10 @@ public:
     // stop_requested(). Returns false once
     // a stop was asked for or the channel closed or broke.
     bool pump(std::chrono::milliseconds timeout);
+    // Ends a pump's current or next wait early (it then returns true with
+    // nothing handled). The one call another thread may make, while the
+    // client lives.
+    void wake() noexcept;
     // The region's device size and scale as last configured (zero before
     // the first configure).
     [[nodiscard]] HostedConfigureRecord request() const noexcept { return request_; }
@@ -94,11 +121,39 @@ public:
     // channel is closed.
     bool publish(const HostedFrameRecord& record);
     bool heartbeat();
+    // The answer to a ping (HostedClientInput); counted by the frame as a
+    // heartbeat.
+    bool pong();
+    // Whether pump answers a ping at once (the default) or queues it as
+    // input for the child to answer with pong.
+    void set_answers_pings(bool answers) noexcept { answers_pings_ = answers; }
+    [[nodiscard]] bool answers_pings() const noexcept { return answers_pings_; }
     bool publish_semantics(const ContentSemantics& semantics);
     // Says the program is about to exit on its own.
     bool goodbye();
     // Moves the input received so far to the end of `out`.
     void take_input(std::vector<HostedClientInput>& out);
+
+    // A program's sends (role() is HostedRole::program; false otherwise, or
+    // when the channel is closed). Throw what the encoders throw
+    // (hosted_protocol.hpp) for a record out of range.
+    // A window opened, or its place, kind or title changed.
+    bool publish_layer(const HostedLayerRecord& record);
+    bool close_layer(std::uint32_t layer);
+    // A frame of a layer other than the document's, in a slot acquire_slot
+    // gave; the slot is in use until the parent releases it.
+    bool publish_layer_frame(std::uint32_t layer, const HostedFrameRecord& record);
+    // A layer_key the program left unhandled, back to the frame.
+    bool return_key(std::uint64_t sequence, const HostedKeyRecord& record);
+    bool answer_close(std::uint64_t query, bool allowed);
+    // What only the frame can do (hosted_program_wire.hpp): a dialog's
+    // request is answered by an `answer` input; the published state, a
+    // layer's semantic tree and the main menu replace the last ones sent.
+    bool publish_request(const HostedRequestRecord& record);
+    bool publish_state(const HostedPublishedRecord& record);
+    bool publish_semantic_tree(std::uint32_t layer, const SemanticSnapshot& snapshot);
+    bool publish_menu(const HostedMenuRecord& record);
+    bool publish_automation_reply(const HostedAutomationReplyRecord& record);
     // The channel's descriptor, for tests that write bytes outside the
     // protocol; -1 once closed, and always on Windows, which has
     // channel_handle() instead. The client's io loop reads and writes it, so
@@ -116,6 +171,9 @@ public:
 private:
     HostedClient(std::int32_t channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept;
     bool send(HostedMessageKind kind, std::span<const std::byte> payload);
+    // Reads the role from the environment and sets the reader to it; each
+    // platform's connect calls it before the hello.
+    void adopt_environment_role();
     void handle(const HostedMessage& message);
     // Closes the stream: flushing (the destructor) or discarding (a broken
     // protocol).
@@ -131,6 +189,8 @@ private:
     std::array<bool, hosted_slot_count> slot_free_{true, true};
     HostedConfigureRecord request_{0U, 0U, 1.0, 0U};
     bool stop_requested_{};
+    bool answers_pings_{true};
+    HostedRole role_{HostedRole::content};
     HostedMessageReader reader_{false};
     HostedMessage message_{};
     std::vector<std::byte> outgoing_{};

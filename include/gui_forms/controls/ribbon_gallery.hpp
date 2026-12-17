@@ -5,6 +5,7 @@
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/commands/gallery_command/gallery_command.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/window.hpp"
@@ -12,6 +13,7 @@
 #include "gui_forms/controls/ribbon_gallery_capabilities.hpp"
 #include "gui_forms/types/string/string.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -283,7 +285,16 @@ private:
     [[nodiscard]] CategoryParts category_parts(std::size_t line, const Geometry& layout) const;
     [[nodiscard]] AnatomyStateSet item_states(std::size_t position) const;
     [[nodiscard]] Parts gallery_parts(const Geometry& layout) const;
-    [[nodiscard]] HitResult hit_test(Point local) const;
+    // What a pointer from `source` at `local` is over: a click hits the
+    // drawn boxes; a touch is selected over the scroll and more buttons
+    // and the item viewport with their owned padding (hit_region_at), and
+    // an item is then read at the point, held inside the viewport.
+    [[nodiscard]] HitResult hit_test(Point local, PointerSource source) const;
+    [[nodiscard]] HitResult hit_test_drawn(const Geometry& layout, Point local) const;
+    // The touch partition's targets for `layout` (the scroll up, scroll
+    // down and more buttons and the viewport), their regions laid out again
+    // only when the geometry changed.
+    void lay_out_touch_regions(const Geometry& layout) const;
     // Realized items in view: item positions, then caption lines.
     struct Realized final {
         std::vector<std::size_t> positions;
@@ -344,6 +355,12 @@ private:
     // on it, and the focus it gives does not scroll away from it. Set from
     // the preview until the press's own on_mouse_down, a release or a blur.
     stxlib::Optional<HitResult> press_hit_{};
+    // The touch partition (lay_out_touch_regions): its targets, their
+    // regions in `touch_room_`, and whether they were laid out.
+    mutable std::array<HitTarget, 4> touch_targets_{};
+    mutable std::array<HitRegion, 4> touch_regions_{};
+    mutable Rect touch_room_{};
+    mutable bool touch_laid_out_{};
     bool has_focus_{};
     // The item a dwell timer is running for, and its timer.
     std::string dwell_item_{};

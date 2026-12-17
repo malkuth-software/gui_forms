@@ -6,9 +6,10 @@
    owner's reference render). gui_forms_add_form() compiles this document
    into industrial-surfaces_form.hpp at build time.
 
-   gallery.industrial-surfaces.document is a declared boundary only: the
-   page moves its children into the shell's page body (a 1000 x 660 design
-   surface), where each is placed by its bounds in design coordinates.
+   The page flows (layout study, stage D): gallery.industrial-surfaces.document
+   is a declared boundary only, and its one child, a FlexPanel column, takes
+   the page body's place. Only the dialog keeps coordinates: it reproduces
+   the study's reference render at its places (marked placement="absolute").
 
    The dialog is the study's 500 x 310 body at the study's places: the
    blasted enamel and its heavier title band (the gallery theme's
@@ -31,142 +32,165 @@
    pinpoint; below, the carbon fibre swatch. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.industrial-surfaces.document"
     design-size="1000 660">
+  <flex-panel id="gallery.industrial-surfaces.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.industrial-surfaces.heading"
+        text="INDUSTRIAL SURFACES"
+        classes="heading page-title"/>
+    <label id="gallery.industrial-surfaces.lead"
+        text="The owner's process-control dialog: blasted enamel, jewel status lamps and keys lit by baked light."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.industrial-surfaces.heading"
-      text="INDUSTRIAL SURFACES"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.industrial-surfaces.lead"
-      text="The owner's process-control dialog: blasted enamel, jewel status lamps and keys lit by baked light."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <grid-panel id="gallery.industrial-surfaces.row-1"
+        style="grid-template-columns: 500px 1fr; column-gap: 16px; align-items: start">
+      <!-- placement: absolute. The dialog is the study's reference render at
+         its places (lamps, keys and bands at fixed units); flow would move them. -->
+      <panel id="gallery.industrial.dialog" placement="absolute"
+          classes="blasted-enamel"
+          item-style="width: 500px; height: 310px">
+        <panel id="gallery.industrial.dialog.title-band"
+            classes="blasted-enamel-heavy"
+            bounds="0 0 500 39"/>
+        <label id="gallery.industrial.dialog.title"
+            text="PROCESS CONTROL"
+            classes="enamel-band-ink dialog-title"
+            bounds="17 8 320 24"/>
+        <label id="gallery.industrial.dialog.heading"
+            text="START TRANSFER"
+            classes="enamel-ink dialog-heading"
+            bounds="24 62 440 30"/>
+        <label id="gallery.industrial.dialog.subtitle"
+            text="PUMP TO RESERVE TANK"
+            classes="enamel-ink dialog-subtitle"
+            bounds="24 95 440 18"/>
+        <indicator-lamp id="gallery.industrial.status.pump-ready"
+            text="PUMP READY"
+            classes="enamel-ink"
+            accessible-name="Pump ready"
+            state="on"
+            bounds="29 138 220 14"/>
+        <indicator-lamp id="gallery.industrial.status.heating"
+            text="HEATING"
+            classes="enamel-ink"
+            accessible-name="Heating"
+            state="on"
+            bounds="29 167 220 14"/>
+        <indicator-lamp id="gallery.industrial.status.fault"
+            text="FAULT"
+            classes="enamel-ink"
+            accessible-name="Fault"
+            state="fault"
+            bounds="29 196 220 14"/>
+        <button id="gallery.industrial.key.cancel"
+            text=""
+            classes="lit-key lit-cancel"
+            accessible-name="Cancel"
+            bounds="228 237 120 53"/>
+        <button id="gallery.industrial.key.ok"
+            text=""
+            classes="lit-key lit-ok"
+            accessible-name="OK"
+            bounds="360 237 120 53"/>
+      </panel>
 
-  <panel id="gallery.industrial.dialog"
-      classes="blasted-enamel"
-      bounds="24 88 500 310">
-    <panel id="gallery.industrial.dialog.title-band"
-        classes="blasted-enamel-heavy"
-        bounds="0 0 500 39"/>
-    <label id="gallery.industrial.dialog.title"
-        text="PROCESS CONTROL"
-        classes="enamel-ink dialog-title"
-        bounds="17 8 320 24"/>
-    <label id="gallery.industrial.dialog.heading"
-        text="START TRANSFER"
-        classes="enamel-ink dialog-heading"
-        bounds="24 62 440 30"/>
-    <label id="gallery.industrial.dialog.subtitle"
-        text="PUMP TO RESERVE TANK"
-        classes="enamel-ink dialog-subtitle"
-        bounds="24 95 440 18"/>
-    <indicator-lamp id="gallery.industrial.status.pump-ready"
-        text="PUMP READY"
-        classes="enamel-ink"
-        accessible-name="Pump ready"
-        state="on"
-        bounds="29 138 220 14"/>
-    <indicator-lamp id="gallery.industrial.status.heating"
-        text="HEATING"
-        classes="enamel-ink"
-        accessible-name="Heating"
-        state="on"
-        bounds="29 167 220 14"/>
-    <indicator-lamp id="gallery.industrial.status.fault"
-        text="FAULT"
-        classes="enamel-ink"
-        accessible-name="Fault"
-        state="fault"
-        bounds="29 196 220 14"/>
-    <button id="gallery.industrial.key.cancel"
-        text=""
-        classes="lit-key lit-cancel"
-        accessible-name="Cancel"
-        bounds="228 237 120 53"/>
-    <button id="gallery.industrial.key.ok"
-        text=""
-        classes="lit-key lit-ok"
-        accessible-name="OK"
-        bounds="360 237 120 53"/>
-  </panel>
+      <group-box id="gallery.industrial.preview"
+          text="Industrial theme · GOST machine-tool paints"
+          classes="paper group-caption">
+        <grid-panel id="gallery.industrial.preview.content"
+            dock="fill"
+            padding="8 16 12 16"
+            style="grid-template-columns: 1fr 1fr; align-items: center; gap: 10px 16px">
+          <span anchor="0 0" columns="2"/>
+          <check-box id="gallery.industrial.theme"
+              cell="0 0"
+              text="The industrial theme on this group"/>
+          <span anchor="1 0" columns="2"/>
+          <flex-panel id="gallery.industrial.preview.keys"
+              cell="1 0"
+              style="flex-direction: row; flex-wrap: wrap; gap: 10px">
+            <button id="gallery.industrial.preview.start"
+                text="Start"
+                item-style="min-width: 110px"/>
+            <button id="gallery.industrial.preview.stop"
+                text="Stop"
+                item-style="min-width: 110px"/>
+            <button id="gallery.industrial.preview.erase"
+                text="Erase program"
+                danger="true"
+                item-style="min-width: 164px"/>
+          </flex-panel>
+          <check-box id="gallery.industrial.preview.coolant"
+              text="Coolant"
+              checked="true"/>
+          <indicator-lamp id="gallery.industrial.preview.running"
+              text="Running"/>
+          <radio-button id="gallery.industrial.preview.manual"
+              text="Manual feed"
+              group-name="gallery-industrial-feed"
+              indicator-style="lamp"
+              checked="true"/>
+          <indicator-lamp id="gallery.industrial.preview.fault"
+              text="Fault"
+              state="error"/>
+          <radio-button id="gallery.industrial.preview.automatic"
+              text="Automatic feed"
+              group-name="gallery-industrial-feed"
+              indicator-style="lamp"/>
+          <indicator-lamp id="gallery.industrial.preview.coolant-lamp"
+              text="Coolant flow"
+              state="on"
+              lamp-style="pinpoint"/>
+          <span anchor="5 0" columns="2"/>
+          <label id="gallery.industrial.preview.state"
+              cell="5 0"
+              text=""
+              classes="muted note"
+              text-wrapping="word"
+              item-style="min-height: 80px"/>
+        </grid-panel>
+      </group-box>
+    </grid-panel>
 
-  <scaled-group-box id="gallery.industrial.preview"
-      text="Industrial theme · GOST machine-tool paints"
-      classes="paper group-caption"
-      design-size="436 310"
-      bounds="540 88 436 310">
-    <check-box id="gallery.industrial.theme"
-        text="The industrial theme on this group"
-        bounds="16 36 320 24"/>
-    <button id="gallery.industrial.preview.start"
-        text="Start"
-        bounds="16 72 110 30"/>
-    <button id="gallery.industrial.preview.stop"
-        text="Stop"
-        bounds="136 72 110 30"/>
-    <button id="gallery.industrial.preview.erase"
-        text="Erase program"
-        danger="true"
-        bounds="256 72 164 30"/>
-    <check-box id="gallery.industrial.preview.coolant"
-        text="Coolant"
-        checked="true"
-        bounds="16 116 200 24"/>
-    <indicator-lamp id="gallery.industrial.preview.running"
-        text="Running"
-        bounds="256 116 164 24"/>
-    <radio-button id="gallery.industrial.preview.manual"
-        text="Manual feed"
-        group-name="gallery-industrial-feed"
-        indicator-style="lamp"
-        checked="true"
-        bounds="16 148 200 24"/>
-    <indicator-lamp id="gallery.industrial.preview.fault"
-        text="Fault"
-        state="error"
-        bounds="256 148 164 24"/>
-    <radio-button id="gallery.industrial.preview.automatic"
-        text="Automatic feed"
-        group-name="gallery-industrial-feed"
-        indicator-style="lamp"
-        bounds="16 180 200 24"/>
-    <indicator-lamp id="gallery.industrial.preview.coolant-lamp"
-        text="Coolant flow"
-        state="on"
-        lamp-style="pinpoint"
-        bounds="256 180 164 24"/>
-    <label id="gallery.industrial.preview.state"
-        text=""
-        classes="muted note"
-        bounds="16 216 404 80"/>
-  </scaled-group-box>
+    <grid-panel id="gallery.industrial-surfaces.row-2"
+        style="grid-template-columns: 500px 1fr; column-gap: 16px">
+      <group-box id="gallery.industrial.carbon"
+          text="Carbon fibre · a seeded twill that tiles"
+          classes="paper group-caption">
+        <flex-panel id="gallery.industrial.carbon.content"
+            dock="fill"
+            padding="8 16 16 16"
+            style="flex-direction: row; column-gap: 16px; align-items: flex-start">
+          <panel id="gallery.industrial.pattern.carbon-fibre"
+              classes="pattern-carbon-fibre"
+              item-style="width: 240px; height: 150px"/>
+          <label id="gallery.industrial.pattern.carbon-fibre.caption"
+              text="Fine strands in each tow, and a sparse glint where a tow floats over."
+              classes="muted note"
+              text-wrapping="word"
+              item-style="flex: 1 1 0px"/>
+        </flex-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.industrial.carbon"
-      text="Carbon fibre · a seeded twill that tiles"
-      classes="paper group-caption"
-      design-size="500 238"
-      bounds="24 410 500 238">
-    <panel id="gallery.industrial.pattern.carbon-fibre"
-        classes="pattern-carbon-fibre"
-        bounds="16 36 240 150"/>
-    <label id="gallery.industrial.pattern.carbon-fibre.caption"
-        text="Fine strands in each tow, and a sparse glint where a tow floats over."
-        classes="muted note"
-        bounds="272 36 200 150"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.industrial.lamps-group"
-      text="Lamps · lit from baked light, never clicked"
-      classes="paper group-caption"
-      design-size="436 238"
-      bounds="540 410 436 238">
-    <check-box id="gallery.industrial.lamps"
-        text="Lamps on"
-        indicator-style="toggle"
-        checked="true"
-        bounds="16 36 200 24"/>
-    <label id="gallery.industrial.lamps.note"
-        text="The check box switches the dialog's status lamps and its OK key; CANCEL stays lit. FAULT is failing. The bakes ship with the library."
-        classes="muted note"
-        bounds="16 72 404 60"/>
-  </scaled-group-box>
+      <group-box id="gallery.industrial.lamps-group"
+          text="Lamps · lit from baked light, never clicked"
+          classes="paper group-caption">
+        <flex-panel id="gallery.industrial.lamps-group.content"
+            dock="fill"
+            padding="8 16 16 16"
+            style="flex-direction: column; row-gap: 12px; align-items: flex-start">
+          <check-box id="gallery.industrial.lamps"
+              text="Lamps on"
+              indicator-style="toggle"
+              checked="true"/>
+          <label id="gallery.industrial.lamps.note"
+              text="The check box switches the dialog's status lamps and its OK key; CANCEL stays lit. FAULT is failing. The bakes ship with the library."
+              classes="muted note"
+              text-wrapping="word"
+              item-style="align-self: stretch"/>
+        </flex-panel>
+      </group-box>
+    </grid-panel>
+  </flex-panel>
 </scaled-panel>

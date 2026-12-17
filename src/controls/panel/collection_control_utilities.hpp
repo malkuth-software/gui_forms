@@ -3,6 +3,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -16,6 +17,21 @@
 namespace gui_forms::collection_detail {
 
 inline constexpr std::chrono::milliseconds type_timeout{850};
+
+// The least height, in layout units, the theme gives a row of `control`
+// through `min-height` on its row part `part` (a list view's `cell`, a tree
+// list view's `row`), read through the cascade as any part metric; 0 where
+// no rule sets one, so the control's own row height stands. It is a floor:
+// the row is the larger of it and the text-driven height, and the text
+// scale does not scale it (a larger text grows the row only past the floor).
+// Read when the control lays itself out, never per event.
+inline double theme_row_minimum(const Control& control, std::string_view part) {
+    const AnatomyStateSet states{};
+    const ResolvedControlRecipe resolved = product::part_recipe(
+        control, ControlVisualRole::selection, part_visual_context(control, states), states, part);
+    const double minimum = resolved.recipe().part_metrics.minimum_block_size.value_or(0.0);
+    return minimum;
+}
 
 inline std::string fold_ascii(std::string_view text) {
     std::string result(text);
@@ -114,13 +130,13 @@ inline void paint_emphasized_text(Painter& painter, const Control& control, Poin
         }
         if (next > cursor) {
             run.text = lend_paint_text(text.substr(cursor, next - cursor));
-            const Size prefix = painter.measure_text_utf8(run.text, run.font);
+            const Size prefix = painter.measure_text_utf8(unchecked_view(run.text), run.font);
             run.measured_text.set(prefix);
             paint_text_part_at(painter, control, run, {x, origin.y}, prefix.width);
             x += prefix.width;
         }
         run.text = lend_paint_text(text.substr(next, length));
-        const Size emphasized = painter.measure_text_utf8(run.text, run.font);
+        const Size emphasized = painter.measure_text_utf8(unchecked_view(run.text), run.font);
         PartPaint highlight;
         highlight.family = ControlVisualRole::selection;
         highlight.role = PartRole::selection;

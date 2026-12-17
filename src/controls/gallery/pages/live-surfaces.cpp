@@ -4,6 +4,7 @@
 #include "live-surfaces_form.hpp"
 
 #include "gui_forms/controls/content_surface.hpp"
+#include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
@@ -36,7 +37,7 @@ private:
 
 // The sub-surface's tree, built on its own thread: a caption and a button
 // that counts its own presses there, so the window's tree never sees them.
-class SubSurfaceSample final : public SubSurfaceContent {
+class SubSurfaceSample final : public SubSurfaceContent, public LibraryAllocated {
 public:
     Control::Ptr build_root() override {
         std::shared_ptr<Panel> root = make_control<Panel>(StableId("gallery.live-surfaces.sub-surface.root"));
@@ -148,9 +149,19 @@ void LiveSurfacesPage::build_presenter() {
 
 void LiveSurfacesPage::build_content_surface() {
     content_surface_ = make_control<ContentSurface>(StableId("gallery.live-surfaces.content-surface"));
-    (*content_surface_).set_requested_bounds({384.0, 40.0, 160.0, 82.0});
     (*content_surface_).accessible_name = "Content surface";
-    (*document_.gallery_live_surfaces_sub_surface).add_child(content_surface_);
+    // The surface sits between the host and its note in the content row,
+    // 160 x 82 as before.
+    insert_before(*document_.gallery_live_surfaces_sub_surface_content, content_surface_,
+                  *document_.gallery_live_surfaces_sub_surface_note);
+    LengthPercentage item_width{};
+    item_width.length = LogicalLength{160.0};
+    LengthPercentage item_height{};
+    item_height.length = LogicalLength{82.0};
+    FlexItemLayout item{};
+    item.width = SizeValue{SizeKind::length_percentage, item_width};
+    item.height = SizeValue{SizeKind::length_percentage, item_height};
+    (*document_.gallery_live_surfaces_sub_surface_content).set_item_layout(*content_surface_, item);
     // The specimen's content publishes once and stays: no watchdog.
     (*content_surface_).set_stale_interval(FrameInterval::zero());
     ContentFrameSink sink = (*content_surface_).open_content(true);
@@ -277,7 +288,7 @@ void LiveSurfacesPage::paint_band(LiveSurfaceWriteLease& lease,
     // Premultiplied BGRA8, the one live-surface format.
     const std::byte first = std::byte{color.blue};
     const std::byte third = std::byte{color.red};
-    const std::span<std::byte> pixels = lease.pixels();
+    const std::span<std::byte> pixels = unchecked_view(lease.pixels());
     const std::uint64_t row_bytes = lease.row_bytes();
     for (std::uint32_t y = 0U; y < height; ++y) {
         // A shade gradient down the band keeps every published frame distinct.

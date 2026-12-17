@@ -1,4 +1,5 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "../../../core/application/library_options.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "automation_marks_internal.hpp"
 #include "../../../core/host/session/model_dialogs.hpp"
@@ -538,13 +539,13 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
     while (read < argc) {
         const char* const argument = argv[read];
         const std::string_view text = argument == nullptr ? std::string_view{} : std::string_view(argument);
-        if (text == "--mcp" || text == "--mcp-shared" || text == "--mcp-fcfs" || text == "--mcp-appearance-review" ||
-            text == "--mcp-socket" || text == "--mcp-diagnostics") {
+        const gui_forms::detail::LibraryOptionValue option = gui_forms::detail::mcp_option(text);
+        if (option == gui_forms::detail::LibraryOptionValue::flag) {
             keep_taken_argument(text);
             ++read;
             continue;
         }
-        if (text == "--mcp-help") {
+        if (option == gui_forms::detail::LibraryOptionValue::optional_value) {
             // The option and its topic, when the next argument is one.
             keep_taken_argument(text);
             const char* const next = read + 1 < argc ? argv[read + 1] : nullptr;
@@ -556,8 +557,8 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
             }
             continue;
         }
-        if (text == "--mcp-script") {
-            // The option and its file; a trailing option without a file is
+        if (option == gui_forms::detail::LibraryOptionValue::value) {
+            // The option and its value; a trailing option without one is
             // dropped alone.
             keep_taken_argument(text);
             const char* const next = read + 1 < argc ? argv[read + 1] : nullptr;

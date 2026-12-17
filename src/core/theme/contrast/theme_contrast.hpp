@@ -140,6 +140,19 @@ void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows);
 // image, a procedural pattern or a finish).
 [[nodiscard]] bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& face) noexcept;
 
+// The floor a text pair holds: 4.5:1 for text and muted text, 7:1 for all
+// text in GUI.Forms' own high contrast (the report's text rows).
+[[nodiscard]] double text_contrast_minimum(bool high_contrast) noexcept;
+
+// The worst ratio of each of `inks`, composited over `material`'s face,
+// against that face over the opaque `ground`, at the positions the report
+// samples: what the report's text rows read for that face over that
+// ground. Fills `ratios` (as long as `inks`) in the order of `inks`. False,
+// leaving `ratios` as they were, when a fill cannot be sampled (an image,
+// a procedural pattern or a finish) or the lengths differ.
+[[nodiscard]] bool worst_text_contrast(const SurfaceMaterial& material, Color ground, std::span<const Color> inks,
+                                       std::span<double> ratios) noexcept;
+
 [[nodiscard]] ContrastCounts count_contrast_verdicts(std::span<const ContrastRow> rows) noexcept;
 
 // The two halves of one text drawn over a fill (the value bar study, section

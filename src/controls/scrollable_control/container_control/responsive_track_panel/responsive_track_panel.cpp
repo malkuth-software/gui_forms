@@ -1,10 +1,12 @@
 #include "../../../../core/collections/vector.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../../core/binding/property_table/local_entries.hpp"
 #include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/responsive_track_panel.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "../container_layout_utilities.hpp"
 #include "../text_collection_property.hpp"
@@ -505,7 +507,7 @@ ResponsiveTrackResolution resolve_responsive_tracks(
             track.logical_start = cursor;
             track.logical_end = cursor;
             track.device_start = static_cast<std::int64_t>(
-                std::llround(cursor * device_scale));
+                stxlib::round_to_i64_saturated(cursor * device_scale));
             track.device_end = track.device_start;
             continue;
         }
@@ -516,9 +518,9 @@ ResponsiveTrackResolution resolve_responsive_tracks(
         track.logical_start = cursor;
         track.logical_end = cursor + track.allocated;
         track.device_start = static_cast<std::int64_t>(
-            std::llround(track.logical_start * device_scale));
+            stxlib::round_to_i64_saturated(track.logical_start * device_scale));
         track.device_end = static_cast<std::int64_t>(
-            std::llround(track.logical_end * device_scale));
+            stxlib::round_to_i64_saturated(track.logical_end * device_scale));
         cursor = track.logical_end;
     }
     result.allocated_extent = cursor;
@@ -931,6 +933,34 @@ Size ResponsiveTrackPanel::measure(Size available) {
                      requested.width > 0.0 ? requested.width : available.width),
             std::min(available.height,
                      requested.height > 0.0 ? requested.height : available.height)};
+}
+
+Size ResponsiveTrackPanel::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    // The cross axis echoes the offer; its real minimum is the tallest (or
+    // widest) child's min-content there, inside the padding. The main axis
+    // keeps its resolution's answer (its desired extent with auto-size).
+    const bool horizontal = orientation.read() == ResponsiveTrackOrientation::horizontal;
+    const Insets inset = padding.read();
+    double cross = 0.0;
+    const std::vector<Ptr> retained = snapshot_layout_children();
+    for (const Ptr& child : retained) {
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
+        const Size wanted = (*child).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        const Insets margin = (*child).margin.read();
+        const double extent = horizontal ? wanted.height + margin.top + margin.bottom
+                                         : wanted.width + margin.left + margin.right;
+        cross = std::max(cross, extent);
+    }
+    const Size least_cross = horizontal ? Size{0.0, cross + vertical_extent(inset)}
+                                        : Size{cross + horizontal_extent(inset), 0.0};
+    const Size least = min_content_within(constraint, measured, least_cross);
+    return least;
 }
 
 void ResponsiveTrackPanel::arrange(Rect final_bounds) {

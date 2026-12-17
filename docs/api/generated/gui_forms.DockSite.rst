@@ -150,7 +150,7 @@ gui_forms::DockSite
       **drag_stamp** : ``Rect``, read-only
          The stamp's rectangle while dragging or settling.
 
-      **drag_announcement** : ``std::string``, read-only
+      **drag_announcement** : ``std::string_view``, read-only
          What the drag announces ("Output: dock left of Properties"), also the
          name of the site's last semantic child, a ``live_region`` with the ID
          ``<site>.announcements`` that UI Automation announces when its name
@@ -677,7 +677,7 @@ gui_forms::DockSite
 
       The stamp's rectangle while dragging or settling.
 
-   .. cpp:function:: const std::string& drag_announcement() const& noexcept
+   .. cpp:function:: std::string_view drag_announcement() const& noexcept
 
       What the drag announces ("Output: dock left of Properties"), also the
       name of the site's last semantic child, a ``live_region`` with the ID
@@ -881,6 +881,12 @@ gui_forms::DockSite
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Takes the area it is given (measure echoes it), so it has no content minimum: asked for min-content on an axis its measure leaves unbounded, it answers 0 there (min_content_within), and a content-sized track or line holding it does not grow without bound.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Control::arrange``: Override to place the control and its children. The base version stores
@@ -925,6 +931,10 @@ gui_forms::DockSite
       Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
+
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      Each seam's hit area (collect_hit_areas): its bar, and the band a press on it lands in, as the last layout placed them.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 

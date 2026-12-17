@@ -1,6 +1,8 @@
 #include "../../../core/collections/vector.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/property_list.hpp"
+#include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -22,12 +24,34 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
+
+namespace {
+
+// A boolean row's editor: a check box showing the row's value, "True" or
+// "False", as its text. It publishes that text as its value, so a reader
+// hears the value the row shows (the label-in-name rule reads the shown
+// text as the value, not the label); the checked state is published as on
+// any check box.
+class BooleanEditor final : public CheckBox {
+public:
+    BooleanEditor(StableId id, std::string shown) : CheckBox(std::move(id), std::move(shown)) {}
+    [[nodiscard]] SemanticDescriptor semantic_descriptor() const override {
+        SemanticDescriptor descriptor = CheckBox::semantic_descriptor();
+        descriptor.value = text.read();
+        return descriptor;
+    }
+};
+
+} // namespace
 
 using detail::property_editor_height;
 using detail::property_gap;
@@ -38,7 +62,7 @@ using detail::property_row_height;
 using detail::property_validation_height;
 using detail::require_property_text;
 
-struct PropertyList::Impl final {
+struct PropertyList::Impl final : public LibraryAllocated {
     struct RowState final {
         std::size_t group_index{};
         std::size_t row_index{};
@@ -56,9 +80,13 @@ struct PropertyList::Impl final {
         Rect value_bounds{};
         Rect reset_bounds{};
         Rect validation_bounds{};
+        // The Tab stops of this row's editor and reset button the list took
+        // out of the tab order while another row is selected; put back when
+        // this row is selected (apply_tab_stops).
+        std::vector<Control::WeakPtr> withheld;
     };
     using RowList = std::vector<RowState>;
-    using GroupList = std::vector<PropertyGroupSpec>;
+    using GroupList = LibraryVector<PropertyGroupSpec>;
 
     struct TextValueChanged final {
         Impl* implementation{};
@@ -183,6 +211,7 @@ struct PropertyList::Impl final {
         std::string row_id;
         void operator()(bool focused) const {
             if (focused) {
+                (*implementation).select_row(row_id);
                 (*implementation).ensure_visible(row_id);
             }
         }
@@ -240,6 +269,59 @@ struct PropertyList::Impl final {
 
     [[nodiscard]] double group_extent() const {
         return std::max(property_group_height, line_height() + 8.0) * scale();
+    }
+
+    // Whether the window's hit slop is on (SurfaceRoot::set_hit_slop): the
+    // expanders take presses past the squares they draw.
+    [[nodiscard]] bool hit_slop() const noexcept {
+        const bool slop = owner.surface_root() == nullptr || (*owner.surface_root()).hit_slop();
+        return slop;
+    }
+
+    // A row's expander as drawn: a 10-unit square before the first line of
+    // its name slot `name`, in the name's coordinates.
+    [[nodiscard]] Rect row_expander_square(const Rect& name) const {
+        const double s = scale();
+        const double side = 10.0 * s;
+        const FontSpec font_of_names = name_font();
+        const double baseline = name.y + std::max(15.0 * s, font_of_names.size);
+        const Rect square{std::max(2.0 * s, name.x - 13.0 * s), baseline - font_of_names.size * 0.35 - side * 0.5,
+                          side, side};
+        return square;
+    }
+
+    // A group's expander as drawn: a 10-unit square centred in the header
+    // band that starts at `top`, in the band's coordinates.
+    [[nodiscard]] Rect group_expander_square(double top) const {
+        const double s = scale();
+        const double side = 10.0 * s;
+        const Rect square{6.0 * s, top + (group_extent() - side) * 0.5, side, side};
+        return square;
+    }
+
+    // Where a press on `state`'s expander lands, in content coordinates
+    // (scrolled by scroll_offset): with `slop`, from 16 units before the
+    // name through the name, over the row; without, the square it draws.
+    [[nodiscard]] Rect row_disclosure_area(const RowState& state, bool slop) const {
+        if (!slop) {
+            return row_expander_square(state.name_bounds);
+        }
+        const double right = state.name_bounds.x;
+        const double left = std::max(0.0, right - 16.0 * scale());
+        const Rect band{left, state.row_bounds.y, right + state.name_bounds.width - left, state.row_bounds.height};
+        const Rect area = Rect::intersection(band, state.row_bounds);
+        return area;
+    }
+
+    // Where a press on the group whose header band starts at `top` (content
+    // coordinates) toggles it: with `slop`, the whole band; without, the
+    // square it draws.
+    [[nodiscard]] Rect group_toggle_area(double top, double width, bool slop) const {
+        if (!slop) {
+            return group_expander_square(top);
+        }
+        const Rect band{0.0, top, width, group_extent()};
+        return band;
     }
 
     void apply_editor_font(const Control::Ptr& editor) const {
@@ -384,7 +466,7 @@ struct PropertyList::Impl final {
                     owner.add_child(editor);
                 } else if (row.editor == PropertyEditorKind::boolean) {
                     const bool checked = as_type(BindingValue{row.value}, types::boolean).value_or(false);
-                    std::shared_ptr<gui_forms::CheckBox> editor = make_control<CheckBox>(
+                    std::shared_ptr<gui_forms::CheckBox> editor = make_control<BooleanEditor>(
                         StableId(row.stable_id + ".editor"),
                         checked ? "True" : "False");
                     (*editor).checked = checked;
@@ -394,6 +476,11 @@ struct PropertyList::Impl final {
                     (*editor).enabled = row.enabled;
                     state.editor = editor;
                     owner.add_child(editor);
+                }
+                // The row's node holds the editor's and names it
+                // (semantic_virtual_parent_of).
+                if (state.editor) {
+                    (*state.editor).set_semantic_labelled_by(row.stable_id);
                 }
                 if (row.resettable) {
                     std::shared_ptr<gui_forms::Button> reset = make_control<Button>(
@@ -536,6 +623,8 @@ struct PropertyList::Impl final {
     }
 
     void arrange_editors() {
+        settle_selection();
+        apply_tab_stops();
         if (header && (*header).parent().get() == &owner) {
             owner.set_child_layout(header,
                 {0.0, -scroll_offset,
@@ -613,16 +702,149 @@ struct PropertyList::Impl final {
         owner.invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
     }
 
+    // The Windows Forms PropertyGrid keyboard model: the row list is one
+    // Tab stop; Up, Down, Home, End and the page keys move the selected
+    // row; Tab from the list enters the selected row's editor, then its
+    // reset button, and the next Tab leaves the list. Only the selected
+    // row's controls are in the tab order.
+    std::string selected_row;
+
+    [[nodiscard]] bool navigable(const RowState& state) const noexcept {
+        const bool shown = state.group_index < groups.size() && groups[state.group_index].expanded &&
+                           row_visible(state);
+        return shown;
+    }
+
+    [[nodiscard]] std::optional<std::size_t> selected_position() const noexcept {
+        for (std::size_t index = 0U; index < rows.size(); ++index) {
+            if (spec(rows[index]).stable_id == selected_row && navigable(rows[index])) {
+                return index;
+            }
+        }
+        return std::nullopt;
+    }
+
+    // A selection that names no shown row moves to the first shown row.
+    void settle_selection() {
+        if (selected_position().has_value()) {
+            return;
+        }
+        selected_row.clear();
+        for (const RowState& state : rows) {
+            if (navigable(state)) {
+                selected_row = spec(state).stable_id;
+                return;
+            }
+        }
+    }
+
+    // Takes `control`'s subtree's Tab stops out of the tab order into
+    // `withheld`.
+    // recursion-bound: maximum_control_tree_depth; about 64 bytes per level
+    static void withhold_stops(Control& control, std::vector<Control::WeakPtr>& withheld) {
+        if (control.focusable.read() && control.tab_stop.read()) {
+            control.tab_stop = false;
+            withheld.push_back(control.weak_from_this());
+        }
+        const Control::ChildView children = control.children();
+        const std::vector<Control::Ptr> held(children.begin(), children.end());
+        for (const Control::Ptr& child : held) {
+            withhold_stops(*child, withheld);
+        }
+    }
+
+    void apply_tab_stops() {
+        for (RowState& state : rows) {
+            const bool selected = spec(state).stable_id == selected_row;
+            if (selected) {
+                for (const Control::WeakPtr& weak : state.withheld) {
+                    const Control::Ptr control = weak.lock();
+                    if (control && (*control).is_alive()) {
+                        (*control).tab_stop = true;
+                    }
+                }
+                state.withheld.clear();
+                continue;
+            }
+            if (state.editor) {
+                withhold_stops(*state.editor, state.withheld);
+            }
+            if (state.reset_button) {
+                withhold_stops(*state.reset_button, state.withheld);
+            }
+        }
+    }
+
+    // Selects `row_id`'s row and puts its controls in the tab order.
+    void select_row(std::string_view row_id) {
+        if (selected_row == row_id) {
+            return;
+        }
+        selected_row = std::string(row_id);
+        apply_tab_stops();
+        owner.invalidate(Dirty::paint | Dirty::semantics);
+    }
+
+    // Moves the selection `steps` shown rows (negative: up), or to the
+    // first or last, and scrolls it wholly into view; false when it stays.
+    // A focused editor of the row left gives the focus to the list, which
+    // keeps the keys.
+    bool move_selection(std::ptrdiff_t steps, bool to_first, bool to_last) {
+        std::vector<std::size_t> shown{};
+        for (std::size_t index = 0U; index < rows.size(); ++index) {
+            if (navigable(rows[index])) {
+                shown.push_back(index);
+            }
+        }
+        if (shown.empty()) {
+            return false;
+        }
+        const std::optional<std::size_t> current = selected_position();
+        std::ptrdiff_t at = 0;
+        if (current.has_value()) {
+            at = std::find(shown.begin(), shown.end(), *current) - shown.begin();
+        }
+        const std::ptrdiff_t last = static_cast<std::ptrdiff_t>(shown.size()) - 1;
+        std::ptrdiff_t next = std::clamp(at + steps, std::ptrdiff_t{0}, last);
+        if (to_first) {
+            next = 0;
+        }
+        if (to_last) {
+            next = last;
+        }
+        const std::string id = spec(rows[shown[static_cast<std::size_t>(next)]]).stable_id;
+        // A key that moves nothing (Down on the last row) is left
+        // unhandled, for an ancestor and for KeyboardNavigation's walkers.
+        const bool moved = id != selected_row;
+        select_row(id);
+        ensure_visible(id);
+        return moved;
+    }
+
+    // The number of shown rows a page key moves: the rows the viewport holds.
+    [[nodiscard]] std::ptrdiff_t page_rows() const noexcept {
+        const double viewport = owner.committed_arranged_bounds().height;
+        const std::optional<std::size_t> current = selected_position();
+        const double row = current.has_value() ? std::max(1.0, rows[*current].row_bounds.height) : 1.0;
+        const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(std::max(1.0, std::floor(viewport / row)));
+        return count;
+    }
+
     std::optional<std::size_t> group_at(Point absolute) const {
         const Rect bounds = owner.absolute_bounds();
         if (!bounds.contains(absolute)) {
             return {};
         }
-        const double y_target = owner.point_from_window(absolute).y + scroll_offset;
+        const Point pointer = owner.point_from_window(absolute);
+        const Point content{pointer.x, pointer.y + scroll_offset};
         const double group_height = group_extent();
+        const bool slop = hit_slop();
         double y{header_height};
         for (std::size_t group_index = 0; group_index < groups.size(); ++group_index) {
-            if (y_target >= y && y_target < y + group_height) {
+            if (content.y >= y && content.y < y + group_height) {
+                if (!group_toggle_area(y, bounds.width, slop).contains(content)) {
+                    return {};
+                }
                 return group_index;
             }
             y += group_height;
@@ -649,17 +871,14 @@ struct PropertyList::Impl final {
         }
         const Point pointer = (*mapped.value());
         const Point local{pointer.x, pointer.y + scroll_offset};
+        const bool slop = hit_slop();
         for (RowState& state : rows) {
             const PropertyRowSpec& row = spec(state);
             if (!groups[state.group_index].expanded || !row_visible(state) ||
                 !row.expandable || !state.row_bounds.contains(local)) {
                 continue;
             }
-            const double disclosure_right = state.name_bounds.x;
-            const double disclosure_left = std::max(
-                0.0, disclosure_right - 16.0 * scale());
-            if (local.x >= disclosure_left &&
-                local.x <= disclosure_right + state.name_bounds.width) {
+            if (row_disclosure_area(state, slop).contains(local)) {
                 return &state;
             }
         }
@@ -693,7 +912,7 @@ PropertyList::PropertyList(StableId stable_id)
 
 PropertyList::~PropertyList() = default;
 
-const std::vector<PropertyGroupSpec>& PropertyList::groups() const noexcept {
+std::span<const PropertyGroupSpec> PropertyList::groups() const& noexcept {
     return (*impl_).groups;
 }
 
@@ -768,8 +987,8 @@ void PropertyList::set_groups(std::vector<PropertyGroupSpec> groups) {
     // brings back the groups before, with fresh editors, and the refusal
     // leaves. Should that be refused too, the list is left empty.
     (*impl_).clear_editors();
-    std::vector<PropertyGroupSpec> previous = std::move((*impl_).groups);
-    (*impl_).groups = std::move(groups);
+    Impl::GroupList previous = std::move((*impl_).groups);
+    (*impl_).groups = to_library(std::move(groups));
     (*impl_).scroll_offset = 0.0;
     try {
         (*impl_).rebuild_editors();
@@ -990,6 +1209,7 @@ bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
     if ((*editor).accessible_description.read().empty()) {
         (*editor).accessible_description = model.description;
     }
+    (*editor).set_semantic_labelled_by(model.stable_id);
 
     // Attach first so an identity/lifecycle failure leaves the existing editor
     // and its subscriptions intact.
@@ -1000,6 +1220,7 @@ bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
     (*row).commit_subscription.disconnect();
     (*row).cancel_subscription.disconnect();
     (*row).focus_subscription.disconnect();
+    (*row).withheld.clear();
     (*row).editor = editor;
     model.editor = PropertyEditorKind::custom;
     (*row).focus_subscription = (*editor).focus_observed().subscribe(
@@ -1200,6 +1421,12 @@ Size PropertyList::measure(Size available) {
                  (*impl_).content_height))};
 }
 
+Size PropertyList::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
+}
+
 void PropertyList::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     (*impl_).recompute_geometry();
@@ -1301,6 +1528,16 @@ void PropertyList::on_paint(Painter& painter, Rect) {
         }
         const PropertyRowSpec& row = (*impl_).spec(row_state);
         const std::string_view row_id = row.stable_id;
+        if (row_id == (*impl_).selected_row) {
+            // The selected row: where Tab enters and the keys move from.
+            PartPaint plate;
+            plate.family = ControlVisualRole::selection;
+            plate.role = PartRole::selection;
+            plate.bounds = parts_of_item.property_row.drawn_bounds();
+            plate.states = parts_of_item.property_row.drawn_state_set();
+            plate.key.set(PartKey{"property_row", row_id, item_index});
+            paint_part(painter, *this, plate);
+        }
         if (row.expandable) {
             PartPaint row_expander;
             row_expander.family = ControlVisualRole::editor;
@@ -1449,24 +1686,31 @@ void PropertyList::on_mouse_wheel(MouseEventArgs& arguments) {
     Control::on_mouse_wheel(arguments);
 }
 
+// The list's own keys, while it holds the focus (an editor keeps its
+// own): Up and Down move the selected row one, Page Up and Page Down by
+// the rows the viewport holds, Home and End to the first and last; the
+// selected row scrolls wholly into view (Impl::move_selection).
 void PropertyList::handle_key(KeyEvent& event) {
-    if (event.action != KeyAction::down) {
+    if (event.action != KeyAction::down || !focused_in_surface()) {
         return;
     }
-    double next = (*impl_).scroll_offset;
-    if (event.physical_key == PhysicalKey::home) {
-        next = 0.0;
+    bool moved = false;
+    if (event.physical_key == PhysicalKey::up) {
+        moved = (*impl_).move_selection(-1, false, false);
+    } else if (event.physical_key == PhysicalKey::down) {
+        moved = (*impl_).move_selection(1, false, false);
+    } else if (event.physical_key == PhysicalKey::home) {
+        moved = (*impl_).move_selection(0, true, false);
     } else if (event.physical_key == PhysicalKey::end) {
-        next = (*impl_).content_height;
+        moved = (*impl_).move_selection(0, false, true);
     } else if (event.physical_key == PhysicalKey::page_up) {
-        next -= committed_arranged_bounds().height;
+        moved = (*impl_).move_selection(-(*impl_).page_rows(), false, false);
     } else if (event.physical_key == PhysicalKey::page_down) {
-        next += committed_arranged_bounds().height;
+        moved = (*impl_).move_selection((*impl_).page_rows(), false, false);
     } else {
         return;
     }
-    scroll_offset = next;
-    event.handled = true;
+    event.handled = moved;
 }
 
 // The key raisers raise the event first; an unhandled key reaches
@@ -1482,6 +1726,13 @@ void PropertyList::on_key_down(KeyEventArgs& arguments) {
     if (event.handled) {
         arguments.handled = true;
     }
+}
+
+// The selected row is the active descendant while the list holds the
+// focus (semantic_virtual_children), and the band shows the focus.
+void PropertyList::on_focus_changed(bool focused) {
+    Control::on_focus_changed(focused);
+    invalidate(Dirty::paint | Dirty::semantics);
 }
 
 bool PropertyList::content_scrolls() const noexcept { return true; }
@@ -1532,22 +1783,37 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
             if (!(*impl_).row_visible(row_state)) {
                 continue;
             }
-            if (row.editor == PropertyEditorKind::read_only) {
+            // Every shown row is a node holding its editor's and reset
+            // button's (semantic_virtual_parent_of); the selected row is selected, and focused while the list holds
+            // the focus: the list's active descendant, as ListView publishes
+            // its focused item, so a selection move raises the hosts' focus
+            // notification (UIA, AT-SPI, macOS) on the row moved to.
+            {
                 SemanticNode node;
                 node.stable_id = row.stable_id;
                 node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
                 node.role = SemanticRole::property_row;
                 node.name = row.name;
-                node.value = row.value;
+                // An edited row's value is its editor's, a node below it.
+                if (!row_state.editor) {
+                    node.value = row.value;
+                }
                 node.description = row.validation_message.empty()
                     ? row.description : row.description + " · Error: " +
                                             row.validation_message;
                 node.bounds = frame_to_outer(local_frame,
                     Rect{0.0, row_state.row_bounds.y - (*impl_).scroll_offset, width, row_state.row_bounds.height});
-                node.states = SemanticState::visible;
+                node.states = SemanticState::visible | SemanticState::focusable;
                 if (row.enabled) {
                     node.states |= SemanticState::enabled;
                 }
+                if (row.stable_id == (*impl_).selected_row) {
+                    node.states |= SemanticState::selected;
+                    if (focused_in_surface()) {
+                        node.states |= SemanticState::focused;
+                    }
+                }
+                node.actions = {SemanticAction::focus, SemanticAction::select};
                 if (row.expandable) {
                     if (row.expanded) {
                         node.states |= SemanticState::expanded;
@@ -1561,6 +1827,52 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
         }
     }
     return nodes;
+}
+
+// A shown row's node holds its editor's and its reset button's, as a grid
+// row holds its value cell: a reader meets each property once.
+std::string PropertyList::semantic_virtual_parent_of(const Control& child) const {
+    for (const Impl::RowState& row_state : (*impl_).rows) {
+        const bool held = row_state.editor.get() == &child ||
+                          static_cast<const Control*>(row_state.reset_button.get()) == &child;
+        if (!held) {
+            continue;
+        }
+        if (!(*impl_).navigable(row_state)) {
+            return {};
+        }
+        return (*impl_).spec(row_state).stable_id;
+    }
+    return {};
+}
+
+// Focus inside a row's editor or reset button, by Tab or otherwise, and
+// however deep (a custom editor's inner field): the row is selected and
+// scrolled wholly into view (Windows Forms' ScrollControlIntoView), and the
+// list answers for the reveal, so enclosing scrollers reveal the list.
+bool PropertyList::reveal_focused_descendant(const Control& descendant) {
+    for (const Impl::RowState& row_state : (*impl_).rows) {
+        const bool in_editor = row_state.editor &&
+                               (row_state.editor.get() == &descendant || (*row_state.editor).contains(descendant));
+        const bool in_reset = row_state.reset_button &&
+                              (static_cast<const Control*>(row_state.reset_button.get()) == &descendant ||
+                               (*row_state.reset_button).contains(descendant));
+        if (!in_editor && !in_reset) {
+            continue;
+        }
+        if (!(*impl_).navigable(row_state)) {
+            return true;
+        }
+        const std::string row_id = (*impl_).spec(row_state).stable_id;
+        (*impl_).select_row(row_id);
+        (*impl_).ensure_visible(row_id);
+        return true;
+    }
+    return true;
+}
+
+KeyboardNavigation PropertyList::keyboard_navigation() const noexcept {
+    return KeyboardNavigation{.model = KeyboardNavigationModel::selection, .axis = ArrowAxis::vertical};
 }
 
 std::vector<SemanticNode> PropertyList::tool_tip_items() const {
@@ -1618,6 +1930,26 @@ bool PropertyList::on_semantic_child_action(std::string_view id,
         return false;
     }
     const Impl::RowState* row = (*impl_).find_row(id);
+    if ((row != nullptr) && (action == SemanticAction::focus || action == SemanticAction::select)) {
+        if (!(*impl_).navigable(*row)) {
+            return false;
+        }
+        const std::string row_id(id);
+        const Control::Ptr lifetime = shared_from_this();
+        if (action == SemanticAction::focus && window() != nullptr) {
+            static_cast<void>((*window()).request_focus(lifetime));
+        }
+        if (!is_alive()) {
+            return true;
+        }
+        // The focus handlers may have replaced the rows: looked up again.
+        const Impl::RowState* current = (*impl_).find_row(row_id);
+        if (current != nullptr && (*impl_).navigable(*current)) {
+            (*impl_).select_row(row_id);
+            (*impl_).ensure_visible(row_id);
+        }
+        return true;
+    }
     if ((row != nullptr) && (*impl_).spec(*row).expandable &&
         (action == SemanticAction::expand ||
          action == SemanticAction::collapse)) {
@@ -1761,7 +2093,6 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
     AnatomyStateSet states = anatomy_states();
     states.erase(AnatomyState::hot);
     const double s = effective_text_scale();
-    const double expander_side = 10.0 * s;
     if (entry.group) {
         const double group_height = (*impl_).group_extent();
         const Rect band{0.0, entry.group_y, bounds.width, group_height};
@@ -1774,8 +2105,7 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
         const PropertyGroupSpec& group = (*impl_).groups[entry.group_index];
         record.group_header.drawn.set(band);
         record.group_header.drawn_states.set(states);
-        record.group_expander.drawn.set(Rect{6.0 * s, entry.group_y + (group_height - expander_side) * 0.5,
-                                             expander_side, expander_side});
+        record.group_expander.drawn.set((*impl_).group_expander_square(entry.group_y));
         AnatomyStateSet expander_states = states;
         if (group.expanded) {
             expander_states.insert(AnatomyState::open);
@@ -1825,12 +2155,21 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
         if (!row.enabled) {
             row_states.insert(AnatomyState::disabled);
         }
+        // The selected row's band (on_paint draws it), selected; focused
+        // while the list itself holds the focus.
+        if (row.stable_id == (*impl_).selected_row) {
+            AnatomyStateSet band_states = row_states;
+            band_states.insert(AnatomyState::selected);
+            if (focused_in_surface()) {
+                band_states.insert(AnatomyState::focused);
+            }
+            record.property_row.drawn.set(band);
+            record.property_row.drawn_states.set(band_states);
+        }
         const FontSpec name_font = (*impl_).name_font();
         const double name_baseline = name.y + std::max(15.0 * s, name_font.size);
         if (row.expandable) {
-            record.row_expander.drawn.set(Rect{std::max(2.0 * s, name.x - 13.0 * s),
-                                               name_baseline - name_font.size * 0.35 - expander_side * 0.5,
-                                               expander_side, expander_side});
+            record.row_expander.drawn.set((*impl_).row_expander_square(name));
             AnatomyStateSet expander_states = row_states;
             if (row.expanded) {
                 expander_states.insert(AnatomyState::open);
@@ -1921,6 +2260,37 @@ std::vector<PropertyList::Item> PropertyList::realized_items() const {
         records.push_back(record);
     }
     return records;
+}
+
+void PropertyList::append_hit_areas(std::vector<HitArea>& areas) const {
+    // Content coordinates less the scroll are local ones; the walk is the
+    // one the items make (item_entries).
+    const Rect bounds = local_bounds();
+    const bool slop = (*impl_).hit_slop();
+    const double offset = (*impl_).scroll_offset;
+    const ScaleFrame frame = committed_window_frame();
+    for (const ItemEntry& entry : item_entries()) {
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        if (entry.group) {
+            area.part = "group_expander";
+            area.drawn = (*impl_).group_expander_square(entry.group_y);
+            area.hit = (*impl_).group_toggle_area(entry.group_y, bounds.width, slop);
+        } else {
+            const Impl::RowState& state = (*impl_).rows[entry.row_index];
+            if (!(*impl_).spec(state).expandable) {
+                continue;
+            }
+            area.part = "row_expander";
+            const Rect drawn = (*impl_).row_expander_square(state.name_bounds);
+            const Rect hit = (*impl_).row_disclosure_area(state, slop);
+            area.drawn = {drawn.x, drawn.y - offset, drawn.width, drawn.height};
+            area.hit = {hit.x, hit.y - offset, hit.width, hit.height};
+        }
+        area.drawn = frame_to_outer(frame, Rect::intersection(area.drawn, bounds));
+        area.hit = frame_to_outer(frame, Rect::intersection(area.hit, bounds));
+        areas.push_back(area);
+    }
 }
 
 std::vector<PropertyList::ItemEntry> PropertyList::item_entries() const {

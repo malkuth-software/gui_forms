@@ -55,9 +55,12 @@ void require_admitted(const LayoutStyle& read, const LayoutStyle& kept, std::str
 // What `element`'s font-relative units are worth (layout study, stage B):
 // `em` its layout font's size, `ch` the advance of "0" in that font, `rem`
 // its root's layout font size (the topmost ancestor's, the element itself
-// at the top). Only the units `use` names are measured; the rest are zero.
-// Read at layout from the fonts the settle resolved.
-[[nodiscard]] FontRelativeBasis font_relative_basis(const Control& element, const FontUnitUse& use);
+// at the top), and a device pixel (`dpx`, gui-study item 25) 1 / `scale`,
+// the surface's display scale the container reads (Control::surface_scale;
+// one surface has one scale, so the container's serves its items). Only
+// the units `use` names are measured; the rest are zero. Read at layout
+// from the fonts and the scale the settle resolved.
+[[nodiscard]] FontRelativeBasis font_relative_basis(const Control& element, const FontUnitUse& use, double scale);
 // The units a size uses (a length's or a fit-content limit's).
 void add_size_units(FontUnitUse& use, const SizeValue& size) noexcept;
 // The units an item record's box fields use: sizes and insets.

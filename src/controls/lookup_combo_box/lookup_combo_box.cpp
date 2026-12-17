@@ -156,10 +156,10 @@ public:
         const Rect client = client_rectangle();
         const AnatomyStateSet states = base_anatomy_states();
         PartPaint shadow{.role = PartRole::shadow, .bounds = client, .states = states,
-                         .family = ControlVisualRole::tool_tip};
+                         .family = ControlVisualRole::popup};
         paint_part(painter, *this, shadow);
         PartPaint face{.role = PartRole::face, .bounds = client, .states = states,
-                       .family = ControlVisualRole::menu_item};
+                       .family = ControlVisualRole::popup};
         paint_part(painter, *this, face);
         const FontSpec font = owner_.field_font();
         double x = 0.0;
@@ -338,7 +338,7 @@ stxlib::Optional<std::size_t> LookupComboBox::row_of(std::string_view key) const
 
 std::string LookupComboBox::shown_text() const {
     if (presentation_.is_open() && !filter_.empty()) {
-        return filter_;
+        return to_public(filter_);
     }
     const stxlib::Optional<std::size_t> found = row_of(selected_key.read());
     const std::size_t* const row = found.value();
@@ -668,7 +668,7 @@ void LookupComboBox::open_drop_down() {
     opening.layer = make_control<AnchoredOverlayLayer>(StableId(prefix + ".overlay.layer"), shared_from_this(), placement);
     opening.list = make_control<List>(StableId(prefix + ".overlay.list"), *this);
     (*opening.layer).set_content(opening.list);
-    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.layer);
+    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.layer, OverlayOptions{.transient = true});
     opening.activation = (*opening.list).row_activated().subscribe(
         *this, Delegate<std::size_t>::bind<LookupComboBox, &LookupComboBox::on_row_activated>(*this));
     opening.dismissal = (*opening.layer).dismiss_requested().subscribe(
@@ -764,6 +764,8 @@ SemanticDescriptor LookupComboBox::semantic_descriptor() const {
     descriptor.has_popup = true;
     if (presentation_.is_open()) {
         descriptor.states |= SemanticState::expanded;
+        // The open list is the node the box drives (gui-study item 7).
+        descriptor.controlled_nodes.push_back(std::string(stable_id().value()) + ".overlay.list");
     }
     descriptor.states |= SemanticState::read_only;
     descriptor.actions = {SemanticAction::focus, presentation_.is_open() ? SemanticAction::collapse : SemanticAction::expand};

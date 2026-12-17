@@ -1,5 +1,6 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "../../core/collections/vector.hpp"
+#include "gui_forms/application/application_identity/application_identity.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -50,6 +51,39 @@ ProgramIdentity& identity_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static detail::ProcessStatic<ProgramIdentity> identity{};
     return identity.get();
+}
+
+// Whether set_program_identity has run: until it does, a card shows the
+// identity the build declared (shown_identity).
+bool& identity_set() noexcept {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static detail::ProcessStatic<bool> set{};
+    return set.get();
+}
+
+// The build's application identity as the card's fields
+// (gui_forms_application_identity, application_identity.hpp).
+ProgramIdentity identity_from_build() {
+    const ApplicationIdentity& build = application_identity();
+    ProgramIdentity identity{};
+    identity.product = std::string(build.name);
+    identity.version = std::string(build.version);
+    identity.vendor = std::string(build.vendor);
+    identity.website = std::string(build.website);
+    identity.copyright = std::string(build.copyright);
+    return identity;
+}
+
+// Until the first set_program_identity, the identity the build declared:
+// written into the storage when a card is made (BusinessCard's
+// constructor), so the noexcept readers below allocate nothing. UI thread.
+void seed_identity_from_build() {
+    if (identity_set()) {
+        return;
+    }
+    ProgramIdentity seeded = identity_from_build();
+    identity_storage() = std::move(seeded);
+    identity_set() = true;
 }
 
 BusinessCardRemarkSource& remark_source_storage() noexcept {
@@ -381,6 +415,7 @@ void set_program_identity(const ProgramIdentity& identity) {
     }
     ProgramIdentity copy = identity;
     identity_storage() = std::move(copy);
+    identity_set() = true;
 }
 
 const ProgramIdentity& program_identity() noexcept {
@@ -416,6 +451,8 @@ BusinessCard::BusinessCard(StableId stable_id, BusinessCardPresentation presenta
     : Control(std::move(stable_id)), presentation_(presentation),
       turn_(*this, MotionCurve::spring(turn_response, turn_overshoot), 0.0),
       pitch_(*this, MotionCurve::spring(turn_response), 0.0) {
+    // The build's identity until the program sets one.
+    seed_identity_from_build();
     const bool known =
         presentation == BusinessCardPresentation::page || presentation == BusinessCardPresentation::hand;
     if (!known) {
@@ -587,7 +624,7 @@ bool BusinessCard::render_face(SurfaceRoot& root, const Layout& at_origin, Size 
     const std::uint32_t height = (*framebuffer).height();
     const std::size_t source_row = (*framebuffer).row_bytes();
     const std::size_t row = static_cast<std::size_t>(width) * 4U;
-    const std::span<std::byte> pixels = (*framebuffer).pixels();
+    const std::span<std::byte> pixels = unchecked_view((*framebuffer).pixels());
     if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) {
         return false;
     }
@@ -910,11 +947,9 @@ FrameTime BusinessCard::card_now() const noexcept {
     return (*root).motion_clock().now();
 }
 
-const std::string& BusinessCard::remark() const& noexcept {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::ProcessStatic<std::string> none{};
+std::string_view BusinessCard::remark() const& noexcept {
     if (remarks_.empty()) {
-        return none.get();
+        return std::string_view{};
     }
     return remarks_.back().text;
 }

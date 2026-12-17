@@ -62,7 +62,7 @@ gui_forms::Plot3DView
       **hover** : ``plots::Plot3DHit``, read-only
          The point under the pointer as last hovered (``plots::Plot3DHit``).
 
-      **readout** : ``std::string``, read-only
+      **readout** : ``std::string_view``, read-only
          The hovered point's coordinates as shown at the plot's lower left, or
          the angles while a drag turns the box.
 
@@ -206,7 +206,7 @@ gui_forms::Plot3DView
 
       The point under the pointer as last hovered (``plots::Plot3DHit``).
 
-   .. cpp:function:: const std::string& readout() const& noexcept
+   .. cpp:function:: std::string_view readout() const& noexcept
 
       The hovered point's coordinates as shown at the plot's lower left, or
       the angles while a drag turns the box.

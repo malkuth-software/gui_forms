@@ -13,6 +13,7 @@
 // border study, section 2.2, and the owner's answers of 2026-11-07). A thin
 // strip owned by a top-level window along the edges of its client area,
 // drawn above every paint plane (overlays included) and hitting nothing.
+// Only the window's focus ring, a splash on top, draws over it.
 //
 // Reservation is static: declaring the band reserves its width on each
 // side (one width on every side, or one per edge), the root is measured against the client size less the band (and

@@ -52,7 +52,9 @@ concurrency:
 # Runners: a Linux x64 job runs on the self-hosted NUC (the runner label in
 # the org variable LINUX_X64_RUNNER) for every same-repository event, and on
 # GitHub's ubuntu-24.04 for a fork's pull request or while the variable is
-# unset. The CI freeze (org variable CI_FREEZE=1) skips the jobs that never
+# unset. FreeBSD is cross-compiled on the NUC and run on the FreeBSD test
+# hosts over ssh (native-freebsd, once FREEBSD_TEST_HOSTS=1). The CI freeze
+# (org variable CI_FREEZE=1) skips the jobs that never
 # run on the NUC: macOS, Windows, arm64 and the Linux jobs that stay on
 # GitHub. The skipped native (...) / build jobs report success, so the
 # required checks do not wait (native-platform.yml).
@@ -214,6 +216,11 @@ jobs:
           # says how the window's first frame is on it first (// first-frame-show: <reason>).
           python3 -B -m unittest discover -s tools -p test_check_first_frame_show.py
           python3 -B tools/check_first_frame_show.py
+          # Internal allocations on STXlib's allocator (owner, 2026-12-15): the gate's class tests. The
+          # gate itself (bitcode call graph, Gallery trace) runs on the M4: tools/check_internal_allocations.py.
+          python3 -B -m unittest discover -s tools -p test_check_internal_allocations.py
+          python3 -B -m unittest discover -s tools -p test_check_membrane_lint.py
+          python3 -B -m unittest discover -s tools -p test_swap_internal_containers.py
           # The restructure's codegen comparison (P3, run by the integrator on two builds):
           # its parsing of llvm-objdump and llvm-nm text.
           python3 -B -m unittest discover -s tools -p test_compare_codegen.py
@@ -247,6 +254,10 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_docs_numbers.py
           python3 -B -m unittest discover -s tools -p test_capture_previews.py
           python3 -B tools/readme_numbers.py --check
+          # The example placement lint (layout study, stage C): docs and examples place by
+          # flow; absolute bounds only inside a container marked placement="absolute".
+          python3 -B -m unittest discover -s tools -p test_check_example_placement.py
+          python3 -B tools/check_example_placement.py docs examples demo/pages
           python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools
           python3 -B -m unittest discover -s tools -p test_ci_build.py
           python3 -B -m unittest discover -s tools -p test_check_installed_prefix.py
@@ -423,7 +434,8 @@ jobs:
   # (gui_forms_tests tools/abi_tsan.py, tools/sanitizer/tsan.supp). STXlib's
   # tsan legs are the model (its ci.yml). It runs only on a dispatch with
   # run_thread_sanitizer, and publishes the cache under the commit it ran
-  # on. Sanitizer jobs do not run on a checkpoint pull request (owner,
+  # on. The daily build of the newest checkpoint's head is sanitizers.yml's
+  # thread job, on the NUC, under the same cache keys. Sanitizer jobs do not run on a checkpoint pull request (owner,
   # 2026-12-06: they run on their own pull request or elsewhere, never on
   # the merge-stacked one).
   # Clang 23 against libc++ 23, as every Linux job (cmake/llvm.cmake).
@@ -566,7 +578,9 @@ jobs:
   # remotely unless someone requests a run by hand (workflow_dispatch with
   # run_sanitizers; one planned at 1.0). Pull requests, pushes, merge groups
   # and the schedule skip this job, and it is not a required check. The gate
-  # is the local sanitized run of every test at checkpoint fold time.
+  # is the local sanitized run of every test at checkpoint fold time. The
+  # daily build of the newest checkpoint's head is sanitizers.yml's address
+  # job, on the NUC, under the same cache keys.
   # Like every Linux job it builds with Clang 23 against libc++ 23 and
   # libc++abi (cmake/llvm.cmake; tools/install_linux_ci_packages.sh
   # installs them).
@@ -1325,7 +1339,8 @@ jobs:
   # met (2026-12-07: RAVEN and the dispatches green): the native job runs on
   # checkpoint pull requests (head checkpoint/*), on the daily schedule, by
   # hand and on every push to main, where it publishes its build-<sha>
-  # assets like the other four, and publish and devkit-dispatch wait for it.
+  # assets like the other four; devkit-dispatch waits for it, and publish for
+  # its deployment build (deployment-windows-arm64, below).
   # The cross job stays on checkpoint pull requests, the schedule and
   # dispatches: it waits for native-windows-x64 and would lengthen main's run
   # past the 30-minute budget, and the native job is the gate.
@@ -1435,7 +1450,7 @@ jobs:
             tar -xzf "$archive" -C .ci/host-tools
           done
           folders=""
-          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator.exe -o -name stx_fontpack.exe \
+          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator.exe -o -name stx_fontpack_tool.exe \
               -o -name gui_forms_form_compiler.exe -o -name gui_forms_form_compiler_lab.exe -o -name gui_forms_theme_check.exe \
               -o -name gui_forms_lamp_keys.exe \) -exec dirname {} \; | sort -u); do
             folders="${folders:+$folders;}$(cd "$folder" && pwd -W)"
@@ -1493,6 +1508,141 @@ jobs:
           path: .ci/stx-package
           key: ${{ steps.stx-package.outputs.cache-primary-key }}
 
+  # FreeBSD (owner, 2026-12-15): the NUC cross-compiles the toolkit for
+  # freebsd-arm64 and freebsd-x64 with the pinned x64 clang against the
+  # FreeBSD 15.2 sysroots of its toolchain volume (template_harness
+  # harness/freebsd_sysroot.py; cmake/llvm-freebsd.cmake), with this tree's
+  # x64 build-time tools (native-linux-x64's test cache) and libc++ 23 built
+  # for the target (GUI_FORMS_LLVM_RUNTIME, llvm-23.1.7-freebsd-<processor>), and
+  # runs nothing it built. The FreeBSD test hosts run it over ssh
+  # (template_harness runner/freebsd-pi/run-job.sh, STXlib's stxtest): the
+  # Raspberry Pi 4 appliance (stx-pi4) for freebsd-arm64-test and the amd64
+  # VM on the NUC (stx-amd64-vm) for freebsd-x86_64. No GitHub runner runs on
+  # either, and neither has an X server: the X11 host is built only once a
+  # sysroot carries X11 (GUI_FORMS_FREEBSD_X11). The org variable
+  # FREEBSD_TEST_HOSTS=1 turns the jobs on once the hosts and the runtimes
+  # are in place; a fork's pull request never reaches them.
+  native-freebsd:
+    name: ${{ matrix.job }} (nuc, ${{ matrix.platform }})
+    needs: [house-style, changes, native-linux-x64]
+    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-linux-x64.result == 'success' && vars.LINUX_X64_RUNNER != '' && vars.FREEBSD_TEST_HOSTS == '1' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ${{ vars.LINUX_X64_RUNNER }}
+    # 30 minutes is the budget, over 50 a problem; the test host's run has 10.
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: freebsd-arm64-test
+            platform: freebsd-arm64
+            target: arm64
+            processor: aarch64
+            testhost: stx-pi4
+            testjobs: 4
+          - job: freebsd-x86_64
+            platform: freebsd-x64
+            target: x64
+            processor: x86_64
+            testhost: stx-amd64-vm
+            testjobs: 2
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GUI_FORMS_FREEBSD_TARGET: ${{ matrix.target }}
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python3 template_harness/harness/compiler_identity.py
+      - name: Select the FreeBSD sysroot and runtime
+        run: |
+          set -eu
+          sysroot="$GF_TOOLCHAIN/targets/freebsd-${{ matrix.target }}/sysroot"
+          [ -f "$sysroot/.freebsd-sysroot-stamp" ] || { echo "::error::no freebsd-${{ matrix.target }} sysroot in the toolchain volume (toolchain-volume.sh freebsd)"; exit 1; }
+          prefix="$GF_TOOLCHAIN/runtimes/llvm-23.1.7-freebsd-${{ matrix.processor }}"
+          [ -f "$prefix/runtime-manifest.json" ] || { echo "::error::no llvm-23.1.7-freebsd-${{ matrix.processor }} in the toolchain volume"; exit 1; }
+          echo "GUI_FORMS_LLVM_RUNTIME=$prefix" >> "$GITHUB_ENV"
+      - name: Configure compiler cache
+        run: |
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.native-linux-x64.outputs.test-cache-run }}
+          name: gui-forms-test-cache-linux-x64
+          path: .ci/host-test-cache
+      - name: Unpack the x64 build-time tools
+        run: |
+          set -eu
+          mkdir -p .ci/host-tools
+          for archive in .ci/host-test-cache/gui_forms_test_cache-linux-x64.tar.gz; do
+            tar -xzf "$archive" -C .ci/host-tools
+          done
+          folders=""
+          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator -o -name stx_fontpack_tool \
+              -o -name gui_forms_form_compiler -o -name gui_forms_form_compiler_lab -o -name gui_forms_theme_check \
+              -o -name gui_forms_lamp_keys \) -exec dirname {} \; | sort -u); do
+            folders="${folders:+$folders;}$(cd "$folder" && pwd)"
+          done
+          [ -n "$folders" ] || { echo "::error::the x64 test cache holds none of the build-time tools"; exit 1; }
+          echo "Host tools: $folders"
+          echo "GUI_FORMS_CROSS_HOST_TOOLS=$folders" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-${{ matrix.platform }}-cross-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-freebsd.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      - name: Cross-compile the toolkit for ${{ matrix.platform }}
+        env:
+          GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
+          GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
+        run: |
+          ccache --zero-stats
+          python3 gui_forms/tools/ci_build.py --jobs 4 --compile-only --defer-gates \
+            --host-tools "$GUI_FORMS_CROSS_HOST_TOOLS" --testhost-job .ci/testhost-job --test-cache .ci/test-cache
+          ccache --show-stats
+      - name: Report the build's phases
+        if: always()
+        run: python3 gui_forms/tools/ninja_phases.py .build/native-${{ matrix.platform }}/gui-forms --title "${{ matrix.platform }} cross build" --out "$GITHUB_STEP_SUMMARY"
+      # The job's ssh (/etc/gf-testhost, template_harness runner/freebsd-pi/README.md).
+      - name: Run on the FreeBSD test host (${{ matrix.testhost }})
+        run: |
+          bash template_harness/runner/freebsd-pi/run-job.sh --host "${{ matrix.testhost }}" \
+            --job .ci/testhost-job --out .ci/testhost-out --jobs "${{ matrix.testjobs }}" --budget 600
+      # The suite's FreeBSD legs (gui_forms_tests tests.yml) build against it.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-forms-test-cache-${{ matrix.platform }}
+          path: .ci/test-cache/gui_forms_test_cache-*
+          compression-level: 0
+          overwrite: true
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gui-forms-testhost-${{ matrix.platform }}
+          path: .ci/testhost-out
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/cache/save@v4
+        if: steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+
   # The deployment build (release.yml: the shipped arithmetic, its test cache,
   # the C ABI library and the source SDK), one platform each, built from that
   # platform's native objects as soon as its native job passes. The
@@ -1517,8 +1667,10 @@ jobs:
   # stx package 4, compiles 10, packing 1), then the deployment job about 16
   # (setup 4, the other compiles 10, packing and packages 2). A shard is only
   # a head start (continue-on-error); ccache entries are content-addressed.
+  # macOS deals its objects to three shards, not two: with two, a cold shard
+  # ran past its 18-minute compile step (gui_forms#536).
   deployment-shards-macos-arm64:
-    name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/2)
+    name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
     if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: macos-15
@@ -1527,7 +1679,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     permissions:
       contents: read
       actions: read
@@ -1683,7 +1835,7 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         run: |
           ccache --zero-stats
-          python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/2" --jobs 4
+          python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/3" --jobs 4
           ccache --show-stats
       # This shard's working set only, after a failed compile too: ccache
       # stores no failed compile.
@@ -1824,13 +1976,17 @@ jobs:
             gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-
       # STXlib's own runtime and libc++ for x86_64-pc-windows-msvc, as the
-      # deployment job restores or builds it.
+      # deployment job restores or builds it (the native job's key).
+      - name: Name the own runtime's cache key
+        id: own-runtime-key
+        if: steps.cold.outputs.cold == 'true'
+        run: python gui_forms/tools/own_runtime.py key --github-output
       - uses: actions/cache/restore@v4
         id: own-runtime
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ci/own-runtime
-          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake') }}
+          key: gui-own-runtime-v2-${{ steps.compiler.outputs.identity }}-${{ steps.own-runtime-key.outputs.key }}
       - name: Build STXlib's own runtime and libc++ for the Windows target
         if: steps.cold.outputs.cold == 'true'
         run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
@@ -1939,16 +2095,33 @@ jobs:
       contents: write
       actions: read
 
+  # windows-arm64's deployment build (release.yml, on windows-11-arm): the
+  # deployment test cache, the C ABI library and the release's fifth
+  # platform. It follows native-windows-arm64, so it runs where that job
+  # does (checkpoint pull requests, pushes to main, the schedule and
+  # dispatches). No compile shards: they serve pull requests' cold builds,
+  # and only checkpoint pull requests reach this job.
+  deployment-windows-arm64:
+    needs: [changes, native-windows-arm64]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-windows-arm64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' && vars.CI_FREEZE != '1' }}
+    uses: ./.github/workflows/release.yml
+    with:
+      from_native: true
+      platform: windows-arm64
+    permissions:
+      contents: write
+      actions: read
+
   # On main, the tested release, once every platform's deployment build has
-  # passed and windows-arm64's native job too (it has no deployment build
-  # yet; release.yml builds the four others): a release needs all five.
+  # passed: a release needs all five (the LTS gate platform, windows-arm64,
+  # included).
   publish:
-    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, native-windows-arm64]
+    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, deployment-windows-arm64]
     if: >-
       !cancelled()
       && needs.deployment-macos-arm64.result == 'success' && needs.deployment-linux-x64.result == 'success'
       && needs.deployment-linux-arm64.result == 'success' && needs.deployment-windows-x64.result == 'success'
-      && needs.native-windows-arm64.result == 'success'
+      && needs.deployment-windows-arm64.result == 'success'
       && needs.deployment-linux-x64.outputs.publish == 'true'
     uses: ./.github/workflows/publish-release.yml
     with:
@@ -2056,7 +2229,7 @@ jobs:
   # entry; skipping the prune as well keeps every family's previous entries
   # until a green push, so no failure can end with fewer good caches.
   cache-prune:
-    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
+    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, deployment-windows-arm64]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10

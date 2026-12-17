@@ -341,6 +341,18 @@ Related types
 
       The time hosts spent only copying pixels to the screen (conversion and the native copy), retained and live together. The present durations above also cover painting and composing; this one compares the copy itself across hosts.
 
+   .. cpp:member:: std::uint64_t settle_nanoseconds
+
+      The frame's own phases, summed over every frame that ran them, read from the frame clock the frame already reads (two reads a phase): the settle (dirt, resolve, layout and the focus ring), and the recording that follows it under retained presenting (the describe and present engines and the plan). Under the reference path the walks record as they paint, and record_nanoseconds stays zero.
+
+   .. cpp:member:: std::uint64_t record_nanoseconds
+
+   .. cpp:member:: double overlay_damage_area
+
+      The declared damage frames took, by plane, in logical square units (each plane's rectangles as declared, when a frame drains them: a host's take_damage, or the paint pass that consumes them): the overlay plane's (the focus ring, the band, overlays), and the content planes' (backplane and control). A window whose only change is its focus ring's pulse takes overlay damage and no content damage.
+
+   .. cpp:member:: double content_damage_area
+
    .. cpp:member:: std::uint64_t engine_part_records
 
       The theme engine's part records (T2 plan, EnginePartTable): those live now, those made with the index fallback (an item part without a stable ID, whose record follows its position rather than the item; GIVEN H3-1), and those released because their control left the window. Records made, released and evicted are activity; the live count is population and survives reset_activity.

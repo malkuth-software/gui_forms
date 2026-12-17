@@ -467,7 +467,8 @@ gf_status text_editing_decoration_at_body(gf_object object, std::uint32_t layer,
     if (entered != GF_STATUS_OK) {
         return entered;
     }
-    const std::span<const TextDecoration> items = (*box).decorations().items(TextDecorationLayer{layer});
+    const std::span<const TextDecoration> items =
+        unchecked_view((*box).decorations().items(TextDecorationLayer{layer}));
     if (index >= items.size()) {
         return fail(GF_STATUS_INVALID_ARGUMENT, decoration_at_slot, "the index lies past the layer's decorations");
     }

@@ -4,6 +4,7 @@
 #include "windows_text_automation.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <charconv>
 #include <climits>
@@ -161,6 +162,8 @@ bool supports_pattern(const SemanticNode& node, PATTERNID pattern) noexcept {
     // Every node below the client can be scrolled into view; a node that
     // already shows stays where it is.
     case UIA_ScrollItemPatternId: return true;
+    // A node that scrolls now (gui-study item 13).
+    case UIA_ScrollPatternId: return semantic_node_scrolls(node) && semantic_has_action(node, SemanticAction::scroll);
     case UIA_TextPatternId:
     case UIA_TextPattern2Id: return text_pattern(node);
     default: return false;
@@ -351,6 +354,7 @@ class UiaElement final : public IRawElementProviderSimple,
                          public ITableProvider,
                          public ITableItemProvider,
                          public IScrollItemProvider,
+                         public IScrollProvider,
                          public ITextProvider2 {
 public:
     UiaElement(std::shared_ptr<SemanticSource> source, SemanticElementId id) noexcept
@@ -451,6 +455,18 @@ public:
     // (SemanticSource::reveal).
     HRESULT STDMETHODCALLTYPE ScrollIntoView() override;
 
+    // IScrollProvider: a node that scrolls (SemanticNode::scroll, gui-study
+    // item 13), in percent of its reachable range; a scroll reaches the
+    // control as the user's would (SemanticAction::scroll).
+    HRESULT STDMETHODCALLTYPE Scroll(ScrollAmount horizontal, ScrollAmount vertical) override;
+    HRESULT STDMETHODCALLTYPE SetScrollPercent(double horizontal, double vertical) override;
+    HRESULT STDMETHODCALLTYPE get_HorizontalScrollPercent(double* out) override;
+    HRESULT STDMETHODCALLTYPE get_VerticalScrollPercent(double* out) override;
+    HRESULT STDMETHODCALLTYPE get_HorizontalViewSize(double* out) override;
+    HRESULT STDMETHODCALLTYPE get_VerticalViewSize(double* out) override;
+    HRESULT STDMETHODCALLTYPE get_HorizontallyScrollable(BOOL* out) override;
+    HRESULT STDMETHODCALLTYPE get_VerticallyScrollable(BOOL* out) override;
+
     // ITextProvider and ITextProvider2 (windows_text_automation.hpp). Text
     // holds no embedded objects or annotations.
     HRESULT STDMETHODCALLTYPE GetVisibleRanges(SAFEARRAY** out) override;
@@ -482,6 +498,11 @@ private:
                            VARIANT* out) noexcept;
     // LabeledBy: the element of the node's label, found by stable ID.
     HRESULT labelled_by(const SemanticNode& client, const SemanticNode& node, VARIANT* out) noexcept;
+    // The elements of the nodes `ids` name, as a VT_UNKNOWN array; ids that
+    // name no node are left out, and none leaves `out` empty.
+    HRESULT element_array(const SemanticNode& client, const std::vector<std::string>& ids, VARIANT* out) noexcept;
+    // One axis fact of this element's scroll (IScrollProvider's getters).
+    HRESULT scroll_fact(bool horizontal, bool view_size, double* out);
     // The headers of `role` (row_header or column_header) below the grid at
     // `grid`, all of them or only those whose index matches `index`, as a
     // VT_UNKNOWN array of elements.
@@ -561,6 +582,14 @@ private:
     HRESULT answer_GetRowHeaderItems(SAFEARRAY** out);
     HRESULT answer_GetColumnHeaderItems(SAFEARRAY** out);
     HRESULT answer_ScrollIntoView();
+    HRESULT answer_Scroll(ScrollAmount horizontal, ScrollAmount vertical);
+    HRESULT answer_SetScrollPercent(double horizontal, double vertical);
+    HRESULT answer_get_HorizontalScrollPercent(double* out);
+    HRESULT answer_get_VerticalScrollPercent(double* out);
+    HRESULT answer_get_HorizontalViewSize(double* out);
+    HRESULT answer_get_VerticalViewSize(double* out);
+    HRESULT answer_get_HorizontallyScrollable(BOOL* out);
+    HRESULT answer_get_VerticallyScrollable(BOOL* out);
 };
 
 // Performs a press posted by IInvokeProvider::Invoke on the window's next
@@ -681,6 +710,8 @@ HRESULT UiaElement::answer_QueryInterface(REFIID iid, void** out) {
         *out = static_cast<ITableItemProvider*>(this);
     } else if (iid == IID_IScrollItemProvider) {
         *out = static_cast<IScrollItemProvider*>(this);
+    } else if (iid == IID_IScrollProvider) {
+        *out = static_cast<IScrollProvider*>(this);
     } else if (iid == IID_ITextProvider) {
         *out = static_cast<ITextProvider*>(this);
     } else if (iid == IID_ITextProvider2) {
@@ -750,26 +781,58 @@ HRESULT STDMETHODCALLTYPE UiaElement::GetPatternProvider(PATTERNID pattern, IUnk
     return gui_forms::detail::call_failing_fast("windows.UiaElement.GetPatternProvider", &UiaElement::answer_GetPatternProvider, *this, pattern, out);
 }
 
+// A tab's panel, then the general controlled nodes (gui-study item 7).
 HRESULT UiaElement::controller_for(const SemanticNode& client, const SemanticNode& tab,
                                    VARIANT* out) noexcept {
-    SemanticLocation panel;
+    try {
+        std::vector<std::string> ids{};
+        if (!tab.controlled_panel.empty()) {
+            ids.push_back(tab.controlled_panel);
+        }
+        for (const std::string& id : tab.controlled_nodes) {
+            if (std::find(ids.begin(), ids.end(), id) == ids.end()) {
+                ids.push_back(id);
+            }
+        }
+        return element_array(client, ids, out);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+}
+
+HRESULT UiaElement::element_array(const SemanticNode& client, const std::vector<std::string>& ids,
+                                  VARIANT* out) noexcept {
     const SemanticLocation client_at = client_location(client);
-    if (!find_control_location(client_at, tab.controlled_panel, panel)) {
+    std::vector<SemanticElementId> found{};
+    try {
+        found.reserve(ids.size());
+        for (const std::string& id : ids) {
+            SemanticLocation target;
+            if (find_identity_location(client_at, id, target)) {
+                found.push_back(target.id);
+            }
+        }
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+    if (found.empty()) {
         return S_OK;
     }
-    SAFEARRAY* array = SafeArrayCreateVector(VT_UNKNOWN, 0, 1U);
+    SAFEARRAY* array = SafeArrayCreateVector(VT_UNKNOWN, 0, static_cast<ULONG>(found.size()));
     if (array == nullptr) {
         return E_OUTOFMEMORY;
     }
-    IRawElementProviderSimple* element = make_automation_element(source_, panel.id);
-    if (element == nullptr) {
-        SafeArrayDestroy(array);
-        return E_OUTOFMEMORY;
-    }
-    const HRESULT status = put_element(array, 0, element);
-    if (FAILED(status)) {
-        SafeArrayDestroy(array);
-        return status;
+    for (std::size_t index = 0U; index < found.size(); ++index) {
+        IRawElementProviderSimple* element = make_automation_element(source_, found[index]);
+        if (element == nullptr) {
+            SafeArrayDestroy(array);
+            return E_OUTOFMEMORY;
+        }
+        const HRESULT status = put_element(array, static_cast<LONG>(index), element);
+        if (FAILED(status)) {
+            SafeArrayDestroy(array);
+            return status;
+        }
     }
     (*out).vt = VT_UNKNOWN | VT_ARRAY;
     (*out).parray = array;
@@ -779,7 +842,8 @@ HRESULT UiaElement::controller_for(const SemanticNode& client, const SemanticNod
 HRESULT UiaElement::labelled_by(const SemanticNode& client, const SemanticNode& node, VARIANT* out) noexcept {
     SemanticLocation label;
     const SemanticLocation client_at = client_location(client);
-    if (!find_control_location(client_at, node.labelled_by, label)) {
+    // Any node may label another (gui-study item 6), a virtual one too.
+    if (!find_identity_location(client_at, node.labelled_by, label)) {
         return S_OK;
     }
     IRawElementProviderSimple* element = make_automation_element(source_, label.id);
@@ -822,7 +886,15 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
     case UIA_AutomationIdPropertyId: return set_text(out, node.stable_id);
     // The validation message of an invalid field, else the description (M9).
     case UIA_HelpTextPropertyId: return set_text(out, semantic_help_text(node));
-    case UIA_FullDescriptionPropertyId: return set_text(out, node.description);
+    // The description with item status, item type and a length (gui-study
+    // items 5 and 8), which screen readers read as the extended text.
+    case UIA_FullDescriptionPropertyId: {
+        try {
+            return set_text(out, semantic_extended_description(node));
+        } catch (const std::bad_alloc&) {
+            return E_OUTOFMEMORY;
+        }
+    }
     case UIA_FrameworkIdPropertyId: return set_wide_text(out, framework_id);
     case UIA_IsEnabledPropertyId:
         set_bool(out, has_semantic_state(states, SemanticState::enabled));
@@ -888,10 +960,94 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         }
         return S_OK;
     case UIA_ControllerForPropertyId:
-        if (node.controlled_panel.empty()) {
+        if (node.controlled_panel.empty() && node.controlled_nodes.empty()) {
             return S_OK;
         }
         return controller_for(client, node, out);
+    // The nodes describing this one, the error message first (gui-study
+    // items 5 and 6).
+    case UIA_DescribedByPropertyId:
+        if (node.described_by.empty()) {
+            return S_OK;
+        }
+        return element_array(client, node.described_by, out);
+    // The chords that run the node's command (item 3), comma-joined.
+    case UIA_AcceleratorKeyPropertyId: {
+        if (node.shortcuts.empty()) {
+            return S_OK;
+        }
+        try {
+            std::string keys{};
+            for (const std::string& chord : node.shortcuts) {
+                if (!keys.empty()) {
+                    keys += ", ";
+                }
+                keys += chord;
+            }
+            return set_text(out, keys);
+        } catch (const std::bad_alloc&) {
+            return E_OUTOFMEMORY;
+        }
+    }
+    // The node's language as an LCID (item 4); a tag Windows does not know
+    // publishes nothing and the window's culture applies.
+    case UIA_CulturePropertyId: {
+        if (node.language.empty()) {
+            return S_OK;
+        }
+        // A tag is ASCII letters, digits and '-' (Control::set_semantic_language)
+        // and at most 63 bytes: widened in place, no allocation.
+        std::array<wchar_t, 64U> tag{};
+        if (node.language.size() >= tag.size()) {
+            return S_OK;
+        }
+        for (std::size_t index = 0U; index < node.language.size(); ++index) {
+            tag[index] = static_cast<wchar_t>(static_cast<unsigned char>(node.language[index]));
+        }
+        const LCID culture = LocaleNameToLCID(tag.data(), 0);
+        if (culture == 0U) {
+            return S_OK;
+        }
+        set_int(out, static_cast<int>(culture));
+        return S_OK;
+    }
+    case UIA_IsRequiredForFormPropertyId:
+        set_bool(out, has_semantic_state(states, SemanticState::required));
+        return S_OK;
+    case UIA_ItemStatusPropertyId:
+        if (node.item_status.empty()) {
+            return S_OK;
+        }
+        return set_text(out, node.item_status);
+    case UIA_ItemTypePropertyId:
+        if (node.item_type.empty()) {
+            return S_OK;
+        }
+        return set_text(out, node.item_type);
+#if defined(UIA_LandmarkTypePropertyId)
+    // Landmarks (item 8): a region is a custom landmark named "region".
+    case UIA_LandmarkTypePropertyId:
+        switch (node.landmark) {
+        case SemanticLandmark::main: set_int(out, UIA_MainLandmarkTypeId); return S_OK;
+        case SemanticLandmark::navigation: set_int(out, UIA_NavigationLandmarkTypeId); return S_OK;
+        case SemanticLandmark::search: set_int(out, UIA_SearchLandmarkTypeId); return S_OK;
+        case SemanticLandmark::form: set_int(out, UIA_FormLandmarkTypeId); return S_OK;
+        case SemanticLandmark::region: set_int(out, UIA_CustomLandmarkTypeId); return S_OK;
+        case SemanticLandmark::none: break;
+        }
+        return S_OK;
+    case UIA_LocalizedLandmarkTypePropertyId:
+        if (node.landmark != SemanticLandmark::region) {
+            return S_OK;
+        }
+        return set_text(out, "region");
+#endif
+#if defined(UIA_IsPeripheralPropertyId)
+    // Beside the work (item 9): a toast, a callout.
+    case UIA_IsPeripheralPropertyId:
+        set_bool(out, node.peripheral);
+        return S_OK;
+#endif
     case UIA_AccessKeyPropertyId: {
         // A mnemonic is reached with Alt, as Win32 publishes it.
         if (node.access_key.empty()) {
@@ -2113,6 +2269,137 @@ HRESULT UiaElement::answer_ScrollIntoView() {
 }
 HRESULT STDMETHODCALLTYPE UiaElement::ScrollIntoView() {
     return gui_forms::detail::call_failing_fast("windows.UiaElement.ScrollIntoView", &UiaElement::answer_ScrollIntoView, *this);
+}
+
+namespace {
+
+// UI Automation's scroll amount as the snapshot's.
+SemanticScrollAmount semantic_amount_of(ScrollAmount amount) noexcept {
+    switch (amount) {
+    case ScrollAmount_LargeDecrement: return SemanticScrollAmount::large_decrement;
+    case ScrollAmount_SmallDecrement: return SemanticScrollAmount::small_decrement;
+    case ScrollAmount_LargeIncrement: return SemanticScrollAmount::large_increment;
+    case ScrollAmount_SmallIncrement: return SemanticScrollAmount::small_increment;
+    case ScrollAmount_NoAmount: break;
+    }
+    return SemanticScrollAmount::none;
+}
+
+// A percent UI Automation passes, as the request's: UIA_ScrollPatternNoScroll
+// leaves the axis; anything else must lie in [0, 100].
+bool scroll_percent_of(double percent, stxlib::Optional<double>& published) noexcept {
+    if (percent == UIA_ScrollPatternNoScroll) {
+        return true;
+    }
+    if (!std::isfinite(percent) || percent < 0.0 || percent > 100.0) {
+        return false;
+    }
+    published = stxlib::Optional<double>::of(percent);
+    return true;
+}
+
+} // namespace
+
+HRESULT UiaElement::answer_Scroll(ScrollAmount horizontal, ScrollAmount vertical) {
+    try {
+        SemanticScrollRequest request{};
+        request.horizontal = semantic_amount_of(horizontal);
+        request.vertical = semantic_amount_of(vertical);
+        const std::string text = semantic_scroll_request_text(request);
+        return act(UIA_ScrollPatternId, SemanticAction::scroll, text);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+}
+HRESULT STDMETHODCALLTYPE UiaElement::Scroll(ScrollAmount horizontal, ScrollAmount vertical) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.Scroll", &UiaElement::answer_Scroll, *this,
+                                                horizontal, vertical);
+}
+
+HRESULT UiaElement::answer_SetScrollPercent(double horizontal, double vertical) {
+    try {
+        SemanticScrollRequest request{};
+        if (!scroll_percent_of(horizontal, request.horizontal_percent) ||
+            !scroll_percent_of(vertical, request.vertical_percent)) {
+            return E_INVALIDARG;
+        }
+        const std::string text = semantic_scroll_request_text(request);
+        return act(UIA_ScrollPatternId, SemanticAction::scroll, text);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+}
+HRESULT STDMETHODCALLTYPE UiaElement::SetScrollPercent(double horizontal, double vertical) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.SetScrollPercent",
+                                                &UiaElement::answer_SetScrollPercent, *this, horizontal, vertical);
+}
+
+HRESULT UiaElement::scroll_fact(bool horizontal, bool view_size, double* out) {
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
+    SemanticTreeRef client;
+    SemanticLocation self;
+    const HRESULT status = resolve_pattern(UIA_ScrollPatternId, client, self);
+    if (FAILED(status)) {
+        return status;
+    }
+    const SemanticScroll* const scroll = (*self.node).scroll.value();
+    const SemanticScrollAxis& axis = horizontal ? (*scroll).horizontal : (*scroll).vertical;
+    if (!axis.scrolls) {
+        *out = view_size ? 100.0 : UIA_ScrollPatternNoScroll;
+        return S_OK;
+    }
+    *out = view_size ? axis.view_size : axis.position;
+    return S_OK;
+}
+
+HRESULT UiaElement::answer_get_HorizontalScrollPercent(double* out) { return scroll_fact(true, false, out); }
+HRESULT STDMETHODCALLTYPE UiaElement::get_HorizontalScrollPercent(double* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_HorizontalScrollPercent",
+                                                &UiaElement::answer_get_HorizontalScrollPercent, *this, out);
+}
+HRESULT UiaElement::answer_get_VerticalScrollPercent(double* out) { return scroll_fact(false, false, out); }
+HRESULT STDMETHODCALLTYPE UiaElement::get_VerticalScrollPercent(double* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_VerticalScrollPercent",
+                                                &UiaElement::answer_get_VerticalScrollPercent, *this, out);
+}
+HRESULT UiaElement::answer_get_HorizontalViewSize(double* out) { return scroll_fact(true, true, out); }
+HRESULT STDMETHODCALLTYPE UiaElement::get_HorizontalViewSize(double* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_HorizontalViewSize",
+                                                &UiaElement::answer_get_HorizontalViewSize, *this, out);
+}
+HRESULT UiaElement::answer_get_VerticalViewSize(double* out) { return scroll_fact(false, true, out); }
+HRESULT STDMETHODCALLTYPE UiaElement::get_VerticalViewSize(double* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_VerticalViewSize",
+                                                &UiaElement::answer_get_VerticalViewSize, *this, out);
+}
+
+HRESULT UiaElement::answer_get_HorizontallyScrollable(BOOL* out) {
+    double percent = 0.0;
+    const HRESULT status = scroll_fact(true, false, &percent);
+    if (out == nullptr || FAILED(status)) {
+        return out == nullptr ? E_INVALIDARG : status;
+    }
+    *out = percent == UIA_ScrollPatternNoScroll ? FALSE : TRUE;
+    return S_OK;
+}
+HRESULT STDMETHODCALLTYPE UiaElement::get_HorizontallyScrollable(BOOL* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_HorizontallyScrollable",
+                                                &UiaElement::answer_get_HorizontallyScrollable, *this, out);
+}
+HRESULT UiaElement::answer_get_VerticallyScrollable(BOOL* out) {
+    double percent = 0.0;
+    const HRESULT status = scroll_fact(false, false, &percent);
+    if (out == nullptr || FAILED(status)) {
+        return out == nullptr ? E_INVALIDARG : status;
+    }
+    *out = percent == UIA_ScrollPatternNoScroll ? FALSE : TRUE;
+    return S_OK;
+}
+HRESULT STDMETHODCALLTYPE UiaElement::get_VerticallyScrollable(BOOL* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_VerticallyScrollable",
+                                                &UiaElement::answer_get_VerticallyScrollable, *this, out);
 }
 
 // -- events ----------------------------------------------------------------

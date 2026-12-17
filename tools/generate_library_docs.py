@@ -140,8 +140,8 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
           ("types", "theme", "engine", "surface_material", "connected_controls")),
     Group("drawing", "Drawing",
           "The renderer-neutral drawing vocabulary: bitmaps, brushes, paths, "
-          "painters, framebuffers and live surfaces.",
-          ("drawing", "paint_framebuffer", "live_surface", "content")),
+          "painters, framebuffers, live surfaces, and the 2D and 3D scenes with their presenter.",
+          ("drawing", "paint_framebuffer", "live_surface", "content", "graphics")),
     Group("text", "Text",
           "The text store, shaping and typography records, and the development "
           "prepared-text, text-mask and document-view services.",
@@ -228,6 +228,12 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     "include/gui_forms/controls/help_print.hpp": "Information display",
     # ScaledPanel's and ScaledGroupBox's aspect setting sits with them.
     "include/gui_forms/controls/scaled_layout_values.hpp": "Layout",
+    # The layout audit reads containers' placement and hairline owners (gui-study items 23, 24).
+    "include/gui_forms/controls/layout_audit.hpp": "Layout",
+    # The form operators for pairs, runs and lead columns (child_relations) sit with the layouts.
+    "include/gui_forms/controls/layout_operators.hpp": "Layout",
+    # The candlestick, radar and Sankey marks a PlotSeriesItem draws sit with the plots.
+    "include/gui_forms/controls/plot_series_chart_marks.hpp": "Information display",
     # ScrollSnap, the scroll_snap of ScrollableControl and the list
     # families, sits with the scrolling controls.
     "include/gui_forms/controls/scroll_snap_values.hpp": "Scrolling",
@@ -254,6 +260,8 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     # The settings store keeps the controls' layouts between runs, as a
     # component does for its program.
     "include/gui_forms/controls/settings.hpp": "Components",
+    # The declared settings schema (a .settings document's typed class and form) sits beside it.
+    "include/gui_forms/controls/settings_schema.hpp": "Components",
 }
 
 CATEGORY_DESCRIPTIONS: dict[str, str] = {

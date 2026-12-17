@@ -2478,6 +2478,10 @@ gui_forms::Control
       Measures the control with a proposed size, where a zero dimension means
       unconstrained.
 
+   .. cpp:function:: virtual void append_hit_areas(std::vector<HitArea>& areas) const
+
+      The parts this control takes presses on outside what it draws, for the hit-area diagnostic (collect_hit_areas). A control with hit slop reports its own, with the function its hit test uses; by default none.
+
    .. cpp:function:: virtual TouchDeclaration touch_declaration(Point window_position) const
 
       This control's part of the settle for a contact at ``window_position`` (TouchDeclaration): by default touch_action() and no pan of its own. A scrolling control adds the axes it scrolls and its position on them; a control whose default depends on its state (a track bar's orientation) answers it here while touch_action() is automatic. Read once per contact, at its settle, and by a fling at each step.
@@ -2674,6 +2678,14 @@ gui_forms::Control
       as list rows or tab headers, to assistive technology and automation. The
       base returns none.
 
+   .. cpp:function:: virtual std::string semantic_virtual_parent_of(const Control& child) const
+
+      The stable identity of the virtual child (semantic_virtual_children) whose node holds the nodes of ``child``, a direct child control: a property row holding its editor, as a grid row holds its cells. Empty (the default), or naming no published virtual child, keeps them beside the virtual children.
+
+   .. cpp:function:: virtual KeyboardNavigation keyboard_navigation() const noexcept
+
+      How the keyboard reaches the controls inside this one (KeyboardNavigation): tab_stops by default.
+
    .. cpp:function:: virtual bool begin_keyboard_drag()
 
       Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
@@ -2759,6 +2771,10 @@ gui_forms::Control
    .. cpp:function:: virtual bool clicks_primary_button_only() const noexcept
 
       Whether Click, MouseClick, DoubleClick and MouseDoubleClick are raised for the primary button only. The base answers false: as in WinForms, a release of any button over the control it pressed is a click. ButtonBase answers true.
+
+   .. cpp:function:: virtual bool takes_touch_press() const
+
+      Whether the control is a touch target: a touch in its owned padding (owned_hit_padding, part_shape.hpp) outside its bounds may select it (SurfaceRoot's touch selection, read when the window lays out its touch targets). The base answers :cpp:member:`focusable <gui_forms::Control::focusable>`: a control that takes focus takes presses. A type that takes presses without focus (a link, a strip of items) answers true. A click never reads it.
 
    .. cpp:function:: virtual const ControlAnatomy& anatomy() const noexcept
 
@@ -3325,6 +3341,18 @@ gui_forms::Control
       ``snapshot_layout_children`` after a callback that may have changed the
       tree.
 
+   .. cpp:function:: Rect anchored_child_bounds(const Control& child, Rect client) const noexcept
+
+      *Protected.*
+
+      Where the dock and anchor layout puts ``child``, an undocked child, in ``client``: its anchor reference carried to ``client``, or its requested bounds before a sized layout took a reference. A scrolling container measures its content by it, since a child anchored to an edge moves with that edge and is never overflow, whatever its requested bounds.
+
+   .. cpp:function:: Size anchored_child_reach(const Control& child, Rect client) const noexcept
+
+      *Protected.*
+
+      How far ``child``, an undocked child, reaches in ``client`` on each axis, from the control's origin: the client extent it needs not to be cut off. On an axis it is anchored to the far edge of, it follows that edge, so a narrower viewport (a scroll bar's share) moves it in: there it needs its distances from the anchored edges and, anchored to the far edge alone, its size; elsewhere, where it lies (the far edge of anchored_child_bounds, its near edge no less than 0).
+
    .. cpp:function:: void set_child_layout(const Ptr& child, Rect bounds)
 
       *Protected.*
@@ -3559,7 +3587,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 108 unclassified; 261 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 344 supported, 52 deferred, 115 excluded, 111 unclassified; 265 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -5432,6 +5460,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``append_hit_areas``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``applied_viewport_scale``
      - supported
    * - method
@@ -5617,6 +5649,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
    * - method
      - GUI.Forms-only
      - ``invalidate_if_alive``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``keyboard_navigation``
      - supported
    * - method
      - GUI.Forms-only
@@ -5888,6 +5924,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
      - unclassified (untested)
    * - method
      - GUI.Forms-only
+     - ``semantic_virtual_parent_of``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``set_child_index_from_top``
      - supported
    * - method
@@ -6001,6 +6041,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
    * - method
      - GUI.Forms-only
      - ``supports_dialog_command``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``takes_touch_press``
      - unclassified (untested)
    * - method
      - GUI.Forms-only

@@ -4,7 +4,7 @@
     text="Window rules"
     client-size="320 200">
 
-  <panel id="example.root">
-    <button id="example.apply" text="Apply" bounds="12 12 100 32"/>
-  </panel>
+  <flex-panel id="example.root" padding="12" style="align-items: start">
+    <button id="example.apply" text="Apply" item-style="min-width: 100px"/>
+  </flex-panel>
 </form>

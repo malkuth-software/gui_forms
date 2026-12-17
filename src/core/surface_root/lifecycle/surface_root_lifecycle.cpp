@@ -19,9 +19,12 @@
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/threads.hpp>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <cstdio>
 #include <cstdlib>
@@ -365,11 +368,29 @@ bool valid_caret_settings(const CaretSettings& settings) noexcept {
     return phase && origin;
 }
 
+double text_class_factor(const TextClassFactors& factors, TextClass text_class) noexcept {
+    switch (text_class) {
+    case TextClass::body: return factors.body;
+    case TextClass::caption: return factors.caption;
+    case TextClass::title: return factors.title;
+    case TextClass::monospace: return factors.monospace;
+    case TextClass::minimum_size: return factors.minimum_size;
+    case TextClass::count:
+    default: return 1.0;
+    }
+}
+
 void validate_presentation_settings(const PresentationSettings& settings) {
     if (!std::isfinite(settings.text_scale) ||
         settings.text_scale < 0.5 || settings.text_scale > 4.0) {
         throw std::invalid_argument(
             "GUI.Forms text scale must be finite and between 0.5 and 4.0");
+    }
+    for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+        const double factor = text_class_factor(settings.text_classes, static_cast<TextClass>(index));
+        if (!std::isfinite(factor) || factor < 0.5 || factor > 4.0) {
+            throw std::invalid_argument("GUI.Forms text class factors must be finite and between 0.5 and 4.0");
+        }
     }
     if (!std::isfinite(settings.minimum_content_scale) || !(settings.minimum_content_scale > 0.0) ||
         settings.minimum_content_scale > 1.0) {
@@ -443,23 +464,107 @@ const PresentationOverrides* SurfaceRoot::presentation_overrides() const noexcep
     return &(*overrides_).presentation;
 }
 
+PresentationSettings SurfaceRoot::composed_presentation(const PresentationSettings& base,
+                                                       const PresentationOverrides* program) const noexcept {
+    PresentationSettings composed = base;
+    if (program != nullptr) {
+        composed = overridden_presentation(composed, *program);
+    }
+    composed = overridden_presentation(composed, session_presentation_);
+    return composed;
+}
+
+namespace {
+
+// A layer's fields are refused at the write when one is out of range: each
+// is checked on settings known to be valid (a window's own), so the check
+// decides nothing about what is shown.
+void validate_presentation_layer(const PresentationSettings& valid, const PresentationOverrides& layer) {
+    validate_presentation_settings(overridden_presentation(valid, layer));
+}
+
+// The segment's hook for an owed composition (Segment::owe_facts): a read
+// of the surface facts composes through presentation_settings, under its
+// phase rules (nothing composes off the root thread or inside a frame).
+void compose_facts_of_root(const void* const owner) noexcept {
+    static_cast<void>((*static_cast<const SurfaceRoot*>(owner)).presentation_settings());
+}
+
+} // namespace
+
+void SurfaceRoot::owe_presentation() noexcept {
+    // Recorded at the write; the layers are composed once, at the first read
+    // or layout (compose_owed_presentation), however many writes came first,
+    // and the consequences run at the frame's settle this wake asks for.
+    presentation_owed_ = true;
+    segment_.owe_facts(this, &compose_facts_of_root);
+    request_paint_wake();
+}
+
+// Pure: the recorded layers' composition, the facts the controls read, a
+// count. No handler runs and nothing is marked or dismissed, so any read may
+// run it, a read inside a dispatch or a measure among them. The layers were
+// checked at their writes (validate_presentation_layer and
+// validate_presentation_settings), so the composition has no refusal.
+void SurfaceRoot::compose_owed_presentation() const noexcept {
+    if (!presentation_owed_) {
+        return;
+    }
+    // The window's own state, not the caller's: it runs on a const read.
+    SurfaceRoot& owner = const_cast<SurfaceRoot&>(*this);
+    owner.presentation_owed_ = false;
+    owner.segment_.clear_owed_facts();
+    ++owner.presentation_compositions_;
+    owner.presentation_settings_ = composed_presentation(presentation_base_, presentation_overrides());
+    owner.publish_surface_facts();
+}
+
+const PresentationSettings& SurfaceRoot::presentation_settings() const noexcept {
+    // Another thread's read (the root's settings shared with a worker) and a
+    // read inside a frame's own phases compose nothing: a frame sees one
+    // composition throughout.
+    const bool within_frame = stxlib::current_thread() != root_thread_ || presenting_now() || describing_now() ||
+                              laying_out() || frame_phases_.within(detail::FramePhase::settling);
+    if (presentation_owed_ && !within_frame) {
+        compose_owed_presentation();
+    }
+    return presentation_settings_;
+}
+
+bool SurfaceRoot::settle_presentation_effects() {
+    if (presenting_now() || describing_now() || laying_out() || frame_phases_.within(detail::FramePhase::settling)) {
+        return true;
+    }
+    compose_owed_presentation();
+    if (presentation_effected_ == presentation_settings_) {
+        return true;
+    }
+    // Recorded first: a handler below that writes again owes another
+    // composition, whose consequences the next settle runs.
+    const PresentationSettings previous = presentation_effected_;
+    presentation_effected_ = presentation_settings_;
+    return run_presentation_effects(previous);
+}
+
+void SurfaceRoot::set_session_presentation(const PresentationOverrides& overrides) {
+    require_root_thread("session presentation");
+    validate_presentation_layer(presentation_base_, overrides);
+    session_presentation_ = overrides;
+    owe_presentation();
+}
+
 void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     require_root_thread("presentation settings mutation");
     validate_presentation_settings(settings);
-    PresentationSettings effective = settings;
-    if (overrides_) {
-        effective = overridden_presentation(settings, (*overrides_).presentation);
-    }
-    validate_presentation_settings(effective);
+    // The host's fact stands whatever settings the application passes.
+    settings.assistive_technology_active = compositor_state_.assistive_technology;
     presentation_base_ = settings;
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overrides) {
     require_root_thread("presentation overrides");
-    const PresentationSettings effective = overridden_presentation(presentation_base_, overrides);
-    validate_presentation_settings(effective);
+    validate_presentation_layer(presentation_base_, overrides);
     if (overrides.empty()) {
         if (overrides_) {
             (*overrides_).presentation = PresentationOverrides{};
@@ -468,8 +573,7 @@ void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overri
     } else {
         edit_overrides().presentation = overrides;
     }
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
@@ -481,50 +585,140 @@ void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
     set_presentation_settings(settings);
 }
 
-bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
-    if (presentation_settings_ == settings) {
-        return true;
+void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed) {
+    bool reads = false;
+    for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+        if ((changed & (1U << index)) != 0U && control.reads_text_class(static_cast<TextClass>(index))) {
+            reads = true;
+        }
     }
-    const bool text_scale_changed =
-        presentation_settings_.text_scale != settings.text_scale;
-    const bool motion_reduced_now =
-        settings.reduced_motion && !presentation_settings_.reduced_motion;
-    const bool ambient_switched_off =
-        !settings.ambient_motion && presentation_settings_.ambient_motion;
-    const bool transparency_switched =
-        settings.reduced_transparency != presentation_settings_.reduced_transparency;
-    const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
-    // What draws (invalidation study C4): the text scale, high contrast,
-    // the motion and transparency settings, the scheme and the smallest
-    // content scale. The double-click time, the pointer and caret settings
-    // and sound draw nothing: a change of those alone marks no control.
-    const bool drawing_changed =
-        text_scale_changed || settings.high_contrast != presentation_settings_.high_contrast ||
-        settings.reduced_motion != presentation_settings_.reduced_motion ||
-        settings.ambient_motion != presentation_settings_.ambient_motion || transparency_switched ||
-        scheme_switched || settings.minimum_content_scale != presentation_settings_.minimum_content_scale;
+    if (reads) {
+        mark_dirty(control, Dirty::measure | Dirty::arrange | Dirty::paint);
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        mark_text_class_readers(*child, changed);
+    }
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
+void SurfaceRoot::record_media_readers(Control& control) {
+    if (detail::ControlTreeAccess::record_media_change(control)) {
+        // The switch's own kinds (style and paint), on the control's own
+        // touch: the subtree style mark keeps that touch (apply_subtree_dirty)
+        // and its settle decides the layout (settle_touch).
+        mark_dirty(control, invalidation::style_only);
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        record_media_readers(*child);
+    }
+}
+
+bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     presentation_settings_ = settings;
     publish_surface_facts();
+    return settle_presentation_effects();
+}
+
+// The consequences of `previous` giving way to the settings in force, run
+// at the settle only (settle_presentation_effects).
+bool SurfaceRoot::run_presentation_effects(const PresentationSettings& previous) {
+    const PresentationSettings current = presentation_settings_;
+    // The class factors (gui-study item 29), by class: a change re-measures
+    // only the controls that read a changed class, after the rest.
+    std::uint8_t classes_changed = 0U;
+    for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+        const TextClass text_class = static_cast<TextClass>(index);
+        if (text_class_factor(previous.text_classes, text_class) !=
+            text_class_factor(current.text_classes, text_class)) {
+            classes_changed = static_cast<std::uint8_t>(classes_changed | (1U << index));
+        }
+    }
+    const bool text_scale_changed =
+        previous.text_scale != current.text_scale;
+    const bool motion_reduced_now =
+        current.reduced_motion && !previous.reduced_motion;
+    const bool ambient_switched_off =
+        !current.ambient_motion && previous.ambient_motion;
+    const bool transparency_switched =
+        current.reduced_transparency != previous.reduced_transparency;
+    const bool scheme_switched = current.colour_scheme != previous.colour_scheme;
+    const bool reader_switched =
+        current.assistive_technology_active != previous.assistive_technology_active;
+    // What draws (invalidation study C4): the text scale, high contrast,
+    // the motion and transparency settings, the scheme and the smallest
+    // content scale. The double-click time, the pointer and caret settings,
+    // sound and whether an assistive technology is attached draw nothing: a
+    // change of those alone marks no control.
+    // What lays out: only the text scale (text measures again) and the
+    // smallest content scale (contain decides sizes by it). The others are
+    // resolved and drawn again, never laid out: the host's preferences
+    // arrive while the user works, and a relayout per preference change is
+    // the cost retained mode avoids. A scheme's theme, shown below, marks
+    // what it changes itself; where the theme stays (one with both
+    // variants, or none), a `prefers-color-scheme` rule may still give a
+    // control another font, which its settle decides (record_media_readers).
+    const bool layout_changed =
+        text_scale_changed || current.minimum_content_scale != previous.minimum_content_scale;
+    const bool drawing_changed =
+        layout_changed || current.high_contrast != previous.high_contrast ||
+        current.reduced_motion != previous.reduced_motion ||
+        current.ambient_motion != previous.ambient_motion || transparency_switched ||
+        scheme_switched;
+    // Recorded before anything is marked for the new settings, so the record
+    // keeps the answers of the scheme switched from (a read since the
+    // composition finds kept answers until the marks below); a settle run
+    // by a mark here (during a layout) already resolves for the new scheme. A
+    // relayout below decides each control as it marks it.
+    if (scheme_switched && !layout_changed && root_) {
+        record_media_readers(*root_);
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                record_media_readers(*overlay_root);
+            }
+        }
+    }
     // Transient overlays own geometry resolved for the opening text metrics.
     // A text-scale transition dismisses them deterministically; reopening
     // rebuilds rows, hit regions, focus scope, and screen-edge placement from
-    // the new logical metrics.
-    if (text_scale_changed) {
-        while (!overlays_.empty()) {
-            (*overlays_.back()).disconnect();
+    // the new logical metrics (docs: "dismisses geometry-sensitive
+    // transients"). A dialog, modal layer or backstage is not transient
+    // (OverlayOptions::transient false): it is never closed here, and the
+    // overlay marks below measure and lay it out again, keeping the user's
+    // work. A transient opened under the metrics now in force (after the
+    // write, before this settle) measured with them already and stays.
+    if (text_scale_changed || classes_changed != 0U) {
+        bool dismissed = true;
+        while (dismissed) {
+            dismissed = false;
+            // Newest first; a close may close the overlays it owns, so the
+            // list is searched again after each.
+            for (std::size_t index = overlays_.size(); index > 0U; --index) {
+                // index: index runs from overlays_.size() down to 1; the loop leaves at the first close.
+                const std::shared_ptr<gui_forms::detail::OverlayAttachment> overlay = overlays_[index - 1U];
+                if ((*overlay).transient() && !(*overlay).opened_under(current)) {
+                    (*overlay).disconnect();
+                    dismissed = true;
+                    break;
+                }
+            }
         }
     }
+    // A style-only mark (a scheme switch with them) measures no reader.
+    if (classes_changed != 0U && !layout_changed) {
+        mark_text_class_readers(*root_, classes_changed);
+    }
     if (drawing_changed) {
-        mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+        const Dirty marked = layout_changed ? invalidation::conservative_subtree : invalidation::style_only;
+        mark_subtree_dirty(*root_, marked);
         mark_draw_order_stale();
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
             if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-                mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
+                mark_subtree_dirty(*overlay_root, marked);
             }
         }
     }
     // Reduced motion (GIVEN D2-1, design language §9.5): every value jumps
-    // to its end in this call, and later moves jump at once.
+    // to its end at this settle, and later moves jump at once.
     if (motion_reduced_now) {
         motion_clock_.finish_all(MotionStepCause::reduced_motion);
     }
@@ -539,6 +733,12 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     if (transparency_switched) {
         damage_backplane_readers(nullptr);
     }
+    // Assistive technology holds a window's toast (item 12): its timer
+    // stops or runs again before any handler sees the change.
+    if (reader_switched) {
+        note_window_toast_inputs(false);
+    }
+    // own token: call_out_caller() is this root's own cell, the presenting window's lifetime (of_window).
     if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) {
         return false;
     }
@@ -714,11 +914,13 @@ const HostHighContrast* SurfaceRoot::shown_host_high_contrast() const noexcept {
 
 void SurfaceRoot::show_host_high_contrast() {
     // The host's high-contrast palette changed (a contrast theme chosen,
-    // edited or left) and the resources dropped every record in the old
-    // one. Each part resolves again (the style mark clears the kept
-    // resolutions, whose contexts named the old records) and is drawn
-    // again; the new records are made as the parts ask for them. Nothing is
-    // laid out again: the palette changes colours only.
+    // edited or left): recorded here, applied at the settle
+    // (apply_host_high_contrast), which makes the theme's records in the
+    // new palette the ones in force before any part resolves. Each part
+    // resolves again (the style mark clears the kept resolutions, whose
+    // contexts named the old records) and is drawn again. Nothing is laid
+    // out again: the palette changes colours only.
+    host_high_contrast_changed_ = true;
     engine_parts_.invalidate_rasters();
     damage_backplane_readers(nullptr);
     refresh_band();
@@ -729,6 +931,20 @@ void SurfaceRoot::show_host_high_contrast() {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root, Dirty::style | Dirty::paint);
         }
+    }
+}
+
+void SurfaceRoot::apply_host_high_contrast() {
+    if (!host_high_contrast_changed_) {
+        return;
+    }
+    host_high_contrast_changed_ = false;
+    // The window's theme takes the records of the palette the resources
+    // hold now, or none; a theme override's takes them as its controls'
+    // contexts ask (Control::visual_context), in this settle too, since
+    // every part was marked.
+    if (resources_ && theme_) {
+        static_cast<void>((*resources_).host_high_contrast(*theme_));
     }
 }
 
@@ -943,6 +1159,25 @@ void SurfaceRoot::clear_key_bindings() {
     release_empty_overrides();
 }
 
+void SurfaceRoot::set_hit_slop(bool enabled) {
+    require_root_thread("hit slop");
+    if (hit_slop_requested_ == enabled) {
+        return;
+    }
+    // Recorded here, applied at the settle (apply_hit_slop): the seams'
+    // hit bands are laid out by their containers' arrange, and every other
+    // site reads the setting when it hit-tests, so the tree is arranged and
+    // hit-tested again. Nothing is measured or painted again.
+    hit_slop_requested_ = enabled;
+    if (root_) {
+        mark_subtree_dirty(*root_, Dirty::arrange | Dirty::hit_test);
+    }
+}
+
+void SurfaceRoot::apply_hit_slop() noexcept {
+    hit_slop_ = hit_slop_requested_;
+}
+
 void SurfaceRoot::set_text_scale(double text_scale) {
     PresentationSettings settings = presentation_base_;
     settings.text_scale = text_scale;
@@ -958,11 +1193,21 @@ UpdateScope SurfaceRoot::begin_update() {
 
 void SurfaceRoot::perform_layout() {
     require_root_thread("layout");
+    // An asked-for layout is a settle: an owed presentation's consequences
+    // run first. A window a handler closed is not touched again.
+    if (!settle_presentation_effects()) {
+        return;
+    }
     ensure_layout(false);
 }
 
 void SurfaceRoot::flush() {
     require_root_thread("flush");
+    // A flush is a settle, as perform_layout: an owed presentation's
+    // consequences run first.
+    if (!settle_presentation_effects()) {
+        return;
+    }
     ensure_layout(false);
 }
 void SurfaceRoot::leave_update_scope() {

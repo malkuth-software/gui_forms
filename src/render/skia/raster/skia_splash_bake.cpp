@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render {
 
@@ -15,7 +16,7 @@ namespace {
 
 // The worker's SkiaRaster. Made, used and destroyed on the baker's worker
 // thread only.
-class SkiaSplashBakeRaster final : public gui_forms::detail::SplashBakeRaster {
+class SkiaSplashBakeRaster final : public gui_forms::detail::SplashBakeRaster, public LibraryAllocated {
 public:
     explicit SkiaSplashBakeRaster(const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts) {
         if (fonts) {

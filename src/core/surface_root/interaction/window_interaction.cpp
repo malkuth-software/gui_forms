@@ -76,7 +76,7 @@ void SurfaceRoot::sync_hover_wake() {
         const Control::Ptr control = (*interaction_).hover_control();
         listened = control && detail::ControlTreeAccess::mouse_events_(*control);
     }
-    const bool wanted = listened && !presentation_settings_.pointer.native_hover;
+    const bool wanted = listened && !presentation_settings().pointer.native_hover;
     if (!wanted) {
         hover_wake_.disconnect();
         return;

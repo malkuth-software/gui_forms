@@ -98,6 +98,9 @@ public:
         SurfaceMaterial& result = root.engine_paint_material();
         return result;
     }
+    // Whether the window draws the focus ring itself (gui-study item 26):
+    // a control's own `focus` part then stands down.
+    [[nodiscard]] static bool draws_focus_ring(const SurfaceRoot& root) noexcept { return root.focus_ring_.enabled; }
     [[nodiscard]] static UnkeptAssemblyArray& unkept_assemblies(SurfaceRoot& root) noexcept {
         UnkeptAssemblyArray& result = root.engine_unkept_assemblies();
         return result;

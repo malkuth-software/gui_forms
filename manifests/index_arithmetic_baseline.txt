@@ -116,7 +116,6 @@ src/controls/ribbon_gallery/ribbon_gallery.cpp	1
 src/controls/ribbon_gallery/ribbon_gallery_parts.cpp	1
 src/controls/scrollable_control/container_control/command_overflow_panel/command_overflow_panel.cpp	4
 src/controls/scrollable_control/container_control/flex_panel/flex_panel.cpp	4
-src/controls/scrollable_control/container_control/flex_panel/flex_rules.hpp	1
 src/controls/scrollable_control/container_control/grid_panel/grid_panel.cpp	3
 src/controls/scrollable_control/container_control/responsive_track_panel/responsive_track_panel.cpp	5
 src/controls/scrollable_control/container_control/table_layout_panel_compat/table_layout_panel_compat.cpp	6
@@ -142,7 +141,7 @@ src/core/binding/value/binding_value.cpp	1
 src/core/commands/command_route/command_route.cpp	1
 src/core/component/component/component.cpp	1
 src/core/content/hosted/hosted_channel.cpp	1
-src/core/content/hosted/hosted_protocol.cpp	5
+src/core/content/hosted/hosted_protocol.cpp	3
 src/core/control/control/control.cpp	13
 src/core/control/control/control_tree_walk.hpp	1
 src/core/control/static_tree/control_factory/control_factory.cpp	2
@@ -333,7 +332,7 @@ src/host/surface/manager/surface_manager.cpp	7
 src/host/web/page/web_present.cpp	4
 src/plots/colormap/colormap.cpp	5
 src/plots/mark_painters/mark_painters.cpp	1
-src/plots/plot3d_scene/plot3d_scene.cpp	12
+src/plots/plot3d_scene/plot3d_scene.cpp	10
 src/plots/series_ring_channel/series_ring_channel.cpp	6
 src/plots/signal_program/signal_program.cpp	8
 src/plots/tick_generator/tick_generator.cpp	5
@@ -342,7 +341,6 @@ src/render/frame/frame_generate.cpp	5
 src/render/frame/frame_image_painter.cpp	8
 src/render/frame/frame_kernel.cpp	4
 src/render/skia/executor/drawing_raster_state.cpp	1
-src/render/skia/executor/shaded_triangle_raster.cpp	6
 src/render/skia/executor/skia_executor.cpp	16
 src/render/skia/raster/paint_group_generation.cpp	1
 src/render/skia/raster/paint_product_maker_skia.cpp	2
@@ -361,7 +359,7 @@ src/runtime/automation/attach_server.cpp	2
 src/runtime/automation/automation_run.cpp	2
 src/runtime/automation/automation_script.cpp	3
 src/runtime/automation/mcp_transport.cpp	1
-src/surface/linux/accessibility/linux_accessibility.cpp	6
+src/surface/linux/accessibility/linux_accessibility.cpp	5
 src/surface/linux/application/linux_host.cpp	9
 src/surface/linux/application/linux_splashscreen.inc	1
 src/surface/linux/application/x11_windowing.cpp	2

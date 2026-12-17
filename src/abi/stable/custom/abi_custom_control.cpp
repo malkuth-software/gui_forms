@@ -343,7 +343,7 @@ void CustomControlState::paint(Control& control, Painter& painter, Rect local_da
         return;
     }
     const Rect damage = stale_surface_ ? client : Rect::intersection(local_damage, client);
-    std::span<std::byte> pixels = lease.pixels();
+    std::span<std::byte> pixels = unchecked_view(lease.pixels());
     gf_paint_target target{};
     target.struct_size = sizeof(gf_paint_target);
     target.width = lease.width();

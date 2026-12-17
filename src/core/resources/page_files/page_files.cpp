@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cinttypes>
 #include <cstdio>
 #include <limits>
 #include <list>
@@ -306,9 +307,9 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
     }
     const std::string shown(path);
     const std::string reason(why);
-    std::fprintf(stderr, "GUI.Forms: the page file %s is not used (%s, refusal %u); fetched again in %lld s.\n",
+    std::fprintf(stderr, "GUI.Forms: the page file %s is not used (%s, refusal %u); fetched again in %" PRId64 " s.\n",
                  shown.c_str(), reason.c_str(), static_cast<unsigned int>(refusals),
-                 static_cast<long long>(window.count() / 1000));
+                 static_cast<std::int64_t>(window.count() / 1000));
     // back_off_after never exceeds longest_back_off, which fits the fetch's int.
     static_assert(longest_back_off.count() <= std::numeric_limits<int>::max());
     if (started != 0U) {

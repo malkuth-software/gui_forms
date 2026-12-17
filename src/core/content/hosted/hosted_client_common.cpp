@@ -15,12 +15,23 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
 
 HostedClient::HostedClient(std::int32_t channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept
     : channel_(channel), region_(region), slot_bytes_(slot_bytes), slot_count_(slot_count) {}
+
+void HostedClient::adopt_environment_role() {
+    const std::string variable(hosted_environment_role);
+    const char* const value = std::getenv(variable.c_str());
+    const bool program = value != nullptr && std::string_view(value) == hosted_role_program_value;
+    role_ = program ? HostedRole::program : HostedRole::content;
+    reader_ = HostedMessageReader(false, role_);
+}
 
 void HostedClient::close_channel(bool flush) noexcept {
     if (!connected()) {
@@ -102,11 +113,102 @@ void HostedClient::handle(const HostedMessage& message) {
     case HostedMessageKind::stop:
         stop_requested_ = true;
         return;
+    case HostedMessageKind::ping: {
+        // A client that pumps is alive enough to answer: no child goes
+        // stale for forgetting to. One with its own interface thread
+        // answers from there instead (set_answers_pings).
+        if (answers_pings_) {
+            static_cast<void>(pong());
+            return;
+        }
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::ping;
+        input_.push_back(std::move(input));
+        return;
+    }
+    // A program's kinds; the reader admits them only in a program's
+    // session. A record that does not decode is a broken parent.
+    case HostedMessageKind::layer_key: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::layer_key;
+        if (decode_hosted_sequenced_key(message.payload, input.sequence, input.key)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::layer_text: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::layer_text;
+        if (decode_hosted_text(message.payload, input.text, input.composing)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::layer_pointer: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::layer_pointer;
+        if (decode_hosted_layer_pointer(message.payload, input.layer, input.pointer)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::layer_focus: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::layer_focus;
+        if (decode_hosted_layer_focus(message.payload, input.layer, input.focused)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::layer_dismiss: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::layer_dismiss;
+        if (decode_hosted_layer_id(message.payload, input.layer)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::environment: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::environment;
+        if (decode_hosted_environment(message.payload, input.environment)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::close_query: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::close_query;
+        if (decode_hosted_query(message.payload, input.query)) {
+            input_.push_back(std::move(input));
+            return;
+        }
+        break;
+    }
+    case HostedMessageKind::answer:
+    case HostedMessageKind::semantic_action:
+    case HostedMessageKind::automation_call:
+        // Queued as they are; the hosted host decodes them
+        // (src/host/hosted).
+        {
+            HostedClientInput input{};
+            input.kind = message.kind;
+            input.payload = message.payload;
+            input_.push_back(std::move(input));
+        }
+        return;
     case HostedMessageKind::hello:
     case HostedMessageKind::frame:
     case HostedMessageKind::heartbeat:
     case HostedMessageKind::semantics:
     case HostedMessageKind::goodbye:
+    case HostedMessageKind::pong:
         // The child's own kinds: a parent never sends them, so the channel
         // is closed below as for a broken peer.
         break;
@@ -118,12 +220,18 @@ void HostedClient::handle(const HostedMessage& message) {
     close_channel(false);
 }
 
+void HostedClient::wake() noexcept {
+    if (channel_state_.present() && (*channel_state_).channel) {
+        (*(*channel_state_).channel).wake();
+    }
+}
+
 bool HostedClient::pump(std::chrono::milliseconds timeout) {
     // A negative wait is no wait; a long one is the caller's to choose.
     std::chrono::milliseconds wait = std::max(timeout, std::chrono::milliseconds(0));
     while (connected() && !stop_requested_) {
         detail::HostedChannel& channel = *(*channel_state_).channel;
-        if (channel.wait(wait, false) == detail::HostedWait::timed_out) {
+        if (channel.wait(wait) == detail::HostedWait::timed_out) {
             break;
         }
         chunk_.clear();
@@ -204,6 +312,11 @@ bool HostedClient::heartbeat() {
     return sent;
 }
 
+bool HostedClient::pong() {
+    const bool sent = send(HostedMessageKind::pong, {});
+    return sent;
+}
+
 bool HostedClient::publish_semantics(const ContentSemantics& semantics) {
     encode_hosted_semantics(payload_, semantics);
     const bool sent = send(HostedMessageKind::semantics, payload_);
@@ -212,6 +325,99 @@ bool HostedClient::publish_semantics(const ContentSemantics& semantics) {
 
 bool HostedClient::goodbye() {
     const bool sent = send(HostedMessageKind::goodbye, {});
+    return sent;
+}
+
+bool HostedClient::publish_layer(const HostedLayerRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_layer(payload_, record);
+    const bool sent = send(HostedMessageKind::layer, payload_);
+    return sent;
+}
+
+bool HostedClient::close_layer(std::uint32_t layer) {
+    if (role_ != HostedRole::program || layer == 0U) {
+        return false;
+    }
+    encode_hosted_layer_id(payload_, layer);
+    const bool sent = send(HostedMessageKind::layer_closed, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_layer_frame(std::uint32_t layer, const HostedFrameRecord& record) {
+    if (role_ != HostedRole::program || layer == 0U || record.slot >= slot_count_ || !slot_free_[record.slot]) {
+        return false;
+    }
+    encode_hosted_layer_frame(payload_, layer, record);
+    const bool sent = send(HostedMessageKind::layer_frame, payload_);
+    if (sent) {
+        slot_free_[record.slot] = false;
+    }
+    return sent;
+}
+
+bool HostedClient::return_key(std::uint64_t sequence, const HostedKeyRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_sequenced_key(payload_, sequence, record);
+    const bool sent = send(HostedMessageKind::key_unhandled, payload_);
+    return sent;
+}
+
+bool HostedClient::answer_close(std::uint64_t query, bool allowed) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_close_answer(payload_, query, allowed);
+    const bool sent = send(HostedMessageKind::close_answer, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_request(const HostedRequestRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_request(payload_, record);
+    const bool sent = send(HostedMessageKind::request, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_state(const HostedPublishedRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_published(payload_, record);
+    const bool sent = send(HostedMessageKind::published, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_semantic_tree(std::uint32_t layer, const SemanticSnapshot& snapshot) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_semantic_tree(payload_, layer, snapshot);
+    const bool sent = send(HostedMessageKind::semantic_tree, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_menu(const HostedMenuRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_menu(payload_, record);
+    const bool sent = send(HostedMessageKind::commands, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_automation_reply(const HostedAutomationReplyRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_automation_reply(payload_, record);
+    const bool sent = send(HostedMessageKind::automation_reply, payload_);
     return sent;
 }
 

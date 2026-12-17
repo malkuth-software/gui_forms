@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
 #include "gui_forms/engine/motion_value/motion_value.hpp"
@@ -19,12 +20,14 @@
 #include <deque>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -180,6 +183,16 @@ struct GUI_FORMS_API AssembledPartMaterial final {
     // else 0 and transparent black.
     double em{};
     Color current_colour{};
+    // The part's device pixel, for its physical lengths (gui-study item 25).
+    double device_pixel{};
+    // The state rule's inputs (gui-study item 27): the part's layer, its
+    // disabled state, the content colour laid over its fills, and the muted
+    // text and floor that cap the layer's strength with it.
+    StateLayer state_layer{StateLayer::none};
+    bool state_disabled{};
+    Color state_content{};
+    Color state_muted_text{};
+    double state_floor{};
     SurfaceMaterial floor{};
     SurfaceMaterial material{};
 };
@@ -224,11 +237,14 @@ struct GUI_FORMS_API PartTransitionChannel final {
 // window's MotionClock, and reports each step to on_step, which repaints
 // the part's extent on the control that recorded it. The record is released
 // with its control, which releases the values from the clock.
-struct GUI_FORMS_API PartMotion final {
+struct GUI_FORMS_API PartMotion final : public LibraryAllocated {
 public:
     PartMotion(SurfaceRoot& window, PartRecordHandle record) noexcept;
     PartMotion(const PartMotion&) = delete;
     PartMotion& operator=(const PartMotion&) = delete;
+    PartMotion(PartMotion&&) = delete;
+    PartMotion& operator=(PartMotion&&) = delete;
+    ~PartMotion() = default;
 
     // Whether any of the part's values has not settled.
     [[nodiscard]] bool moving() const noexcept;
@@ -850,10 +866,10 @@ public:
     // when the record is released, so that backplane damage reads its
     // readers alone rather than every slot. Valid until the next
     // note_backplane_reader or release.
-    [[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept {
+    [[nodiscard]] std::span<const std::uint32_t> backplane_reader_slots() const& noexcept {
         return backplane_readers_;
     }
-    const std::vector<std::uint32_t>& backplane_reader_slots() const&& = delete;
+    std::span<const std::uint32_t> backplane_reader_slots() const&& = delete;
 
 private:
     static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;
@@ -1025,7 +1041,7 @@ private:
     std::vector<std::uint32_t> free_slots_;
     // backplane_reader_slots(); its capacity is reserved with slots_'s, so
     // that noting a reader never allocates.
-    std::vector<std::uint32_t> backplane_readers_;
+    LibraryVector<std::uint32_t> backplane_readers_;
     // Lookup text to slot, one entry per live record.
     std::unordered_map<std::string, std::uint32_t> index_;
     // Each control's lowest record slot (N36).

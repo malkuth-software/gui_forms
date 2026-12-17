@@ -179,6 +179,10 @@ gui_forms::FormLayout
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content width: the caption column, the spacing and the widest row control's min-content, inside the padding.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Panel::arrange``: A moved or resized line-bordered panel repaints the bordered panels whose shared edges it may have joined or left: its siblings and its children.

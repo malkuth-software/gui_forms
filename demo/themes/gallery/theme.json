@@ -3,5 +3,5 @@
   "name": "gallery",
   "version": "1.0.0",
   "engine": ">=0.3",
-  "sheet": {"path": "gallery.theme.css", "sha256": "9c619caa5444bd12501f0f6a19786ff4b00b81bd4d2aff2d5166ec08b345b0c1"}
+  "sheet": {"path": "gallery.theme.css", "sha256": "0cd65ed22654685d4fb6ef4ed2c45f67ab4a73dc2a7cd67a92623a3fc9e3f6d9"}
 }

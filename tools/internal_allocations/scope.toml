@@ -1,0 +1,54 @@
+# What the internal-allocation gate counts as first-party, foreign and our
+# own runtime (rules.py). Python regular expressions, searched.
+
+# Names of first-party code by scope: GUI.Forms, STXlib, every stx library,
+# and Skia's names inside stx_skia (global-namespace Sk*, sk*, skcms,
+# skia_private, skvx, sktext, SkSL). A non-linkonce definition in one of the
+# checked archives is first-party whatever its name; these decide for
+# header instantiations (linkonce_odr, weak_odr).
+first_party_names = [
+    '^gui_forms::',
+    '^gui_drawing',
+    '^gf_',
+    '^stxlib::',
+    '^stx_[a-z0-9_]+::',
+    '^stx::',
+    '^Sk',
+    '^sk',
+    '^\(anonymous namespace\)::',
+]
+
+# Names that are never first-party, whatever matched above.
+foreign_names = [
+    '^std::',
+    '^__gnu_cxx::',
+    '^__cxxabiv1::',
+]
+
+# Our own runtime: libc++abi's and libc++'s runtime entry points, the
+# unwinder, and the compiler's helpers. A path through one is allowed (the
+# owner's allow-list: "our own libc and runtime"), and such a node is never
+# checked as a first-party function.
+runtime_names = [
+    '^__cxa_',
+    '^__dynamic_cast',
+    '^__gxx_personality',
+    '^_Unwind_',
+    '^std::(?:__1::)?__libcpp_',
+    '^std::(?:__1::)?__throw_',
+    '^__clang_call_terminate',
+]
+
+# Our own runtime by source: STXlib's own libc, CRT and MSVC runtime, its
+# C++ runtime shims, the allocator state (the host backend), and the
+# appliance runtime. Matched against a module's source_filename.
+runtime_sources = [
+    '(?:^|/)src/hosted/windows/libc/',
+    '(?:^|/)src/hosted/windows/crt/',
+    '(?:^|/)src/hosted/windows/msvc_runtime/',
+    '(?:^|/)src/hosted/windows_msvc_startup/',
+    '(?:^|/)src/hosted/cxx_runtime/',
+    '(?:^|/)src/hosted/emscripten/',
+    '(?:^|/)src/state/allocator\.cpp$',
+    '(?:^|/)stxlib[^/]*/runtime/',
+]

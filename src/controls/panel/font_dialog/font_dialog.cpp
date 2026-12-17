@@ -1,8 +1,10 @@
+#include "../../client_spanning_bounds.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/font_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel_anatomy.hpp"
+#include "../../dialog_presentation/dialog_popup_root.hpp"
 #include "../../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/basic_controls.hpp"
@@ -12,6 +14,8 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "stxlib/rounding.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -74,9 +78,35 @@ class FontDialogLayer final : public Panel {
 public:
     explicit FontDialogLayer(StableId stable_id) : Panel(std::move(stable_id)) {
         set_paint_plane(PaintPlane::overlay);
+        // The layer places its popup itself and never scrolls (auto_scroll
+        // is on by default).
+        auto_scroll = false;
         border_style = BorderStyle::none;
         // Fully transparent: the layer has no appearance of its own.
         set_background(Color::rgba(0, 0, 0, 0));
+    }
+
+    // Over the whole client at each layout (client_spanning_bounds), and
+    // centres the dialog at the size it measures in this pass: the layout
+    // runs after the settle, so the size follows the text scale, fonts and
+    // labels as they are now, not as show() read them before a write
+    // composed.
+    void arrange(Rect final_bounds) override {
+        arrange_self(detail::client_spanning_bounds(*this, final_bounds));
+        const Rect client = client_rectangle();
+        const std::vector<Control::Ptr> children = snapshot_layout_children();
+        for (const Control::Ptr& child : children) {
+            if (!is_current_layout_child(child)) {
+                continue;
+            }
+            // Held: the layer holds only its font dialog, library-made; its
+            // measure runs no application code.
+            const Size wanted = detail::call_out_held_to(&Control::measure, *child, Size{client.width, client.height});
+            const double width = std::min(wanted.width, client.width);
+            const double height = std::min(wanted.height, client.height);
+            set_child_layout(child, Rect{client.x + std::floor((client.width - width) * 0.5),
+                                         client.y + std::floor((client.height - height) * 0.5), width, height});
+        }
     }
 
     void on_mouse_down(MouseEventArgs& arguments) override {
@@ -107,6 +137,9 @@ std::span<const BundledFontFace> bundled_font_faces() noexcept {
 }
 
 FontDialog::FontDialog(StableId stable_id) : Panel(std::move(stable_id)) {
+    // A fixed dialog given its content size: it lays out its own fields and
+    // does not scroll (auto_scroll is on by default for a Panel).
+    auto_scroll = false;
     border_style = BorderStyle::none;
     focusable = false;
     paint_declared_parts(typeid(FontDialog));
@@ -367,14 +400,19 @@ bool FontDialog::show(const Control::Ptr& owner) {
     // owner half's lease and subscription end with it.
     ProvisionalChild in_layer(layer, self);
     PresentationLayer owner_half{};
-    owner_half.overlay = host.open_overlay(owner, layer);
+    // A dialog: a text-scale change lays it out again, never closes it.
+    owner_half.overlay = host.open_overlay(owner, layer, OverlayOptions{.transient = false});
     owner_half.layer = layer;
     if (Event<>* closed = owner_half.overlay.closed_event()) {
         owner_half.overlay_closed = (*closed).subscribe(
             *this, Delegate<>::bind<FontDialog, &FontDialog::on_overlay_revoked>(*this));
     }
     // Measured now that the dialog is in the owner's window, at its text
-    // scale and with its fonts, then centred.
+    // scale and with its fonts, then centred: the native popup's frame and
+    // the first request. In the overlay the layer measures and centres it
+    // again at each layout (FontDialogLayer::arrange), after the settle, so
+    // a presentation written just before show() (text scale, theme) and not
+    // yet settled does not keep the size read here.
     const Size wanted = dialog_layout(0.0).preferred;
     const double width = std::min(wanted.width, client.width);
     const double height = std::min(wanted.height, client.height);
@@ -432,7 +470,8 @@ DialogPresentation FontDialog::present_natively(Window& host, const Control::Ptr
     const Control::Ptr self = shared_from_this();
     static_cast<void>((*owner_half.layer).remove_child(runtime_id()));
     PresentationPopup popup_half{};
-    popup_half.root = make_control<Control>(StableId(std::string(stable_id().value()) + ".native"));
+    popup_half.root = make_control<DialogPopupRoot>(StableId(std::string(stable_id().value()) + ".native"));
+    popup_requested_ = Size{bounds.width, bounds.height};
     set_requested_bounds({0.0, 0.0, bounds.width, bounds.height});
     set_paint_plane(PaintPlane::control);
     // Taken out of the root again if the popup does not open, or throws.
@@ -608,10 +647,34 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
     return placed;
 }
 
+Size FontDialog::measure(Size available) {
+    // Embedded (a specimen, a page) it keeps the size its host requests.
+    if (!face_list_ || !presentation_.shown()) {
+        return Panel::measure(available);
+    }
+    const Size wanted = dialog_layout(0.0).preferred;
+    const Size measured{std::min(wanted.width, available.width), std::min(wanted.height, available.height)};
+    return measured;
+}
+
 void FontDialog::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     if (!face_list_) {
         return;
+    }
+    // In a native popup the popup's frame is the dialog's size: measured
+    // here, at the popup window's layout after its settle, and recorded when
+    // it changed (text scale, fonts, a longer label); the popup window's
+    // next present asks the host, never this layout pass. The popup
+    // root fills the dialog into whatever the host grants; until then the
+    // dialog lays out in the frame it has.
+    if (presentation_.surface() == NativePopupSurface::native) {
+        const Size wanted = dialog_layout(0.0).preferred;
+        const bool changed = std::abs(wanted.width - popup_requested_.width) >= 0.5 ||
+                             std::abs(wanted.height - popup_requested_.height) >= 0.5;
+        if (changed && presentation_.resize_popup(wanted)) {
+            popup_requested_ = wanted;
+        }
     }
     const DialogLayout placed = dialog_layout(final_bounds.width);
     arranged_ = placed;
@@ -626,6 +689,26 @@ void FontDialog::arrange(Rect final_bounds) {
     }
     set_child_layout(cancel_button_, placed.cancel);
     set_child_layout(ok_button_, placed.ok);
+}
+
+// dialog_layout never lays out narrower or shorter than its preferred
+// size, so that is both its least and its natural size on a content axis.
+Size FontDialog::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    if (!face_list_ || !is_alive()) {
+        return measured;
+    }
+    const Size preferred = dialog_layout(0.0).preferred;
+    Size answer = measured;
+    if (constraint.width.kind == AvailableExtentKind::min_content ||
+        constraint.width.kind == AvailableExtentKind::max_content) {
+        answer.width = std::max(measured.width, preferred.width);
+    }
+    if (constraint.height.kind == AvailableExtentKind::min_content ||
+        constraint.height.kind == AvailableExtentKind::max_content) {
+        answer.height = std::max(measured.height, preferred.height);
+    }
+    return answer;
 }
 
 FontDialog::Parts FontDialog::dialog_parts() const {
@@ -688,7 +771,7 @@ SemanticDescriptor FontDialog::semantic_descriptor() const {
     std::string value(face.family);
     value += selection_.weight >= 700U ? " Bold" : "";
     value += selection_.italic ? " Italic" : "";
-    value += " " + std::to_string(static_cast<std::int32_t>(std::lround(selection_.size)));
+    value += " " + std::to_string(static_cast<std::int32_t>(stxlib::round_to_i64_saturated(selection_.size)));
     descriptor.value = value;
     descriptor.description = accessible_description.read();
     descriptor.actions = {SemanticAction::focus};

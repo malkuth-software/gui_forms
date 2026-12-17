@@ -10,6 +10,9 @@
 #endif
 #include "../compositor/x11_compositor.hpp"
 #include "../settings/xsettings_watch.hpp"
+#if defined(GUI_FORMS_LINUX_DBUS)
+#include "../settings/desktop_bus_watch.hpp"
+#endif
 #include "../../../host/linux/application/linux_input_rules.hpp"
 #include "../../../host/touch/touch_contact_rules.hpp"
 #include "gui_forms/types/extent/extent.hpp"
@@ -36,6 +39,7 @@
 #include <cmath>
 #include <stxlib/threads.hpp>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 class Runtime;
@@ -94,7 +98,7 @@ struct X11RootPosition final {
 // with the run's monitors cached in Runtime::device_monitors. Window
 // positions are requests a window manager may adjust; XWayland's handling is
 // measured, not assumed (notes:planning/stages/DK-docking/PLAN.md, W0).
-class X11Windowing final : public HostWindowing {
+class X11Windowing final : public HostWindowing, public LibraryAllocated {
 public:
   explicit X11Windowing(Runtime &runtime);
   // Creates one window: admission, the X window (transient for its owner's),
@@ -254,7 +258,7 @@ private:
   // The owner (observing): the copy path is its member.
   NativeWindow &window_;
 };
-class Services final : public HostServices {
+class Services final : public HostServices, public LibraryAllocated {
 public:
   explicit Services(NativeWindow &window);
   Services(const Services &) = delete;
@@ -830,6 +834,11 @@ public:
   // (HostInputSettingsEvent); a window whose settings already match ignores
   // the report.
   void report_input_settings();
+  // The desktop's preferences every window reports (x11_compositor_state).
+  [[nodiscard]] X11DesktopPreferences desktop_preferences() const;
+  // After the bus was served: every window reports its compositor state
+  // again when the portal or the accessibility status changed.
+  void take_desktop_bus_changes();
   // The interval click counting uses: the reported one, or the default
   // before the watch exists.
   [[nodiscard]] std::uint32_t double_click_milliseconds() const noexcept;
@@ -913,6 +922,14 @@ public:
   std::unique_ptr<X11CompositorWatch> compositor;
   // Made at the end of Runtime(), released before the display closes.
   std::unique_ptr<XSettingsWatch> input_settings;
+#if defined(GUI_FORMS_LINUX_DBUS)
+  // The portal's appearance and the accessibility status on the session
+  // bus (desktop_bus_watch.hpp), with the process's bus held for it. Made
+  // with input_settings; released after every window, before the display
+  // closes.
+  std::unique_ptr<DesktopBusWatch> desktop_bus;
+  bool desktop_bus_held{};
+#endif
   ::Window clipboard_owner{};
   std::string clipboard_text;
   HostImage clipboard_image;

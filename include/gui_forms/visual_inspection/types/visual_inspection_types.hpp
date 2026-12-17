@@ -215,6 +215,9 @@ struct GUI_FORMS_API VisualInspectionSnapshot final {
     bool high_contrast{};
     bool reduced_motion{};
     bool sound_enabled{true};
+    // PresentationSettings::assistive_technology_active: the host says an
+    // assistive technology reads the window.
+    bool assistive_technology_active{};
     std::string theme_id;
     bool window_active{};
     bool window_occluded{};

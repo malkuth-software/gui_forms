@@ -19,6 +19,7 @@
 #include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <array>
 #include <algorithm>
@@ -32,6 +33,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -63,7 +65,7 @@ TextBox::MultilineValidation TextBox::validate_multiline_text(std::string_view s
 // How TextBox's editing engine reaches the box: each call forwards to the
 // box's own reaction, so the box keeps its cache updates, invalidation and
 // event order. The box owns the host and outlives the engine that borrows it.
-class TextBox::EditingHost final : public detail::TextEditingHost {
+class TextBox::EditingHost final : public detail::TextEditingHost, public LibraryAllocated {
 public:
     explicit EditingHost(TextBox& box) noexcept : box_(box) {}
 
@@ -156,7 +158,7 @@ void TextBox::set_edit_filter(Delegate<TextEdit&> filter) noexcept {
 // The text, read_only and maximum_length views: the editing engine holds
 // all three.
 std::string TextBox::read_view(const decltype(text)&) const {
-    std::string current((*editing_).text());
+    std::string current(unchecked_view((*editing_).text()));
     return current;
 }
 
@@ -224,7 +226,8 @@ void TextBox::write_view(const decltype(read_only)&, bool incoming) {
 void TextBox::prepare_write(const decltype(multiline)&, bool& incoming) {
     require_mutable();
     if (incoming && !multiline.read() &&
-        (password_protected() || validate_multiline_text((*editing_).text()) != MultilineValidation::valid)) {
+        (password_protected() ||
+         validate_multiline_text(unchecked_view((*editing_).text())) != MultilineValidation::valid)) {
         throw std::invalid_argument("Multiline TextBox requires unmasked valid UTF-8, at most 1 MiB total and 4096 bytes per line");
     }
 }
@@ -249,6 +252,12 @@ void TextBox::prepare_write(const decltype(word_wrap)&, bool&) {
 void TextBox::written(const decltype(word_wrap)&) {
     multiline_width_ = -1.0;
     horizontal_offset_ = 0.0;
+    // A multiline box with auto scroll (the default) scrolls through
+    // ScrollableControl, and wrapped text has no horizontal offset there
+    // either.
+    if (word_wrap.read() && multiline.read() && auto_scroll.read() && scroll_position().x != 0.0) {
+        static_cast<void>(scroll_to(Point{0.0, scroll_position().y}));
+    }
     reset_caret_blink();
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
@@ -522,7 +531,7 @@ stxlib::Optional<double> TextBox::last_baseline(const double width) {
 
 std::string TextBox::display_text() const {
     if (!password_protected()) {
-        const std::string result((*editing_).store().utf8());
+        const std::string result(unchecked_view((*editing_).store().utf8()));
         return result;
     }
     const char32_t mask = use_system_password_character.read()
@@ -723,7 +732,7 @@ void TextBox::rebuild_multiline_rows(const double width) {
                     const Utf8Offset following = (*editing_).store().next_grapheme_boundary(position);
                     const std::size_t next = following.value();
                     const std::size_t prefix_bytes = next - run_start;
-                    const std::string_view prefix = source.substr(run_start, prefix_bytes);
+                    const std::string_view prefix = unchecked_view(source.substr(run_start, prefix_bytes));
                     const ResolvedTextLayout prefix_metrics = resolve_text_layout_utf8(prefix, run_font.font);
                     const double x = run_x + prefix_metrics.logical_size.width;
                     if (word_wrap.read() && x > width && line.offsets.size() > 1) {
@@ -766,7 +775,7 @@ void TextBox::rebuild_multiline_rows(const double width) {
         laying_lines_.push_back(laid);
     }
     visual_lines_.resize(row_count);
-    laid_text_.assign(source);
+    laid_text_.assign(unchecked_view(source));
     laid_lines_.swap(laying_lines_);
     multiline_revision_ = (*editing_).store().revision();
     multiline_font_ = content_font;
@@ -1112,8 +1121,7 @@ Utf8Offset TextBox::position_at(double local_x) const noexcept {
         layout_text_scale_ != effective_text_scale()) {
         const FontSpec content_font = text_font(font.read());
         const std::size_t grapheme = std::min(
-            static_cast<std::size_t>(std::lround(content_x /
-                                                  (content_font.size * 0.55))),
+            static_cast<std::size_t>(stxlib::round_to_i64_saturated(content_x / (content_font.size * 0.55))),
             (*editing_).store().grapheme_count().value());
         const Utf8OffsetRead read{&(*editing_).store(), GraphemeIndex(grapheme)};
         const Utf8Offset position = detail::call_library_failing_fast("text_box.position_at", read);
@@ -1559,7 +1567,7 @@ void TextBox::handle_key(KeyEvent& event) {
             return;
         }
         if (accepts_enter.read() && event.modifiers == Modifier::none) {
-            const std::string value((*editing_).text());
+            const std::string value(unchecked_view((*editing_).text()));
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), committed_, value)) {
                 return;
             }
@@ -1764,7 +1772,7 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::text_box;
     descriptor.name = accessible_name.read();
-    descriptor.value = password_protected() ? std::string{} : std::string((*editing_).text());
+    descriptor.value = password_protected() ? std::string{} : std::string(unchecked_view((*editing_).text()));
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
     descriptor.placeholder = placeholder_text.read();
@@ -1781,6 +1789,14 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
             SemanticTextSelection{.anchor = (*editing_).selection().anchor, .caret = (*editing_).selection().caret});
     }
     descriptor.multiline = multiline.read();
+    // Its length and limit in Unicode scalars, as maximum_length counts
+    // (gui-study item 5); a password box publishes neither, its length
+    // being part of the secret.
+    const std::size_t limit = (*editing_).maximum_length();
+    if (!password_protected() && limit != 0U) {
+        descriptor.current_length.set((*editing_).store().scalar_count().value());
+        descriptor.maximum_length.set(limit);
+    }
     descriptor.actions = {SemanticAction::focus};
     if (!(*editing_).read_only()) {
         descriptor.actions.push_back(SemanticAction::set_value);
@@ -1793,6 +1809,9 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     }
     if (auto_complete_open()) {
         descriptor.states |= SemanticState::expanded;
+        // The suggestion list the box drives (gui-study item 7); a reader
+        // follows it to the suggestions while typing stays here.
+        descriptor.controlled_nodes.push_back(std::string(stable_id().value()) + ".auto-complete.list");
     }
     descriptor.exposed = true;
     return descriptor;
@@ -2103,6 +2122,55 @@ void TextBox::append_interactions(std::vector<InteractionDeclaration>& interacti
     interactions.insert(interactions.end(), text_box_interactions.begin(), text_box_interactions.end());
 }
 
+// The hand-written hooks of TextBox's table properties (tools/property_families/text_box.json,
+// "hooks": "hand"): regeneration leaves them alone.
+
+void TextBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {
+    require_mutable();
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("TextBox placeholder must be valid UTF-8");
+    }
+}
+
+void TextBox::written(const decltype(placeholder_text)&) {
+    // A box sized to its content measures the placeholder while empty.
+    const Dirty measure = field_sizing.read() == FieldSizing::content ? Dirty::measure : Dirty::none;
+    invalidate(measure | Dirty::paint | Dirty::semantics);
+}
+
+void TextBox::prepare_write(const decltype(columns)&, std::uint32_t& incoming) {
+    require_mutable();
+    if (incoming < 1U || incoming > 1000U) {
+        throw std::invalid_argument("TextBox columns must be 1 to 1000");
+    }
+}
+
+void TextBox::written(const decltype(columns)&) {
+    invalidate(Dirty::measure);
+}
+
+void TextBox::prepare_write(const decltype(rows)&, std::uint32_t& incoming) {
+    require_mutable();
+    if (incoming < 1U || incoming > 1000U) {
+        throw std::invalid_argument("TextBox rows must be 1 to 1000");
+    }
+}
+
+void TextBox::written(const decltype(rows)&) {
+    invalidate(Dirty::measure);
+}
+
+void TextBox::prepare_write(const decltype(field_sizing)&, FieldSizing& incoming) {
+    require_mutable();
+    if (incoming > FieldSizing::content) {
+        throw std::invalid_argument("TextBox field sizing is unknown");
+    }
+}
+
+void TextBox::written(const decltype(field_sizing)&) {
+    invalidate(Dirty::measure);
+}
+
 // property_codemod begin TextBox (tools/property_families/text_box.json; generated, do not edit)
 
 namespace {
@@ -2148,6 +2216,18 @@ constexpr PropertySpec text_box_multiline_spec{
     .description = "Whether the box holds several lines, wrapping and scrolling vertically.",
     .default_value = PropertyDefault::boolean(false),
     .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec text_box_maximum_length_spec{
+    .name = "maximum_length",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "The most Unicode scalars a user edit or a paste may leave; zero admits any length.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::semantics,
+    .range = PropertyRange::between(0.0, 16777216.0),
     .bindable = false,
     .assignable_member = true,
 };
@@ -2212,7 +2292,7 @@ FieldSizing PropertyValueTraits<FieldSizing>::from_binding(const BindingValue& v
 }
 
 const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text_box_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 7U> own{{
+    static constexpr stx::Array<PropertyEntry, 8U> own{{
         {"text", &describe_property<text_box_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          &write_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
@@ -2231,6 +2311,11 @@ const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text
         {"multiline", &describe_property<text_box_multiline_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
          &write_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"maximum_length", &describe_property<text_box_maximum_length_spec>,
+         &read_cell_entry<TextBox, decltype(&TextBox::maximum_length), &TextBox::maximum_length>,
+         &write_cell_entry<TextBox, decltype(&TextBox::maximum_length), &TextBox::maximum_length>,
          nullptr, nullptr, nullptr,
          nullptr},
         {"columns", &describe_property<text_box_columns_spec>,
@@ -2262,19 +2347,6 @@ std::span<const PropertyEntry> TextBox::property_table() const noexcept {
 
 void TextBox::on_text_changed() {
     publish_change(text_changed_, text.read());
-}
-
-void TextBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {
-    require_mutable();
-    if (!validate_utf8(incoming).valid()) {
-        throw std::invalid_argument("TextBox placeholder must be valid UTF-8");
-    }
-}
-
-void TextBox::written(const decltype(placeholder_text)&) {
-    // A box sized to its content measures the placeholder while empty.
-    const Dirty measure = field_sizing.read() == FieldSizing::content ? Dirty::measure : Dirty::none;
-    invalidate(measure | Dirty::paint | Dirty::semantics);
 }
 
 void TextBox::on_read_only_changed() {
@@ -2325,39 +2397,6 @@ void TextBox::prepare_write(const decltype(text_alignment)&, HorizontalAlignment
 
 void TextBox::written(const decltype(text_alignment)&) {
     invalidate(Dirty::paint | Dirty::semantics);
-}
-
-void TextBox::prepare_write(const decltype(columns)&, std::uint32_t& incoming) {
-    require_mutable();
-    if (incoming < 1U || incoming > 1000U) {
-        throw std::invalid_argument("TextBox columns must be 1 to 1000");
-    }
-}
-
-void TextBox::written(const decltype(columns)&) {
-    invalidate(Dirty::measure);
-}
-
-void TextBox::prepare_write(const decltype(rows)&, std::uint32_t& incoming) {
-    require_mutable();
-    if (incoming < 1U || incoming > 1000U) {
-        throw std::invalid_argument("TextBox rows must be 1 to 1000");
-    }
-}
-
-void TextBox::written(const decltype(rows)&) {
-    invalidate(Dirty::measure);
-}
-
-void TextBox::prepare_write(const decltype(field_sizing)&, FieldSizing& incoming) {
-    require_mutable();
-    if (incoming > FieldSizing::content) {
-        throw std::invalid_argument("TextBox field sizing is unknown");
-    }
-}
-
-void TextBox::written(const decltype(field_sizing)&) {
-    invalidate(Dirty::measure);
 }
 
 // property_codemod end TextBox

@@ -261,7 +261,7 @@ private:
         body.add_at(box, {342.0, 92.0, 300.0, 260.0});
         drawer_group_ = box;
         drawer_toggle_ = make_control<Button>(StableId("gallery.navigation.drawer.toggle"), "Menu");
-        (*drawer_toggle_).accessible_name = "Open the navigation drawer";
+        (*drawer_toggle_).accessible_name = "Menu: open the navigation drawer";
         (*drawer_toggle_).expanded_state = stxlib::Optional<bool>::of(false);
         (*box).add_at(drawer_toggle_, {12.0, 30.0, 70.0, 26.0});
         drawer_page_ = label("gallery.navigation.drawer.page", "Home", 16.0, 700, "heading");
@@ -294,7 +294,8 @@ private:
     void set_drawer_open(bool open) {
         drawer_open_ = open;
         (*drawer_toggle_).expanded_state = stxlib::Optional<bool>::of(open);
-        (*drawer_toggle_).accessible_name = open ? "Close the navigation drawer" : "Open the navigation drawer";
+        (*drawer_toggle_).accessible_name =
+            open ? "Menu: close the navigation drawer" : "Menu: open the navigation drawer";
         if (reduced_motion_for(*drawer_) || !ensure_timer()) {
             drawer_frame_ = open ? drawer_frames : 0;
             place_drawer();
@@ -374,7 +375,7 @@ private:
             }
             const Size client = (*window).client_size();
             (*mini_layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
-            mini_token_ = (*window).open_overlay(editor_, mini_layer_);
+            mini_token_ = (*window).open_overlay(editor_, mini_layer_, OverlayOptions{.transient = true});
         } else if (!selected && mini_token_.connected()) {
             mini_token_.disconnect();
         }

@@ -12,11 +12,9 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
-#include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
-#include "flex_rules.hpp"
-#include "gui_forms/theme/theme/theme.hpp"
-#include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "flex_gutters.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
@@ -40,6 +38,42 @@ constexpr double unbounded = std::numeric_limits<double>::infinity();
 
 bool horizontal_main(FlexDirection direction) noexcept {
     return direction == FlexDirection::row || direction == FlexDirection::row_reverse;
+}
+
+// The physical margin at the main axis's start (CSS Flexbox's main-start)
+// and its end: a row's start is the inline start, mirrored right to left,
+// and a reversed axis swaps the two.
+FlexMargin& main_start_margin(BoxSides<FlexMargin>& margin, FlexDirection direction, bool right_to_left) noexcept {
+    switch (direction) {
+    case FlexDirection::row:
+        return right_to_left ? margin.right : margin.left;
+    case FlexDirection::row_reverse:
+        return right_to_left ? margin.left : margin.right;
+    case FlexDirection::column:
+        return margin.top;
+    case FlexDirection::column_reverse:
+        return margin.bottom;
+    }
+    return margin.left;
+}
+
+FlexMargin& main_end_margin(BoxSides<FlexMargin>& margin, FlexDirection direction, bool right_to_left) noexcept {
+    switch (direction) {
+    case FlexDirection::row:
+        return right_to_left ? margin.left : margin.right;
+    case FlexDirection::row_reverse:
+        return right_to_left ? margin.right : margin.left;
+    case FlexDirection::column:
+        return margin.bottom;
+    case FlexDirection::column_reverse:
+        return margin.top;
+    }
+    return margin.right;
+}
+
+// Whether a run along `axis` lies on the main axis of `direction`.
+bool run_on_main_axis(RunAxis axis, FlexDirection direction) noexcept {
+    return (axis == RunAxis::row) == horizontal_main(direction);
 }
 
 // A definite extent for a measure query, within what a constraint admits.
@@ -270,9 +304,70 @@ bool item_style_serialized(const Component& container, const Control& child) {
 
 } // namespace
 
-FlexPanel::FlexPanel(StableId stable_id) : ContainerControl(std::move(stable_id)) {
+FlexPanel::FlexPanel(StableId stable_id)
+    : ContainerControl(std::move(stable_id)), geometry_(HoldsGeometry<FlexPanel>::placements) {
     // A CSS panel reflows, then scrolls (stage VA, section 8).
     viewport_fit = reflowing_viewport_fit;
+    detail::ControlGeometryAccess::hold(*this, geometry_, &FlexPanel::geometry_client_offset);
+}
+
+Point FlexPanel::geometry_client_offset(const Control& panel) noexcept {
+    const FlexPanel& flex = static_cast<const FlexPanel&>(panel);
+    const Insets inset = flex.padding.read();
+    const Point scroll = flex.scroll_position();
+    const Point offset{inset.left + flex.overflow_shift_.x - scroll.x, inset.top + flex.overflow_shift_.y - scroll.y};
+    return offset;
+}
+
+GeometryOutcome FlexPanel::define_geometry(GeometryDeclaration declaration) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.define(std::move(declaration));
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+GeometryOutcome FlexPanel::remove_geometry(std::string_view geometry_name) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.remove(geometry_name);
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+void FlexPanel::resolve_geometry(const FlexContainerInput& container, const FlexLayoutWorkspace& workspace,
+                                 Size content) {
+    // A panel without geometry still resolves: the relation facts (joined
+    // and free edges) are its children's whether or not it declares any
+    // object, and the theme's :edge() rules read them.
+    const BorrowedSpan<FlexItemResult> results = workspace.items();
+    geometry_items_.clear();
+    for (std::size_t index = 0U; index < children_.size() && index < results.size(); ++index) {
+        const Rect border = results[index].bounds;
+        const BoxSides<FlexMargin>& margin = inputs_[index].margin;
+        const Rect outer{border.x - margin.left.length, border.y - margin.top.length,
+                         border.width + margin.left.length + margin.right.length,
+                         border.height + margin.top.length + margin.bottom.length};
+        Control& child = *children_[index];
+        geometry_items_.push_back(
+            detail::GeometryItemView{child.stable_id().value(), border, outer, results[index].line, &child});
+    }
+    flex_gutters::lines(container, workspace, geometry_lines_);
+    flex_gutters::gutters(container, workspace, inputs_, geometry_gutters_);
+    detail::GeometryLayoutView view{};
+    view.content = content;
+    view.right_to_left = container.layout_direction == LayoutDirection::right_to_left;
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
+    view.items = geometry_items_;
+    view.lines = geometry_lines_;
+    view.gutters = geometry_gutters_;
+    if (geometry_.resolve(view)) {
+        invalidate(Dirty::paint);
+    }
+    // The view borrowed the children: nothing of it is kept.
+    geometry_items_.clear();
 }
 
 std::span<const ChildPropertyEntry> FlexPanel::child_property_table() const noexcept {
@@ -293,8 +388,6 @@ BindingValue FlexPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
-    style.row_rule_width = row_rule_width_;
-    style.column_rule_width = column_rule_width_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -313,8 +406,6 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
-    kept.row_rule_width = read.row_rule_width;
-    kept.column_rule_width = read.column_rule_width;
     layout_style_property::require_admitted(read, kept, name, "");
     const bool admitted = read.flex.direction <= FlexDirection::column_reverse &&
                           read.flex.wrap <= FlexWrap::balance_reverse &&
@@ -334,11 +425,6 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     align_items = read.alignment.align_items;
     row_gap = read.row_gap;
     column_gap = read.column_gap;
-    if (row_rule_width_ != read.row_rule_width || column_rule_width_ != read.column_rule_width) {
-        row_rule_width_ = read.row_rule_width;
-        column_rule_width_ = read.column_rule_width;
-        invalidate(Dirty::arrange | Dirty::paint);
-    }
 }
 
 void FlexPanel::set_item_layout(const Control& child, const FlexItemLayout& layout) {
@@ -456,6 +542,11 @@ void FlexPanel::publish_item_slot(const Control::Ptr& item, Rect slot) {
 // use, for the font bases and the root font marks.
 void FlexPanel::gather_children() {
     const Control::ChildView all = children();
+    // A row's pairs are two items each; a column's lead stands beside its
+    // subject instead (resolve_pairs, publish_lead).
+    const bool horizontal = horizontal_main(flex_direction.read());
+    index_operators(horizontal);
+    item_leads_.clear();
     children_.clear();
     children_.reserve(all.size());
     absolute_children_.clear();
@@ -501,18 +592,84 @@ void FlexPanel::gather_children() {
         }
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem_use.rem = rem_use.rem || use.rem;
+        rem_use.dpx = rem_use.dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(item);
             continue;
         }
+        const OperatorItem* const operated = has_operators() ? operator_item(*item) : nullptr;
+        const PairRole role = operated == nullptr ? PairRole::none : (*operated).role;
+        if (!horizontal && role == PairRole::lead) {
+            continue;
+        }
         children_.push_back(item);
         effective_.push_back(record);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, surface_scale()));
+        item_leads_.push_back(!horizontal && role == PairRole::subject ? (*operated).partner : Control::Ptr{});
     }
     uses_rem_ = rem_use.rem;
+    uses_dpx_ = rem_use.dpx || geometry_.font_units().dpx;
     FontUnitUse gap_use = font_units(row_gap.read());
     add_font_units(gap_use, column_gap.read());
-    container_font_ = layout_style_property::font_relative_basis(*this, gap_use);
+    container_font_ = layout_style_property::font_relative_basis(*this, gap_use, surface_scale());
+}
+
+void FlexPanel::resolve_pairs(const FlexAvailableExtent& width) {
+    lead_width_ = 0.0;
+    lead_inset_ = 0.0;
+    if (!has_operators()) {
+        return;
+    }
+    lead_width_ = settle_lead_column();
+    if (!is_alive()) {
+        return;
+    }
+    bool beside = false;
+    for (const Control::Ptr& lead : item_leads_) {
+        beside = beside || static_cast<bool>(lead);
+    }
+    if (beside) {
+        const double gap = std::max(0.0, resolve_length_percentage(column_gap.read(), width, container_font_));
+        lead_inset_ = lead_width_ + gap;
+    }
+}
+
+double FlexPanel::lead_inset_of(std::size_t index) const noexcept {
+    if (index >= item_leads_.size() || !item_leads_[index]) {
+        return 0.0;
+    }
+    return lead_inset_;
+}
+
+void FlexPanel::publish_lead(const Control::Ptr& lead, Control& subject, Rect slot) {
+    if (!lead || !(*lead).is_alive() || (*lead).parent().get() != this) {
+        return;
+    }
+    const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
+    const Insets lead_margin = (*lead).margin.read();
+    const Insets subject_margin = subject.margin.read();
+    const double width = std::max(0.0, lead_width_ - lead_margin.left - lead_margin.right);
+    const Size measured = (*lead).measure_for_layout(LayoutConstraint{query_extent(width), max_content_extent()});
+    if (!is_alive()) {
+        return;
+    }
+    // The lead's margin box fills the column, which ends the gap before the
+    // subject's margin box.
+    double x = slot.x - subject_margin.left - lead_inset_ + lead_margin.left;
+    if (right_to_left) {
+        const double column_end = slot.x + slot.width + subject_margin.right + lead_inset_;
+        x = column_end - lead_margin.right - width;
+    }
+    double y = slot.y + lead_margin.top;
+    const stxlib::Optional<double> subject_line = subject.first_baseline(slot.width);
+    const stxlib::Optional<double> lead_line = (*lead).first_baseline(width);
+    if (!is_alive()) {
+        return;
+    }
+    if (subject_line.present() && lead_line.present()) {
+        y = slot.y + *subject_line.value() - *lead_line.value();
+    }
+    publish_item_slot(lead, Rect{x, y, width, measured.height});
 }
 
 FlexContainerInput FlexPanel::container_input(const SolveRequest& request) const {
@@ -546,6 +703,13 @@ void FlexPanel::resolve_item_inputs(const SolveRequest& request) {
         // request's bases (kept for the cross measure).
         const FontRelativeBasis& font = item_fonts_[index];
         effective_[index] = record_for(child);
+        const OperatorItem* const operated = has_operators() ? operator_item(child) : nullptr;
+        const PairRole role = operated == nullptr ? PairRole::none : (*operated).role;
+        // A row's pair members align by their first baselines unless their
+        // records align them.
+        if (horizontal && role != PairRole::none && effective_[index].align_self == LayoutAlignment::automatic) {
+            effective_[index].align_self = LayoutAlignment::baseline;
+        }
         FlexItemLayout& transferred = effective_[index];
         layout_style_property::transfer_aspect_ratio(transferred.aspect_ratio, transferred.width, transferred.height,
                                                      request.width.extent, request.width.definite,
@@ -562,6 +726,24 @@ void FlexPanel::resolve_item_inputs(const SolveRequest& request) {
         input.margin.right = FlexMargin{margin.right, layout.auto_margin.right};
         input.margin.bottom = FlexMargin{margin.bottom, layout.auto_margin.bottom};
         input.margin.left = FlexMargin{margin.left, layout.auto_margin.left};
+        // A run distributes its members by their main-axis auto margins.
+        const FlexDirection direction = flex_direction.read();
+        const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
+        if (operated != nullptr && (*operated).in_run && run_on_main_axis((*operated).run_axis, direction)) {
+            if ((*operated).run_start_auto) {
+                main_start_margin(input.margin, direction, right_to_left).automatic = true;
+            }
+            if ((*operated).run_end_auto) {
+                main_end_margin(input.margin, direction, right_to_left).automatic = true;
+            }
+        }
+        // A subject whose lead stands beside it starts after the lead
+        // column and its gap.
+        const double lead_inset = lead_inset_of(index);
+        if (lead_inset > 0.0) {
+            FlexMargin& inline_start = right_to_left ? input.margin.right : input.margin.left;
+            inline_start.length += lead_inset;
+        }
 
         const SizeValue& main_size = horizontal ? layout.width : layout.height;
         const SizeValue& cross_size = horizontal ? layout.height : layout.width;
@@ -569,7 +751,8 @@ void FlexPanel::resolve_item_inputs(const SolveRequest& request) {
         const SizeValue& maximum_main = horizontal ? layout.max_width : layout.max_height;
         const SizeValue& minimum_cross = horizontal ? layout.min_height : layout.min_width;
         const SizeValue& maximum_cross = horizontal ? layout.max_height : layout.max_width;
-        const double cross_margins = horizontal ? margin.top + margin.bottom : margin.left + margin.right;
+        const double cross_margins =
+            horizontal ? margin.top + margin.bottom : margin.left + margin.right + lead_inset;
         const Size control_minimum = child.minimum_size.read();
         const Size control_maximum = child.maximum_size.read();
         const double control_minimum_main = horizontal ? control_minimum.width : control_minimum.height;
@@ -601,9 +784,31 @@ void FlexPanel::resolve_item_inputs(const SolveRequest& request) {
         }
         const LayoutConstraint content_constraint = horizontal ? LayoutConstraint{max_content_extent(), cross_query}
                                                                : LayoutConstraint{cross_query, max_content_extent()};
-        const Size max_content = child.measure_for_layout(content_constraint);
+        Size max_content = child.measure_for_layout(content_constraint);
         if (!is_alive()) {
             return;
+        }
+        // A column's item wider than the container's definite width gets a
+        // fit-content width (measure_item_crosses); its hypothetical main
+        // size is the height at that width (CSS Flexbox 9.2.3 E uses the
+        // available space), so an item that wraps when narrowed is as tall
+        // as its wrapped content, not its one-line max-content height.
+        if (!horizontal && cross_query.kind == AvailableExtentKind::max_content && cross_basis.definite) {
+            const double available = cross_basis.extent - cross_margins;
+            if (max_content.width > available) {
+                const LayoutConstraint minimum_constraint{min_content_extent(), max_content_extent()};
+                const double minimum = child.measure_for_layout(minimum_constraint).width;
+                if (!is_alive()) {
+                    return;
+                }
+                const double fitted = std::max(std::max(0.0, available), minimum);
+                const Size narrowed =
+                    child.measure_for_layout(LayoutConstraint{query_extent(fitted), max_content_extent()});
+                if (!is_alive()) {
+                    return;
+                }
+                max_content = Size{fitted, narrowed.height};
+            }
         }
         contents_[index].max_content = max_content;
         const double content_main = horizontal ? max_content.width : max_content.height;
@@ -651,6 +856,22 @@ void FlexPanel::resolve_item_inputs(const SolveRequest& request) {
             minimum = resolve_minimum(minimum_main, main_basis, minimum_content_main, content_main, font);
         }
         input.minimum_main = std::max(minimum, control_minimum_main);
+        // A row's lead is as wide as the lead column; a column's subject at
+        // least as tall as the lead beside it.
+        if (horizontal && role == PairRole::lead) {
+            input.minimum_main = std::max(input.minimum_main, lead_width_ - margin.left - margin.right);
+        }
+        if (lead_inset > 0.0) {
+            const Control::Ptr& lead = item_leads_[index];
+            const Insets lead_margin = (*lead).margin.read();
+            const double lead_box = std::max(0.0, lead_width_ - lead_margin.left - lead_margin.right);
+            const double lead_height =
+                (*lead).measure_for_layout(LayoutConstraint{query_extent(lead_box), max_content_extent()}).height;
+            if (!is_alive()) {
+                return;
+            }
+            input.minimum_main = std::max(input.minimum_main, lead_height + lead_margin.top + lead_margin.bottom);
+        }
         input.maximum_main = maximum;
         const double cross_content = horizontal ? max_content.height : max_content.width;
         input.minimum_cross = std::max(resolve_minimum(minimum_cross, cross_basis, cross_content, cross_content, font),
@@ -714,7 +935,7 @@ void FlexPanel::measure_item_crosses(const SolveRequest& request, const FlexLayo
         // width when the item is stretched against a definite container).
         double width = content.width;
         const Insets margin = child.margin.read();
-        const double available = cross_basis.extent - (margin.left + margin.right);
+        const double available = cross_basis.extent - (margin.left + margin.right + lead_inset_of(index));
         if (cross_basis.definite && width > available) {
             const LayoutConstraint minimum_constraint{min_content_extent(), query_extent(main)};
             const double minimum = child.measure_for_layout(minimum_constraint).width;
@@ -760,6 +981,12 @@ void FlexPanel::publish_slots(const FlexLayoutWorkspace& workspace, Size content
         const Rect slot{inset.left + bounds.x + overflow_shift_.x - offset.x + shift.x,
                         inset.top + bounds.y + overflow_shift_.y - offset.y + shift.y, bounds.width, bounds.height};
         publish_item_slot(child, slot);
+        if (lead_inset_of(index) > 0.0) {
+            publish_lead(item_leads_[index], *child, slot);
+            if (!is_alive()) {
+                return;
+            }
+        }
     }
 }
 
@@ -789,6 +1016,10 @@ Rect FlexPanel::content_margin_bounds(const FlexLayoutWorkspace& workspace) cons
 
 Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspace) {
     gather_children();
+    resolve_pairs(request.width);
+    if (!is_alive()) {
+        return {};
+    }
     const FlexContainerInput container = container_input(request);
     if (children_.size() > maximum_flex_items) {
         // Refused before any child is measured (PLAN section 5): the solver
@@ -800,7 +1031,9 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
         // it, so layout_snapshot() and laid_out_children() stay parallel.
         if (request.assign) {
             arranged_ids_.clear();
-            gap_rules_.clear();
+            if (geometry_.clear_shapes(*this)) {
+                invalidate(Dirty::paint);
+            }
         }
         return {};
     }
@@ -815,15 +1048,8 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
     }
     static_cast<void>(place_flex_items(container, inputs_, crosses_, workspace));
     if (request.assign) {
-        if (row_rule_width_.value() > 0.0 || column_rule_width_.value() > 0.0) {
-            flex_rules::arrange(container, workspace, inputs_, row_rule_width_.value(),
-                                column_rule_width_.value(), gap_rules_);
-            invalidate(Dirty::paint);
-        } else if (!gap_rules_.empty()) {
-            gap_rules_.clear();
-            invalidate(Dirty::paint);
-        }
         publish_slots(workspace, Size{request.width.extent, request.height.extent});
+        resolve_geometry(container, workspace, Size{request.width.extent, request.height.extent});
     }
     const bool horizontal = horizontal_main(flex_direction.read());
     const FlexAvailableExtent& main_space = horizontal ? request.width : request.height;
@@ -838,6 +1064,10 @@ double FlexPanel::intrinsic_content_width(bool minimum) {
     gather_children();
     const bool horizontal = horizontal_main(flex_direction.read());
     const FlexAvailableExtent indefinite{};
+    resolve_pairs(indefinite);
+    if (!is_alive()) {
+        return 0.0;
+    }
     const double gap = std::max(0.0, resolve_length_percentage(column_gap.read(), indefinite, container_font_));
     double sum = 0.0;
     double largest = 0.0;
@@ -864,9 +1094,13 @@ double FlexPanel::intrinsic_content_width(bool minimum) {
             std::max(resolve_minimum(layout.min_width, indefinite, width, width, font), control_minimum.width);
         const double high = std::min(resolve_maximum(layout.max_width, indefinite, width, width, font),
                                      maximum_or_unbounded(control_maximum.width));
-        const double clamped = std::max(low, std::min(width, high));
+        double clamped = std::max(low, std::min(width, high));
         const Insets margin = child.margin.read();
-        const double outer = clamped + margin.left + margin.right;
+        const OperatorItem* const operated = has_operators() ? operator_item(child) : nullptr;
+        if (horizontal && operated != nullptr && (*operated).role == PairRole::lead) {
+            clamped = std::max(clamped, lead_width_ - margin.left - margin.right);
+        }
+        const double outer = clamped + margin.left + margin.right + lead_inset_of(item);
         sum += outer;
         largest = std::max(largest, outer);
         ++counted;
@@ -1054,8 +1288,7 @@ void FlexPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Laid out as contents, its parent places its children.
     if (laid_out_as_contents()) {
-        if (!gap_rules_.empty()) {
-            gap_rules_.clear();
+        if (geometry_.clear_shapes(*this)) {
             invalidate(Dirty::paint);
         }
         return;
@@ -1100,12 +1333,16 @@ void FlexPanel::arrange(Rect final_bounds) {
         }
         // Keep the view on the same content when the shift changes (and on
         // the main-axis start at first): the position moves with the shift,
-        // clamped to the range the viewport just set.
+        // clamped to the range the viewport just set. This arrange places
+        // the items at that position now, so it asks for no further arrange
+        // (place_scroll_in_arrange): content overflowing a mirrored or
+        // reversed axis past the start no longer scrolls the panel inside
+        // its own arrange (scroll_in_own_arrange).
         const Point moved{overflow_shift_.x - scrolled_shift_.x, overflow_shift_.y - scrolled_shift_.y};
         scrolled_shift_ = overflow_shift_;
         if (moved != Point{}) {
             const Point position = scroll_position();
-            static_cast<void>(scroll_to(Point{position.x + moved.x, position.y + moved.y}));
+            static_cast<void>(place_scroll_in_arrange(Point{position.x + moved.x, position.y + moved.y}));
             if (!is_alive()) {
                 return;
             }
@@ -1131,29 +1368,15 @@ void FlexPanel::on_paint(Painter& painter, Rect local_damage) {
         return;
     }
     ScrollableControl::on_paint(painter, local_damage);
-    if (gap_rules_.empty()) {
+    if (!geometry_.paints()) {
         return;
     }
-    const ControlVisualContext context = visual_context();
-    const ResolvedControlRecipe resolved = product::part_recipe(*this, ControlVisualRole::panel, context);
-    Color ink = resolved.recipe().text;
-    if (!context.high_contrast && !resolved.important_text()) {
-        ink = ambient_fore_color().value_or(ink);
-    }
-    const Insets inset = padding.read();
-    const Point scroll = scroll_position();
-    const Point offset{inset.left + overflow_shift_.x - scroll.x, inset.top + overflow_shift_.y - scroll.y};
+    // The geometry is the panel's own parts, behind its children, which
+    // paint after this (layout study 9.5, settle step 5).
     const Rect viewport = scroll_snapshot().viewport_rectangle;
     painter.save();
     painter.clip_rect(viewport);
-    PartPaint fill{};
-    fill.family = ControlVisualRole::panel;
-    fill.role = PartRole::fill;
-    fill.content_color.set(ink);
-    for (const Rect& rule : gap_rules_) {
-        fill.bounds = {offset.x + rule.x, offset.y + rule.y, rule.width, rule.height};
-        paint_part(painter, *this, fill);
-    }
+    geometry_.paint(painter, *this, geometry_client_offset(*this));
     painter.restore();
 }
 
@@ -1174,6 +1397,7 @@ void FlexPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!current_item(child)) {
             continue;

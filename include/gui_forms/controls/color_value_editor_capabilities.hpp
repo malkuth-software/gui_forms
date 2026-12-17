@@ -24,7 +24,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
+// The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A change raises value_changed.
 template <typename Declaring>
 struct ColorValueEditorValueCapability {
     PropertyView<Color, ColorValueEditorValueCapability<Declaring>> value;

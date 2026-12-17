@@ -19,7 +19,8 @@
       <label id="@caption" classes="bridge-caption" margin="0">
         <bind property="text" to="self.caption" mode="one-way"/>
       </label>
-      <linear-gauge id="@scale" margin="0" bounds="0 0 208 30" maximum="35" minimum="-35"
+      <linear-gauge id="@scale"
+          accessible-name="Rudder angle" margin="0" item-style="width: 208px; height: 30px" maximum="35" minimum="-35"
           tick-frequency="5" show-value="false">
         <bind property="value" to="self.angle" mode="one-way"/>
       </linear-gauge>

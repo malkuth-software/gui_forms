@@ -431,7 +431,7 @@ void ButtonBase::set_image_key(std::string image_key) {
     if (!image_key.empty() && !validate_utf8(image_key).valid()) {
         throw std::invalid_argument("Button image key must be valid UTF-8");
     }
-    if (image_key_ == image_key && image_.value == 0U && image_index_ == -1) {
+    if (std::string_view(image_key_) == image_key && image_.value == 0U && image_index_ == -1) {
         return;
     }
     image_ = {};
@@ -1123,7 +1123,7 @@ void ButtonBase::paint_themed_button(Painter& painter,
             if (connection_topology_.present()) {
                 cue_recipe.material.corner_radius = 0.0;
             }
-            paint_theme_cues(painter, visual_bounds, cue_recipe, context);
+            paint_theme_cues(painter, *this, visual_bounds, cue_recipe, context);
         } else {
             PartPaint cue;
             cue.family = role;
@@ -1251,9 +1251,13 @@ Insets ButtonBase::resolved_visual_outsets(
     const Rect arranged = committed_arranged_bounds();
     Insets result = connected_surface_visual_outsets(
         recipe.material, connection_topology_, Size{arranged.width, arranged.height});
+    // The authored outline's room outside the box, only where the button
+    // paints that outline itself: where its window draws the focus ring,
+    // the outline stands down (paint_theme_cues), and room kept for it
+    // would make focus damage the neighbours under the window's ring.
     double cue_extent = 0.0;
     if (context.focused && recipe.authored_focus_outline &&
-        recipe.focus_width > 0.0) {
+        recipe.focus_width > 0.0 && !window_draws_focus_ring(*this)) {
         cue_extent = std::max(0.0, recipe.focus_offset + recipe.focus_width);
     }
     result.left = std::max(

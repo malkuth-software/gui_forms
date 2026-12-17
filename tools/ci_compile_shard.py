@@ -99,6 +99,28 @@ def ninja_output(build_dir: Path, *arguments: str) -> str:
     return text
 
 
+# A Windows command line holds at most 32767 characters (CreateProcess), and a
+# shard's objects can name more: they go to ninja in batches well below that.
+COMMAND_CHARACTERS: int = 24000
+
+
+def command_batches(objects: list[str], limit: int = COMMAND_CHARACTERS) -> list[list[str]]:
+    """The objects in order, in batches whose names and separators stay within limit characters."""
+    batches: list[list[str]] = []
+    current: list[str] = []
+    length: int = 0
+    for name in objects:
+        if current and length + len(name) + 1 > limit:
+            batches.append(current)
+            current = []
+            length = 0
+        current.append(name)
+        length += len(name) + 1
+    if current:
+        batches.append(current)
+    return batches
+
+
 def compile_shard(build_dir: Path, index: int, count: int, jobs: int,
                   targets: tuple[str, ...] = TOOL_TARGETS) -> int:
     """Builds shard index of count of the targets' objects in build_dir; returns ninja's status.
@@ -117,9 +139,13 @@ def compile_shard(build_dir: Path, index: int, count: int, jobs: int,
           + ', '.join(present), flush=True)
     if not chosen:
         return 0
-    completed: subprocess.CompletedProcess[bytes] = subprocess.run(
-        ['ninja', '-C', str(build_dir), '-k', '0', '-j', str(jobs), *chosen], check=False)
-    return completed.returncode
+    status: int = 0
+    for batch in command_batches(chosen):
+        completed: subprocess.CompletedProcess[bytes] = subprocess.run(
+            ['ninja', '-C', str(build_dir), '-k', '0', '-j', str(jobs), *batch], check=False)
+        if status == 0:
+            status = completed.returncode
+    return status
 
 
 def main(argv: list[str] | None = None) -> int:

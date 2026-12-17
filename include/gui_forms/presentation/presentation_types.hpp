@@ -58,8 +58,46 @@ inline constexpr double minimum_pointer_target = 24.0;
     return target;
 }
 
+// The classes of text and of minimum sizes a user may enlarge on their own
+// (gui-study item 29): titles (the theme's heading and title fonts),
+// captions, body (every other text), monospace, and the theme's minimum
+// control sizes.
+enum class TextClass : std::uint8_t {
+    body,
+    caption,
+    title,
+    monospace,
+    minimum_size,
+    count,
+};
+
+// Each class's user factor, 1 by default: it multiplies that class's scaled
+// lengths, after the text scale, and reaches layout as a text-scale change
+// does, re-measuring only the controls that read the class
+// (Control::reads_text_class). A physical length (`dpx`, gui-study item
+// 25; physical_length) is not affected: it resolves from the device pixel
+// (device_pixel_size), which no factor reads, as the focus ring's width and
+// offset do. Each from 0.5 to 4.
+struct GUI_FORMS_API TextClassFactors final {
+    double body{1.0};
+    double caption{1.0};
+    double title{1.0};
+    double monospace{1.0};
+    double minimum_size{1.0};
+
+    friend constexpr bool operator==(const TextClassFactors& left, const TextClassFactors& right) noexcept {
+        return left.body == right.body && left.caption == right.caption && left.title == right.title &&
+               left.monospace == right.monospace && left.minimum_size == right.minimum_size;
+    }
+};
+
+// `factors`' factor for `text_class`; 1 for count.
+[[nodiscard]] GUI_FORMS_API double text_class_factor(const TextClassFactors& factors, TextClass text_class) noexcept;
+
 struct GUI_FORMS_API PresentationSettings final {
     double text_scale{1.0};
+    // The user's factors per text and size class (gui-study item 29).
+    TextClassFactors text_classes{};
     bool high_contrast{};
     bool reduced_motion{};
     bool sound_enabled{true};
@@ -102,9 +140,16 @@ struct GUI_FORMS_API PresentationSettings final {
     // shows_media_content) is bounded by its own minimum_scale alone.
     // Above 0 and at most 1.
     double minimum_content_scale{0.5};
+    // An assistive technology (a screen reader, or another client of the
+    // host's accessibility tree) is attached (CompositorState::
+    // assistive_technology): the host's fact alone, with no override. It
+    // never changes layout or drawing; an application may read it to say
+    // more through its semantics, or to skip work no one would read.
+    bool assistive_technology_active{};
     friend constexpr bool operator==(const PresentationSettings& left,
                                      const PresentationSettings& right) noexcept {
         return left.text_scale == right.text_scale &&
+               left.text_classes == right.text_classes &&
                left.high_contrast == right.high_contrast &&
                left.reduced_motion == right.reduced_motion &&
                left.sound_enabled == right.sound_enabled &&
@@ -115,12 +160,13 @@ struct GUI_FORMS_API PresentationSettings final {
                left.pointer == right.pointer &&
                left.caret == right.caret &&
                left.colour_scheme == right.colour_scheme &&
-               left.minimum_content_scale == right.minimum_content_scale;
+               left.minimum_content_scale == right.minimum_content_scale &&
+               left.assistive_technology_active == right.assistive_technology_active;
     }
 };
 
 // Throws std::invalid_argument for settings no window takes: a text scale
-// outside 0.5 to 4.0 or not finite, a minimum content scale not above 0 or
+// or a text class factor outside 0.5 to 4.0 or not finite, a minimum content scale not above 0 or
 // above 1, a double-click interval outside 1 to
 // maximum_double_click_milliseconds, pointer settings that are not
 // valid_pointer_settings, caret settings that are not valid_caret_settings,

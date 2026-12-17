@@ -9,6 +9,7 @@
 #include <optional>
 #include <stxlib/threads.hpp>
 #include <stxlib/vector.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -84,7 +85,7 @@ struct SplashBakeOutcome final {
 // it. A bake being painted finishes first; waiting ones are dropped. The
 // worker's raster is destroyed on the worker before it exits, so a renderer
 // whose library shuts down later (shutdown_skia_library) is done with it.
-class SplashBaker final {
+class SplashBaker final : public LibraryAllocated {
 public:
     static constexpr std::size_t maximum_waiting_bakes = 4U;
     static constexpr std::size_t maximum_finished_bakes = 8U;
@@ -95,6 +96,8 @@ public:
     ~SplashBaker();
     SplashBaker(const SplashBaker&) = delete;
     SplashBaker& operator=(const SplashBaker&) = delete;
+    SplashBaker(SplashBaker&&) = delete;
+    SplashBaker& operator=(SplashBaker&&) = delete;
 
     // Queues `snapshot` (not null) and returns its ticket.
     [[nodiscard]] SplashBakeTicket submit(std::shared_ptr<const DisplaySnapshot> snapshot);
@@ -152,12 +155,14 @@ struct SplashBakerSlot final {
 
 // Installs `baker` as the run's for this object's life; the previous
 // installation (none in a host run) comes back when it goes. UI thread.
-class SplashBakerInstallation final {
+class SplashBakerInstallation final : public LibraryAllocated {
 public:
     explicit SplashBakerInstallation(SplashBaker& baker) noexcept;
     ~SplashBakerInstallation();
     SplashBakerInstallation(const SplashBakerInstallation&) = delete;
     SplashBakerInstallation& operator=(const SplashBakerInstallation&) = delete;
+    SplashBakerInstallation(SplashBakerInstallation&&) = delete;
+    SplashBakerInstallation& operator=(SplashBakerInstallation&&) = delete;
 
 private:
     SplashBakerSlot previous_{};

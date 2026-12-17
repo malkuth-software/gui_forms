@@ -670,7 +670,7 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
-      Moves the scroll position to ``position``, clamped to each visible axis's range, from this control's own arrange, for a control that paints its scrolled content itself (paints_scrolled_content) and places it there: a text box revealing its caret once the arrange has laid out its rows. Unlike scroll_to it asks for no further arrange (the arrange calling it is placing the content now) and records no scroll_in_own_arrange; it repaints, retires the hit test and the semantics, stops a smooth scroll on an axis it moves and calls on_scroll_position_changed. Raises no Scroll event. Never called from paint, which reads the position (layout_invalidated_in_paint). Returns whether the position moved.
+      Moves the scroll position to ``position``, clamped to each visible axis's range, from this control's own arrange, for a control that places its scrolled content there: a text box revealing its caret once the arrange has laid out its rows (paints_scrolled_content), or a FlexPanel keeping its view on the same items when content overflowing past its start shifts them. Unlike scroll_to it asks for no further arrange (the arrange calling it is placing the content now) and records no scroll_in_own_arrange; it repaints, retires the hit test and the semantics, stops a smooth scroll on an axis it moves and calls on_scroll_position_changed. Raises no Scroll event. Never called from paint, which reads the position (layout_invalidated_in_paint). Returns whether the position moved.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
@@ -751,7 +751,7 @@ gui_forms::ScrollableControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 27 supported, 0 deferred, 1 excluded, 10 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 28 supported, 0 deferred, 1 excluded, 10 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -837,6 +837,10 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - method
      - ``SetScrollState``
      - ``set_scroll_state``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``has_scrollbars``
      - supported
    * - property
      - GUI.Forms-only

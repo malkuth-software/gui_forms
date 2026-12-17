@@ -37,9 +37,14 @@ public:
     // Named skin part "item". The returned borrow lasts until list replacement.
     [[nodiscard]] Button& item(std::int32_t index) const;
     [[nodiscard]] Control* part(std::string_view name, std::int32_t index) const;
+    // As tall as its tallest item; as wide as its offer, or, offered none, its
+    // items side by side. Placed in a flow, it was otherwise zero high.
+    [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect bounds) override;
     void on_key_bubble(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // roving: one Tab stop; the arrow keys move between its commands.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:

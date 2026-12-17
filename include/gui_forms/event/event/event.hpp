@@ -115,7 +115,7 @@ public:
 // contract gives a handler's std::exception a channel: it returns it to the
 // emitter.
 template <typename... Arguments>
-class Event final {
+class Event final : public LibraryAllocated {
 public:
     using Callback = std::function<void(Arguments...)>;
     using DelegateCallback = Delegate<Arguments...>;
@@ -124,6 +124,8 @@ public:
     ~Event() { disconnect_all(); }
     Event(const Event&) = delete;
     Event& operator=(const Event&) = delete;
+    Event(Event&&) = delete;
+    Event& operator=(Event&&) = delete;
 
     // Deprecated authoring seam: observe events with
     // on(event, owner, &Owner::method). The subscribe overloads and their

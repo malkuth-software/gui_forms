@@ -64,34 +64,18 @@ constexpr std::array<std::array<bool, 4>, 3> workspace_tools_shown{{
 }};
 
 // -- themes -------------------------------------------------------------------
-struct ThemeEntry final {
-    std::string_view id{};
-    std::string_view name{};
-    FamiliarTheme theme{FamiliarTheme::classic};
-};
+// The gallery's items are the built-in theme registry (built_in_themes), in
+// its order and with its titles, so a theme folder added to or removed from
+// assets/themes is followed with no change here. An item's id is
+// `theme.<theme id>`.
+constexpr std::string_view theme_item_prefix = "theme.";
 
-constexpr stx::Array<ThemeEntry, 12> theme_entries{{
-    {"theme.professional", "Professional", FamiliarTheme::windows_professional},
-    {"theme.modern", "Modern flat", FamiliarTheme::modern_flat},
-    {"theme.classic", "Classic", FamiliarTheme::classic},
-    {"theme.xp", "XP style", FamiliarTheme::xp_style},
-    {"theme.seven", "Windows 7 style", FamiliarTheme::windows7_style},
-    {"theme.mac", "macOS style", FamiliarTheme::macos_style},
-    {"theme.messenger", "Glossy messenger", FamiliarTheme::glossy_messenger},
-    {"theme.lodestone", "Lodestone (self-adjusting)", FamiliarTheme::lodestone},
-    {"theme.candy", "Candy", FamiliarTheme::candy},
-    {"theme.material", "gui.material", FamiliarTheme::gui_material},
-    {"theme.nacre", "Nacre", FamiliarTheme::nacre},
-    {"theme.euclid", "Euclid", FamiliarTheme::euclid},
-}};
-
-[[nodiscard]] const ThemeEntry* find_theme(std::string_view id) {
-    for (const ThemeEntry& entry : theme_entries.view()) {
-        if (entry.id == id) {
-            return &entry;
-        }
+// The built-in theme an item names, or null.
+[[nodiscard]] const BuiltInTheme* find_theme(std::string_view item_id) {
+    if (!item_id.starts_with(theme_item_prefix)) {
+        return nullptr;
     }
-    return nullptr;
+    return built_in_theme_named(item_id.substr(theme_item_prefix.size()));
 }
 
 // -- chat ---------------------------------------------------------------------
@@ -249,8 +233,9 @@ private:
         (*theme_gallery_).columns = 3U;
         std::vector<RibbonGalleryCategory> categories{{"familiar", "Familiar themes"}};
         std::vector<RibbonGalleryItem> items{};
-        for (const ThemeEntry& entry : theme_entries.view()) {
-            items.push_back({std::string(entry.id), std::string(entry.name), {}, "familiar"});
+        for (const BuiltInTheme& theme : built_in_themes()) {
+            items.push_back({std::string(theme_item_prefix) + std::string(theme.id), std::string(theme.title), {},
+                             "familiar"});
         }
         (*theme_gallery_).set_items(std::move(categories), std::move(items));
         (*theme_gallery_).command = theme_command_;
@@ -276,12 +261,12 @@ private:
     }
 
     void on_theme_preview(const GalleryPreview& preview) {
-        const ThemeEntry* const entry = find_theme(preview.item_id);
+        const BuiltInTheme* const entry = find_theme(preview.item_id);
         if (entry == nullptr) {
             return;
         }
-        (*theme_sample_).set_theme_override(familiar_theme((*entry).theme));
-        report("Previewing " + std::string((*entry).name));
+        (*theme_sample_).set_theme_override(built_in_theme_build(*entry).theme);
+        report("Previewing " + std::string((*entry).title));
     }
 
     // The preview ends: the sample goes back to the kept theme.
@@ -293,19 +278,19 @@ private:
     void on_theme_value(const std::optional<std::string>& value) {
         kept_theme_ = value.value_or(std::string());
         show_kept_theme();
-        const ThemeEntry* const entry = find_theme(kept_theme_);
-        report(entry != nullptr ? "Kept " + std::string((*entry).name) : std::string("Theme cleared"));
+        const BuiltInTheme* const entry = find_theme(kept_theme_);
+        report(entry != nullptr ? "Kept " + std::string((*entry).title) : std::string("Theme cleared"));
     }
 
     void show_kept_theme() {
-        const ThemeEntry* const entry = find_theme(kept_theme_);
+        const BuiltInTheme* const entry = find_theme(kept_theme_);
         if (entry == nullptr) {
             (*theme_sample_).clear_theme_override();
             (*theme_label_).text = "Kept: the Gallery's own theme";
             return;
         }
-        (*theme_sample_).set_theme_override(familiar_theme((*entry).theme));
-        (*theme_label_).text = "Kept: " + std::string((*entry).name);
+        (*theme_sample_).set_theme_override(built_in_theme_build(*entry).theme);
+        (*theme_label_).text = "Kept: " + std::string((*entry).title);
     }
 
     // -- chat -----------------------------------------------------------------

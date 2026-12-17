@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -28,12 +29,14 @@ namespace gui_forms::detail {
 //
 // Owned by its SubSurface (SurfaceRoot::tool_tips_); every member runs on
 // the sub-surface's thread.
-class SubSurfaceToolTipRequester final : public ToolTipRoute {
+class SubSurfaceToolTipRequester final : public ToolTipRoute, public LibraryAllocated {
 public:
     explicit SubSurfaceToolTipRequester(SubSurface& root) noexcept;
     ~SubSurfaceToolTipRequester() override;
     SubSurfaceToolTipRequester(const SubSurfaceToolTipRequester&) = delete;
     SubSurfaceToolTipRequester& operator=(const SubSurfaceToolTipRequester&) = delete;
+    SubSurfaceToolTipRequester(SubSurfaceToolTipRequester&&) = delete;
+    SubSurfaceToolTipRequester& operator=(SubSurfaceToolTipRequester&&) = delete;
 
     void pointer_moved(Point position, const Control::Ptr& hovered, FrameTime now) override;
     // The press goes to the parent too, whose presenter handles it.

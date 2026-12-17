@@ -38,8 +38,8 @@
   --lodestar-edge: #c3c8ce;
   --lodestar-dark-edge: #9aa1a8;
   /* Signals: selectable, active, setpoint, caution, warning. */
-  --lodestar-select: #00758a;
-  --lodestar-active: #2e7d32;
+  --lodestar-select: #006f83;
+  --lodestar-active: #2b7630;
   --lodestar-setpoint: #a3249b;
   --lodestar-caution: #8a5a00;
   --lodestar-warning: #b3261e;
@@ -80,24 +80,24 @@
   ink-on-chrome-low: #4b5560 on #d5d9de;
   disabled-ink-on-chrome: #9aa1a8 on #e3e6e9;
   disabled-ink-on-paper: #9aa1a8 on #ffffff;
-  phosphor-on-instrument-black: #2e7d32 on #ffffff;
-  signal-on-paper: #00758a on #ffffff;
-  success-on-paper: #2e7d32 on #ffffff;
+  phosphor-on-instrument-black: #2b7630 on #ffffff;
+  signal-on-paper: #006f83 on #ffffff;
+  success-on-paper: #2b7630 on #ffffff;
   chrome: #e3e6e9;
   chrome-low: #d5d9de;
   chrome-middle: #dce0e4;
   chrome-highlight: #ffffff;
   ordinary-line: #c3c8ce;
   dark-line: #9aa1a8;
-  focus: #00758a;
+  focus: #006f83;
   bridge-ink: #4b5560 on #ffffff;
   bridge-muted: #67707a on #ffffff;
-  bridge-select: #00758a on #ffffff;
-  bridge-active: #2e7d32 on #ffffff;
+  bridge-select: #006f83 on #ffffff;
+  bridge-active: #2b7630 on #ffffff;
   bridge-setpoint: #a3249b on #ffffff;
   bridge-caution: #8a5a00 on #ffffff;
   bridge-warning: #b3261e on #ffffff;
-  bridge-key-ink: #00758a on #e3e6e9;
+  bridge-key-ink: #006f83 on #e3e6e9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -158,3 +158,24 @@
 .a661-key { font: field; font-family: Cousine; font-weight: 700; }
 .a661-key::part(face) { background: var(--lodestar-key); }
 .a661-key::part(label) { color: role(bridge-key-ink); }
+
+/* The imported ARINC 661 widgets (gui_forms.a661): each type's class
+   (a661-<type>) and the bridge panels' StyleSets (a661-style-<n>):
+   1 ink, 2 select, 3 active, 4 setpoint, 5 caution, 6 warning, 8 key.
+   a661-label is A661_LABEL's type class and the ink code above. */
+.a661-push-button { font: field; font-family: Cousine; font-weight: 700; }
+.a661-push-button::part(face) { background: var(--lodestar-key); }
+.a661-push-button::part(label) { color: role(bridge-key-ink); }
+.a661-check-button { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-toggle-button { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-edit-box-text { color: role(bridge-setpoint); font: field; font-family: Cousine; font-weight: 700; }
+.a661-edit-box-numeric { color: role(bridge-setpoint); font: field; font-family: Cousine; font-weight: 700; }
+.a661-combo-box { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-scroll-list { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-style-1 { color: role(bridge-ink); }
+.a661-style-2 { color: role(bridge-select); }
+.a661-style-3 { color: role(bridge-active); font-weight: 700; }
+.a661-style-4 { color: role(bridge-setpoint); font-weight: 700; }
+.a661-style-5 { color: role(bridge-caution); font-weight: 700; }
+.a661-style-6 { color: role(bridge-warning); font-weight: 700; }
+.a661-style-8 { font-weight: 700; }

@@ -413,6 +413,10 @@ gui_forms::TreeView
       Publishes the role ``tree``, the accessible name and description, and as
       value the selected item's ID.
 
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      Each shown expander's hit area (collect_hit_areas): the 12-unit square drawn, and the band a press on it lands in (expander_area, which the press reads).
+
    .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
 
       A finger pans the rows when they overflow (TouchAction); its pan position is the top row in logical units plus the offset a precise wheel left in the top row; its snap travel is the way to the row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).

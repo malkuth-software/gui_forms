@@ -68,6 +68,8 @@ Types
      - The chords that invoke one command: at most two (Ctrl+F6 and its macOS equivalent, say).
    * - :cpp:class:`KeyBindings <gui_forms::KeyBindings>`
      - The keys of an application's named keyboard commands (owner decision DK-44, review R3): one object shared by every window of the application, floating windows included (Window::set_key_bindings), so a rebinding made in one window holds in all of them.
+   * - :cpp:class:`KeyboardNavigation <gui_forms::KeyboardNavigation>`
+     - A control's keyboard model and its arrow axis (KeyboardNavigationModel).
    * - :cpp:class:`KeyChord <gui_forms::KeyChord>`
      - One key with the exact modifiers held: Ctrl+F4 is {PhysicalKey::f4, Modifier::control}.
    * - :cpp:class:`KeyEvent <gui_forms::KeyEvent>`
@@ -150,6 +152,8 @@ Types
      - TextInputEvent owns UTF-8 text or composition payload plus replacement range and mutable handled state.
    * - :cpp:class:`TouchDeclaration <gui_forms::TouchDeclaration>`
      - What one control says of a touch contact landing on it at a window position (Control::touch_declaration), read once at the settle: allows: its declared TouchAction (automatic to inherit), which the window intersects with every other on the path to the root; pans: the axes the control itself scrolls when a finger pans it (a scrolling control's axes that can move now; automatic for a control that scrolls nothing).
+   * - :cpp:class:`TouchTargetRegion <gui_forms::TouchTargetRegion>`
+     - One pointer target of a snapshot as the touch selection lays it out: its node's runtime id, its drawn box (window units), its region (HitRegion: the padded box and the region the selection assigns it), whether its collection's viewport cuts it, and whether it meets the touch minimum (hit_target_meets_minimum; true for a larger target).
    * - :cpp:class:`WindowGuidelineFinding <gui_forms::WindowGuidelineFinding>`
      - One finding.
 
@@ -533,7 +537,7 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: DragTracker final
+.. cpp:struct:: DragTracker final : public LibraryAllocated
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
@@ -901,6 +905,22 @@ Types
    .. cpp:function:: bool seed(const KeyMap& defaults)
 
       The host's defaults, taken the first time only; false, changing nothing, once seeded.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: KeyboardNavigation final
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   A control's keyboard model and its arrow axis (KeyboardNavigationModel).
+
+   .. cpp:member:: KeyboardNavigationModel model
+
+      Default: ``{KeyboardNavigationModel::tab_stops}``.
+
+   .. cpp:member:: ArrowAxis axis
+
+      Default: ``{ArrowAxis::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2308,6 +2328,24 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: TouchTargetRegion final
+
+   ``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
+
+   One pointer target of a snapshot as the touch selection lays it out: its node's runtime id, its drawn box (window units), its region (HitRegion: the padded box and the region the selection assigns it), whether its collection's viewport cuts it, and whether it meets the touch minimum (hit_target_meets_minimum; true for a larger target).
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: Rect drawn
+
+   .. cpp:member:: HitRegion region
+
+   .. cpp:member:: bool cut
+
+   .. cpp:member:: bool meets_minimum
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: WindowGuidelineFinding final
 
    ``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
@@ -2330,6 +2368,18 @@ Types
 
 Enumerations
 ------------
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: ArrowAxis
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: horizontal
+
+   .. cpp:enumerator:: vertical
+
+   .. cpp:enumerator:: both
 
 .. cpp:namespace:: gui_forms
 
@@ -2590,6 +2640,18 @@ Enumerations
    .. cpp:enumerator:: down
 
    .. cpp:enumerator:: up
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: KeyboardNavigationModel
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: tab_stops
+
+   .. cpp:enumerator:: roving
+
+   .. cpp:enumerator:: selection
 
 .. cpp:namespace:: gui_forms
 
@@ -3240,7 +3302,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept
 
-   Removes the automation's launch arguments from a program's argv before the program reads it (study 4.2): --mcp (the MCP help), --mcp-shared, --mcp-fcfs, --mcp-appearance-review, --mcp-socket, --mcp-diagnostics, --mcp-help [topic] and --mcp-script <file>. argv's pointers move down and argc shrinks; argv[argc] stays null. The library reads the process's own arguments, so a program that never calls this still gets MCP; one that parses argv calls it first so the arguments do not reach its parser.
+   Removes the automation's launch arguments from a program's argv before the program reads it (study 4.2): --mcp (the MCP help), --mcp-shared, --mcp-fcfs, --mcp-appearance-review, --mcp-socket, --mcp-diagnostics, --mcp-help [topic], --mcp-script <file> and --mcp-files <folder>. program_arguments (gui_forms/application/user_themes) removes the same options, and the user-theme ones, from a list of arguments. argv's pointers move down and argc shrinks; argv[argc] stays null. The library reads the process's own arguments, so a program that never calls this still gets MCP; one that parses argv calls it first so the arguments do not reach its parser.
 
 .. cpp:namespace:: gui_forms::automation
 
@@ -3484,7 +3546,15 @@ Functions, constants and aliases
 
 .. cpp:function:: void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 
-   Appends a target_size finding for each undersized, crowded target.
+   Appends a target_size finding for each undersized, crowded target. An item of a list, tree, table or tree grid that is short only where the collection's viewport cuts it (a row half scrolled out) is judged by its whole box, which scrolling shows, and is not reported.
+
+.. cpp:function:: void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
+
+   Appends a touch_target_size finding for each small target that fails the touch rule (R6). A collection's item cut by its viewport is not judged, as for check_target_sizes; it is still another target's neighbour. The window is the hull of the snapshot's roots. Nothing is judged for more than maximum_hit_targets targets.
+
+.. cpp:function:: void lay_out_touch_targets(const SemanticSnapshot& snapshot, std::vector<TouchTargetRegion>& regions)
+
+   Replaces ``regions`` with the touch layout check_touch_target_sizes judges: the snapshot's pointer targets in snapshot order, laid out by assign_hit_regions in the hull of its roots. Empty for no targets or more than maximum_hit_targets. For a diagnostic view (the Gallery's Hit areas page draws it), never per press.
 
 .. cpp:function:: void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 
@@ -3494,17 +3564,21 @@ Functions, constants and aliases
 
    Reads ``capture`` (premultiplied BGRA, opaque where the window's backplane is) inside ``bounds``, in window units, clipped to the capture. ``scratch`` is the caller's storage for the region's pixels, reused.
 
+.. cpp:function:: TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rect bounds, std::span<const Color> runs, std::vector<std::uint32_t>& scratch)
+
+   Reads ``capture`` inside ``bounds`` as read_text_contrast does, with the text's colours given: the ground is the region's most frequent pixel that is not an opaque run's colour; each of ``runs`` at least a tenth opaque (26 of 255: fainter is no text to be read) is composited over it, and the reading is the pair with the lowest ratio (``dark`` and ``light`` the darker and the lighter of the two). Not judged when the region has no pixel, no ground or no such run.
+
 .. cpp:function:: double required_text_contrast(double size, std::uint16_t weight) noexcept
 
    The ratio text of ``size`` (window units, as seen) and ``weight`` needs: 3 for large text (at least 18, or at least 14 at weight 700 or more), else 4.5.
 
-.. cpp:function:: void check_text_contrast(const Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings)
+.. cpp:function:: void check_text_contrast(Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings)
 
-   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture`` is below its required ratio. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. Writes nothing; a control's layout_font override is the only control code it runs.
+   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture``, inside the node's text region, is below its required ratio (read_painted_text_contrast with its runs' colours where the paint list gives them, read_text_contrast elsewhere). The capture must show the window as it stands, in its own scheme and contrast, which its paint lists were drawn in. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. The text regions come from the window's visual inspection snapshot (SurfaceRoot::visual_inspection_snapshot), which brings layout to its read barrier and never forces painting; the check writes nothing else, and a control's layout_font override is the only control code it runs.
 
 .. cpp:function:: bool audit_window_guidelines(Window& window, std::vector<WindowGuidelineFinding>& findings)
 
-   All three over ``window`` as it stands: its snapshot, and a capture of it for the contrast check. Fills ``findings``, replacing what it held. False when the window gives no capture (no framebuffer painter: a headless window), after the other two checks ran.
+   All four over ``window`` as it stands: its snapshot, and a capture of it for the contrast check. Fills ``findings``, replacing what it held. False when the window gives no capture (no framebuffer painter: a headless window), after the other three checks ran.
 
 .. cpp:function:: std::string window_guideline_finding_text(const WindowGuidelineFinding& finding)
 

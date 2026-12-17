@@ -1,31 +1,151 @@
 /* Kit part: a program's settings (GF_TABLE_SETTINGS, since 1.8) in two
- * folders under the working directory: a plan with every item kind and
- * every value type, each value call and its refusals, the window placement,
- * grid and dock layouts, recent files and bookmarks, save and reopen, two
- * settings objects over the same files (a conflict and its resolution,
- * reload, a conflict copy), diagnostics and following a window's
- * activation. Every slot of the table is called. */
+ * folders under a temporary folder of this run's own: a plan with every
+ * item kind and every value type, each value call and its refusals, the
+ * window placement, grid and dock layouts, recent files and bookmarks, save
+ * and reopen, two settings objects over the same files (a conflict and its
+ * resolution, reload, a conflict copy), diagnostics and following a
+ * window's activation. Every slot of the table is called.
+ *
+ * The folder is made fresh for each run (mkdtemp, or a process-numbered
+ * name under GetTempPath on Windows) and removed with everything in it at
+ * the end, so runs side by side (ctest -j) never share or delete each
+ * other's files, and nothing is left in the working directory. */
+
+/* glibc declares mkdtemp only with it; macOS, the BSDs and MinGW declare it
+ * regardless. Must precede every include. */
+#define _DEFAULT_SOURCE 1
 
 #include "gf_conformance_internal.h"
 
 #include <stdio.h>
 #include <string.h>
 
-#define KIT_ROAMING "gf-kit-settings/roaming"
-#define KIT_LOCAL "gf-kit-settings/local"
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <dirent.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
-/* Files an earlier run may have left, so this run starts fresh. */
-static void remove_earlier_files(void) {
-    static const char* const parts[] = {KIT_ROAMING "/preferences", KIT_LOCAL "/layout", KIT_LOCAL "/recent"};
-    static const char* const suffixes[] = {".settings", ".settings.last-good", ".1.settings", ".2.settings",
-                                           ".3.settings"};
-    char path[128];
-    for (size_t part = 0u; part < sizeof(parts) / sizeof(parts[0]); ++part) {
-        for (size_t suffix = 0u; suffix < sizeof(suffixes) / sizeof(suffixes[0]); ++suffix) {
-            snprintf(path, sizeof(path), "%s%s", parts[part], suffixes[suffix]);
-            (void)remove(path);
-        }
+#define KIT_PATH_SIZE 1024u
+
+/* The run's folder and the plan's two folders inside it. */
+static char kit_root[KIT_PATH_SIZE];
+static char kit_roaming[KIT_PATH_SIZE];
+static char kit_local[KIT_PATH_SIZE];
+
+#if defined(_WIN32)
+
+/* A new folder under the temporary directory, named for this process and a
+ * counter: CreateDirectory fails on a name that exists, so the first name
+ * it makes is this run's alone. */
+static int make_kit_root(void) {
+    char base[MAX_PATH + 1];
+    const DWORD length = GetTempPathA((DWORD)sizeof(base), base);
+    if (length == 0u || length >= sizeof(base)) return 0;
+    /* GUI.Forms paths take '/' only (stxlib::Path refuses '\\'); Windows takes both. */
+    for (char* at = base; *at != '\0'; ++at) {
+        if (*at == '\\') *at = '/';
     }
+    for (unsigned attempt = 0u; attempt < 1000u; ++attempt) {
+        /* A DWORD is 32 bits, as unsigned is on Windows. */
+        const int written = snprintf(kit_root, sizeof(kit_root), "%sgf-kit-settings-%u-%u", base,
+                                     (unsigned)GetCurrentProcessId(), attempt);
+        if (written <= 0 || (size_t)written >= sizeof(kit_root)) return 0;
+        if (CreateDirectoryA(kit_root, NULL)) return 1;
+        if (GetLastError() != ERROR_ALREADY_EXISTS) return 0;
+    }
+    return 0;
+}
+
+/* Removes `path` and everything under it; nonzero when all of it went. */
+/* recursion-bound: the settings folders' depth (root, roaming or local, their files). */
+static int remove_tree(const char* path) {
+    char pattern[KIT_PATH_SIZE];
+    const int written = snprintf(pattern, sizeof(pattern), "%s\\*", path);
+    if (written <= 0 || (size_t)written >= sizeof(pattern)) return 0;
+    int removed = 1;
+    WIN32_FIND_DATAA found;
+    const HANDLE search = FindFirstFileA(pattern, &found);
+    if (search != INVALID_HANDLE_VALUE) {
+        do {
+            if (strcmp(found.cFileName, ".") == 0 || strcmp(found.cFileName, "..") == 0) continue;
+            char child[KIT_PATH_SIZE];
+            const int child_written = snprintf(child, sizeof(child), "%s\\%s", path, found.cFileName);
+            if (child_written <= 0 || (size_t)child_written >= sizeof(child)) {
+                removed = 0;
+                continue;
+            }
+            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0u) {
+                removed = remove_tree(child) && removed;
+            } else if (!DeleteFileA(child)) {
+                removed = 0;
+            }
+        } while (FindNextFileA(search, &found));
+        (void)FindClose(search);
+    }
+    return RemoveDirectoryA(path) && removed;
+}
+
+#else
+
+/* A new folder under $TMPDIR (or /tmp), made by mkdtemp: its name is this
+ * run's alone. */
+static int make_kit_root(void) {
+    const char* base = getenv("TMPDIR");
+    if (base == NULL || base[0] == '\0') base = "/tmp";
+    const size_t base_length = strlen(base);
+    const char* separator = base_length > 0u && base[base_length - 1u] == '/' ? "" : "/";
+    const int written = snprintf(kit_root, sizeof(kit_root), "%s%sgf-kit-settings-XXXXXX", base, separator);
+    if (written <= 0 || (size_t)written >= sizeof(kit_root)) return 0;
+    return mkdtemp(kit_root) != NULL;
+}
+
+/* Removes `path` and everything under it; nonzero when all of it went. */
+/* recursion-bound: the settings folders' depth (root, roaming or local, their files). */
+static int remove_tree(const char* path) {
+    int removed = 1;
+    DIR* const folder = opendir(path);
+    if (folder != NULL) {
+        const struct dirent* entry = NULL;
+        while ((entry = readdir(folder)) != NULL) {
+            if (strcmp((*entry).d_name, ".") == 0 || strcmp((*entry).d_name, "..") == 0) continue;
+            char child[KIT_PATH_SIZE];
+            const int written = snprintf(child, sizeof(child), "%s/%s", path, (*entry).d_name);
+            if (written <= 0 || (size_t)written >= sizeof(child)) {
+                removed = 0;
+                continue;
+            }
+            struct stat facts;
+            if (lstat(child, &facts) == 0 && S_ISDIR(facts.st_mode)) {
+                removed = remove_tree(child) && removed;
+            } else if (unlink(child) != 0) {
+                removed = 0;
+            }
+        }
+        (void)closedir(folder);
+    }
+    return rmdir(path) == 0 && removed;
+}
+
+#endif
+
+/* Makes this run's folder and names the plan's two inside it. */
+static int make_kit_folders(void) {
+    if (!make_kit_root()) return 0;
+    const int roaming = snprintf(kit_roaming, sizeof(kit_roaming), "%s/roaming", kit_root);
+    const int local = snprintf(kit_local, sizeof(kit_local), "%s/local", kit_root);
+    if (roaming <= 0 || (size_t)roaming >= sizeof(kit_roaming) || local <= 0 ||
+        (size_t)local >= sizeof(kit_local)) {
+        (void)remove_tree(kit_root);
+        return 0;
+    }
+    return 1;
 }
 
 static gf_settings_item item_record(gf_settings_item_kind kind, const char* name, uint64_t maximum) {
@@ -79,8 +199,8 @@ static void make_plan(kit_plan* made) {
     (*made).plan.struct_size = (uint32_t)sizeof((*made).plan);
     (*made).plan.preferences_version = 1u;
     (*made).plan.identity = gf_kit_text("app.gui-forms.conformance-kit");
-    (*made).plan.roaming_directory = gf_kit_text(KIT_ROAMING);
-    (*made).plan.local_directory = gf_kit_text(KIT_LOCAL);
+    (*made).plan.roaming_directory = gf_kit_text(kit_roaming);
+    (*made).plan.local_directory = gf_kit_text(kit_local);
     (*made).plan.items = (*made).items;
     (*made).plan.item_count = 5u;
     (*made).plan.keys = (*made).keys;
@@ -349,7 +469,9 @@ static void copies(gf_kit* kit, gf_object first, gf_object window) {
 }
 
 void gf_kit_settings(gf_kit* kit) {
-    remove_earlier_files();
+    const int folders = make_kit_folders();
+    gf_kit_check(kit, folders, "make this run's own temporary settings folder");
+    if (!folders) return;
     plan_refusals(kit);
     const gf_object grid = gf_kit_create(kit, "data_grid_view", "kit.settings.grid");
     const gf_object workspace = gf_kit_create(kit, "dock_workspace", "kit.settings.workspace");
@@ -371,4 +493,6 @@ void gf_kit_settings(gf_kit* kit) {
     gf_kit_status(kit, (*kit).objects.release(window), GF_STATUS_OK, "release the grid's window");
     gf_kit_status(kit, (*kit).objects.release(workspace), GF_STATUS_OK, "release the workspace");
     gf_kit_status(kit, (*kit).objects.release(grid), GF_STATUS_OK, "release the grid");
+    /* Every settings object is released, so nothing holds the files. */
+    gf_kit_check(kit, remove_tree(kit_root), "remove the temporary settings folder and its files");
 }

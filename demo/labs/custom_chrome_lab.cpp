@@ -32,7 +32,11 @@ namespace {
 
 class LabRoot final : public Panel {
 public:
-    explicit LabRoot(StableId id) : Panel(std::move(id)) {}
+    // The lab places its parts at fixed bounds in a fixed window; it never
+    // scrolls, so no bar narrows the right-anchored title.
+    explicit LabRoot(StableId id) : Panel(std::move(id)) {
+        auto_scroll = false;
+    }
 
     void retain(SubscriptionToken token) {
         subscriptions_.push_back(std::move(token));

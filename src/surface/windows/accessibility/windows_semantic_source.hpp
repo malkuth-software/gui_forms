@@ -102,6 +102,13 @@ bool parent_semantic_location(SemanticNode&&, const SemanticLocation&,
 [[nodiscard]] bool find_control_location(const SemanticLocation& at, std::string_view stable_id,
                                          SemanticLocation& found) noexcept;
 
+// The node at or below `at`, control-backed or virtual, with stable ID
+// `stable_id`: the target of a relation (labelled-by, described-by,
+// controlled nodes; gui-study items 6 and 7), which may be a virtual child.
+// Returns false, leaving `found` unchanged, when there is none.
+[[nodiscard]] bool find_identity_location(const SemanticLocation& at, std::string_view stable_id,
+                                          SemanticLocation& found) noexcept;
+
 // Whether `node` publishes `action`.
 [[nodiscard]] bool semantic_has_action(const SemanticNode& node, SemanticAction action) noexcept;
 

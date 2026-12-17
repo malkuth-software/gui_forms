@@ -16,6 +16,7 @@
 #include "../../basic/number_text.hpp"
 #include "numeric_up_down_ic_checks.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <array>
 #include <algorithm>
@@ -92,7 +93,7 @@ std::string delocalized_decimal(std::string_view text, const HostLocale& locale)
 // The scrub mode's drag client and target for one NumericUpDown, which
 // owns it (and so outlives the gesture inside it). Every call is on the
 // control's root's thread, from the engine's dispatch.
-struct NumericUpDownScrub final : public ScrubTarget {
+struct NumericUpDownScrub final : public ScrubTarget, public LibraryAllocated {
 public:
     explicit NumericUpDownScrub(NumericUpDown& numeric) noexcept : numeric_(&numeric), gesture(numeric, *this) {}
 
@@ -320,7 +321,7 @@ std::string NumericUpDown::formatted_value() const {
 std::string NumericUpDown::formatted_number(const double number) const {
     std::string digits;
     if (hexadecimal.read()) {
-        number_text::append_hexadecimal_integer(digits, static_cast<std::int64_t>(std::llround(number)));
+        number_text::append_hexadecimal_integer(digits, stxlib::round_to_i64_saturated(number));
         return digits;
     }
     number_text::append_number_text(digits, number, std::chars_format::fixed, decimal_places.read());

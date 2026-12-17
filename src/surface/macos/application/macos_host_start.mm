@@ -42,6 +42,7 @@ void connect_macos_host() noexcept {
     @autoreleasepool {
         NSApplication* application = [NSApplication sharedApplication];
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
+        apply_identity_dock_icon();
         if (!macos_connected_menu_current()) {
             gui_forms::detail::call_failing_fast("macos.install_application_menu", &detail::install_application_menu);
             connected_menu().store((__bridge const void*)[application mainMenu], std::memory_order_relaxed);

@@ -13,8 +13,9 @@ namespace gui_forms::detail {
 // settle's decision (arrangement_answers_moved) a fresh answer
 // product::part_value gives replaces none of those kept, so the decision
 // compares the final state with the answers from before the first write.
-// Nothing, at no cost, for a control that never asked for one.
-void record_arrangement_write(const Control& control) noexcept;
+// Nothing, at no cost, for a control that never asked for one: false, and
+// true where answers were recorded.
+bool record_arrangement_write(const Control& control) noexcept;
 
 // The settle's decision: whether a fresh answer for one of `control`'s
 // registered arrangement properties (StylePropertyUse::arrangement)

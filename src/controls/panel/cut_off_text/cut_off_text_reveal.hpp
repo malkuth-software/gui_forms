@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -46,12 +47,14 @@ class CutOffTextFace;
 // scrolls or the items change. Closing the owner's window or hiding or
 // disposing the owner revokes the overlay; the revealer then reveals
 // nothing until the next `reveal`. UI thread only.
-class CutOffTextRevealer final {
+class CutOffTextRevealer final : public LibraryAllocated {
 public:
     CutOffTextRevealer() = default;
     ~CutOffTextRevealer();
     CutOffTextRevealer(const CutOffTextRevealer&) = delete;
     CutOffTextRevealer& operator=(const CutOffTextRevealer&) = delete;
+    CutOffTextRevealer(CutOffTextRevealer&&) = delete;
+    CutOffTextRevealer& operator=(CutOffTextRevealer&&) = delete;
 
     // Reveals `text` over its row when its cell cuts it off, replacing any
     // other reveal; conceals and returns false when the text fits, the

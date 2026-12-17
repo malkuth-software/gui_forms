@@ -4,7 +4,8 @@
 // (B10; the sub-surface design note, section 4): how the newest focus change
 // came about, and the bubbling of a key the other tree gave back unhandled.
 //
-// Holder: SubSurfaceHost.
+// Holders: SubSurfaceHost and HostedDocument (a frame program's document,
+// whose program gives keys back across the process boundary).
 //
 // Stale use: the host reaches its root through attached_surface_root(),
 // null once it is detached, and then does nothing; resume_unhandled_key

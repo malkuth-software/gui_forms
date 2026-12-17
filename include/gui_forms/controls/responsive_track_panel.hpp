@@ -197,6 +197,16 @@ public:
     [[nodiscard]] ResponsiveLayoutSnapshot layout_snapshot() const;
 
     [[nodiscard]] Size measure(Size available) override;
+
+protected:
+    // Its measure echoes the offer on the cross axis (and on both without
+    // auto-size). Asked for min-content on an echoed axis, it answers its
+    // children's min-content there inside its padding on the cross axis,
+    // and 0 on a main axis without auto-size (min_content_within), so a
+    // content-sized track neither grows without bound nor drops its items.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+
+public:
     void arrange(Rect final_bounds) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;

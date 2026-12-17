@@ -21,10 +21,14 @@ namespace gui_forms {
 // control's own custom state, exactly one of information, warning, success
 // and error, and its keyline takes the severity's color. `badge` (T4, W-4)
 // is a Badge's count or dot chip, which has normal and disabled looks only.
+// `popup` (gui-study item 36, owner ruling of 2026-12-15) is the one
+// surface family every popup resolves from: a menu's, a drop-down's, a
+// popover's and a date picker's plate and the text on it. It carries no
+// elevation meaning: stacking is drawn by the overlay shadow alone.
 enum class ControlVisualRole : std::uint8_t {
     window, panel, card, button, accent_button, command_button, choice,
     editor, menu_item, selection, progress, tool_tip, link, visited_link,
-    notice, badge, count,
+    notice, badge, popup, count,
 };
 enum class ControlSurfaceState : std::uint8_t {
     normal, hot, pressed, pending, invalid, disabled, deactivated, count,
@@ -55,8 +59,10 @@ struct GUI_FORMS_API ControlVisualContext final {
     bool dark{};
     // While high contrast is on and the host reports its palette: the
     // theme's high-contrast records in that palette (ApplicationResources::
-    // host_high_contrast), which Theme::resolve and high_contrast_palette_of
-    // read; null for GUI.Forms' own palette.
+    // host_high_contrast), observed (the theme owns them); null for
+    // GUI.Forms' own palette. Theme::resolve and high_contrast_palette_of
+    // draw the records in force where one is carried, so a context kept
+    // across a palette change reads the new palette.
     const HostHighContrast* host_high_contrast{};
     friend constexpr bool operator==(const ControlVisualContext& left,
                                      const ControlVisualContext& right) noexcept {

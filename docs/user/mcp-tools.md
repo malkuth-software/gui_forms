@@ -14,7 +14,7 @@ No arguments.
 
 ## `snapshot`
 
-**Snapshot.** The control tree as an outline: each node's role, name, [stable ID], states and value, the actions it takes and what its press opens (needs_user: it opens a dialog the user answers; instead= names a tool that does the same without one; default and cancel: the buttons Enter and Escape press). A virtualized list says how many rows it does not show. Narrow it with root and filter; actions false leaves the actions out. A read: it needs no control.
+**Snapshot.** The control tree as an outline: each node's role, name, [stable ID], states and value, the actions it takes and what its press opens (press=opens_dialog: it opens a dialog, which dialogs reads and dialog_answer answers; default and cancel: the buttons Enter and Escape press). A virtualized list says how many rows it does not show. Narrow it with root and filter; actions false leaves the actions out. A read: it needs no control.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
@@ -40,7 +40,7 @@ No arguments.
 
 ## `act`
 
-**Act.** A semantic action on a node (press, select, expand, collapse, focus, set_value, increment, decrement, show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualized list does not show is reached by its ID. A dialog you opened may be closed (close on the dialog, as Cancel), never submitted. close on a program window's own ID closes the window: save first, then close. A question the program raises during an act (save changes?) is yours and never shown: with no on_unsaved the act stops there, the program stays as it was, and the reply gives the question and its choices; on_unsaved save or discard answers it. Waits for idle and replies with what changed; terse gives the changes as counts. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
+**Act.** A semantic action on a node (press, select, expand, collapse, focus, set_value, increment, decrement, show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualized list does not show is reached by its ID. A dialog your act opens is yours: dialogs reads it and dialog_answer answers it (or close on the dialog cancels it). A file, folder, colour or message dialog the program raises is never shown: on_dialog answers it ahead; without it the reply names it, still open, for dialog_answer. close on a program window's own ID closes the window: save first, then close. A question the program raises during an act (save changes?) is yours and never shown: with no on_unsaved the act stops there, the program stays as it was, and the reply gives the question and its choices; on_unsaved save or discard answers it. Waits for idle and replies with what changed; terse gives the changes as counts. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
@@ -49,8 +49,10 @@ No arguments.
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
 | `action` | one of `press`, `select`, `expand`, `collapse`, `focus`, `set_value`, `increment`, `decrement`, `show_menu`, `close`, `scroll_into_view`, `invoke_command` | no | the action; a node's own actions are in snapshot's actions= |
 | `value` | string | no | the new value, for set_value |
+| `origin` | one of `keyboard`, `pointer` | no | for focus: the modality it arrives with, as the user's Tab (the focus ring shows) or click (it does not); default the program's own focus, which shows it |
 | `terse` | boolean | no | true gives the reply's changes as counts |
 | `on_unsaved` | one of `save`, `discard` | no | The answer to a save changes? question the act raises: save or discard; without it the act stops at the question and replies with it. |
+| `on_dialog` | object | no | The answer to a file, folder, colour or message dialog the act raises, given ahead: fields as dialog_answer takes them (path, paths, folder, color, filter, overwrite) and button (accept, cancel, or a message's choice such as yes). Without it the dialog stays open, not shown, and the reply names it for dialog_answer. overwrite true makes the act destructive. |
 
 ## `reset`
 
@@ -59,6 +61,22 @@ No arguments.
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
+
+## `presentation`
+
+**Presentation.** This session's presentation overrides on a window: reduced_motion, ambient_motion, high_contrast, reduced_transparency, sound_enabled, text_scale and colour_scheme win over the window's own settings (the user's system settings) while your session lasts, and never change those settings; clear names fields to give back (all for every one). They end with the session, and windows lists them. Replies with the window's settings in force and where each override comes from; with no field it only reads them. Setting or clearing is an act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `window` | string | no | a window's stable ID or title; default the active window |
+| `reduced_motion` | boolean | no | false lets motion run on a system that reduces it, true reduces it |
+| `ambient_motion` | boolean | no | the theme's ambient effects (pulses, sweeps) on or off |
+| `high_contrast` | boolean | no |  |
+| `reduced_transparency` | boolean | no |  |
+| `sound_enabled` | boolean | no |  |
+| `text_scale` | number | no | the text scale, 1 for the window's own size |
+| `colour_scheme` | one of `light`, `dark` | no |  |
+| `clear` | array of one of `reduced_motion`, `ambient_motion`, `high_contrast`, `reduced_transparency`, `sound_enabled`, `text_scale`, `colour_scheme`, `all` | no | fields this session gives back to the window's own settings, applied before the fields set in the same call; all for every one |
 
 ## `pointer`
 
@@ -80,7 +98,7 @@ No arguments.
 
 ## `keyboard`
 
-**Keyboard.** Key chords ("Ctrl+S") and sequences, committed text, and composition, to the focused control or to a target focused first. Replies with what changed, as act does. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
+**Keyboard.** Key chords ("Ctrl+S") and sequences, committed text, and composition, to the focused control or to a target focused first, through the program's own input path: each key arrives as the user's would, with the same routing and the same keyboard modality (Tab and Shift+Tab move focus and show the focus ring). Replies with what changed, as act does. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
@@ -139,14 +157,33 @@ No arguments.
 
 ## `inspect`
 
-**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, invalidation, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, geometry, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.
+**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: a661, state, layout, paint, alignment, metrics, dispatcher, interaction, invalidation, draw, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, geometry, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. draw turns the draw section's per-frame trace on or off for this session. A read: it needs no control.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
 | `target` | string | no | a node's stable ID, or #r<n> for a runtime ID |
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
-| `what` | array of one of `state`, `layout`, `paint`, `alignment`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `session`, `schema`, `clipboard`, `contracts`, `guidelines`, `summary`, `layout_reasons`, `geometry`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
+| `what` | array of one of `a661`, `state`, `layout`, `paint`, `alignment`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `draw`, `session`, `schema`, `clipboard`, `contracts`, `guidelines`, `summary`, `layout_reasons`, `geometry`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
+| `draw` | string or integer | no | the draw section's trace for this session: on (64 frames, or as many as it keeps), off, or the frames kept, 0 to 1024; read with what draw, the default when given |
+
+## `dialogs`
+
+**Dialogs.** The open dialogs, each as a form: its id, kind (window, layer, a host dialog: message, open_file, save_file, folder, color), title, owner and form {fields, buttons, schema}. A field has an id, label, kind (text, number with range, step and unit, boolean, choice with its choices, password: write-only), its value and why it is invalid; a button has an id and its role (accept, cancel, other). owner model: your act opened it, and dialog_answer answers it; owner program: the program lets a model answer it; owner user: the program opened it, and it is the user's. A read: it needs no control.
+
+No arguments.
+
+## `dialog_answer`
+
+**Answer a dialog.** Answers an open dialog in one call: sets its fields (by the ids dialogs gives) and presses a button (accept, the default; cancel; or a button's id; a message's choice such as yes or no). Fields are written in order, as the user edits them; a field the dialog then shows invalid stops it before the press, and the reply says why. A path outside the dialog's folder, the program's document folders and the launch's --mcp-files folders is declined; replacing an existing file needs overwrite true and is destructive. Replies with what changed, a dialog the press opened included. An act: it takes control first.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `window` | string | no | a window's stable ID or title; default the active window |
+| `dialog` | string | no | the dialog's id from dialogs; default the newest one you may answer |
+| `fields` | object | no | field id to value, as the dialog's form schema gives them |
+| `button` | string | no | accept (the default), cancel, a button's id, or a message's choice |
+| `terse` | boolean | no | true gives the reply's changes as counts |
 
 ## `batch`
 
@@ -181,6 +218,36 @@ No arguments.
 |---|---|---|---|
 | `mode` | one of `soft`, `hard` | no | soft (the default) closes only when nothing is unsaved; hard ends the session regardless |
 | `discard_unsaved` | boolean | no | with mode hard: unsaved changes are discarded and nothing is asked |
+
+## `a661_address`
+
+**ARINC 661 address.** Resolves an ARINC 661 address in the window's A661 displays: by application, layer and widget ID, or by its stable ID (a661.ua<A>.layer<L>.w<I>). Answers the widget's stable ID (the target snapshot, act and text take), its ARINC 661 and GUI.Forms types, whether its control is attached, its parameters with their current values and the events it raises. A layer (no widget, or widget 0) also lists its widgets.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `address` | string | no | a661.ua<A>.layer<L>[.w<I>] |
+| `application` | integer | no |  |
+| `layer` | integer | no |  |
+| `widget` | integer | no |  |
+
+## `a661_set_parameter`
+
+**ARINC 661 set parameter.** Sets a parameter of the widget at an ARINC 661 address, as the user application's set-parameter does (LabelString, Visible, Enable, Value, SelectedEntry ...): the widget raises no event for it.
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `address` | string | no | a661.ua<A>.layer<L>.w<I> |
+| `application` | integer | no |  |
+| `layer` | integer | no |  |
+| `widget` | integer | no |  |
+| `parameter` | string | yes |  |
+| `value` | boolean or number or string | yes |  |
+
+## `a661_events`
+
+**ARINC 661 events.** The ARINC 661 widget events the crew raised most recently in the window's A661 displays (at most 64 per display), oldest first: the widget's address and stable ID, the event (A661_EVT_SELECTION ...) and its payload.
+
+No arguments.
 
 ## See also
 

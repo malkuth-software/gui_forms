@@ -34,9 +34,19 @@ inline constexpr std::string_view navigation_id_prefix = "gallery.page.";
 inline constexpr std::string_view surface_id_prefix = "gallery.surface.";
 inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
+// Whether the four bridge panels are in the Gallery: the build sets it with
+// GUIForms::A661 (GUI_FORMS_BUILD_A661), whose importer the panels' ARINC
+// 661 halves need; without it the other pages are unchanged.
+#ifndef GUI_FORMS_GALLERY_BRIDGE_PANELS
+#define GUI_FORMS_GALLERY_BRIDGE_PANELS 1
+#endif
+inline constexpr bool gallery_has_bridge_panels = GUI_FORMS_GALLERY_BRIDGE_PANELS != 0;
+inline constexpr std::array<std::string_view, 4> gallery_bridge_panel_pages{
+    "avionics-panel", "naval-panel", "radio-panel", "engine-room-panel"};
+
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 65U : 61U> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -168,8 +178,9 @@ inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
      "TogglePill and CardWithAction written as .control documents, generated at build time and placed by a form that fills the card's slot.",
      false, "Components"},
     // The four bridge panels: OpenBridge-style composites (demo/bridge/
-    // controls) and ARINC 661-style widgets on one page each, under the
-    // Lodestar theme (demo/themes/lodestar).
+    // controls) and ARINC 661 widgets imported from definition files on one
+    // page each, under the Lodestar theme (demo/themes/lodestar).
+#if GUI_FORMS_GALLERY_BRIDGE_PANELS
     {"avionics-panel", "Avionics panel",
      "A flight deck panel in the OpenBridge and ARINC 661 styles: heading, attitude, air data, an engine gauge, mode keys and an alert.",
      false, "Information display"},
@@ -182,6 +193,7 @@ inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
     {"engine-room-panel", "Engine room panel",
      "An engine control room panel in the OpenBridge and ARINC 661 styles: the engine lever, gauges, pumps and valves, tanks and alerts.",
      false, "Information display"},
+#endif
     {"controls-inspection", "Controls inspection",
      "Every stock control at rest in a fixed labeled grid of states, drawn by the window's theme alone.",
      true, "Diagnostics"},
@@ -211,6 +223,37 @@ inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
     {"ui-templates", "UI templates",
      "Sign-in, settings, record and dashboard screens written as form documents, ready to copy into an application.",
      false, "Components"},
+    // The graphics engine's exhibits and the chart marks.
+    {"graphics-polygons", "Moving polygons",
+     "Polygons orbiting and turning on a LiveSurface: each frame sets transforms, the engine repairs old and new bounds in a recycled buffer.",
+     false, "Drawing"},
+    {"graphics-curves", "Bezier curves",
+     "Cubic curves with draggable control points; only the dragged curve is flattened again, and the surface idles when nothing moves.",
+     false, "Drawing"},
+    {"graphics-paths", "Paths and gradients",
+     "Fill rules, joins, caps and gradient spreads from the engine's exact-area rasterizer, stops mixed in linear light.",
+     false, "Drawing"},
+    {"graphics-stress", "Graphics stress",
+     "Up to 4000 moving shapes with a counter of the engine's draw time, nodes drawn and pixels repaired per frame.",
+     false, "Drawing"},
+    {"graphics-spheres", "Shaded spheres",
+     "Lit spheres orbiting in 3D on the renderer the 3D plots share: exact depth, back faces culled, shaded once per pixel.",
+     false, "Drawing"},
+    {"graphics-mesh", "Rotating mesh",
+     "A torus and a ring of spheres turning in 3D; drag to orbit the camera.",
+     false, "Drawing"},
+    {"graphics-surface", "3D plot surface",
+     "A 3D plot surface turning, its ripple meshed again five times a second, on the graphics presenter.",
+     false, "Drawing"},
+    {"chart-marks", "Candlestick, radar, Sankey",
+     "Three chart marks as PlotView series, with the plot's axes, pan, zoom, fit and theme.",
+     false, "Drawing"},
+    // The parts that take presses outside what they draw, and those small
+    // for a finger, in a mail window (owner, 2026-12-15).
+    {"hit-areas", "Hit areas",
+     "A mail window's seams, column dividers, expanders, check box and small buttons, tried with and without "
+     "their hit slop, with their hit areas and touch padding outlined.",
+     true, "Diagnostics"},
 }};
 
 [[nodiscard]] constexpr const GalleryPageSpec* find_gallery_page(std::string_view id) noexcept

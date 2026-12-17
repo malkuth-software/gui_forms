@@ -194,6 +194,10 @@ gui_forms::InfoBanner
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content: the chrome across (keyline, icon, close actuator, the action's natural width, insets and gaps), the text giving way; the measured height.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Control::arrange``: Override to place the control and its children. The base version stores

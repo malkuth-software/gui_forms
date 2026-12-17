@@ -1387,7 +1387,7 @@ Related types
 
       The untranslatable way back (translation design): while set, only the built-in layer resolves, whatever the translation and user files say.
 
-   .. cpp:function:: const std::string& language() const& noexcept
+   .. cpp:function:: std::string_view language() const& noexcept
 
       The language tag of the translation layer, as given to :cpp:func:`set_translation <gui_forms::HelpCatalog::set_translation>` or taken by :cpp:func:`adopt_locale <gui_forms::HelpCatalog::adopt_locale>`; empty without a translation.
 

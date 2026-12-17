@@ -17,11 +17,13 @@
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../layout/geometry/geometry_anatomy.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <array>
 #include <string>
 #include <utility>
 
@@ -70,7 +72,8 @@ constexpr stx::Array<std::string_view, 25> refused_pseudo_classes{{
 
 // The language's functional pseudo-classes, an error written without
 // their arguments.
-constexpr stx::Array<std::string_view, 6> argument_pseudo_classes{{"is", "where", "not", "family", "state", "item"}};
+constexpr stx::Array<std::string_view, 11> argument_pseudo_classes{
+    {"is", "where", "not", "family", "state", "item", "within", "depth", "edge", "on", "near"}};
 
 constexpr stx::Array<std::string_view, 9> refused_pseudo_elements{{
     "before", "after", "first-line", "first-letter", "marker", "placeholder", "selection", "backdrop",
@@ -133,7 +136,9 @@ template <std::size_t Count>
 }
 
 // The anatomy of the control type `registered`, or null when the
-// vocabulary has none. The anatomy is the vocabulary's, borrowed.
+// vocabulary has none. The anatomy is the vocabulary's, borrowed; a
+// geometry kind (`well`, `seam`, `fold`, `shelf`, `relief`) is a type of
+// every vocabulary, its anatomy the language's (layout study 9.5).
 [[nodiscard]] const ControlAnatomy* find_control(const SelectorVocabulary& vocabulary,
                                                  std::string_view registered) noexcept {
     for (const ControlAnatomy& anatomy : vocabulary.controls) {
@@ -141,7 +146,7 @@ template <std::size_t Count>
             return &anatomy;
         }
     }
-    return nullptr;
+    return gui_forms::detail::geometry_anatomy(registered);
 }
 
 // Whether `anatomy` declares the part `registered` among its own parts or
@@ -256,6 +261,14 @@ private:
     [[nodiscard]] bool push_ancestor(std::uint32_t at, AncestorCombinator combinator);
     [[nodiscard]] bool materialize(const Alternative& alternative, RuleSpecificity specificity);
     [[nodiscard]] NameArgument name_argument(std::uint32_t function_token) const noexcept;
+    // A relation fact pseudo-class (layout study 9.5): `:within(well)`,
+    // `:depth(n)`, `:edge(side, code)`, `:on(shelf)` and `:near(fold)`,
+    // each lowered to its standard state.
+    [[nodiscard]] bool read_fact(std::uint32_t function_token, std::string_view name);
+    // Up to two words of a function's arguments (idents or numbers, a comma
+    // between two); `count` is how many were read. False for anything else.
+    [[nodiscard]] bool fact_words(std::uint32_t function_token, std::array<std::uint32_t, 2U>& words,
+                                  std::size_t& count, std::uint32_t& after, std::uint32_t& offending) const noexcept;
     [[nodiscard]] std::uint32_t after_matching_paren(std::uint32_t function_token) const noexcept;
     [[nodiscard]] std::string_view token_text(std::uint32_t index) const noexcept;
     // A function token's name, without its '('.
@@ -557,6 +570,10 @@ bool SelectorPass::read_pseudo() {
     }
     if (equals_ascii_folded(name, "item")) {
         return read_item(next);
+    }
+    if (equals_ascii_folded(name, "within") || equals_ascii_folded(name, "depth") ||
+        equals_ascii_folded(name, "edge") || equals_ascii_folded(name, "on") || equals_ascii_folded(name, "near")) {
+        return read_fact(next, name);
     }
     if (equals_ascii_folded(name, "state")) {
         const NameArgument argument = name_argument(next);
@@ -1135,6 +1152,25 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
             }
         }
     }
+    // A geometry kind's #name and .classes are its object's (the item's):
+    // the object is resolved as an item of its container (layout study 9.5).
+    if (gui_forms::detail::geometry_anatomy(selector.control_type) != nullptr) {
+        if (!selector.stable_id.empty()) {
+            if (!selector.item_id.empty() && selector.item_id != selector.stable_id) {
+                report(DiagnosticCode::selector_syntax, input_.selectors.first.value, "two geometry names");
+                return false;
+            }
+            selector.item_id = std::move(selector.stable_id);
+            selector.stable_id.clear();
+        }
+        for (std::string& name : selector.classes) {
+            if (std::find(selector.item_classes.begin(), selector.item_classes.end(), name) ==
+                selector.item_classes.end()) {
+                selector.item_classes.push_back(std::move(name));
+            }
+        }
+        selector.classes.clear();
+    }
     // The ancestor compounds, nearest first.
     selector.ancestors.assign(workspace_.ancestors.rbegin(), workspace_.ancestors.rend());
     if (selector.surface != SurfaceKind::none && !selector.ancestors.empty()) {
@@ -1224,6 +1260,122 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
     }
     ++emitted_;
     return true;
+}
+
+bool SelectorPass::fact_words(std::uint32_t function_token, std::array<std::uint32_t, 2U>& words,
+                              std::size_t& count, std::uint32_t& after, std::uint32_t& offending) const noexcept {
+    count = 0U;
+    std::uint32_t index = function_token + 1U;
+    bool comma_wanted = false;
+    while (index < end_) {
+        const TokenKind kind = tokens_[index].kind;
+        if (kind == TokenKind::whitespace || kind == TokenKind::comment) {
+            index = index + 1U;
+            continue;
+        }
+        if (kind == TokenKind::right_paren) {
+            after = index + 1U;
+            return count != 0U && !(comma_wanted && count == 0U);
+        }
+        if (kind == TokenKind::comma && comma_wanted) {
+            comma_wanted = false;
+            index = index + 1U;
+            continue;
+        }
+        const bool word = kind == TokenKind::ident || kind == TokenKind::number;
+        if (!word || comma_wanted || count == words.size()) {
+            offending = index;
+            return false;
+        }
+        if (count == 0U) {
+            words.front() = index;
+        } else {
+            words.back() = index;
+        }
+        count = count + 1U;
+        comma_wanted = true;
+        index = index + 1U;
+    }
+    offending = function_token;
+    return false;
+}
+
+bool SelectorPass::read_fact(std::uint32_t function_token, std::string_view name) {
+    Frame& frame = workspace_.frames[depth_];
+    std::array<std::uint32_t, 2U> words{};
+    std::size_t count = 0U;
+    std::uint32_t after = function_token;
+    std::uint32_t offending = function_token;
+    const bool edge = equals_ascii_folded(name, "edge");
+    const std::size_t wanted = edge ? 2U : 1U;
+    if (!fact_words(function_token, words, count, after, offending) || count != wanted) {
+        const std::string spelling = edge ? "':edge()' takes a side and a code: top, end, bottom or start; "
+                                            "free, seam, well or joined"
+                                          : "':" + std::string(name) + "()' takes one argument";
+        report(DiagnosticCode::selector_syntax, offending, spelling);
+        return false;
+    }
+    frame.compound_started = true;
+    index_ = after;
+    const std::string_view first = token_text(words.front());
+    stxlib::Optional<AnatomyState> state = stxlib::Optional<AnatomyState>::none();
+    std::string expected{};
+    if (equals_ascii_folded(name, "within")) {
+        // A named well (`:within(#mix)`) is not in this engine: the facts
+        // say whether a control is in a well and how deep.
+        if (equals_ascii_folded(first, "well")) {
+            state = stxlib::Optional<AnatomyState>::of(AnatomyState::within_well);
+        }
+        expected = "':within()' takes well";
+    } else if (equals_ascii_folded(name, "depth")) {
+        constexpr stx::Array<AnatomyState, 4> depths{
+            {AnatomyState::depth_1, AnatomyState::depth_2, AnatomyState::depth_3, AnatomyState::depth_4}};
+        std::size_t level = 0U;
+        for (const AnatomyState each : depths.view()) {
+            level = level + 1U;
+            if (first == std::to_string(level)) {
+                state = stxlib::Optional<AnatomyState>::of(each);
+            }
+        }
+        expected = "':depth()' takes 1, 2, 3 or 4 (4 or deeper)";
+    } else if (equals_ascii_folded(name, "on")) {
+        if (equals_ascii_folded(first, "shelf")) {
+            state = stxlib::Optional<AnatomyState>::of(AnatomyState::on_shelf);
+        }
+        expected = "':on()' takes shelf";
+    } else if (equals_ascii_folded(name, "near")) {
+        if (equals_ascii_folded(first, "fold")) {
+            state = stxlib::Optional<AnatomyState>::of(AnatomyState::near_fold);
+        }
+        expected = "':near()' takes fold";
+    } else {
+        constexpr stx::Array<std::string_view, 4> sides{{"top", "end", "bottom", "start"}};
+        constexpr stx::Array<std::string_view, 4> codes{{"free", "seam", "well", "joined"}};
+        const std::string_view second = token_text(words.back());
+        std::uint32_t side_index = 0U;
+        for (const std::string_view side : sides.view()) {
+            std::uint32_t code_index = 0U;
+            for (const std::string_view code : codes.view()) {
+                if (equals_ascii_folded(first, side) && equals_ascii_folded(second, code)) {
+                    const std::uint32_t value =
+                        static_cast<std::uint32_t>(AnatomyState::edge_top_free) + 4U * side_index + code_index;
+                    state = stxlib::Optional<AnatomyState>::of(static_cast<AnatomyState>(value));
+                }
+                code_index = code_index + 1U;
+            }
+            side_index = side_index + 1U;
+        }
+        expected = "':edge()' takes top, end, bottom or start, then free, seam, well or joined";
+    }
+    if (state.absent()) {
+        report(DiagnosticCode::selector_syntax, words.front(), expected);
+        return false;
+    }
+    Simple simple{};
+    simple.kind = SimpleKind::state;
+    simple.token = words.front();
+    simple.state = *state.value();
+    return add_simple(simple);
 }
 
 NameArgument SelectorPass::name_argument(std::uint32_t function_token) const noexcept {

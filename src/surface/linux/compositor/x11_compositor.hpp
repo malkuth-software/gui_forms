@@ -5,6 +5,7 @@
 #include "gui_forms/host/compositor/window_backdrop.hpp"
 
 #include <X11/Xlib.h>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 
@@ -29,7 +30,7 @@ struct X11ArgbVisual final {
 // which arrive in the event queue the UI thread reads. Made after the
 // display opens, destroyed before it closes. Without XFixes the owner is
 // read once per report and changes are not followed.
-class X11CompositorWatch final {
+class X11CompositorWatch final : public LibraryAllocated {
 public:
   X11CompositorWatch(Display *display, int screen);
   ~X11CompositorWatch();
@@ -54,15 +55,27 @@ private:
   X11ArgbVisual argb_{};
 };
 
+// The desktop's presentation preferences a window reports, from the
+// settings manager and the session bus. reduced_motion: the portal's
+// reduced-motion key where the portal has one, else the settings manager's
+// Gtk/EnableAnimations (XSettingsWatch::reduced_motion). high_contrast and
+// dark_scheme: the portal's contrast and color-scheme keys (false without
+// a portal). assistive_technology: org.a11y.Status (desktop_bus_watch.hpp).
+struct X11DesktopPreferences final {
+  bool reduced_motion{};
+  bool high_contrast{};
+  bool dark_scheme{};
+  bool assistive_technology{};
+};
+
 // The state a window reports (PLAN.md §2.1): compositing present or
 // absent; `transparent` supported for a window made with the ARGB visual
 // while a compositor runs, no_compositor while none does, host_unsupported
 // for any other window; no material (owner decision T5-Q10). X11 has no
-// transparency, reduced-transparency or high-contrast setting to report.
-// `reduced_motion` is the settings manager's (XSettingsWatch::
-// reduced_motion); text size reaches the window as the Xft.dpi scale, so
-// text_scale stays 1.
-[[nodiscard]] CompositorState x11_compositor_state(bool compositor_present, bool argb_window, bool reduced_motion,
+// transparency or reduced-transparency setting to report. Text size
+// reaches the window as the Xft.dpi scale, so text_scale stays 1.
+[[nodiscard]] CompositorState x11_compositor_state(bool compositor_present, bool argb_window,
+                                                   const X11DesktopPreferences &preferences,
                                                    CompositorGeneration generation) noexcept;
 
 } // namespace gui_forms::host::linux_detail

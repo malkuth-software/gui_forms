@@ -98,6 +98,72 @@ void ScrollableControl::written(const decltype(auto_scroll)&) {
 
 void ScrollableControl::on_auto_scroll_changed(Point) {}
 
+void ScrollableControl::prepare_write(const decltype(has_scrollbars)&, bool&) {
+    require_mutable();
+}
+
+// The bars take space again, or stop taking it: the viewport is laid out
+// again. Autohide's bars start hidden.
+void ScrollableControl::written(const decltype(has_scrollbars)&) {
+    hide_autohide_bars();
+    invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test |
+               Dirty::semantics | Dirty::accessibility);
+}
+
+double ScrollableControl::reserved_bar_thickness() const noexcept {
+    const double reserved = has_scrollbars.read() ? scrollbar_thickness_ : 0.0;
+    return reserved;
+}
+
+void ScrollableControl::reveal_autohide_bars() {
+    if (!scroll_bars_autohide()) {
+        return;
+    }
+    const FrameTime now = FrameClock::now();
+    autohide_deadline_ = now + scroll_autohide_delay_default;
+    if (!bars_revealed_) {
+        bars_revealed_ = true;
+        invalidate(Dirty::paint | Dirty::hit_test);
+    }
+    if (autohide_frames_.connected() || window() == nullptr) {
+        return;
+    }
+    const std::shared_ptr<ScrollableControl> self =
+        std::static_pointer_cast<ScrollableControl>(shared_from_this());
+    autohide_frames_ = (*window()).schedule_ui_timer(
+        *this, scroll_autohide_check_interval, now + scroll_autohide_check_interval, AutohideTick{self});
+}
+
+void ScrollableControl::hide_autohide_bars() {
+    autohide_frames_.disconnect();
+    if (!bars_revealed_) {
+        return;
+    }
+    bars_revealed_ = false;
+    invalidate(Dirty::paint | Dirty::hit_test);
+}
+
+void ScrollableControl::AutohideTick::operator()(FrameTime now) const {
+    const std::shared_ptr<ScrollableControl> live = control.lock();
+    if (live) {
+        (*live).autohide_check(now);
+    }
+}
+
+// A held thumb, arrow or track keeps the bars; otherwise they hide once the
+// content has been still for the delay.
+void ScrollableControl::autohide_check(FrameTime now) {
+    const bool held = dragging_orientation_.present() || pressed_part_ != ScrollPart::none;
+    if (held || scrolling_smoothly()) {
+        autohide_deadline_ = now + scroll_autohide_delay_default;
+        return;
+    }
+    if (now < autohide_deadline_ && scroll_bars_autohide()) {
+        return;
+    }
+    hide_autohide_bars();
+}
+
 void ScrollableControl::prepare_write(const decltype(auto_scroll_margin)&, Size& incoming) {
     require_mutable();
     validate_size(incoming, "AutoScrollMargin must be finite and nonnegative");
@@ -177,11 +243,11 @@ Rect ScrollableControl::display_rectangle() const noexcept {
 
 Rect ScrollableControl::effective_viewport_rectangle() const noexcept {
     // Composite controls commonly own their child arrangement while retaining
-    // Panel/ContainerControl behavior. With no scrolling requested, their
-    // viewport is always the live client rectangle even when they deliberately
-    // bypass ScrollableControl's child-layout pass.
-    if (!auto_scroll.read() && !horizontal_scroll_.visible_ &&
-        !vertical_scroll_.visible_) {
+    // Panel/ContainerControl behavior. With no bar shown, their viewport is
+    // always the live client rectangle even when they deliberately bypass
+    // ScrollableControl's child-layout pass (auto_scroll is on by default,
+    // so this cannot wait for auto_scroll to be off).
+    if (!horizontal_scroll_.visible_ && !vertical_scroll_.visible_) {
         return client_rectangle();
     }
     return viewport_rectangle_;
@@ -256,21 +322,65 @@ ScrollSnapshot ScrollableControl::scroll_snapshot() const noexcept {
             horizontal_scroll_.snapshot(), vertical_scroll_.snapshot()};
 }
 
+namespace {
+
+// An auto-size child's preferred size in `client` as the anchor layout asks
+// it (Control::arrange: unbounded only on a degenerate side), through the
+// child's measure cache (Control::measure_for_layout). The extent and the
+// anchor layout put the same question in one arrange, and an arrange that
+// changes nothing the child reads (a sibling's new size) is answered from
+// the cache: only a measure-dirty child is measured again. A question the
+// cache cannot key is measured uncached, as get_preferred_size does.
+Size anchored_preferred_size(Control& child, Size client) {
+    const Size offered{client.width == 0.0 ? practical_unbounded_extent : client.width,
+                       client.height == 0.0 ? practical_unbounded_extent : client.height};
+    const LayoutConstraint constraint = layout_constraint_at_most(offered);
+    if (valid_layout_constraint(constraint)) {
+        const Size cached = child.measure_for_layout(constraint);
+        return cached;
+    }
+    const Size measured = child.get_preferred_size(client);
+    return measured;
+}
+
+} // namespace
+
 Size ScrollableControl::content_extent() {
     const Size painted = painted_content_extent();
     Size extent{
         std::max({0.0, auto_scroll_min_size.read().width, std::isfinite(painted.width) ? painted.width : 0.0}),
         std::max({0.0, auto_scroll_min_size.read().height, std::isfinite(painted.height) ? painted.height : 0.0})};
     const Insets own_padding = padding.read();
+    // The anchor layout's client, before any bar takes its share. A bar
+    // narrows it, and a child anchored to the far edge moves in with it: such
+    // a child adds what it needs at any width (anchored_child_reach), not
+    // where it lies at this one, so a child stretched over the client never
+    // asks for the other bar once one bar is shown.
+    const Rect client = client_rectangle();
+    const Rect anchor_client{client.x + own_padding.left, client.y + own_padding.top,
+                             std::max(0.0, client.width - own_padding.left - own_padding.right),
+                             std::max(0.0, client.height - own_padding.top - own_padding.bottom)};
     const std::vector<Control::Ptr> retained = snapshot_layout_children();
     for (const Control::Ptr& child : retained) {
         if (!is_current_layout_child(child) || !(*child).visible.read() ||
             (*child).dock.read() != DockStyle::none) {
             continue;
         }
+        // Where the layout puts it, not where it was written: a child
+        // anchored right keeps its distance from the right edge as the
+        // control narrows, where its requested bounds would overhang.
         Rect bounds = (*child).requested_bounds();
-        if ((*child).auto_size.read()) {
-            const Size preferred = (*child).get_preferred_size({0.0, 0.0});
+        Size reach{};
+        if (!(*child).auto_size.read()) {
+            reach = anchored_child_reach(*child, anchor_client);
+        } else {
+            // Measured as the anchor layout measures it (Control's layout of
+            // an auto-size child: the padded client, unconstrained only on a
+            // degenerate side), so the extent is the size the child is given.
+            // A {0, 0} proposal became practical_unbounded_extent on both
+            // sides, and a child that takes the width it is offered (a Ribbon,
+            // a flow panel holding one) reported 1e9 as its width.
+            const Size preferred = anchored_preferred_size(*child, {anchor_client.width, anchor_client.height});
             if (!is_alive()) {
                 return extent;
             }
@@ -282,16 +392,22 @@ Size ScrollableControl::content_extent() {
                 ? std::max(bounds.width, preferred.width) : preferred.width;
             bounds.height = (*child).auto_size_mode.read() == AutoSizeMode::grow_only
                 ? std::max(bounds.height, preferred.height) : preferred.height;
+            reach = {std::max(0.0, bounds.x) + bounds.width, std::max(0.0, bounds.y) + bounds.height};
         }
-        const Insets child_margin = (*child).margin.read();
+        // The child's bounds, the auto-scroll margin and the control's own
+        // padding; not the child's margin. The anchor layout does not place
+        // by margins, and Windows Forms' ScrollableControl adds a child's
+        // Margin only under a layout engine other than the default one
+        // (ApplyScrollbarChanges), which here are the layout panels with
+        // their own extents (arrange_scroll_viewport). With the margin, a
+        // child filling the client exactly showed a bar under the default
+        // auto_scroll.
         extent.width = std::max(
             extent.width,
-            std::max(0.0, bounds.x) + bounds.width + child_margin.right +
-                auto_scroll_margin.read().width + own_padding.right);
+            reach.width + auto_scroll_margin.read().width + own_padding.right);
         extent.height = std::max(
             extent.height,
-            std::max(0.0, bounds.y) + bounds.height + child_margin.bottom +
-                auto_scroll_margin.read().height + own_padding.bottom);
+            reach.height + auto_scroll_margin.read().height + own_padding.bottom);
     }
     return extent;
 }
@@ -320,12 +436,15 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
     const double height = std::max(0.0, client_size.height);
     bool h = auto_scroll.read() ? false : horizontal_scroll_.visible_;
     bool v = auto_scroll.read() ? false : vertical_scroll_.visible_;
+    // A shown bar takes its thickness beside the viewport; autohide's take
+    // none (has_scrollbars).
+    const double reserved = reserved_bar_thickness();
     if (auto_scroll.read()) {
         for (std::int32_t pass = 0; pass != 3; ++pass) {
             const double available_width = std::max(
-                0.0, width - (v ? scrollbar_thickness_ : 0.0));
+                0.0, width - (v ? reserved : 0.0));
             const double available_height = std::max(
-                0.0, height - (h ? scrollbar_thickness_ : 0.0));
+                0.0, height - (h ? reserved : 0.0));
             const bool next_h = approximately_greater(
                 content_extent_.width, available_width);
             const bool next_v = approximately_greater(
@@ -339,8 +458,8 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
     }
     viewport_rectangle_ = {
         0.0, 0.0,
-        std::max(0.0, width - (v ? scrollbar_thickness_ : 0.0)),
-        std::max(0.0, height - (h ? scrollbar_thickness_ : 0.0))};
+        std::max(0.0, width - (v ? reserved : 0.0)),
+        std::max(0.0, height - (h ? reserved : 0.0))};
     content_extent_.width = std::max(content_extent_.width,
                                      viewport_rectangle_.width);
     content_extent_.height = std::max(content_extent_.height,
@@ -601,6 +720,8 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
     }
     const Point before = scroll_position_;
     axis.value_ = next;
+    // Autohide shows the bars while the content moves.
+    reveal_autohide_bars();
     if (orientation == ScrollOrientation::horizontal) {
         scroll_position_.x = next;
     } else {
@@ -635,6 +756,100 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
         notify_scroll(orientation, type, old_value, next);
     }
     return true;
+}
+
+namespace {
+
+// One axis of a scroll for assistive technology: shown, enabled and a range
+// past one page (ScrollableControl::semantic_scroll).
+SemanticScrollAxis semantic_axis_of(const ScrollAxisSnapshot& axis, double reachable) noexcept {
+    SemanticScrollAxis published{};
+    published.scrolls = axis.visible && axis.enabled && reachable > axis.minimum;
+    if (!published.scrolls) {
+        return published;
+    }
+    published.position = std::clamp((axis.value - axis.minimum) / (reachable - axis.minimum) * 100.0, 0.0, 100.0);
+    const double whole = axis.maximum - axis.minimum + 1.0;
+    published.view_size = whole > 0.0 ? std::clamp(axis.large_change / whole * 100.0, 0.0, 100.0) : 100.0;
+    return published;
+}
+
+// The input type a semantic amount stands for, as the bars' arrows and
+// track raise it.
+ScrollEventType scroll_event_of(SemanticScrollAmount amount) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::large_decrement:
+        return ScrollEventType::large_decrement;
+    case SemanticScrollAmount::small_decrement:
+        return ScrollEventType::small_decrement;
+    case SemanticScrollAmount::small_increment:
+        return ScrollEventType::small_increment;
+    case SemanticScrollAmount::large_increment:
+        return ScrollEventType::large_increment;
+    case SemanticScrollAmount::none:
+        break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
+        break;
+    }
+    return ScrollEventType::thumb_position;
+}
+
+// The signed step of `amount` on an axis.
+double scroll_step_of(SemanticScrollAmount amount, const ScrollAxisSnapshot& axis) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::large_decrement:
+        return -axis.large_change;
+    case SemanticScrollAmount::small_decrement:
+        return -axis.small_change;
+    case SemanticScrollAmount::small_increment:
+        return axis.small_change;
+    case SemanticScrollAmount::large_increment:
+        return axis.large_change;
+    case SemanticScrollAmount::none:
+        break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
+        break;
+    }
+    return 0.0;
+}
+
+} // namespace
+
+stxlib::Optional<SemanticScroll> ScrollableControl::semantic_scroll() const {
+    SemanticScroll scroll{};
+    scroll.horizontal = semantic_axis_of(horizontal_scroll_.snapshot(), maximum_offset(ScrollOrientation::horizontal));
+    scroll.vertical = semantic_axis_of(vertical_scroll_.snapshot(), maximum_offset(ScrollOrientation::vertical));
+    if (!scroll.horizontal.scrolls && !scroll.vertical.scrolls) {
+        return stxlib::Optional<SemanticScroll>::none();
+    }
+    return stxlib::Optional<SemanticScroll>::of(scroll);
+}
+
+bool ScrollableControl::on_semantic_scroll(const SemanticScrollRequest& request) {
+    const stxlib::Optional<SemanticScroll> scroll = semantic_scroll();
+    if (scroll.absent()) {
+        return false;
+    }
+    bool moved = false;
+    const std::array<ScrollOrientation, 2U> orientations{ScrollOrientation::horizontal, ScrollOrientation::vertical};
+    for (const ScrollOrientation orientation : orientations) {
+        const bool horizontal = orientation == ScrollOrientation::horizontal;
+        const SemanticScrollAxis& published = horizontal ? (*scroll.value()).horizontal : (*scroll.value()).vertical;
+        const stxlib::Optional<double>& percent = horizontal ? request.horizontal_percent : request.vertical_percent;
+        const SemanticScrollAmount amount = horizontal ? request.horizontal : request.vertical;
+        if (!published.scrolls || (percent.absent() && amount == SemanticScrollAmount::none)) {
+            continue;
+        }
+        const ScrollAxisSnapshot axis = horizontal ? horizontal_scroll_.snapshot() : vertical_scroll_.snapshot();
+        const double reachable = maximum_offset(orientation);
+        const double target = percent.present() ? axis.minimum + (reachable - axis.minimum) * (*percent.value() / 100.0)
+                                                : axis.value + scroll_step_of(amount, axis);
+        const ScrollEventType type = percent.present() ? ScrollEventType::thumb_position : scroll_event_of(amount);
+        moved = apply_axis_input(orientation, target, type, true) || moved;
+    }
+    return moved;
 }
 
 bool ScrollableControl::scroll_to(Point position, ScrollEventType type,
@@ -905,12 +1120,21 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
     // smaller than the mark) and the track is gone.
     const double button_extent =
         product::scroll_arrows(*this) ? scrollbar_button_extent_ : 0.0;
+    // Autohide's bars stand over the content's bottom and right edges, and
+    // only while they show; they leave the corner where both meet empty.
+    const bool overlay = !has_scrollbars.read();
+    if (overlay && !bars_revealed_) {
+        return geometry;
+    }
+    const double thickness = scrollbar_thickness_;
     if (orientation == ScrollOrientation::horizontal) {
         if (!horizontal_scroll_.visible_) {
             return geometry;
         }
-        geometry.bar = {0.0, viewport_rectangle_.height,
-                        viewport_rectangle_.width, scrollbar_thickness_};
+        geometry.bar = overlay
+            ? Rect{0.0, std::max(0.0, viewport_rectangle_.height - thickness),
+                   std::max(0.0, viewport_rectangle_.width - (vertical_scroll_.visible_ ? thickness : 0.0)), thickness}
+            : Rect{0.0, viewport_rectangle_.height, viewport_rectangle_.width, thickness};
         const double button = std::min(button_extent, geometry.bar.width * 0.5);
         geometry.first_button = {geometry.bar.x, geometry.bar.y, button,
                                  geometry.bar.height};
@@ -923,8 +1147,10 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
         if (!vertical_scroll_.visible_) {
             return geometry;
         }
-        geometry.bar = {viewport_rectangle_.width, 0.0,
-                        scrollbar_thickness_, viewport_rectangle_.height};
+        geometry.bar = overlay
+            ? Rect{std::max(0.0, viewport_rectangle_.width - thickness), 0.0, thickness,
+                   std::max(0.0, viewport_rectangle_.height - (horizontal_scroll_.visible_ ? thickness : 0.0))}
+            : Rect{viewport_rectangle_.width, 0.0, thickness, viewport_rectangle_.height};
         const double button = std::min(button_extent, geometry.bar.height * 0.5);
         geometry.first_button = {geometry.bar.x, geometry.bar.y,
                                  geometry.bar.width, button};
@@ -1254,6 +1480,8 @@ void ScrollableControl::end_broken_scroll_press() {
 
 void ScrollableControl::on_detached_from_window() noexcept {
     stop_press();
+    autohide_frames_.disconnect();
+    bars_revealed_ = false;
     // A thumb held as the control left its window is not held after it
     // returns (A-gf-controls-13-F3).
     dragging_orientation_.reset();
@@ -1559,7 +1787,7 @@ void ScrollableControl::on_paint_overlay(Painter& painter, Rect) {
                axis_geometry(ScrollOrientation::horizontal), declared);
     paint_axis(painter, ScrollOrientation::vertical,
                axis_geometry(ScrollOrientation::vertical), declared);
-    if (hscroll() && vscroll()) {
+    if (hscroll() && vscroll() && has_scrollbars.read()) {
         PartPaint corner;
         corner.family = ControlVisualRole::panel;
         corner.role = PartRole::face;
@@ -1723,7 +1951,7 @@ ScrollableControl::Parts ScrollableControl::scrollable_parts() const {
     set_axis_drawn_states(record.vertical_track, record.vertical_decrement_arrow,
                           record.vertical_increment_arrow, record.vertical_thumb,
                           vertical_scroll_.enabled_, axis_press(ScrollOrientation::vertical));
-    if (hscroll() && vscroll()) {
+    if (hscroll() && vscroll() && has_scrollbars.read()) {
         const Rect corner{viewport_rectangle_.width, viewport_rectangle_.height,
                           scrollbar_thickness_, scrollbar_thickness_};
         record.scroll_corner = PartGeometry::from_bounds(corner);
@@ -1876,9 +2104,20 @@ constexpr PropertySpec scrollable_control_auto_scroll_spec{
     .name = "auto_scroll",
     .kind = BindingValueKind::boolean,
     .category = "Layout",
-    .description = "Whether scroll bars appear when content exceeds the client area.",
-    .default_value = PropertyDefault::boolean(false),
+    .description = "Whether the content scrolls when it overflows the space available.",
+    .default_value = PropertyDefault::boolean(true),
     .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec scrollable_control_has_scrollbars_spec{
+    .name = "has_scrollbars",
+    .kind = BindingValueKind::boolean,
+    .category = "Layout",
+    .description = "Whether scroll bars are shown; off with auto_scroll on is autohide.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::arrange | Dirty::paint,
     .bindable = false,
     .assignable_member = true,
 };
@@ -1951,10 +2190,15 @@ std::shared_ptr<const PropertyEnumDescriptor> scroll_snap_detail::scroll_snap_en
 }
 
 const std::array<PropertyEntry, ScrollableControl::scrollable_control_property_count>& ScrollableControl::scrollable_control_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"auto_scroll", &describe_property<scrollable_control_auto_scroll_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"has_scrollbars", &describe_property<scrollable_control_has_scrollbars_spec>,
+         &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::has_scrollbars), &ScrollableControl::has_scrollbars>,
+         &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::has_scrollbars), &ScrollableControl::has_scrollbars>,
          nullptr, nullptr, nullptr,
          nullptr},
         {"auto_scroll_margin", &describe_property<scrollable_control_auto_scroll_margin_spec>,

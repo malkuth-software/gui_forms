@@ -76,6 +76,8 @@ Related types
      - The forward iterator of a :cpp:class:`BoundedRange <gui_forms::BoundedRange>`: dereferencing it gives the current index, ``++`` moves to the next, and two iterators are equal at the same index.
    * - :cpp:class:`BoxLength <gui_forms::BoxLength>`
      - A length along one axis of the part's box: ``fraction`` of the box's extent on that axis plus ``units`` logical units, as CSS's <length-percentage> (a percentage, a length, or the calc() of both).
+   * - :cpp:class:`BuiltInTheme <gui_forms::BuiltInTheme>`
+     - The built-in theme registry (owner, 2026-12-16: the registry accumulates the themes from a directory, so no list is kept by hand).
    * - :cpp:class:`CachedPartRaster <gui_forms::CachedPartRaster>`
      - A part's cached raster and what drew it: the primitive, every parameter (animated ones included, since they change the pixels), the target with its states restricted to those the primitive reads, and the extent.
    * - :cpp:class:`CandySeed <gui_forms::CandySeed>`
@@ -274,6 +276,8 @@ Related types
      - gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference).
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
      - A hatch: square cells ``cell`` units wide, each divided into hatch_cell_squares by hatch_cell_squares squares, with the corner of a cell at ``anchor`` (so the pattern stays put while the filled rectangle moves).
+   * - :cpp:class:`HitRegion <gui_forms::HitRegion>`
+     - A target's touch geometry, laid out with the targets: - padded: its box grown by its owned padding (owned_hit_padding), the space in which a touch may select it (its edges included); - effective: the region the selection actually assigns it, its box and as far out from the middle of each side as select_touch_target with touch_scorer keeps choosing it, cut at the room's edge.
    * - :cpp:class:`HitTarget <gui_forms::HitTarget>`
      - One target of a hit partition: its painted bounds and the shape drawn in them, and ``reach``, an authored growth beyond the bounds on every side (a seam's or a composite part's ``hit-expand``), in the bounds' units.
    * - :cpp:class:`HostHighContrast <gui_forms::HostHighContrast>`
@@ -453,7 +457,7 @@ Related types
    * - :cpp:class:`PartGeneratorMemo <gui_forms::PartGeneratorMemo>`
      - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
-     - A part's hit region (T1's hand-off) as the only target in its room: a point hits when it lies inside the shape in the bounds or inside the grown bounds (grown_hit_bounds with no reach).
+     - A part's click region (T1's hand-off) as the only target in its room: its box, corners included, and nothing beyond it (a click hits what is drawn).
    * - :cpp:class:`PartItemIdentity <gui_forms::PartItemIdentity>`
      - One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
    * - :cpp:class:`PartItemScope <gui_forms::PartItemScope>`
@@ -589,7 +593,7 @@ Related types
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
      - One axis of a slice plan.
    * - :cpp:class:`StateLayerTable <gui_forms::StateLayerTable>`
-     - The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
+     - The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1; the most a layer takes, capped per part at the contrast floor), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
    * - :cpp:class:`String <gui_forms::String>`
      - GUI.Forms' text type for public records whose text sits inside a ``stxlib::Optional`` (such as :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`, :cpp:class:`TaskDialogResult <gui_forms::TaskDialogResult>` and :cpp:class:`DockPanelId <gui_forms::DockPanelId>`), over ``stxlib::Utf8String``; everywhere else the API uses ``std::string``.
    * - :cpp:class:`StrokeStyle <gui_forms::StrokeStyle>`
@@ -668,6 +672,8 @@ Related types
      - What validating theme packages found (validate_theme_packages): whether they compile, and every finding, warnings included.
    * - :cpp:class:`ThemeWindowBackdrop <gui_forms::ThemeWindowBackdrop>`
      - The theme's window backdrop: what a window showing the theme asks the compositor for, and the base its backplane is drawn from over each backdrop the window may be granted (notes:planning/stages/T5-compositor/PLAN.md §4.1).
+   * - :cpp:class:`TouchSelection <gui_forms::TouchSelection>`
+     - One touch selection with what it weighed, for diagnostics: the chosen target, its share of the summed pulls of the candidates (1 when it is the only one), and how many candidates there were.
    * - :cpp:class:`UnkeptPartAssembly <gui_forms::UnkeptPartAssembly>`
      - One of a window's assemblies for parts that keep none of their own (a part without a record, and every part's derived dark variant): the assembly, the role whose dark variant darkened it (none for a light assembly) and whether it holds one yet.
    * - :cpp:class:`UserThemeFiles <gui_forms::UserThemeFiles>`
@@ -796,11 +802,15 @@ Related types
 
    .. cpp:member:: StateLayer state_layer
 
-      The state rule's inputs (gui-study item 27): the part's layer, its disabled state and the content colour laid over its fills. Default: ``{StateLayer::none}``.
+      The state rule's inputs (gui-study item 27): the part's layer, its disabled state, the content colour laid over its fills, and the muted text and floor that cap the layer's strength with it. Default: ``{StateLayer::none}``.
 
    .. cpp:member:: bool state_disabled
 
    .. cpp:member:: Color state_content
+
+   .. cpp:member:: Color state_muted_text
+
+   .. cpp:member:: double state_floor
 
    .. cpp:member:: SurfaceMaterial floor
 
@@ -1055,6 +1065,34 @@ Related types
    .. cpp:member:: double fraction
 
    .. cpp:member:: double units
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: BuiltInTheme final
+
+   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
+
+   The built-in theme registry (owner, 2026-12-16: the registry accumulates the themes from a directory, so no list is kept by hand). It holds every theme GUI.Forms ships: those written in C++ (FamiliarTheme, without its own package) and every package in assets/themes, which the build collects by folder and embeds (cmake/embed_theme_packages.cmake), each with the id, title and order its manifest gives. Adding or removing a theme folder is the whole change: the registry, and every list a program builds from it, follows. A package that is also a FamiliarTheme (candy, gui-material, whose builds derive from an accent) keeps its FamiliarTheme, so its seeded builders still apply.
+
+   .. cpp:member:: std::string_view id
+
+      The theme's id: a FamiliarTheme's, or its package's directory name.
+
+   .. cpp:member:: std::string_view title
+
+      The title a program shows for it.
+
+   .. cpp:member:: std::uint32_t order
+
+      Where the registry lists it, lowest first; ties by id.
+
+   .. cpp:member:: stxlib::Optional<FamiliarTheme> familiar
+
+      The C++ theme of the same id, where there is one.
+
+   .. cpp:member:: bool packaged
+
+      Whether it ships as a package in assets/themes.
 
 .. cpp:namespace:: gui_forms
 
@@ -1469,11 +1507,11 @@ Related types
 
       How many scoped custom property names the rules' conditions read (P12).
 
-   .. cpp:function:: const std::vector<RuleDiagnostic>& diagnostics() const& noexcept
+   .. cpp:function:: std::span<const RuleDiagnostic> diagnostics() const& noexcept
 
       The diagnostics compilation produced, one per dropped declaration or rule. Not callable on a temporary.
 
-   .. cpp:function:: const std::vector<std::string>& published_values() const& noexcept
+   .. cpp:function:: std::span<const std::string> published_values() const& noexcept
 
       The published values the sheet's expressions read, in position order (an invalid name is kept empty, so later positions stay).
 
@@ -1990,7 +2028,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: ControlDeclarations final
+.. cpp:class:: ControlDeclarations final : public LibraryAllocated
 
    ``#include <gui_forms/engine/control_declarations/control_declarations.hpp>`` (:src:`source <include/gui_forms/engine/control_declarations/control_declarations.hpp>`)
 
@@ -2055,6 +2093,8 @@ Related types
    .. cpp:member:: stxlib::Optional<double> block_size
 
    .. cpp:member:: stxlib::Optional<double> minimum_inline_size
+
+   .. cpp:member:: stxlib::Optional<double> minimum_block_size
 
    .. cpp:member:: stxlib::Optional<double> padding_inline
 
@@ -2244,7 +2284,7 @@ Related types
 
    .. cpp:member:: const HostHighContrast* host_high_contrast
 
-      While high contrast is on and the host reports its palette: the theme's high-contrast records in that palette (ApplicationResources:: host_high_contrast), which Theme::resolve and high_contrast_palette_of read; null for GUI.Forms' own palette.
+      While high contrast is on and the host reports its palette: the theme's high-contrast records in that palette (ApplicationResources:: host_high_contrast), observed (the theme owns them); null for GUI.Forms' own palette. Theme::resolve and high_contrast_palette_of draw the records in force where one is carried, so a context kept across a palette change reads the new palette.
 
 .. cpp:namespace:: gui_forms
 
@@ -3900,6 +3940,22 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HitRegion final
+
+   ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
+
+   A target's touch geometry, laid out with the targets: - padded: its box grown by its owned padding (owned_hit_padding), the space in which a touch may select it (its edges included); - effective: the region the selection actually assigns it, its box and as far out from the middle of each side as select_touch_target with touch_scorer keeps choosing it, cut at the room's edge. The touch minimum (R6) and the window guidelines read it.
+
+   .. cpp:member:: Rect padded
+
+   .. cpp:member:: Rect effective
+
+   .. cpp:member:: HitRegionKind kind
+
+      Default: ``{HitRegionKind::larger}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HitTarget final
 
    ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
@@ -3918,7 +3974,7 @@ Related types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast). ApplicationResources makes one per theme the first time a context asks for it while the host reports its palette, and keeps it until the palette or the program theme changes. ``theme`` is observed and named with its rules' serial (unique per theme), so a record never answers for a later theme at the same address.
+   A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast). The theme makes and owns its records (Theme::host_high_contrast), one per palette the host showed, for its life; a context only observes one. ``theme`` names the theme that made it, with its rules' serial.
 
    .. cpp:member:: const Theme* theme
 
@@ -4793,7 +4849,7 @@ Related types
 
 .. cpp:namespace:: gui_forms::engine_light
 
-.. cpp:class:: LightPlaneCache final
+.. cpp:class:: LightPlaneCache final : public LibraryAllocated
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
@@ -6439,7 +6495,7 @@ Related types
 
    ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
 
-   A part's hit region (T1's hand-off) as the only target in its room: a point hits when it lies inside the shape in the bounds or inside the grown bounds (grown_hit_bounds with no reach). A part with neighbours takes partition_hit over all of them instead, so that its growth never crosses another target's painted bounds or its midline.
+   A part's click region (T1's hand-off) as the only target in its room: its box, corners included, and nothing beyond it (a click hits what is drawn). A part with neighbours, or a touch, takes hit_region_at over all of them instead.
 
    .. cpp:member:: Rect bounds
 
@@ -6518,7 +6574,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: PartMotion final
+.. cpp:struct:: PartMotion final : public LibraryAllocated
 
    ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 
@@ -8248,7 +8304,7 @@ Related types
 
    ``#include <gui_forms/theme/state_layers/state_layers.hpp>`` (:src:`source <include/gui_forms/theme/state_layers/state_layers.hpp>`)
 
-   The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
+   The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1; the most a layer takes, capped per part at the contrast floor), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
 
    .. cpp:member:: double hover
 
@@ -8648,6 +8704,10 @@ Related types
 
       The theme's engine, which paint_part calls for every part. The theme owns it, so every window showing the theme shares it (T2 plan).
 
+   .. cpp:function:: const HostHighContrast* host_high_contrast_in_force() const noexcept
+
+      The records in force (host_high_contrast), or null; any thread.
+
 
    .. rubric:: Methods
 
@@ -8719,7 +8779,7 @@ Related types
 
       The ramp color for an accent index; an index past the end of the ramp wraps around it.
 
-   .. cpp:function:: const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept
+   .. cpp:function:: std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const& noexcept
 
       The overlay shadow's layers for ordinary or high-contrast presentation; empty when the theme casts none.
 
@@ -8738,6 +8798,14 @@ Related types
    .. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts, const HighContrastPalette& palette) const noexcept
 
       As above, a forced role's pair read from ``palette`` (the host's, high_contrast_palette_of) in place of GUI.Forms' own.
+
+   .. cpp:function:: const HostHighContrast* host_high_contrast(const HighContrastPalette& palette, bool make) const
+
+      This theme's records in the host's high-contrast ``palette`` (HostHighContrast), made in it the first time it is asked for and held by the theme for its life, one per distinct palette (bounded by the palettes the host shows), so a context's pointer to one stays valid while the theme lives. Asking makes them the records in force: resolve draws a context carrying a host record in this theme's records in force, never in an older palette's. ``make`` false (another thread) only answers the records in force when they are ``palette``'s, else null. ApplicationResources asks, on the UI thread, with the palette its hints hold (ApplicationResources::host_high_contrast); the records are made and switched there and at a window's settle, outside any paint. Throws std::bad_alloc when a record cannot be made, leaving the records in force as they were.
+
+   .. cpp:function:: void leave_host_high_contrast() const noexcept
+
+      The host reports no palette now: no records are in force, and a context still carrying one resolves in GUI.Forms' own palette. Kept records stay held. UI thread only.
 
 .. cpp:namespace:: gui_forms
 
@@ -9642,6 +9710,20 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: TouchSelection final
+
+   ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
+
+   One touch selection with what it weighed, for diagnostics: the chosen target, its share of the summed pulls of the candidates (1 when it is the only one), and how many candidates there were. Nothing branches on the share.
+
+   .. cpp:member:: stxlib::Optional<std::size_t> target
+
+   .. cpp:member:: double share
+
+   .. cpp:member:: std::size_t candidates
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: UnkeptPartAssembly final
 
    ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
@@ -10399,10 +10481,6 @@ Enumerations
 
    .. cpp:enumerator:: gui_material
 
-   .. cpp:enumerator:: nacre
-
-   .. cpp:enumerator:: euclid
-
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -10564,6 +10642,18 @@ Enumerations
    .. cpp:enumerator:: cross
 
    .. cpp:enumerator:: diagonal_cross
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HitRegionKind
+
+   ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
+
+   .. cpp:enumerator:: small
+
+   .. cpp:enumerator:: larger
+
+   .. cpp:enumerator:: hidden
 
 .. cpp:namespace:: gui_forms
 
@@ -11658,6 +11748,8 @@ Enumerations
    .. cpp:enumerator:: block_size
 
    .. cpp:enumerator:: minimum_inline_size
+
+   .. cpp:enumerator:: minimum_block_size
 
    .. cpp:enumerator:: padding_inline
 
@@ -13004,9 +13096,21 @@ Functions, constants and aliases
 
    How much of the device pixel (x, y) ``shape`` covers when drawn in ``box`` (logical units) at ``scale`` device pixels per unit, from 0 to 1: one half minus the signed distance of the pixel's center in device pixels, clamped. The same inputs give the same coverage on every host.
 
+.. cpp:function:: constexpr bool owned_band_applies(PointerSource source) noexcept
+
+   Whether a press from ``source`` (pointer_source of its pointer_id, which the host sets from the platform's own report: Windows WM_POINTER PT_TOUCH, X11 XI2 touch events) is a touch, which the owned padding serves. A mouse, a touchpad and a trackpad hit what is drawn. A pen is treated as a click until the owner rules on it; this function is that one choice.
+
+.. cpp:function:: bool hit_target_small(Rect bounds) noexcept
+
+   Whether ``bounds`` misses minimum_hit_target on either axis.
+
+.. cpp:function:: Size owned_hit_padding(Rect box) noexcept
+
+   The padding a target with drawn box ``box`` owns on each axis (the owner's law, 2026-12-15): max(owned_hit_band, (minimum_hit_target - size) / 2), so that a part short of 24 on an axis owns up to 24 there. The one function that sets it; a target's authored reach widens it.
+
 .. cpp:function:: Rect grown_hit_bounds(const HitTarget& target) noexcept
 
-   The space ``target`` may claim beyond what it paints: its bounds grown on every side by its reach, then about their centre on each axis shorter than minimum_hit_target to that length.
+   The space ``target`` claims for a click beyond what it paints: its bounds grown on every side by its authored reach (none when it has no reach).
 
 .. cpp:function:: bool hit_target_paints(const HitTarget& target, Point point) noexcept
 
@@ -13014,15 +13118,43 @@ Functions, constants and aliases
 
 .. cpp:function:: stxlib::Optional<double> hit_target_reach(const HitTarget& target, Rect room, Point point) noexcept
 
-   The distance from ``point`` to ``target``'s painted bounds where ``point`` lies in its grown bounds and in ``room`` (the space targets may grow into, such as their control's client area); none elsewhere. 0 inside the bounds.
+   The distance from ``point`` to ``target``'s painted bounds where ``point`` lies in its grown bounds (grown_hit_bounds) and in ``room``; none elsewhere. 0 inside the bounds.
 
-.. cpp:function:: stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, Rect room, Point point) noexcept
+.. cpp:function:: stxlib::Optional<double> grown_size_pull(const HitTarget& target, const HitRegion& region, Point point) noexcept
 
-   The hit-region partition (owner ruling of 2026-12-15): which of ``targets``, listed topmost first, a pointer at ``point`` hits. - Painted bounds always win: the topmost target painting ``point`` (hit_target_paints) takes it, whatever another target's growth covers. - Elsewhere a region grows only into space no target paints, within ``room``: among the targets whose grown bounds hold ``point``, the nearest by distance to its painted bounds takes it, so the boundary between two grown regions is their midline; at equal distances the topmost. - None where no region reaches ``point``, or for more than maximum_hit_targets targets. The same partition serves mouse, pen and touch.
+   The grown-size law (the owner's, approved 2026-12-15): a part pulls a touch with A = (24 / g)², g = min(w + 2·dx, h + 2·dy), where w × h is its drawn box and dx, dy the point's distance outside it on each axis (0 inside). The smallest grown size wins: g is taken in fixed point (1/1024 u), so equal sizes give equal pulls and comparing pulls is comparing g; no square root is taken. None outside the padded box.
 
-.. cpp:function:: bool hit_target_meets_minimum(std::span<const HitTarget> targets, std::size_t index) noexcept
+.. cpp:function:: TouchSelection weigh_touch(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point, TouchScorer scorer) noexcept
 
-   Whether ``targets[index]`` meets the minimum (WCAG 2.2, 2.5.8's spacing exception): its bounds 24 × 24 or larger, or a circle of minimum_hit_target diameter on its centre crossing no other target's bounds and no other undersized target's circle. False for an index out of range.
+   select_touch_target with its share (TouchSelection).
+
+.. cpp:function:: bool assign_hit_regions(std::span<const HitTarget> targets, Rect room, std::span<HitRegion> regions) noexcept
+
+   Lays out the touch geometry of ``targets``, listed topmost first, inside ``room`` (the window, or the control's client area for its parts), one region per target into ``regions``. Run when the targets are laid out, never per press. False, ``regions`` untouched, when the spans differ in size or hold more than maximum_hit_targets.
+
+.. cpp:function:: bool assign_hit_padding(std::span<const HitTarget> targets, std::span<HitRegion> regions) noexcept
+
+   The part of assign_hit_regions the selection reads: each target's padded box and kind, with no assigned region probed (``effective`` stays empty). For a window's many targets (SurfaceRoot's touch index), in time linear in the targets for each one. False, ``regions`` untouched, as for assign_hit_regions.
+
+.. cpp:function:: stxlib::Optional<std::size_t> select_touch_target(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point, TouchScorer scorer) noexcept
+
+   The touch selection, a pure function of the settled geometry and the reported point (no contact size, shape or orientation is read): the candidates are the targets, not hidden, whose padded box holds ``point``, drawn box or padding alike, and the largest ``scorer`` pull wins, a tie going to the drawn box nearer the point (squared distance, 0 inside), then to the smaller drawn box, then to the topmost. A point that one candidate covers is that one's (a direct hit); where a smaller part's padding lies over a larger part's box, the law decides (overlaps are shared padding). With a null ``scorer``, the topmost target painting the point. None where no candidate scores, or when the spans differ in size.
+
+.. cpp:function:: stxlib::Optional<std::size_t> hit_region_at(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point, PointerSource source) noexcept
+
+   Which of ``targets``, listed topmost first, a press at ``point`` from ``source`` hits, with ``regions`` laid out by assign_hit_regions: - a click (owned_band_applies false) hits what is drawn: the topmost target painting ``point``; elsewhere only an authored reach (hit-expand) claims it, the target nearest its bounds, the topmost at a tie; - a touch is select_touch_target with touch_scorer. None where nothing is hit, or when the spans differ in size.
+
+.. cpp:function:: stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, Point point, PointerSource source) noexcept
+
+   hit_region_at for targets with no regions laid out: each target's padded box is worked out as the press needs it, so a control that lays out its targets keeps their regions and calls hit_region_at instead. None for more than maximum_hit_targets targets.
+
+.. cpp:function:: bool hit_target_meets_minimum(std::span<const HitTarget> targets, std::span<const HitRegion> regions, std::size_t index) noexcept
+
+   Whether ``targets[index]`` meets the minimum for a touch (R6), with ``regions`` laid out for ``targets`` by assign_hit_regions: its effective region is at least 24 × 24, or a circle of minimum_hit_target diameter on its box's centre touches no other target's effective region. A target inside another, or holding another, is that one's part and not measured against it. False for an index out of range, a hidden target, and spans of different sizes.
+
+.. cpp:function:: bool click_target_meets_minimum(std::span<const HitTarget> targets, std::size_t index) noexcept
+
+   Whether ``targets[index]`` meets the minimum for a click (WCAG 2.2, 2.5.8, on what is drawn): its bounds 24 × 24 or larger, or a circle of minimum_hit_target diameter on its centre crossing no other target's bounds and no other small target's circle. A target inside another, or holding another, is not measured against it. False for an index out of range.
 
 .. cpp:function:: bool part_hit(const PartHitRegion& region, Point point) noexcept
 
@@ -13036,11 +13168,23 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double minimum_hit_target
 
-   The least pointer target (owner ruling of 2026-12-15, design language §7.4): 24 × 24 logical units, or a smaller target with no other target inside a circle of this diameter on its centre. One rule for mouse, pen and touch. Value: ``24.0``.
+   The least pointer target (owner ruling of 2026-12-15, design language §7.4): 24 × 24 logical units. A target that misses it on either axis is small (hit_target_small); one that meets it on both is larger. Value: ``24.0``.
+
+.. cpp:var:: constexpr double owned_hit_band
+
+   The padding every target owns around its drawn box (the owner's rules R1 to R6, 2026-12-15), in layout units, so it scales with the control (owned_hit_padding). It is never drawn and is not a click region: only a touch reads it (owner, 2026-12-15: "a click should only ever be real, meaning nothing invisible should be clickable"). Value: ``4.0``.
 
 .. cpp:var:: constexpr std::size_t maximum_hit_targets
 
    The most targets one partition reads (partition_hit refuses more). Value: ``4096U``.
+
+.. cpp:type:: TouchScorer = stxlib::Optional<double> (*)(const HitTarget& target, const HitRegion& region, Point point) noexcept
+
+   A touch scorer: the pull of ``target`` on a touch at ``point``, which lies in the target's padded box (in its drawn box or around it). The largest pull wins; none rules the target out. select_touch_target takes it as a parameter and touch_scorer names the one in use.
+
+.. cpp:var:: constexpr TouchScorer touch_scorer
+
+   The scorer every touch selection uses. Value: ``&grown_size_pull``.
 
 .. cpp:namespace:: gui_forms
 
@@ -13466,7 +13610,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``, ``nacre``, ``euclid``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -13509,6 +13653,22 @@ Functions, constants and aliases
    The theme, built on its first call (thread-safe; later calls return the same build) and kept for the life of the program. ``theme`` is below familiar_theme_count.
 
 .. cpp:function:: std::shared_ptr<const Theme> familiar_theme(FamiliarTheme theme)
+
+.. cpp:function:: std::span<const BuiltInTheme> built_in_themes()
+
+   Every built-in theme, by order and then id. Static storage, made on the first call (thread-safe).
+
+.. cpp:function:: const BuiltInTheme* built_in_theme_named(std::string_view id)
+
+   The built-in theme ``id`` names, or null.
+
+.. cpp:function:: const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme)
+
+   The theme's build, made on its first call (thread-safe) and kept for the life of the program: a FamiliarTheme's familiar_theme_build, else its package compiled as a program loading it from disk compiles it.
+
+.. cpp:function:: std::shared_ptr<const Theme> built_in_theme(std::string_view id)
+
+   The theme ``id`` names, built on first use; null for none.
 
 .. cpp:var:: constexpr std::size_t familiar_theme_count
 
@@ -14330,9 +14490,9 @@ Functions, constants and aliases
 
    As above in ``palette`` in place of GUI.Forms' own: a part takes its theme's (Theme::high_contrast_palette), which is the host's while the host's high-contrast mode is on.
 
-.. cpp:function:: inline HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept
+.. cpp:function:: HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept
 
-   The palette forced high contrast draws ``context`` in: the host's where the context carries it, else GUI.Forms' own.
+   The palette forced high contrast draws ``context`` in: where the context carries host records, the palette of the records in force in the theme that made them (Theme::host_high_contrast), so a context kept from before a palette change reads the new one; else, and where none are in force, GUI.Forms' own. The carried record is valid while its theme lives (the theme owns it).
 
 .. cpp:function:: inline std::vector<Color> provisional_accent_ramp()
 

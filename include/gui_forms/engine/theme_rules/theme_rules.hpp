@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/engine/motion_value/motion_value.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
@@ -135,13 +136,13 @@ public:
     // How many scoped custom property names the rules' conditions read
     // (P12).
     [[nodiscard]] std::size_t scoped_name_count() const noexcept { return scoped_names_.size(); }
-    [[nodiscard]] const std::vector<RuleDiagnostic>& diagnostics() const& noexcept { return diagnostics_; }
-    const std::vector<RuleDiagnostic>& diagnostics() const&& = delete;
+    [[nodiscard]] std::span<const RuleDiagnostic> diagnostics() const& noexcept { return diagnostics_; }
+    std::span<const RuleDiagnostic> diagnostics() const&& = delete;
 
     // The published values the sheet's expressions read, in position order
     // (an invalid name is kept empty, so later positions stay).
-    [[nodiscard]] const std::vector<std::string>& published_values() const& noexcept { return published_values_; }
-    const std::vector<std::string>& published_values() const&& = delete;
+    [[nodiscard]] std::span<const std::string> published_values() const& noexcept { return published_values_; }
+    std::span<const std::string> published_values() const&& = delete;
     // The position of the published value `name`, or none when the sheet
     // does not read it.
     [[nodiscard]] stxlib::Optional<ExpressionInputIndex> published_value_input(std::string_view name) const noexcept;
@@ -257,6 +258,12 @@ public:
         // parameter's range. `parameters_read_em` is whether any is not 0.
         std::array<double, maximum_primitive_parameters> parameter_em{};
         bool parameters_read_em{};
+        // Each number parameter's physical length in whole device pixels
+        // (gui-study item 25), by its position: the engine takes it at the
+        // part's surface scale, within the parameter's range, in place of
+        // the value. `parameters_read_dpx` is whether any is not 0.
+        std::array<double, maximum_primitive_parameters> parameter_dpx{};
+        bool parameters_read_dpx{};
         // Where each color parameter's winning declaration took its color
         // (EC4), by the parameter's position; none for a default.
         std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins{};
@@ -292,6 +299,16 @@ public:
         // is set.
         std::array<const MaterialDeclaration*, material_field_count> materials{};
         bool materials_authored{};
+        // The state derivation's inputs (gui-study item 27; gui_forms/theme/
+        // state_layers): the layer the part's states take where its family
+        // is layered (state_layered_family), whether its states are
+        // disabled, and, by each material field's position, whether the
+        // winning declaration's rule names a derived state (derived_state),
+        // which sets the slot as written; every other set slot follows the
+        // rule.
+        StateLayer state_layer{StateLayer::none};
+        bool state_disabled{};
+        std::array<bool, material_field_count> materials_state_named{};
         // The serial of the part's inline style (PartFacts::inline_rules),
         // or 0: the declarations above may belong to it.
         std::uint64_t inline_serial{};
@@ -322,6 +339,11 @@ public:
         // class and outranks `node-canvas::part(lamp)` (two types).
         std::array<const RecipeDeclaration*, recipe_field_count> named_part_fields{};
         bool authored{};
+        // As Resolution's (gui-study item 27): whether the control's states
+        // are disabled, and, by each field's position, whether the winning
+        // declaration's rule names a derived state.
+        bool state_disabled{};
+        std::array<bool, recipe_field_count> fields_state_named{};
     };
 
     // The recipe fields' cascade for a control: `facts` name no part and
@@ -482,6 +504,9 @@ private:
         EngineExpression program{};
         // A number value's em coefficient (P8c).
         double em{};
+        // A number value's physical length in device pixels (gui-study
+        // item 25).
+        double dpx{};
         // A color value's origin (EC4).
         ColourOrigin origin{};
     };
@@ -664,13 +689,13 @@ private:
     void resolve_scoped(const PartFacts& facts, const Matches& found, ScopedWinners& winners) const noexcept;
     // A rule's read names, mapped to read_names_ (which add_rules collects
     // first); false, with a diagnostic, for a rule to drop.
-    static bool add_reads(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static bool add_reads(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                           const CompiledThemeRules& result, CompiledRule& compiled);
     // The position of `name` in read_names_, if it is there.
     [[nodiscard]] stxlib::Optional<std::size_t> read_name_position(std::string_view name) const noexcept;
     // A rule's scoped definitions and conditions, mapped to scoped_names_;
     // false, with a diagnostic, for a rule to drop.
-    static bool add_scoped(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static bool add_scoped(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                            CompiledThemeRules& result, CompiledRule& compiled);
     // The position of `name` in scoped_names_, if it is there.
     [[nodiscard]] stxlib::Optional<std::size_t> scoped_name_position(std::string_view name) const noexcept;
@@ -678,26 +703,26 @@ private:
     void collect_scoped_names(const ThemeRuleSheet& sheet);
     // A rule's transitions and ambient effect, checked; a defect drops the
     // one transition or the effect with a diagnostic.
-    static void add_transitions(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_transitions(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                 CompiledRule& compiled);
-    static void add_ambient(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_ambient(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                             CompiledRule& compiled);
     // A rule's blend declaration, checked; a defect drops it with a
     // diagnostic.
-    static void add_blend(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_blend(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                           const RuleDeclaration& declaration, CompiledRule& compiled);
     // A rule's effect color declaration, checked likewise.
-    static void add_effect_colour(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_effect_colour(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                   const RuleDeclaration& declaration, CompiledRule& compiled);
     // A rule's effect declaration, checked likewise.
-    static void add_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_effect(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                            const RuleDeclaration& declaration, CompiledRule& compiled);
     // A rule's font declaration (P8c), checked likewise.
-    static void add_font(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_font(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                          const RuleDeclaration& declaration, CompiledRule& compiled);
     // A rule's material fields, checked; a defect or a second declaration
     // of one field drops it with a diagnostic.
-    static void add_materials(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_materials(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                               CompiledRule& compiled);
     // The winning material fields of the matching rules into `result`.
     void resolve_materials(const PartFacts& facts, const Matches& found, const ScopedWinners& winners,
@@ -705,17 +730,17 @@ private:
     // A rule's recipe fields, checked; a defect, a second declaration of
     // one field, or a selector naming a part or a role drops it with a
     // diagnostic.
-    static void add_style_values(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_style_values(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                  CompiledRule& compiled);
-    static void add_recipe_fields(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_recipe_fields(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                   CompiledRule& compiled);
     // A rule's backdrop, checked; one on a rule that selects no surface, or
     // an invalid chain, is dropped with a diagnostic.
-    static void add_backdrop(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_backdrop(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                              CompiledRule& compiled);
     // A rule's band, checked; one on a rule that selects no window, or an
     // invalid one, is dropped with a diagnostic.
-    static void add_band(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+    static void add_band(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                          CompiledRule& compiled);
     // A rule's content effect, checked whole: one on a rule naming a part,
     // a role or a surface, a field content_effect_field refuses, a field
@@ -723,7 +748,7 @@ private:
     // maximum_mask_layers layers, or a color filter, blur or mask a group
     // effect does not admit (valid_paint_group_effect), is dropped with
     // material_field_invalid.
-    static void add_content_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+    static void add_content_effect(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                    const ThemeRule& rule, CompiledRule& compiled);
 
     // Whether `rule`, one of the facts' `source` set, matches the part.
@@ -741,7 +766,7 @@ private:
     // style's, merged in ascending precedence.
     class RuleWalk;
     // Raises a user theme's opacity to user_theme_minimum_opacity.
-    static void raise_user_opacity(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+    static void raise_user_opacity(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                    const ThemeRule& rule, CompiledRule& compiled);
 
     // -- The match index (rule_match_index.cpp) ------------------------------
@@ -779,8 +804,9 @@ private:
     // Sorted by precedence, lowest first: level, then specificity, then
     // order. The cascade's winner for a property is the last match.
     std::vector<CompiledRule> rules_{};
-    std::vector<RuleDiagnostic> diagnostics_{};
-    std::vector<std::string> published_values_{};
+    LibraryVector<RuleDiagnostic> diagnostics_{};
+    // membrane: the elements are the std::string values published_values() lends
+    LibraryVector<std::string> published_values_{};
     std::size_t built_in_rules_{};
     std::uint64_t serial_{};
     // Whether any rule sets a recipe field (resolve_recipe_fields).

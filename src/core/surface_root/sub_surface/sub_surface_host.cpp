@@ -9,6 +9,7 @@
 #include "../../failure/proven_calls.hpp"
 #include "../access/surface_request_access.hpp"
 #include "../access/surface_forwarding_access.hpp"
+#include "sub_surface_nodes.hpp"
 
 #include <algorithm>
 #include <array>
@@ -60,69 +61,10 @@ constexpr std::string_view request_item_prefix = "sub-surface-request.";
     return id;
 }
 
-// Translates the sub-surface's nodes into the window, in place (the class
-// comment of SubSurfaceHost): `prefix` is the host's stable identity and a
-// '.', `offset` where the sub-surface's origin lies in the window and
-// `scale` its content scale there (stage VA; 1 without a design size),
-// `keep_focus` whether the sub-surface has keyboard focus.
-// Recurses once per semantic level: at most the control nesting limit
-// (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
-// before a snapshot is published (semantic_types.hpp).
-// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 208 bytes per level
-void translate_sub_surface_nodes(std::vector<SemanticNode>& nodes, const std::string& prefix, Point offset,
-                                 double scale, bool keep_focus) {
-    for (SemanticNode& node : nodes) {
-        std::string identity = prefix;
-        identity.back() = '#';
-        identity += std::to_string(node.runtime_id);
-        node.runtime_id = virtual_semantic_runtime_id(identity);
-        node.stable_id.insert(0U, prefix);
-        if (!node.controlled_panel.empty()) {
-            node.controlled_panel.insert(0U, prefix);
-        }
-        node.bounds = Rect{offset.x + node.bounds.x * scale, offset.y + node.bounds.y * scale,
-                           node.bounds.width * scale, node.bounds.height * scale};
-        if (!keep_focus) {
-            const std::uint32_t focused_bit = static_cast<std::uint32_t>(SemanticState::focused);
-            node.states = static_cast<SemanticState>(static_cast<std::uint32_t>(node.states) & ~focused_bit);
-        }
-        translate_sub_surface_nodes(node.children, prefix, offset, scale, keep_focus);
-    }
-}
-
-// Where an action for one translated node goes in the sub-surface.
-struct SubSurfaceNodeTarget final {
-    const SemanticNode* node{};
-    // The node's control, or the nearest control above a virtual child.
-    RuntimeId control{};
-    // The virtual child's stable identity; empty for a control's own node.
-    std::string_view virtual_child{};
-};
-
-// Finds the node of the sub-surface's own snapshot whose stable identity is
-// `inner`, depth first in publication order, under the control `owner`.
-// False when there is none.
-// Recurses once per semantic level: at most the control nesting limit
-// (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
-// before a snapshot is published (semantic_types.hpp).
-// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 80 bytes per level
-bool find_sub_surface_node(const std::vector<SemanticNode>& nodes, std::string_view inner, RuntimeId owner,
-                           SubSurfaceNodeTarget& found) {
-    for (const SemanticNode& node : nodes) {
-        const bool virtual_node = is_virtual_semantic_runtime_id(node.runtime_id);
-        const RuntimeId control = virtual_node ? owner : RuntimeId{node.runtime_id};
-        if (node.stable_id == inner) {
-            found.node = &node;
-            found.control = control;
-            found.virtual_child = virtual_node ? std::string_view(node.stable_id) : std::string_view{};
-            return true;
-        }
-        if (find_sub_surface_node(node.children, inner, control, found)) {
-            return true;
-        }
-    }
-    return false;
-}
+// The node helpers are shared with HostedDocument (sub_surface_nodes.hpp).
+using detail::find_sub_surface_node;
+using detail::SubSurfaceNodeTarget;
+using detail::translate_sub_surface_nodes;
 
 } // namespace
 

@@ -19,7 +19,7 @@ TextEditingEngine::TextEditingEngine(TextEditingHost& host, std::string_view tex
 }
 
 void TextEditingEngine::replace_whole_text(std::string_view text) {
-    last_change_ = text_change_between(store_.utf8(), text);
+    last_change_ = text_change_between(unchecked_view(store_.utf8()), text);
     store_.set_text(text);
 }
 
@@ -36,7 +36,7 @@ bool TextEditingEngine::show_text(std::string_view text, TextSelection selection
         return false;
     }
     if (!shown_base_) {
-        shown_base_.emplace(store_.utf8());
+        shown_base_.emplace(unchecked_view(store_.utf8()));
     }
     replace_whole_text(text);
     selection_ = selection;
@@ -51,7 +51,7 @@ std::string TextEditingEngine::selected_text() const {
     const Utf8Offset start = selection_.start();
     const std::size_t length = selection_.length();
     const BorrowedText source = store_.utf8();
-    const std::string_view selected = source.substr(start.value(), length);
+    const std::string_view selected = unchecked_view(source.substr(start.value(), length));
     const std::string result(selected);
     return result;
 }
@@ -95,7 +95,7 @@ void TextEditingEngine::record_edit(HistoryEdit entry) {
     if (shown_base_) {
         // The text before this edit is no longer at hand, but `entry`
         // describes the edit exactly: rebuild it from the current text.
-        std::string before(store_.utf8());
+        std::string before(unchecked_view(store_.utf8()));
         before.replace(entry.start.value(), entry.inserted.size(), entry.removed);
         const TextChange shown = text_change_between(*shown_base_, before);
         HistoryEdit shown_entry{};
@@ -151,7 +151,7 @@ bool TextEditingEngine::step_history(std::deque<HistoryEdit>& from, std::deque<H
     const std::string_view replacement = forward ? std::string_view(entry.inserted) : std::string_view(entry.removed);
     // Undo first takes back text shown outside the history; the entry's
     // offsets are the text's before it was shown.
-    const std::string_view base = shown_base_ ? std::string_view(*shown_base_) : store_.utf8();
+    const std::string_view base = shown_base_ ? std::string_view(*shown_base_) : unchecked_view(store_.utf8());
     const std::size_t start = entry.start.value();
     if (start > base.size() || expected.size() > base.size() - start ||
         base.substr(start, expected.size()) != expected) {
@@ -241,9 +241,9 @@ bool TextEditingEngine::edited_lines_fit(Utf8Offset start, Utf8Offset end, std::
     const std::size_t stretch_end = std::max(end.value(), store_.line_content_range(LineIndex(last)).end.value());
     std::string stretch{};
     stretch.reserve(start.value() - stretch_start + replacement.size() + (stretch_end - end.value()));
-    stretch.append(current.substr(stretch_start, start.value() - stretch_start));
+    stretch.append(unchecked_view(current.substr(stretch_start, start.value() - stretch_start)));
     stretch.append(replacement);
-    stretch.append(current.substr(end.value(), stretch_end - end.value()));
+    stretch.append(unchecked_view(current.substr(end.value(), stretch_end - end.value())));
     const TextStore edited(stretch);
     for (std::size_t index = 0U; index < edited.line_count(); ++index) {
         const Utf8Range range = edited.line_content_range(LineIndex(index));
@@ -295,7 +295,7 @@ bool TextEditingEngine::replace(Utf8Offset start, Utf8Offset end, std::string_vi
             std::min(maximum_bytes_, text().size() - (end.value() - start.value()))) {
         return false;
     }
-    const std::string_view existing = store_.utf8().substr(start.value(), end.value() - start.value());
+    const std::string_view existing = unchecked_view(store_.utf8().substr(start.value(), end.value() - start.value()));
     // The removed bytes' scalars, counted over those bytes alone (N51); the
     // range lies on grapheme boundaries of valid text, so it is valid.
     const std::size_t removed_scalars = validate_utf8(existing).scalar_count;
@@ -352,9 +352,9 @@ bool TextEditingEngine::apply_rewrite(std::string_view rewritten, Utf8Offset car
     if (changes) {
         // The rewrite as the one span that differs: a step of its own, never
         // joined by typing.
-        const TextChange change = text_change_between(store_.utf8(), rewritten);
+        const TextChange change = text_change_between(unchecked_view(store_.utf8()), rewritten);
         entry.start = change.start;
-        entry.removed = std::string(store_.utf8().substr(change.start.value(), change.removed_bytes));
+        entry.removed = std::string(unchecked_view(store_.utf8().substr(change.start.value(), change.removed_bytes)));
         entry.inserted = std::string(rewritten.substr(change.start.value(), change.inserted_bytes));
         entry.before = selection_;
         replace_whole_text(rewritten);

@@ -3,8 +3,11 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/image_list.hpp"
+
+#include <array>
 #include "gui_forms/pages.hpp"
 #include "gui_forms/controls/page_strip_values.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
@@ -302,6 +305,9 @@ public:
         PartGeometry tab_label;
         // The dot of a modified page, while its close button is not shown.
         PartGeometry tab_modified;
+        // The page's status hint (PageRecord::status) after the label: its
+        // text, or "!" for attention; absent without a hint.
+        PartGeometry tab_status;
         PartGeometry tab_close;
         PartGeometry tab_close_glyph;
         // A pinned tab's pin, shown in place of the close button while the
@@ -346,6 +352,13 @@ public:
     [[nodiscard]] std::string tab_identity(const PageId& page) const;
 
 protected:
+    // Asked for its min-content length on its main axis, the strip answers
+    // the least it lays out in: its edge insets and its overflow buttons
+    // (scroll back, scroll forward, list), since it overflows rather than
+    // grow; its max-content length is its tabs side by side (measure). A
+    // container sizing a track or a line from content (a grid's 1fr column,
+    // a flex item's automatic minimum) then lets the strip overflow.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
@@ -414,6 +427,9 @@ private:
         std::string shown{};
         bool cut{};
         bool has_icon{};
+        // The status hint's shown text and width (measure_tabs).
+        std::string status{};
+        double status_width{};
         // The close, pin or modified slot is reserved after the label.
         bool reserves_slot{};
         // A pinned tab shown as its icon alone.
@@ -465,6 +481,14 @@ private:
         Rect scroll_back{};
         Rect scroll_forward{};
         Rect list_button{};
+        // The touch partition, laid out with the strip: the scroll back,
+        // scroll forward and list buttons first (an absent one an empty,
+        // hidden target), then the visible tabs, whose positions
+        // `hit_tabs` holds in the same order; and their touch regions in
+        // the rail (assign_hit_regions).
+        std::vector<HitTarget> hit_targets{};
+        std::vector<HitRegion> hit_regions{};
+        std::vector<std::size_t> hit_tabs{};
         Rect list_count{};
         Rect list_glyph{};
         // The count of hidden pages as shown on the list button.
@@ -493,6 +517,7 @@ private:
     // The cached layout, recomputed first when its key changed.
     [[nodiscard]] const Layout& layout() const;
     void compute_layout(const LayoutKey& key) const;
+    void place_hit_regions() const;
     void measure_tabs() const;
     void shorten_labels() const;
     [[nodiscard]] bool measured_widths_current(const LayoutKey& previous, const LayoutKey& key) const;
@@ -543,7 +568,10 @@ private:
     [[nodiscard]] bool focus_cue() const noexcept;
 
     // -- input --
-    [[nodiscard]] Hit hit_at(Point window_point) const;
+    // What a pointer from `source` at `window_point` is over: a click hits
+    // the drawn boxes; a touch is selected over the end buttons and the
+    // visible tabs with their owned padding (hit_region_at).
+    [[nodiscard]] Hit hit_at(Point window_point, PointerSource source) const;
     void set_hot(Hit hit);
     // Selects the page at `position` with `cause` and raises page_invoked
     // unless a selecting handler cancelled. False when cancelled or refused.

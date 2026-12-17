@@ -6,6 +6,7 @@
 #include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
 #include "gui_forms/theme/motion_curve/motion_curve.hpp"
+#include "gui_forms/theme/state_layers/state_layers.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/surface_material/finish_fill/finish_fill.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -490,6 +491,11 @@ struct GUI_FORMS_API RuleDeclaration final {
     // the part is painted. The rules check `number` against the range only
     // where this is 0.
     double number_em{};
+    // A number parameter's physical length (gui-study item 25): a whole
+    // number of device pixels, which the part takes at its surface's scale
+    // (one device pixel is 1 / the scale in logical units), within the
+    // parameter's range; 0 for a scaled value. Never with number_em.
+    double number_dpx{};
 
     [[nodiscard]] static RuleDeclaration primitive(std::string_view primitive_name);
     [[nodiscard]] static RuleDeclaration number_value(std::string_view parameter, double value);
@@ -503,7 +509,8 @@ struct GUI_FORMS_API RuleDeclaration final {
     friend bool operator==(const RuleDeclaration& left, const RuleDeclaration& right) noexcept {
         return left.property == right.property && left.kind == right.kind && left.name == right.name &&
                left.number == right.number && left.colour == right.colour && left.program == right.program &&
-               left.origin == right.origin && left.number_em == right.number_em;
+               left.origin == right.origin && left.number_em == right.number_em &&
+               left.number_dpx == right.number_dpx;
     }
 };
 
@@ -996,6 +1003,11 @@ struct GUI_FORMS_API MaterialDeclaration final {
     // its order; each length is its value plus the part's em times its
     // coefficient (add_material_em).
     std::vector<double> em_lengths{};
+    // Its physical lengths (gui-study item 25): empty, or one whole number
+    // of device pixels for each length material_declaration_lengths lists,
+    // in its order (0 for a scaled length); each such length is that many
+    // device pixels at the part's surface scale (add_material_dpx).
+    std::vector<double> dpx_lengths{};
     // Its colors that are CSS's currentcolor (P8c): positions, increasing,
     // among the colors material_declaration_colours lists; each takes the
     // part's text color when the material is assembled.
@@ -1017,7 +1029,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
                left.dither == right.dither &&
                left.transform == right.transform && left.clip_path == right.clip_path &&
                left.rim_relief == right.rim_relief && left.origin == right.origin &&
-               left.em_lengths == right.em_lengths &&
+               left.em_lengths == right.em_lengths && left.dpx_lengths == right.dpx_lengths &&
                left.current_colours == right.current_colours;
     }
 };
@@ -1036,6 +1048,9 @@ GUI_FORMS_API void material_declaration_lengths(const MaterialDeclaration& decla
 GUI_FORMS_API void set_material_declaration_lengths(MaterialDeclaration& declaration, std::span<const double> lengths) noexcept;
 // Adds `em` times each of the declaration's em_lengths to its length.
 GUI_FORMS_API void add_material_em(MaterialDeclaration& declaration, double em) noexcept;
+// Adds `device_pixel` (one device pixel in logical units) times each of
+// the declaration's dpx_lengths to its length.
+GUI_FORMS_API void add_material_dpx(MaterialDeclaration& declaration, double device_pixel) noexcept;
 
 // The colors of `declaration`, into `colours` (cleared first), in a fixed
 // order: its color; each authored gradient's stop colors; each shadow's,
@@ -1113,10 +1128,15 @@ GUI_FORMS_API void seat_shadows(double height, Color colour, std::vector<Materia
 struct GUI_FORMS_API MaterialAssemblyContext final {
     double em{};
     Color current_colour{};
+    // One device pixel of the part's surface in logical units (1 / its
+    // scale), what a physical length counts in (gui-study item 25); zero
+    // reads as 1.
+    double device_pixel{};
 };
 
 // With `context`, each declaration's em lengths are first added at the
-// part's em (add_material_em) and its current colors set
+// part's em (add_material_em), its physical lengths at its device pixel
+// (add_material_dpx), and its current colors set
 // (set_material_current_colour); the overload without it assembles at an
 // em of 0, its current colors as written.
 GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
@@ -1135,6 +1155,10 @@ GUI_FORMS_API void assemble_material(const SurfaceMaterial& floor,
 // Whether assembling `fields` reads the part's em: a declaration with em
 // lengths.
 [[nodiscard]] GUI_FORMS_API bool material_fields_read_em(
+    const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept;
+// Whether assembling `fields` reads the part's device pixel: a declaration
+// with physical lengths (gui-study item 25).
+[[nodiscard]] GUI_FORMS_API bool material_fields_read_dpx(
     const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept;
 // Whether assembling `fields` reads the part's text color: a declaration
 // with current colors.
@@ -1210,8 +1234,9 @@ enum class RecipeField : std::uint8_t {
     // A part's metrics and shape (look integration; RB, T4 rendering
     // reference section 4), read by the control that lays the part out
     // and paints it (Theme::resolve with the part's name; the Ribbon's tab
-    // row, tabs and command plane): CSS `height` (block_size), `min-width`
-    // (minimum_inline_size), `padding-inline`, `gap` (signed: a negative
+    // row, tabs and command plane; a list's row): CSS `height` (block_size),
+    // `min-width` (minimum_inline_size), `min-height` (minimum_block_size),
+    // `padding-inline`, `gap` (signed: a negative
     // gap overlaps neighboring parts, as folder tabs stack), `margin-top`
     // and `margin-bottom` (signed: a negative bottom margin runs the part
     // into what lies below it); `taper: <length> [<colour>]`, the trailing edge
@@ -1224,6 +1249,7 @@ enum class RecipeField : std::uint8_t {
     // leaves the shape fields unset.
     block_size,
     minimum_inline_size,
+    minimum_block_size,
     padding_inline,
     gap,
     margin_block_start,
@@ -1613,6 +1639,10 @@ struct GUI_FORMS_API StyleDeclaration final {
     StylePropertyKind kind{StylePropertyKind::number};
     double number{};
     double em{};
+    // A length's physical part (gui-study item 25): a whole number of
+    // device pixels, taken at the control's surface scale; never with `em`
+    // or `number`.
+    double dpx{};
     Color colour{};
     ColourOrigin origin{};
     std::uint32_t choice{};
@@ -1620,7 +1650,8 @@ struct GUI_FORMS_API StyleDeclaration final {
 
     friend bool operator==(const StyleDeclaration& left, const StyleDeclaration& right) noexcept {
         return left.name == right.name && left.kind == right.kind && left.number == right.number &&
-               left.em == right.em && left.colour == right.colour && left.origin == right.origin &&
+               left.em == right.em && left.dpx == right.dpx && left.colour == right.colour &&
+               left.origin == right.origin &&
                left.choice == right.choice && left.boolean == right.boolean;
     }
 };
@@ -1875,10 +1906,15 @@ struct GUI_FORMS_API SheetDepth final {
 
 // What a floor sheet's recipes cannot say (`@structure`, runtime themes,
 // owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
+// the window's focus ring in device pixels (`focus-ring: <width> <offset>`,
+// two `dpx` lengths, 3dpx 2dpx by default; gui-study items 25 and 26),
 // whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
 // bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
 // pointer comes before a split seam's dotted grip shows
-// (`splitter-grip-reach: <length>`, 0 to 256px), and the
+// (`splitter-grip-reach: <length>`, 0 to 256px), the state derivation's
+// table (`state-layers: <hover> <focus> <pressed> <dragged>
+// <disabled-content> <disabled-ground>`, six fractions or percentages
+// from 0 to 1; StateLayerTable), and the
 // compatibility colors controls outside the role model read (`face`,
 // `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
 // `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
@@ -1891,6 +1927,8 @@ struct GUI_FORMS_API SheetStructure final {
     Point pressed_content_offset{};
     bool scroll_arrows{true};
     double splitter_grip_reach{40.0};
+    double focus_ring_width{3.0};
+    double focus_ring_offset{2.0};
     Color face{Color::rgba(240, 240, 240)};
     Color face_light{Color::rgba(255, 255, 255)};
     Color paper{Color::rgba(255, 255, 255)};
@@ -1902,17 +1940,20 @@ struct GUI_FORMS_API SheetStructure final {
     Color accent_light{Color::rgba(204, 228, 247)};
     Color link{Color::rgba(0, 102, 204)};
     Color visited_link{Color::rgba(128, 0, 128)};
+    StateLayerTable state_layers{};
 
     friend bool operator==(const SheetStructure& left, const SheetStructure& right) noexcept {
         return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
                left.pressed_content_offset == right.pressed_content_offset &&
                left.scroll_arrows == right.scroll_arrows &&
-               left.splitter_grip_reach == right.splitter_grip_reach && left.face == right.face &&
+               left.splitter_grip_reach == right.splitter_grip_reach &&
+               left.focus_ring_width == right.focus_ring_width &&
+               left.focus_ring_offset == right.focus_ring_offset && left.face == right.face &&
                left.face_light == right.face_light && left.paper == right.paper && left.border == right.border &&
                left.dark_border == right.dark_border && left.text == right.text &&
                left.disabled_text == right.disabled_text && left.accent == right.accent &&
                left.accent_light == right.accent_light && left.link == right.link &&
-               left.visited_link == right.visited_link;
+               left.visited_link == right.visited_link && left.state_layers == right.state_layers;
     }
 };
 
@@ -1934,6 +1975,21 @@ struct GUI_FORMS_API SheetStockIcon final {
     friend bool operator==(const SheetStockIcon& left, const SheetStockIcon& right) noexcept {
         return left.grid == right.grid && left.solid == right.solid && left.name == right.name &&
                left.resource == right.resource && left.source_offset == right.source_offset;
+    }
+};
+
+// One physical length a sheet writes (gui-study item 25): a `dpx` length,
+// an audited exception to lengths following the display and text scale.
+// `property` is the declaration's property as written, `device_pixels` its
+// count, and `source_offset` the byte where its value's token begins.
+struct GUI_FORMS_API SheetPhysicalLength final {
+    std::string property{};
+    double device_pixels{};
+    std::uint32_t source_offset{};
+
+    friend bool operator==(const SheetPhysicalLength& left, const SheetPhysicalLength& right) noexcept {
+        return left.property == right.property && left.device_pixels == right.device_pixels &&
+               left.source_offset == right.source_offset;
     }
 };
 
@@ -1961,12 +2017,17 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     // The stock icon variants the sheet replaces (`@stock-icons`), each
     // variant once, a later declaration's standing.
     std::vector<SheetStockIcon> stock_icons{};
+    // Every physical length the sheet writes, in the order lowered (each
+    // once, however many rules a selector list expands it into): the
+    // compiler's audited exceptions to lengths following the scale.
+    std::vector<SheetPhysicalLength> physical_lengths{};
 
     friend bool operator==(const ThemeRuleSheet& left, const ThemeRuleSheet& right) noexcept {
         return left.requires_engine == right.requires_engine && left.rules == right.rules &&
                left.published_values == right.published_values && left.colour_schemes == right.colour_schemes &&
                left.application_roles == right.application_roles && left.depth == right.depth &&
-               left.structure == right.structure && left.stock_icons == right.stock_icons;
+               left.structure == right.structure && left.stock_icons == right.stock_icons &&
+               left.physical_lengths == right.physical_lengths;
     }
 };
 

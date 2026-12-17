@@ -258,6 +258,10 @@ void ListView::initialize_control_tree() {
     const std::string prefix(stable_id().value());
     vertical_bar_ = make_control<VScrollBar>(StableId(prefix + ".vertical-scroll-bar"));
     horizontal_bar_ = make_control<HScrollBar>(StableId(prefix + ".horizontal-scroll-bar"));
+    // Named as ScrollableControl names its own bars' nodes: a bar publishes
+    // increment, decrement and set_value, and an action needs a name.
+    (*vertical_bar_).accessible_name = "Vertical scroll bar";
+    (*horizontal_bar_).accessible_name = "Horizontal scroll bar";
     // The bars scroll with the pointer; the keyboard scrolls the view itself.
     (*vertical_bar_).focusable = false;
     (*horizontal_bar_).focusable = false;
@@ -1349,7 +1353,7 @@ bool ListView::grouped() const noexcept {
     return result;
 }
 
-const std::string& ListView::group_header(std::size_t group) const noexcept {
+std::string_view ListView::group_header(std::size_t group) const& noexcept {
     if (group < groups_.size()) {
         return groups_[group].header;
     }
@@ -1615,7 +1619,11 @@ ListView::Layout ListView::layout_for(Rect client) const {
                        std::max(0.0, client.height - inset * 2.0)};
     const double line = text_line_height();
     placed.text_line = line;
+    // One text line and its padding, or the theme's least row height
+    // (`min-height` on the item's cell part, a floor in layout units that
+    // the text scale does not scale) where that is taller.
     double row = std::max(minimum_row_height * scale, line + row_text_padding * scale);
+    row = std::max(row, collection_detail::theme_row_minimum(*this, "cell"));
     if (check_boxes.read()) {
         row = std::max(row, (check_size + cell_padding) * scale);
     }
@@ -2605,18 +2613,43 @@ void ListView::on_paint(Painter& painter, Rect) {
     }
 }
 
+void ListView::append_hit_areas(std::vector<HitArea>& areas) const {
+    const Layout& placed = layout();
+    if (placed.header.empty()) {
+        return;
+    }
+    const double reach = divider_reach * placed.scale;
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const ScaleFrame frame = committed_window_frame();
+    for (std::size_t column = 0; column < columns_.size(); ++column) {
+        if (!column_visible(placed, column)) {
+            continue;
+        }
+        const Rect cell = column_cell(placed, column);
+        const Rect drawn = details_detail::column_header_geometry(cell, placed.header, false, placed.scale).divider;
+        const Rect hit = details_detail::divider_hit_area(cell, placed.header, placed.scale, reach, slop);
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        area.part = "column_divider";
+        area.drawn = frame_to_outer(frame, details_detail::shown_rect(drawn, placed.well, placed.mirrored));
+        area.hit = frame_to_outer(frame, details_detail::shown_rect(hit, placed.well, placed.mirrored));
+        areas.push_back(area);
+    }
+}
+
 // -- input -------------------------------------------------------------------
 
 ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
     Hit hit;
     if (!placed.header.empty() && placed.header.contains(local)) {
         const double reach = divider_reach * placed.scale;
+        const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
         for (std::size_t column = 0; column < columns_.size(); ++column) {
             if (!column_visible(placed, column)) {
                 continue;
             }
             const Rect cell = column_cell(placed, column);
-            if (std::abs(local.x - (cell.x + cell.width)) <= reach) {
+            if (details_detail::divider_hit_area(cell, placed.header, placed.scale, reach, slop).contains(local)) {
                 hit.zone = HitZone::divider;
                 hit.index = column;
                 return hit;
@@ -3779,6 +3812,34 @@ SemanticDescriptor ListView::semantic_descriptor() const {
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
     return descriptor;
+}
+
+stxlib::Optional<SemanticScroll> ListView::semantic_scroll() const {
+    SemanticScroll scroll{};
+    if (horizontal_bar_) {
+        scroll.horizontal = (*horizontal_bar_).semantic_scroll_axis();
+    }
+    if (vertical_bar_) {
+        scroll.vertical = (*vertical_bar_).semantic_scroll_axis();
+    }
+    if (!scroll.horizontal.scrolls && !scroll.vertical.scrolls) {
+        return stxlib::Optional<SemanticScroll>::none();
+    }
+    return stxlib::Optional<SemanticScroll>::of(scroll);
+}
+
+bool ListView::on_semantic_scroll(const SemanticScrollRequest& request) {
+    bool moved = false;
+    const bool horizontal_asked = request.horizontal_percent.present() ||
+                                  request.horizontal != SemanticScrollAmount::none;
+    if (horizontal_bar_ && horizontal_asked) {
+        moved = (*horizontal_bar_).scroll_semantically(request.horizontal, request.horizontal_percent) || moved;
+    }
+    const bool vertical_asked = request.vertical_percent.present() || request.vertical != SemanticScrollAmount::none;
+    if (vertical_bar_ && vertical_asked) {
+        moved = (*vertical_bar_).scroll_semantically(request.vertical, request.vertical_percent) || moved;
+    }
+    return moved;
 }
 
 std::vector<SemanticNode> ListView::semantic_virtual_children() const {

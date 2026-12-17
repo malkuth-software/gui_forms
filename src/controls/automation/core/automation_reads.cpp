@@ -5,14 +5,23 @@
 #include "../marks/automation_marks_internal.hpp"
 
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "gui_forms/controls/layout_audit.hpp"
 #include "gui_forms/host/session/host_session.hpp"
+#include "gui_forms/semantics/contracts/semantic_contracts.hpp"
+#include "gui_forms/semantics/guidelines/window_guidelines.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace gui_forms::automation::detail {
 namespace {
@@ -146,6 +155,32 @@ void layout_section(void* context, const InspectRequest& request, std::string& t
             yes_no(layout.fully_clipped) + "\n";
 }
 
+// The layout audit (gui-study items 23 and 24) over the window: siblings
+// meant to share an edge that differ by a device pixel or more, one gap
+// resolving to different spacing, doubled insets and doubled lines, each
+// naming the two controls and the owner that sets the value.
+void alignment_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    const Control::Ptr root = (*request.window).root();
+    if (!root) {
+        text += "no root control\n";
+        return;
+    }
+    LayoutAuditOptions options{};
+    options.scale = (*request.window).scale();
+    const std::vector<LayoutFinding> findings = audit_layout(*root, options);
+    if (findings.empty()) {
+        text += "no findings\n";
+        return;
+    }
+    for (const LayoutFinding& finding : findings) {
+        text += describe_layout_finding(finding) + "\n";
+    }
+    if (findings.size() >= options.maximum_findings) {
+        text += "... stopped at " + std::to_string(options.maximum_findings) + " findings\n";
+    }
+}
+
 void paint_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     if (request.control == nullptr) {
@@ -209,6 +244,122 @@ void invalidation_section(void* context, const InspectRequest& request, std::str
     }
 }
 
+// The draw trace's rectangles as "x,y wxh; ...", "none" for an empty list.
+std::string rect_list_text(std::span<const Rect> rectangles) {
+    if (rectangles.empty()) {
+        return std::string("none");
+    }
+    std::string text{};
+    for (std::size_t index = 0U; index < rectangles.size(); ++index) {
+        if (index != 0U) {
+            text += "; ";
+        }
+        text += rect_text(rectangles[index]);
+    }
+    return text;
+}
+
+// Milliseconds from `origin` to `time`, as text.
+std::string trace_offset_text(FrameTime origin, FrameTime time) {
+    const std::chrono::nanoseconds since = std::chrono::duration_cast<std::chrono::nanoseconds>(time - origin);
+    const double milliseconds = static_cast<double>(since.count()) / 1'000'000.0;
+    std::string text = "+" + number_text(milliseconds) + " ms";
+    return text;
+}
+
+const char* draw_kind_text(DrawTraceDrawKind kind) noexcept {
+    switch (kind) {
+    case DrawTraceDrawKind::platform_paint:
+        return "platform paint";
+    case DrawTraceDrawKind::host_present:
+        return "host present";
+    case DrawTraceDrawKind::platform_expose:
+        return "platform expose";
+    default:
+        return "unknown";
+    }
+}
+
+// One kept frame of the draw trace, its times from `origin`, the parts the
+// host does not report as n/a (`host`).
+void draw_frame_text(const DrawTraceFrame& frame, const DrawTraceHostReport& host, FrameTime origin,
+                     std::string& text) {
+    text += "frame " + std::to_string(frame.sequence) + " " + trace_offset_text(origin, frame.opened) +
+            (frame.presented ? ", presented" : ", not presented") + "\n";
+    text += "  overlay: " + rect_list_text(frame.overlay) + "\n";
+    text += "  content: " + rect_list_text(frame.content) + "\n";
+    text += "  band: " + rect_list_text(frame.band) + "\n";
+    text += "  invalidated: " + (host.invalidations ? rect_list_text(frame.invalidated) : std::string("n/a")) + "\n";
+    if (!host.draws) {
+        text += "  drawn: n/a\n";
+    } else if (frame.draws.empty()) {
+        text += "  drawn: none\n";
+    }
+    for (const DrawTraceDraw& draw : frame.draws) {
+        text += "  drawn: " + std::string(draw_kind_text(draw.kind)) + " " + trace_offset_text(origin, draw.started) +
+                ", bounds " + rect_text(draw.bounds) + ", rects " +
+                (host.draw_rectangles ? rect_list_text(draw.rectangles) : std::string("n/a")) + ", " +
+                (host.draw_durations
+                     ? number_text(static_cast<double>(draw.duration_nanoseconds) / 1'000'000.0) + " ms"
+                     : std::string("duration n/a")) +
+                "\n";
+    }
+    if (frame.rectangles_dropped != 0U) {
+        text += "  dropped: " + std::to_string(frame.rectangles_dropped) + " past " +
+                std::to_string(maximum_draw_trace_rectangles) + " a list\n";
+    }
+}
+
+// The draw trace (SurfaceRoot::set_draw_trace), turned on and off with
+// inspect's draw argument: the host and what it reports, then the newest
+// kept frames that fit the section, oldest first.
+void draw_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    const Window& window = *request.window;
+    const DrawTraceHostReport& host = window.draw_trace_host();
+    const std::size_t limit = window.draw_trace_limit();
+    const char* const host_name = host.host;
+    text += "host " + std::string(host_name == nullptr ? "unreported" : host_name) + ": invalidations " +
+            (host.invalidations ? "reported" : "n/a") + ", draws " + (host.draws ? "reported" : "n/a") +
+            ", draw rects " + (host.draw_rectangles ? "reported" : "n/a") + ", durations " +
+            (host.draw_durations ? "reported" : "n/a") + "\n";
+    if (limit == 0U) {
+        text += "the draw trace is off: inspect with draw \"on\" or a number of frames turns it on for this "
+                "session\n";
+        return;
+    }
+    std::vector<DrawTraceFrame> frames{};
+    window.read_draw_trace(frames);
+    text += "the draw trace keeps the last " + std::to_string(limit) + " frames; " + std::to_string(frames.size()) +
+            " kept\n";
+    if (frames.empty()) {
+        return;
+    }
+    // Newest first into the budget, then written oldest first.
+    const FrameTime origin = frames.front().opened;
+    const std::size_t budget = inspect_section_limit - 1024U;
+    std::vector<std::string> blocks{};
+    std::size_t used = text.size();
+    std::size_t index = frames.size();
+    while (index > 0U) {
+        --index;
+        std::string block{};
+        draw_frame_text(frames[index], host, origin, block);
+        if (used + block.size() > budget) {
+            ++index;
+            break;
+        }
+        used += block.size();
+        blocks.push_back(std::move(block));
+    }
+    if (index != 0U) {
+        text += "... " + std::to_string(index) + " older frames left out\n";
+    }
+    for (std::vector<std::string>::const_reverse_iterator block = blocks.crbegin(); block != blocks.crend(); ++block) {
+        text += *block;
+    }
+}
+
 void interaction_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     const InteractionSnapshot snapshot = (*request.window).interaction_snapshot();
@@ -260,6 +411,46 @@ void schema_section(void* context, const InspectRequest& request, std::string& t
     }
     if (!node.tool_tip.empty()) {
         text += "tooltip: " + node.tool_tip + "\n";
+    }
+}
+
+// The window's semantic role-contract findings (gui-study item 15), one
+// line each, over the whole window whatever the target.
+void contracts_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    const SemanticSnapshot snapshot = (*request.window).semantic_snapshot();
+    std::vector<SemanticContractFinding> findings{};
+    audit_semantic_contracts(snapshot, findings);
+    if (findings.empty()) {
+        text += "every node keeps its role's contract (" + std::to_string(snapshot.node_count) + " nodes)\n";
+        return;
+    }
+    text += std::to_string(findings.size()) + " contract findings over " + std::to_string(snapshot.node_count) +
+            " nodes\n";
+    for (const SemanticContractFinding& finding : findings) {
+        text += semantic_contract_finding_text(finding);
+        text += '\n';
+    }
+}
+
+// The window's guideline findings (gui-study item 16): target size, named
+// actions and rendered text contrast, over the whole window.
+void guidelines_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    std::vector<WindowGuidelineFinding> findings{};
+    const bool rendered = audit_window_guidelines(*request.window, findings);
+    if (!rendered) {
+        text += "no capture of the window: text contrast not read\n";
+    }
+    if (findings.empty()) {
+        text += "every target, action and text keeps the guidelines\n";
+        return;
+    }
+    const std::size_t found = findings.size();
+    text += std::to_string(found) + " guideline findings\n";
+    for (const WindowGuidelineFinding& finding : findings) {
+        text += window_guideline_finding_text(finding);
+        text += '\n';
     }
 }
 
@@ -418,8 +609,8 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
     std::int64_t right = static_cast<std::int64_t>(capture.pixel_width);
     std::int64_t bottom = static_cast<std::int64_t>(capture.pixel_height);
     for (const PopupLayer& layer : layers) {
-        const std::int64_t x = static_cast<std::int64_t>(std::llround(layer.origin.x * scale));
-        const std::int64_t y = static_cast<std::int64_t>(std::llround(layer.origin.y * scale));
+        const std::int64_t x = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(layer.origin.x * scale));
+        const std::int64_t y = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(layer.origin.y * scale));
         left = std::min(left, x);
         top = std::min(top, y);
         right = std::max(right, x + static_cast<std::int64_t>(layer.capture.pixel_width));
@@ -441,8 +632,8 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
     canvas.bgra.assign(static_cast<std::size_t>(canvas.pixel_width) * canvas.pixel_height * 4U, std::byte{0});
     compose_over(canvas, capture, -left, -top);
     for (const PopupLayer& layer : layers) {
-        const std::int64_t x = static_cast<std::int64_t>(std::llround(layer.origin.x * scale));
-        const std::int64_t y = static_cast<std::int64_t>(std::llround(layer.origin.y * scale));
+        const std::int64_t x = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(layer.origin.x * scale));
+        const std::int64_t y = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(layer.origin.y * scale));
         compose_over(canvas, layer.capture, x - left, y - top);
         names += names.empty() ? "" : ", ";
         names += layer.slot == Window::maximum_popup_windows ? std::string("tooltip") : "popup " + std::to_string(layer.slot);
@@ -493,7 +684,8 @@ bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizo
         if (*due < now + horizon) {
             const std::int64_t milliseconds =
                 std::chrono::duration_cast<std::chrono::milliseconds>(*due - now).count();
-            busy = "a timer is due in " + std::to_string(milliseconds < 0 ? 0 : milliseconds) + " ms";
+            const std::int64_t shown = milliseconds < 0 ? 0 : milliseconds;
+            busy = "a timer is due in " + std::to_string(shown) + " ms";
             return false;
         }
     }
@@ -621,7 +813,8 @@ ToolReply text_read_tool(AutomationCore& core, Window& window, const JsonValue& 
         text += '\n';
     }
     if (layout.lines.size() > maximum_lines) {
-        text += "... " + std::to_string(layout.lines.size() - maximum_lines) + " more lines\n";
+        const std::size_t more = layout.lines.size() - maximum_lines;
+        text += "... " + std::to_string(more) + " more lines\n";
     }
     ToolReply reply = ToolReply::success(std::move(text));
     return reply;
@@ -805,8 +998,60 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     return reply;
 }
 
+// Reads inspect's draw argument: "on" (the trace's frames kept as they
+// are, or default_draw_trace_frames when it is off), "off", or a number of
+// frames (0 for off). False, with `reply` filled, for any other value;
+// `frames` is left alone when there is no argument (`given` false).
+bool read_draw_argument(const Window& window, const JsonValue& arguments, bool& given, std::size_t& frames,
+                        ToolReply& reply) {
+    given = false;
+    const std::optional<std::string> word = text_member(arguments, "draw");
+    if (word.has_value()) {
+        given = true;
+        if (*word == "off") {
+            frames = 0U;
+            return true;
+        }
+        if (*word == "on") {
+            const std::size_t kept = window.draw_trace_limit();
+            frames = kept == 0U ? default_draw_trace_frames : kept;
+            return true;
+        }
+        reply = ToolReply::failure(ToolError::invalid_arguments, "draw is \"on\", \"off\" or a number of frames",
+                                   "draw: \"on\", \"off\", or 1 to " + std::to_string(maximum_draw_trace_frames));
+        return false;
+    }
+    const std::optional<double> count = number_member(arguments, "draw");
+    if (!count.has_value()) {
+        return true;
+    }
+    const double wanted = *count;
+    const bool whole = std::isfinite(wanted) && wanted >= 0.0 &&
+                       wanted <= static_cast<double>(maximum_draw_trace_frames) && std::floor(wanted) == wanted;
+    if (!whole) {
+        reply = ToolReply::failure(ToolError::invalid_arguments,
+                                   "draw's frames are a whole number from 0 to " +
+                                       std::to_string(maximum_draw_trace_frames));
+        return false;
+    }
+    given = true;
+    frames = static_cast<std::size_t>(wanted);
+    return true;
+}
+
 ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& arguments,
                        std::string_view arguments_json) {
+    bool draw_given = false;
+    std::size_t draw_frames = 0U;
+    ToolReply draw_refusal{};
+    if (!read_draw_argument(window, arguments, draw_given, draw_frames, draw_refusal)) {
+        return draw_refusal;
+    }
+    // The trace changes before the sections are read, so a draw section in
+    // the same call reports the new state.
+    if (draw_given) {
+        window.set_draw_trace(draw_frames);
+    }
     std::vector<FlatNode> nodes{};
     core.flatten_window(window, nodes);
     ToolReply refusal{};
@@ -822,6 +1067,9 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
                 sections.push_back(item.text);
             }
         }
+    }
+    if (sections.empty() && draw_given) {
+        sections = {"draw"};
     }
     if (sections.empty()) {
         if (index == no_parent) {
@@ -945,6 +1193,10 @@ void register_core_inspect_sections(ToolRegistry& tools) {
                                                 &string_section<&layout_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("paint", "the control's recorded paint operations", &string_section<&paint_section>,
                                                 nullptr));
+    static_cast<void>(tools.add_inspect_section("alignment",
+                                                "the window's layout audit: misaligned edges, mismatched gaps, "
+                                                "doubled insets and doubled lines, each with the owner that sets it",
+                                                &string_section<&alignment_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("metrics", "the window's counters", &string_section<&metrics_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("dispatcher", "the window's posted work", &string_section<&dispatcher_section>,
                                                 nullptr));
@@ -952,11 +1204,22 @@ void register_core_inspect_sections(ToolRegistry& tools) {
                                                 &string_section<&interaction_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("invalidation", "the window's newest invalidation trace lines",
                                                 &string_section<&invalidation_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("draw",
+                                                "per presented frame: the damage handed to the host (overlay, "
+                                                "content, band), what the host asked the platform to invalidate "
+                                                "and what the platform drew; on and off with draw",
+                                                &string_section<&draw_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("session", "the host session's counters", &string_section<&session_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("schema", "the node's role, actions and descriptions",
                                                 &string_section<&schema_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("clipboard", "the clipboard's text, when the program allows it",
                                                 &string_section<&clipboard_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("contracts",
+                                                "the window's semantic nodes that break their role's contract",
+                                                &string_section<&contracts_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("guidelines",
+                                                "the window's undersized targets, unnamed actions and low-contrast text",
+                                                &string_section<&guidelines_section>, nullptr));
 }
 
 } // namespace gui_forms::automation::detail

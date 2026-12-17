@@ -32,6 +32,7 @@
 #include <optional>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // The Skia adapter's product maker (paint_product_maker_skia.hpp), on
 // stx_skia's generators (stx branch claude/stx-draw-kernels,
@@ -53,7 +54,7 @@ namespace kernels = stx_skia::kernels;
 
 // A keeper's storage for this maker: the generators' scratch and prepared
 // ramp, kept at their largest size.
-struct SkiaProductScratch final : public detail::PaintProductScratch {
+struct SkiaProductScratch final : public detail::PaintProductScratch, public LibraryAllocated {
     kernels::CoverageScratch coverage{};
     kernels::CoverageScratch outline{};
     stx_skia::shadow::ShadowScratch shadow{};

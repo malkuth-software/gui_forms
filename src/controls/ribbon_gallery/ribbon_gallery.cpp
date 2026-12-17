@@ -664,7 +664,7 @@ void RibbonGallery::on_pointer_preview(PointerEvent& event) {
         return;
     }
     const Point local = point_from_window(event.position);
-    press_hit_.set(hit_test(local));
+    press_hit_.set(hit_test(local, pointer_source(event.pointer_id)));
 }
 
 void RibbonGallery::on_mouse_down(MouseEventArgs& arguments) {
@@ -710,7 +710,8 @@ void RibbonGallery::handle_mouse(MouseEventArgs& arguments) {
     press_hit_.reset();
     const bool press = arguments.action == PointerAction::down && arguments.button == PointerButton::primary;
     const HitResult* const held_hit = before_focus.value();
-    const HitResult hit = press && held_hit != nullptr ? *held_hit : hit_test(local);
+    const HitResult hit =
+        press && held_hit != nullptr ? *held_hit : hit_test(local, pointer_source(arguments.pointer_id));
     if (arguments.action == PointerAction::move) {
         stxlib::Optional<std::size_t> hot{};
         if (hit.zone == HitZone::item && item_enabled(hit.position)) {
@@ -829,7 +830,7 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
     (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
     AnchoredOpening opening{};
     try {
-        opening.lease.overlay = window.open_overlay(anchor, layer_);
+        opening.lease.overlay = window.open_overlay(anchor, layer_, OverlayOptions{.transient = true});
     } catch (...) {
         release_lift();
         release_layer_content();

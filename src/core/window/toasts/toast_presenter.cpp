@@ -87,6 +87,7 @@ std::uint64_t ToastPresenter::show(const Control::Ptr& owner, const Control::Ptr
     // A toast is passive, as a tooltip is: a disabled owner may show one.
     OverlayOptions options{};
     options.require_enabled_owner = false;
+    options.transient = true;
     OverlayToken token{};
     try {
         token = window_.open_overlay(owner, layer, options);
@@ -130,6 +131,11 @@ bool ToastPresenter::hold_stands() const {
         return false;
     }
     if (!window_.active()) {
+        return true;
+    }
+    // A screen reader reads at its user's pace, not the toast's: no timer
+    // runs while one is attached.
+    if (window_.presentation_settings().assistive_technology_active) {
         return true;
     }
     const Control::Ptr content = (*(*showing_).overlay).content;

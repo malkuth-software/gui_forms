@@ -1,4 +1,5 @@
 #include "gui_forms/theme/perception/perception.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "../contrast/theme_contrast.hpp"
 
@@ -96,7 +97,7 @@ double encoded_channel(double linear) noexcept {
 
 std::uint8_t channel_byte(double encoded) noexcept {
     const double clamped = std::clamp(encoded, 0.0, 1.0);
-    const std::uint8_t result = static_cast<std::uint8_t>(std::lround(clamped * 255.0));
+    const std::uint8_t result = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(clamped * 255.0));
     return result;
 }
 

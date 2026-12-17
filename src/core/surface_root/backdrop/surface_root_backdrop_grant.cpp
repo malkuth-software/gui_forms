@@ -70,6 +70,9 @@ void SurfaceRoot::set_compositor_state(const CompositorState& state, bool host_p
     if (state.text_scale != previous.text_scale) {
         settings.text_scale = state.text_scale;
     }
+    // Whether an assistive technology is attached: the host's fact, taken
+    // whole every report (it is no preference an application sets).
+    settings.assistive_technology_active = state.assistive_technology;
     if (host_preferences) {
         if (state.high_contrast != previous.high_contrast) {
             settings.high_contrast = state.high_contrast;
@@ -91,8 +94,13 @@ void SurfaceRoot::set_compositor_state(const CompositorState& state, bool host_p
         static_cast<void>(refresh_backdrop());
         return;
     }
-    // Resolves the grant again after presentation_changed is raised.
+    // The settings are recorded (their consequences run at the settle);
+    // the report's compositor state is granted now, from the settings as
+    // they compose (refresh_backdrop reads presentation_settings), as for a
+    // report that changes no setting. Last: a handler may destroy the
+    // window.
     set_host_presentation(settings);
+    static_cast<void>(refresh_backdrop());
 }
 
 WindowBackdropGrant SurfaceRoot::request_backdrop(const WindowBackdropRequest& request) {
@@ -113,8 +121,8 @@ WindowBackdropGrant SurfaceRoot::request_backdrop(const WindowBackdropRequest& r
 }
 
 bool SurfaceRoot::refresh_backdrop() {
-    const WindowBackdropConditions conditions{non_opaque_declared_, presentation_settings_.high_contrast,
-                                              presentation_settings_.reduced_transparency};
+    const WindowBackdropConditions conditions{non_opaque_declared_, presentation_settings().high_contrast,
+                                              presentation_settings().reduced_transparency};
     WindowBackdropGrant next = resolve_window_backdrop(backdrop_request_, compositor_state_, conditions);
     const WindowBackdrop previous_backdrop = backdrop_grant_.granted;
     if (next.granted != previous_backdrop && host_services_ != nullptr) {
@@ -241,8 +249,8 @@ SurfaceMaterial SurfaceRoot::backplane_base(const ControlVisualContext& context)
 SurfaceMaterial SurfaceRoot::backplane_material() const {
     ControlVisualContext context;
     context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
-    context.high_contrast = presentation_settings_.high_contrast;
-    context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    context.high_contrast = presentation_settings().high_contrast;
+    context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
     context.host_high_contrast = shown_host_high_contrast();
     SurfaceMaterial material = backplane_base(context);
     return material;
@@ -281,7 +289,7 @@ stxlib::Optional<BackdropChainResolution> SurfaceRoot::backdrop_chain_resolution
         return stxlib::Optional<BackdropChainResolution>::none();
     }
     const BackdropChainResolution resolution =
-        resolve_backdrop_chain(*backdrop_chain_.value(), backdrop_grant_, presentation_settings_.high_contrast);
+        resolve_backdrop_chain(*backdrop_chain_.value(), backdrop_grant_, presentation_settings().high_contrast);
     const stxlib::Optional<BackdropChainResolution> result = stxlib::Optional<BackdropChainResolution>::of(resolution);
     return result;
 }

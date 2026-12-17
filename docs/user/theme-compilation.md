@@ -57,6 +57,13 @@ rule, which `StateLayerTable` (`gui_forms/theme/state_layers`) holds:
   and focus outranks hover. Only the families a pointer or key acts on take a layer:
   `button`, `accent-button`, `command-button`, `choice`, `editor`, `menu-item` and
   `selection`. A hovered panel does not tint;
+- the strength is capped at the contrast floor. Where the table's strength would take the
+  part's text or muted text below 4.5:1 over the layered ground (7:1 in GUI.Forms' high
+  contrast), the layer takes the highest strength at which both still reach it. The cap
+  is measured from the part's own colours, so each theme keeps its authored layer
+  wherever that already holds the floor, and the text colours never change. A ground
+  already below the floor at rest is the theme's own; the layer never lowers it further.
+  A disabled part's text is exempt, as WCAG 2 exempts inactive components;
 - disabled keeps `disabled-content` of the alpha of the text, muted text, glyph and border
   colours, and `disabled-ground` of the alpha of the fills. The surfaces other parts draw
   over (`window`, `panel`, `card`, `popup`, `tool-tip`, `notice`) keep their colours,

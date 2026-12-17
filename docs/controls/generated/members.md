@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3810 | 694 | 1590 | 999 | 2699 |
+| 3821 | 694 | 1590 | 1005 | 2716 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 343 | 52 | 115 | 108 | 261 |
+| `Control` | `Control` | 344 | 52 | 115 | 111 | 265 |
 | `Component` | `Component` | 11 | 2 | 5 | 2 | 11 |
 | `ButtonBase` | `ButtonBase` | 36 | 4 | 9 | 4 | 20 |
 | `Button` | `Button` | 15 | 0 | 0 | 1 | 9 |
@@ -22,7 +22,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `LinkLabel` | `LinkLabel` | 5 | 2 | 10 | 1 | 0 |
 | `CommandBar` | `ToolStrip` | 9 | 32 | 22 | 15 | 3 |
 | `WindowCapsule` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
-| `TextBox` | `TextBox` | 35 | 4 | 1 | 14 | 34 |
+| `TextBox` | `TextBox` | 36 | 4 | 1 | 14 | 35 |
 | `TokenBox` | GUI.Forms-only | 12 | 0 | 0 | 2 | 14 |
 | `SearchField` | GUI.Forms-only | 9 | 0 | 0 | 3 | 12 |
 | `ButtonTextBox` | GUI.Forms-only | 12 | 0 | 0 | 4 | 16 |
@@ -69,7 +69,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `NumericUpDown` | `NumericUpDown` | 20 | 2 | 1 | 3 | 9 |
 | `DomainUpDown` | `DomainUpDown` | 9 | 1 | 1 | 4 | 4 |
 | `ColorPicker` | GUI.Forms-only | 6 | 0 | 0 | 3 | 9 |
-| `ColorValueEditor` | GUI.Forms-only | 7 | 0 | 0 | 4 | 11 |
+| `ColorValueEditor` | GUI.Forms-only | 8 | 0 | 0 | 4 | 12 |
 | `FlagsValueEditor` | GUI.Forms-only | 3 | 0 | 0 | 5 | 8 |
 | `PropertyGrid` | `PropertyGrid` | 26 | 12 | 42 | 12 | 18 |
 | `PropertyList` | GUI.Forms-only | 17 | 0 | 0 | 5 | 22 |
@@ -104,7 +104,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Splitter` | `Splitter` | 11 | 3 | 10 | 4 | 5 |
 | `CommandOverflowPanel` | GUI.Forms-only | 3 | 0 | 0 | 3 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
-| `ScrollableControl` | `ScrollableControl` | 27 | 0 | 1 | 10 | 19 |
+| `ScrollableControl` | `ScrollableControl` | 28 | 0 | 1 | 10 | 20 |
 | `ScrollBar` | `ScrollBar` | 20 | 2 | 10 | 6 | 8 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
@@ -157,7 +157,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
-| `HostedDocument` | GUI.Forms-only | 19 | 0 | 0 | 12 | 31 |
+| `HostedDocument` | GUI.Forms-only | 20 | 0 | 0 | 11 | 31 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
 | `MetricsView` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `PlotLinkGroup` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
@@ -181,7 +181,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 323 | 27 | 52 | 50 | 312 |
+| `Window` | `Form` | 328 | 27 | 52 | 55 | 322 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -200,7 +200,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ToolStripDropDownMenu` | supported | `ContextMenu` (class in context_menu.hpp) | 0 | 1 | 2 | 1 | 0 |
 | `ToolStripContentPanel` | supported | `ToolStripContainer::content_panel` (a `Panel`) | 11 | 2 | 5 | 2 | 0 |
 | `ToolStripPanelRow` | supported | one entry of `ToolStripPanel::rows` (the strips of a row, in order) | 3 | 8 | 6 | 0 | 0 |
-| `ToolStripItem` | supported | `ToolStripItemSpec` (struct in tool_strip.hpp), laid out as `ToolStrip::realized_items` | 11 | 25 | 56 | 67 | 0 |
+| `ToolStripItem` | supported | `ToolStripItemSpec` (struct in tool_strip.hpp), laid out as `ToolStrip::realized_items` | 12 | 25 | 56 | 66 | 0 |
 | `ToolStripDropDownItem` | supported | `ToolStripItemSpec::drop_down` (a `MenuItemSpec` list) with `ToolStrip::show_drop_down` and `drop_down_item_invoked` | 6 | 5 | 6 | 2 | 0 |
 | `ToolStripButton` | supported | `ToolStripItemSpec` with `ToolStripItemKind::button` (struct in tool_strip.hpp) | 3 | 1 | 2 | 3 | 0 |
 | `ToolStripLabel` | supported | `ToolStripItemSpec` with `ToolStripItemKind::label` (struct in tool_strip.hpp) | 0 | 3 | 3 | 1 | 0 |
@@ -321,8 +321,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 746 |
-| `untested-mapped` | 109 |
+| `untested` | 753 |
+| `untested-mapped` | 108 |
 | `w-open` | 5 |
 
 Every Windows Forms type and member GUI.Forms does not provide is listed, with its reason, in [Windows Forms types and members not in GUI.Forms](not-covered.md).

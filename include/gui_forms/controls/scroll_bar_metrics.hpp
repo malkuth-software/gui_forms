@@ -23,6 +23,13 @@ inline constexpr double scroll_thumb_extent_most = 128.0;
 inline constexpr FrameInterval scroll_repeat_delay_default = std::chrono::milliseconds(400);
 inline constexpr FrameInterval scroll_repeat_interval_default = std::chrono::milliseconds(60);
 
+// Autohide (auto_scroll on, has_scrollbars off): the bars show over the
+// content while it scrolls and for this long after its last move, checked
+// every scroll_autohide_check_interval; a held thumb, arrow or track keeps
+// them.
+inline constexpr FrameInterval scroll_autohide_delay_default = std::chrono::milliseconds(900);
+inline constexpr FrameInterval scroll_autohide_check_interval = std::chrono::milliseconds(150);
+
 // The side of the square an arrow button's mark is drawn in; a button
 // narrower or shorter than this draws no mark.
 inline constexpr double scroll_arrow_mark_extent = 8.0;

@@ -12,6 +12,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/surface_root/focus_scope_teardown.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -738,6 +739,18 @@ Size NavigationPane::measure(Size available) {
     const double height = requested > 0.0 ? requested : available.height;
     const Size result{.width = std::min(available.width, width), .height = std::min(available.height, height)};
     return result;
+}
+
+// The large buttons give way to the overflow strip, so the least height
+// is the fixed chrome layout_expanded keeps (or the collapsed bar's button
+// and least caption).
+Size NavigationPane::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const double scale = effective_text_scale();
+    const double chrome = collapsed_ ? (collapsed_button_height + minimum_caption_height) * scale
+                                     : (header_height + grip_height + overflow_height + minimum_content_height) * scale;
+    const Size least = min_content_within(constraint, measured, Size{measured.width, chrome});
+    return least;
 }
 
 const NavigationPane::Layout& NavigationPane::layout() const {
@@ -1654,7 +1667,7 @@ bool NavigationPane::open_overlay() {
     const std::shared_ptr<Flyout> flyout = opening.flyout;
     const FlyoutLayout placed = flyout_layout();
     (*flyout).set_requested_bounds(placed.window_bounds);
-    opening.lease.overlay = (*host).open_overlay(shared_from_this(), flyout);
+    opening.lease.overlay = (*host).open_overlay(shared_from_this(), flyout, OverlayOptions{.transient = true});
     if (Event<>* const closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<NavigationPane, &NavigationPane::on_overlay_revoked>(*this));
@@ -1896,6 +1909,8 @@ SemanticDescriptor NavigationPane::semantic_descriptor() const {
     descriptor.role = SemanticRole::group;
     descriptor.name = accessible_name.read().empty() ? "Navigation pane" : accessible_name.read();
     descriptor.description = accessible_description.read();
+    // A navigation pane is the window's navigation landmark (item 8).
+    descriptor.landmark = SemanticLandmark::navigation;
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
     return descriptor;

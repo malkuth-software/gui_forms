@@ -6,6 +6,7 @@
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
@@ -21,6 +22,7 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // Generate on the CPU raster (frame_generate.hpp).
 
@@ -42,7 +44,7 @@ struct FrameTask final {
 
 // One task slot's scratch and its share of a level: tasks first, first +
 // stride, ... below end. Owned by the generator, reused across frames.
-struct FrameWorker final {
+struct FrameWorker final : public LibraryAllocated {
     FrameKernelScratch scratch{};
     const FrameTarget* target{};
     const FrameKernelInput* inputs{};
@@ -263,10 +265,10 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
         const double bottom = (input.rect.y + input.rect.height) * input.map_d + input.map_f;
         const bool whole_edges = whole_device_edge(left) && whole_device_edge(top) && whole_device_edge(right) &&
                                  whole_device_edge(bottom);
-        if (whole_edges && std::llround(right - left) == static_cast<std::int64_t>(whole.width) &&
-            std::llround(bottom - top) == static_cast<std::int64_t>(whole.height)) {
-            input.left = std::llround(left);
-            input.top = std::llround(top);
+        if (whole_edges && stxlib::round_to_i64_saturated(right - left) == static_cast<std::int64_t>(whole.width) &&
+            stxlib::round_to_i64_saturated(bottom - top) == static_cast<std::int64_t>(whole.height)) {
+            input.left = stxlib::round_to_i64_saturated(left);
+            input.top = stxlib::round_to_i64_saturated(top);
             input.one_to_one = true;
         } else {
             // Below its own size on either axis (and no larger on the
@@ -277,8 +279,8 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
             const bool shrinks = device_width >= 0.5 && device_height >= 0.5 &&
                                  device_width <= static_cast<double>(whole.width) &&
                                  device_height <= static_cast<double>(whole.height);
-            const std::int64_t reduced_width = std::llround(device_width);
-            const std::int64_t reduced_height = std::llround(device_height);
+            const std::int64_t reduced_width = stxlib::round_to_i64_saturated(device_width);
+            const std::int64_t reduced_height = stxlib::round_to_i64_saturated(device_height);
             const bool reduced = shrinks && (reduced_width != static_cast<std::int64_t>(whole.width) ||
                                              reduced_height != static_cast<std::int64_t>(whole.height));
             if (reduced) {

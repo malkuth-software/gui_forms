@@ -326,6 +326,12 @@ gui_forms::ResponsiveTrackPanel
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Its measure echoes the offer on the cross axis (and on both without auto-size). Asked for min-content on an echoed axis, it answers its children's min-content there inside its padding on the cross axis, and 0 on a main axis without auto-size (min_content_within), so a content-sized track neither grows without bound nor drops its items.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the

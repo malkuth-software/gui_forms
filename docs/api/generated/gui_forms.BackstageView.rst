@@ -108,7 +108,7 @@ gui_forms::BackstageView
    ``item_focus``; hot, pressed, selected, disabled, focus_visible). The page
    paints on the window surface and the column on the card surface; a theme's
    ``backstage-view::part(column)`` and ``part(page)`` rules restyle them. To
-   accessibility the view is a group whose
+   accessibility the view is a vertical tab list (``tab_group``) whose
    entries are positioned buttons (commands) and tabs (topics, selected while
    shown).
 
@@ -204,6 +204,12 @@ gui_forms::BackstageView
       size. The base version returns the requested size, or with ``auto_size``
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
+
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Takes the area it is given (measure echoes it), so it has no content minimum: asked for min-content on an axis its measure leaves unbounded, it answers 0 there (min_content_within), and a content-sized track or line holding it does not grow without bound.
 
    .. cpp:function:: void arrange(Rect final_bounds) override
 

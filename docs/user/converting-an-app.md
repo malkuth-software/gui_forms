@@ -48,10 +48,12 @@ become attributes:
     accept-button="example.greet">
   <grid-panel id="example.root" padding="20"
       style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: 12px">
-    <label id="example.greeting" text="Type a name, then press Greet." item-style="grid-column: 1 / 3"/>
+    <span anchor="0 0" columns="2"/>
+    <span anchor="2 0" columns="2"/>
+    <label id="example.greeting" text="Type a name, then press Greet." cell="0 0"/>
     <text-box id="example.name" tab-index="0"/>
     <button id="example.greet" text="Greet" tab-index="1"/>
-    <list-box id="example.greeted" tab-index="2" item-style="grid-column: 1 / 3"/>
+    <list-box id="example.greeted" tab-index="2" cell="2 0"/>
   </grid-panel>
 </form>
 ```
@@ -95,7 +97,8 @@ struct GreeterModel final {
 <button id="example.greet" text="Greet">
   <bind property="command" to="greet"/>
 </button>
-<check-box id="example.shout" text="Shout the greeting" item-style="grid-column: 1 / 3">
+<span anchor="3 0" columns="2"/>
+<check-box id="example.shout" text="Shout the greeting" cell="3 0">
   <bind property="checked" to="shout"/>
 </check-box>
 ```
@@ -160,7 +163,7 @@ A form document cannot hold color or font properties (E813). Every inline
 the object names its role instead:
 
 ```xml
-<label id="example.greeting" text="Type a name, then press Greet." item-style="grid-column: 1 / 3" classes="greeting"/>
+<label id="example.greeting" text="Type a name, then press Greet." cell="0 0" classes="greeting"/>
 ```
 
 ```css

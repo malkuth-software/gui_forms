@@ -335,6 +335,14 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     result.presentation_time = presented;
     // The latest a due timer or motion frame was polled after its deadline.
     FrameInterval worst_lateness = FrameInterval::zero();
+    // The window's ambient motion (the focus ring's pulse, the band's
+    // sweep, flash or cycle: request_ambient_wake) runs on one clock: a
+    // poll steps every ambient wake due before the next display refresh,
+    // so motions whose steps fall in the same refresh share one frame and
+    // the window never presents faster than the display. Each runs at its
+    // own step's time (tick_time below), on its own grid, so its rate is
+    // its own.
+    const FrameTime ambient_due_by = now + display_timing_.refresh_period - FrameInterval(1);
     result.suppressed_by_occlusion = occluded_;
     if (occluded_) {
         metrics_.record_occluded_frame_poll();
@@ -348,7 +356,8 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     std::vector<std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>> polled{};
     polled.swap(frame_poll_requests_);
     for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : polled) {
-        if (!(*request).connected() || (*request).deadline > now) {
+        const FrameTime due_by = (*request).ambient ? ambient_due_by : now;
+        if (!(*request).connected() || (*request).deadline > due_by) {
             continue;
         }
         if ((*request).kind == detail::FrameRequestKind::ui_timer) {
@@ -357,7 +366,9 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
                 continue;
             }
             ++result.ui_timer_ticks;
-            const FrameInterval lateness = now - (*request).deadline;
+            // The deadline this tick answers, before it moves on below.
+            const FrameTime due = (*request).deadline;
+            const FrameInterval lateness = now - due;
             const FrameInterval::rep skipped =
                 lateness / (*request).interval;
             result.coalesced_requests += static_cast<std::uint64_t>(skipped);
@@ -374,7 +385,12 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             }
             // The timer's callback is application code: an exception from
             // it ends the process at the fail-fast boundary.
-            const FrameTime tick_time = (*request).paced_to_display ? presented : now;
+            // An ambient step taken ahead, inside this refresh, runs at its
+            // own deadline.
+            FrameTime tick_time = (*request).paced_to_display ? presented : now;
+            if ((*request).ambient && due > now) {
+                tick_time = due;
+            }
             // What an ambient wake invalidates does not hold settling
             // (needs_settling_frame).
             const bool ambient = (*request).ambient;

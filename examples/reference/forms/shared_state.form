@@ -3,17 +3,18 @@
    value, all bound by the document as the window makes them. -->
 <form xmlns="urn:gui-forms:form:1" id="shared.window"
     text="Shared state"
-    client-size="360 160">
+    client-size="content">
 
-  <panel id="shared.root">
-    <button id="run" text="Run" bounds="12 12 120 32">
+  <flex-panel id="shared.root" padding="12"
+      style="flex-direction: column; align-items: start; row-gap: 12px">
+    <button id="run" text="Run" item-style="min-width: 120px">
       <bind property="command" to="run"/>
     </button>
-    <track-bar id="volume.first" bounds="12 56 336 40">
+    <track-bar id="volume.first" item-style="align-self: stretch; min-width: 312px">
       <bind property="value" to="volume"/>
     </track-bar>
-    <track-bar id="volume.second" bounds="12 104 336 40">
+    <track-bar id="volume.second" item-style="align-self: stretch; min-width: 312px">
       <bind property="value" to="volume"/>
     </track-bar>
-  </panel>
+  </flex-panel>
 </form>

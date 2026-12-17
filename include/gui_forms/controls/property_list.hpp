@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
 #include "gui_forms/controls/property_list_capabilities.hpp"
 #include "gui_forms/types/string/string.hpp"
@@ -21,7 +22,8 @@ public:
     explicit PropertyList(StableId stable_id);
     ~PropertyList() override;
 
-    [[nodiscard]] const std::vector<PropertyGroupSpec>& groups() const noexcept;
+    [[nodiscard]] std::span<const PropertyGroupSpec> groups() const& noexcept;
+    std::span<const PropertyGroupSpec> groups() const&& = delete;
     void set_groups(std::vector<PropertyGroupSpec> groups);
     bool set_value(std::string_view row_id, std::string value);
     bool set_description(std::string_view row_id, std::string description);
@@ -63,13 +65,33 @@ public:
     }
 
     [[nodiscard]] Size measure(Size available) override;
+
+protected:
+    // Takes the area it is given (measure echoes it), so it has no content
+    // minimum: asked for min-content on an axis its measure leaves
+    // unbounded, it answers 0 there (min_content_within), and a
+    // content-sized track or line holding it does not grow without bound.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+
+public:
     void arrange(Rect final_bounds) override;
     // True: its rows lie in a scrolled space of its own (scroll_offset), so
     // an overflow scrolls them rather than scaling them.
     [[nodiscard]] bool content_scrolls() const noexcept override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    void on_focus_changed(bool focused) override;
+    // Each shown expander's hit area (collect_hit_areas): a group's and an
+    // expandable row's 10-unit square, and where a press on it lands.
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    [[nodiscard]] std::string semantic_virtual_parent_of(const Control& child) const override;
+    // selection: Up, Down, Home, End and the page keys move the selected
+    // row; Tab enters only its editor and reset button.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
+    // A focused editor or reset button, however deep, selects its row and
+    // scrolls it wholly into view.
+    bool reveal_focused_descendant(const Control& descendant) override;
     // The names shortened with an ellipsis, each with its full name as its
     // tooltip (as Windows Forms' PropertyGrid shows it).
     [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;

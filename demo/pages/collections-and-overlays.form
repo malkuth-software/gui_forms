@@ -5,72 +5,89 @@
    gui_forms_add_form() compiles this document into
    collections-and-overlays_form.hpp at build time.
 
-   gallery.collections.document is a declared boundary only: the page moves
-   its children into the shell's page body (a 1000 x 660 design surface),
-   where each is placed by its bounds in design coordinates. Behaviour stays
+   The page flows (layout study, stage D): gallery.collections.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger
+   text scale reflows the page instead of clipping it. Behaviour stays
    in the page (src/controls/gallery/pages/collections-and-overlays.cpp): the
    lists' initial selections and the status line's reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.collections.document"
     design-size="1000 660">
+  <flex-panel id="gallery.collections.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.collections.heading"
+        text="COLLECTIONS AND OVERLAYS"
+        classes="heading page-title"/>
+    <label id="gallery.collections.lead"
+        text="Single and extended selection, virtualized rows, keyboard traversal, overlay dismissal, and focus restoration."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.collections.heading"
-      text="COLLECTIONS AND OVERLAYS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.collections.lead"
-      text="Single and extended selection, virtualized rows, keyboard traversal, overlay dismissal, and focus restoration."
-      classes="muted body"
-      bounds="26 52 900 24"/>
+    <flex-panel id="gallery.collections.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+      <group-box id="gallery.collections.single"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="ListBox · single selection"
+          classes="paper group-caption">
+        <grid-panel id="gallery.collections.single.content"
+            dock="fill"
+            padding="8 24 12 24">
+          <list-box id="gallery.collections.single.list"
+              accessible-name="Single-selection locations"
+              items="'Local volumes' 'Recent locations' 'Pinned folders' 'Saved searches' 'Plugin surfaces' Diagnostics Appearance 'Keyboard map' 'Security policy' 'About GUI.Forms'"
+              item-style="height: 280px"/>
+        </grid-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.collections.single"
-      text="ListBox · single selection"
-      design-size="450 360"
-      bounds="24 92 450 360"
-      classes="paper group-caption">
-    <list-box id="gallery.collections.single.list"
-        accessible-name="Single-selection locations"
-        items="'Local volumes' 'Recent locations' 'Pinned folders' 'Saved searches' 'Plugin surfaces' Diagnostics Appearance 'Keyboard map' 'Security policy' 'About GUI.Forms'"
-        bounds="24 38 400 280"/>
-  </scaled-group-box>
+      <group-box id="gallery.collections.multi"
+          item-style="flex-grow: 1; flex-basis: 0px"
+          text="ListBox · extended selection"
+          classes="paper group-caption">
+        <grid-panel id="gallery.collections.multi.content"
+            dock="fill"
+            padding="8 24 12 24">
+          <list-box id="gallery.collections.multi.list"
+              accessible-name="Extended-selection framework features"
+              selection-mode="multiple-extended"
+              items="'CPU renderer' 'Retained tree' 'Damage regions' 'Tokenized events' 'Unicode store' 'Focus scopes' 'Overlay controller' 'Frame deadlines' 'Host protocol' 'Drawing recorder'"
+              item-style="height: 280px"/>
+        </grid-panel>
+      </group-box>
+    </flex-panel>
 
-  <scaled-group-box id="gallery.collections.multi"
-      text="ListBox · extended selection"
-      design-size="460 360"
-      bounds="494 92 460 360"
-      classes="paper group-caption">
-    <list-box id="gallery.collections.multi.list"
-        accessible-name="Extended-selection framework features"
-        selection-mode="multiple-extended"
-        items="'CPU renderer' 'Retained tree' 'Damage regions' 'Tokenized events' 'Unicode store' 'Focus scopes' 'Overlay controller' 'Frame deadlines' 'Host protocol' 'Drawing recorder'"
-        bounds="24 38 410 280"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.collections.combos"
-      text="ComboBox · retained overlay"
-      design-size="930 160"
-      bounds="24 474 930 160"
-      classes="paper group-caption">
-    <combo-box id="gallery.collections.combo.profile"
-        accessible-name="Visual profile"
-        items="'Windows 7 professional' 'Windows 10 professional' 'System neutral' 'High contrast'"
-        selected-index="1"
-        bounds="24 42 300 36"/>
-    <combo-box id="gallery.collections.combo.density"
-        accessible-name="Control density"
-        items="Compact Comfortable Spacious Touch"
-        placeholder-text="Choose density"
-        bounds="348 42 250 36"/>
-    <!-- A searchable field: typing narrows the list to the items that
-       contain the text, with the matched text highlighted. -->
-    <combo-box id="gallery.collections.combo.search"
-        accessible-name="Find a station"
-        items="'Amsterdam Centraal' Antwerpen-Centraal 'Basel SBB' 'Berlin Hauptbahnhof' Bruxelles-Midi 'Frankfurt (Main) Hbf' 'Hamburg Hbf' 'Köln Hbf' 'London St Pancras' 'Lyon Part-Dieu' 'Milano Centrale' 'Paris Gare du Nord' 'Rotterdam Centraal' 'Wien Hauptbahnhof' 'Zürich HB'"
-        drop-down-style="drop-down"
-        drop-down-filter="substring"
-        bounds="622 42 284 36"/>
-    <label id="gallery.collections.status"
-        text="Overlays are root-attached, owner-revoked, and focus-contained."
-        classes="positive emphasis"
-        bounds="24 96 780 26"/>
-  </scaled-group-box>
+    <group-box id="gallery.collections.combos"
+        text="ComboBox · retained overlay"
+        classes="paper group-caption">
+      <flex-panel id="gallery.collections.combos.content"
+          dock="fill"
+          padding="8 24 12 24"
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 24px; row-gap: 12px; align-items: center">
+        <combo-box id="gallery.collections.combo.profile"
+            item-style="flex-grow: 6; flex-basis: 0px"
+            accessible-name="Visual profile"
+            items="'Windows 7 professional' 'Windows 10 professional' 'System neutral' 'High contrast'"
+            selected-index="1"/>
+        <combo-box id="gallery.collections.combo.density"
+            item-style="flex-grow: 5; flex-basis: 0px"
+            accessible-name="Control density"
+            items="Compact Comfortable Spacious Touch"
+            placeholder-text="Choose density"/>
+        <!-- A searchable field: typing narrows the list to the items that
+           contain the text, with the matched text highlighted. -->
+        <combo-box id="gallery.collections.combo.search"
+            item-style="flex-grow: 6; flex-basis: 0px"
+            accessible-name="Find a station"
+            items="'Amsterdam Centraal' Antwerpen-Centraal 'Basel SBB' 'Berlin Hauptbahnhof' Bruxelles-Midi 'Frankfurt (Main) Hbf' 'Hamburg Hbf' 'Köln Hbf' 'London St Pancras' 'Lyon Part-Dieu' 'Milano Centrale' 'Paris Gare du Nord' 'Rotterdam Centraal' 'Wien Hauptbahnhof' 'Zürich HB'"
+            drop-down-style="drop-down"
+            drop-down-filter="substring"/>
+        <label id="gallery.collections.status"
+            item-style="flex-basis: 100%"
+            text="Overlays are root-attached, owner-revoked, and focus-contained."
+            classes="positive emphasis"
+            text-wrapping="word"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

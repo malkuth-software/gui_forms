@@ -10,6 +10,7 @@
 #include <span>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::detail {
 
@@ -19,7 +20,7 @@ namespace gui_forms::host::detail {
 // would not; on that broadcast every icon is added again, since a restarted
 // shell has forgotten them. Everything here runs on the UI thread whose
 // message loop dispatches to that window; events reach `sink` there.
-class WindowsNotifyIcons final {
+class WindowsNotifyIcons final : public LibraryAllocated {
 public:
     using Sink = Delegate<const HostTrayIconEvent&>;
     // The private message the shell sends for icon events (NOTIFYICON_VERSION_4:

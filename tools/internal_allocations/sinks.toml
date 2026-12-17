@@ -1,0 +1,62 @@
+# The internal-allocation gate's sinks (rules.py). Patterns are Python
+# regular expressions, searched (not anchored unless written so). One
+# string per line; inline tables, where any, stay on one line.
+
+# Mangled names a first-party path must not reach: the global operator new
+# in every form, and the C library's allocation calls (Itanium and the
+# MSVC runtime's spellings). Releases are not sinks: the class is where a
+# block is taken.
+direct = [
+    '^_Zna[mj]',
+    '^_Znw[mj]',
+    '^\?\?2@',
+    '^\?\?_U@',
+    '^malloc$',
+    '^calloc$',
+    '^realloc$',
+    '^reallocf$',
+    '^aligned_alloc$',
+    '^posix_memalign$',
+    '^memalign$',
+    '^valloc$',
+    '^pvalloc$',
+    '^strdup$',
+    '^strndup$',
+    '^wcsdup$',
+    '^_aligned_malloc$',
+    '^_aligned_realloc$',
+    '^_strdup$',
+    '^HeapAlloc$',
+    '^HeapReAlloc$',
+    '^LocalAlloc$',
+    '^GlobalAlloc$',
+    '^CoTaskMemAlloc$',
+    '^SysAllocString',
+    '^g_malloc',
+    '^g_strdup',
+]
+
+# Which direct sinks are the operator new family: what a public function
+# may reach while it builds a value of the public surface (inlined
+# standard containers call operator new directly).
+new_family = [
+    '^_Zna[mj]',
+    '^_Znw[mj]',
+    '^\?\?2@',
+    '^\?\?_U@',
+]
+
+# Demangled libc++ members that allocate but are compiled into libc++ (its
+# extern templates), so the bitcode shows only their declaration. A call to
+# one is a sink.
+extern = [
+    '^std::(?:__1::)?basic_string<.*>::(?:basic_string|__init|__init_copy_ctor_external|__grow_by|__grow_by_and_replace|reserve|resize|append|assign|push_back|insert|replace|operator=|operator\+=|__assign_external|__assign_no_alias)',
+    '^std::(?:__1::)?basic_stringbuf<',
+    '^std::(?:__1::)?basic_(?:o|i)?stringstream<',
+    '^std::(?:__1::)?__fs::filesystem::path::',
+    '^std::(?:__1::)?filesystem::path::',
+    '^std::(?:__1::)?to_string\(',
+    '^std::(?:__1::)?to_wstring\(',
+    '^std::(?:__1::)?__shared_count::',
+    '^std::(?:__1::)?locale::locale\(',
+]

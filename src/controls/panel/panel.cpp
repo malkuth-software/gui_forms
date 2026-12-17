@@ -1,6 +1,7 @@
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/collections/array.hpp"
 #include "gui_forms/controls/panel.hpp"
+#include "gui_forms/controls/layout_audit.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "../basic/basic_control_rendering.hpp"
 #include "gui_forms/text.hpp"
@@ -237,11 +238,17 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     }};
     // The keylines are the edge part's four pieces, keyed by side (top,
     // bottom, left, right): the checked comparison compares no indexed key,
-    // and the edge is published as the whole box.
+    // and the edge is published as the whole box. A side whose edge
+    // another region owns is not drawn (gui-study item 24).
+    constexpr stx::Array<BoundarySide, 4> boundary{
+        {BoundarySide::top, BoundarySide::bottom, BoundarySide::left, BoundarySide::right}};
     std::size_t next_sides_position = 0;
     for (const Rect& sides_item : sides.view()) {
         const std::size_t side = next_sides_position;
         ++next_sides_position;
+        if (!draws_boundary_line(boundary.elements[side])) {
+            continue;
+        }
         rule.bounds = sides_item;
         rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
         paint_part(painter, *this, rule);
@@ -428,12 +435,57 @@ void Panel::prepare_write(const decltype(border_style)&, BorderStyle& incoming) 
 
 void Panel::written(const decltype(border_style)&) {
     invalidate(Dirty::paint | Dirty::semantics);
+    repaint_boundary_neighbours();
+}
+
+bool Panel::claims_boundary_line(BoundarySide) const noexcept {
+    const bool claims = border_style.read() == BorderStyle::line;
+    return claims;
+}
+
+bool Panel::draws_boundary_line(BoundarySide side) const noexcept {
+    if (!claims_boundary_line(side)) {
+        return false;
+    }
+    const Control* const owner = shared_boundary_owner(*this, side);
+    const bool draws = owner == nullptr || owner == this;
+    return draws;
+}
+
+void Panel::arrange(Rect final_bounds) {
+    const Rect previous = committed_arranged_bounds();
+    ScrollableControl::arrange(final_bounds);
+    if (!is_alive() || border_style.read() != BorderStyle::line || committed_arranged_bounds() == previous) {
+        return;
+    }
+    repaint_boundary_neighbours();
+}
+
+void Panel::repaint_boundary_neighbours() {
+    const Control::Ptr held_parent = parent();
+    std::vector<Control::Ptr> neighbours{};
+    if (held_parent) {
+        for (std::size_t index = 0U; index < (*held_parent).child_count(); ++index) {
+            neighbours.push_back((*held_parent).child_at(index));
+        }
+    }
+    for (std::size_t index = 0U; index < child_count(); ++index) {
+        neighbours.push_back(child_at(index));
+    }
+    for (const Control::Ptr& neighbour : neighbours) {
+        if (!neighbour || neighbour.get() == this || !(*neighbour).is_alive()) {
+            continue;
+        }
+        if ((*neighbour).claims_boundary_line(BoundarySide::top)) {
+            (*neighbour).invalidate(Dirty::paint);
+        }
+    }
 }
 
 void Panel::prepare_write(const decltype(visual_role)&, ControlVisualRole& incoming) {
     require_mutable();
-    if (incoming != ControlVisualRole::window && incoming != ControlVisualRole::panel && incoming != ControlVisualRole::card && incoming != ControlVisualRole::editor && incoming != ControlVisualRole::notice) {
-        throw std::invalid_argument("panel visual role must be window, panel, card, editor, or notice");
+    if (incoming != ControlVisualRole::window && incoming != ControlVisualRole::panel && incoming != ControlVisualRole::card && incoming != ControlVisualRole::editor && incoming != ControlVisualRole::notice && incoming != ControlVisualRole::popup) {
+        throw std::invalid_argument("panel visual role must be window, panel, card, editor, notice, or popup");
     }
 }
 

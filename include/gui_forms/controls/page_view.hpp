@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -23,11 +24,15 @@ namespace gui_forms {
 // child of the page's panel while the page is in the view's set, so `take`
 // and `put` move a page's control between views with its state, and
 // removing the page releases it.
-class GUI_FORMS_API PageControlContent final : public PageContent {
+class GUI_FORMS_API PageControlContent final : public PageContent, public LibraryAllocated {
 public:
     // Throws std::invalid_argument for a null control.
     explicit PageControlContent(Control::Ptr control);
     ~PageControlContent() override;
+    PageControlContent(const PageControlContent&) = delete;
+    PageControlContent& operator=(const PageControlContent&) = delete;
+    PageControlContent(PageControlContent&&) = delete;
+    PageControlContent& operator=(PageControlContent&&) = delete;
 
     [[nodiscard]] const Control::Ptr& control() const noexcept { return control_; }
 
@@ -146,6 +151,11 @@ public:
     [[nodiscard]] Parts parts() const;
 
 protected:
+    // Asked for its min-content width, the view answers its strip's (the
+    // strip overflows; the content well shrinks), so a content-sized track
+    // (a grid's 1fr column) leaves the strip to overflow. Other queries are
+    // measure's: the view takes the area it is given.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void on_attachment_committed() noexcept override;
     void on_dispose() noexcept override;

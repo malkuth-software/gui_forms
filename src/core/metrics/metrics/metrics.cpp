@@ -302,11 +302,12 @@ void Metrics::record_layout_arrange_refusal(std::string_view arranged, std::stri
     }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
-                                   "gui-forms-diagnostic=arrange_outside_slot|arranged:%.*s|arranging:%.*s|refusals:%llu|"
+                                   "gui-forms-diagnostic=arrange_outside_slot|arranged:%.*s|arranging:%.*s|"
+                                   "refusals:%" PRIu64 "|"
                                    "a custom layout publishes a child's slot with set_child_layout and arranges only itself "
                                    "(arrange_self); the arrangement was refused\n",
                                    reported_length(arranged), arranged.data(), reported_length(arranging), arranging.data(),
-                                   static_cast<unsigned long long>(values_.layout_arrange_refusals)));
+                                   static_cast<std::uint64_t>(values_.layout_arrange_refusals)));
     static_cast<void>(std::fflush(stderr));
 }
 
@@ -339,11 +340,12 @@ void Metrics::record_stale_image_refusals(std::string_view operation, std::uint6
     }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
-                                   "gui-forms-diagnostic=stale_image_id|operation:%.*s|image:%llu|refusals:%llu|"
+                                   "gui-forms-diagnostic=stale_image_id|operation:%.*s|image:%" PRIu64 "|"
+                                   "refusals:%" PRIu64 "|"
                                    "a replace or a generation-advancing patch returns the image id that replaces the one "
                                    "passed in; the old id was refused\n",
-                                   reported_length(operation), operation.data(), static_cast<unsigned long long>(image),
-                                   static_cast<unsigned long long>(values_.stale_image_refusals)));
+                                   reported_length(operation), operation.data(), static_cast<std::uint64_t>(image),
+                                   static_cast<std::uint64_t>(values_.stale_image_refusals)));
     static_cast<void>(std::fflush(stderr));
 }
 bool Metrics::record_fresh_resolution() noexcept {
@@ -414,14 +416,15 @@ void Metrics::record_expectation_miss(HousekeepingExpectation expectation, std::
     const char* const unit = expectation_unit(expectation);
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
-                                   "gui-forms-telemetry=expectation|name:%s|expected:%llu%s|observed:%llu%s|misses:%llu"
-                                   "|paint_passes:%llu|frames_presented:%llu|scheduler_wakes:%llu|flushes:%llu\n",
-                                   expectation_name(expectation), static_cast<unsigned long long>(expected), unit,
-                                   static_cast<unsigned long long>(observed), unit, static_cast<unsigned long long>(*misses),
-                                   static_cast<unsigned long long>(values_.paint_passes),
-                                   static_cast<unsigned long long>(values_.frames_presented),
-                                   static_cast<unsigned long long>(values_.scheduler_wakes),
-                                   static_cast<unsigned long long>(values_.flush_count)));
+                                   "gui-forms-telemetry=expectation|name:%s|expected:%" PRIu64 "%s|observed:%" PRIu64
+                                   "%s|misses:%" PRIu64 "|paint_passes:%" PRIu64 "|frames_presented:%" PRIu64
+                                   "|scheduler_wakes:%" PRIu64 "|flushes:%" PRIu64 "\n",
+                                   expectation_name(expectation), static_cast<std::uint64_t>(expected), unit,
+                                   static_cast<std::uint64_t>(observed), unit, static_cast<std::uint64_t>(*misses),
+                                   static_cast<std::uint64_t>(values_.paint_passes),
+                                   static_cast<std::uint64_t>(values_.frames_presented),
+                                   static_cast<std::uint64_t>(values_.scheduler_wakes),
+                                   static_cast<std::uint64_t>(values_.flush_count)));
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fflush(stderr));
 }
@@ -451,6 +454,13 @@ void Metrics::record_present(std::uint64_t duration, std::uint64_t device_pixels
     record_present(duration);
     values_.retained_pixels_presented += device_pixels;
     values_.retained_rectangles_presented += rectangles;
+}
+void Metrics::record_frame_phases(std::uint64_t settle_nanoseconds, std::uint64_t record_nanoseconds) noexcept {
+    values_.settle_nanoseconds += settle_nanoseconds;
+    values_.record_nanoseconds += record_nanoseconds;
+}
+void Metrics::record_plane_damage(bool overlay, double area) noexcept {
+    (overlay ? values_.overlay_damage_area : values_.content_damage_area) += area;
 }
 void Metrics::record_screen_copy(std::uint64_t nanoseconds) noexcept {
     values_.screen_copy_nanoseconds += nanoseconds;

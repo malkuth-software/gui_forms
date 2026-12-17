@@ -25,6 +25,7 @@
 #include <memory>
 #include <string>
 #include <stxlib/stop_token.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -97,7 +98,7 @@ enum class ContentWorkerState : std::uint8_t {
 // destroyed by one thread (the interface thread for a surface); the program
 // runs on the worker's thread and shares nothing with its owner but the
 // channel and the worker's completion state, both synchronized.
-class GUI_FORMS_API ContentWorker final {
+class GUI_FORMS_API ContentWorker final : public LibraryAllocated {
 public:
     // Starts the thread. Null program or an empty sink is
     // std::invalid_argument; a thread the system refuses is
@@ -107,6 +108,8 @@ public:
     ~ContentWorker();
     ContentWorker(const ContentWorker&) = delete;
     ContentWorker& operator=(const ContentWorker&) = delete;
+    ContentWorker(ContentWorker&&) = delete;
+    ContentWorker& operator=(ContentWorker&&) = delete;
 
     // Asks the program to stop (its context's stop token fires) and returns
     // at once. Idempotent.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/commands.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
@@ -13,6 +14,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -115,14 +117,14 @@ public:
     explicit ContextMenu(std::string stable_id);
     ~ContextMenu() override;
 
-    [[nodiscard]] const std::string& stable_id() const& noexcept {
+    [[nodiscard]] std::string_view stable_id() const& noexcept {
         return stable_id_;
     }
-    const std::string& stable_id() const&& = delete;
-    [[nodiscard]] const std::vector<MenuItemSpec>& items() const& noexcept {
+    std::string_view stable_id() const&& = delete;
+    [[nodiscard]] std::span<const MenuItemSpec> items() const& noexcept {
         return items_;
     }
-    const std::vector<MenuItemSpec>& items() const&& = delete;
+    std::span<const MenuItemSpec> items() const&& = delete;
     void set_items(std::vector<MenuItemSpec> items);
 
     // Unknown modes throw invalid_argument without closing an existing overlay.
@@ -161,8 +163,8 @@ private:
     [[nodiscard]] std::uint64_t pointer_moves_over_rows() const noexcept;
     [[nodiscard]] stxlib::Optional<Rect> panel_face(std::size_t depth) const noexcept;
 
-    std::string stable_id_;
-    std::vector<MenuItemSpec> items_;
+    LibraryString stable_id_;
+    LibraryVector<MenuItemSpec> items_;
     std::unique_ptr<Impl> impl_;
     Event<const MenuItemInvocation&> item_invoked_;
     Event<bool> open_changed_;

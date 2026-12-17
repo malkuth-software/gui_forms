@@ -284,6 +284,7 @@ std::optional<ToolTipEvent> ToolTipPresenter::open(ToolTipOrigin origin, ToolTip
 
     OverlayOptions options{};
     options.require_enabled_owner = !settings.show_when_disabled;
+    options.transient = true;
     OverlayToken token = window_.open_overlay(control, layer, options);
     std::unique_ptr<Overlay> overlay =
         std::make_unique<Overlay>(std::move(layer), std::move(bubble), std::move(token));

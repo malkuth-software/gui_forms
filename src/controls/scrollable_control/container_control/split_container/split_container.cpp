@@ -22,6 +22,8 @@
 #include <string>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 namespace gui_forms {
 namespace ic = detail::ic::split_container;
@@ -91,7 +93,7 @@ const char* split_announcement_suffix(DragEnd end) noexcept {
 // puts back the distance before the drag with SplitChangeReason::cancel.
 // Owned by the container, which the engine observes: a disposed container is
 // never called, and a detached one drops its session without a restore.
-class SplitContainerDrag final : public DragClient {
+class SplitContainerDrag final : public DragClient, public LibraryAllocated {
 public:
     explicit SplitContainerDrag(SplitContainer& container) noexcept : container_(&container) {}
 
@@ -480,6 +482,46 @@ Size SplitContainer::measure(Size available) {
                      requested.height > 0.0 ? requested.height : available.height)};
 }
 
+namespace {
+
+// A min-content answer, 0 where it is the unconstrained echo.
+double bounded_extent(double extent) noexcept {
+    const double bounded = unconstrained_extent(extent) ? 0.0 : extent;
+    return bounded;
+}
+
+} // namespace
+
+Size SplitContainer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const bool side_by_side = orientation.read() == Orientation::vertical;
+    double along = 0.0;
+    double across = 0.0;
+    std::size_t shown = 0U;
+    const std::shared_ptr<SplitterPanel> panels[] = {first_panel_, second_panel_};
+    const bool collapsed[] = {first_collapsed_, second_collapsed_};
+    const double minimums[] = {first_minimum.read(), second_minimum.read()};
+    for (std::size_t index = 0U; index < 2U; ++index) {
+        const std::shared_ptr<SplitterPanel>& panel = panels[index];
+        if (!panel || collapsed[index]) {
+            continue;
+        }
+        const Size wanted = (*panel).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        const double content_along = bounded_extent(side_by_side ? wanted.width : wanted.height);
+        along += std::max(minimums[index], content_along);
+        across = std::max(across, bounded_extent(side_by_side ? wanted.height : wanted.width));
+        ++shown;
+    }
+    if (shown == 2U) {
+        along += effective_splitter_width();
+    }
+    const Size least = side_by_side ? Size{along, across} : Size{across, along};
+    return min_content_within(constraint, measured, least);
+}
+
 // A panel's visibility is the collapse state's to say (Panel1Collapsed and
 // Panel2Collapsed in Windows Forms): the flags are the record, and a panel
 // is shown exactly when its side is not collapsed. The panels are handed out
@@ -526,11 +568,14 @@ void SplitContainer::arrange(Rect final_bounds) {
         requested_distance_ = effective_distance_;
     }
     const double second_extent = std::max(0.0, available - effective_distance_);
-    const double hit_width = std::min(
-        total, splitter_geometry.read().hit_before + visible_width +
-                   splitter_geometry.read().hit_after);
+    // The hit band reaches past the seam unless the window's hit slop is
+    // off (SurfaceRoot::set_hit_slop): then it is the seam alone.
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const double reach_before = slop ? splitter_geometry.read().hit_before : 0.0;
+    const double reach_after = slop ? splitter_geometry.read().hit_after : 0.0;
+    const double hit_width = std::min(total, reach_before + visible_width + reach_after);
     const double hit_origin = std::clamp(
-        effective_distance_ - splitter_geometry.read().hit_before, 0.0,
+        effective_distance_ - reach_before, 0.0,
         std::max(0.0, total - hit_width));
     // Side by side under RightToLeft, Panel1 is at the right and the
     // distance runs from the right edge (Windows Forms): the layout is
@@ -899,6 +944,32 @@ double SplitContainer::constrained_distance(double requested,
         }
     }
     return resolved;
+}
+
+void SplitContainer::append_hit_areas(std::vector<HitArea>& areas) const {
+    if (first_collapsed_ || second_collapsed_ || !splitter_ || !first_panel_ || !second_panel_) {
+        return;
+    }
+    // The seam is drawn in the gap the arrange leaves between the panels,
+    // whichever side Panel1 is on; the splitter control is its hit band.
+    const Rect first = (*first_panel_).committed_arranged_bounds();
+    const Rect second = (*second_panel_).committed_arranged_bounds();
+    Rect drawn{};
+    if (orientation.read() == Orientation::vertical) {
+        const double start = first.x <= second.x ? first.x + first.width : second.x + second.width;
+        const double end = first.x <= second.x ? second.x : first.x;
+        drawn = {start, 0.0, std::max(0.0, end - start), committed_arranged_bounds().height};
+    } else {
+        const double start = first.y + first.height;
+        drawn = {0.0, start, committed_arranged_bounds().width, std::max(0.0, second.y - start)};
+    }
+    const ScaleFrame frame = committed_window_frame();
+    HitArea area{};
+    area.runtime_id = runtime_id().value;
+    area.part = "seam";
+    area.drawn = frame_to_outer(frame, drawn);
+    area.hit = frame_to_outer(frame, (*splitter_).committed_arranged_bounds());
+    areas.push_back(area);
 }
 
 Rect SplitContainer::collapse_tab_bounds() const noexcept {

@@ -371,7 +371,112 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     GUIFormsAccessibilityElement* object, NSAccessibilityAttributeName attribute) {
     return [object answerAccessibilityIsAttributeSettable:attribute];
 }
+NSArray* run_accessibility_element_accessibility_action_names(GUIFormsAccessibilityElement* object) {
+    return [object answerAccessibilityActionNames];
+}
+void run_accessibility_element_accessibility_perform_action(GUIFormsAccessibilityElement* object,
+                                                            NSAccessibilityActionName action) {
+    [object answerAccessibilityPerformAction:action];
+}
+
+// The page scroll actions VoiceOver asks of a scroll area (gui-study item
+// 13), each one axis's large step.
+NSString* const scroll_up_by_page = @"AXScrollUpByPage";
+NSString* const scroll_down_by_page = @"AXScrollDownByPage";
+NSString* const scroll_left_by_page = @"AXScrollLeftByPage";
+NSString* const scroll_right_by_page = @"AXScrollRightByPage";
+
+// The standard actions the element answers through the NSAccessibility
+// protocol's perform methods, by name. Overriding the informal
+// accessibilityActionNames and accessibilityPerformAction: takes these
+// over from AppKit, which then no longer derives them from the perform
+// methods; NSAccessibilityElement has no informal answer to fall back on
+// (asking super raised, and the gate failed fast: every client lost the
+// app at its first action-names query). The element lists and runs them
+// itself, as AppKit would: a perform method the element answers and allows
+// (isAccessibilitySelectorAllowed:).
+struct StandardAction final {
+    SEL selector;
+    NSAccessibilityActionName name;
+};
+
+NSArray* allowed_standard_actions(GUIFormsAccessibilityElement* element) {
+    const StandardAction actions[] = {
+        {@selector(accessibilityPerformPress), NSAccessibilityPressAction},
+        {@selector(accessibilityPerformShowMenu), NSAccessibilityShowMenuAction},
+        {@selector(accessibilityPerformIncrement), NSAccessibilityIncrementAction},
+        {@selector(accessibilityPerformDecrement), NSAccessibilityDecrementAction},
+    };
+    NSMutableArray* const names = [NSMutableArray array];
+    for (const StandardAction& action : actions) {
+        if ([element respondsToSelector:action.selector] && [element isAccessibilitySelectorAllowed:action.selector]) {
+            [names addObject:action.name];
+        }
+    }
+    return names;
+}
+
+// The text a node adds to its help (gui-study items 3, 5 and 8): its
+// shortcuts, item status and type and its length, which AppKit has no
+// attribute for, each after ", ".
+void append_help_part(std::string& text, std::string_view part) {
+    if (part.empty()) {
+        return;
+    }
+    if (!text.empty()) {
+        text += ", ";
+    }
+    text.append(part);
+}
+
+std::string extended_help_text(const SemanticNode& node) {
+    std::string text = gui_forms::semantic_help_text(node);
+    for (const std::string& chord : node.shortcuts) {
+        append_help_part(text, chord);
+    }
+    append_help_part(text, node.item_status);
+    append_help_part(text, node.item_type);
+    const std::size_t* const length = node.current_length.value();
+    const std::size_t* const limit = node.maximum_length.value();
+    if (length != nullptr && limit != nullptr) {
+        append_help_part(text, std::to_string(*length) + " of " + std::to_string(*limit) + " characters");
+    }
+    return text;
+}
 } // namespace
+
+// The target of one custom semantic action (gui-study item 11): AppKit's
+// custom action calls it, and it asks its element to perform the action by
+// its ID.
+@interface GUIFormsSemanticCustomActionTarget : NSObject {
+    __weak GUIFormsAccessibilityElement* _element;
+    NSString* _identifier;
+}
+- (instancetype)initWithElement:(GUIFormsAccessibilityElement*)element identifier:(NSString*)identifier;
+- (BOOL)performCustomAction;
+@end
+
+@interface GUIFormsAccessibilityElement (SemanticCustomActions)
+- (BOOL)performSemanticCustomAction:(NSString*)identifier;
+@end
+
+@implementation GUIFormsSemanticCustomActionTarget
+- (instancetype)initWithElement:(GUIFormsAccessibilityElement*)element identifier:(NSString*)identifier {
+    self = [super init];
+    if (self != nil) {
+        _element = element;
+        _identifier = [identifier copy];
+    }
+    return self;
+}
+- (BOOL)performCustomAction {
+    GUIFormsAccessibilityElement* const element = _element;
+    if (element == nil) {
+        return NO;
+    }
+    return [element performSemanticCustomAction:_identifier];
+}
+@end
 
 @implementation GUIFormsAccessibilityElement
 
@@ -588,6 +693,11 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     if (_node.role == SemanticRole::text_box && _node.multiline) {
         return NSAccessibilityTextAreaRole;
     }
+    // A property row holding its editor is a group, as AppKit has no row
+    // outside a table; a read-only row is the static text it shows.
+    if (_node.role == SemanticRole::property_row && [_semanticChildren count] != 0U) {
+        return NSAccessibilityGroupRole;
+    }
     return native_accessibility_role(_node.role);
 }
 - (NSString*)accessibilityLabel {
@@ -602,7 +712,8 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 // The validation message of an invalid field, else the description (M9).
-- (NSString*)answerAccessibilityHelp { return native_string(gui_forms::semantic_help_text(_node)); }
+// The help with the facts AppKit has no attribute for (extended_help_text).
+- (NSString*)answerAccessibilityHelp { return native_string(extended_help_text(_node)); }
 - (NSString*)accessibilityIdentifier {
     return gui_forms::detail::call_failing_fast(
         "macos.accessibility_element.accessibilityIdentifier",
@@ -697,6 +808,16 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSString*)answerAccessibilitySubrole {
+    // A landmark's subrole as WebKit publishes it (gui-study item 8); the
+    // form landmark's name follows WebKit's ARIA mapping.
+    switch (_node.landmark) {
+    case gui_forms::SemanticLandmark::main: return @"AXLandmarkMain";
+    case gui_forms::SemanticLandmark::navigation: return @"AXLandmarkNavigation";
+    case gui_forms::SemanticLandmark::search: return @"AXLandmarkSearch";
+    case gui_forms::SemanticLandmark::form: return @"AXLandmarkForm";
+    case gui_forms::SemanticLandmark::region: return @"AXLandmarkRegion";
+    case gui_forms::SemanticLandmark::none: break;
+    }
     if (_node.role == SemanticRole::toggle_switch) {
         return NSAccessibilitySwitchSubrole;
     }
@@ -815,15 +936,28 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
         &run_accessibility_element_accessibility_linked_u_i_elements, self);
 }
 
+// A tab's panel, then the nodes this one controls (gui-study item 7).
 - (NSArray*)answerAccessibilityLinkedUIElements {
-    if (_owner == nil || _node.controlled_panel.empty()) {
+    if (_owner == nil || (_node.controlled_panel.empty() && _node.controlled_nodes.empty())) {
         return nil;
     }
-    id panel = [_owner semanticAccessibilityElementForStableId:native_string(_node.controlled_panel)];
-    if (panel == nil) {
-        return nil;
+    NSMutableArray* const linked = [NSMutableArray array];
+    if (!_node.controlled_panel.empty()) {
+        id panel = [_owner semanticAccessibilityElementForStableId:native_string(_node.controlled_panel)];
+        if (panel != nil) {
+            [linked addObject:panel];
+        }
     }
-    return @[ panel ];
+    for (const std::string& identity : _node.controlled_nodes) {
+        if (identity == _node.controlled_panel) {
+            continue;
+        }
+        id controlled = [_owner semanticAccessibilityElementForStableId:native_string(identity)];
+        if (controlled != nil) {
+            [linked addObject:controlled];
+        }
+    }
+    return linked.count == 0U ? nil : [linked copy];
 }
 // The node that labels this one (SemanticNode::labelled_by): AppKit's
 // title element, which VoiceOver reads as the field's label.
@@ -912,7 +1046,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 
 - (NSArray*)answerAccessibilityAttributeNames {
     NSArray* const names = [super accessibilityAttributeNames];
-    NSArray* const own = @[ @"AXInvalid", @"AXElementBusy" ];
+    // AXRequired and AXLanguage as WebKit publishes them (gui-study items 4
+    // and 5).
+    NSArray* const own = @[ @"AXInvalid", @"AXElementBusy", @"AXRequired", @"AXLanguage" ];
     if (names == nil) {
         return own;
     }
@@ -933,7 +1069,76 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     if ([attribute isEqualToString:@"AXElementBusy"]) {
         return @(gui_forms::has_semantic_state(_node.states, SemanticState::busy));
     }
+    if ([attribute isEqualToString:@"AXRequired"]) {
+        return @(gui_forms::has_semantic_state(_node.states, SemanticState::required));
+    }
+    if ([attribute isEqualToString:@"AXLanguage"]) {
+        return _node.language.empty() ? nil : native_string(_node.language);
+    }
     return [super accessibilityAttributeValue:attribute];
+}
+
+// The page scroll actions of a node that scrolls (gui-study item 13),
+// asked through the informal protocol as VoiceOver asks a scroll area.
+- (NSArray*)accessibilityActionNames {
+    return gui_forms::detail::call_failing_fast(
+        "macos.accessibility_element.accessibilityActionNames",
+        &run_accessibility_element_accessibility_action_names, self);
+}
+
+- (NSArray*)answerAccessibilityActionNames {
+    NSArray* const names = allowed_standard_actions(self);
+    const gui_forms::SemanticScroll* const scroll = _node.scroll.value();
+    if (scroll == nullptr || !semantic_has_action(_node, SemanticAction::scroll)) {
+        return names;
+    }
+    NSMutableArray* const all = [names mutableCopy];
+    if ((*scroll).vertical.scrolls) {
+        [all addObject:scroll_up_by_page];
+        [all addObject:scroll_down_by_page];
+    }
+    if ((*scroll).horizontal.scrolls) {
+        [all addObject:scroll_left_by_page];
+        [all addObject:scroll_right_by_page];
+    }
+    return [all copy];
+}
+
+- (void)accessibilityPerformAction:(NSAccessibilityActionName)action {
+    gui_forms::detail::call_failing_fast("macos.accessibility_element.accessibilityPerformAction:",
+                                         &run_accessibility_element_accessibility_perform_action, self, action);
+}
+
+- (void)answerAccessibilityPerformAction:(NSAccessibilityActionName)action {
+    gui_forms::SemanticScrollRequest request{};
+    if ([action isEqualToString:scroll_up_by_page]) {
+        request.vertical = gui_forms::SemanticScrollAmount::large_decrement;
+    } else if ([action isEqualToString:scroll_down_by_page]) {
+        request.vertical = gui_forms::SemanticScrollAmount::large_increment;
+    } else if ([action isEqualToString:scroll_left_by_page]) {
+        request.horizontal = gui_forms::SemanticScrollAmount::large_decrement;
+    } else if ([action isEqualToString:scroll_right_by_page]) {
+        request.horizontal = gui_forms::SemanticScrollAmount::large_increment;
+    } else {
+        // A standard action runs its perform method, where the element
+        // allows it (allowed_standard_actions); any other name is not the
+        // element's and does nothing.
+        if (![allowed_standard_actions(self) containsObject:action]) {
+            return;
+        }
+        if ([action isEqualToString:NSAccessibilityPressAction]) {
+            static_cast<void>([self accessibilityPerformPress]);
+        } else if ([action isEqualToString:NSAccessibilityShowMenuAction]) {
+            static_cast<void>([self accessibilityPerformShowMenu]);
+        } else if ([action isEqualToString:NSAccessibilityIncrementAction]) {
+            static_cast<void>([self accessibilityPerformIncrement]);
+        } else if ([action isEqualToString:NSAccessibilityDecrementAction]) {
+            static_cast<void>([self accessibilityPerformDecrement]);
+        }
+        return;
+    }
+    const std::string text = gui_forms::semantic_scroll_request_text(request);
+    static_cast<void>([self performNodeAction:SemanticAction::scroll value:native_string(text)]);
 }
 #pragma clang diagnostic pop
 
@@ -951,15 +1156,38 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
         &run_accessibility_element_accessibility_custom_actions, self);
 }
 
+// Close, then the node's own custom actions (gui-study item 11), each
+// named by its label and run by its ID.
 - (NSArray<NSAccessibilityCustomAction*>*)answerAccessibilityCustomActions {
-    if (!semantic_has_action(_node, SemanticAction::close)) {
+    const bool closes = semantic_has_action(_node, SemanticAction::close);
+    const bool customs = !_node.custom_actions.empty() && semantic_has_action(_node, SemanticAction::custom);
+    if (!closes && !customs) {
         return nil;
     }
-    NSAccessibilityCustomAction* close =
-        [[NSAccessibilityCustomAction alloc] initWithName:@"Close"
-                                                   target:self
-                                                 selector:@selector(performSemanticClose)];
-    return @[ close ];
+    NSMutableArray<NSAccessibilityCustomAction*>* const actions = [NSMutableArray array];
+    if (closes) {
+        [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:@"Close"
+                                                                      target:self
+                                                                    selector:@selector(performSemanticClose)]];
+    }
+    if (customs) {
+        for (const gui_forms::SemanticCustomAction& custom : _node.custom_actions) {
+            GUIFormsSemanticCustomActionTarget* const target =
+                [[GUIFormsSemanticCustomActionTarget alloc] initWithElement:self
+                                                                 identifier:native_string(custom.id)];
+            [actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:native_string(custom.label)
+                                                                          target:target
+                                                                        selector:@selector(performCustomAction)]];
+        }
+    }
+    return [actions copy];
+}
+
+- (BOOL)performSemanticCustomAction:(NSString*)identifier {
+    if (_owner == nil || identifier == nil || !semantic_has_action(_node, SemanticAction::custom)) {
+        return NO;
+    }
+    return [self performNodeAction:SemanticAction::custom value:identifier];
 }
 - (id)accessibilityValue {
     return gui_forms::detail::call_failing_fast(

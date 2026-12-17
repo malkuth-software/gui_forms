@@ -1,7 +1,6 @@
 #include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/calendar_values.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/controls/data_grid_view_row_order.hpp"
 #include "gui_forms/controls/data_grid_view_types.hpp"
@@ -9,14 +8,14 @@
 #include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/controls/month_calendar.hpp"
 #include "gui_forms/controls/numeric_up_down.hpp"
+#include "gui_forms/controls/rating.hpp"
 #include "gui_forms/controls/search_field.hpp"
 #include "gui_forms/controls/track_bar.hpp"
 #include "gui_forms/controls/tree_view.hpp"
-#include "gui_forms/events/mouse_events/mouse_events.hpp"
-#include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/rounding.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -40,8 +39,8 @@
 //   a popup; a double click or Choose picks the row.
 // - Tree lookup: a TreeView of folders in a popup; activating a folder picks
 //   it.
-// - Rating: five stars drawn on a DrawingSurface; hover previews, a click
-//   sets.
+// - Rating: the stock Rating, five stars; hover previews, a click sets,
+//   a click on the set star clears.
 // The popups are PopupPanel (demo_parts.hpp): an AnchoredOverlayLayer with a
 // focus scope under a Button, which is the survey's PopupContainerEdit.
 namespace gui_forms::gallery::pages {
@@ -282,40 +281,6 @@ std::string folder_path(std::string_view id) {
 // -- rating -----------------------------------------------------------------
 constexpr std::int32_t star_count = 5;
 constexpr double star_pitch = 40.0;
-constexpr double star_radius = 16.0;
-
-// What the rating surface draws: the set value and the value under the
-// pointer (zero for none). The page writes it; the paint functor reads it.
-struct RatingState final {
-    std::int32_t value{3};
-    std::int32_t hover{};
-};
-
-class RatingPaint final {
-public:
-    explicit RatingPaint(std::shared_ptr<const RatingState> state) : state_(std::move(state)) {}
-
-    void operator()(Painter& painter, Rect bounds, Rect damage) const {
-        static_cast<void>(damage);
-        const std::int32_t shown = (*state_).hover > 0 ? (*state_).hover : (*state_).value;
-        const Color lit = (*state_).hover > 0 ? Color::rgba(240, 170, 60) : Color::rgba(232, 150, 20);
-        const Color unlit = Color::rgba(200, 205, 212);
-        for (std::int32_t star = 0; star < star_count; ++star) {
-            const Point centre{bounds.x + star_pitch * (static_cast<double>(star) + 0.5),
-                               bounds.y + bounds.height * 0.5};
-            std::array<Point, 10> outline{};
-            for (std::size_t corner = 0; corner < outline.size(); ++corner) {
-                const double radius = corner % 2U == 0U ? star_radius : star_radius * 0.42;
-                const double angle = -1.5707963267948966 + 0.6283185307179586 * static_cast<double>(corner);
-                outline[corner] = Point{centre.x + radius * stxlib::math::cos(angle), centre.y + radius * stxlib::math::sin(angle)};
-            }
-            painter.fill_polygon(outline, star < shown ? lit : unlit, PolygonFillRule::nonzero);
-        }
-    }
-
-private:
-    std::shared_ptr<const RatingState> state_;
-};
 
 // -- zoom preview -------------------------------------------------------------
 // A page outline drawn at the zoom, centred, clipped to the surface.
@@ -504,11 +469,10 @@ private:
     void build_rating(Surface& body) {
         const std::shared_ptr<LayoutGroup> rating = group("gallery.lookups.rating", "Rating", {320.0, 170.0});
         body.add_at(rating, {656.0, 92.0, 320.0, 170.0});
-        rating_state_ = gui_forms::detail::make_library_shared<RatingState>();
-        rating_ = make_control<DrawingSurface>(StableId("gallery.lookups.rating.stars"));
-        (*rating_).hit_test_visible = true;
-        (*rating_).semantic_role = SemanticRole::slider;
-        (*rating_).set_paint_callback(RatingPaint(rating_state_));
+        rating_ = make_control<Rating>(StableId("gallery.lookups.rating.stars"));
+        (*rating_).set_range(0.0, static_cast<double>(star_count));
+        (*rating_).value = 3.0;
+        (*rating_).accessible_name = "Rating";
         (*rating).add_at(rating_, {12.0, 32.0, star_pitch * star_count, 40.0});
         rating_label_ = label("gallery.lookups.rating.value", "", 11.0, 400, "ink");
         (*rating).add_at(rating_label_, {12.0, 80.0, 200.0, 22.0});
@@ -517,46 +481,25 @@ private:
         show_rating();
     }
 
-    [[nodiscard]] static std::int32_t star_at(const MouseEventArgs& arguments) {
-        const std::int32_t star =
-            gui_forms::detail::saturating_cast<std::int32_t>(std::floor(arguments.location.x / star_pitch)) + 1;
-        return std::clamp(star, 1, star_count);
-    }
-
-    void on_rating_move(const MouseEventArgs& arguments) {
-        const std::int32_t star = star_at(arguments);
-        if (star == (*rating_state_).hover) {
-            return;
-        }
-        (*rating_state_).hover = star;
-        (*rating_).invalidate(Dirty::paint);
-    }
-
-    void on_rating_leave() {
-        (*rating_state_).hover = 0;
-        (*rating_).invalidate(Dirty::paint);
-    }
-
-    void on_rating_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) {
-            return;
-        }
-        (*rating_state_).value = star_at(arguments);
+    // The Rating's own input set it: a press, a drag, a key, or a press on
+    // the set star, which clears it.
+    void on_rating_changed(double value) {
         show_rating();
-        report("Rated " + std::to_string((*rating_state_).value) + " of 5");
+        report(value > 0.0 ? "Rated " + stars_text() + " of 5" : std::string("Rating cleared"));
     }
 
     void on_rating_clear() {
-        (*rating_state_).value = 0;
+        (*rating_).value = 0.0;
         show_rating();
         report("Rating cleared");
     }
 
+    [[nodiscard]] std::string stars_text() const {
+        return std::to_string(static_cast<std::int32_t>(stxlib::round_to_i64_saturated((*rating_).value.read())));
+    }
+
     void show_rating() {
-        const std::string text = std::to_string((*rating_state_).value) + " of 5 stars";
-        (*rating_label_).text = text;
-        (*rating_).accessible_name = "Rating, " + text;
-        (*rating_).invalidate(Dirty::paint);
+        (*rating_label_).text = stars_text() + " of 5 stars";
     }
 
     // -- date range ---------------------------------------------------------
@@ -769,9 +712,7 @@ public:
         for (std::size_t part = 0; part < duration_parts_.size(); ++part) {
             on((*duration_parts_[part]).value_changed(), *this, &LookupsAndPickersPage::on_duration_part, part);
         }
-        on((*rating_).mouse_move(), *this, &LookupsAndPickersPage::on_rating_move);
-        on((*rating_).mouse_leave(), *this, &LookupsAndPickersPage::on_rating_leave);
-        on((*rating_).mouse_down(), *this, &LookupsAndPickersPage::on_rating_down);
+        on((*rating_).value_changed(), *this, &LookupsAndPickersPage::on_rating_changed);
         on((*rating_clear_).clicked(), *this, &LookupsAndPickersPage::on_rating_clear);
         for (std::size_t preset = 0; preset < range_presets_.size(); ++preset) {
             on((*range_presets_[preset]).clicked(), *this, &LookupsAndPickersPage::on_range_preset, preset);
@@ -802,8 +743,7 @@ private:
     std::array<std::shared_ptr<NumericUpDown>, 3> duration_parts_{};
     std::shared_ptr<Label> duration_total_;
 
-    std::shared_ptr<RatingState> rating_state_;
-    std::shared_ptr<DrawingSurface> rating_;
+    std::shared_ptr<Rating> rating_;
     std::shared_ptr<Label> rating_label_;
     std::shared_ptr<Button> rating_clear_;
 

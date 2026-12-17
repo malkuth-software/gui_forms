@@ -62,6 +62,14 @@ struct WidgetType final {
 // The type named `name` (`A661_PUSH_BUTTON`), or null. Static storage.
 [[nodiscard]] const WidgetType* find_widget_type(std::string_view name) noexcept;
 
+// The ARINC 661 events a widget of `type` raises (`A661_EVT_SELECTION` and
+// the rest), as the J661 data lists them, in its order; empty for a type
+// that raises none and for a name not in the map. The contract an imported
+// widget is held to: the translation routes each of them for a translated
+// type (translation.hpp, AddressEntry::events). Static storage.
+// lifetimebound: none, the result is static storage, not a piece of the type name
+[[nodiscard]] std::span<const std::string_view> widget_events(std::string_view type) noexcept;
+
 // Whether `supplement` has `type`.
 [[nodiscard]] bool widget_type_in_supplement(const WidgetType& type, std::uint8_t supplement) noexcept;
 

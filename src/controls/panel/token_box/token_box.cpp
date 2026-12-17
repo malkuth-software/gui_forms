@@ -13,6 +13,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -378,8 +379,12 @@ TokenBox::Layout TokenBox::layout() const {
     return placed;
 }
 
+// The width a TokenBox offered none measures at.
+constexpr double natural_token_box_width = 240.0;
+
 Size TokenBox::measure(Size available) {
-    const double width = std::isfinite(available.width) ? available.width : 240.0;
+    // Offered no width, a box of 240 units, its tokens wrapping in it.
+    const double width = offered_or_natural(available.width, natural_token_box_width);
     const Layout placed = layout_for(width, std::numeric_limits<double>::infinity());
     const Size desired{width, placed.height};
     return desired;

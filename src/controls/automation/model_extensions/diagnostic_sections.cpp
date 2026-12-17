@@ -268,6 +268,13 @@ void frame_section(void* context, const InspectRequest& request, std::string& te
             count_text(figures.scheduler_wakes) + " ticks " + count_text(figures.ui_timer_ticks) + "; present " +
             count_text(figures.frames_presented) + " worst " +
             number_text(static_cast<double>(figures.worst_present_duration_nanoseconds) / 1'000'000.0) + " ms\n";
+    // The frame's phases summed over its frames, and the declared damage
+    // they took by plane (MetricsSnapshot).
+    text += "phases: settle " + number_text(static_cast<double>(figures.settle_nanoseconds) / 1'000'000.0) +
+            " ms, record " + number_text(static_cast<double>(figures.record_nanoseconds) / 1'000'000.0) +
+            " ms, present " + number_text(static_cast<double>(figures.present_duration_nanoseconds) / 1'000'000.0) +
+            " ms; damage overlay " + number_text(figures.overlay_damage_area) + ", content " +
+            number_text(figures.content_damage_area) + "\n";
     const FrameDrawCounts drawn = window.frame_draw_counts();
     std::string route = "walk";
     if (drawn.through_plan) {

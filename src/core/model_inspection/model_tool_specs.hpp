@@ -20,7 +20,7 @@ struct ModelToolSpec final {
 };
 
 // The values `inspect` gains for `what` (model_inspection.hpp).
-inline constexpr std::array<std::string_view, 3U> inspect_additions = {"summary", "layout", "resources"};
+inline constexpr std::array<std::string_view, 4U> inspect_additions = {"summary", "layout", "geometry", "resources"};
 
 inline constexpr std::array<ModelToolSpec, 4U> forms_tool_specs = {{
     {"forms_export",

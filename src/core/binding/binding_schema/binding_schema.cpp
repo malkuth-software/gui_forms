@@ -70,7 +70,7 @@ std::size_t BindingSchema::append(BindingColumn column) {
     detail::reserve_one_more(columns_);
     detail::reserve_one_more(spellings_);
     columns_.push_back(std::move(column));
-    spellings_.push_back(std::move(spelling));
+    spellings_.emplace_back(spelling);
     const std::size_t index = columns_.size() - 1U;
     return index;
 }

@@ -517,7 +517,7 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
         return;
     }
     // Recorded each frame it draws: its inputs (the rectangles) change.
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings().high_contrast) {
         return;
     }
     // Drawing sub-plan 9: written as items, with no recorder.
@@ -1027,6 +1027,7 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
                               std::uint64_t duration_nanoseconds,
                               PresentedArea presented) {
     require_root_thread("paint presentation release");
+    note_draw_presented();
     // The copy happened whether or not the receipt is newer (a tick that only
     // presents live frames repeats the presented revision).
     metrics_.record_screen_copy(presented.copy_nanoseconds);
@@ -1052,6 +1053,9 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     ++frame_.presentation_receipts_accepted;
     metrics_.record_present(duration_nanoseconds, presented.device_pixels,
                             presented.rectangles);
+    // Layout records, present acts: a native size the layout recorded is
+    // asked of the host once the frame laid out for it is presented.
+    apply_owed_host_client_size();
     return true;
 }
 

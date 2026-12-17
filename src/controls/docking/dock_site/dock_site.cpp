@@ -1,4 +1,5 @@
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -14,6 +15,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -35,7 +37,8 @@ namespace {
 
 // Geometry in logical units; the caption scales with the text, the seams
 // (dock_site_detail::seam_bar_thickness) do not.
-// The seam's hit band reaches this far past the bar on each side.
+// The seam's hit band reaches this far past the bar on each side, while
+// the window's hit slop is on (SurfaceRoot::set_hit_slop).
 constexpr double seam_hit_extension = 3.0;
 // The grip's length along the bar.
 constexpr double seam_grip_length = 24.0;
@@ -625,6 +628,8 @@ bool DockSite::sync_pages(const DockNodeId stack) {
                 record.id = page;
                 record.title = title;
                 record.closable = node.kind == DockNodeKind::document_stack && tab_closable(panel);
+                record.status = (*workspace_).panel_status(panel);
+                record.modified = (*workspace_).panel_modified(panel);
                 static_cast<void>(view.add_page(record, (*workspace_).panel_content(panel),
                                                 PagePlacement::at(PagePosition{place_index})));
                 continue;
@@ -634,6 +639,15 @@ bool DockSite::sync_pages(const DockNodeId stack) {
             }
             if (pages.record_at(PagePosition{place_index}).title != title) {
                 static_cast<void>(pages.set_title(page, title));
+            }
+            // The panel's status hint (gui-study item 30).
+            PageStatus status = (*workspace_).panel_status(panel);
+            if (!(pages.record_at(PagePosition{place_index}).status == status)) {
+                static_cast<void>(pages.set_status(page, std::move(status)));
+            }
+            const bool modified = (*workspace_).panel_modified(panel);
+            if (pages.record_at(PagePosition{place_index}).modified != modified) {
+                static_cast<void>(pages.set_modified(page, modified));
             }
             // A descriptor updated after the page was made (update_panel).
             const bool closable = node.kind == DockNodeKind::document_stack && tab_closable(panel);
@@ -1536,18 +1550,20 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
     record.second_minimum = second_minimum;
     Rect first_bounds{};
     Rect second_bounds{};
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const double reach = slop ? seam_hit_extension : 0.0;
     if (horizontal) {
         record.span_start = bounds.x;
         first_bounds = {bounds.x, bounds.y, sizes.first, bounds.height};
         record.bar = {bounds.x + sizes.first, bounds.y, seam, bounds.height};
         second_bounds = {bounds.x + sizes.first + seam, bounds.y, sizes.second, bounds.height};
-        record.hit = {record.bar.x - seam_hit_extension, bounds.y, seam + seam_hit_extension * 2.0, bounds.height};
+        record.hit = {record.bar.x - reach, bounds.y, seam + reach * 2.0, bounds.height};
     } else {
         record.span_start = bounds.y;
         first_bounds = {bounds.x, bounds.y, bounds.width, sizes.first};
         record.bar = {bounds.x, bounds.y + sizes.first, bounds.width, seam};
         second_bounds = {bounds.x, bounds.y + sizes.first + seam, bounds.width, sizes.second};
-        record.hit = {bounds.x, record.bar.y - seam_hit_extension, bounds.width, seam + seam_hit_extension * 2.0};
+        record.hit = {bounds.x, record.bar.y - reach, bounds.width, seam + reach * 2.0};
     }
     seams_.push_back(record);
     place((*node).first, first_bounds, collapsed);
@@ -1556,6 +1572,12 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
 
 Size DockSite::measure(Size available) {
     return available;
+}
+
+Size DockSite::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 // Whether this pass's seams differ from the last pass's.
@@ -2144,6 +2166,18 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
         part.key.set(PartKey{entry.glyph_name, item, {}});
         paint_part(painter, surface, part);
         part.mark = PartMark::none;
+    }
+}
+
+void DockSite::append_hit_areas(std::vector<HitArea>& areas) const {
+    const ScaleFrame frame = committed_window_frame();
+    for (const SeamSlot& seam : seams_) {
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        area.part = "seam";
+        area.drawn = frame_to_outer(frame, seam.bar);
+        area.hit = frame_to_outer(frame, seam.hit);
+        areas.push_back(area);
     }
 }
 
@@ -3348,7 +3382,7 @@ bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Mo
         *this, Delegate<const DockNavigatorChoice&>::bind<DockSite, &DockSite::on_navigator_chosen>(*this));
     opening.cancelled =
         navigator.cancelled().subscribe(*this, Delegate<>::bind<DockSite, &DockSite::on_navigator_cancelled>(*this));
-    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.navigator);
+    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.navigator, OverlayOptions{.transient = true});
     if (Event<>* const closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<DockSite, &DockSite::on_navigator_revoked>(*this));
@@ -3517,7 +3551,8 @@ std::vector<SemanticNode> DockSite::semantic_virtual_children() const {
         node.numeric_value.set(slot.first);
         node.minimum_value.set(slot.first_minimum);
         node.maximum_value.set(std::max(slot.first_minimum, slot.span - slot.second_minimum));
-        node.value = std::to_string(static_cast<long long>(std::lround(slot.first)));
+        const std::int64_t first_whole = stxlib::round_to_i64_saturated(slot.first);
+        node.value = std::to_string(first_whole);
         node.bounds = to_window(absolute, slot.bar);
         node.states = SemanticState::visible | SemanticState::focusable | enabled_state;
         if (focused_ && keyboard_seam_ == seam) {

@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render::text {
 
@@ -93,12 +94,14 @@ struct GlyphRunTransform final {
 // A face over an unloaded application family's typeface is rejected and
 // draws nothing. Its faces' bytes are counted under AllocationSubsystem::text_layout.
 // Not thread-safe: one rasterizer per executor.
-class GlyphRunRasterizer final {
+class GlyphRunRasterizer final : public LibraryAllocated {
 public:
     explicit GlyphRunRasterizer(const TextShapeEngine& engine);
     ~GlyphRunRasterizer();
     GlyphRunRasterizer(const GlyphRunRasterizer&) = delete;
     GlyphRunRasterizer& operator=(const GlyphRunRasterizer&) = delete;
+    GlyphRunRasterizer(GlyphRunRasterizer&&) = delete;
+    GlyphRunRasterizer& operator=(GlyphRunRasterizer&&) = delete;
 
     // shaped holds logical positions relative to the run origin (y down).
     // scale is device pixels per logical unit; phase_x is the origin's

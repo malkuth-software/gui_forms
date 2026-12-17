@@ -14,6 +14,7 @@
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "focus_cue_parts.hpp"
 
 #include <exception>
 #include <algorithm>
@@ -218,15 +219,21 @@ std::optional<RuleDiagnosticKind> parameter_defect(const PrimitiveDescriptor& de
         return RuleDiagnosticKind::parameter_wrong_kind;
     }
     if (number) {
-        if (!std::isfinite(declaration.number) || !std::isfinite(declaration.number_em)) {
+        if (!std::isfinite(declaration.number) || !std::isfinite(declaration.number_em) ||
+            !std::isfinite(declaration.number_dpx)) {
             return RuleDiagnosticKind::parameter_not_finite;
         }
-        // A value in em is held within the range when the part is painted.
+        // A value in em, or a physical length, is held within the range
+        // when the part is painted, where its font and scale are known.
         const bool em = declaration.number_em != 0.0;
-        if (em && declaration.kind != RuleValueKind::number) {
+        const bool dpx = declaration.number_dpx != 0.0;
+        if ((em || dpx) && declaration.kind != RuleValueKind::number) {
             return RuleDiagnosticKind::parameter_wrong_kind;
         }
-        if (!em && (declaration.number < parameter.minimum || declaration.number > parameter.maximum)) {
+        if (em && dpx) {
+            return RuleDiagnosticKind::parameter_wrong_kind;
+        }
+        if (!em && !dpx && (declaration.number < parameter.minimum || declaration.number > parameter.maximum)) {
             return RuleDiagnosticKind::parameter_out_of_range;
         }
     }
@@ -307,7 +314,7 @@ struct LowerPrecedence final {
 
 } // namespace
 
-bool CompiledThemeRules::add_scoped(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+bool CompiledThemeRules::add_scoped(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                     const ThemeRule& rule, CompiledThemeRules& result, CompiledRule& compiled) {
     // scoped_names_ holds the names the sheet's conditions read
     // (add_rules collects them first): a condition's name is among them
@@ -363,7 +370,7 @@ void CompiledThemeRules::collect_scoped_names(const ThemeRuleSheet& sheet) {
     }
 }
 
-bool CompiledThemeRules::add_reads(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+bool CompiledThemeRules::add_reads(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                    const ThemeRule& rule, const CompiledThemeRules& result, CompiledRule& compiled) {
     // read_names_ holds every name a rule reads unless it was past the
     // limit; a rule reading one past it is dropped.
@@ -584,6 +591,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                 value.value.kind = PrimitiveParameterKind::number;
                 value.value.number = declaration.number;
                 value.em = declaration.number_em;
+                value.dpx = declaration.number_dpx;
             } else if (declaration.kind == RuleValueKind::name) {
                 const PrimitiveParameterDeclaration& declared =
                     (*compiled.primitive).descriptor().parameters[parameter];
@@ -672,7 +680,7 @@ PaintGroupComposite part_blend_composite(const PartBlend blend) noexcept {
     return PaintGroupComposite::source_over;
 }
 
-void CompiledThemeRules::add_blend(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+void CompiledThemeRules::add_blend(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                    const RuleDeclaration& declaration, CompiledRule& compiled) {
     if (compiled.blend.present()) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::duplicate_declaration, index, rule, declaration.property));
@@ -695,7 +703,7 @@ void CompiledThemeRules::add_blend(std::vector<RuleDiagnostic>& diagnostics, std
     diagnostics.push_back(diagnostic(RuleDiagnosticKind::blend_invalid, index, rule, declaration.property));
 }
 
-void CompiledThemeRules::add_effect_colour(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_effect_colour(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, const RuleDeclaration& declaration,
                                            CompiledRule& compiled) {
     const bool primary = declaration.property == effect_primary_property;
@@ -715,7 +723,7 @@ void CompiledThemeRules::add_effect_colour(std::vector<RuleDiagnostic>& diagnost
     slot.set(colour);
 }
 
-void CompiledThemeRules::add_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_effect(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                     const ThemeRule& rule, const RuleDeclaration& declaration,
                                     CompiledRule& compiled) {
     if (compiled.effect.present()) {
@@ -737,7 +745,7 @@ void CompiledThemeRules::add_effect(std::vector<RuleDiagnostic>& diagnostics, st
     compiled.effect.set(declaration.name);
 }
 
-void CompiledThemeRules::add_font(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+void CompiledThemeRules::add_font(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                   const RuleDeclaration& declaration, CompiledRule& compiled) {
     if (compiled.font.present()) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::duplicate_declaration, index, rule, declaration.property));
@@ -793,7 +801,10 @@ bool em_coefficients_fit(std::span<const double> em_lengths, std::size_t lengths
 bool em_lengths_fit(const MaterialDeclaration& declaration) {
     std::vector<double> lengths{};
     material_declaration_lengths(declaration, lengths);
-    return em_coefficients_fit(declaration.em_lengths, lengths.size());
+    // The physical lengths are counted the same way (gui-study item 25).
+    const bool fit = em_coefficients_fit(declaration.em_lengths, lengths.size()) &&
+                     em_coefficients_fit(declaration.dpx_lengths, lengths.size());
+    return fit;
 }
 
 bool em_lengths_fit(const RecipeDeclaration& declaration) {
@@ -802,7 +813,7 @@ bool em_lengths_fit(const RecipeDeclaration& declaration) {
     return em_coefficients_fit(declaration.em_lengths, lengths.size());
 }
 
-void CompiledThemeRules::add_materials(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_materials(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                        const ThemeRule& rule, CompiledRule& compiled) {
     std::array<bool, material_field_count> declared{};
     for (const MaterialDeclaration& declaration : rule.materials) {
@@ -840,7 +851,7 @@ constexpr stx::Array<std::string_view, recipe_field_count> recipe_field_names{
     "font_family", "font_size",     "font_weight",    "font_style",     "letter_spacing", "muted_text",
     "glyph",       "default_outline_width", "default_outline_colour", "fill_text", "stroke_width",
     "needle_shape", "scrim_colour", "block_size", "minimum_inline_size",
-    "padding_inline", "gap", "margin_block_start", "margin_block_end", "taper", "taper_colour", "flare",
+    "minimum_block_size", "padding_inline", "gap", "margin_block_start", "margin_block_end", "taper", "taper_colour", "flare",
     "flare_colour", "edge_shadow_width", "edge_shadow_colour", "stripe_pitch", "stripe_ratio", "stripe_angle",
     "stripe_lean", "stripe_direction", "stripe_speed", "stripe_colour", "stripe_ground_colour", "stripe_gloss",
     "stripe_reduced_motion", "fill_colour", "stroke_colour", "stroke_dash", "stroke_gap", "halo_width",
@@ -883,6 +894,7 @@ ColourPosition recipe_field_colour_position(RecipeField field) noexcept {
     case RecipeField::default_outline_width:
     case RecipeField::block_size:
     case RecipeField::minimum_inline_size:
+    case RecipeField::minimum_block_size:
     case RecipeField::padding_inline:
     case RecipeField::gap:
     case RecipeField::margin_block_start:
@@ -1064,6 +1076,7 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
         return declaration.ring_style == RingStyle::dots || declaration.ring_style == RingStyle::arc;
     case RecipeField::block_size:
     case RecipeField::minimum_inline_size:
+    case RecipeField::minimum_block_size:
     case RecipeField::padding_inline: return in_range(declaration.number, 0.0, maximum_part_metric);
     case RecipeField::gap: return in_range(declaration.number, -maximum_part_margin, maximum_part_metric);
     case RecipeField::margin_block_start:
@@ -1153,7 +1166,7 @@ bool content_effect_field(MaterialField field) noexcept {
     }
 }
 
-void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_content_effect(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                             const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.content_effect.empty()) {
         return;
@@ -1199,7 +1212,7 @@ void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnos
     compiled.content_effect = rule.content_effect;
 }
 
-void CompiledThemeRules::add_backdrop(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_backdrop(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                       const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.backdrop.absent()) {
         return;
@@ -1226,7 +1239,7 @@ bool band_declaration_valid(const BandDeclaration& band) noexcept {
     return true;
 }
 
-void CompiledThemeRules::add_band(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_band(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                   const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.band.absent()) {
         return;
@@ -1282,13 +1295,14 @@ bool style_declaration_admitted(const StyleDeclaration& declaration) noexcept {
     if (static_cast<std::size_t>(declaration.kind) > static_cast<std::size_t>(StylePropertyKind::boolean)) {
         return false;
     }
-    const bool finite = std::isfinite(declaration.number) && std::isfinite(declaration.em);
+    const bool finite = std::isfinite(declaration.number) && std::isfinite(declaration.em) &&
+                        std::isfinite(declaration.dpx);
     return finite;
 }
 
 } // namespace
 
-void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnostics, const std::size_t index,
+void CompiledThemeRules::add_style_values(LibraryVector<RuleDiagnostic>& diagnostics, const std::size_t index,
                                           const ThemeRule& rule, CompiledRule& compiled) {
     for (const StyleDeclaration& declaration : rule.style_values) {
         bool repeated = false;
@@ -1320,16 +1334,20 @@ void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnosti
     }
 }
 
-void CompiledThemeRules::add_recipe_fields(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, CompiledRule& compiled) {
     // The recipe's fields are the control's: a selector naming a part or a
     // role sets none, except on a named part the text colours (its text,
     // muted text and glyphs: Theme::resolve with the part's name), its font
     // (Theme::resolve_font with the part's name), the dial and scrim fields
     // and its metrics and shape (RecipeField::block_size on), which are a
-    // named part's own geometry.
+    // named part's own geometry; and on an inner focus cue (row_focus,
+    // cell_focus, tab_focus and their kind: focus_cue_parts.hpp) its outline
+    // fields, the cue's own look, so it never takes the family's focus ring
+    // colour where its rule sets one.
     const bool on_role = rule.selector.role.present();
     const bool on_named_part = !rule.selector.part.empty() && !on_role;
+    const bool on_focus_cue = on_named_part && detail::inner_focus_cue_part(rule.selector.part);
     std::array<bool, recipe_field_count> declared{};
     for (const RecipeDeclaration& declaration : rule.recipe_fields) {
         const std::size_t position = static_cast<std::size_t>(declaration.field);
@@ -1347,7 +1365,11 @@ void CompiledThemeRules::add_recipe_fields(std::vector<RuleDiagnostic>& diagnost
         const bool part_geometry = declaration.field == RecipeField::stroke_width ||
                                    declaration.field == RecipeField::needle_shape ||
                                    declaration.field == RecipeField::scrim_colour;
-        if (on_role || (on_named_part && !text_colour && !font && !part_field && !part_geometry)) {
+        const bool cue_outline = on_focus_cue && (declaration.field == RecipeField::outline_style ||
+                                                  declaration.field == RecipeField::outline_colour ||
+                                                  declaration.field == RecipeField::outline_width ||
+                                                  declaration.field == RecipeField::outline_offset);
+        if (on_role || (on_named_part && !text_colour && !font && !part_field && !part_geometry && !cue_outline)) {
             diagnostics.push_back(diagnostic(RuleDiagnosticKind::recipe_field_on_part, index, rule, name));
             continue;
         }
@@ -1441,7 +1463,7 @@ bool em_finite(const PresentationState& state) noexcept {
 
 } // namespace
 
-void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_transitions(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                          const ThemeRule& rule, CompiledRule& compiled) {
     for (const PropertyTransition& transition : rule.transitions) {
         CompiledTransition made{};
@@ -1533,7 +1555,7 @@ void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostic
     }
 }
 
-void CompiledThemeRules::add_ambient(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_ambient(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                      const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.ambient.absent()) {
         return;
@@ -1750,7 +1772,7 @@ CompiledThemeRules CompiledThemeRules::compile_look(const ThemeRuleSheet& sheet,
     return result;
 }
 
-void CompiledThemeRules::raise_user_opacity(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::raise_user_opacity(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                             const ThemeRule& rule, CompiledRule& compiled) {
     for (CompiledTransition& transition : compiled.transitions) {
         if (transition.property != PresentationProperty::opacity) {
@@ -2241,8 +2263,27 @@ private:
     Set taken_{Set::theme};
 };
 
+namespace {
+
+// Whether `selector` names a state the state derivation derives (gui-study
+// item 27): a slot its rule sets is then used as set.
+bool names_derived_state(const RuleSelector& selector) noexcept {
+    for (const AnatomyState state : selector.states) {
+        if (derived_state(state)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 CompiledThemeRules::Resolution CompiledThemeRules::resolve(const PartFacts& facts) const noexcept {
     Resolution result{};
+    if (state_layered_family(facts.family)) {
+        result.state_layer = state_layer_of(facts.states);
+    }
+    result.state_disabled = state_layer_disabled(facts.states) && !state_surface_family(facts.family);
     const bool inline_rules = facts.inline_rules != nullptr && !(*facts.inline_rules).rules_.empty();
     if (inline_rules) {
         result.inline_serial = (*facts.inline_rules).serial_;
@@ -2394,8 +2435,10 @@ void CompiledThemeRules::resolve_materials(const PartFacts& facts, const Matches
         if (rule.materials.empty()) {
             continue;
         }
+        const bool named = names_derived_state(rule.selector);
         for (const MaterialDeclaration& declaration : rule.materials) {
             result.materials[static_cast<std::size_t>(declaration.field)] = &declaration;
+            result.materials_state_named[static_cast<std::size_t>(declaration.field)] = named;
         }
         result.materials_authored = true;
     }
@@ -2403,6 +2446,7 @@ void CompiledThemeRules::resolve_materials(const PartFacts& facts, const Matches
 
 CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(const PartFacts& facts) const noexcept {
     RecipeResolution result{};
+    result.state_disabled = state_layer_disabled(facts.states) && !state_surface_family(facts.family);
     const bool inline_fields = facts.inline_rules != nullptr && (*facts.inline_rules).recipe_fields_set_;
     const bool user_fields = facts.user_rules != nullptr && (*facts.user_rules).recipe_fields_set_;
     const bool look_fields = facts.look_rules != nullptr && (*facts.look_rules).recipe_fields_set_;
@@ -2422,10 +2466,12 @@ CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(c
             continue;
         }
         const bool on_named_part = !rule.selector.part.empty() && rule.selector.role.absent();
+        const bool named = names_derived_state(rule.selector);
         for (const RecipeDeclaration& declaration : rule.recipe_fields) {
             const std::size_t position = static_cast<std::size_t>(declaration.field);
             result.fields[position] = &declaration;
             result.levels[position] = rule.level;
+            result.fields_state_named[position] = named;
             if (on_named_part) {
                 result.named_part_fields[position] = &declaration;
             }
@@ -2692,6 +2738,7 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
             result.parameters.values[declaration.parameter] = declaration.value;
             result.expressions[declaration.parameter] = declaration.expression ? &declaration.program : nullptr;
             result.parameter_em[declaration.parameter] = declaration.em;
+            result.parameter_dpx[declaration.parameter] = declaration.dpx;
             result.parameter_origins[declaration.parameter] = declaration.origin;
         }
     }
@@ -2699,6 +2746,9 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
     for (std::size_t index = 0; index < result.parameters.count; ++index) {
         if (result.parameter_em[index] != 0.0) {
             result.parameters_read_em = true;
+        }
+        if (result.parameter_dpx[index] != 0.0) {
+            result.parameters_read_dpx = true;
         }
         const EngineExpression* const expression = result.expressions[index];
         if (expression != nullptr) {

@@ -894,6 +894,7 @@ std::string VisualInspectionSnapshot::to_json() const {
            << ",\"high_contrast\":" << (high_contrast ? "true" : "false")
            << ",\"reduced_motion\":" << (reduced_motion ? "true" : "false")
            << ",\"sound_enabled\":" << (sound_enabled ? "true" : "false")
+           << ",\"assistive_technology_active\":" << (assistive_technology_active ? "true" : "false")
            << ",\"theme_id\":";
     append_json_string(output, theme_id);
     output << ",\"window_active\":" << (window_active ? "true" : "false")

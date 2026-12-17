@@ -114,7 +114,7 @@ private:
         (*layer_).placement = placement();
         (*layer_).dismiss_on_click_away = click_away_.get();
         (*layer_).dismiss_on_escape = escape_.get();
-        token_ = (*window).open_overlay(anchor.shared_from_this(), layer_);
+        token_ = (*window).open_overlay(anchor.shared_from_this(), layer_, OverlayOptions{.transient = true});
         scope_ = (*window).begin_focus_scope(layer_, field_);
         anchor.expanded_state = stxlib::Optional<bool>::of(true);
         if (Event<>* closed = token_.closed_event()) {

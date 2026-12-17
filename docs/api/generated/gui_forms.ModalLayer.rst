@@ -214,6 +214,12 @@ gui_forms::ModalLayer
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Takes the area it is given (measure echoes it), so it has no content minimum: asked for min-content on an axis its measure leaves unbounded, it answers 0 there (min_content_within), and a content-sized track or line holding it does not grow without bound.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Control::arrange``: Override to place the control and its children. The base version stores

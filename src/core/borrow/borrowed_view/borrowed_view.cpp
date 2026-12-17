@@ -119,9 +119,9 @@ void fail_borrow(const BorrowStamp& stamp, BorrowFault fault) noexcept {
         const std::uint64_t owner_generation = state.generation.load(std::memory_order_relaxed);
         const bool alive = state.alive.load(std::memory_order_relaxed);
         write_fail_fast_text(" at generation ");
-        write_fail_fast_number(static_cast<unsigned long long>(stamp.generation));
+        write_fail_fast_number(stamp.generation);
         write_fail_fast_text("; the owner is at generation ");
-        write_fail_fast_number(static_cast<unsigned long long>(owner_generation));
+        write_fail_fast_number(owner_generation);
         write_fail_fast_text(alive ? " and alive\n" : " and destroyed\n");
         write_fail_fast_text("GUI.Forms borrow sanitizer: the owner last changed at ");
         write_code_address(state.last_change_site.load(std::memory_order_relaxed));

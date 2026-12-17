@@ -355,10 +355,8 @@ public:
 
 private:
     void mount_document(const std::shared_ptr<Surface>& body) {
-        // The document's root is a declared boundary only: its children move
-        // into the shell's page body, where each is placed by its bounds in
-        // design coordinates. The copy of the child list keeps the iteration
-        // valid while the root shrinks.
+        // The document's root is a declared boundary only: its one child,
+        // the flow, moves into the shell's page body and takes its place.
         Control& root = *document_.gallery_tree_document;
         mount_form_children(root, *body);
         trail_ = document_.gallery_tree_trail;

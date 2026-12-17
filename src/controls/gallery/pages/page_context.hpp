@@ -239,7 +239,9 @@ inline std::shared_ptr<LayoutGroup> group(std::string id, std::string title,
 
 // Moves the children of a form document's root, a declared boundary only,
 // into the shell's page body in document order; each keeps its authored
-// bounds as its design slot there. The copy of the child list keeps the
+// bounds as its design slot there. A flow page's root holds one layout
+// panel, which the shell then puts in the body's place (gallery_pages.cpp,
+// flow_page_content). The copy of the child list keeps the
 // iteration valid while the root shrinks. The root is left empty.
 inline void mount_form_children(Control& root, Surface& body) {
     const stx::Vector<Control::Ptr> children = stx::Vector<Control::Ptr>::snapshot(root.children());
@@ -262,6 +264,20 @@ inline void insert_before(ScaledGroupBox& group, Control::Ptr child, Rect design
     const stxlib::Optional<std::size_t> index = group.child_index_from_top(successor.runtime_id());
     if (index.absent() || !group.set_child_index_from_top(id, *index.value())) {
         throw std::logic_error("insert_before: the successor is not the group's child");
+    }
+}
+
+// The same for a flow page (layout study, stage D): `child` joins
+// `container`, a layout panel or a group's content panel, in front of
+// `successor`, and the container places it in that order. Throws
+// std::logic_error when `successor` is not the container's child, leaving
+// `child` added last.
+inline void insert_before(Control& container, Control::Ptr child, const Control& successor) {
+    const RuntimeId id = (*child).runtime_id();
+    container.add_child(std::move(child));
+    const stxlib::Optional<std::size_t> index = container.child_index_from_top(successor.runtime_id());
+    if (index.absent() || !container.set_child_index_from_top(id, *index.value())) {
+        throw std::logic_error("insert_before: the successor is not the container's child");
     }
 }
 

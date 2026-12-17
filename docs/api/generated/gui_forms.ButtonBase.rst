@@ -123,7 +123,7 @@ gui_forms::ButtonBase
          :cpp:func:`image_key <gui_forms::ButtonBase::image_key>`. Values below -1, or past the end of the list, throw
          ``std::out_of_range``.
 
-      **image_key** : ``std::string``, default ``""``
+      **image_key** : ``std::string_view``, default ``""``
          Key into :cpp:func:`image_list <gui_forms::ButtonBase::image_list>`. Setting it clears :cpp:member:`image <gui_forms::ButtonBase::image>` and :cpp:func:`image_index <gui_forms::ButtonBase::image_index>`. The
          key must be valid UTF-8 of at most 256 bytes.
 
@@ -413,7 +413,7 @@ gui_forms::ButtonBase
 
       Sets :cpp:func:`image_index <gui_forms::ButtonBase::image_index>`; see the property's description above.
 
-   .. cpp:function:: const std::string& image_key() const& noexcept
+   .. cpp:function:: std::string_view image_key() const& noexcept
 
       Key into :cpp:func:`image_list <gui_forms::ButtonBase::image_list>`. Setting it clears :cpp:member:`image <gui_forms::ButtonBase::image>` and :cpp:func:`image_index <gui_forms::ButtonBase::image_index>`. The
       key must be valid UTF-8 of at most 256 bytes.
@@ -803,7 +803,9 @@ gui_forms::ButtonBase
       How far the face and the focus ring of ``resolve_visual_recipe``'s recipe
       reach outside the arranged bounds on each side, in logical units,
       after the recipe's visual offset. Joined segments of a
-      :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>` contribute their shared edges.
+      :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>` contribute their shared edges. The focus ring
+      counts only where the button draws it: where its window draws the
+      focus ring (``window_draws_focus_ring``) it keeps no room for one.
 
    .. cpp:function:: ImageListResolution resolved_button_image(bool selected = false) const noexcept
 

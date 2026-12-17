@@ -1,11 +1,14 @@
 {
   "format": "gui-forms-theme/1",
   "name": "euclid",
+  "title": "Euclid",
+  "order": 120,
+  "accent": "#88d6fa",
   "version": "1.0.0",
   "engine": ">=0.3",
   "floor": {
     "path": "floor.css",
-    "sha256": "239d00282617235bc7361bf7d0f94c674acd82ad817d7f09285783a2b7c84a33"
+    "sha256": "e9b199684c582e9a475a89d933afb4ee9c958226c02d7e8ff447a53bf2c5f4e6"
   },
   "sheet": {
     "path": "parts.css",
@@ -13,6 +16,6 @@
   },
   "floor-dark": {
     "path": "floor-dark.css",
-    "sha256": "2563fe876d35ac392acd7f5891d085df733efb827ec15f7253fcd1ee3608d1a8"
+    "sha256": "d1ef17ad7a81384ddd388f453cbb18d3be9e9bf1e32f4a12a8c60503e36edb32"
   }
 }

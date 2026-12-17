@@ -1,6 +1,8 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/application/window_frame_drag/window_frame_drag.hpp"
 #include "gui_forms/commands.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
@@ -545,8 +547,8 @@ public:
     [[nodiscard]] Rect drag_stamp() const noexcept;
     // What the drag announces now ("Output: dock right of Properties"), or
     // empty while idle.
-    [[nodiscard]] const std::string& drag_announcement() const& noexcept { return drag_.announcement; }
-    const std::string& drag_announcement() const&& = delete;
+    [[nodiscard]] std::string_view drag_announcement() const& noexcept { return drag_.announcement; }
+    std::string_view drag_announcement() const&& = delete;
     // Starts the keyboard move mode for a panel docked in this site, on the
     // first planned target. False, starting nothing, for any other panel,
     // while a drag runs, or when there is no target.
@@ -593,6 +595,15 @@ public:
     [[nodiscard]] Event<const DockFlyoutChange&>& flyout_changed() noexcept { return flyout_changed_; }
 
     [[nodiscard]] Size measure(Size available) override;
+
+protected:
+    // Takes the area it is given (measure echoes it), so it has no content
+    // minimum: asked for min-content on an axis its measure leaves
+    // unbounded, it answers 0 there (min_content_within), and a
+    // content-sized track or line holding it does not grow without bound.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+
+public:
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_pointer_preview(PointerEvent& event) override;
@@ -601,6 +612,9 @@ public:
     void on_key_bubble(KeyEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // Each seam's hit area (collect_hit_areas): its bar, and the band a
+    // press on it lands in, as the last layout placed them.
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
@@ -1202,7 +1216,7 @@ private:
         bool settle_found{};
         Rect settle_from{};
         Rect settle_to{};
-        std::string announcement{};
+        LibraryString announcement{};
         // The panel's picture, taken as the drag starts (the stamp's image;
         // none where the window cannot snapshot), and released when the
         // session ends (reset_drag) by the site that took it. Images are

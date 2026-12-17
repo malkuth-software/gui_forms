@@ -48,6 +48,7 @@ struct ExpressionChunk final {
     hash = mix(hash, bits_of(value.em));
     hash = mix(hash, bits_of(value.rem));
     hash = mix(hash, bits_of(value.ch));
+    hash = mix(hash, bits_of(value.dpx));
     return hash;
 }
 
@@ -68,7 +69,8 @@ struct ExpressionChunk final {
 [[nodiscard]] bool same_linear_bits(const LengthPercentage& left, const LengthPercentage& right) noexcept {
     return bits_of(left.length.value()) == bits_of(right.length.value()) &&
            bits_of(left.percent) == bits_of(right.percent) && bits_of(left.em) == bits_of(right.em) &&
-           bits_of(left.rem) == bits_of(right.rem) && bits_of(left.ch) == bits_of(right.ch);
+           bits_of(left.rem) == bits_of(right.rem) && bits_of(left.ch) == bits_of(right.ch) &&
+           bits_of(left.dpx) == bits_of(right.dpx);
 }
 
 // Bit-equal nodes: what may share one entry (0.0 and -0.0 do not).
@@ -235,15 +237,16 @@ struct LinearPart final {
     double em{};
     double rem{};
     double ch{};
+    double dpx{};
 };
 
 [[nodiscard]] bool operator==(const LinearPart& left, const LinearPart& right) noexcept {
     return left.length == right.length && left.percent == right.percent && left.em == right.em &&
-           left.rem == right.rem && left.ch == right.ch;
+           left.rem == right.rem && left.ch == right.ch && left.dpx == right.dpx;
 }
 
 [[nodiscard]] LinearPart linear_part(const LengthPercentage& value) noexcept {
-    const LinearPart part{value.length.value(), value.percent, value.em, value.rem, value.ch};
+    const LinearPart part{value.length.value(), value.percent, value.em, value.rem, value.ch, value.dpx};
     return part;
 }
 
@@ -272,8 +275,11 @@ struct LinearPart final {
 
 [[nodiscard]] double resolve_linear(const LengthPercentage& value, double percent_basis,
                                     const FontRelativeBasis& font) noexcept {
+    // An unfilled device pixel is the logical unit (scale 1), so a physical
+    // length keeps its one device pixel at least.
+    const double device_pixel = font.device_pixel > 0.0 ? font.device_pixel : 1.0;
     const double resolved = value.length.value() + percent_basis * value.percent / 100.0 + value.em * font.em +
-                            value.rem * font.rem + value.ch * font.ch;
+                            value.rem * font.rem + value.ch * font.ch + value.dpx * device_pixel;
     return resolved;
 }
 
@@ -281,11 +287,12 @@ void add_linear_units(FontUnitUse& use, const LengthPercentage& value) noexcept 
     use.em = use.em || value.em != 0.0;
     use.rem = use.rem || value.rem != 0.0;
     use.ch = use.ch || value.ch != 0.0;
+    use.dpx = use.dpx || value.dpx != 0.0;
 }
 
 [[nodiscard]] bool finite_linear(const LengthPercentage& value) noexcept {
     return std::isfinite(value.length.value()) && std::isfinite(value.percent) && std::isfinite(value.em) &&
-           std::isfinite(value.rem) && std::isfinite(value.ch);
+           std::isfinite(value.rem) && std::isfinite(value.ch) && std::isfinite(value.dpx);
 }
 
 } // namespace
@@ -308,10 +315,16 @@ bool operator==(const LengthPercentage& left, const LengthPercentage& right) noe
 bool same_representation(const LengthPercentage& left, const LengthPercentage& right) noexcept {
     const bool linear = same_representation(left.length.value(), right.length.value()) &&
                         same_representation(left.percent, right.percent) && same_representation(left.em, right.em) &&
-                        same_representation(left.rem, right.rem) && same_representation(left.ch, right.ch);
+                        same_representation(left.rem, right.rem) && same_representation(left.ch, right.ch) &&
+                        same_representation(left.dpx, right.dpx);
     // Expressions are compared by value: bit-equal coefficients in each
     // node and the same operations.
     return linear && left == right;
+}
+
+bool admitted_physical_length(const double count) noexcept {
+    const bool whole = std::isfinite(count) && std::floor(count) == count;
+    return whole && count >= 1.0 && count <= maximum_physical_length;
 }
 
 FontUnitUse font_units(const LengthPercentage& value) noexcept {
@@ -366,7 +379,7 @@ bool finite_length(const LengthPercentage& value) noexcept {
 
 bool nonnegative_length(const LengthPercentage& value) noexcept {
     return value.length.value() >= 0.0 && value.percent >= 0.0 && value.em >= 0.0 && value.rem >= 0.0 &&
-           value.ch >= 0.0;
+           value.ch >= 0.0 && value.dpx >= 0.0;
 }
 
 double resolve_length(const LengthPercentage& value, double percent_basis, const FontRelativeBasis& font) noexcept {

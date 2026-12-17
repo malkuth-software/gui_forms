@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cinttypes>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -53,7 +55,7 @@ void sample(const char* name, const std::string& source, unsigned rounds) {
     std::printf("%s %.2f us\n", name, samples[2]);
     const gui_forms::detail::JsonReadResult witness = gui_forms::detail::read_json(source, limits);
     if (witness.error != gui_forms::detail::JsonError::none) std::abort();
-    std::printf("fingerprint %llu\n", static_cast<unsigned long long>(fingerprint(witness.root)));
+    std::printf("fingerprint %" PRIu64 "\n", static_cast<std::uint64_t>(fingerprint(witness.root)));
     for (double& elapsed : samples) {
         const Clock::time_point start = Clock::now();
         for (unsigned i = 0; i < rounds; ++i) {

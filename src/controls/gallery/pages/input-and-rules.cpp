@@ -1,12 +1,14 @@
 #include "pages.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/choice_group.hpp"
+#include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/events/gesture_events/gesture_events.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/rules/rule_set/rule_set.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "input-and-rules_form.hpp"
 #include "stxlib/math.hpp"
@@ -16,6 +18,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -40,8 +43,8 @@ std::string_view button_name(const PointerButton button) noexcept {
 
 // "(12, 30)": a position in the target's own coordinates, to whole pixels.
 std::string position_text(const Point point) {
-    const std::int64_t x = static_cast<std::int64_t>(std::llround(point.x));
-    const std::int64_t y = static_cast<std::int64_t>(std::llround(point.y));
+    const std::int64_t x = stxlib::round_to_i64_saturated(point.x);
+    const std::int64_t y = stxlib::round_to_i64_saturated(point.y);
     std::string text = "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
     return text;
 }
@@ -353,62 +356,65 @@ struct PictureView final {
 constexpr double picture_minimum_scale = 0.25;
 constexpr double picture_maximum_scale = 4.0;
 
-// The manipulation picture: a themed card (a well, a raised face inset in
-// it and a caption on the face) that declares pinch_zoom itself, so the
-// window settles a manipulation on it (SurfaceRoot::settle_touch_action):
-// one finger presses and drags it (the grab), and two fingers move, scale
-// and turn it as one magnify gesture, while the page around it is never
-// panned. It draws the card under one transform group (the view: scale
-// and turn about its centre, then the move). A new view invalidates its
-// paint only; nothing is laid out.
-class ManipulationPicture final : public Control {
+// The manipulation picture's paint: a themed card (a well, a raised face
+// inset in it and a caption on the face) on a public DrawingSurface that
+// declares pinch_zoom itself, so the window settles a manipulation on it
+// (SurfaceRoot::settle_touch_action): one finger presses and drags it (the
+// grab), and two fingers move, scale and turn it as one magnify gesture,
+// while the page around it is never panned. It draws the card under one
+// transform group (the view the probe writes: scale and turn about its
+// centre, then the move). A new view repaints the surface only; nothing is
+// laid out.
+class PicturePaint final {
 public:
-    explicit ManipulationPicture(StableId stable_id) : Control(std::move(stable_id)) {
-        set_touch_action(TouchAction::pinch_zoom);
-        focusable = false;
-        accessible_name = "Picture to pinch, turn and drag";
-    }
+    // The surface is held weakly: the callback lives in the surface, so a
+    // strong hold would keep the surface alive from inside itself.
+    PicturePaint(std::weak_ptr<const DrawingSurface> surface, std::shared_ptr<const PictureView> view)
+        : surface_(std::move(surface)), view_(std::move(view)) {}
 
-    void set_view(const PictureView& view) {
-        view_ = view;
-        invalidate(Dirty::paint);
-    }
-
-    void on_paint(Painter& painter, Rect) override {
-        const Rect client = client_rectangle();
+    void operator()(Painter& painter, Rect bounds, Rect damage) const {
+        static_cast<void>(damage);
+        const std::shared_ptr<const DrawingSurface> surface = surface_.lock();
+        if (!surface) {
+            return;
+        }
+        const PictureView& view = *view_;
+        // The themed parts are painted for the surface, so they follow its
+        // enabled state and the window's theme as the other cards do.
+        const DrawingSurface& control = *surface;
         PartPaint ground{};
         ground.role = PartRole::well;
         ground.family = ControlVisualRole::panel;
-        ground.bounds = client;
-        paint_part(painter, *this, ground);
-        const Point centre{client.width / 2.0, client.height / 2.0};
-        const double card_width = client.width * 0.6;
-        const double card_height = client.height * 0.5;
+        ground.bounds = bounds;
+        paint_part(painter, control, ground);
+        const Point centre{bounds.width / 2.0, bounds.height / 2.0};
+        const double card_width = bounds.width * 0.6;
+        const double card_height = bounds.height * 0.5;
         const Rect card{centre.x - card_width / 2.0, centre.y - card_height / 2.0, card_width, card_height};
         // p -> R(S(p - centre)) + centre + offset, R turning anticlockwise
         // on screen as paint_rotation_about does: (1, 0) goes to
         // (cos, -sin).
         constexpr double radians_per_degree = 0.017453292519943295;
-        const double radians = view_.turn_degrees * radians_per_degree;
+        const double radians = view.turn_degrees * radians_per_degree;
         double turn_sine = 0.0;
         double turn_cosine = 1.0;
         stxlib::math::sincos(radians, turn_sine, turn_cosine);
-        const double cosine = view_.scale * turn_cosine;
-        const double sine = view_.scale * turn_sine;
+        const double cosine = view.scale * turn_cosine;
+        const double sine = view.scale * turn_sine;
         PaintTransformGroup group{};
         group.bounds = card;
         group.transform.xx = cosine;
         group.transform.xy = sine;
         group.transform.yx = -sine;
         group.transform.yy = cosine;
-        group.transform.dx = centre.x + view_.offset.x - (cosine * centre.x + sine * centre.y);
-        group.transform.dy = centre.y + view_.offset.y - (-sine * centre.x + cosine * centre.y);
+        group.transform.dx = centre.x + view.offset.x - (cosine * centre.x + sine * centre.y);
+        group.transform.dy = centre.y + view.offset.y - (-sine * centre.x + cosine * centre.y);
         painter.begin_transform(group);
         PartPaint face{};
         face.role = PartRole::face;
         face.family = ControlVisualRole::button;
         face.bounds = card;
-        paint_part(painter, *this, face);
+        paint_part(painter, control, face);
         PartPaint caption{};
         caption.role = PartRole::label;
         caption.family = ControlVisualRole::button;
@@ -416,13 +422,14 @@ public:
         caption.alignment = PartTextAlignment::center;
         caption.text = lend_paint_text(caption_text);
         caption.font = FontSpec{FontRole::control, 16.0, 600, false};
-        paint_part(painter, *this, caption);
+        paint_part(painter, control, caption);
         painter.end_transform();
     }
 
 private:
     static constexpr std::string_view caption_text = "Pinch · turn · drag";
-    PictureView view_{};
+    std::weak_ptr<const DrawingSurface> surface_;
+    std::shared_ptr<const PictureView> view_;
 };
 
 } // namespace
@@ -436,8 +443,8 @@ private:
 // event.
 class InputAndRulesPage::PictureProbe final : public gui_forms::Component {
 public:
-    PictureProbe(InputAndRulesPage& page, const std::shared_ptr<ManipulationPicture>& picture,
-                 const std::shared_ptr<Label>& result);
+    PictureProbe(InputAndRulesPage& page, const std::shared_ptr<DrawingSurface>& picture,
+                 std::shared_ptr<PictureView> shown, const std::shared_ptr<Label>& result);
 
 private:
     void on_mouse_down(const MouseEventArgs& args);
@@ -448,7 +455,9 @@ private:
     void show();
 
     InputAndRulesPage* page_{};
-    std::shared_ptr<ManipulationPicture> picture_{};
+    std::shared_ptr<DrawingSurface> picture_{};
+    // The view the picture's paint reads; show() writes view_ into it.
+    std::shared_ptr<PictureView> shown_{};
     std::shared_ptr<Label> result_{};
     PictureView view_{};
     // The pointer grabbing the picture (zero for none), where it pressed
@@ -699,8 +708,10 @@ void InputAndRulesPage::TouchZoneProbe::on_gesture(const GestureEventArgs& args)
     }
     std::string text = std::string(args.kind == GestureKind::rotate ? "turn " : "pinch ") +
                        std::string(gesture_phase_name(args.gesture_phase));
-    text += " · scale " + std::to_string(std::lround(pinch_scale_ * 100.0)) + "%";
-    text += " · turn " + std::to_string(std::lround(pinch_turn_degrees_)) + "°";
+    const std::int64_t scale_percent = stxlib::round_to_i64_saturated(pinch_scale_ * 100.0);
+    const std::int64_t turn_degrees = stxlib::round_to_i64_saturated(pinch_turn_degrees_);
+    text += " · scale " + std::to_string(scale_percent) + "%";
+    text += " · turn " + std::to_string(turn_degrees) + "°";
     text += " · travel " + position_text(pinch_travel_);
     if (args.gesture_phase == GesturePhase::ended || args.gesture_phase == GesturePhase::cancelled) {
         took(Took::pinch);
@@ -748,10 +759,11 @@ void InputAndRulesPage::TouchZoneProbe::refresh() {
 }
 
 InputAndRulesPage::PictureProbe::PictureProbe(InputAndRulesPage& page,
-                                              const std::shared_ptr<ManipulationPicture>& picture,
+                                              const std::shared_ptr<DrawingSurface>& picture,
+                                              std::shared_ptr<PictureView> shown,
                                               const std::shared_ptr<Label>& result)
-    : page_(&page), picture_(picture), result_(result) {
-    ManipulationPicture& target = *picture;
+    : page_(&page), picture_(picture), shown_(std::move(shown)), result_(result) {
+    DrawingSurface& target = *picture;
     on(target.mouse_down(), *this, &PictureProbe::on_mouse_down);
     on(target.mouse_move(), *this, &PictureProbe::on_mouse_move);
     on(target.mouse_up(), *this, &PictureProbe::on_mouse_up);
@@ -829,9 +841,11 @@ void InputAndRulesPage::PictureProbe::on_context_requested(ContextMenuRequest& r
 
 // "At 135% · turned 12° · moved 40, -8", and the picture drawn so.
 void InputAndRulesPage::PictureProbe::show() {
-    (*picture_).set_view(view_);
-    const std::int64_t percent = static_cast<std::int64_t>(std::llround(view_.scale * 100.0));
-    const std::int64_t degrees = static_cast<std::int64_t>(std::llround(view_.turn_degrees));
+    // The new view is state for the next paint: one repaint, no layout.
+    *shown_ = view_;
+    (*picture_).invalidate(Dirty::paint);
+    const std::int64_t percent = stxlib::round_to_i64_saturated(view_.scale * 100.0);
+    const std::int64_t degrees = stxlib::round_to_i64_saturated(view_.turn_degrees);
     std::string text = "At " + std::to_string(percent) + "% · turned " + std::to_string(degrees) + "° · moved " +
                        position_text(view_.offset);
     (*result_).text = std::move(text);
@@ -861,8 +875,9 @@ void InputAndRulesPage::SnapProbe::on_mouse_wheel(const MouseEventArgs& args) {
     // The list's own scroll position (TouchDeclaration::pan_position): its
     // top row's start plus the part of a row it is scrolled past it.
     const double position = cards.touch_declaration(Point{}).pan_position.y;
-    std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " +
-                       std::to_string(static_cast<std::int64_t>(std::llround(position))) + " px";
+    const std::int64_t scrolled = stxlib::round_to_i64_saturated(position);
+    std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " + std::to_string(scrolled) +
+                       " px";
     text += args.wheel_phase == WheelPhase::ended ? " (pan ended)" : " (momentum ended)";
     (*result_).text = text;
     (*page_).log_timed("scroll-snap " + name_ + " · " + text, args.timestamp_nanoseconds);
@@ -943,12 +958,19 @@ void InputAndRulesPage::build_touch_zone() {
         *this, document.gallery_input_touch_set, document.gallery_input_touch_zone,
         document.gallery_input_touch_zone_content, document.gallery_input_touch_result);
     // The picture fills its frame, made once with the page.
-    std::shared_ptr<ManipulationPicture> picture =
-        make_control<ManipulationPicture>(StableId("gallery.input.touch.picture"));
+    std::shared_ptr<DrawingSurface> picture = make_control<DrawingSurface>(StableId("gallery.input.touch.picture"));
+    // A drawing surface passes input through and takes every contact as its
+    // own pointer by default; the picture is hit and settles a manipulation.
+    (*picture).hit_test_visible = true;
+    (*picture).set_touch_action(TouchAction::pinch_zoom);
+    (*picture).focusable = false;
+    (*picture).accessible_name = "Picture to pinch, turn and drag";
+    std::shared_ptr<PictureView> shown = gui_forms::detail::make_library_shared<PictureView>();
+    (*picture).set_paint_callback(PicturePaint(picture, shown));
     (*picture).dock = DockStyle::fill;
     (*document.gallery_input_touch_picture_frame).add_child(picture);
-    picture_ = gui_forms::detail::make_library_shared<PictureProbe>(*this, picture,
-                                                                    document.gallery_input_touch_picture_result);
+    picture_ = gui_forms::detail::make_library_shared<PictureProbe>(
+        *this, picture, std::move(shown), document.gallery_input_touch_picture_result);
 }
 
 void InputAndRulesPage::build_snap_lists() {
@@ -985,7 +1007,7 @@ void InputAndRulesPage::log(std::string line) {
 void InputAndRulesPage::log_timed(std::string line, const std::uint64_t timestamp_nanoseconds) {
     if (previous_timestamp_ != 0U && timestamp_nanoseconds >= previous_timestamp_) {
         const double milliseconds = static_cast<double>(timestamp_nanoseconds - previous_timestamp_) / 1.0e6;
-        const std::int64_t tenths = static_cast<std::int64_t>(std::llround(milliseconds * 10.0));
+        const std::int64_t tenths = stxlib::round_to_i64_saturated(milliseconds * 10.0);
         line += " · +" + std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " ms";
     }
     if (timestamp_nanoseconds != 0U) {
@@ -1161,10 +1183,11 @@ void InputAndRulesPage::on_gesture(const GestureEventArgs& args) {
     line += " · ";
     line += gesture_phase_name(args.gesture_phase);
     line += " at " + position_text(args.location);
-    const std::int64_t percent = static_cast<std::int64_t>(std::llround(args.scale * 100.0));
+    const std::int64_t percent = stxlib::round_to_i64_saturated(args.scale * 100.0);
     line += " · scale " + std::to_string(percent) + "%";
     if (args.rotation_degrees != 0.0) {
-        line += " · turn " + std::to_string(static_cast<std::int64_t>(std::llround(args.rotation_degrees))) + "°";
+        const std::int64_t turn_degrees = stxlib::round_to_i64_saturated(args.rotation_degrees);
+        line += " · turn " + std::to_string(turn_degrees) + "°";
     }
     line += " · travel " + position_text(args.translation);
     log_timed(std::move(line), args.timestamp_nanoseconds);

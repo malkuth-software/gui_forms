@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import tempfile
 from collections.abc import Iterator
@@ -322,32 +323,183 @@ def inventory(ast_text: str) -> Inventory:
     return result
 
 
-INCLUDE_DIRECTORIES_FILE: str = 'api_reference_include_directories.txt'
+COMPILE_DATABASE: str = 'compile_commands.json'
+# A translation unit of the toolkit itself: its flags are the ones the public
+# headers are compiled with (gui_forms_core's own and its public
+# dependencies'). A tests tree compiles no toolkit source; any C++ unit
+# there that includes GUI.Forms' headers stands in.
+TOOLKIT_UNIT_MARK: str = 'gui_forms_core'
+COMPILER_LAUNCHERS: set[str] = {'ccache', 'sccache', 'distcc', 'icecc'}
+# Options that name the unit's own outputs, dependency files, diagnostics or
+# precompiled header: they say nothing about how a header parses, and some
+# name files of the unit dropped here. With their argument where they take one.
+DROPPED_WITH_ARGUMENT: set[str] = {'-o', '-MF', '-MT', '-MQ', '-x', '--serialize-diagnostics',
+                                   '-fmodule-file', '-fmodule-mapper'}
+DROPPED_ALONE: set[str] = {'-c', '-S', '-E', '-MD', '-MMD', '-M', '-MM', '-MP', '-fsyntax-only',
+                           '-fcolor-diagnostics', '-fno-color-diagnostics', '-Werror', '-pedantic-errors'}
+DROPPED_PREFIXES: tuple[str, ...] = ('-Werror=', '-fdiagnostics-color', '-fmodule-file=', '-fmodules-',
+                                     '-o', '-MF', '-MT', '-MQ')
+INCLUDE_OPTIONS: tuple[str, ...] = ('-I', '-isystem', '-iquote', '-idirafter')
 
 
-def build_include_directories(build: Path) -> list[str]:
-    """The public headers' include directories, as the CMake build at `build` wrote them.
-
-    CMake writes gui_forms_core's transitive INTERFACE_INCLUDE_DIRECTORIES
-    (its own and its public dependencies') one per line at configure time, so
-    a library added to the public headers needs no change here.
-    """
-    listing: Path = build / INCLUDE_DIRECTORIES_FILE
-    if not listing.exists():
-        raise SystemExit(f'{listing} is missing; configure GUI.Forms with tests on (it is written beside '
-                         'the gui_forms_api_reference target) and pass that tree as --build')
-    directories: list[str] = []
-    line: str
-    for line in listing.read_text(encoding='utf-8').splitlines():
-        # CMake lists a directory once per target that publishes it; one -I each is enough.
-        if line.strip() and line.strip() not in directories:
-            directories.append(line.strip())
-    if not directories:
-        raise SystemExit(f'{listing} lists no include directories')
-    return directories
+def database_entries(build: Path) -> list[dict[str, object]]:
+    """The compilation database CMake wrote for the build tree at `build`."""
+    database: Path = build / COMPILE_DATABASE
+    if not database.exists():
+        raise SystemExit(f'api_reference.py: {database} is missing, so there is no build command to take the '
+                         'flags from. Reconfigure the tree with the compilation database on, then build or '
+                         f'regenerate it: cmake -B {build} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON (a cache made '
+                         'before the default came in may hold the entry empty or OFF), and pass that tree as '
+                         '--build')
+    entries: object = json.loads(database.read_text(encoding='utf-8'))
+    if not isinstance(entries, list):
+        raise SystemExit(f'{database} is not a list of compile commands')
+    return cast(list[dict[str, object]], entries)
 
 
-def extract(compiler: str, include_directories: list[str]) -> Inventory:
+def entry_arguments(entry: dict[str, object]) -> list[str]:
+    """An entry's command as arguments: its `arguments`, or its `command` split as a shell would."""
+    arguments: object = entry.get('arguments')
+    if isinstance(arguments, list):
+        return [str(argument) for argument in arguments]
+    command: object = entry.get('command')
+    if isinstance(command, str):
+        return shlex.split(command)
+    raise SystemExit('a compile command has neither arguments nor command: ' + json.dumps(entry)[:200])
+
+
+def is_cxx_unit(entry: dict[str, object]) -> bool:
+    filename: str = str(entry.get('file', ''))
+    return filename.endswith(('.cpp', '.cc', '.cxx'))
+
+
+def include_option(arguments: list[str], index: int) -> tuple[str, str, int] | None:
+    """The include option at `index` (-I, -isystem, -iquote, -idirafter, joined
+    or with its directory as the next argument): the option, the directory and
+    how many arguments it takes; None for any other argument."""
+    argument: str = arguments[index]
+    candidate: str
+    for candidate in INCLUDE_OPTIONS:
+        if argument == candidate:
+            following: str = arguments[index + 1] if index + 1 < len(arguments) else ''
+            return candidate, following, 2
+        joined: bool = argument.startswith(candidate) and len(argument) > len(candidate)
+        if joined and not (candidate == '-I' and argument.startswith('-i')):
+            return candidate, argument[len(candidate):], 1
+    return None
+
+
+def unit_includes_toolkit(entry: dict[str, object]) -> bool:
+    """Whether the unit's include directories hold GUI.Forms' public headers."""
+    arguments: list[str] = entry_arguments(entry)
+    directory: Path = Path(str(entry.get('directory', '.')))
+    index: int
+    for index in range(len(arguments)):
+        found: tuple[str, str, int] | None = include_option(arguments, index)
+        if found is not None and found[1]:
+            resolved: Path = Path(found[1]) if Path(found[1]).is_absolute() else directory / found[1]
+            if Path(resolved, 'gui_forms').is_dir():
+                return True
+    return False
+
+
+def unit_file(entry: dict[str, object]) -> str:
+    return str(entry.get('file', ''))
+
+
+def unit_output(entry: dict[str, object]) -> str:
+    """The unit's object file: the entry's `output` (CMake 3.20 and later), else its -o argument."""
+    output: object = entry.get('output')
+    if isinstance(output, str):
+        return output
+    arguments: list[str] = entry_arguments(entry)
+    index: int
+    for index, argument in enumerate(arguments[:-1]):
+        if argument == '-o':
+            return arguments[index + 1]
+    return ''
+
+
+def representative_unit(entries: list[dict[str, object]], mark: str) -> dict[str, object]:
+    """The unit whose flags compile the public headers: the first C++ unit of
+    the toolkit (its output names `mark`), else the first C++ unit that
+    includes the toolkit's headers. Units are taken in file order, so the
+    choice is the same on every run of one tree."""
+    units: list[dict[str, object]] = sorted((entry for entry in entries if is_cxx_unit(entry)),
+                                            key=unit_file)
+    entry: dict[str, object]
+    for entry in units:
+        if mark in unit_output(entry):
+            return entry
+    for entry in units:
+        if unit_includes_toolkit(entry):
+            return entry
+    raise SystemExit(f'no C++ unit in the compilation database compiles {mark} or includes GUI.Forms\' headers')
+
+
+def reference_command(entry: dict[str, object], include_root: Path, translation: Path,
+                      compiler: str | None) -> list[str]:
+    """The unit's own compile command for `translation`: the build's compiler
+    (or `compiler`), every flag that decides how a header parses (the
+    standard, the target, the sysroot, the standard library, defines, include
+    directories, feature flags), with the unit's source, outputs, dependency
+    files, diagnostics-as-errors and precompiled header dropped. This
+    checkout's include/ comes first, and another copy of GUI.Forms' headers
+    (a tests tree's test cache) is left out: its files would answer first and
+    lie outside this checkout, which the inventory skips."""
+    arguments: list[str] = entry_arguments(entry)
+    while arguments and Path(arguments[0]).name in COMPILER_LAUNCHERS:
+        arguments = arguments[1:]
+    if not arguments:
+        raise SystemExit('a compile command names no compiler')
+    driver: str = arguments[0]
+    if Path(driver).name.lower().startswith('clang-cl') or Path(driver).name.lower().startswith('cl.'):
+        raise SystemExit('the compilation database uses the MSVC-style driver; run the reference from a '
+                         'clang++ (macOS or Linux) build tree')
+    directory: Path = Path(str(entry.get('directory', '.')))
+    source: str = str(entry.get('file', ''))
+    source_path: Path = Path(source) if Path(source).is_absolute() else directory / source
+    kept: list[str] = []
+    index: int = 1
+    while index < len(arguments):
+        argument: str = arguments[index]
+        following: str = arguments[index + 1] if index + 1 < len(arguments) else ''
+        if argument in DROPPED_WITH_ARGUMENT:
+            index += 2
+            continue
+        if argument == '-Xclang' and following in {'-include-pch', '-include'} and index + 3 < len(arguments):
+            # CMake's precompiled header: -Xclang -include-pch -Xclang <pch>, -Xclang -include -Xclang <hxx>.
+            index += 4
+            continue
+        if argument == '-include' and 'cmake_pch' in following:
+            index += 2
+            continue
+        if argument in DROPPED_ALONE or argument.startswith(DROPPED_PREFIXES) or argument.startswith('@'):
+            index += 1
+            continue
+        if argument == source or (not argument.startswith('-') and Path(argument).name == source_path.name
+                                  and (directory / argument).resolve() == source_path.resolve()):
+            index += 1
+            continue
+        found: tuple[str, str, int] | None = include_option(arguments, index)
+        if found is not None:
+            option, value, consumed = found
+            resolved: Path = Path(value) if Path(value).is_absolute() else directory / value
+            other_copy: bool = Path(resolved, 'gui_forms').is_dir() and resolved.resolve() != include_root.resolve()
+            if not other_copy:
+                kept.extend([option, str(resolved)])
+            index += consumed
+            continue
+        kept.append(argument)
+        index += 1
+    command: list[str] = [compiler or driver, '-x', 'c++', '-I' + str(include_root), *kept,
+                          '-fsyntax-only', '-Xclang', '-ast-dump=json', '-Xclang', '-ast-dump-filter=gui_',
+                          str(translation)]
+    return command
+
+
+def extract(build: Path, compiler: str | None, mark: str = TOOLKIT_UNIT_MARK) -> Inventory:
+    entry: dict[str, object] = representative_unit(database_entries(build), mark)
     scratch: str
     with tempfile.TemporaryDirectory(prefix='gui-forms-api-') as scratch:
         translation: Path = Path(scratch) / 'public.cpp'
@@ -360,34 +512,27 @@ def extract(compiler: str, include_directories: list[str]) -> Inventory:
             includes.append('#include "' + str(relative) + '"\n')
         translation_text: str = ''.join(includes)
         translation.write_text(translation_text, encoding='utf-8')
-        command: list[str] = [compiler, '-std=c++20', '-x', 'c++', '-I' + str(include_root)]
-        directory: str
-        for directory in include_directories:
-            # A tests tree lists the test cache's copy of GUI.Forms; its
-            # headers would answer first and name files outside this
-            # checkout, which the inventory skips (an empty inventory, then
-            # "Stale contract"). This checkout's include/ stands in for any
-            # other copy's.
-            if Path(directory, 'gui_forms').is_dir() and Path(directory).resolve() != include_root.resolve():
-                continue
-            command.append('-I' + directory)
-        command.extend(['-fsyntax-only', '-Xclang', '-ast-dump=json', '-Xclang', '-ast-dump-filter=gui_',
-                        str(translation)])
+        command: list[str] = reference_command(entry, include_root, translation, compiler)
         compiled: subprocess.CompletedProcess[str] = subprocess.run(
-            command, cwd=ROOT, capture_output=True, text=True, check=False, encoding='utf-8')
+            command, cwd=str(entry.get('directory', ROOT)), capture_output=True, text=True, check=False,
+            encoding='utf-8')
         if compiled.returncode:
-            raise RuntimeError(compiled.stderr)
+            raise RuntimeError('the reference compile failed (flags from ' + str(entry.get('file', '')) +
+                               '):\n' + ' '.join(shlex.quote(part) for part in command) + '\n' + compiled.stderr)
         result: Inventory = inventory(compiled.stdout)
     return result
 
 
 def main() -> None:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--clang', default='clang++')
+    parser.add_argument('--clang', default=None,
+        help='Compile with this clang++ instead of the build tree\'s compiler (same flags)')
     parser.add_argument('--ast', type=Path, help='Read an already captured Clang AST')
     parser.add_argument('--build', type=Path, default=None,
-        help='A configured GUI.Forms build tree; the public headers compile with the include directories '
-             'it records (required unless --ast)')
+        help='A configured GUI.Forms or gui_forms_tests build tree; the public headers compile with the '
+             'flags of one of its units, from its compile_commands.json (required unless --ast)')
+    parser.add_argument('--unit', default=TOOLKIT_UNIT_MARK,
+        help='Take the flags from the first C++ unit whose output names this (default: gui_forms_core)')
     parser.add_argument('--output', type=Path, default=None,
         help='Also render the standalone HTML site into this directory (off by default)')
     parser.add_argument('--markdown', type=Path, default=None,
@@ -404,7 +549,7 @@ def main() -> None:
     elif args.build is None:
         raise SystemExit('pass --build <configured GUI.Forms build tree> (or --ast)')
     else:
-        data = extract(args.clang, build_include_directories(args.build))
+        data = extract(args.build, args.clang, args.unit)
     REFERENCE.mkdir(exist_ok=True)
     encoded: str = json.dumps(data, indent=2) + '\n'
     inventory_path: Path = REFERENCE / 'inventory.json'

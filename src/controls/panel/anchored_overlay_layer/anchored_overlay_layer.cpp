@@ -1,4 +1,5 @@
 #include "../../../core/collections/array.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -85,6 +86,12 @@ Size AnchoredOverlayLayer::measure(Size available) {
     return available;
 }
 
+Size AnchoredOverlayLayer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
+}
+
 void AnchoredOverlayLayer::arrange(Rect final_bounds) {
     Rect layer_bounds = final_bounds;
     if (Window* owner = window()) {
@@ -105,6 +112,35 @@ void AnchoredOverlayLayer::arrange(Rect final_bounds) {
     // drop-down list or calendar lines up with a right-to-left anchor's
     // right edge (Windows Forms).
     AnchoredOverlayPlacement directed = placement.read();
+    // An axis the placement leaves unsized takes the content's requested
+    // size, else its natural (max-content) size: the content is never laid
+    // out empty for want of a preferred size.
+    Size wanted = directed.preferred_size;
+    if (!(wanted.width > 0.0) || !(wanted.height > 0.0)) {
+        const Control::Ptr content = content_;
+        const Rect requested = (*content).requested_bounds();
+        Size fallback{requested.width, requested.height};
+        if (!(fallback.width > 0.0) || !(fallback.height > 0.0)) {
+            const Size natural = (*content).measure_for_layout(
+                LayoutConstraint{max_content_extent(), max_content_extent()});
+            if (!is_alive() || content_ != content) {
+                return;
+            }
+            if (!(fallback.width > 0.0)) {
+                fallback.width = natural.width;
+            }
+            if (!(fallback.height > 0.0)) {
+                fallback.height = natural.height;
+            }
+        }
+        if (!(wanted.width > 0.0)) {
+            wanted.width = std::max(0.0, fallback.width);
+        }
+        if (!(wanted.height > 0.0)) {
+            wanted.height = std::max(0.0, fallback.height);
+        }
+        directed.preferred_size = wanted;
+    }
     if ((*anchor).effective_layout_direction() == LayoutDirection::right_to_left) {
         if (directed.horizontal_alignment == OverlayHorizontalAlignment::start) {
             directed.horizontal_alignment = OverlayHorizontalAlignment::end;

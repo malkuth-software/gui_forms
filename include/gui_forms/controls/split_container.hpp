@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/controls/container_control.hpp"
 #include "gui_forms/controls/split_container_values.hpp"
 #include "gui_forms/controls/splitter_panel.hpp"
@@ -10,6 +11,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -52,6 +54,10 @@ public:
     }
 
     [[nodiscard]] SplitSeamSnapshot splitter_seam_snapshot() const noexcept;
+    // The seam's hit area (collect_hit_areas): drawn between the panels,
+    // hit where the splitter control lies; none while a panel is
+    // collapsed.
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] bool first_collapsed() const noexcept { return first_collapsed_; }
     [[nodiscard]] SplitCollapseOrigin first_collapse_origin() const noexcept {
         return first_collapse_origin_;
@@ -81,6 +87,10 @@ public:
     [[nodiscard]] Event<const DragInteraction&>& drag_ended() noexcept { return drag_interactions_.ended; }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: along the split, each shown panel's least (its
+    // minimum or its content's min-content) and the seam; across, the
+    // larger panel's min-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_pointer_preview(PointerEvent& event) override;
     void on_key_preview(KeyEvent& event) override;

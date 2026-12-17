@@ -149,5 +149,30 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(values['GUI_FORMS_WINDOWS_ARCH'], 'arm64')
 
 
+class LinkCommandTests(unittest.TestCase):
+    """TC-5's link half: a link that names Microsoft's C runtime, or lacks STXlib's, is refused."""
+
+    def problems(self, line: str) -> list[str]:
+        listing: mock.Mock = mock.Mock(stdout=line + '\n')
+        with mock.patch.object(own_runtime.subprocess, 'run', return_value=listing), \
+                mock.patch('builtins.print'):
+            return own_runtime.check_link_commands(Path('/tree'))
+
+    def test_an_own_runtime_link_passes(self) -> None:
+        self.assertEqual(self.problems('clang++ -fuse-ld=lld a.obj -o a.exe /r/lib/stxlib_libc.lib '
+                                       '/l/lib/libc++.lib /r/lib/kernel32.lib'), [])
+
+    def test_a_link_naming_ucrtbase_is_refused(self) -> None:
+        found: list[str] = self.problems('clang++ -fuse-ld=lld a.obj /r/lib/stxlib_libc.lib /l/lib/libc++.lib '
+                                         '/r/lib/ucrtbase.lib')
+        self.assertEqual(len(found), 1)
+        self.assertIn('ucrtbase.lib', found[0])
+
+    def test_a_link_without_the_c_library_is_refused(self) -> None:
+        found: list[str] = self.problems('clang++ -fuse-ld=lld a.obj /l/lib/libc++.lib /r/lib/kernel32.lib')
+        self.assertEqual(len(found), 1)
+        self.assertIn('stxlib_libc.lib', found[0])
+
+
 if __name__ == '__main__':
     unittest.main()

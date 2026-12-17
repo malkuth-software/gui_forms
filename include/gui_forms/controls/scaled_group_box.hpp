@@ -22,6 +22,10 @@ public:
     void set_design_bounds(const Control& child, Rect design_bounds);
     [[nodiscard]] stxlib::Optional<Rect> design_bounds(const Control& child) const;
     void arrange(Rect final_bounds) override;
+    // Min- and max-content: the design space at the least scale that keeps
+    // each child its own answer within its design bounds (at least scale 1
+    // for max-content); scaled_layout_detail::design_content_extent.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // Its children are mapped from its design space (Control::design_size,
     // 1 x 1 while that is zero) to its arranged size, so its design content

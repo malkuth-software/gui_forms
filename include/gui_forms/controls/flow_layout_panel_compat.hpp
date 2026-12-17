@@ -61,6 +61,9 @@ public:
     [[nodiscard]] double flex_grow(const Control& child) const;
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: its children's layout offered nothing on that axis
+    // (every item on a line of its own), inside its padding.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;

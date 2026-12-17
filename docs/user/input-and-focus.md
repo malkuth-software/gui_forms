@@ -39,24 +39,33 @@ up.
 
 ### Target size and the hit partition
 
-A pointer target is at least 24 × 24 logical units (`minimum_hit_target`),
-or smaller with no other target inside a 24-unit circle on its centre
-(`hit_target_meets_minimum`; WCAG 2.2's 2.5.8). Where a target paints less
-than that, its hit region grows past its painted bounds, and only into space
-no other target paints:
+A click hits what is drawn. A mouse, touchpad, trackpad or pen press goes to
+the topmost target painting the point, or to a part whose author declared a
+`hit-expand`; nothing invisible is clickable. A pen is treated as a click by
+one switch, `owned_band_applies`.
 
-- painted bounds always win: a press on a scroll bar's drawn area is the
-  scroll bar's, even where a list row's grown region covers it;
-- between two grown regions the boundary is the midline: the target nearest
-  the pointer, by distance to its painted bounds, takes it;
-- growth stays inside the room the partition is given, such as the
-  control's client area.
+A touch is the reported point alone: the host says only that the press is a
+touch (`pointer_source` of the event's pointer ID) and where it is; no
+platform's contact size, shape or orientation is read. Every touch target
+owns a padding around its box, `owned_hit_padding`: max(4, (24 − size) / 2)
+per axis, never drawn. The candidates for a touch are the targets whose box
+or padding covers the point, and the grown-size law, `touch_scorer`, picks
+the one whose size grown out to the point is smallest, so a smaller part
+wins shared padding against a larger one. `select_touch_target` applies it
+to laid-out geometry. In the control tree a touch target is a control whose
+`takes_touch_press` answers true (by default, a focusable one), and
+`SurfaceRoot` keeps a touch index laid out with the tree.
 
-`partition_hit` applies the rule to a list of targets, and composite
-controls apply it to their parts. Mouse, pen and touch use one rule. Unlike
-WPF's or UWP's hit testing, which ends at the drawn bounds, a target never
-falls below the minimum, and unlike Android's touch delegate the growth is
-decided by the partition, not per control.
+`assign_hit_regions` lays out each target's padding, and the region the
+selection assigns it, when the targets are laid out; `hit_region_at`
+decides a press from them. Composite controls, PageStrip and RibbonGallery
+apply it to their parts. A touch target meets the minimum when its assigned
+region is 24 × 24, or a 24-unit circle on its centre touches no other
+target's region (`hit_target_meets_minimum`); a click target meets WCAG
+2.2's 2.5.8 on what is drawn (`click_target_meets_minimum`). The window
+guidelines report both (`target_size`, `touch_target_size`).
+[Touch and control size](touch-and-control-size.md) gives the law, the
+figures and the size of every built-in part.
 
 `Window::capture_pointer(control, pointer_id)` routes every later event for
 that pointer to the control until release, regardless of position. Capture is
@@ -269,8 +278,14 @@ part, or its client rectangle when the control declares none.
   window ring through the theme. Inner cues still draw: a row's `row_focus`, a cell's
   `cell_focus`, a tab's `tab_focus`, an item's `item_focus` and the node canvas's node
   rings show which item inside the control has focus.
-- **Never clipped.** No control's clip or scroll viewport cuts the ring. A control
-  scrolled wholly out of its viewport shows none.
+- **Clipped only by the window.** The ring belongs to the window and is drawn above all
+  controls, so a panel's clip or scroll viewport never cuts it: around a control at a
+  clipping panel's edge it lies its outset past that edge. It goes around the part of
+  the control you can see, the control's box cut to each ancestor's client rectangle.
+  A control a panel clips is ringed around its visible part; a control scrolled wholly
+  out of view has no ring.
+- **No room in the control.** A control keeps no visual outset for an outer focus ring
+  it does not draw, so focus damages nothing outside the control's box.
 - **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels
   outside the part at every display scale. Both are `dpx` lengths the theme sets: a
   floor sheet's `@structure` writes `focus-ring: <width> <offset>`
@@ -284,7 +299,10 @@ part, or its client rectangle when the control declares none.
 - **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
   and semantic navigation show it; a primary-pointer focus does not.
 
-Window captures (`capture_window`) include the ring as the screen shows it.
+Window captures (`capture_window`) include the ring as the screen shows it. A control
+capture (`capture_control`, `snapshot_control`) is the control's own paint: it has the
+control's inner cues but never the window's ring, even within its margin. Test the outer
+ring from a window capture.
 WPF and WinUI draw the focus visual in an adorner layer too, but they lay it out as an
 element per control. Here the window draws one ring, and it costs no layout.
 

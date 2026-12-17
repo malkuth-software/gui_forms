@@ -364,6 +364,9 @@ SemanticDescriptor Toast::semantic_descriptor() const {
     descriptor.announces_on_appearance = true;
     // An error interrupts: assistive technology speaks it at once.
     descriptor.assertive = content_.severity == NoticeSeverity::error;
+    // Beside the work, not part of it (gui-study item 9): a reader may
+    // leave it out of a reading of the window.
+    descriptor.peripheral = true;
     descriptor.exposed = true;
     return descriptor;
 }

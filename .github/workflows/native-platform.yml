@@ -673,7 +673,7 @@ jobs:
       # STXlib's C library and Windows API headers and nothing else; no link
       # map (GUI_FORMS_LINK_MAP, on in CI) names a MinGW, Visual C++ or
       # Windows SDK file; and every DLL the tree built, the C ABI DLL among
-      # them, imports Windows system DLLs and ucrtbase.dll only.
+      # them, imports Windows system DLLs only (no ucrtbase.dll, no api-ms-win-crt-*).
       - name: Prove the Windows build read only the own runtime
         if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'Windows'
         run: python gui_forms/tools/own_runtime.py evidence --build .build/native-${{ inputs.platform }}/gui-forms --dlls .build/native-${{ inputs.platform }}/gui-forms

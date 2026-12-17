@@ -22,8 +22,12 @@ namespace gui_forms::theme_language {
 
 // A number's unit once read (PLAN.md section 1.6, A3). Each family has one
 // unit: `ms` is read as seconds, `rad` and `turn` as degrees, and `x` as
-// `dppx`. `em` is parsed here and lowered in P8.
-enum class ValueUnit : std::uint8_t { none, px, percent, em, seconds, degrees, dppx };
+// `dppx`. `em` is parsed here and lowered in P8. `dpx` is a physical
+// length (gui-study item 25): a whole number of device pixels that stays
+// that many at every scale; the lowerings that take a length admit it
+// alone, never in an expression, and the compiler lists each one
+// (ThemeRuleSheet::physical_lengths).
+enum class ValueUnit : std::uint8_t { none, px, percent, em, seconds, degrees, dppx, dpx };
 
 [[nodiscard]] std::string_view value_unit_name(ValueUnit unit) noexcept;
 

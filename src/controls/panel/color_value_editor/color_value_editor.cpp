@@ -1,5 +1,6 @@
 #include "../../../core/collections/array.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
@@ -7,7 +8,9 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "color_value_editor_ic_checks.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -40,6 +43,8 @@ void ColorValueEditor::initialize_control_tree() {
         StableId(std::string(stable_id().value()) + ".text"),
         format_value(value_));
     (*editor_).font = FontSpec{FontRole::monospace, 9.5, 400, false};
+    // The field is a control of its own in the tree: it needs its own name.
+    (*editor_).accessible_name = "Colour value";
     // Enter commits the text (commit_text) and Escape restores the value
     // (cancel); neither goes further.
     (*editor_).accepts_enter = true;
@@ -75,7 +80,7 @@ stxlib::Optional<Color> ColorValueEditor::parse_value(std::string_view text) {
     }
     const std::string_view::size_type last =
         text.find_last_not_of(" \t\r\n");
-    text = text.substr(first, last - first + 1U);
+    text = text_slice(text, first, last - first + 1U);
     if ((text.size() != 7U && text.size() != 9U) || text.front() != '#') {
         return stxlib::Optional<Color>::none();
     }
@@ -222,7 +227,7 @@ bool ColorValueEditor::open_picker() {
     const Size client = (*window).client_size();
     (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
     AnchoredOpening opening{};
-    opening.lease.overlay = (*window).open_overlay(self, layer_);
+    opening.lease.overlay = (*window).open_overlay(self, layer_, OverlayOptions{.transient = true});
     if (Event<>* closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<ColorValueEditor, &ColorValueEditor::on_overlay_revoked>(*this));
@@ -342,7 +347,15 @@ void ColorValueEditor::cancel() {
 }
 
 Size ColorValueEditor::measure(Size available) {
-    return {std::max(0.0, available.width), 28.0 * effective_text_scale()};
+    const double height = 28.0 * effective_text_scale();
+    // Offered no width: the swatch and its editor's natural width.
+    double natural = swatch_width.read();
+    if (unconstrained_extent(available.width) && editor_) {
+        const Size editor = (*editor_).get_preferred_size({0.0, height});
+        natural += offered_or_natural(editor.width, 0.0);
+    }
+    const Size desired{std::max(0.0, offered_or_natural(available.width, natural)), height};
+    return desired;
 }
 
 void ColorValueEditor::arrange(Rect final_bounds) {
@@ -527,6 +540,42 @@ void ColorValueEditor::append_interactions(std::vector<InteractionDeclaration>& 
 }
 
 // property_codemod begin ColorValueEditor (tools/property_families/color_value_editor.json; generated, do not edit)
+
+namespace {
+
+constexpr PropertySpec color_value_editor_value_spec{
+    .name = "value",
+    .kind = BindingValueKind::color,
+    .category = "Data",
+    .description = "The edited color.",
+    .default_value = PropertyDefault::color(Color::rgba(0, 0, 0)),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .content_value = true,
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
+
+} // namespace
+
+const std::array<PropertyEntry, ColorValueEditor::color_value_editor_property_count>& ColorValueEditor::color_value_editor_property_entries() noexcept {
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
+        {"value", &describe_property<color_value_editor_value_spec>,
+         &read_cell_entry<ColorValueEditor, decltype(&ColorValueEditor::value), &ColorValueEditor::value>,
+         &write_cell_entry<ColorValueEditor, decltype(&ColorValueEditor::value), &ColorValueEditor::value>,
+         nullptr, nullptr, nullptr,
+         &connect_event_entry<ColorValueEditor, decltype(&ColorValueEditor::value_changed_), &ColorValueEditor::value_changed_>},
+    }};
+    static_assert(property_names_distinct(own), "ColorValueEditor's property table names a property twice");
+    static const std::array<PropertyEntry, color_value_editor_property_count> entries =
+        join_property_tables(Panel::panel_property_entries(), own);
+    return entries;
+}
+
+std::span<const PropertyEntry> ColorValueEditor::property_table() const noexcept {
+    const std::array<PropertyEntry, color_value_editor_property_count>& entries = color_value_editor_property_entries();
+    return std::span<const PropertyEntry>(entries);
+}
 
 void ColorValueEditor::prepare_write(const decltype(swatch_width)&, double& incoming) {
     require_mutable();

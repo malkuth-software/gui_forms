@@ -15,6 +15,7 @@
 #include <string>
 #include <utility>
 #include <variant>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -44,12 +45,14 @@ class TransientWindow;
 // Every entry point runs on the window's UI thread. The visibility event is
 // raised last in each operation, after the state is complete, so a handler
 // may call back in.
-class ToolTipPresenter final : public ToolTipRoute {
+class ToolTipPresenter final : public ToolTipRoute, public LibraryAllocated {
 public:
     explicit ToolTipPresenter(Window& window) noexcept;
     ~ToolTipPresenter() override;
     ToolTipPresenter(const ToolTipPresenter&) = delete;
     ToolTipPresenter& operator=(const ToolTipPresenter&) = delete;
+    ToolTipPresenter(ToolTipPresenter&&) = delete;
+    ToolTipPresenter& operator=(ToolTipPresenter&&) = delete;
 
     // Window input, after the window's own routing.
     void pointer_moved(Point position, const Control::Ptr& hovered, FrameTime now) override;
@@ -96,13 +99,15 @@ private:
     // destructor) disconnects the closed-event subscription first, then the
     // overlay, and releases the controls last: the window detaches the overlay's
     // tree while they still live, so no stale stable ID remains.
-    struct Overlay final {
+    struct Overlay final : public LibraryAllocated {
     public:
         Overlay(std::shared_ptr<ToolTipLayer> layer_control, std::shared_ptr<ToolTipBubble> bubble_control,
                 OverlayToken overlay_token) noexcept;
         ~Overlay();
         Overlay(const Overlay&) = delete;
         Overlay& operator=(const Overlay&) = delete;
+        Overlay(Overlay&&) = delete;
+        Overlay& operator=(Overlay&&) = delete;
 
         std::shared_ptr<ToolTipLayer> layer;
         std::shared_ptr<ToolTipBubble> bubble;

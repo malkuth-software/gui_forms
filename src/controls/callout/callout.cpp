@@ -1,3 +1,4 @@
+#include "../client_spanning_bounds.hpp"
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/callout.hpp"
@@ -88,7 +89,9 @@ public:
 
     [[nodiscard]] Size measure(Size available) override { return available; }
 
-    void arrange(Rect final_bounds) override {
+    void arrange(Rect handed) override {
+        // Over the whole client at each layout (client_spanning_bounds).
+        const Rect final_bounds = detail::client_spanning_bounds(*this, handed);
         arrange_self(final_bounds);
         // A target gone while shown closes the callout (owner_unavailable)
         // instead of placing it against an empty anchor. The layer is held
@@ -437,6 +440,8 @@ SemanticDescriptor Callout::semantic_descriptor() const {
     descriptor.description = accessible_description.read().empty() ? text.read() : accessible_description.read();
     descriptor.modal = false;
     descriptor.actions = {SemanticAction::close};
+    // A hint beside the work, not part of it (gui-study item 9).
+    descriptor.peripheral = true;
     descriptor.exposed = true;
     return descriptor;
 }
@@ -516,7 +521,7 @@ bool Callout::show(const Control::Ptr& target) {
     // lease and subscription end with `owner_half`.
     ProvisionalChild in_layer(layer, self);
     PresentationLayer owner_half{};
-    owner_half.overlay = host.open_overlay(target, layer);
+    owner_half.overlay = host.open_overlay(target, layer, OverlayOptions{.transient = true});
     owner_half.layer = layer;
     if (Event<>* revoked = owner_half.overlay.closed_event()) {
         owner_half.overlay_closed =

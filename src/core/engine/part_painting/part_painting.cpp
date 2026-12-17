@@ -15,6 +15,7 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../../surface_root/access/surface_engine_access.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -119,7 +120,7 @@ double part_corner_radius(const PartPaint& part, const ControlVisualRecipe& reci
 // The overlay shadow's layers around `part.bounds`, in theme order, before
 // the casting surface is painted over them.
 void paint_overlay_shadow(Painter& painter, const PartPaint& part, const ControlVisualRecipe& recipe,
-                          const std::vector<MaterialShadow>& layers) {
+                          const std::span<const MaterialShadow> layers) {
     const double radius = part_corner_radius(part, recipe);
     for (const MaterialShadow& shadow : layers) {
         painter.draw_box_shadow(part.bounds, radius, shadow.offset, shadow.blur_radius, shadow.spread,
@@ -662,6 +663,37 @@ void paint_back(Painter& painter, Rect box, Color ink) {
     painter.draw_line(point, frame.at(0.12, 0.28), ink, 2.4);
 }
 
+// A five-pointed star, point up: ten corners alternating between the outer
+// radius (half the side) and the inner (0.19 of the side), every 36 degrees
+// from twelve o'clock, moved down so its height is centred.
+void paint_star(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    constexpr double outer = 0.5;
+    constexpr double inner = 0.19;
+    // The star reaches 0.5 above its centre and 0.5 cos 36 degrees below.
+    constexpr double drop = (0.5 - 0.5 * 0.80901699437494742) * 0.5;
+    constexpr stx::Array<Point, 10> unit{{{0.0, -1.0},
+                                          {0.58778525229247313, -0.80901699437494742},
+                                          {0.95105651629515357, -0.30901699437494742},
+                                          {0.95105651629515357, 0.30901699437494742},
+                                          {0.58778525229247313, 0.80901699437494742},
+                                          {0.0, 1.0},
+                                          {-0.58778525229247313, 0.80901699437494742},
+                                          {-0.95105651629515357, 0.30901699437494742},
+                                          {-0.95105651629515357, -0.30901699437494742},
+                                          {-0.58778525229247313, -0.80901699437494742}}};
+    stx::Array<Point, 10> corners{};
+    stx::Array<Point, 10>::iterator corner = corners.begin();
+    bool outward = true;
+    for (const Point direction : unit.view()) {
+        const double radius = outward ? outer : inner;
+        *corner = frame.at(direction.x * radius, direction.y * radius + drop);
+        ++corner;
+        outward = !outward;
+    }
+    painter.fill_polygon(corners, ink, PolygonFillRule::nonzero);
+}
+
 // The slash of an `_off` mark, from the lower left to the upper right.
 void paint_slash(Painter& painter, Rect box, Color ink) {
     const MarkFrame frame = mark_frame(box);
@@ -914,6 +946,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         return;
     case PartMark::back:
         paint_back(painter, box, ink);
+        return;
+    case PartMark::star:
+        paint_star(painter, box, ink);
         return;
     case PartMark::underline: {
         // A one-unit rule whose lower edge is the box's bottom edge.
@@ -1431,6 +1466,7 @@ std::string_view part_mark_name(PartMark mark) noexcept {
     case PartMark::motion_off: return "motion_off";
     case PartMark::gear: return "gear";
     case PartMark::back: return "back";
+    case PartMark::star: return "star";
     case PartMark::close: return "close";
     case PartMark::grip_dots: return "grip_dots";
     case PartMark::dialog_launcher: return "dialog_launcher";
@@ -2029,6 +2065,19 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
         paint_overlay_shadow(painter, part, recipe, theme.overlay_shadow(context.high_contrast));
         return;
     }
+    // The control's own outer focus ring stands down where the window
+    // draws the ring over the overlay plane (gui-study item 26): the
+    // window's ring is the only outer ring. That ring is the focus part
+    // named `focus`, or one painted with no key. An inner cue, a keyed
+    // focus part of another name (`row_focus`, `cell_focus`, `tab_focus`,
+    // `item_focus` and their kind), shows which item inside the control
+    // has focus and still draws, resolved above by its own name: a rule
+    // naming it (`::part(row-focus)`) sets its outline fields
+    // (engine/theme_rules/focus_cue_parts.hpp) over the family's.
+    if (part.role == PartRole::focus && (part_name.empty() || part_name == "focus") &&
+        window_draws_focus_ring(control)) {
+        return;
+    }
     // Authored colours (owner decision T4-1) stand in a copy of the recipe,
     // made only for a part that carries them, and never in high contrast;
     // so does the engine's resolved material, made only for a part that has
@@ -2074,6 +2123,12 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     const Color tint = theme.accent(*part.accent.value());
     const double radius = part_corner_radius(part, recipe);
     painter.fill_rounded_rect(part.bounds, radius, tint);
+}
+
+bool window_draws_focus_ring(const Control& control) noexcept {
+    const SurfaceRoot* const window = control.attached_surface_root();
+    const bool drawn = window != nullptr && detail::SurfaceEngineAccess::draws_focus_ring(*window);
+    return drawn;
 }
 
 void paint_part_from_recipe(Painter& painter, const PartPaint& part,

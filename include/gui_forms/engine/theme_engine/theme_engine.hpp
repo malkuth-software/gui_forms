@@ -34,6 +34,12 @@ struct PartPaint;
 // control's theme's typography tokens times its window's text scale.
 [[nodiscard]] GUI_FORMS_API double text_role_em(const Control& control, TextRole role) noexcept;
 
+// One device pixel of `control`'s surface in logical units: 1 / the
+// surface's display scale, or 1 while the control is on no surface. A
+// physical length (gui-study item 25) of n device pixels is n times it, so
+// it stays n device pixels at every scale.
+[[nodiscard]] GUI_FORMS_API double device_pixel_size(const Control& control) noexcept;
+
 // The side, in device pixels, that paint_material_blocks fits whole periods
 // into. With the material's outsets (8 logical units each side) a block of
 // one composited pattern stays within the material bake bound

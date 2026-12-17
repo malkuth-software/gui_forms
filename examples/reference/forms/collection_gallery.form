@@ -1,32 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The reference application's window: what exists and where it sits. Its
    behaviour is program code (collection_gallery.cpp) and its look is the
-   program's theme package (themes/collection_gallery). A collection's items
+   program's theme package (themes/collection_gallery). A grid places the
+   controls; the sections take the height left. A collection's items
    (the command bar's, the choices', the sections') are data, set by the
    program. -->
 <form xmlns="urn:gui-forms:form:1" id="gallery.window"
     text="GUI.Forms - shared state and collections"
     client-size="760 610">
 
-  <panel id="gallery">
-    <command-bar id="commands" bounds="24 20 712 40"/>
-    <track-bar id="volume.first" bounds="24 84 340 42">
+  <grid-panel id="gallery" padding="24"
+      style="grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto 1fr auto; gap: 24px 32px">
+    <span name="commands" anchor="0 0" columns="2"/>
+    <span name="choices" anchor="3 0" columns="2"/>
+    <span name="sections" anchor="4 0" columns="2"/>
+    <span name="status" anchor="5 0" columns="2"/>
+    <command-bar id="commands" area="commands" item-style="height: 40px"/>
+    <track-bar id="volume.first" cell="1 0">
       <bind property="value" to="volume"/>
     </track-bar>
-    <track-bar id="volume.second" bounds="396 84 340 42">
+    <track-bar id="volume.second" cell="1 1">
       <bind property="value" to="volume"/>
     </track-bar>
-    <check-box id="music.left" text="Music - shared command" bounds="24 150 340 36">
+    <check-box id="music.left" text="Music - shared command" cell="2 0">
       <bind property="command" to="music"/>
     </check-box>
-    <check-box id="music.right" text="Music - second presentation" bounds="396 150 340 36">
+    <check-box id="music.right" text="Music - second presentation" cell="2 1">
       <bind property="command" to="music"/>
     </check-box>
-    <choice-group id="choices" bounds="24 220 712 52"/>
-    <expandable-sections id="sections" bounds="24 300 712 220"/>
+    <choice-group id="choices" area="choices" item-style="height: 52px"/>
+    <expandable-sections id="sections" area="sections" item-style="align-self: stretch"/>
     <label id="status"
         text="Ready - arrows navigate groups; Tab leaves the command bar."
-        bounds="24 540 712 44"
-        classes="status"/>
-  </panel>
+        classes="status"
+        area="status"/>
+  </grid-panel>
 </form>

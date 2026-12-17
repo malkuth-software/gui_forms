@@ -52,6 +52,7 @@ controls
 custom-controls
 input-and-focus
 mouse-events
+touch-and-control-size
 relative-pointer
 focus-key-and-press-order
 host-input-settings

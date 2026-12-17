@@ -568,7 +568,7 @@ struct AudioGeneratorSource final {
 static ma_data_source_vtable audio_generator_vtable{
     &AudioGeneratorSource::read, &AudioGeneratorSource::seek, &AudioGeneratorSource::format,
     nullptr, nullptr, nullptr, 0};
-struct AudioVoiceState final {
+struct AudioVoiceState final : public LibraryAllocated {
     std::shared_ptr<AudioEngineState> engine{};
     std::shared_ptr<const AudioClip> clip{};
     std::shared_ptr<AudioGenerator> generator{};
@@ -592,6 +592,11 @@ struct AudioVoiceState final {
         }
         if (engine) { (*engine).voices[slot] = nullptr; }
     }
+    AudioVoiceState() = default;
+    AudioVoiceState(const AudioVoiceState&) = delete;
+    AudioVoiceState& operator=(const AudioVoiceState&) = delete;
+    AudioVoiceState(AudioVoiceState&&) = delete;
+    AudioVoiceState& operator=(AudioVoiceState&&) = delete;
     ~AudioVoiceState() { close(); }
     bool usable() const {
         const bool available = initialized && (*engine).status.load() == AudioStatus::ok;

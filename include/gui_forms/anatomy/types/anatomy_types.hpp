@@ -167,6 +167,38 @@ enum class AnatomyState : std::uint8_t {
     // environment
     high_contrast,
     reduced_motion,
+    // relation facts (layout study 9.5): written by a geometry container
+    // from its layout and geometry, never by the control; a change marks
+    // paint only. A theme reads them as :within(well), :depth(n),
+    // :edge(side, code), :on(shelf) and :near(fold).
+    within_well,
+    depth_1,
+    depth_2,
+    depth_3,
+    depth_4,
+    edge_top_free,
+    edge_top_seam,
+    edge_top_well,
+    edge_top_joined,
+    edge_end_free,
+    edge_end_seam,
+    edge_end_well,
+    edge_end_joined,
+    edge_bottom_free,
+    edge_bottom_seam,
+    edge_bottom_well,
+    edge_bottom_joined,
+    edge_start_free,
+    edge_start_seam,
+    edge_start_well,
+    edge_start_joined,
+    on_shelf,
+    near_fold,
+    // operator facts (gui-study item 18): written by the container that
+    // holds a `pair`, never by the control; paint only, as the relation
+    // facts. A theme reads them as :lead and :subject.
+    lead,
+    subject,
     count,
 };
 
@@ -333,8 +365,11 @@ struct GUI_FORMS_API CustomStateDeclaration final {
 // its own, so every control and theme means one thing by each name.
 inline constexpr CustomStateDeclaration modified_custom_state{.name = "modified"};
 inline constexpr CustomStateDeclaration pinned_custom_state{.name = "pinned"};
-inline constexpr std::array<CustomStateDeclaration, 2> admitted_custom_states{
-    {modified_custom_state, pinned_custom_state}};
+// A tab whose page asks for attention through its status hint (gui-study
+// item 30, accepted 2026-12-15): the theme styles the tab in it.
+inline constexpr CustomStateDeclaration attention_custom_state{.name = "attention"};
+inline constexpr std::array<CustomStateDeclaration, 3> admitted_custom_states{
+    {modified_custom_state, pinned_custom_state, attention_custom_state}};
 
 // One kind of repeated item a control paints: a list
 // row, a tree node, a details-view column header. `name` is the system's
