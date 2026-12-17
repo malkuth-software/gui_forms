@@ -332,7 +332,7 @@ src/host/surface/manager/surface_manager.cpp	7
 src/host/web/page/web_present.cpp	4
 src/plots/colormap/colormap.cpp	5
 src/plots/mark_painters/mark_painters.cpp	1
-src/plots/plot3d_scene/plot3d_scene.cpp	11
+src/plots/plot3d_scene/plot3d_scene.cpp	10
 src/plots/series_ring_channel/series_ring_channel.cpp	6
 src/plots/signal_program/signal_program.cpp	8
 src/plots/tick_generator/tick_generator.cpp	5
