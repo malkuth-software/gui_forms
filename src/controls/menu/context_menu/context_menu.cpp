@@ -120,6 +120,8 @@ struct ContextMenu::Impl final : public LibraryAllocated {
     explicit Impl(ContextMenu& public_owner) : owner(public_owner) {}
     Impl(const Impl&) = delete;
     Impl& operator=(const Impl&) = delete;
+    Impl(Impl&&) = delete;
+    Impl& operator=(Impl&&) = delete;
     // Marks the menu destroyed for a call still running inside it (see
     // destroyed below).
     ~Impl() {

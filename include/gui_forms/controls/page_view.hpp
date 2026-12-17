@@ -29,6 +29,10 @@ public:
     // Throws std::invalid_argument for a null control.
     explicit PageControlContent(Control::Ptr control);
     ~PageControlContent() override;
+    PageControlContent(const PageControlContent&) = delete;
+    PageControlContent& operator=(const PageControlContent&) = delete;
+    PageControlContent(PageControlContent&&) = delete;
+    PageControlContent& operator=(PageControlContent&&) = delete;
 
     [[nodiscard]] const Control::Ptr& control() const noexcept { return control_; }
 

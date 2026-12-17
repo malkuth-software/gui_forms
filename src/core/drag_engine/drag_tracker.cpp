@@ -164,6 +164,8 @@ public:
     ~DragTrackerSession() override = default;
     DragTrackerSession(const DragTrackerSession&) = delete;
     DragTrackerSession& operator=(const DragTrackerSession&) = delete;
+    DragTrackerSession(DragTrackerSession&&) = delete;
+    DragTrackerSession& operator=(DragTrackerSession&&) = delete;
 
     // -- the engine's client --
     [[nodiscard]] DragPlanRefusal plan_drag(DragPlanBuilder& builder, const DragSubject& subject) override;

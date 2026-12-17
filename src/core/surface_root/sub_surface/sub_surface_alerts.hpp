@@ -20,6 +20,8 @@ public:
     ~SubSurfaceAlertRequester() override;
     SubSurfaceAlertRequester(const SubSurfaceAlertRequester&) = delete;
     SubSurfaceAlertRequester& operator=(const SubSurfaceAlertRequester&) = delete;
+    SubSurfaceAlertRequester(SubSurfaceAlertRequester&&) = delete;
+    SubSurfaceAlertRequester& operator=(SubSurfaceAlertRequester&&) = delete;
 
     // Forwards the alert; declined at once when there is no parent to ask.
     void raise(AlertRecord record) override;

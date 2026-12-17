@@ -89,6 +89,8 @@ public:
     ~ProgramTypeface();
     ProgramTypeface(const ProgramTypeface&) = delete;
     ProgramTypeface& operator=(const ProgramTypeface&) = delete;
+    ProgramTypeface(ProgramTypeface&&) = delete;
+    ProgramTypeface& operator=(ProgramTypeface&&) = delete;
 
     // The typeface a Face opens over; borrowed while this lives.
     [[nodiscard]] const stxlib::Shared<stxlib::glyphs::Typeface>& typeface() const noexcept;
@@ -169,6 +171,8 @@ public:
     ~ExecutorFace();
     ExecutorFace(const ExecutorFace&) = delete;
     ExecutorFace& operator=(const ExecutorFace&) = delete;
+    ExecutorFace(ExecutorFace&&) = delete;
+    ExecutorFace& operator=(ExecutorFace&&) = delete;
 
     // Opens over `borrow`, keeping its keeper. False, with the face left
     // closed, for an empty borrow or a retired typeface, or when STXlib

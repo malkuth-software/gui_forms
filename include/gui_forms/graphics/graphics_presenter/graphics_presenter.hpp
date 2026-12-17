@@ -57,6 +57,8 @@ protected:
     GraphicsFrameSource() = default;
     GraphicsFrameSource(const GraphicsFrameSource&) = default;
     GraphicsFrameSource& operator=(const GraphicsFrameSource&) = default;
+    GraphicsFrameSource(GraphicsFrameSource&&) = default;
+    GraphicsFrameSource& operator=(GraphicsFrameSource&&) = default;
 };
 
 class GUI_FORMS_API GraphicsPresenter final {

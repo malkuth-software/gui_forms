@@ -100,6 +100,8 @@ public:
     ~GlyphRunRasterizer();
     GlyphRunRasterizer(const GlyphRunRasterizer&) = delete;
     GlyphRunRasterizer& operator=(const GlyphRunRasterizer&) = delete;
+    GlyphRunRasterizer(GlyphRunRasterizer&&) = delete;
+    GlyphRunRasterizer& operator=(GlyphRunRasterizer&&) = delete;
 
     // shaped holds logical positions relative to the run origin (y down).
     // scale is device pixels per logical unit; phase_x is the origin's

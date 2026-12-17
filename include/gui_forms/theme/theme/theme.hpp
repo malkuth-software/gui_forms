@@ -291,6 +291,14 @@ private:
             store(other.load(std::memory_order_acquire), std::memory_order_release);
             return *this;
         }
+        // A move copies the pointer as a copy does: the record it names is
+        // held by host_records_, which moves with it.
+        InForce(InForce&& other) noexcept : pointer_(other.load(std::memory_order_acquire)) {}
+        InForce& operator=(InForce&& other) noexcept {
+            store(other.load(std::memory_order_acquire), std::memory_order_release);
+            return *this;
+        }
+        ~InForce() = default;
         [[nodiscard]] const HostHighContrast* load(std::memory_order order) const noexcept {
             return pointer_.load(order);
         }

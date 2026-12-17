@@ -98,6 +98,9 @@ public:
     explicit Impl(const TextShapeEngine& engine) : engine_(engine) {}
     Impl(const Impl&) = delete;
     Impl& operator=(const Impl&) = delete;
+    Impl(Impl&&) = delete;
+    Impl& operator=(Impl&&) = delete;
+    ~Impl() = default;
 
     // The executor's face for the engine's face `id`, opened on first use;
     // null when the engine has no source for it, or when an application

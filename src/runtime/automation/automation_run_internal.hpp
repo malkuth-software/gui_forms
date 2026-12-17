@@ -61,6 +61,8 @@ public:
     ~AutomationRun();
     AutomationRun(const AutomationRun&) = delete;
     AutomationRun& operator=(const AutomationRun&) = delete;
+    AutomationRun(AutomationRun&&) = delete;
+    AutomationRun& operator=(AutomationRun&&) = delete;
 
     // Installs the window-ready hook and starts the transport or the script.
     // Main thread, before the run's first window is ready.

@@ -66,6 +66,10 @@ class ReusableShapeWorkspace final : public ShapingWorkspace, public LibraryAllo
 public:
     explicit ReusableShapeWorkspace(std::uint64_t engine_identity);
     ~ReusableShapeWorkspace() override;
+    ReusableShapeWorkspace(const ReusableShapeWorkspace&) = delete;
+    ReusableShapeWorkspace& operator=(const ReusableShapeWorkspace&) = delete;
+    ReusableShapeWorkspace(ReusableShapeWorkspace&&) = delete;
+    ReusableShapeWorkspace& operator=(ReusableShapeWorkspace&&) = delete;
 
     [[nodiscard]] std::size_t capacity_bytes() const noexcept override;
     void reserve(std::size_t text_bytes) override;

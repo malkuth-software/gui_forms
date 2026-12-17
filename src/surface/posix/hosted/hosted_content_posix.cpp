@@ -838,6 +838,11 @@ void PosixHostedProgram::run(ContentContext& context) {
     // A program's layers end with it, however it ends.
     struct ProgramGuard final {
         detail::HostedProgramState* program;
+        explicit ProgramGuard(detail::HostedProgramState* const ending) noexcept : program(ending) {}
+        ProgramGuard(const ProgramGuard&) = delete;
+        ProgramGuard& operator=(const ProgramGuard&) = delete;
+        ProgramGuard(ProgramGuard&&) = delete;
+        ProgramGuard& operator=(ProgramGuard&&) = delete;
         ~ProgramGuard() {
             if (program != nullptr) {
                 detail::hosted_program_ended(*program);

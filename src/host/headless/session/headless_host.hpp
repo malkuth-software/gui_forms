@@ -26,6 +26,8 @@ public:
     ~HeadlessHost();
     HeadlessHost(const HeadlessHost&) = delete;
     HeadlessHost& operator=(const HeadlessHost&) = delete;
+    HeadlessHost(HeadlessHost&&) = delete;
+    HeadlessHost& operator=(HeadlessHost&&) = delete;
 
     [[nodiscard]] HostDispatchResult dispatch(
         HostEventPayload payload, std::uint64_t timestamp_nanoseconds);

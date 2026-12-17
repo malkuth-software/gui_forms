@@ -127,6 +127,8 @@ public:
     explicit LibraryBlockGuard(void* const block) noexcept : block_(block) {}
     LibraryBlockGuard(const LibraryBlockGuard&) = delete;
     LibraryBlockGuard& operator=(const LibraryBlockGuard&) = delete;
+    LibraryBlockGuard(LibraryBlockGuard&&) = delete;
+    LibraryBlockGuard& operator=(LibraryBlockGuard&&) = delete;
     ~LibraryBlockGuard() { library_release(block_); }
 
     void keep() noexcept { block_ = nullptr; }

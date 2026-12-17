@@ -23,6 +23,8 @@ public:
     ~ControlBindingsCollection();
     ControlBindingsCollection(const ControlBindingsCollection&) = delete;
     ControlBindingsCollection& operator=(const ControlBindingsCollection&) = delete;
+    ControlBindingsCollection(ControlBindingsCollection&&) = delete;
+    ControlBindingsCollection& operator=(ControlBindingsCollection&&) = delete;
 
     std::shared_ptr<Binding> add(
         std::string property_name, std::shared_ptr<BindingSource> source,

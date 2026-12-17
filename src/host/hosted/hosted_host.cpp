@@ -334,6 +334,10 @@ public:
         // hung document goes stale though its pump still runs.
         (*client_).set_answers_pings(false);
     }
+    HostedSurfaceHost(const HostedSurfaceHost&) = delete;
+    HostedSurfaceHost& operator=(const HostedSurfaceHost&) = delete;
+    HostedSurfaceHost(HostedSurfaceHost&&) = delete;
+    HostedSurfaceHost& operator=(HostedSurfaceHost&&) = delete;
     ~HostedSurfaceHost() override {
         stop_automation();
         stop_pump();

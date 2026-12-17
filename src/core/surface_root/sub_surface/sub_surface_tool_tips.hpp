@@ -35,6 +35,8 @@ public:
     ~SubSurfaceToolTipRequester() override;
     SubSurfaceToolTipRequester(const SubSurfaceToolTipRequester&) = delete;
     SubSurfaceToolTipRequester& operator=(const SubSurfaceToolTipRequester&) = delete;
+    SubSurfaceToolTipRequester(SubSurfaceToolTipRequester&&) = delete;
+    SubSurfaceToolTipRequester& operator=(SubSurfaceToolTipRequester&&) = delete;
 
     void pointer_moved(Point position, const Control::Ptr& hovered, FrameTime now) override;
     // The press goes to the parent too, whose presenter handles it.

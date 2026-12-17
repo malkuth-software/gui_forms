@@ -51,6 +51,8 @@ public:
     ~ToolTipPresenter() override;
     ToolTipPresenter(const ToolTipPresenter&) = delete;
     ToolTipPresenter& operator=(const ToolTipPresenter&) = delete;
+    ToolTipPresenter(ToolTipPresenter&&) = delete;
+    ToolTipPresenter& operator=(ToolTipPresenter&&) = delete;
 
     // Window input, after the window's own routing.
     void pointer_moved(Point position, const Control::Ptr& hovered, FrameTime now) override;
@@ -104,6 +106,8 @@ private:
         ~Overlay();
         Overlay(const Overlay&) = delete;
         Overlay& operator=(const Overlay&) = delete;
+        Overlay(Overlay&&) = delete;
+        Overlay& operator=(Overlay&&) = delete;
 
         std::shared_ptr<ToolTipLayer> layer;
         std::shared_ptr<ToolTipBubble> bubble;

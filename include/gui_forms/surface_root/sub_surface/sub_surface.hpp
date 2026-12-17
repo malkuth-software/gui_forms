@@ -451,6 +451,8 @@ public:
     ~SubSurfaceThread();
     SubSurfaceThread(const SubSurfaceThread&) = delete;
     SubSurfaceThread& operator=(const SubSurfaceThread&) = delete;
+    SubSurfaceThread(SubSurfaceThread&&) = delete;
+    SubSurfaceThread& operator=(SubSurfaceThread&&) = delete;
 
     // Hands the sub-surface a new configuration and wakes it. Only the
     // newest unapplied one is kept (configurations_coalesced counts the

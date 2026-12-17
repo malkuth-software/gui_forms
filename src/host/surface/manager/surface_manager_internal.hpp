@@ -140,6 +140,10 @@ class Services final : public HostServices, public LibraryAllocated {
 public:
     explicit Services(NativeWindow& window);
     ~Services() override;
+    Services(const Services&) = delete;
+    Services& operator=(const Services&) = delete;
+    Services(Services&&) = delete;
+    Services& operator=(Services&&) = delete;
     // The host's locale read again after it reported a change
     // (Runtime::handle_locale): published (host_locale_changed) unless equal
     // to the last. Returns whether it was taken.
@@ -195,6 +199,8 @@ public:
     ~FrameChrome();
     FrameChrome(const FrameChrome&) = delete;
     FrameChrome& operator=(const FrameChrome&) = delete;
+    FrameChrome(FrameChrome&&) = delete;
+    FrameChrome& operator=(FrameChrome&&) = delete;
     void set_title(std::string_view title);
     void set_active(bool active);
     // Which boxes the strip shows, and whether the maximise box shows the

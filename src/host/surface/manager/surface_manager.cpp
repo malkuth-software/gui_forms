@@ -2610,6 +2610,12 @@ void Runtime::handle_key(const SurfaceInputRecord& record) {
         SurfaceHost& host;
         const SurfaceInputRecord& record;
         bool handled{};
+        ReturnUnhandled(SurfaceHost& returned_to, const SurfaceInputRecord& returned) noexcept
+            : host(returned_to), record(returned) {}
+        ReturnUnhandled(const ReturnUnhandled&) = delete;
+        ReturnUnhandled& operator=(const ReturnUnhandled&) = delete;
+        ReturnUnhandled(ReturnUnhandled&&) = delete;
+        ReturnUnhandled& operator=(ReturnUnhandled&&) = delete;
         ~ReturnUnhandled() {
             if (record.sequence != 0U && !handled) {
                 host.key_unhandled(record);

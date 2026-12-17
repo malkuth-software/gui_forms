@@ -511,6 +511,9 @@ public:
     explicit DragEngine(SurfaceRoot& root) noexcept;
     DragEngine(const DragEngine&) = delete;
     DragEngine& operator=(const DragEngine&) = delete;
+    DragEngine(DragEngine&&) = delete;
+    DragEngine& operator=(DragEngine&&) = delete;
+    ~DragEngine() = default;
 
     // A pointer press on `subject` arms a session for `client`, whose
     // control `owner` is observed (its disposal ends the session without
