@@ -3151,6 +3151,10 @@ Related types
 
    .. rubric:: Methods
 
+   .. cpp:function:: void clear_wake() noexcept
+
+      Removes the doorbell, as set_wake with null does; never rings it.
+
    .. cpp:function:: void take_events(std::vector<HostedProgramEvent>& out)
 
       Moves every queued event to ``out`` (appended), in arrival order, and rearms the doorbell. UI thread.

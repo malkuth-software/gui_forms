@@ -38,6 +38,7 @@ PendingWake queue_event(HostedProgramState& state, HostedProgramEvent event) {
 // stopped at the gate.
 void ring(const PendingWake& pending) noexcept {
     if (pending.wake) {
+        // not a call-out: the doorbell only posts (set_wake); the handlers it wakes run later, from the queue.
         gui_forms::detail::call_object_failing_fast("hosted.wake", pending.wake);
     }
 }
