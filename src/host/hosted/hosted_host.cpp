@@ -816,7 +816,7 @@ void HostedSurfaceHost::present_layers(std::span<const surface_detail::SurfaceHo
         // Layers no longer shown are closed.
         for (const LayerEntry& gone : layers_.view()) {
             if (gone.window.valid()) {
-                outbox_.closed.append_or_throw(std::uint32_t(gone.layer));
+                outbox_.closed.append_or_throw(gone.layer);
             }
         }
         layers_ = std::move(kept);

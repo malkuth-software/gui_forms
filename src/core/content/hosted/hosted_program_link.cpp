@@ -308,7 +308,7 @@ HostedProgramOutcome handle_request(HostedProgramState& state, std::span<const s
         }
         state.newest_request = record.request;
         if (hosted_request_answered(record.kind)) {
-            state.requests.append_or_throw(std::uint64_t(record.request));
+            state.requests.append_or_throw(record.request);
         }
     }
     HostedRequestRaised raised{};
@@ -377,7 +377,7 @@ HostedProgramOutcome handle_automation_reply(HostedProgramState& state, std::spa
             if (call == record.call) {
                 waiting = true;
             } else {
-                kept.append_or_throw(std::uint64_t(call));
+                kept.append_or_throw(call);
             }
         }
         if (!waiting) {
@@ -707,7 +707,7 @@ HostedSendResult HostedProgramLink::send_answer(const HostedAnswerRecord& answer
             if (request == answer.request) {
                 outstanding = true;
             } else {
-                kept.append_or_throw(std::uint64_t(request));
+                kept.append_or_throw(request);
             }
         }
         if (!outstanding) {
@@ -792,7 +792,7 @@ std::uint64_t HostedProgramLink::send_automation_call(HostedAutomationCallRecord
         // Calls are sent from the UI thread only, so the number is still
         // the next one.
         ++state.next_call;
-        state.calls.append_or_throw(std::uint64_t(call.call));
+        state.calls.append_or_throw(call.call);
     }
     if (send_lossless(state, HostedMessageKind::automation_call, payload) != HostedSendResult::sent) {
         forget_automation_call(call.call);
@@ -829,7 +829,7 @@ void HostedProgramLink::forget_automation_call(std::uint64_t call) noexcept {
     const stxlib::ScopedLock lock(state.mutex);
     stx::Vector<std::uint64_t> kept{};
     for (const std::uint64_t waiting : state.calls.view()) {
-        if (waiting != call && kept.push(std::uint64_t(waiting)).failed()) {
+        if (waiting != call && kept.push_copy(waiting).failed()) {
             // Out of memory: the rest of the waiting list is lost, so a
             // reply that arrives later for one of them is dropped as if
             // forgotten.
