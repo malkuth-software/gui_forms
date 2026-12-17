@@ -1667,8 +1667,10 @@ jobs:
   # stx package 4, compiles 10, packing 1), then the deployment job about 16
   # (setup 4, the other compiles 10, packing and packages 2). A shard is only
   # a head start (continue-on-error); ccache entries are content-addressed.
+  # macOS deals its objects to three shards, not two: with two, a cold shard
+  # ran past its 18-minute compile step (gui_forms#536).
   deployment-shards-macos-arm64:
-    name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/2)
+    name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
     if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: macos-15
@@ -1677,7 +1679,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     permissions:
       contents: read
       actions: read
@@ -1833,7 +1835,7 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         run: |
           ccache --zero-stats
-          python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/2" --jobs 4
+          python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/3" --jobs 4
           ccache --show-stats
       # This shard's working set only, after a failed compile too: ccache
       # stores no failed compile.
