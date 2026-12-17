@@ -16,7 +16,6 @@
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
-#include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/window.hpp"
 #include "../../control_language/composite_definition/composite_look.hpp"
 #include "../../display/chunk/display_chunk.hpp"
@@ -1788,9 +1787,7 @@ const detail::tracker::SurfaceFacts* Control::surface_facts() const noexcept {
     // (outside the root's frame phases, on its thread): pure, no handler
     // runs, so the facts below are the written ones. Its consequences wait
     // for the settle.
-    if (facts.presentation_owed_by != nullptr) {
-        static_cast<void>((*facts.presentation_owed_by).presentation_settings());
-    }
+    (*segment).compose_owed_facts();
     return &facts;
 }
 

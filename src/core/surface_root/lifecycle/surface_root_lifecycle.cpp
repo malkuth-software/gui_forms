@@ -483,6 +483,13 @@ void validate_presentation_layer(const PresentationSettings& valid, const Presen
     validate_presentation_settings(overridden_presentation(valid, layer));
 }
 
+// The segment's hook for an owed composition (Segment::owe_facts): a read
+// of the surface facts composes through presentation_settings, under its
+// phase rules (nothing composes off the root thread or inside a frame).
+void compose_facts_of_root(const void* const owner) noexcept {
+    static_cast<void>((*static_cast<const SurfaceRoot*>(owner)).presentation_settings());
+}
+
 } // namespace
 
 void SurfaceRoot::owe_presentation() noexcept {
@@ -490,7 +497,7 @@ void SurfaceRoot::owe_presentation() noexcept {
     // or layout (compose_owed_presentation), however many writes came first,
     // and the consequences run at the frame's settle this wake asks for.
     presentation_owed_ = true;
-    segment_.writable_surface_facts().presentation_owed_by = this;
+    segment_.owe_facts(this, &compose_facts_of_root);
     request_paint_wake();
 }
 
@@ -506,7 +513,7 @@ void SurfaceRoot::compose_owed_presentation() const noexcept {
     // The window's own state, not the caller's: it runs on a const read.
     SurfaceRoot& owner = const_cast<SurfaceRoot&>(*this);
     owner.presentation_owed_ = false;
-    owner.segment_.writable_surface_facts().presentation_owed_by = nullptr;
+    owner.segment_.clear_owed_facts();
     ++owner.presentation_compositions_;
     owner.presentation_settings_ = composed_presentation(presentation_base_, presentation_overrides());
     owner.publish_surface_facts();

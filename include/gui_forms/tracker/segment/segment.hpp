@@ -37,7 +37,6 @@
 
 namespace gui_forms {
 class ApplicationResources;
-class SurfaceRoot;
 class Theme;
 } // namespace gui_forms
 
@@ -206,13 +205,6 @@ struct GUI_FORMS_API SurfaceFacts final {
     // The root's presentation settings, and a count of their changes.
     PresentationSettings presentation{};
     std::uint64_t presentation_serial{};
-    // The root while a presentation write waits for its composition, else
-    // null: a control reading these facts composes it first (Control's
-    // surface_facts, through SurfaceRoot::presentation_settings; pure, no
-    // handler runs), so no reader sees the settings or the media from
-    // before the write. Observed: the root owns the segment, and clears it
-    // as it composes.
-    const SurfaceRoot* presentation_owed_by{};
     // The media facts the theme's media queries test (window_media_facts).
     MediaFacts media{};
     // Device pixels per logical unit.
@@ -314,6 +306,28 @@ public:
     // The surface's facts (SurfaceFacts); the owner writes them.
     [[nodiscard]] const SurfaceFacts& surface_facts() const noexcept { return facts_; }
     [[nodiscard]] SurfaceFacts& writable_surface_facts() noexcept { return facts_; }
+    // How the owner composes the facts a presentation write changes: pure,
+    // no handler runs.
+    using ComposeFacts = void (*)(const void* owner) noexcept;
+    // While a presentation write waits for its composition, the owner
+    // records how to compose it (itself, opaque, and its function), and
+    // clears the record as it composes. A reader of the facts composes
+    // first (compose_owed_facts, from Control's surface_facts), so no
+    // reader sees the settings or the media from before the write.
+    void owe_facts(const void* const owner, const ComposeFacts compose) noexcept {
+        owed_owner_ = owner;
+        owed_compose_ = compose;
+    }
+    void clear_owed_facts() noexcept {
+        owed_owner_ = nullptr;
+        owed_compose_ = nullptr;
+    }
+    // Runs the recorded composition when one is owed.
+    void compose_owed_facts() const noexcept {
+        if (owed_compose_ != nullptr) {
+            owed_compose_(owed_owner_);
+        }
+    }
     // What part painting reaches of the owner while it records (stage C,
     // 2.7; gui_forms/engine/recording/recording_services.hpp): set by the
     // owner once, null for a segment of no surface.
@@ -421,6 +435,10 @@ private:
     // advance_style_generation. 2^64 advances do not occur.
     mutable std::uint64_t style_generation_{1U};
     SurfaceFacts facts_{};
+    // The owed composition (owe_facts): the owner, observed (it owns the
+    // segment), and its function; both null when none is owed.
+    const void* owed_owner_{};
+    ComposeFacts owed_compose_{};
     // The owner's presenting services (observed; the owner outlives the
     // segment).
     RecordingServices* recording_services_{};
