@@ -1110,7 +1110,8 @@ void TaskDialog::arrange(Rect final_bounds) {
     // host grants; until then the dialog lays out in the frame it has.
     if (presentation_.surface() == NativePopupSurface::native) {
         const Size room = state.popup_available_;
-        const Size measured = measure(room);
+        // TaskDialog is final: its own measure, named, not a dispatch.
+        const Size measured = TaskDialog::measure(room);
         const Size wanted{std::max(1.0, std::min(measured.width, room.width)),
                           std::max(1.0, std::min(measured.height, room.height))};
         const bool changed = std::abs(wanted.width - state.popup_requested_.width) >= 0.5 ||

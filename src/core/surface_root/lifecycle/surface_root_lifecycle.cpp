@@ -686,6 +686,7 @@ bool SurfaceRoot::run_presentation_effects(const PresentationSettings& previous)
             // Newest first; a close may close the overlays it owns, so the
             // list is searched again after each.
             for (std::size_t index = overlays_.size(); index > 0U; --index) {
+                // index: index runs from overlays_.size() down to 1; the loop leaves at the first close.
                 const std::shared_ptr<gui_forms::detail::OverlayAttachment> overlay = overlays_[index - 1U];
                 if ((*overlay).transient() && !(*overlay).opened_under(current)) {
                     (*overlay).disconnect();
@@ -730,6 +731,7 @@ bool SurfaceRoot::run_presentation_effects(const PresentationSettings& previous)
     if (reader_switched) {
         note_window_toast_inputs(false);
     }
+    // own token: call_out_caller() is this root's own cell, the presenting window's lifetime (of_window).
     if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) {
         return false;
     }

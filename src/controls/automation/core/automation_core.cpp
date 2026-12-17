@@ -1556,15 +1556,12 @@ void AutomationCore::end_session() noexcept {
         if (window != nullptr && (*window).check_access() && (*window).draw_traced()) {
             (*window).set_draw_trace(0U);
         }
-        if (window != nullptr &&
+        // Dropping the layer cannot be refused (the settings under it were
+        // valid without it); a window on another thread keeps its layer, as
+        // it keeps its trace.
+        if (window != nullptr && (*window).check_access() &&
             !gui_forms::detail::SurfaceAutomationAccess::session_presentation(*window).empty()) {
-            try {
-                gui_forms::detail::SurfaceAutomationAccess::set_session_presentation(*window,
-                                                                                     PresentationOverrides{});
-            } catch (...) {
-                // Dropping a layer leaves settings that were valid without
-                // it; a window that refuses keeps what it shows.
-            }
+            gui_forms::detail::SurfaceAutomationAccess::set_session_presentation(*window, PresentationOverrides{});
         }
     }
     control_.disconnect();
