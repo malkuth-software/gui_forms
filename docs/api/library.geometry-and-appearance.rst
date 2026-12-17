@@ -76,6 +76,8 @@ Related types
      - The forward iterator of a :cpp:class:`BoundedRange <gui_forms::BoundedRange>`: dereferencing it gives the current index, ``++`` moves to the next, and two iterators are equal at the same index.
    * - :cpp:class:`BoxLength <gui_forms::BoxLength>`
      - A length along one axis of the part's box: ``fraction`` of the box's extent on that axis plus ``units`` logical units, as CSS's <length-percentage> (a percentage, a length, or the calc() of both).
+   * - :cpp:class:`BuiltInTheme <gui_forms::BuiltInTheme>`
+     - The built-in theme registry (owner, 2026-12-16: the registry accumulates the themes from a directory, so no list is kept by hand).
    * - :cpp:class:`CachedPartRaster <gui_forms::CachedPartRaster>`
      - A part's cached raster and what drew it: the primitive, every parameter (animated ones included, since they change the pixels), the target with its states restricted to those the primitive reads, and the extent.
    * - :cpp:class:`CandySeed <gui_forms::CandySeed>`
@@ -1063,6 +1065,34 @@ Related types
    .. cpp:member:: double fraction
 
    .. cpp:member:: double units
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: BuiltInTheme final
+
+   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
+
+   The built-in theme registry (owner, 2026-12-16: the registry accumulates the themes from a directory, so no list is kept by hand). It holds every theme GUI.Forms ships: those written in C++ (FamiliarTheme, without its own package) and every package in assets/themes, which the build collects by folder and embeds (cmake/embed_theme_packages.cmake), each with the id, title and order its manifest gives. Adding or removing a theme folder is the whole change: the registry, and every list a program builds from it, follows. A package that is also a FamiliarTheme (candy, gui-material, whose builds derive from an accent) keeps its FamiliarTheme, so its seeded builders still apply.
+
+   .. cpp:member:: std::string_view id
+
+      The theme's id: a FamiliarTheme's, or its package's directory name.
+
+   .. cpp:member:: std::string_view title
+
+      The title a program shows for it.
+
+   .. cpp:member:: std::uint32_t order
+
+      Where the registry lists it, lowest first; ties by id.
+
+   .. cpp:member:: stxlib::Optional<FamiliarTheme> familiar
+
+      The C++ theme of the same id, where there is one.
+
+   .. cpp:member:: bool packaged
+
+      Whether it ships as a package in assets/themes.
 
 .. cpp:namespace:: gui_forms
 
@@ -10451,10 +10481,6 @@ Enumerations
 
    .. cpp:enumerator:: gui_material
 
-   .. cpp:enumerator:: nacre
-
-   .. cpp:enumerator:: euclid
-
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -13584,7 +13610,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``, ``nacre``, ``euclid``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -13627,6 +13653,22 @@ Functions, constants and aliases
    The theme, built on its first call (thread-safe; later calls return the same build) and kept for the life of the program. ``theme`` is below familiar_theme_count.
 
 .. cpp:function:: std::shared_ptr<const Theme> familiar_theme(FamiliarTheme theme)
+
+.. cpp:function:: std::span<const BuiltInTheme> built_in_themes()
+
+   Every built-in theme, by order and then id. Static storage, made on the first call (thread-safe).
+
+.. cpp:function:: const BuiltInTheme* built_in_theme_named(std::string_view id)
+
+   The built-in theme ``id`` names, or null.
+
+.. cpp:function:: const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme)
+
+   The theme's build, made on its first call (thread-safe) and kept for the life of the program: a FamiliarTheme's familiar_theme_build, else its package compiled as a program loading it from disk compiles it.
+
+.. cpp:function:: std::shared_ptr<const Theme> built_in_theme(std::string_view id)
+
+   The theme ``id`` names, built on first use; null for none.
 
 .. cpp:var:: constexpr std::size_t familiar_theme_count
 

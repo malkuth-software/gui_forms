@@ -2,7 +2,9 @@
   "description": "Direct drawing calls under src/controls/ (tools/paint_census.py); the stage T4 gate is zero stock calls. The census may only fall. Effect-canvas calls (effect_calls) are the effect engine's sanctioned path and are not stock calls.",
   "drawing_methods": [
     "clip_path",
+    "clip_path_with_coverage",
     "clip_rounded_rect_corners",
+    "clip_shared_path",
     "draw_baked_surface_material",
     "draw_box_shadow",
     "draw_frame",
@@ -41,6 +43,7 @@
     "fill_linear_gradient_spread",
     "fill_path",
     "fill_polygon",
+    "fill_prepared_gradient",
     "fill_radial_gradient",
     "fill_radial_gradient_spread",
     "fill_rect",
@@ -50,6 +53,8 @@
     "fill_retained_radial_gradient",
     "fill_rounded_rect",
     "fill_rounded_rect_corners",
+    "fill_shared_path",
+    "group_support",
     "image_draw_opacity",
     "live_surface_cover",
     "prepare_commands",
@@ -58,7 +63,9 @@
     "stroke_rect",
     "stroke_rounded_rect",
     "stroke_rounded_rect_corners",
-    "stroke_segments"
+    "stroke_segments",
+    "stroke_shared_path",
+    "take_painted_live_frames"
   ],
   "exempt": {
     "automation/console/console_overlay.cpp": "the MCP console: automation chrome drawn over the program in fixed colours (the owner's colour formula), outside the program's theme and out of captures, like the in-use sign; owner exemption 2026-11-25",
@@ -84,8 +91,8 @@
       "calls": 52
     },
     "demo": {
-      "files": 8,
-      "calls": 78
+      "files": 9,
+      "calls": 81
     },
     "effect": {
       "files": 4,
@@ -125,13 +132,17 @@
       "category": "demo",
       "calls": 1
     },
+    "gallery/pages/hit-areas.cpp": {
+      "category": "demo",
+      "calls": 4
+    },
     "gallery/pages/live-surfaces.cpp": {
       "category": "demo",
       "calls": 2
     },
     "gallery/pages/lookups-and-pickers.cpp": {
       "category": "demo",
-      "calls": 5
+      "calls": 4
     },
     "gallery/pages/media-and-motion.cpp": {
       "category": "demo",
