@@ -1563,10 +1563,16 @@ public:
                                                        : graphics::GraphicsCheck::invalid_argument;
         }
         // Premultiplied BGRA over an opaque ground: c + ground * (1 - a).
+        // The target's shape is read once: a byte store may alias the target
+        // record, so its fields read in the loops would be loaded per pixel.
         const std::array<std::uint32_t, 3> ground{ground_.blue, ground_.green, ground_.red};
-        for (std::uint32_t y = 0U; y < target.height; ++y) {
-            std::byte* const row = target.pixels.data() + static_cast<std::size_t>(y) * target.row_bytes;
-            for (std::uint32_t x = 0U; x < target.width; ++x) {
+        const std::uint32_t width = target.width;
+        const std::uint32_t height = target.height;
+        const std::size_t row_bytes = target.row_bytes;
+        std::byte* const first_row = target.pixels.data();
+        for (std::uint32_t y = 0U; y < height; ++y) {
+            std::byte* const row = first_row + static_cast<std::size_t>(y) * row_bytes;
+            for (std::uint32_t x = 0U; x < width; ++x) {
                 std::byte* const pixel = row + static_cast<std::size_t>(x) * 4U;
                 const std::uint32_t remaining = 255U - std::to_integer<std::uint32_t>(pixel[3]);
                 for (std::size_t channel = 0U; channel < 3U; ++channel) {

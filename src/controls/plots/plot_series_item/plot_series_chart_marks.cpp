@@ -79,19 +79,29 @@ plots::MarkStatistics PlotCandlestickSeries::paint(Painter& painter, const plots
     // Wicks first, then bodies over them: two rectangles per candle in one
     // batch, wicks in the first half.
     const std::size_t count = candles_.size();
+    // The members and the transform are read once: a colour's bytes stored
+    // into colors_ could alias any of them, so read in the loops they would
+    // be loaded again per candle.
+    const std::span<const plots::Candle> listed(candles_);
+    const std::span<Rect> rects(rects_);
+    const std::span<Color> colors(colors_);
+    const double body_width = body_width_;
+    const Color rising = rising_;
+    const Color falling = falling_;
+    const plots::PlotTransform mapping = transform;
     std::size_t wicks = 0U;
     for (std::size_t index = 0U; index < count; ++index) {
-        const plots::CandleMarks marks = plots::candle_marks(candles_[index], body_width_, 1.0, transform);
+        const plots::CandleMarks marks = plots::candle_marks(listed[index], body_width, 1.0, mapping);
         if (!marks.drawn) {
             continue;
         }
-        const Color color = marks.rising ? rising_ : falling_;
-        rects_[wicks] = marks.wick;
-        colors_[wicks] = color;
+        const Color color = marks.rising ? rising : falling;
+        rects[wicks] = marks.wick;
+        colors[wicks] = color;
         // index: rects_ and colors_ hold 2 * count (set_candles); wicks <= index < count.
-        rects_[count + wicks] = marks.body;
+        rects[count + wicks] = marks.body;
         // index: as the line above.
-        colors_[count + wicks] = color;
+        colors[count + wicks] = color;
         ++wicks;
     }
     statistics.points_drawn = wicks;
@@ -101,12 +111,12 @@ plots::MarkStatistics PlotCandlestickSeries::paint(Painter& painter, const plots
     // Close the gap so wicks and bodies sit in one contiguous run.
     for (std::size_t index = 0U; index < wicks; ++index) {
         // index: index < wicks <= count, within the 2 * count rects_ and colors_.
-        rects_[wicks + index] = rects_[count + index];
+        rects[wicks + index] = rects[count + index];
         // index: as the line above.
-        colors_[wicks + index] = colors_[count + index];
+        colors[wicks + index] = colors[count + index];
     }
-    painter.fill_rects_each(std::span<const Rect>(rects_.data(), wicks * 2U),
-                            std::span<const Color>(colors_.data(), wicks * 2U));
+    painter.fill_rects_each(std::span<const Rect>(rects.data(), wicks * 2U),
+                            std::span<const Color>(colors.data(), wicks * 2U));
     return statistics;
 }
 

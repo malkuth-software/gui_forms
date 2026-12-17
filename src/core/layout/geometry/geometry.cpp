@@ -438,7 +438,10 @@ bool GeometryStore::resolve(const GeometryLayoutView& view) {
     resolved_ = true;
     resolutions_ = resolutions_ + 1U;
     const bool had_shapes = painted_;
-    shapes_.assign(declarations_.size(), Shape{});
+    // Value-initialised in place: assign(n, value) would read the value
+    // through its reference for every shape.
+    shapes_.clear();
+    shapes_.resize(declarations_.size());
     segments_.clear();
     painted_ = false;
     for (std::size_t index = 0U; index < declarations_.size(); ++index) {

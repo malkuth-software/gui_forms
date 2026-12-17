@@ -95,9 +95,15 @@ bool CoverageRaster::begin(PixelBox box) noexcept {
     if (coverage_.count() < stride && coverage_.resize(stride).failed()) {
         return false;
     }
+    // Views and the untouched mark taken once: each store into a row's mark
+    // could alias width_ or the vectors' storage pointers, which would then
+    // be loaded again per row.
+    const std::int32_t untouched_first = width_ + 1;
+    const stxlib::MutableView<std::int32_t> firsts = first_touched_.mutable_view();
+    const stxlib::MutableView<std::int32_t> lasts = last_touched_.mutable_view();
     for (std::size_t row = 0U; row < rows; ++row) {
-        first_touched_[row] = width_ + 1;
-        last_touched_[row] = -1;
+        firsts[row] = untouched_first;
+        lasts[row] = -1;
     }
     return true;
 }
@@ -212,6 +218,10 @@ void CoverageRaster::add_polygon(std::span<const Point> points) noexcept {
 
 void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink) noexcept {
     const std::size_t stride = static_cast<std::size_t>(width_) + 2U;
+    // The row buffer is borrowed once: a float stored into it could alias
+    // the vector's storage pointer, which would be loaded again per column.
+    // Nothing below grows it.
+    const stxlib::MutableView<float> folded = coverage_.mutable_view();
     for (std::int32_t row = 0; row < rows_; ++row) {
         const std::size_t at = static_cast<std::size_t>(row);
         const std::int32_t first = first_touched_[at];
@@ -234,14 +244,14 @@ void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink) noexcept 
                 covered = std::fmod(covered, 2.0F);
                 covered = covered > 1.0F ? 2.0F - covered : covered;
             }
-            coverage_[static_cast<std::size_t>(written)] = std::min(covered, 1.0F);
+            folded[static_cast<std::size_t>(written)] = std::min(covered, 1.0F);
             ++written;
         }
         for (std::int32_t column = first; column <= std::min(last, width_ + 1); ++column) {
             cells[column] = 0.0F;
         }
         if (written > 0) {
-            const std::span<const float> coverage(coverage_.begin(), static_cast<std::size_t>(written));
+            const std::span<const float> coverage(folded.data(), static_cast<std::size_t>(written));
             sink.row(box_.top + row, box_.left + first, coverage);
         }
     }

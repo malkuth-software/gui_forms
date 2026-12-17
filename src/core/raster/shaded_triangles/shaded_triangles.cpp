@@ -177,6 +177,11 @@ void cover_triangle(const ShadedTriangle& triangle, std::uint32_t number, const 
         steps[edge] = -(triangle.y[to] - triangle.y[from]) * grid.spacing;
     }
     const std::int64_t start_x = first_x + first_column * grid.spacing;
+    // The biases as locals: an owner stored in the sample loop could alias
+    // the triangle, so its fields would be loaded again per sample.
+    const std::int64_t bias0 = triangle.bias[0];
+    const std::int64_t bias1 = triangle.bias[1];
+    const std::int64_t bias2 = triangle.bias[2];
     for (std::int64_t row = first_row; row <= last_row; ++row) {
         const std::int64_t sample_y = band.first_y + row * grid.spacing;
         std::int64_t edge0 = triangle_edge(triangle, 0U, start_x, sample_y);
@@ -184,7 +189,7 @@ void cover_triangle(const ShadedTriangle& triangle, std::uint32_t number, const 
         std::int64_t edge2 = triangle_edge(triangle, 2U, start_x, sample_y);
         const std::size_t row_start = static_cast<std::size_t>(row * grid.columns);
         for (std::int64_t column = first_column; column <= last_column; ++column) {
-            const bool inside = edge0 >= triangle.bias[0] && edge1 >= triangle.bias[1] && edge2 >= triangle.bias[2];
+            const bool inside = edge0 >= bias0 && edge1 >= bias1 && edge2 >= bias2;
             if (inside) {
                 // row and column are clipped to the band's rows and the grid's columns above.
                 // index: owners holds rows * columns, and row and column are clipped to them.

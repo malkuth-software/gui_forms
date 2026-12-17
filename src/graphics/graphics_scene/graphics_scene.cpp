@@ -640,8 +640,12 @@ GraphicsCheck GraphicsScene::set_mesh_vertices(GraphicsNodeId id, std::span<cons
             return GraphicsCheck::invalid_argument;
         }
     }
+    // One borrow of the stored vertices (as many as given, checked above):
+    // indexing the node's vector would load its storage again after every
+    // vertex stored.
+    const stxlib::MutableView<GraphicsMeshVertex> stored = (*node).mesh_vertices.mutable_view();
     for (std::size_t index = 0U; index < vertices.size(); ++index) {
-        (*node).mesh_vertices[index] = vertices[index];
+        stored[index] = vertices[index];
     }
     (*node).shape_stale = true;
     detail::mark(*node);
