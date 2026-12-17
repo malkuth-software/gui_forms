@@ -272,7 +272,7 @@ void operator delete[](void* const block, std::align_val_t, const std::nothrow_t
 
 namespace internal_allocation_trace {
 
-int run(const std::int32_t argc, char** const argv) {
+std::int32_t run(const std::int32_t argc, char** const argv) {
     if (GUI_FORMS_TRACE_SANITIZED) {
         static_cast<void>(std::fprintf(stderr, "internal allocation trace: skipped under a sanitizer\n"));
         return 0;

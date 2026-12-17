@@ -49,7 +49,7 @@ inline constexpr std::uint8_t maximum_geometry_depth = 4U;
 }
 
 constexpr void set_geometry_edge(GeometryFacts& facts, GeometrySide side, GeometryEdge edge) noexcept {
-    const unsigned shift = 2U * static_cast<unsigned>(side);
+    const std::uint32_t shift = 2U * static_cast<std::uint32_t>(side);
     const std::uint32_t cleared = static_cast<std::uint32_t>(facts.edges) & ~(3U << shift);
     facts.edges = static_cast<std::uint8_t>(cleared | (static_cast<std::uint32_t>(edge) << shift));
 }
