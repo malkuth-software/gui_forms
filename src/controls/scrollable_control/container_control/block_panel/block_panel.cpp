@@ -269,9 +269,9 @@ GeometryOutcome BlockPanel::define_geometry(GeometryDeclaration declaration) {
     return outcome;
 }
 
-GeometryOutcome BlockPanel::remove_geometry(std::string_view name) {
+GeometryOutcome BlockPanel::remove_geometry(std::string_view geometry_name) {
     require_mutable();
-    const GeometryOutcome outcome = geometry_.remove(name);
+    const GeometryOutcome outcome = geometry_.remove(geometry_name);
     if (outcome == GeometryOutcome::applied) {
         invalidate(Dirty::arrange | Dirty::paint);
     }

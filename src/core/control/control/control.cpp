@@ -7107,30 +7107,30 @@ detail::ControlSemanticFacts& Control::writable_semantic_facts() {
     return *semantic_facts_;
 }
 
-void Control::set_semantic_language(std::string tag) {
-    if (!valid_semantic_language(tag)) {
+void Control::set_semantic_language(std::string language_tag) {
+    if (!valid_semantic_language(language_tag)) {
         throw std::invalid_argument("GUI.Forms semantic language must be a BCP 47 tag: letters, digits and '-'");
     }
-    if (semantic_facts_ == nullptr && tag.empty()) {
+    if (semantic_facts_ == nullptr && language_tag.empty()) {
         return;
     }
     detail::ControlSemanticFacts& facts = writable_semantic_facts();
-    if (facts.language == tag) {
+    if (facts.language == language_tag) {
         return;
     }
-    facts.language = std::move(tag);
+    facts.language = std::move(language_tag);
     invalidate_if_alive(Dirty::semantics);
 }
 
-void Control::set_semantic_required(bool required) {
-    if (semantic_facts_ == nullptr && !required) {
+void Control::set_semantic_required(bool is_required) {
+    if (semantic_facts_ == nullptr && !is_required) {
         return;
     }
     detail::ControlSemanticFacts& facts = writable_semantic_facts();
-    if (facts.required == required) {
+    if (facts.required == is_required) {
         return;
     }
-    facts.required = required;
+    facts.required = is_required;
     invalidate_if_alive(Dirty::semantics);
 }
 
@@ -7199,15 +7199,15 @@ void Control::set_semantic_item_type(std::string type) {
     invalidate_if_alive(Dirty::semantics);
 }
 
-void Control::set_semantic_landmark(SemanticLandmark landmark) {
-    if (semantic_facts_ == nullptr && landmark == SemanticLandmark::none) {
+void Control::set_semantic_landmark(SemanticLandmark semantic_landmark) {
+    if (semantic_facts_ == nullptr && semantic_landmark == SemanticLandmark::none) {
         return;
     }
     detail::ControlSemanticFacts& facts = writable_semantic_facts();
-    if (facts.landmark == landmark) {
+    if (facts.landmark == semantic_landmark) {
         return;
     }
-    facts.landmark = landmark;
+    facts.landmark = semantic_landmark;
     invalidate_if_alive(Dirty::semantics);
 }
 
