@@ -1176,6 +1176,7 @@ void TreeView::publish_realized_item_geometry(std::size_t item,
 
 Rect TreeView::expander_area(std::size_t item, bool slop, bool drawn) const {
     const Rect bounds = local_bounds();
+    // index: every caller passes a realized row (below realized_item_count()), so top_row_ + item is in visible_.
     const TreeViewItem& node = items_[visible_[top_row_ + item]];
     const double text_scale = effective_text_scale();
     const double row_height = item_height.read() * text_scale;
@@ -1197,6 +1198,7 @@ void TreeView::append_hit_areas(std::vector<HitArea>& areas) const {
     const ScaleFrame frame = committed_window_frame();
     const std::size_t count = realized_item_count();
     for (std::size_t item = 0; item < count; ++item) {
+        // index: item is below realized_item_count(), so top_row_ + item is in visible_.
         if (!items_[visible_[top_row_ + item]].expandable) {
             continue;
         }

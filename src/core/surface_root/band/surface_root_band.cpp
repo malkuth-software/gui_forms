@@ -1217,8 +1217,10 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
         const BorrowedMutableSpan<std::byte> source = (*framebuffer).pixels();
         const std::size_t source_row = (*framebuffer).row_bytes();
         for (std::int32_t y = area.top; y < area.bottom; ++y) {
+            // index: area is the device rectangle clipped, so the row lies in the strip's framebuffer.
             const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
                                     static_cast<std::size_t>(area.left - device.left) * 4U;
+            // index: area lies in the clip, which lies in the target.
             std::byte* to = target.pixels.data() + static_cast<std::size_t>(y - origin_y) * target.row_bytes +
                             static_cast<std::size_t>(area.left - origin_x) * 4U;
             for (std::int32_t x = area.left; x < area.right; ++x) {

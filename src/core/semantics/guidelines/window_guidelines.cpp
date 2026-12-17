@@ -737,6 +737,7 @@ bool lay_out_touch(const SemanticSnapshot& snapshot, std::vector<const SemanticN
     // Topmost first: the snapshot lists a node before what lies on it.
     targets.assign(nodes.size(), HitTarget{});
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
+        // index: targets holds nodes.size() entries and index < nodes.size(): the mirror position.
         targets[nodes.size() - 1U - index].bounds = (*nodes[index]).bounds;
     }
     regions.assign(targets.size(), HitRegion{});

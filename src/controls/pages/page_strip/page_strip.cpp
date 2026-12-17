@@ -1675,6 +1675,8 @@ PageStrip::Hit PageStrip::hit_at(Point window_point, PointerSource source) const
             hit.zone = placed.overflow ? button_zones[*which] : Zone::none;
             return hit;
         }
+        // The targets are the end buttons, then one per hit_tabs entry (place_hit_regions).
+        // index: *which is past the buttons here, so the difference is a hit_tabs position.
         touched_tab = stxlib::Optional<std::size_t>::of(placed.hit_tabs[*which - button_zones.size()]);
     } else if (placed.overflow) {
         if (placed.scroll_back.contains(local)) {

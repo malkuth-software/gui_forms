@@ -651,6 +651,7 @@ std::vector<std::string_view> program_arguments(std::span<const std::string_view
         } else if (automation == detail::LibraryOptionValue::value) {
             takes_next = index + 1U < arguments.size();
         } else if (automation == detail::LibraryOptionValue::optional_value) {
+            // index: the next argument, read only once index + 1U < arguments.size() holds.
             takes_next = index + 1U < arguments.size() && !arguments[index + 1U].starts_with("-");
         }
         if (takes_next) {

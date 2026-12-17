@@ -461,16 +461,6 @@ void group_radio_buttons(const Control& container, std::span<const std::size_t> 
     ++count;
 }
 
-// Appends `control`'s semantic node, or, for a control that is not exposed,
-// the nodes below it, to `destination`. `hidden` receives the focus held by
-// `control` and the controls below it when they publish no node of their
-// own, for the nearest exposed ancestor's node; an exposed control's node
-// takes the focus of its own hidden controls and reports nothing upward.
-// `shown` is the window region the ancestors leave visible (their child
-// viewports, intersected); a node wholly outside it is clipped.
-// Recurses once per control level: bounded by maximum_control_tree_depth
-// (control.hpp), within its stack budget of 4 KiB per level.
-// recursion-bound: maximum_control_tree_depth; stack 1200 bytes per level
 // The virtual node `stable_id` among `nodes` and their descendants; null
 // for none. Adopted control nodes below a virtual node are searched too.
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; 48 bytes per level
@@ -504,6 +494,7 @@ void adopt_into_virtual_nodes(std::vector<AdoptedRange>& ranges,
                               std::vector<SemanticNode>& descendants,
                               std::vector<std::size_t>& radios) {
     for (std::size_t index = ranges.size(); index > 0U; --index) {
+        // index: index runs from ranges.size() down to 1.
         const AdoptedRange& range = ranges[index - 1U];
         SemanticNode* const parent = find_virtual_node(virtual_children, range.parent_id);
         if (parent == nullptr || range.length == 0U) {
@@ -511,10 +502,14 @@ void adopt_into_virtual_nodes(std::vector<AdoptedRange>& ranges,
         }
         const std::ptrdiff_t first = static_cast<std::ptrdiff_t>(range.first);
         const std::ptrdiff_t end = first + static_cast<std::ptrdiff_t>(range.length);
-        (*parent).children.insert((*parent).children.end(),
-                                  std::make_move_iterator(descendants.begin() + first),
-                                  std::make_move_iterator(descendants.begin() + end));
-        descendants.erase(descendants.begin() + first, descendants.begin() + end);
+        // Each range was recorded over descendants, and the later ranges left first.
+        // index: [first, end) still lies in descendants.
+        const std::vector<SemanticNode>::iterator range_begin = descendants.begin() + first;
+        // index: as above.
+        const std::vector<SemanticNode>::iterator range_end = descendants.begin() + end;
+        (*parent).children.insert((*parent).children.end(), std::make_move_iterator(range_begin),
+                                  std::make_move_iterator(range_end));
+        descendants.erase(range_begin, range_end);
         std::vector<std::size_t> kept{};
         for (const std::size_t radio : radios) {
             if (radio < range.first) {
@@ -527,6 +522,16 @@ void adopt_into_virtual_nodes(std::vector<AdoptedRange>& ranges,
     }
 }
 
+// Appends `control`'s semantic node, or, for a control that is not exposed,
+// the nodes below it, to `destination`. `hidden` receives the focus held by
+// `control` and the controls below it when they publish no node of their
+// own, for the nearest exposed ancestor's node; an exposed control's node
+// takes the focus of its own hidden controls and reports nothing upward.
+// `shown` is the window region the ancestors leave visible (their child
+// viewports, intersected); a node wholly outside it is clipped.
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 1200 bytes per level
 void append_semantic_nodes(const Control::Ptr& control,
                            const Control* expected_parent,
                            const SurfaceRoot* owner,
@@ -7285,6 +7290,7 @@ void SurfaceRoot::collect_touch_targets(const Control::Ptr& control, const Scale
             if (position > detail::ControlTreeAccess::children_(*control).size()) {
                 continue;
             }
+            // index: position is 1 to the children's count (checked above).
             const Control::Ptr child = detail::ControlTreeAccess::children_(*control)[position - 1U];
             if (!child || detail::ControlTreeAccess::parent_link_(*child) != control.get()) {
                 continue;
@@ -7319,6 +7325,7 @@ void SurfaceRoot::lay_out_touch_index() {
     const Rect everywhere{-1.0e9, -1.0e9, 2.0e9, 2.0e9};
     // Overlays lie over the root, the last attached topmost.
     for (std::size_t position = overlays_.size(); position > 0U; --position) {
+        // index: position runs from overlays_.size() down to 1.
         const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay = overlays_[position - 1U];
         const Control::Ptr overlay_root = overlay ? (*overlay).overlay() : Control::Ptr{};
         if (overlay_root && (*overlay_root).is_alive() && detail::ControlTreeAccess::indexed_by(*overlay_root, segment())) {
