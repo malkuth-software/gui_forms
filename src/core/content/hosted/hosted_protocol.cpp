@@ -103,6 +103,8 @@ std::size_t hosted_payload_limit(HostedMessageKind kind) noexcept {
     case HostedMessageKind::automation_reply:
         return hosted_bulk_maximum_payload_bytes;
     default:
+        // Every other kind carries a small record: the ordinary limit,
+        // after the switch.
         break;
     }
     return hosted_maximum_payload_bytes;

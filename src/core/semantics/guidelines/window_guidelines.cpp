@@ -239,6 +239,42 @@ bool text_role(SemanticRole role) noexcept {
     case SemanticRole::date_cell:
     case SemanticRole::tool_tip:
         return true;
+    case SemanticRole::generic:
+    case SemanticRole::group:
+    case SemanticRole::list:
+    case SemanticRole::slider:
+    case SemanticRole::scroll_bar:
+    case SemanticRole::progress_bar:
+    case SemanticRole::image:
+    case SemanticRole::tab_group:
+    case SemanticRole::split_pane:
+    case SemanticRole::date_picker:
+    case SemanticRole::calendar:
+    case SemanticRole::property_grid:
+    case SemanticRole::property_group:
+    case SemanticRole::menu_bar:
+    case SemanticRole::menu:
+    case SemanticRole::separator:
+    case SemanticRole::toolbar:
+    case SemanticRole::radio_group:
+    case SemanticRole::pane:
+    case SemanticRole::tab_panel:
+    case SemanticRole::tree:
+    case SemanticRole::table:
+    case SemanticRole::row:
+    case SemanticRole::tree_grid:
+    case SemanticRole::dialog:
+    case SemanticRole::status_bar:
+    case SemanticRole::live_region:
+    case SemanticRole::meter:
+    case SemanticRole::toggle_switch:
+    case SemanticRole::search_box:
+    case SemanticRole::figure:
+    case SemanticRole::document:
+    case SemanticRole::heading:
+    case SemanticRole::count:
+        // Every other role: its node shows no name or value as text.
+        return false;
     default:
         return false;
     }

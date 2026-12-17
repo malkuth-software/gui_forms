@@ -83,6 +83,58 @@ bool derived_state(AnatomyState state) noexcept {
     case AnatomyState::focus_visible:
     case AnatomyState::disabled:
     case AnatomyState::unavailable: return true;
+    case AnatomyState::normal:
+    case AnatomyState::preselect:
+    case AnatomyState::selected:
+    case AnatomyState::checked:
+    case AnatomyState::indeterminate:
+    case AnatomyState::current:
+    case AnatomyState::active_tool:
+    case AnatomyState::enabled:
+    case AnatomyState::read_only:
+    case AnatomyState::invalid:
+    case AnatomyState::pending:
+    case AnatomyState::open:
+    case AnatomyState::closed:
+    case AnatomyState::expanding:
+    case AnatomyState::collapsing:
+    case AnatomyState::interrupted:
+    case AnatomyState::drop_accepted:
+    case AnatomyState::drop_rejected:
+    case AnatomyState::key:
+    case AnatomyState::secondary_participating:
+    case AnatomyState::drag_proximate:
+    case AnatomyState::deactivated:
+    case AnatomyState::high_contrast:
+    case AnatomyState::reduced_motion:
+    case AnatomyState::within_well:
+    case AnatomyState::depth_1:
+    case AnatomyState::depth_2:
+    case AnatomyState::depth_3:
+    case AnatomyState::depth_4:
+    case AnatomyState::edge_top_free:
+    case AnatomyState::edge_top_seam:
+    case AnatomyState::edge_top_well:
+    case AnatomyState::edge_top_joined:
+    case AnatomyState::edge_end_free:
+    case AnatomyState::edge_end_seam:
+    case AnatomyState::edge_end_well:
+    case AnatomyState::edge_end_joined:
+    case AnatomyState::edge_bottom_free:
+    case AnatomyState::edge_bottom_seam:
+    case AnatomyState::edge_bottom_well:
+    case AnatomyState::edge_bottom_joined:
+    case AnatomyState::edge_start_free:
+    case AnatomyState::edge_start_seam:
+    case AnatomyState::edge_start_well:
+    case AnatomyState::edge_start_joined:
+    case AnatomyState::on_shelf:
+    case AnatomyState::near_fold:
+    case AnatomyState::lead:
+    case AnatomyState::subject:
+    case AnatomyState::count:
+        // Every other state: one the rule does not derive.
+        return false;
     default: return false;
     }
 }

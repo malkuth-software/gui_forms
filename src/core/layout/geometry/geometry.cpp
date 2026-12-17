@@ -274,6 +274,9 @@ GeometryOutcome check_geometry_declaration(const GeometryDeclaration& declaratio
     case GeometryPlacement::fill:
     case GeometryPlacement::edge:
     case GeometryPlacement::gaps: references = count == 0U; break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
+        break;
     }
     if (!references) {
         return GeometryOutcome::references_invalid;
@@ -768,6 +771,9 @@ void GeometryStore::resolve_shape(std::size_t index, const GeometryLayoutView& v
             bounds = left_side ? Rect{0.0, 0.0, thickness, content.height}
                                : Rect{content.width - thickness, 0.0, thickness, content.height};
             break;
+        default:
+            // A value outside the enumeration: the fallback after the switch.
+            break;
         }
         break;
     }
@@ -856,6 +862,9 @@ void GeometryStore::resolve_shape(std::size_t index, const GeometryLayoutView& v
                       std::abs(shape.to.y - shape.from.y) + width};
         break;
     }
+    default:
+        // A value outside the enumeration: the fallback after the switch.
+        break;
     }
     shape.placed = placed;
     shape.bounds = placed ? bounds : Rect{};

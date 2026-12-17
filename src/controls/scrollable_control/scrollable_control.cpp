@@ -788,6 +788,9 @@ ScrollEventType scroll_event_of(SemanticScrollAmount amount) noexcept {
         return ScrollEventType::large_increment;
     case SemanticScrollAmount::none:
         break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
+        break;
     }
     return ScrollEventType::thumb_position;
 }
@@ -804,6 +807,9 @@ double scroll_step_of(SemanticScrollAmount amount, const ScrollAxisSnapshot& axi
     case SemanticScrollAmount::large_increment:
         return axis.large_change;
     case SemanticScrollAmount::none:
+        break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
         break;
     }
     return 0.0;

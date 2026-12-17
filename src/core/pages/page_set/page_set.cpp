@@ -514,6 +514,9 @@ std::string page_status_shown_text(const PageStatus& status) {
         return status.text;
     case PageStatusKind::none:
         break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
+        break;
     }
     return {};
 }
@@ -533,6 +536,9 @@ std::string page_status_spoken_text(const PageStatus& status) {
     case PageStatusKind::state:
         return status.text;
     case PageStatusKind::none:
+        break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
         break;
     }
     return {};
