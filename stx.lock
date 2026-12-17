@@ -104,4 +104,4 @@
 # dba753d moves it to 3d8ce50 (/noimplib in the link rule; the controlfp read cases).
 [stx]
 repository = "malkuth-software/stx"
-commit = "137130f88068ff06015b45f20066732789f3bcde"
+commit = "f6ea6b15d4d85ad21acf61c2051335e0e7abaa8e"
