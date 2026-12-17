@@ -19,7 +19,7 @@
    gallery.naval.document is a declared boundary only: the page
    moves its children into the shell's page body (a 1000 x 840
    design surface). -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.naval.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.naval.document" placement="absolute"
     design-size="1000 840">
 
   <label id="gallery.naval.heading"

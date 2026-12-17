@@ -66,6 +66,7 @@ int main() {
     gf::Application& application = *created.application;
     const std::shared_ptr<gf::Panel> root = gf::make_control<gf::Panel>(gf::StableId("counter.root"));
     counter().button = gf::make_control<gf::Button>(gf::StableId("counter.add"), "Count 0");
+    // placement: absolute. The root is a plain Panel, which places its children by their bounds.
     (*counter().button).set_requested_bounds(gf::Rect{20.0, 20.0, 140.0, 32.0});
     (*root).add_child(counter().button);
     gf::ApplicationWindowOptions options{};

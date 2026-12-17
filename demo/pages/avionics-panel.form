@@ -18,7 +18,7 @@
    gallery.avionics.document is a declared boundary only: the page
    moves its children into the shell's page body (a 1000 x 760
    design surface). -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.avionics.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.avionics.document" placement="absolute"
     design-size="1000 760">
 
   <label id="gallery.avionics.heading"

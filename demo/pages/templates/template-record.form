@@ -4,7 +4,7 @@
    fields with record navigation. The page fills the fields from a small
    fixture and moves between its records.
    gui_forms_add_form() compiles it into template-record_form.hpp. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.templates.record.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.templates.record.document" placement="absolute"
     design-size="640 460">
   <label id="gallery.templates.record.title"
       text="Customer"
@@ -14,7 +14,7 @@
       text=""
       classes="muted body"
       bounds="420 10 208 20"/>
-  <scaled-group-box id="gallery.templates.record.details"
+  <scaled-group-box id="gallery.templates.record.details" placement="absolute"
       text="Details"
       classes="paper group-caption"
       design-size="616 300"

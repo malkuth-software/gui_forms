@@ -158,6 +158,7 @@ int main(int argc, char** argv) {
         gf::make_control<gf::HostedDocument>(gf::StableId("frame.notes1"));
     const std::shared_ptr<gf::HostedDocument> counter =
         gf::make_control<gf::HostedDocument>(gf::StableId("frame.counter1"));
+    // placement: absolute. The root is a plain Panel, which places its children by their bounds.
     (*notes).set_requested_bounds(gf::Rect{0.0, 0.0, 320.0, 240.0});
     (*counter).set_requested_bounds(gf::Rect{330.0, 0.0, 240.0, 240.0});
     (*root).add_child(notes);

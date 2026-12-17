@@ -3,13 +3,13 @@
    (src/controls/gallery/pages/ui-templates.cpp): account fields,
    notification switches and appearance choices, with Save and Cancel.
    gui_forms_add_form() compiles it into template-settings_form.hpp. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.templates.settings.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.templates.settings.document" placement="absolute"
     design-size="640 460">
   <label id="gallery.templates.settings.title"
       text="Settings"
       classes="heading page-title"
       bounds="12 4 400 30"/>
-  <scaled-group-box id="gallery.templates.settings.account"
+  <scaled-group-box id="gallery.templates.settings.account" placement="absolute"
       text="Account"
       classes="paper group-caption"
       design-size="300 170"
@@ -31,7 +31,7 @@
         placeholder-text="name@example.com"
         bounds="14 112 272 28"/>
   </scaled-group-box>
-  <scaled-group-box id="gallery.templates.settings.notifications"
+  <scaled-group-box id="gallery.templates.settings.notifications" placement="absolute"
       text="Notifications"
       classes="paper group-caption"
       design-size="300 170"
@@ -54,7 +54,7 @@
         off-text="Off"
         bounds="14 116 272 28"/>
   </scaled-group-box>
-  <scaled-group-box id="gallery.templates.settings.appearance"
+  <scaled-group-box id="gallery.templates.settings.appearance" placement="absolute"
       text="Appearance"
       classes="paper group-caption"
       design-size="616 150"
