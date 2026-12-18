@@ -36,8 +36,8 @@
         "pointer_capture", "cursor", "clipboard", "typed_drag_destination", "dialogs", "accessibility",
         "typed_drag_source", "sound_cues", "clipboard_images", "frame_capture", "runtime_windows", "window_frames",
         "screen_pointer", "window_at_point", "window_ordering", "transparent_windows",
-        "compositor_notifications", "transient_surfaces", "window_state_reports", "hosted_content",
-        "relative_pointer",
+        "compositor_notifications", "presentation_preferences", "transient_surfaces", "window_state_reports",
+        "hosted_content", "relative_pointer",
         "raw_pointer_motion", "pointer_confinement", "pointer_warp", "open_url"
       ]
     }
