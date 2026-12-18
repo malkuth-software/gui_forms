@@ -592,13 +592,11 @@ GraphicsCheck GraphicsScene3D::render(const GraphicsTarget& target, GraphicsStat
     scene.background = detail::raster3d_color(state.background);
     bool relit = false;
     r3::Status drawn = r3::Status::invalid_argument;
-#if defined(STX_RASTER3D_HAS_RELIGHT)
     relit =
         state.visibility_valid && state.renderer.width() == target.width && state.renderer.height() == target.height;
     if (relit) {
         drawn = state.renderer.relight(scene, r3::inline_executor());
     }
-#endif
     if (!relit) {
         drawn = state.renderer.render(scene, view, state.supersample, r3::inline_executor());
     }
