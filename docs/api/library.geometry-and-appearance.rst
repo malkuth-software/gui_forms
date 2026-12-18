@@ -492,6 +492,8 @@ Related types
      - The outline a part is drawn in: its ``kind`` (a rounded rectangle, a pill, a circle, or one rounded end of a pill), the rounded rectangle's ``corner_radius`` in logical units, and, when ``per_corner`` is set, four separate ``corners`` in place of the single radius.
    * - :cpp:class:`PartTransitionChannel <gui_forms::PartTransitionChannel>`
      - One property's transition on a part (E7): an engine property or the parameter at ``parameter``, the machine and the state of it the part was last painted in (state none when the part's states matched none), and the property's motion value, made the first time the part is painted with the transition.
+   * - :cpp:class:`PathLocation <gui_forms::PathLocation>`
+     -  
    * - :cpp:class:`PerceptualPalette <gui_forms::PerceptualPalette>`
      - A derived palette for one color scheme.
    * - :cpp:class:`PerceptualSeed <gui_forms::PerceptualSeed>`
@@ -6948,6 +6950,20 @@ Related types
    .. cpp:member:: stxlib::Optional<std::size_t> state
 
    .. cpp:member:: std::optional<MotionValue> value
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PathLocation final
+
+   ``#include <gui_forms/types/paint_path/paint_path.hpp>`` (:src:`source <include/gui_forms/types/paint_path/paint_path.hpp>`)
+
+   .. cpp:member:: Point point
+
+   .. cpp:member:: Point tangent
+
+   .. cpp:member:: Point normal
+
+   .. cpp:member:: std::size_t contour
 
 .. cpp:namespace:: gui_forms
 
@@ -14699,6 +14715,10 @@ Functions, constants and aliases
 .. cpp:function:: stxlib::Optional<double> paint_path_length(PaintPathView path, double tolerance) noexcept
 
    The length of ``path``: each contour's segments end to end, in order, including the straight joins arc_to makes and each close's closing segment, measured on its chords (above) at ``tolerance`` (positive, finite). A chord never exceeds the curve it spans, so the result is at most the exact length. Empty for an invalid path or tolerance; 0 for a path of points only.
+
+.. cpp:function:: stxlib::Optional<PathLocation> locate_paint_path(PaintPathView path, double distance, double tolerance = stroke_trim_tolerance) noexcept
+
+   Same chord measure as paint_path_length. At a corner use the outgoing nonempty chord. The last endpoint takes its incoming chord. Distance is clamped to the path. Invalid or lengthless paths have no location.
 
 .. cpp:function:: bool valid_stroke_trim(StrokeTrim trim) noexcept
 

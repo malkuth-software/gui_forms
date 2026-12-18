@@ -545,6 +545,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
                 break;
             }
             const Point a = points[index];
+            // index: index < end, the contour's end in points; the last point wraps to first.
             const Point b = points[index + 1U == end ? first : index + 1U];
             const double length = stxlib::math::hypot(b.x - a.x, b.y - a.y);
             const Point from = map.apply(a);
@@ -1169,7 +1170,9 @@ struct Crossing final {
         for (std::size_t i = 0U; i < node.mesh_indices.count(); i += 3U) {
             // index: a mesh admits triples of indices into its own vertex list.
             const Point a = map.apply(node.mesh_vertices[node.mesh_indices[i]].position);
+            // index: as the line above.
             const Point b = map.apply(node.mesh_vertices[node.mesh_indices[i + 1U]].position);
+            // index: as the line above.
             const Point c = map.apply(node.mesh_vertices[node.mesh_indices[i + 2U]].position);
             if ((b.x - a.x) * (c.y - a.y) == (b.y - a.y) * (c.x - a.x)) {
                 continue;
@@ -1188,6 +1191,7 @@ struct Crossing final {
     std::size_t start = 0U;
     for (const std::uint32_t end : node.local.ends) {
         if (end > start) {
+            // index: end > start >= 0, tested above; end is a contour end in device_points.
             Point last = node.device_points[end - 1U];
             for (std::size_t i = start; i < end; ++i) {
                 const Point next = node.device_points[i];
@@ -1216,6 +1220,7 @@ stxlib::Optional<GraphicsPick> GraphicsScene::pick(Point device, double toleranc
         return Result::none();
     }
     for (std::size_t i = state.draw_order.count(); i != 0U; --i) {
+        // index: i != 0, the loop's test, and i <= draw_order.count().
         const std::uint32_t slot = state.draw_order[i - 1U];
         const Node& node = state.nodes[slot];
         if (!node.drawn || node.dirty || node.box.empty() || device.x < node.box.left - tolerance ||

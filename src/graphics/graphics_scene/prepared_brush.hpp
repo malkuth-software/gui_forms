@@ -89,6 +89,7 @@ public:
             return nullptr;
         }
         const std::uint32_t base = tiles_[tile(x, y)];
+        // index: a non-zero tile is 1 + the start of its side * side samples, and offset < side * side.
         return base == 0U ? nullptr : &samples_[base - 1U + offset(x, y)];
     }
 
@@ -136,6 +137,7 @@ public:
                 }
                 const std::int32_t stop = std::min(last, x + side - (x - bounds_.left) % side);
                 const std::size_t base = tiles_[cell] - 1U + offset(x, y);
+                // index: the tile's side * side samples start at tiles_[cell] - 1U, and offset(x, y) is inside them.
                 EdgeSample* const row = samples_.begin() + base;
                 const std::int32_t origin = x;
                 for (; x < stop; ++x) {
@@ -144,6 +146,7 @@ public:
                     const double rx = px - t * tx;
                     const double ry = py - t * ty;
                     const double d = std::sqrt(rx * rx + ry * ry);
+                    // index: origin <= x < stop, which ends at the tile's right edge, so the row stays in its tile.
                     EdgeSample& sample = row[x - origin];
                     if (d >= sample.distance || d > limit) {
                         continue;
@@ -230,8 +233,9 @@ public:
             const std::int32_t end = std::min(clip.right, stored.x + static_cast<std::int32_t>(stored.count));
             if (end > first) {
                 const std::size_t start = stored.offset + static_cast<std::size_t>(first - stored.x);
-                sink.row(stored.y, first,
-                         std::span<const float>(weights_.begin() + start, static_cast<std::size_t>(end - first)));
+                // index: stored.x <= first < end <= stored.x + count, inside the row's weights from stored.offset.
+                const std::span<const float> values(weights_.begin() + start, static_cast<std::size_t>(end - first));
+                sink.row(stored.y, first, values);
             }
         }
     }

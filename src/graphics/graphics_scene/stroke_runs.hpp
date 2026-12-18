@@ -42,6 +42,7 @@ struct DashScratch final {
             double left = pen.dashes[0] - initial;
             const std::size_t end = contour.end;
             for (std::size_t i = begin + 1U; i < end; ++i) {
+                // index: begin + 1 <= i < end <= points.size(), the loop's bounds.
                 const Point a = points[i - 1U];
                 const Point b = points[i];
                 const double dx = b.x - a.x;
@@ -88,8 +89,8 @@ struct DashScratch final {
                 }
             }
             if (!head.empty()) {
-                if (!run.empty() && run[run.count() - 1U] == head[0]) {
-                    if (run.append_copies(stxlib::View<Point>(head.begin() + 1U, head.count() - 1U)).failed()) {
+                if (!run.empty() && run.last_element() == head[0]) {
+                    if (run.append_copies(head.view().from(1U)).failed()) {
                         return false;
                     }
                 } else {
@@ -100,7 +101,7 @@ struct DashScratch final {
                 }
             }
             if (!run.empty()) {
-                const bool joined = contour.closed && run[0] == run[run.count() - 1U];
+                const bool joined = contour.closed && run[0] == run.last_element();
                 if (!emit(stroke, tolerance, outline, joined)) {
                     return false;
                 }
