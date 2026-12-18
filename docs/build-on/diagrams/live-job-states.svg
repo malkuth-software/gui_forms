@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 472" width="680" height="472" font-family="Portsmouth, sans-serif" role="img" aria-label="A failing phase holds the job; a small fix resumes in place, a pushed fix is adopted; only failed phases rerun"><defs><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><rect width="680" height="472" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">A failed job on a GUI.Forms build host</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">The job&#x27;s check fails at once; the container stays, warm, for 20 minutes after its last</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">activity.</text>
+<rect x="20.0" y="102.0" width="193.3" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="116.7" y="131.0" font-size="14" fill="#1f2328" text-anchor="middle">Job runs its phases:</text>
+<text x="116.7" y="149.0" font-size="14" fill="#1f2328" text-anchor="middle">configure, compile, test</text>
+<rect x="243.3" y="102.0" width="193.3" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="340.0" y="122.0" font-size="14" fill="#1f2328" text-anchor="middle">A phase fails: one</text>
+<text x="340.0" y="140.0" font-size="14" fill="#1f2328" text-anchor="middle">hilltop event with all</text>
+<text x="340.0" y="158.0" font-size="14" fill="#1f2328" text-anchor="middle">its errors</text>
+<polyline points="214.3,135.0 242.3,135.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="466.7" y="102.0" width="193.3" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="563.3" y="131.0" font-size="14" fill="#1f2328" text-anchor="middle">Hold: check reports</text>
+<text x="563.3" y="149.0" font-size="14" fill="#1f2328" text-anchor="middle">failure; container kept</text>
+<polyline points="437.7,135.0 465.7,135.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="20.0" y="224.0" width="310.0" height="66.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="175.0" y="244.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Small fix, in place</text>
+<text x="175.0" y="262.0" font-size="14" fill="#57606a" text-anchor="middle">gf-job shell, edit, gf-job resume;</text>
+<text x="175.0" y="280.0" font-size="14" fill="#57606a" text-anchor="middle">gf-job publish gives the fix as commits</text>
+<rect x="350.0" y="224.0" width="310.0" height="66.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="505.0" y="244.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Larger fix, pushed</text>
+<text x="505.0" y="262.0" font-size="14" fill="#57606a" text-anchor="middle">the new run hands off; the held job</text>
+<text x="505.0" y="280.0" font-size="14" fill="#57606a" text-anchor="middle">adopts the new head</text>
+<polyline points="563.3,168.0 563.3,200.0 175.0,200.0 175.0,222.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="563.3,200.0 505.0,200.0 505.0,222.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="80.0" y="340.0" width="520.0" height="48.0" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="340.0" y="360.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Rerun the failed phases only</text>
+<text x="340.0" y="378.0" font-size="14" fill="#57606a" text-anchor="middle">ninja and ccache rebuild only what the fix changed</text>
+<polyline points="175.0,290.0 175.0,338.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<polyline points="505.0,290.0 505.0,338.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<text x="20.0" y="418.0" font-size="14" fill="#57606a">Without either, the hold ends after 20 minutes of no activity, or with gf-job release,</text>
+<text x="20.0" y="436.0" font-size="14" fill="#57606a">and the container is removed. At most two jobs hold on one host; past that a failure</text>
+<text x="20.0" y="454.0" font-size="14" fill="#57606a">does not hold.</text>
+</svg>
