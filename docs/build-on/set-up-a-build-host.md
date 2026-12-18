@@ -81,7 +81,12 @@ INSTALLATION_ID=<the installation ID>
 ORG=example-org
 RUNNER_GROUP_ID=<group id>
 LABELS='["self-hosted","linux","x64","example-build"]'
+SLOTS=2
+LABELS_SMALL='["self-hosted","linux","x64","example-build-small"]'
 ```
+
+`SLOTS` is the number of slots for long jobs, which share the cores out whole.
+`LABELS_SMALL` adds the small slot for short jobs; leave it out for none.
 
 Copy the key to the host as `/etc/gf-runner/app.pem` and delete the downloaded copy:
 
@@ -91,8 +96,8 @@ sudo install -o gfci -g gfci -m 0400 example-build.pem /etc/gf-runner/app.pem
 bash template_harness/runner/nuc/bootstrap.sh
 ```
 
-The second bootstrap run enables `gf-runner@1` and `gf-runner@2`. Each slot registers
-one runner, which shows as idle in the runner group:
+The second bootstrap run enables `gf-runner@1`, `gf-runner@2` and `gf-runner@small`.
+Each slot registers one runner, which shows as idle in the runner group:
 
 ```sh
 gh api orgs/example-org/actions/runners --jq '.runners[] | {name, status}'
@@ -109,13 +114,21 @@ pull request:
 
 ```sh
 gh variable set LINUX_X64_RUNNER --org example-org --visibility all --body example-build
+gh variable set LINUX_X64_SMALL_RUNNER --org example-org --visibility all --body example-build-small
 ```
 
 ```yaml
 runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
 ```
 
-Clearing the variable sends every job back to GitHub's runners. Then give the routed
+A short job names the small slot's variable first:
+
+```yaml
+runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.LINUX_X64_SMALL_RUNNER || vars.LINUX_X64_RUNNER) || 'ubuntu-24.04' }}
+```
+
+A label is chosen when a job is queued. Clearing `LINUX_X64_SMALL_RUNNER` sends short
+jobs to the long-job slots; clearing both sends every job back to GitHub's runners. Then give the routed
 jobs the live-job steps, and commit the edit:
 
 ```sh
