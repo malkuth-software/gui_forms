@@ -1,5 +1,5 @@
 // The graphics-polygons page: regular polygons orbiting and turning on a
-// LiveSurface, filled solid or with a radial gradient and outlined. Each
+// LiveSurface, filled with a linear gradient and outlined. Each
 // frame only sets transforms: the engine moves the kept outlines and
 // repairs the old and new bounds of each shape.
 
@@ -8,6 +8,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "stxlib/math.hpp"
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <array>
 #include <cstddef>
@@ -33,9 +34,9 @@ public:
         for (const Shape& shape : shapes_) {
             const double angle = shape.phase + time_ * shape.orbit_speed;
             const Point at{centre_.x + shape.orbit * stxlib::math::cos(angle),
-                           centre_.y + shape.orbit * 0.62 * stxlib::math::sin(angle)};
+                           centre_.y + shape.orbit * stxlib::math::sin(angle)};
             const graphics::GraphicsTransform pose =
-                graphics::GraphicsTransform::rotation(time_ * shape.spin)
+                graphics::GraphicsTransform::rotation(shape.phase + time_ * shape.spin)
                     .then(graphics::GraphicsTransform::translation(at.x, at.y));
             static_cast<void>(scene2d_.scene.set_transform(shape.fill, pose));
             static_cast<void>(scene2d_.scene.set_transform(shape.outline, pose));
@@ -59,32 +60,44 @@ private:
 
     void build_scene(Size logical) {
         shapes_.clear();
-        scene2d_.scene.set_background(paper);
+        scene2d_.scene.set_background(Color::rgba(18, 29, 45));
         centre_ = Point{logical.width * 0.5, logical.height * 0.5};
-        const double reach = 0.42 * std::min(logical.width, logical.height / 0.62);
+        const double unit = std::min(logical.width / 940.0, logical.height / 520.0);
         constexpr std::size_t count = 24U;
+        shapes_.reserve(count);
+        // Eightfold rotational symmetry. Moving the three rings in opposite
+        // directions opens and closes the spaces between their facets.
+        constexpr std::array<double, 3> speeds{0.065, -0.13, 0.29};
+        constexpr std::array<double, 3> radii{174.0, 114.0, 56.0};
+        constexpr std::array<double, 3> sizes{67.0, 51.0, 36.0};
+        constexpr std::array<Color, 3> highlights{Color::rgba(85, 217, 220, 245), Color::rgba(154, 180, 255, 240),
+                                                  Color::rgba(255, 212, 126, 250)};
+        constexpr std::array<Color, 3> shadows{Color::rgba(14, 84, 110, 181), Color::rgba(49, 62, 134, 190),
+                                               Color::rgba(206, 78, 33, 215)};
         for (std::size_t index = 0U; index < count; ++index) {
-            const std::size_t sides = 3U + index % 6U;
-            const double radius = 18.0 + static_cast<double>(index % 5U) * 7.0;
-            const PaintPath path = regular_polygon(sides, radius);
-            const Color colour = exhibit_color(index);
-            graphics::GraphicsPaint paint = graphics::GraphicsPaint::solid(colour);
-            if (index % 3U == 0U) {
-                const std::array<GradientStop, 2> stops{GradientStop{0.0, Color::rgba(255, 255, 255)},
-                                                        GradientStop{1.0, colour}};
-                paint = graphics::GraphicsPaint::radial(Point{-radius * 0.3, -radius * 0.3}, radius * 1.3, stops,
-                                                        GradientSpreadMode::pad);
-            }
+            const std::size_t ring = index / 8U;
+            const double radius = sizes[ring] * unit;
+            const PaintPath path = regular_polygon(5U - ring, radius);
+            const std::array<GradientStop, 2> stops{GradientStop{0.0, highlights[ring]},
+                                                    GradientStop{1.0, shadows[ring]}};
+            const graphics::GraphicsPaint paint = graphics::GraphicsPaint::linear(
+                Point{0.0, -radius}, Point{0.0, radius}, stops, GradientSpreadMode::pad);
             graphics::GraphicsStroke stroke{};
-            stroke.width = 2.0;
+            stroke.width = 1.2 * unit;
             stroke.join = StrokeJoin::round;
             Shape shape{};
-            shape.fill = scene2d_.scene.add_fill(path.view(), PolygonFillRule::nonzero, paint).id;
-            shape.outline = scene2d_.scene.add_stroke(path.view(), stroke, graphics::GraphicsPaint::solid(ink)).id;
-            shape.orbit = reach * (0.25 + 0.75 * static_cast<double>(index) / static_cast<double>(count));
-            shape.orbit_speed = (index % 2U == 0U ? 1.0 : -1.0) * (0.25 + 0.05 * static_cast<double>(index % 7U));
-            shape.phase = 0.7 * static_cast<double>(index);
-            shape.spin = 0.6 + 0.15 * static_cast<double>(index % 4U);
+            const graphics::GraphicsAdded fill = scene2d_.scene.add_fill(path.view(), PolygonFillRule::nonzero, paint);
+            const graphics::GraphicsAdded edge =
+                scene2d_.scene.add_stroke(path.view(), stroke, graphics::GraphicsPaint::solid(highlights[ring]));
+            if (fill.check != graphics::GraphicsCheck::ok || edge.check != graphics::GraphicsCheck::ok) {
+                gui_forms::fail_fast("gallery.graphics.polygons", "polygon creation failed");
+            }
+            shape.fill = fill.id;
+            shape.outline = edge.id;
+            shape.orbit = radii[ring] * unit;
+            shape.orbit_speed = speeds[ring];
+            shape.phase = 0.7853981633974483 * static_cast<double>(index % 8U);
+            shape.spin = 3.0 * speeds[ring];
             shapes_.push_back(shape);
         }
         static_cast<void>(advance(0.0));

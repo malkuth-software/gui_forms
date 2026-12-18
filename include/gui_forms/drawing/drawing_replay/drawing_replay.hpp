@@ -98,7 +98,8 @@ struct GUI_FORMS_API DrawingReplayOptions final {
 // per call, reused across commands.
 [[nodiscard]] GUI_FORMS_API DrawingReplayReport replay_drawing_commands(
     std::span<const gui_drawing::DrawingCommand> commands, Painter& painter);
-// As above, with `options`; texture brushes allocate one raster per fill.
+// As above with `options`. A replay keeps the last texture bake for
+// contained fills with the same source generation and sampling map.
 [[nodiscard]] GUI_FORMS_API DrawingReplayReport replay_drawing_commands(
     std::span<const gui_drawing::DrawingCommand> commands, Painter& painter, DrawingReplayOptions options);
 

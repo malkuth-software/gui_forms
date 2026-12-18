@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -149,19 +150,81 @@ PremultipliedPixel PaintSink::colour_at(double x, double y) const noexcept {
     return paint_.table[std::min<std::size_t>(entry, 255U)];
 }
 
+namespace {
+
+// Premultiplied input gives added <= alpha. The kept channel is at most
+// 255 - alpha, so their sum fits a byte without a saturation branch.
+void solid_span(std::byte* destination, std::span<const float> coverage, PremultipliedPixel source) noexcept {
+    for (std::size_t index = 0U; index < coverage.size(); ++index) {
+        const std::uint32_t weight = static_cast<std::uint32_t>(coverage[index] * 255.0F + 0.5F);
+        const std::uint32_t keep = 255U - scaled(source[3], weight);
+        std::byte* const pixel = destination + 4U * index;
+        for (std::size_t channel = 0U; channel < 4U; ++channel) {
+            const std::uint32_t old = std::to_integer<std::uint32_t>(pixel[channel]);
+            const std::uint32_t next = scaled(source[channel], weight) + scaled(old, keep);
+            pixel[channel] = static_cast<std::byte>(next);
+        }
+    }
+}
+
+} // namespace
+
+void PaintSink::opaque_box(PixelBox box) const noexcept {
+    const std::size_t width = static_cast<std::size_t>(box.right - box.left);
+    const std::size_t bytes = width * 4U;
+    const std::size_t offset = static_cast<std::size_t>(box.left) * 4U;
+    // index: the box is the node's opaque box clipped to the draw clip, inside the target.
+    std::byte* const first = target_.pixels.data() + static_cast<std::size_t>(box.top) * target_.row_bytes + offset;
+    const bool linear = paint_.kind == GraphicsPaintKind::linear_gradient;
+    const bool solid = paint_.kind == GraphicsPaintKind::solid;
+    const bool repeat = solid || (linear && paint_.uy == 0.0);
+    const std::int32_t rows = repeat ? 1 : box.bottom - box.top;
+    for (std::int32_t y = 0; y < rows; ++y) {
+        std::byte* const row = first + static_cast<std::size_t>(y) * target_.row_bytes;
+        const double centre = static_cast<double>(box.top + y) + 0.5;
+        if (solid || (linear && paint_.ux == 0.0)) {
+            const PremultipliedPixel color = solid ? paint_.solid : colour_at(0.5, centre);
+            for (std::size_t x = 0U; x < width; ++x) {
+                std::memcpy(row + x * 4U, color.data(), 4U);
+            }
+        } else {
+            for (std::size_t x = 0U; x < width; ++x) {
+                const double column = static_cast<double>(box.left) + static_cast<double>(x) + 0.5;
+                const PremultipliedPixel color = colour_at(column, centre);
+                std::memcpy(row + x * 4U, color.data(), 4U);
+            }
+        }
+    }
+    // The first row is already in the consumer's format and location.
+    // The stride may contain caller-owned padding, never part of the copy.
+    for (std::int32_t y = rows; y < box.bottom - box.top; ++y) {
+        std::memcpy(first + static_cast<std::size_t>(y) * target_.row_bytes, first, bytes);
+    }
+}
+
 void PaintSink::row(std::int32_t y, std::int32_t x, std::span<const float> coverage) noexcept {
     // index: y is a row of the band the raster covers, inside the clip box, which lies inside the target.
     std::byte* const line = target_.pixels.data() + static_cast<std::size_t>(y) * target_.row_bytes;
     const double centre_y = static_cast<double>(y) + 0.5;
-    const bool solid = paint_.kind == GraphicsPaintKind::solid;
+    // Select the row once. A vertical gradient has one colour over
+    // the entire span, even when only part of its width needs repair.
+    std::byte* const destination = line + static_cast<std::size_t>(x) * 4U;
+    if (paint_.kind == GraphicsPaintKind::solid) {
+        solid_span(destination, coverage, paint_.solid);
+        return;
+    }
+    if (paint_.kind == GraphicsPaintKind::linear_gradient && paint_.ux == 0.0) {
+        const PremultipliedPixel constant = colour_at(0.5, centre_y);
+        solid_span(destination, coverage, constant);
+        return;
+    }
     for (std::size_t index = 0U; index < coverage.size(); ++index) {
         const float covered = coverage[index];
         if (covered < 1.0F / 512.0F) {
             continue;
         }
         const std::int32_t column = x + static_cast<std::int32_t>(index);
-        const PremultipliedPixel source =
-            solid ? paint_.solid : colour_at(static_cast<double>(column) + 0.5, centre_y);
+        const PremultipliedPixel source = colour_at(static_cast<double>(column) + 0.5, centre_y);
         std::byte* const pixel = line + static_cast<std::size_t>(column) * 4U;
         const std::uint32_t weight = static_cast<std::uint32_t>(covered * 255.0F + 0.5F);
         if (weight >= 255U && source[3] == 255U) {
@@ -187,11 +250,7 @@ void fill_opaque(const GraphicsTarget& target, PixelBox box, Color colour) noexc
         // index: box lies inside the target (fill_opaque's contract), and y runs over it.
         std::byte* const line = target.pixels.data() + static_cast<std::size_t>(y) * target.row_bytes;
         for (std::int32_t x = box.left; x < box.right; ++x) {
-            std::byte* const at = line + static_cast<std::size_t>(x) * 4U;
-            at[0] = static_cast<std::byte>(pixel[0]);
-            at[1] = static_cast<std::byte>(pixel[1]);
-            at[2] = static_cast<std::byte>(pixel[2]);
-            at[3] = static_cast<std::byte>(pixel[3]);
+            std::memcpy(line + static_cast<std::size_t>(x) * 4U, pixel.data(), 4U);
         }
     }
 }

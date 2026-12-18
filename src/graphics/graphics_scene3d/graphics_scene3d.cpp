@@ -1,10 +1,9 @@
 // The retained 3D scene (graphics_scene3d.hpp) over stx_raster3d, the
 // renderer Plot3DScene draws through.
 //
-// Objects keep local vertices. A pose, visibility or geometry change marks
-// the posed mesh stale; the next render re-poses every visible object into
-// the renderer's mesh (one part per object, its material at the same
-// index). A camera or material change only draws again.
+// A pose or membership edit invalidates the suffix of the packed mesh
+// starting at the edited slot. A camera or material edit keeps geometry.
+// Part numbers follow visible objects in slot order.
 
 #include "gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp"
 
@@ -21,6 +20,7 @@
 #include <stxlib/vector.hpp>
 
 #include <cmath>
+#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -34,6 +34,9 @@ struct Object3D final {
     bool present{};
     bool visible{true};
     std::uint32_t generation{};
+    bool pose_dirty{true};
+    bool translucent_vertices{};
+    r3::MeshMark end{};
     GraphicsTransform3D transform{};
     GraphicsMaterial3D material{};
     stxlib::Vector<GraphicsVertex3D> vertices{};
@@ -47,6 +50,9 @@ struct GraphicsScene3DState final {
     Color background{255U, 255U, 255U, 255U};
     std::uint32_t supersample{2U};
     bool mesh_stale{true};
+    bool visibility_valid{};
+    bool materials_stale{true};
+    bool flatten_alpha{};
     bool changed{true};
     r3::Mesh mesh{r3::system_allocator()};
     r3::Renderer renderer{r3::system_allocator()};
@@ -104,7 +110,8 @@ namespace {
                                        const GraphicsMaterial3D& material) noexcept {
     std::size_t slot = state.objects.count();
     for (std::size_t index = 0U; index < state.objects.count(); ++index) {
-        if (!state.objects[index].present) {
+        if (!state.objects[index].present &&
+            state.objects[index].generation != std::numeric_limits<std::uint32_t>::max()) {
             slot = index;
             break;
         }
@@ -128,7 +135,16 @@ namespace {
         }
         return GraphicsAdded{GraphicsCheck::out_of_memory, GraphicsNodeId{}};
     }
+    object.translucent_vertices = false;
+    for (const GraphicsVertex3D& vertex : vertices) {
+        if (vertex.color.alpha != 255U) {
+            object.translucent_vertices = true;
+            break;
+        }
+    }
     object.present = true;
+    object.pose_dirty = true;
+    state.materials_stale = true;
     object.visible = true;
     object.transform = GraphicsTransform3D{};
     object.material = material;
@@ -139,44 +155,74 @@ namespace {
 }
 
 [[nodiscard]] bool pose_mesh(GraphicsScene3DState& state) noexcept {
-    state.mesh.clear();
+    r3::MeshMark prefix{};
     std::uint32_t part = 0U;
-    for (const Object3D& object : state.objects) {
+    bool rebuilding = false;
+    for (Object3D& object : state.objects) {
+        if (!rebuilding && object.pose_dirty) {
+            if (state.mesh.truncate(prefix) != r3::Status::ok) {
+                return false;
+            }
+            rebuilding = true;
+        }
         if (!object.present || !object.visible) {
+            object.pose_dirty = false;
             continue;
         }
+        if (!rebuilding) {
+            prefix = object.end;
+            ++part;
+            continue;
+        }
+        // On refusal the partial append is never drawn. Retry from the
+        // first unfinished object, keeping the successfully posed prefix.
+        object.pose_dirty = true;
         const std::array<double, 12>& m = object.transform.m;
         const double determinant = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) +
                                    m[2] * (m[4] * m[9] - m[5] * m[8]);
-        state.posed.clear();
-        state.posed_indices.clear();
-        if (state.posed.reserve(object.vertices.count()).failed() ||
-            state.posed_indices.reserve(object.indices.count()).failed()) {
+        const std::size_t count = object.vertices.count();
+        if (state.posed.resize(count).failed()) {
             return false;
         }
-        for (const GraphicsVertex3D& vertex : object.vertices) {
-            r3::MeshVertex posed{};
-            posed.position = vec3(object.transform.apply(vertex.position));
-            posed.normal = vec3(object.transform.apply_normal(vertex.normal));
-            posed.color = raster3d_color(vertex.color);
-            static_cast<void>(state.posed.push_copy(posed));
+        const stxlib::MutableView<r3::MeshVertex> posed = state.posed.mutable_view();
+        const stxlib::View<GraphicsVertex3D> local = object.vertices.view();
+        const GraphicsTransform3D transform = object.transform;
+        // Two passes: the twelve transform terms and nine normal terms fill
+        // the vector registers, so the colour unpack's constants would spill.
+        for (std::size_t index = 0U; index < count; ++index) {
+            const GraphicsVertex3D& vertex = local[index];
+            posed[index].position = vec3(transform.apply(vertex.position));
+            posed[index].normal = vec3(transform.apply_normal(vertex.normal));
         }
-        // A mirroring pose turns the winding over; turn it back so culling
-        // keeps the outside.
-        const bool mirrored = determinant < 0.0;
-        for (std::size_t triangle = 0U; triangle + 2U < object.indices.count(); triangle += 3U) {
-            static_cast<void>(state.posed_indices.push_copy(object.indices[triangle]));
-            // index: triangle + 2 < indices.count(), the loop's test.
-            static_cast<void>(state.posed_indices.push_copy(object.indices[triangle + (mirrored ? 2U : 1U)]));
-            // index: as the line above.
-            static_cast<void>(state.posed_indices.push_copy(object.indices[triangle + (mirrored ? 1U : 2U)]));
+        for (std::size_t index = 0U; index < count; ++index) {
+            posed[index].color = raster3d_color(local[index].color);
         }
-        const r3::Status appended = state.mesh.append_triangles(
-            std::span<const r3::MeshVertex>(state.posed.begin(), state.posed.count()),
-            std::span<const std::uint32_t>(state.posed_indices.begin(), state.posed_indices.count()), part);
+        // Local winding is already final for every orientation-preserving
+        // transform. Only a mirror needs the second index buffer.
+        const std::size_t corners = object.indices.count();
+        std::span<const std::uint32_t> indices(object.indices.begin(), corners);
+        if (determinant < 0.0) {
+            if (state.posed_indices.resize(corners).failed()) {
+                return false;
+            }
+            const stxlib::MutableView<std::uint32_t> flipped = state.posed_indices.mutable_view();
+            for (std::size_t triangle = 0U; triangle < corners; triangle += 3U) {
+                // index: the admitted index count is a multiple of three.
+                flipped[triangle] = indices[triangle];
+                // index: as the line above.
+                flipped[triangle + 1U] = indices[triangle + 2U];
+                // index: as the line above.
+                flipped[triangle + 2U] = indices[triangle + 1U];
+            }
+            indices = std::span<const std::uint32_t>(flipped.data(), corners);
+        }
+        const r3::Status appended =
+            state.mesh.append_triangles(std::span<const r3::MeshVertex>(posed.data(), count), indices, part);
         if (appended != r3::Status::ok) {
             return false;
         }
+        object.end = state.mesh.mark();
+        object.pose_dirty = false;
         part = part + 1U;
     }
     return true;
@@ -411,7 +457,9 @@ GraphicsCheck GraphicsScene3D::remove(GraphicsNodeId id) {
         return GraphicsCheck::invalid_argument;
     }
     (*object).present = false;
-    (*object).generation = (*object).generation + 1U;
+    (*object).pose_dirty = true;
+    state.materials_stale = true;
+    ++(*object).generation;
     (*object).vertices.release();
     (*object).indices.release();
     state.live = state.live - 1U;
@@ -426,6 +474,10 @@ GraphicsCheck GraphicsScene3D::set_transform(GraphicsNodeId id, const GraphicsTr
     if (object == nullptr || !transform.finite()) {
         return GraphicsCheck::invalid_argument;
     }
+    if ((*object).transform.m == transform.m) {
+        return GraphicsCheck::ok;
+    }
+    (*object).pose_dirty = true;
     (*object).transform = transform;
     state.mesh_stale = true;
     state.changed = true;
@@ -438,14 +490,13 @@ GraphicsCheck GraphicsScene3D::set_material(GraphicsNodeId id, const GraphicsMat
     if (object == nullptr || !detail::material_valid(material)) {
         return GraphicsCheck::invalid_argument;
     }
-    // A uniform colour also goes to the vertices built from it.
-    if (!material.vertex_colors && !((*object).material.color == material.color)) {
-        for (GraphicsVertex3D& vertex : (*object).vertices) {
-            vertex.color = material.color;
-        }
-        state.mesh_stale = true;
+    // Uniform colour belongs to the material. Vertex colours survive
+    // arbitrary changes of the selected source.
+    if ((*object).material.cull_back_faces != material.cull_back_faces) {
+        state.visibility_valid = false;
     }
     (*object).material = material;
+    state.materials_stale = true;
     state.changed = true;
     return GraphicsCheck::ok;
 }
@@ -457,6 +508,8 @@ GraphicsCheck GraphicsScene3D::set_visible(GraphicsNodeId id, bool visible) {
         return GraphicsCheck::invalid_argument;
     }
     if ((*object).visible != visible) {
+        (*object).pose_dirty = true;
+        state.materials_stale = true;
         (*object).visible = visible;
         state.mesh_stale = true;
         state.changed = true;
@@ -475,6 +528,7 @@ GraphicsCheck GraphicsScene3D::set_camera(const GraphicsCamera3D& camera) {
         return GraphicsCheck::invalid_argument;
     }
     GraphicsScene3DState& state = *state_;
+    state.visibility_valid = false;
     state.camera = camera;
     state.changed = true;
     return GraphicsCheck::ok;
@@ -491,6 +545,7 @@ GraphicsCheck GraphicsScene3D::set_supersample(std::uint32_t samples) {
         return GraphicsCheck::invalid_argument;
     }
     GraphicsScene3DState& state = *state_;
+    state.visibility_valid = false;
     state.supersample = samples;
     state.changed = true;
     return GraphicsCheck::ok;
@@ -505,19 +560,27 @@ GraphicsCheck GraphicsScene3D::render(const GraphicsTarget& target, GraphicsStat
         return GraphicsCheck::invalid_target;
     }
     if (state.mesh_stale) {
+        state.visibility_valid = false;
         if (!detail::pose_mesh(state)) {
             return GraphicsCheck::out_of_memory;
         }
         state.mesh_stale = false;
     }
-    state.materials.clear();
-    if (state.materials.reserve(state.live).failed()) {
-        return GraphicsCheck::out_of_memory;
-    }
-    for (const Object3D& object : state.objects) {
-        if (object.present && object.visible) {
-            static_cast<void>(state.materials.push_copy(detail::raster_material(object.material)));
+    if (state.materials_stale) {
+        if (state.materials.reserve(state.live).failed()) {
+            return GraphicsCheck::out_of_memory;
         }
+        state.materials.clear();
+        state.flatten_alpha = false;
+        for (const Object3D& object : state.objects) {
+            if (object.present && object.visible) {
+                const bool translucent =
+                    object.material.vertex_colors ? object.translucent_vertices : object.material.color.alpha != 255U;
+                state.flatten_alpha = state.flatten_alpha || translucent;
+                static_cast<void>(state.materials.push_copy(detail::raster_material(object.material)));
+            }
+        }
+        state.materials_stale = false;
     }
     const GraphicsCamera3D& camera = state.camera;
     const r3::Camera placed =
@@ -531,16 +594,31 @@ GraphicsCheck GraphicsScene3D::render(const GraphicsTarget& target, GraphicsStat
     scene.mesh = &state.mesh;
     scene.materials = std::span<const r3::Material>(state.materials.begin(), state.materials.count());
     scene.background = detail::raster3d_color(state.background);
-    const r3::Status drawn = state.renderer.render(scene, view, state.supersample, r3::inline_executor());
+    bool relit = false;
+    r3::Status drawn = r3::Status::invalid_argument;
+    relit =
+        state.visibility_valid && state.renderer.width() == target.width && state.renderer.height() == target.height;
+    if (relit) {
+        drawn = state.renderer.relight(scene, r3::inline_executor());
+    }
+    if (!relit) {
+        drawn = state.renderer.render(scene, view, state.supersample, r3::inline_executor());
+    }
     if (drawn != r3::Status::ok) {
         return drawn == r3::Status::out_of_memory ? GraphicsCheck::out_of_memory : GraphicsCheck::invalid_argument;
     }
-    detail::copy_raster3d_picture(state.renderer.picture(), target.width, target.height, target.pixels.data(),
-                                  target.row_bytes);
-    const r3::RenderStatistics& drawn_statistics = state.renderer.statistics();
-    statistics.triangles_drawn = statistics.triangles_drawn + drawn_statistics.triangles_drawn +
-                                 drawn_statistics.triangles_clipped;
-    statistics.triangles_culled = statistics.triangles_culled + drawn_statistics.triangles_culled;
+    if (state.flatten_alpha) {
+        detail::flatten_raster3d_picture(state.renderer.picture(), target, state.background);
+    } else {
+        detail::copy_raster3d_picture(state.renderer.picture(), target.width, target.height, target.pixels.data(),
+                                      target.row_bytes);
+    }
+    state.visibility_valid = true;
+    if (!relit) {
+        const r3::RenderStatistics& visibility = state.renderer.statistics();
+        statistics.triangles_drawn += visibility.triangles_drawn + visibility.triangles_clipped;
+        statistics.triangles_culled += visibility.triangles_culled;
+    }
     statistics.nodes_drawn = statistics.nodes_drawn + state.materials.count();
     statistics.rectangles_repaired = statistics.rectangles_repaired + 1U;
     statistics.pixels_repaired =

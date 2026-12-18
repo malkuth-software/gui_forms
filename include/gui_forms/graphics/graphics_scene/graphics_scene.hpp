@@ -23,6 +23,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <stxlib/view.hpp>
 #include <memory>
 #include <span>
 
@@ -31,6 +32,54 @@ namespace gui_forms::graphics {
 namespace detail {
 struct GraphicsSceneState;
 }
+
+// Local follows the object, drawing follows the scene view, surface is
+// in device pixels, stroke uses length along and signed distance across
+// the centreline. The affine map takes pattern texels into that space.
+enum class BrushSpace : std::uint8_t { local, drawing, surface, stroke };
+
+struct GUI_FORMS_API BrushPlacement final {
+    BrushSpace space{BrushSpace::local};
+    GraphicsTransform transform{};
+};
+
+// A row-major cell. With an empty palette the coverage modulates the
+// node's paint. Otherwise the index selects a straight sRGB ink.
+struct GUI_FORMS_API InkSample final {
+    std::uint8_t index{};
+    std::uint8_t coverage{255U};
+};
+
+// A cosmetic pen measures width, phase and intervals in device pixels.
+// Bands are ordered and disjoint, in fractions of the full pen width
+// from the negative to the positive normal. Gaps leave the ground alone.
+struct GUI_FORMS_API PenBand final {
+    double from{};
+    double to{1.0};
+    Color color{};
+};
+
+struct GUI_FORMS_API PenPattern final {
+    bool cosmetic{};
+    std::array<double, maximum_dash_intervals> dashes{};
+    std::size_t dash_count{};
+    double phase{};
+    std::array<PenBand, 8> bands{};
+    std::size_t band_count{};
+};
+
+// Device-pixel edge strip. Height is signed. Zero width disables it.
+// Light is a screen-space direction, with an implicit normal component of one.
+struct GUI_FORMS_API EdgeProfile final {
+    double width{};
+    double height{};
+    Point light{-0.6, -0.8};
+};
+
+struct GUI_FORMS_API GraphicsPick final {
+    GraphicsNodeId id{};
+    Point local{};
+};
 
 class GUI_FORMS_API GraphicsScene final {
 public:
@@ -51,6 +100,22 @@ public:
     // A shaded mesh: `indices` three per triangle into `vertices`.
     [[nodiscard]] GraphicsAdded add_mesh(std::span<const GraphicsMeshVertex> vertices,
                                          std::span<const std::uint32_t> indices);
+    // Instances of paths share an immutable source. Each has its own
+    // placement, clip, paint and hit identity. Later edits detach.
+    [[nodiscard]] GraphicsAdded add_instance(GraphicsNodeId source, GraphicsTransform transform);
+    [[nodiscard]] GraphicsCheck set_clip(GraphicsNodeId node, Rect device_clip);
+    [[nodiscard]] GraphicsCheck clear_clip(GraphicsNodeId node);
+    [[nodiscard]] GraphicsCheck set_pen_pattern(GraphicsNodeId node, const PenPattern& pattern);
+    [[nodiscard]] GraphicsCheck set_brush_placement(GraphicsNodeId node, BrushPlacement placement);
+    // Samples and palette are copied on success. At most 1024 x 1024,
+    // 256 inks. Two zero extents and empty inputs remove the cell.
+    [[nodiscard]] GraphicsCheck set_texture(GraphicsNodeId node, std::uint32_t width, std::uint32_t height,
+                                            stxlib::View<InkSample> samples, stxlib::View<Color> palette);
+    [[nodiscard]] GraphicsCheck set_palette(GraphicsNodeId node, stxlib::View<Color> palette);
+    [[nodiscard]] GraphicsCheck set_edge_profile(GraphicsNodeId node, EdgeProfile profile);
+    // Geometric, front to back, after settle. Transparent paint does
+    // not confer input authority. Hidden and singular nodes are skipped.
+    [[nodiscard]] stxlib::Optional<GraphicsPick> pick(Point device, double tolerance = 0.0) const noexcept;
     [[nodiscard]] GraphicsCheck remove(GraphicsNodeId node);
     // Removes every node; the background and view stay.
     void clear() noexcept;

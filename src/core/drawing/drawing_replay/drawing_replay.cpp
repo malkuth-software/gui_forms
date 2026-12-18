@@ -25,8 +25,37 @@ using gui_drawing::DashStyle;
 using gui_drawing::DrawingCommand;
 using gui_drawing::GraphicsState;
 
-// Storage converted spans are written into, reused across commands.
+// A baked texture and its logical origin on the device grid.
+struct BakedTexture final {
+    std::shared_ptr<PartRaster> raster{};
+    Point origin{};
+};
+
+// The command list owns every snapshot for the duration of the replay.
+// Retain one immutable bake across neighbouring clipped fills. Painter
+// translation and clip affect placement, never the sampled texels.
+struct TextureCache final {
+    BakedTexture baked{};
+    const gui_drawing::BrushSnapshot* source{};
+    Rect bounds{};
+    gui_drawing::InterpolationMode interpolation{};
+
+    [[nodiscard]] bool covers(const gui_drawing::BrushSnapshot& brush, Rect area,
+                              gui_drawing::InterpolationMode mode) const noexcept {
+        if (source == nullptr || interpolation != mode || !bounds.contains(area)) {
+            return false;
+        }
+        const gui_drawing::ImageSnapshot& old = (*source).image;
+        const gui_drawing::ImageSnapshot& image = brush.image;
+        return old.stable_id == image.stable_id && old.generation == image.generation && old.width == image.width &&
+               old.height == image.height && old.pixel_format == image.pixel_format &&
+               old.pixels().data() == image.pixels().data() && old.row_bytes() == image.row_bytes() &&
+               (*source).wrap_mode == brush.wrap_mode && (*source).transform == brush.transform;
+    }
+};
+
 struct ReplayScratch final {
+    TextureCache texture{};
     std::vector<Point> points;
     std::vector<Rect> rects;
     std::vector<PaintSegment> segments;
@@ -365,13 +394,6 @@ void sample_bilinear(const TextureSource& source, double u, double v, std::span<
 using TextureSampler = void (*)(const TextureSource& source, double u, double v,
                                 std::span<std::uint8_t> destination) noexcept;
 
-// A baked texture fill: its raster and the logical point of its top-left
-// device pixel.
-struct BakedTexture final {
-    std::shared_ptr<PartRaster> raster;
-    Point origin;
-};
-
 enum class TextureBake : std::uint8_t {
     baked,
     // Nothing to draw: an empty area, a texture without pixels or a
@@ -472,6 +494,7 @@ enum class TextureBake : std::uint8_t {
 // scale texture fills bake at (0 leaves them out) and the state's
 // interpolation mode.
 struct BrushReplay final {
+    TextureCache& texture;
     double display_scale{};
     gui_drawing::InterpolationMode interpolation{gui_drawing::InterpolationMode::default_mode};
 };
@@ -528,14 +551,19 @@ struct BrushReplay final {
     BrushStops stops;
     switch (brush.kind) {
     case BrushKind::texture: {
-        BakedTexture baked;
-        const TextureBake bake = bake_texture(brush, replay.interpolation, area, replay.display_scale, baked);
-        if (bake == TextureBake::too_large) {
-            return false;
+        TextureCache& cache = replay.texture;
+        if (!cache.covers(brush, area, replay.interpolation)) {
+            BakedTexture prepared{};
+            const TextureBake bake = bake_texture(brush, replay.interpolation, area, replay.display_scale, prepared);
+            if (bake == TextureBake::too_large) {
+                return false;
+            }
+            if (bake == TextureBake::nothing) {
+                return true;
+            }
+            cache = TextureCache{std::move(prepared), &brush, area, replay.interpolation};
         }
-        if (bake == TextureBake::nothing) {
-            return true;
-        }
+        const BakedTexture& baked = cache.baked;
         // The raster covers whole device pixels; the area's edges cut it,
         // in a save of its own so neighbouring rectangles of one command
         // are not clipped to each other.
@@ -803,7 +831,7 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
 // (nothing is drawn).
 [[nodiscard]] bool draw_command(const DrawingCommand& command, Painter& painter, ReplayScratch& scratch,
                                 double display_scale) {
-    const BrushReplay replay{display_scale, command.state.interpolation};
+    const BrushReplay replay{scratch.texture, display_scale, command.state.interpolation};
     const Color fill = color_of(command.brush.primary);
     const bool solid = command.brush.kind == BrushKind::solid;
     StrokeStyle stroke;

@@ -5,8 +5,8 @@
 // gray rasterizer and font-rs). Each line adds, to the cells of the rows it
 // crosses, the change it makes to the area covered right of it; a running
 // sum along a row is then each pixel's winding-weighted coverage, folded by
-// the fill rule. No samples, so no sample-pattern error: coverage is exact
-// for straight edges up to float rounding.
+// the fill rule. No samples, so no sample-pattern error: single boundaries integrate to float
+// precision. Several crossings in a cell can have different winding.
 //
 // One band of rows at a time (the caller splits tall boxes), so the cells
 // stay in cache and storage stays bounded. Private to the engine.
@@ -67,7 +67,7 @@ public:
     void add_polygon(std::span<const Point> points) noexcept;
     // Folds the band's sums by `rule` and hands each touched row to `sink`;
     // the cells are left cleared for the next band.
-    void resolve(PolygonFillRule rule, CoverageSink& sink) noexcept;
+    void resolve(PolygonFillRule rule, CoverageSink& sink, PixelBox clip) noexcept;
 
 private:
     void add_row_piece(std::int32_t row, double x_top, double x_bottom, double height) noexcept;

@@ -54,10 +54,14 @@ void build_paint_table(const GraphicsPaint& paint, DevicePaint& device) noexcept
 class PaintSink final : public CoverageSink {
 public:
     PaintSink(const DevicePaint& paint, const GraphicsTarget& target) noexcept : paint_(paint), target_(target) {}
+    // An axis-aligned rectangle with opaque paint and integral edges.
+    // Its full interior needs neither winding cells nor a blend.
+    void opaque_box(PixelBox box) const noexcept;
     void row(std::int32_t y, std::int32_t x, std::span<const float> coverage) noexcept override;
 
-private:
     [[nodiscard]] PremultipliedPixel colour_at(double x, double y) const noexcept;
+
+private:
     const DevicePaint& paint_;
     const GraphicsTarget& target_;
 };

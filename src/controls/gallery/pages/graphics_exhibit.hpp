@@ -6,9 +6,9 @@
 // thread"). GraphicsExhibit<Content> sizes the surface when the view's
 // arranged bounds change, steps the content by the pacer's frame times while
 // it moves, idles the pacer when nothing moves or the page is hidden, and
-// arms it again on input or when the view is painted again. No timer, no
-// per-frame layout: a frame is the content's pose change and the
-// presenter's repair.
+// arms it again on input or when the view is painted again. Only a deferred grant needs a
+// one-shot wake at the deadline returned by the pacer. No per-frame layout: a frame is the content's pose change and
+// the presenter's repair.
 //
 // Content is a plain class (Gallery pages subclass no control) with:
 //   void build(std::uint32_t width, std::uint32_t height, double scale);
@@ -25,6 +25,7 @@
 #include "gui_forms/graphics/graphics_scene/graphics_scene.hpp"
 #include "gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp"
 #include "gui_forms/live_surface.hpp"
+#include "gui_forms/timer/timer/timer.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/window/window.hpp"
 
@@ -50,6 +51,11 @@ struct ExhibitScene2D final {
     [[nodiscard]] Point logical_point(Point device) const noexcept;
 };
 
+// The orbit camera spans a right angle vertically. A sphere of radius R
+// subtends half-angle asin(R / distance). Leave a margin on the shorter
+// axis at every orientation, including a narrow or high-density view.
+[[nodiscard]] double exhibit_distance(double radius, std::uint32_t width, std::uint32_t height);
+
 // A regular polygon of `sides` corners `radius` from the origin, the first
 // straight up.
 [[nodiscard]] PaintPath regular_polygon(std::size_t sides, double radius);
@@ -66,8 +72,10 @@ struct ExhibitState final {
     std::shared_ptr<DrawingSurface> view{};
     graphics::GraphicsPresenter presenter{};
     std::unique_ptr<LiveSurfacePacer> pacer{};
+    std::unique_ptr<Timer> deferred{};
     std::uint32_t width{};
     std::uint32_t height{};
+    double device_scale{};
     bool presenting{};
     bool idle{};
     bool has_last{};
@@ -79,8 +87,12 @@ struct ExhibitState final {
 
     void wake() noexcept {
         if (pacer && idle) {
+            // Count time from the input that resumed the exhibit. A zero
+            // first step can leave every pose unchanged and hence produce
+            // no presentation report to drive the following frame.
             idle = false;
-            has_last = false;
+            last = FrameClock::now();
+            has_last = true;
             (*pacer).arm();
         }
     }
@@ -90,12 +102,27 @@ struct ExhibitState final {
         if (!pacer) {
             return;
         }
+        if ((*deferred).enabled()) {
+            (*deferred).stop();
+        }
+        if (idle) {
+            return;
+        }
         if (!(*view).effectively_visible()) {
             (*pacer).idle();
             idle = true;
             return;
         }
         const LivePacingResult plan = (*pacer).plan(FrameClock::now());
+        if (plan.outcome == LivePacingOutcome::pending) {
+            // A presentation can arrive in the same refresh that issued
+            // its grant. No other presentation is then owed. Retry at
+            // wake_at once, cancelled by any earlier report or detach.
+            if (plan.wake_at != FrameTime::max()) {
+                (*deferred).start_at(plan.wake_at);
+            }
+            return;
+        }
         if (plan.outcome != LivePacingOutcome::frame && plan.outcome != LivePacingOutcome::deadline) {
             return;
         }
@@ -113,7 +140,7 @@ struct ExhibitState final {
         const graphics::GraphicsPresented frame = content.present(presenter);
         content.presented(frame, std::chrono::duration<double>(plan.frame_time - started).count());
         const bool retry = frame.outcome == graphics::GraphicsPresentOutcome::no_buffer;
-        if (!moving && !retry && !dragging) {
+        if (!moving && !retry) {
             (*pacer).idle();
             idle = true;
             has_last = false;
@@ -160,6 +187,7 @@ public:
         (*(*state_).view).accessible_name = std::move(accessible_name);
         (*(*state_).view).set_paint_callback(ExhibitPaint<Content>{state_});
         on((*(*state_).view).arranged_bounds_changed(), *this, &GraphicsExhibit::on_arranged);
+        on((*(*state_).view).mouse_capture_changed(), *this, &GraphicsExhibit::on_capture_lost);
         on((*(*state_).view).mouse_down(), *this, &GraphicsExhibit::on_down);
         on((*(*state_).view).mouse_move(), *this, &GraphicsExhibit::on_move);
         on((*(*state_).view).mouse_up(), *this, &GraphicsExhibit::on_up);
@@ -190,10 +218,17 @@ private:
             return;
         }
         state.presenting = (*window).queue_live_surface_presentation(state.view, surface);
+        state.deferred = std::make_unique<Timer>(*window);
+        on((*state.deferred).tick(), *this, &GraphicsExhibit::on_deadline);
         state.pacer = std::make_unique<LiveSurfacePacer>(surface);
         (*state.pacer).connect_ready((*window).dispatcher(), ExhibitStep<Content>{state_});
         state.idle = false;
         (*state.pacer).arm();
+    }
+
+    void on_deadline() {
+        const std::shared_ptr<ExhibitState<Content>> live = state_;
+        (*live).step();
     }
 
     void on_arranged(Rect bounds) {
@@ -201,12 +236,13 @@ private:
         const double device_scale = scale();
         const std::uint32_t width = static_cast<std::uint32_t>(std::max(1.0, std::round(bounds.width * device_scale)));
         const std::uint32_t height = static_cast<std::uint32_t>(std::max(1.0, std::round(bounds.height * device_scale)));
-        if (width != state.width || height != state.height) {
+        if (width != state.width || height != state.height || device_scale != state.device_scale) {
             if (!state.presenter.resize(width, height)) {
                 return;
             }
             state.width = width;
             state.height = height;
+            state.device_scale = device_scale;
             state.content.build(width, height, device_scale);
         }
         wake();
@@ -221,13 +257,28 @@ private:
     }
 
     void on_down(const MouseEventArgs& arguments) {
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         (*state_).dragging = true;
         pointer(PointerAction::down, arguments.location);
     }
-    void on_move(const MouseEventArgs& arguments) { pointer(PointerAction::move, arguments.location); }
+    void on_move(const MouseEventArgs& arguments) {
+        if ((*state_).dragging) {
+            pointer(PointerAction::move, arguments.location);
+        }
+    }
+    void on_capture_lost() {
+        if ((*state_).dragging) {
+            (*state_).dragging = false;
+            pointer(PointerAction::up, Point{});
+        }
+    }
     void on_up(const MouseEventArgs& arguments) {
-        (*state_).dragging = false;
-        pointer(PointerAction::up, arguments.location);
+        if (arguments.button == PointerButton::primary && (*state_).dragging) {
+            (*state_).dragging = false;
+            pointer(PointerAction::up, arguments.location);
+        }
     }
 
     std::shared_ptr<ExhibitState<Content>> state_;

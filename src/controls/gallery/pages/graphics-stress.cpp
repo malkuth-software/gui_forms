@@ -11,6 +11,7 @@
 
 #include "stxlib/math.hpp"
 #include "stxlib/rounding.hpp"
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -44,10 +45,22 @@ public:
     void set_count(std::size_t count) {
         wanted_ = std::clamp<std::size_t>(count, 1U, most_shapes);
         fit_count();
+        if (counter_) {
+            set_motion(percent_);
+        }
+    }
+
+    void set_motion(std::size_t percent) {
+        percent_ = std::min<std::size_t>(percent, 100U);
+        reset_counter();
+        const std::string population = std::to_string(wanted_);
+        (*counter_).text = population + (percent_ == 0U ? " shapes · stationary" : " shapes · measuring…");
     }
 
     [[nodiscard]] bool advance(double seconds) {
-        for (Shape& shape : shapes_) {
+        const std::size_t moving = (shapes_.size() * percent_ + 99U) / 100U;
+        for (std::size_t index = 0U; index < moving; ++index) {
+            Shape& shape = shapes_[index];
             shape.x += shape.dx * seconds;
             shape.y += shape.dy * seconds;
             if (shape.x < 0.0 || shape.x > scene2d_.logical.width) {
@@ -63,7 +76,7 @@ public:
                                                          .then(graphics::GraphicsTransform::translation(shape.x, shape.y));
             static_cast<void>(scene2d_.scene.set_transform(shape.node, pose));
         }
-        return !shapes_.empty();
+        return moving != 0U;
     }
 
     void presented(const graphics::GraphicsPresented& frame, double now_seconds) {
@@ -92,12 +105,17 @@ public:
         if (counter_) {
             (*counter_).text = std::string(text.data());
         }
+        reset_counter();
+        window_start_ = now_seconds;
+    }
+
+    void reset_counter() {
         frames_ = 0U;
         draw_microseconds_ = 0U;
         nodes_ = 0U;
         rectangles_ = 0U;
         pixels_ = 0U;
-        window_start_ = now_seconds;
+        window_start_ = -1.0;
     }
 
     [[nodiscard]] bool pointer(PointerAction, Point) { return false; }
@@ -115,6 +133,7 @@ private:
 
     void build_scene(Size) {
         shapes_.clear();
+        seed_ = 0x9e3779b97f4a7c15U;
         scene2d_.scene.set_background(paper);
         for (std::size_t sides = 3U; sides < 3U + paths_.size(); ++sides) {
             // index: sides runs from 3 below 3 + paths_.size(), so sides - 3 < paths_.size().
@@ -143,10 +162,23 @@ private:
             shape.dx = speed * stxlib::math::cos(heading);
             shape.dy = speed * stxlib::math::sin(heading);
             shape.spin = (a - 0.5) * 4.0;
-            const PaintPath& path = paths_[index % paths_.size()];
-            shape.node = scene2d_.scene.add_fill(path.view(), PolygonFillRule::nonzero,
-                                         graphics::GraphicsPaint::solid(exhibit_color(index)))
-                             .id;
+            // The first four shapes own the source paths. Removing from
+            // the back always retires their instances before their slots.
+            const std::size_t kind = index % paths_.size();
+            const graphics::GraphicsTransform start = graphics::GraphicsTransform::translation(shape.x, shape.y);
+            const graphics::GraphicsPaint paint = graphics::GraphicsPaint::solid(exhibit_color(index));
+            const graphics::GraphicsAdded added =
+                index < paths_.size() ? scene2d_.scene.add_fill(paths_[kind].view(), PolygonFillRule::nonzero, paint)
+                                      : scene2d_.scene.add_instance(shapes_[kind].node, start);
+            if (added.check != graphics::GraphicsCheck::ok) {
+                gui_forms::fail_fast("gallery.graphics.stress", "stress scene creation failed");
+            }
+            shape.node = added.id;
+            if (index < paths_.size()) {
+                static_cast<void>(scene2d_.scene.set_transform(shape.node, start));
+            } else {
+                static_cast<void>(scene2d_.scene.set_paint(shape.node, paint));
+            }
             shapes_.push_back(shape);
         }
     }
@@ -155,6 +187,7 @@ private:
     std::array<PaintPath, 4> paths_{};
     std::vector<Shape> shapes_{};
     std::size_t wanted_{500U};
+    std::size_t percent_{100U};
     std::uint64_t seed_{0x9e3779b97f4a7c15U};
     std::uint64_t frames_{};
     std::uint64_t draw_microseconds_{};
@@ -170,28 +203,46 @@ public:
     GraphicsStressPage(const std::shared_ptr<Surface>& body, PageContext& context) {
         Surface& page = *body;
         add_page_heading(page, "graphics-stress", "STRESS",
-                         "Up to 4000 shapes, each moved every frame. The counter reads the engine's own cost "
-                         "per frame, averaged over each second.");
+                         "Set the population and the percentage in motion. At zero the scene stops requesting frames.");
         count_ = make_control<TrackBar>(StableId("gallery.graphics-stress.count"));
         (*count_).accessible_name = "Shapes";
         (*count_).set_range(1.0, static_cast<double>(most_shapes));
         (*count_).value = 500.0;
         (*count_).show_ticks = false;
-        page.add_at(count_, {24.0, 92.0, 420.0, 28.0});
+        page.add_at(label("gallery.graphics-stress.population", "Shapes", 11.0, 600, "ink"), {24.0, 95.0, 50.0, 22.0});
+        page.add_at(count_, {74.0, 92.0, 144.0, 28.0});
+        motion_ = make_control<TrackBar>(StableId("gallery.graphics-stress.motion"));
+        (*motion_).accessible_name = "Percent moving";
+        (*motion_).set_range(0.0, 100.0);
+        (*motion_).value = 100.0;
+        (*motion_).show_ticks = false;
+        motion_text_ = label("gallery.graphics-stress.percent", "Move 100%", 11.0, 600, "ink");
+        page.add_at(motion_text_, {236.0, 95.0, 76.0, 22.0});
+        page.add_at(motion_, {312.0, 92.0, 132.0, 28.0});
         counter_ = label("gallery.graphics-stress.counter", "Measuring…", 11.0, 600, "ink");
         page.add_at(counter_, {460.0, 96.0, 504.0, 22.0});
         exhibit_ = add_exhibit<StressContent>(page, context, "gallery.graphics-stress.view", "Stress exhibit",
                                               Rect{24.0, 128.0, 940.0, 484.0});
         (*exhibit_).content().set_counter(counter_);
+        on((*motion_).value_changed(), *this, &GraphicsStressPage::on_motion);
         on((*count_).value_changed(), *this, &GraphicsStressPage::on_count);
     }
 
 private:
+    void on_motion(double value) {
+        const std::size_t percent = static_cast<std::size_t>(stxlib::round_to_i64_saturated(value));
+        (*exhibit_).content().set_motion(percent);
+        (*exhibit_).wake();
+        (*motion_text_).text = "Move " + std::to_string(percent) + "%";
+    }
+
     void on_count(double value) {
         (*exhibit_).content().set_count(static_cast<std::size_t>(stxlib::round_to_i64_saturated(value)));
         (*exhibit_).wake();
     }
 
+    std::shared_ptr<TrackBar> motion_;
+    std::shared_ptr<Label> motion_text_;
     std::shared_ptr<TrackBar> count_;
     std::shared_ptr<Label> counter_;
     std::shared_ptr<GraphicsExhibit<StressContent>> exhibit_;

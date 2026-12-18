@@ -329,6 +329,22 @@ void LiveSurfacePacer::set_frame_interval(const FrameInterval interval) noexcept
 
 void LiveSurfacePacer::idle() noexcept {
     gate_.withdraw();
+    // An unchanged frame has no future presentation report. End that
+    // grant when the producer goes to sleep, or a later arm may be the
+    // only wake it receives and find itself waiting on its own last grant.
+    // A real pending publication still belongs to its presenter. Release
+    // preserves last_granted_frame, so an immediate re-arm cannot double
+    // the display rate. Only the producer reads or releases the ticket.
+    const PublicationTicket held = gate_.outstanding();
+    if (!held || !surface_ || !(*surface_).state_) {
+        return;
+    }
+    detail::LiveSurfaceState& state = *(*surface_).state_;
+    const stxlib::ScopedLock lock(state.mutex);
+    if (state.generation == published_at_frame_) {
+        static_cast<void>(gate_.release(held));
+        waiting_ = false;
+    }
 }
 
 void LiveSurfacePacer::arm() noexcept {
