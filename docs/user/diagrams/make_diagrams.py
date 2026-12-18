@@ -2797,14 +2797,15 @@ def build_host_inside():
     y = s.begin_band(yb, 'RUNNER SLOTS', 'systemd user units of the CI user')
     gap = 14
     slots = steps_row(s, L + 12, y, R - L - 24,
-                      ['Slot 1: mint a single-use registration through the GitHub App, run one job, repeat',
-                       'Slot 2: the same; a held job does not block its slot'], gap, arrows=False)
+                      ['Slot 1: mint a single-use registration, run one long job, repeat',
+                       'Slot 2: the same, on its own cores',
+                       'Small slot: short jobs, its own label'], gap, arrows=False)
     b1 = s.end_band(max(b.b for b in slots) + 6)
     s.poly([(q.cx, q.b), (q.cx, yb - 2)], INK, 1.6)
     s.label(q.cx + 8, (q.b + yb) / 2 + 5, 'one job per registration')
 
     y2 = b1 + 50
-    y = s.begin_band(y2, 'JOB CONTAINER', 'one per job, from the slim job image: 4 CPUs, 24 GB')
+    y = s.begin_band(y2, 'JOB CONTAINER', 'one per job, from the slim job image, on its slot\'s cores')
     jobs = steps_row(s, L + 12, y, R - L - 24,
                      ['Runner and the job\'s steps', 'Build shims: phases, errors, hold'], gap, arrows=False)
     b2 = s.end_band(max(b.b for b in jobs) + 6)
@@ -2835,7 +2836,7 @@ def build_host_inside():
                'images; a replacement is one bootstrap script and two secrets.') + 6
     s.h = y - 6
     s.out(OUT.parents[1] / 'build-on' / 'diagrams' / 'build-host-inside.svg',
-          'The GitHub queue feeds two runner slots; each runs a job container with four stores mounted')
+          'The GitHub queue feeds two long-job slots and a small-job slot; each runs a job container with four stores mounted')
 
 
 @figure

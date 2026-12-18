@@ -37,8 +37,8 @@ job take the same prebuilt SDK, so a GUI.Forms program never compiles GUI.Forms.
 - A GitHub **organization**. Runner groups and organization-level GitHub Apps exist only
   in organizations; a personal account cannot host the build host's runners.
 - One x86-64 Linux machine for the build host, on Ubuntu 26.04 server. The kit's defaults
-  give each of two job slots 4 CPUs and 24 GB, and keep 28 GB of caches and images in memory,
-  so they are sized for 8 threads and 64 GB. An Intel NUC 11 (i7, 8 threads, 61 GB, 4.5 TB)
+  give each of two long-job slots 4 threads and 24 GB, a small slot for short jobs 4 GB,
+  and keep 28 GB of caches and images in memory, so they are sized for 8 threads and 64 GB. An Intel NUC 11 (i7, 8 threads, 61 GB, 4.5 TB)
   runs them.
 - A developer machine (macOS arm64, Windows or Linux) with Git, Python 3.11 or later,
   CMake, Ninja and ccache, and on macOS and Linux LLVM 23.1.7 on `PATH`

@@ -7,10 +7,11 @@ caches and a work folder mounted into it. A GitHub-hosted runner starts a clean 
 machine and downloads its caches each time. A build host starts a clean container and finds
 its caches already in place, so a job spends its time compiling what changed.
 
-The figure shows what is on the machine: the job queue feeds two runner slots, each slot
-runs one job container at a time, and four stores are mounted into every container.
+The figure shows what is on the machine: the job queue feeds two slots for long jobs and
+one for short jobs, each slot runs one job container at a time, and four stores are mounted
+into every container.
 
-![The GitHub job queue feeds two runner slots through single-use registrations. Each slot runs a job container from the slim job image. Four stores are mounted into every job container: the image store and the toolchain volume, read-only, and the cache in memory and the work folder.](diagrams/build-host-inside.svg)
+![The GitHub job queue feeds three runner slots through single-use registrations: two for long jobs, one for short jobs under its own label. Each slot runs a job container from the slim job image. Four stores are mounted into every job container: the image store and the toolchain volume, read-only, and the cache in memory and the work folder.](diagrams/build-host-inside.svg)
 
 ## The rules
 
@@ -20,10 +21,22 @@ runs one job container at a time, and four stores are mounted into every contain
 | A runner registration serves one job | no long-lived runner token on the machine | just-in-time configs minted through the GitHub App (`gf-jit.sh`); a failed start deletes its own registration |
 | The GitHub App key never enters a job | a job cannot register runners | the key is read by the slot, outside the container |
 | Jobs run as an unprivileged CI user, under rootless podman | a job cannot reach the host's root | the `gfci` user has no sudo; containers have no user-namespace remapping |
-| Every job gets 4 CPUs and 24 GB | one job cannot starve the other slot | `--cpus 4 --memory 24g` |
+| A long job runs on its slot's own whole cores, with 24 GB | one job cannot starve another, and `nproc` in a job counts only its own threads | `gf-slot-cpus` shares the cores out from the topology; `--cpuset-cpus`, `--memory 24g` |
+| A short job runs in the small slot, under a label of its own | a one-minute gate never queues behind a long compile | `LABELS_SMALL`; the job names `vars.LINUX_X64_SMALL_RUNNER` |
 | The cache server answers only the host and its containers | the cache is not reachable from the network | `etc/nftables.d-gf-cache.nft` |
 | Pull requests from forks never reach the host | a stranger's code never runs on it | the same-repository condition in every routed `runs-on`, and the organization's approval policy for outside contributors |
 | A different `toolchain.lock` is a different toolchain volume | jobs never see a half-updated toolchain | the volume's directory is keyed by the lock's SHA-256 |
+
+## Long and short jobs
+
+A build host has two kinds of slot. The numbered slots (`gf-runner@1`, `gf-runner@2`)
+take the long jobs, anything that compiles; each owns whole cores and 24 GB. The small
+slot (`gf-runner@small`) takes the short jobs: house style, change detection, coverage
+lookups, receipts, cache prunes, publication. It runs on the last core's threads, which it
+shares with the last numbered slot at CPU shares of 128 against their 1024, with 4 GB.
+
+A short job pays little for sharing a core, and it does not wait. Without the small slot,
+a one-minute gate waits for a free long-job slot, which can take as long as a compile.
 
 ## The job image
 
