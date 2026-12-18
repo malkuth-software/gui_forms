@@ -16,6 +16,15 @@ name: Exception escape graph
 # Linux x64 build's tree. The graph is whole-program, so every run covers
 # every unit of that tree; a change to no C or C++ file passes at once.
 #
+# A push to main whose tree the merged pull request's run already passed
+# here (tools/ci_main_coverage.py: that whole run completed with success)
+# checks nothing again: tools-shards finds the receipt the exception-graph
+# job wrote on the pull request and sets the scope to none, so every stage
+# skips its work and each job still reports success under its own name.
+# Building the same tree twice held main's one-minute gates 51 minutes
+# behind it on the two-slot NUC (gui_forms#536; owner, 2026-11-30: running
+# on main what the pull request checked is excess work).
+#
 # Three stages, each its own job, so none nears the owner's 30-minute budget
 # (50 is the limit, never raised). The single job this replaced hit 50 on
 # gui_forms #501: about 27 minutes building the generated headers' tools
@@ -73,7 +82,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  # The optimisation lint's unwind pass downloads the macOS job's artifact.
+  # The optimisation lint's unwind pass downloads the macOS job's artifact;
+  # the coverage lookup reads earlier runs and their receipts.
   actions: read
 concurrency:
   group: exception-graph-${{ github.head_ref || github.ref_name }}
@@ -106,6 +116,12 @@ jobs:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     continue-on-error: true
+    # Whether a push to main takes the merged pull request's exception graph;
+    # the later jobs follow it. Both shards look it up alike; a shard that
+    # did not get that far leaves it empty, and the graph is checked in full.
+    outputs:
+      covered: ${{ steps.covered.outputs.covered }}
+      producer-run: ${{ steps.covered.outputs.producer-run }}
     strategy:
       fail-fast: false
       matrix:
@@ -119,14 +135,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # A push to main whose tree the merged pull request's run already
+      # passed here (tools/ci_main_coverage.py) sets the scope to none below.
+      - name: Find the merged pull request's exception graph of this tree
+        id: covered
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: gui_forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --workflow .github/workflows/exception-graph.yml --kind exception-graph --job exception-graph
       # The same scope as the prepare job: no C or C++ change, no tools.
       - name: Find the changed C and C++ files
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          COVERED: ${{ steps.covered.outputs.covered }}
         run: |
           scope=full
-          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          if [ "$COVERED" = true ]; then
+            scope=none
+          elif [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
             listed=$(python3 -B template_harness/harness/check_state_machines.py --root gui_forms \
               --changed-from "$BASE" --list-changed)
             if [ -z "$listed" ]; then
@@ -269,6 +297,7 @@ jobs:
     timeout-minutes: 50
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
+      covered: ${{ steps.scope.outputs.covered }}
       runtime: ${{ steps.linux-runtime.outputs.directory }}
     steps:
       # The whole history, so the changed paths are taken from the merge base
@@ -287,13 +316,19 @@ jobs:
       # A pull request compares with its base, a merge group with the main
       # commit it extends, a push to main with the commit it replaced. The schedule, a manual run and a push without a usable
       # base check the whole tree, as does a change to the checker itself.
+      # A push to main that tools-shards found covered has scope none.
       - name: Find the changed C and C++ files
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          COVERED: ${{ needs.tools-shards.outputs.covered }}
+          PRODUCER: ${{ needs.tools-shards.outputs.producer-run }}
         run: |
           scope=full
-          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          if [ "$COVERED" = true ]; then
+            scope=none
+            echo "Run $PRODUCER passed the exception graph on this tree."
+          elif [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
             listed=$(python3 -B template_harness/harness/check_state_machines.py --root gui_forms \
               --changed-from "$BASE" --list-changed)
             if [ -z "$listed" ]; then
@@ -304,6 +339,7 @@ jobs:
             printf '%s\n' "$listed"
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "covered=${COVERED:-false}" >> "$GITHUB_OUTPUT"
           echo "Exception graph scope: $scope"
       # The compiler and Ninja come from the toolkit profile, through the shared Linux
       # package cache the native jobs fill on main (harness/install_linux_ci_packages.sh):
@@ -631,7 +667,14 @@ jobs:
     steps:
       - name: Nothing to check
         if: needs.prepare.outputs.scope == 'none'
-        run: echo "No C or C++ file changed; the graph is unchanged and the gate passes without a tree."
+        env:
+          COVERED: ${{ needs.prepare.outputs.covered }}
+        run: |
+          if [ "$COVERED" = true ]; then
+            echo "The merged pull request's run passed the graph on this tree; the gate passes without a tree."
+          else
+            echo "No C or C++ file changed; the graph is unchanged and the gate passes without a tree."
+          fi
       - uses: actions/checkout@v4
         if: needs.prepare.outputs.scope != 'none'
         with:
@@ -679,6 +722,8 @@ jobs:
       # tools/opt_lint/baseline.txt. Whichever of the two jobs finishes second
       # runs the pass; the facts come from this Linux tree, so functions of
       # the macOS host (not configured here) are unmapped and not checked.
+      # A covered push to main writes no facts, so the macOS job finds none
+      # and skips the pass: the merged pull request ran it on the same tree.
       - name: Keep the noexcept facts for the optimisation lint
         id: opt-lint-facts
         if: always() && needs.prepare.outputs.scope != 'none'
@@ -718,3 +763,20 @@ jobs:
           if [ -f exception-graph.txt ]; then
             { echo '```text'; head -200 exception-graph.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
+      # What a push to main that merges this tree takes instead of checking it
+      # again (tools/ci_main_coverage.py): a receipt of this job's graph check,
+      # written only when every step above passed on a tree it checked here.
+      - uses: ./gui_forms/.github/actions/harness-checkout
+        if: needs.prepare.outputs.scope != 'none' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+      - name: Record this tree's exception graph
+        id: record
+        if: needs.prepare.outputs.scope != 'none' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        working-directory: gui_forms
+        run: python3 -B tools/ci_tree_receipt.py write --kind exception-graph --out ../.ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30

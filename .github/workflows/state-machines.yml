@@ -14,6 +14,15 @@ name: State-machine gate
 # any change to the checker itself (a harness.lock bump counts only when the
 # checker's own files differ between the two pins).
 #
+# A push to main whose tree the merged pull request's run already passed
+# here (tools/ci_main_coverage.py: that whole run completed with success)
+# checks nothing again: tools-shards finds the receipt the state-machine-gate
+# job wrote on the pull request and sets the scope to none, so both jobs skip
+# their work and still report success under their own names. Checking the
+# same tree twice held main's one-minute gates 51 minutes behind it on the
+# two-slot NUC (gui_forms#536; owner, 2026-11-30: running on main what the
+# pull request checked is excess work).
+#
 # Each translation unit's diagnostics are kept between runs by content hash
 # (check_state_machines.py --cache): a push runs the front end only over the
 # units whose command, source, reached headers, compiler or stx pin changed.
@@ -45,7 +54,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  # The tools shards' compiler caches are artifacts of this run.
+  # The tools shards' compiler caches are artifacts of this run; the
+  # coverage lookup reads earlier runs and their receipts.
   actions: read
 # The daily schedule has its own group, so it and a push to main never
 # cancel each other.
@@ -80,6 +90,12 @@ jobs:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     continue-on-error: true
+    # Whether a push to main takes the merged pull request's state-machine
+    # gate; the gate job follows it. Both shards look it up alike; a shard
+    # that did not get that far leaves it empty, and the gate checks as before.
+    outputs:
+      covered: ${{ steps.covered.outputs.covered }}
+      producer-run: ${{ steps.covered.outputs.producer-run }}
     strategy:
       fail-fast: false
       matrix:
@@ -93,14 +109,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # A push to main whose tree the merged pull request's run already
+      # passed here (tools/ci_main_coverage.py) sets the scope to none below.
+      - name: Find the merged pull request's state-machine gate of this tree
+        id: covered
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: gui_forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --workflow .github/workflows/state-machines.yml --kind state-machines --job state-machine-gate
       # The same scope as the state-machine-gate job: no C or C++ change, no tools.
       - name: Find the changed C and C++ files
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          COVERED: ${{ steps.covered.outputs.covered }}
         run: |
           scope=full
-          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          if [ "$COVERED" = true ]; then
+            scope=none
+          elif [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
             listed=$(python3 -B template_harness/harness/check_state_machines.py --root gui_forms \
               --changed-from "$BASE" --list-changed)
             if [ -z "$listed" ]; then
@@ -258,18 +286,26 @@ jobs:
         with:
           python-version: '3.12'
       # The checker's own fixtures (rules, tuning, the changed-code scope).
+      # A covered push to main has nothing to check them for.
       - name: Test the checker
+        if: needs.tools-shards.outputs.covered != 'true'
         run: python3 -B -m unittest discover -s template_harness/harness -p test_state_machines.py
       # A pull request compares with its base, a merge group with the main
       # commit it extends, a push to main with the commit it replaced. The schedule, a manual run and a push without a usable
       # base check the whole tree, as does a change to the checker itself.
+      # A push to main that tools-shards found covered has scope none.
       - name: Find the changed C and C++ files
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          COVERED: ${{ needs.tools-shards.outputs.covered }}
+          PRODUCER: ${{ needs.tools-shards.outputs.producer-run }}
         run: |
           scope=full
-          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          if [ "$COVERED" = true ]; then
+            scope=none
+            echo "Run $PRODUCER passed the state-machine gate on this tree."
+          elif [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
             listed=$(python3 -B template_harness/harness/check_state_machines.py --root gui_forms \
               --changed-from "$BASE" --list-changed)
             if [ -z "$listed" ]; then
@@ -283,7 +319,14 @@ jobs:
           echo "State-machine gate scope: $scope"
       - name: Nothing to check
         if: steps.scope.outputs.scope == 'none'
-        run: echo "No C or C++ file changed; the gate passes without a tree."
+        env:
+          COVERED: ${{ needs.tools-shards.outputs.covered }}
+        run: |
+          if [ "$COVERED" = true ]; then
+            echo "The merged pull request's run passed the gate on this tree; the gate passes without a tree."
+          else
+            echo "No C or C++ file changed; the gate passes without a tree."
+          fi
       # The compiler and Ninja come from the toolkit profile, through the shared Linux
       # package cache the native jobs fill on main (harness/install_linux_ci_packages.sh):
       # an Ubuntu mirror outage then only matters when that cache is rebuilt.
@@ -530,3 +573,18 @@ jobs:
             state-machines.json
             state-machines.txt
           if-no-files-found: ignore
+      # What a push to main that merges this tree takes instead of checking it
+      # again (tools/ci_main_coverage.py): a receipt of this job's gate,
+      # written only when every step above passed on a tree it checked here.
+      - name: Record this tree's state-machine gate
+        id: record
+        if: steps.scope.outputs.scope != 'none' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        working-directory: gui_forms
+        run: python3 -B tools/ci_tree_receipt.py write --kind state-machines --out ../.ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30

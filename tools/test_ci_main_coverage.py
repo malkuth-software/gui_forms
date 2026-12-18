@@ -32,6 +32,7 @@ JOB: str = 'deployment-linux-x64 / deployment (ubuntu-24.04, linux-x64, LINUX, b
 NEEDED: str = 'gui-deployment-objects-linux-x64'
 WORKFLOWS: Path = Path(__file__).resolve().parents[1] / '.github' / 'workflows'
 STEP_START: re.Pattern[str] = re.compile(r'^      - (?:name|uses):', re.MULTILINE)
+STATUS_IN_CONDITION: re.Pattern[str] = re.compile(r'\b(?:always|success|failure|cancelled)\(\)')
 
 
 def zipped(receipt: dict[str, Any]) -> bytes:
@@ -318,6 +319,10 @@ class WorkflowTests(unittest.TestCase):
         web: str = (WORKFLOWS / 'web.yml').read_text(encoding='utf-8')
         self.assertIn('ci_tree_receipt.py write --kind web ', web)
         self.assertIn('ci_tree_receipt.py write --kind stxlib-web ', web)
+        graph: str = (WORKFLOWS / 'exception-graph.yml').read_text(encoding='utf-8')
+        self.assertIn('ci_tree_receipt.py write --kind exception-graph ', job_text(graph, 'exception-graph'))
+        machines: str = (WORKFLOWS / 'state-machines.yml').read_text(encoding='utf-8')
+        self.assertIn('ci_tree_receipt.py write --kind state-machines ', job_text(machines, 'state-machines'))
 
     def test_every_web_and_source_gate_step_waits_for_the_lookup(self) -> None:
         # Each job that looks up its receipt on main skips every later step
@@ -366,6 +371,74 @@ class WorkflowTests(unittest.TestCase):
         step: str
         for step in following:
             self.assertIn("steps.covered.outputs.covered != 'true'", step, first_line(step))
+
+    def test_graph_and_state_machine_lookups_name_their_final_jobs(self) -> None:
+        # The lookup runs in tools-shards on a push to main only, and names
+        # the job that writes the receipt by the name its run reports.
+        cases: list[tuple[str, str, str, str]] = [
+            ('exception-graph.yml', 'exception-graph', 'exception-graph', 'exception-graph'),
+            ('state-machines.yml', 'state-machines', 'state-machines', 'state-machine-gate')]
+        file: str
+        final: str
+        kind: str
+        job_name: str
+        for file, final, kind, job_name in cases:
+            workflow: str = (WORKFLOWS / file).read_text(encoding='utf-8')
+            shards: str = job_text(workflow, 'tools-shards')
+            self.assertIn('lookup --workflow .github/workflows/' + file + ' --kind ' + kind + ' --job ' + job_name + '\n',
+                          shards)
+            self.assertIn('\n    name: ' + job_name + '\n', job_text(workflow, final), file)
+            matches: list[str] = re.findall(r'id: covered\n        if: (.*)\n', workflow)
+            self.assertEqual(matches, ["github.event_name == 'push' && github.ref == 'refs/heads/main'"], file)
+            record: str = job_text(workflow, final)[job_text(workflow, final).index('id: record'):]
+            self.assertIn("(github.event_name == 'pull_request' || github.event_name == 'merge_group')",
+                          record.splitlines()[1], file)
+            self.assertNotRegex(record.splitlines()[1], STATUS_IN_CONDITION, file)
+
+    def test_a_covered_graph_or_state_machine_push_skips_every_job(self) -> None:
+        # Covered sets each job's scope to none, and every step after the
+        # scope (but the scope-none message and the receipt's upload) and
+        # every later job waits for a scope other than none.
+        graph: str = (WORKFLOWS / 'exception-graph.yml').read_text(encoding='utf-8')
+        machines: str = (WORKFLOWS / 'state-machines.yml').read_text(encoding='utf-8')
+        scoped: list[tuple[str, str, str, str]] = [
+            (graph, 'tools-shards', 'steps.covered.outputs.covered', "steps.scope.outputs.scope != 'none'"),
+            (graph, 'prepare', 'needs.tools-shards.outputs.covered', "steps.scope.outputs.scope != 'none'"),
+            (machines, 'tools-shards', 'steps.covered.outputs.covered', "steps.scope.outputs.scope != 'none'"),
+            (machines, 'state-machines', 'needs.tools-shards.outputs.covered',
+             "steps.scope.outputs.scope != 'none'")]
+        workflow: str
+        name: str
+        source: str
+        condition: str
+        for workflow, name, source, condition in scoped:
+            job: str = job_text(workflow, name)
+            scope: str = job[job.index('id: scope'):]
+            self.assertIn('COVERED: ${{ ' + source + ' }}', scope, name)
+            self.assertIn('if [ "$COVERED" = true ]; then\n            scope=none\n', scope, name)
+            following: list[str] = steps_after(job, 'id: scope')
+            self.assertGreater(len(following), 10, name)
+            step: str
+            for step in following:
+                if "scope == 'none'" in step or 'steps.record.outcome' in step:
+                    continue
+                self.assertIn(condition, step, name + ': ' + first_line(step))
+        shards: str
+        for shards in (job_text(graph, 'tools-shards'), job_text(machines, 'tools-shards')):
+            self.assertIn('covered: ${{ steps.covered.outputs.covered }}', shards)
+        self.assertIn("if: needs.prepare.outputs.scope != 'none'\n", job_text(graph, 'facts'))
+        final: str = job_text(graph, 'exception-graph')
+        self.assertIn('covered: ${{ steps.scope.outputs.covered }}', job_text(graph, 'prepare'))
+        # Every step of the final job; the optimisation lint's follow a
+        # scoped step's output.
+        starts: list[int] = [match.start() for match in STEP_START.finditer(final)] + [len(final)]
+        steps: list[str] = [final[starts[index]:starts[index + 1]] for index in range(len(starts) - 1)]
+        self.assertGreater(len(steps), 8)
+        for step in steps:
+            if ("scope == 'none'" in step or 'steps.record.outcome' in step
+                    or "steps.opt-lint-facts.outputs.written == 'true'" in step):
+                continue
+            self.assertIn("needs.prepare.outputs.scope != 'none'", step, 'exception-graph: ' + first_line(step))
 
 
 if __name__ == '__main__':

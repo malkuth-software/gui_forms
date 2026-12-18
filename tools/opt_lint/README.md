@@ -129,6 +129,9 @@ The unwind pass is skipped in these cases:
 - no C or C++ file changed (the exception graph writes no facts);
 - the facts are incomplete;
 - the native build was reused from an identical tree (no objects).
+- a push to main whose tree the merged pull request's run already passed
+  (the exception graph checks nothing again and writes no facts; the pull
+  request ran the pass on the same tree).
 
 The facts come from the exception graph's Linux tree, which does not
 configure the macOS host, so functions of `src/surface/macos/` are unmapped
