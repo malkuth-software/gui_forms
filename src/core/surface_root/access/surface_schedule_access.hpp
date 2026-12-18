@@ -32,6 +32,12 @@ class SurfaceScheduleAccess final {
 public:
     SurfaceScheduleAccess() = delete;
 
+    // The root's input time (SurfaceRoot::input_now: its input time source,
+    // else the steady clock), the clock a tooltip's delays are measured on.
+    [[nodiscard]] static FrameTime input_now(const SurfaceRoot& root) noexcept {
+        const FrameTime result = root.input_now();
+        return result;
+    }
     // A one-shot wake at `deadline` on the root's thread, for a tooltip's or
     // a toast's timing (SurfaceRoot::request_tool_tip_wake).
     [[nodiscard]] static FrameRequestToken request_tool_tip_wake(SurfaceRoot& root, FrameTime deadline,

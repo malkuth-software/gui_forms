@@ -14,8 +14,9 @@
 # too. ELF: the dynamic symbol table (`nm -D --defined-only`). Mach-O: the
 # external defined symbols (`nm -g --defined-only`; a symbol the exported
 # list leaves out is private extern, which -g omits). PE (a .dll): the
-# export table from `objdump -p`. Fails, naming each symbol not expected and
-# each expected one missing, or when the library exports nothing.
+# export table from `objdump -p`, less STXlib's C library's exit hand-off
+# (below). Fails, naming each symbol not expected and each expected one
+# missing, or when the library exports nothing.
 
 cmake_minimum_required(VERSION 3.25)
 include("${CMAKE_CURRENT_LIST_DIR}/PeTables.cmake")
@@ -81,6 +82,16 @@ if(DEFINED EXTRA_DEF AND NOT EXTRA_DEF STREQUAL "")
     endforeach()
 endif()
 
+# A Windows image built on STXlib's own C library exports that library's exit
+# hand-off, stxlib_libc_program_exit, from every image (STXlib
+# src/hosted/windows/libc/startup.cpp): a DLL's exit reaches the program's
+# through it. It is the runtime's, not an entry point, so a DLL may carry it;
+# a build on Microsoft's runtime does not.
+set(runtime_exports "")
+if(LIBRARY MATCHES "\\.[dD][lL][lL]$")
+    set(runtime_exports stxlib_libc_program_exit)
+endif()
+
 set(outside "")
 set(found "")
 foreach(symbol IN LISTS exported)
@@ -90,6 +101,10 @@ foreach(symbol IN LISTS exported)
         string(REGEX REPLACE "^_" "" name "${name}")
     endif()
     list(FIND accepted "${name}" position)
+    list(FIND runtime_exports "${name}" runtime_position)
+    if(NOT runtime_position EQUAL -1)
+        continue()
+    endif()
     if(position EQUAL -1)
         list(APPEND outside "${symbol}")
     else()

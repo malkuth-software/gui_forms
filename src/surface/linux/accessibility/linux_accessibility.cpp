@@ -734,13 +734,30 @@ const gchar* action_keybinding(AtkAction* object, gint index) {
     return gui_forms::detail::call_failing_fast("linux.atk.action_keybinding", &answer_action_keybinding, object,
                                                 index);
 }
+// The value the window takes with `action` (perform_semantic_action). ATK
+// publishes scroll as one entry, so it scrolls one page forward on the axis
+// that scrolls, the vertical first (semantic_types.hpp's scroll request);
+// the window refuses a scroll with no request. Every other action takes none.
+std::string action_value(const SemanticNode& node, SemanticAction action) {
+    std::string value{};
+    const SemanticScroll* const scroll = node.scroll.value();
+    if (action != SemanticAction::scroll || scroll == nullptr) {
+        return value;
+    }
+    if ((*scroll).vertical.scrolls) {
+        value = "h=none;v=large_increment";
+    } else if ((*scroll).horizontal.scrolls) {
+        value = "h=large_increment;v=none";
+    }
+    return value;
+}
 gboolean answer_do_action(AtkAction* object, gint index) {
     const std::vector<SemanticAction>& actions = data(object).actions;
     if (index < 0 || static_cast<std::size_t>(index) >= actions.size()) {
         return false;
     }
     const SemanticAction action = actions[index];
-    const gboolean result = perform(object, action);
+    const gboolean result = perform(object, action, action_value(data(object).node, action));
     return result;
 }
 gboolean do_action(AtkAction* object, gint index) {

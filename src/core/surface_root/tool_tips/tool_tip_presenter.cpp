@@ -265,7 +265,7 @@ std::optional<ToolTipEvent> ToolTipPresenter::open(ToolTipOrigin origin, ToolTip
     if (show_in_splash(splash, lines)) {
         state_ = std::move(splash);
         if (stay.count() > 0) {
-            arm(FrameClock::now() + stay);
+            arm(SurfaceScheduleAccess::input_now(window_) + stay);
         }
         return change;
     }
@@ -299,7 +299,7 @@ std::optional<ToolTipEvent> ToolTipPresenter::open(ToolTipOrigin origin, ToolTip
     position(showing);
     state_ = std::move(showing);
     if (stay.count() > 0) {
-        arm(FrameClock::now() + stay);
+        arm(SurfaceScheduleAccess::input_now(window_) + stay);
     }
     return change;
 }
@@ -471,7 +471,7 @@ std::optional<ToolTipEvent> ToolTipPresenter::close(State next) {
     if (!std::holds_alternative<Waiting>(state_)) {
         wake_.disconnect();
     }
-    last_closed_ = FrameClock::now();
+    last_closed_ = SurfaceScheduleAccess::input_now(window_);
     return change;
 }
 
@@ -734,7 +734,7 @@ void ToolTipPresenter::focus_changed(const Control::Ptr& focused) {
             if (!change) {
                 change = close(Idle{});
             }
-            wait(ToolTipOrigin::keyboard, std::move(subject), FrameClock::now());
+            wait(ToolTipOrigin::keyboard, std::move(subject), SurfaceScheduleAccess::input_now(window_));
         }
     }
     static_cast<void>(raise(std::move(change)));
@@ -766,7 +766,7 @@ void ToolTipPresenter::key_handled() {
         }
     }
     if (!subject.text.empty()) {
-        wait(ToolTipOrigin::keyboard, std::move(subject), FrameClock::now());
+        wait(ToolTipOrigin::keyboard, std::move(subject), SurfaceScheduleAccess::input_now(window_));
     }
     static_cast<void>(raise(std::move(change)));
 }
