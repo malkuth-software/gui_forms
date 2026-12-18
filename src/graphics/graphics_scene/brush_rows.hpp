@@ -42,8 +42,8 @@ class BrushRows final : public CoverageSink {
     }
 
     void light(PremultipliedPixel& color, const EdgeSample& at) const noexcept {
-        const double x = -brush_.settings.edge.height * at.slope_x;
-        const double y = -brush_.settings.edge.height * at.slope_y;
+        const double x = -brush_.settings.edge.height * static_cast<double>(at.slope_x);
+        const double y = -brush_.settings.edge.height * static_cast<double>(at.slope_y);
         const double diffuse = (x * light_x_ + y * light_y_ + light_z_) / std::sqrt(1.0 + x * x + y * y);
         const double change = (diffuse - light_z_) * 0.55 * static_cast<double>(color[3]);
         for (std::size_t channel = 0U; channel < 3U; ++channel) {
@@ -106,7 +106,8 @@ public:
             if (follows && edge == nullptr) {
                 continue;
             }
-            const Point sample_at = follows ? Point{(*edge).along, (*edge).across} : position;
+            const Point sample_at =
+                follows ? Point{static_cast<double>((*edge).along), static_cast<double>((*edge).across)} : position;
             PremultipliedPixel color =
                 paint_.kind == GraphicsPaintKind::solid ? paint_.solid : plain_.colour_at(sample_at.x, sample_at.y);
             std::uint32_t weight = static_cast<std::uint32_t>(coverage[i] * 255.0F + 0.5F);
@@ -121,10 +122,10 @@ public:
                 }
             }
             if (settings.pen.band_count != 0U) {
-                if (!edge || !(width_ > 0.0)) {
+                if (edge == nullptr || !(width_ > 0.0)) {
                     continue;
                 }
-                const double fraction = std::clamp(0.5 + (*edge).across / width_, 0.0, 1.0);
+                const double fraction = std::clamp(0.5 + static_cast<double>((*edge).across) / width_, 0.0, 1.0);
                 color = {};
                 for (std::size_t band = 0; band < settings.pen.band_count; ++band) {
                     const PenBand& ink = settings.pen.bands[band];
@@ -134,7 +135,7 @@ public:
                     }
                 }
             }
-            if (edge && settings.edge.width > 0.0) {
+            if (edge != nullptr && settings.edge.width > 0.0) {
                 light(color, *edge);
             }
             deposit(line + i * 4U, color, weight);

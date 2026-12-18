@@ -112,10 +112,14 @@ public:
         const double tx = dx / extent;
         const double ty = dy / extent;
         const double limit = reach + 1.0;
-        const std::int32_t top = static_cast<std::int32_t>(
-            std::clamp(std::floor(std::min(a.y, b.y) - limit), double(bounds_.top), double(bounds_.bottom)));
-        const std::int32_t end = static_cast<std::int32_t>(
-            std::clamp(std::ceil(std::max(a.y, b.y) + limit), double(bounds_.top), double(bounds_.bottom)));
+        const double box_left = static_cast<double>(bounds_.left);
+        const double box_top = static_cast<double>(bounds_.top);
+        const double box_right = static_cast<double>(bounds_.right);
+        const double box_bottom = static_cast<double>(bounds_.bottom);
+        const std::int32_t top =
+            static_cast<std::int32_t>(std::clamp(std::floor(std::min(a.y, b.y) - limit), box_top, box_bottom));
+        const std::int32_t end =
+            static_cast<std::int32_t>(std::clamp(std::ceil(std::max(a.y, b.y) + limit), box_top, box_bottom));
         for (std::int32_t y = top; y < end; ++y) {
             const double py = static_cast<double>(y) + 0.5 - a.y;
             double left = std::min(a.x, b.x) - limit;
@@ -126,10 +130,8 @@ public:
                 left = std::max(left, centre - span);
                 right = std::min(right, centre + span);
             }
-            const std::int32_t first =
-                static_cast<std::int32_t>(std::clamp(std::floor(left), double(bounds_.left), double(bounds_.right)));
-            const std::int32_t last =
-                static_cast<std::int32_t>(std::clamp(std::ceil(right), double(bounds_.left), double(bounds_.right)));
+            const std::int32_t first = static_cast<std::int32_t>(std::clamp(std::floor(left), box_left, box_right));
+            const std::int32_t last = static_cast<std::int32_t>(std::clamp(std::ceil(right), box_left, box_right));
             for (std::int32_t x = first; x < last;) {
                 const std::size_t cell = tile(x, y);
                 if (tiles_[cell] == 0U) {
@@ -157,7 +159,7 @@ public:
                     const double d = std::sqrt(rx * rx + ry * ry);
                     // index: origin <= x < stop, which ends at the tile's right edge, so the row stays in its tile.
                     EdgeSample& sample = row[x - origin];
-                    if (d >= sample.distance || d > limit) {
+                    if (d >= static_cast<double>(sample.distance) || d > limit) {
                         continue;
                     }
                     const double across = py * tx - px * ty;
@@ -203,11 +205,13 @@ class CoverageCache final : public CoverageSink {
     };
     stxlib::Vector<Row> rows_{};
     stxlib::Vector<float> weights_{};
+    bool ready_{};
 
 public:
-    bool ready{};
+    [[nodiscard]] bool ready() const noexcept { return ready_; }
+    void mark_ready() noexcept { ready_ = true; }
     void reset() noexcept {
-        ready = false;
+        ready_ = false;
         rows_.clear();
         weights_.clear();
     }

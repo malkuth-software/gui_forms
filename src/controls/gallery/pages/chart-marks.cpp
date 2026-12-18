@@ -37,21 +37,22 @@ void add_axis(PlotView& plot, PlotAxisDirection direction, plots::PlotRange rang
     plot.add_child(axis);
 }
 
-[[nodiscard]] std::shared_ptr<PlotView> plot_of(const char* stem, const std::string_view name,
+[[nodiscard]] std::shared_ptr<PlotView> plot_of(const std::string_view stem, const std::string_view name,
                                                 std::shared_ptr<PlotCustomSeries> series) {
-    const std::shared_ptr<PlotView> plot = make_control<PlotView>(StableId(std::string("gallery.chart-marks.") + stem));
+    const std::shared_ptr<PlotView> plot =
+        make_control<PlotView>(StableId(std::string("gallery.chart-marks.").append(stem)));
     (*plot).accessible_name = std::string(name);
     const std::shared_ptr<PlotSeriesItem> item =
-        make_control<PlotSeriesItem>(StableId(std::string("gallery.chart-marks.") + stem + ".series"));
+        make_control<PlotSeriesItem>(StableId(std::string("gallery.chart-marks.").append(stem).append(".series")));
     const PlotCustomExtent limits = (*series).extent();
     (*item).set_custom(std::move(series));
     (*plot).add_child(item);
     // Establish the initial ranges once. Later user pan and zoom own them.
-    if (std::string_view(stem) == "radar") {
+    if (stem == "radar") {
         // Square data units inside the axes of the 436 by 258 specimen.
         add_axis(*plot, PlotAxisDirection::horizontal, {-1.93, 1.93});
         add_axis(*plot, PlotAxisDirection::vertical, {-1.10, 1.10});
-    } else if (std::string_view(stem) == "candles") {
+    } else if (stem == "candles") {
         const double padding = limits.y.extent() * 0.06;
         add_axis(*plot, PlotAxisDirection::horizontal, {limits.x.minimum - 0.5, limits.x.maximum + 0.5});
         add_axis(*plot, PlotAxisDirection::vertical, {limits.y.minimum - padding, limits.y.maximum + padding});

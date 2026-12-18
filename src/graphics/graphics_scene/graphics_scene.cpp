@@ -333,7 +333,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
     return points;
 }
 
-[[nodiscard]] int direction_of(std::span<const Point> ring, std::span<const Point> next) noexcept {
+[[nodiscard]] std::int32_t direction_of(std::span<const Point> ring, std::span<const Point> next) noexcept {
     if (ring.size() != next.size() || ring.size() < 3U) {
         return 0;
     }
@@ -367,7 +367,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
     std::int64_t winding = 1;
     for (const FlattenedContour& contour : contours.subspan(1U)) {
         const std::span<const Point> next = open_ring(points.subspan(start, contour.end - start));
-        const int direction = direction_of(ring, next);
+        const std::int32_t direction = direction_of(ring, next);
         if (direction == 0) {
             return contours.size();
         }
@@ -681,9 +681,9 @@ void mark(GraphicsSceneState& state, Node& node, std::uint32_t slot) noexcept {
             return false;
         }
         std::size_t start = 0U;
-        for (const std::uint32_t end : node.local.ends) {
-            state.raster.add_polygon(points.subspan(start, end - start));
-            start = end;
+        for (const std::uint32_t contour_end : node.local.ends) {
+            state.raster.add_polygon(points.subspan(start, contour_end - start));
+            start = contour_end;
         }
         state.raster.resolve(rule, sink, clip);
     }
@@ -702,13 +702,13 @@ void mark(GraphicsSceneState& state, Node& node, std::uint32_t slot) noexcept {
         BrushRows ink(*node.brush, node.device_paint, target, node.stroke.width);
         CoverageCache& cache = (*node.brush).coverage;
         const PixelBox visible = intersect_boxes(node.box, extent_box(state));
-        if (!cache.ready && cache.prepare(visible)) {
+        if (!cache.ready() && cache.prepare(visible)) {
             if (!draw_outline(state, node, visible, target, cache)) {
                 return false;
             }
-            cache.ready = true;
+            cache.mark_ready();
         }
-        if (cache.ready) {
+        if (cache.ready()) {
             cache.replay(clip, ink);
             return true;
         }
@@ -825,7 +825,7 @@ void set_inks(detail::BrushSettings& settings, stxlib::View<Color> palette) noex
 GraphicsAdded GraphicsScene::add_instance(GraphicsNodeId source, GraphicsTransform transform) {
     GraphicsSceneState& state = *state_;
     Node* const original = detail::node_at(state, source);
-    if (!original || (*original).kind == NodeKind::mesh || !transform.finite()) {
+    if (original == nullptr || (*original).kind == NodeKind::mesh || !transform.finite()) {
         return {GraphicsCheck::invalid_argument, {}};
     }
     // Promote to shared storage only on the first instance. The source
@@ -851,7 +851,7 @@ GraphicsAdded GraphicsScene::add_instance(GraphicsNodeId source, GraphicsTransfo
     }
     GraphicsNodeId id{};
     Node* const node = detail::new_node(state, id);
-    if (!node) {
+    if (node == nullptr) {
         return {GraphicsCheck::out_of_memory, {}};
     }
     // new_node may relocate the entire array. Fetch the source again.
@@ -872,7 +872,7 @@ GraphicsAdded GraphicsScene::add_instance(GraphicsNodeId source, GraphicsTransfo
 
 GraphicsCheck GraphicsScene::set_clip(GraphicsNodeId id, Rect clip) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || !clip.finite() || clip.width < 0.0 || clip.height < 0.0 || !std::isfinite(clip.right()) ||
+    if (node == nullptr || !clip.finite() || clip.width < 0.0 || clip.height < 0.0 || !std::isfinite(clip.right()) ||
         !std::isfinite(clip.bottom())) {
         return GraphicsCheck::invalid_argument;
     }
@@ -883,7 +883,7 @@ GraphicsCheck GraphicsScene::set_clip(GraphicsNodeId id, Rect clip) {
 
 GraphicsCheck GraphicsScene::clear_clip(GraphicsNodeId id) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node) {
+    if (node == nullptr) {
         return GraphicsCheck::invalid_argument;
     }
     (*node).clip.reset();
@@ -893,11 +893,11 @@ GraphicsCheck GraphicsScene::clear_clip(GraphicsNodeId id) {
 
 GraphicsCheck GraphicsScene::set_pen_pattern(GraphicsNodeId id, const PenPattern& pattern) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind != NodeKind::stroke || !detail::valid_pen(pattern)) {
+    if (node == nullptr || (*node).kind != NodeKind::stroke || !detail::valid_pen(pattern)) {
         return GraphicsCheck::invalid_argument;
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     (*brush).settings.pen = pattern;
@@ -908,12 +908,12 @@ GraphicsCheck GraphicsScene::set_pen_pattern(GraphicsNodeId id, const PenPattern
 
 GraphicsCheck GraphicsScene::set_brush_placement(GraphicsNodeId id, BrushPlacement placement) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind == NodeKind::mesh ||
+    if (node == nullptr || (*node).kind == NodeKind::mesh ||
         !detail::valid_placement(placement, (*node).kind == NodeKind::stroke)) {
         return GraphicsCheck::invalid_argument;
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     const bool followed = (*brush).uses_line();
@@ -929,8 +929,8 @@ GraphicsCheck GraphicsScene::set_brush_placement(GraphicsNodeId id, BrushPlaceme
 GraphicsCheck GraphicsScene::set_texture(GraphicsNodeId id, std::uint32_t width, std::uint32_t height,
                                          stxlib::View<InkSample> samples, stxlib::View<Color> palette) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind == NodeKind::mesh || width > 1024U || height > 1024U || (width == 0U) != (height == 0U) ||
-        samples.count() != width * height || palette.count() > 256U || (width == 0U && !palette.empty())) {
+    if (node == nullptr || (*node).kind == NodeKind::mesh || width > 1024U || height > 1024U ||
+        (width == 0U) != (height == 0U) || samples.count() != width * height || palette.count() > 256U || (width == 0U && !palette.empty())) {
         return GraphicsCheck::invalid_argument;
     }
     std::shared_ptr<detail::InkCell> cell{};
@@ -956,7 +956,7 @@ GraphicsCheck GraphicsScene::set_texture(GraphicsNodeId id, std::uint32_t width,
         }
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     (*brush).settings.cell = std::move(cell);
@@ -968,7 +968,7 @@ GraphicsCheck GraphicsScene::set_texture(GraphicsNodeId id, std::uint32_t width,
 
 GraphicsCheck GraphicsScene::set_palette(GraphicsNodeId id, stxlib::View<Color> palette) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || !(*node).brush || palette.count() > 256U) {
+    if (node == nullptr || !(*node).brush || palette.count() > 256U) {
         return GraphicsCheck::invalid_argument;
     }
     detail::BrushSettings& settings = (*(*node).brush).settings;
@@ -982,14 +982,14 @@ GraphicsCheck GraphicsScene::set_palette(GraphicsNodeId id, stxlib::View<Color> 
 
 GraphicsCheck GraphicsScene::set_edge_profile(GraphicsNodeId id, EdgeProfile profile) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind == NodeKind::mesh || !detail::finite_point(profile.light) ||
+    if (node == nullptr || (*node).kind == NodeKind::mesh || !detail::finite_point(profile.light) ||
         !(profile.width == 0.0 || (profile.width >= 1.0 / 256.0 && profile.width <= 128.0)) ||
         !(std::abs(profile.height) <= 128.0) || std::abs(profile.light.x) > 1024.0 ||
         std::abs(profile.light.y) > 1024.0) {
         return GraphicsCheck::invalid_argument;
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     // The cubic profile has a fixed derivative. Height and lighting only

@@ -42,7 +42,7 @@ struct TextureCache final {
 
     [[nodiscard]] bool covers(const gui_drawing::BrushSnapshot& brush, Rect area,
                               gui_drawing::InterpolationMode mode) const noexcept {
-        if (!source || interpolation != mode || !bounds.contains(area)) {
+        if (source == nullptr || interpolation != mode || !bounds.contains(area)) {
             return false;
         }
         const gui_drawing::ImageSnapshot& old = (*source).image;
