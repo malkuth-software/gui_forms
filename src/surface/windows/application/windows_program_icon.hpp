@@ -24,9 +24,17 @@ namespace gui_forms::host::windows_detail {
 // The executable's icon group, by GUI.Forms' convention and Explorer's.
 inline constexpr WORD program_icon_group = 1U;
 
+// RT_GROUP_ICON and IDI_APPLICATION in their wide form. The SDK spells both
+// through MAKEINTRESOURCE, which is narrow unless the includer defines
+// UNICODE; this header calls the W functions, so it names the wide
+// resources itself and compiles whichever character set the includer chose.
+inline constexpr WORD group_icon_resource_type = 14U; // RT_GROUP_ICON: RT_ICON (3) + DIFFERENCE (11)
+inline constexpr WORD generic_application_icon = 32512U; // IDI_APPLICATION
+
 // Whether `module` carries icon group 1 (RT_GROUP_ICON).
 [[nodiscard]] inline bool program_has_icon_group(HINSTANCE module) noexcept {
-    const HRSRC found = FindResourceW(module, MAKEINTRESOURCEW(program_icon_group), RT_GROUP_ICON);
+    const HRSRC found = FindResourceW(module, MAKEINTRESOURCEW(program_icon_group),
+                                      MAKEINTRESOURCEW(group_icon_resource_type));
     const bool present = found != nullptr;
     return present;
 }
@@ -54,7 +62,7 @@ inline void fill_program_class_icons(WNDCLASSEXW& native_class, HINSTANCE module
     HICON large = load_program_icon(module, GetSystemMetrics(SM_CXICON));
     HICON small = load_program_icon(module, GetSystemMetrics(SM_CXSMICON));
     if (large == nullptr) {
-        large = LoadIconW(nullptr, IDI_APPLICATION);
+        large = LoadIconW(nullptr, MAKEINTRESOURCEW(generic_application_icon));
     }
     native_class.hIcon = large;
     native_class.hIconSm = small;
