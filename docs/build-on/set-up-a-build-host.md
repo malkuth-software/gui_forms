@@ -81,12 +81,12 @@ INSTALLATION_ID=<the installation ID>
 ORG=example-org
 RUNNER_GROUP_ID=<group id>
 LABELS='["self-hosted","linux","x64","example-build"]'
-SLOTS=2
 LABELS_SMALL='["self-hosted","linux","x64","example-build-small"]'
 ```
 
-`SLOTS` is the number of slots for long jobs, which share the cores out whole.
-`LABELS_SMALL` adds the small slot for short jobs; leave it out for none.
+`LABELS_SMALL` adds the small slot for short jobs; leave it out for none. The bootstrap's
+`--slots N` (default 2) sets the number of slots for long jobs, which share the cores out
+whole.
 
 Copy the key to the host as `/etc/gf-runner/app.pem` and delete the downloaded copy:
 
