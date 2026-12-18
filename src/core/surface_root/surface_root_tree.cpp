@@ -2872,7 +2872,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         }
         note_window_toast_inputs(false);
         if (tool_tips_) {
-            (*tool_tips_).pointer_moved(event.position, hovered_.lock(), FrameClock::now());
+            (*tool_tips_).pointer_moved(event.position, hovered_.lock(), input_time);
             if (window_destroyed(*lifetime, presenting)) {
                 return true;
             }
