@@ -371,6 +371,16 @@ gf_status read_directory(const gf_utf8_view view, const SlotIdentity slot, stxli
     if (read != GF_STATUS_OK) {
         return read;
     }
+#if defined(_WIN32)
+    // A Windows caller names the directory as its host does, '\' or '/'
+    // separating; STXlib's Path separates with '/' (as Path::from_windows_name
+    // reads a host name). '\' is ASCII, never inside a multi-byte sequence.
+    std::string separated(text);
+    for (char& character : separated) {
+        if (character == '\\') character = '/';
+    }
+    text = separated;
+#endif
     stxlib::OperationResult<stxlib::Path> parsed = stxlib::Path::parse(stxlib_text(text));
     if (parsed.failed()) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a directory is a valid path");
