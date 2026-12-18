@@ -1107,6 +1107,26 @@ TextSpan string_at(Object& object, int offset, std::uint32_t granularity) {
     return span;
 }
 
+// Whether character `offset` is a place a caret or a selection end may
+// take: the text's ends or the start of a grapheme (a caret is never
+// between a base and its combining marks), as the ATK bridge refused.
+// Without a text layout the character boundary is all that is known.
+bool caret_boundary(Object& object, int offset) {
+    const std::optional<std::size_t> byte = byte_offset(object, offset);
+    if (!byte) {
+        return false;
+    }
+    if (*byte == 0U || *byte == object.node.value.size() || !fetch_text_layout(object)) {
+        return true;
+    }
+    for (const SemanticTextGrapheme& grapheme : (*object.owner).text_layout.graphemes) {
+        if (grapheme.range.start.value() == *byte) {
+            return true;
+        }
+    }
+    return false;
+}
+
 Extents character_extents(Object& object, int offset, std::uint32_t coordinates) {
     Extents box{-1, -1, -1, -1};
     if (!fetch_text_layout(object)) {
@@ -1709,7 +1729,8 @@ Answer answer_text(Object& object, TextView member, dbus::Reader& in, dbus::Writ
         if (!read_int(in, offset)) {
             return Answer::invalid_arguments;
         }
-        const bool taken = reachable(object) && offset >= 0 && offset <= character_count(object);
+        const bool taken = reachable(object) && offset >= 0 && offset <= character_count(object) &&
+                           caret_boundary(object, offset);
         if (taken) {
             defer_text_selection(object, offset, offset);
         }
@@ -1762,7 +1783,8 @@ Answer answer_text(Object& object, TextView member, dbus::Reader& in, dbus::Writ
             end = start;
         }
         const int count = character_count(object);
-        taken = taken && start >= 0 && end >= 0 && start <= count && end <= count;
+        taken = taken && start >= 0 && end >= 0 && start <= count && end <= count && caret_boundary(object, start) &&
+                caret_boundary(object, end);
         if (taken) {
             defer_text_selection(object, start, end);
         }
@@ -2861,18 +2883,19 @@ void LinuxAccessibility::forward_key(const AccessibleKey& key) {
     if (!(*impl_).attached || !listening()) {
         return;
     }
-    // DeviceEventController.NotifyListenersSync((uiuuisb)): the event type
+    // DeviceEventController.NotifyListenersSync((uiiiisb)): the event type
     // (0 pressed, 1 released), the keysym, the keycode, the modifier mask,
-    // the time, the text and whether it is text. The keycode and the mask
-    // are 32-bit on the bus since at-spi2-core 2011 (the registry declares
-    // and checks (uiuuisb)); 16-bit (uinnisb) is the retired form.
+    // the time, the text and whether it is text. The registry takes the
+    // keycode and the mask as 32-bit signed (uiiiisb), or the retired 16-bit
+    // (uinnisb) form (at-spi2-core's spi_dbus_demarshal_deviceEvent); it
+    // refuses the (uiuuisb) its introspection declares.
     Vector<Byte> body{};
     dbus::Writer out(body);
     out.begin_struct();
     out.uint32(key.pressed ? 0U : 1U);
     out.int32(static_cast<stxlib::i32>(key.keysym));
-    out.uint32(key.keycode);
-    out.uint32(key.modifiers);
+    out.int32(static_cast<stxlib::i32>(key.keycode));
+    out.int32(static_cast<stxlib::i32>(key.modifiers));
     out.int32(static_cast<stxlib::i32>(key.time));
     out.string(text_of(key.text));
     out.boolean(key.is_text);

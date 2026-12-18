@@ -26,7 +26,7 @@
 // - peripheral (item 9): AT-SPI has no slot; not published.
 // - custom_actions (item 11): one Action entry each after the node's own
 //   actions, named by ID, described by label (atspi_actions).
-// - scroll (item 13): Action entries scroll up, down, left and right on an
+// - scroll (item 13): Action entries scroll down, up, right and left on an
 //   axis that scrolls (atspi_actions), and the "scroll-x"/"scroll-y"
 //   percentage attributes.
 // - source_file, source_line (item 17, debug builds): the "source" attribute.
