@@ -187,11 +187,15 @@ namespace {
         const stxlib::MutableView<r3::MeshVertex> posed = state.posed.mutable_view();
         const stxlib::View<GraphicsVertex3D> local = object.vertices.view();
         const GraphicsTransform3D transform = object.transform;
+        // Two passes: the twelve transform terms and nine normal terms fill
+        // the vector registers, so the colour unpack's constants would spill.
         for (std::size_t index = 0U; index < count; ++index) {
             const GraphicsVertex3D& vertex = local[index];
             posed[index].position = vec3(transform.apply(vertex.position));
             posed[index].normal = vec3(transform.apply_normal(vertex.normal));
-            posed[index].color = raster3d_color(vertex.color);
+        }
+        for (std::size_t index = 0U; index < count; ++index) {
+            posed[index].color = raster3d_color(local[index].color);
         }
         // Local winding is already final for every orientation-preserving
         // transform. Only a mirror needs the second index buffer.
