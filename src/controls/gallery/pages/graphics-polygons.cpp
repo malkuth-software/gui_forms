@@ -8,11 +8,11 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "stxlib/math.hpp"
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <array>
 #include <cstddef>
 #include <memory>
-#include <stdexcept>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -90,7 +90,7 @@ private:
             const graphics::GraphicsAdded edge =
                 scene2d_.scene.add_stroke(path.view(), stroke, graphics::GraphicsPaint::solid(highlights[ring]));
             if (fill.check != graphics::GraphicsCheck::ok || edge.check != graphics::GraphicsCheck::ok) {
-                throw std::runtime_error("Gallery polygon creation failed");
+                gui_forms::fail_fast("gallery.graphics.polygons", "polygon creation failed");
             }
             shape.fill = fill.id;
             shape.outline = edge.id;

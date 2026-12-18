@@ -278,6 +278,7 @@ void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink, PixelBox 
         const std::int32_t left = std::max(begin_x, clip.left);
         const std::int32_t right = std::min(begin_x + written, clip.right);
         if (right > left) {
+            // index: begin_x <= left < right <= begin_x + written, inside the written values.
             const std::span<const float> coverage(folded.data() + (left - begin_x),
                                                   static_cast<std::size_t>(right - left));
             sink.row(box_.top + row, left, coverage);

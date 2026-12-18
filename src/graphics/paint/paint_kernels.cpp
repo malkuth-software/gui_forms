@@ -173,6 +173,7 @@ void PaintSink::opaque_box(PixelBox box) const noexcept {
     const std::size_t width = static_cast<std::size_t>(box.right - box.left);
     const std::size_t bytes = width * 4U;
     const std::size_t offset = static_cast<std::size_t>(box.left) * 4U;
+    // index: the box is the node's opaque box clipped to the draw clip, inside the target.
     std::byte* const first = target_.pixels.data() + static_cast<std::size_t>(box.top) * target_.row_bytes + offset;
     const bool linear = paint_.kind == GraphicsPaintKind::linear_gradient;
     const bool solid = paint_.kind == GraphicsPaintKind::solid;

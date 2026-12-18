@@ -11,6 +11,7 @@
 
 #include "stxlib/math.hpp"
 #include "stxlib/rounding.hpp"
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,7 +21,6 @@
 #include <cstdio>
 #include <memory>
 #include <string>
-#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -171,7 +171,7 @@ private:
                 index < paths_.size() ? scene2d_.scene.add_fill(paths_[kind].view(), PolygonFillRule::nonzero, paint)
                                       : scene2d_.scene.add_instance(shapes_[kind].node, start);
             if (added.check != graphics::GraphicsCheck::ok) {
-                throw std::runtime_error("Gallery stress scene creation failed");
+                gui_forms::fail_fast("gallery.graphics.stress", "stress scene creation failed");
             }
             shape.node = added.id;
             if (index < paths_.size()) {

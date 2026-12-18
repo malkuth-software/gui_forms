@@ -205,7 +205,9 @@ namespace {
             for (std::size_t triangle = 0U; triangle < corners; triangle += 3U) {
                 // index: the admitted index count is a multiple of three.
                 flipped[triangle] = indices[triangle];
+                // index: as the line above.
                 flipped[triangle + 1U] = indices[triangle + 2U];
+                // index: as the line above.
                 flipped[triangle + 2U] = indices[triangle + 1U];
             }
             indices = std::span<const std::uint32_t>(flipped.data(), corners);

@@ -11,6 +11,7 @@
 // first frames.
 
 #include "gui_forms/graphics/graphics_scene/graphics_scene.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 
 #include "../../core/raster/shaded_triangles/shaded_triangles.hpp"
 #include "../coverage/coverage_raster.hpp"
@@ -325,7 +326,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
 // after integration would treat two identical half-pixel edges as a full
 // pixel (even for even-odd). Recognise repetitions at flatten time.
 // Cyclic starts and either winding are permitted for simple closed rings.
-[[nodiscard]] std::span<const Point> open_ring(std::span<const Point> points) noexcept {
+[[nodiscard]] std::span<const Point> open_ring(std::span<const Point> points GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (points.size() > 1U && points.front() == points.back()) {
         return points.first(points.size() - 1U);
     }

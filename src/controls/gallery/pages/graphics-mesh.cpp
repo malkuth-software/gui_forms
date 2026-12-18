@@ -6,10 +6,10 @@
 
 #include "gui_forms/controls/check_box.hpp"
 #include "stxlib/math.hpp"
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
-#include <stdexcept>
 #include <cstddef>
 #include <memory>
 #include <vector>
@@ -44,7 +44,7 @@ public:
         ring.shininess = 64.0;
         const graphics::GraphicsAdded body = scene_.add_torus(1.6, 0.45, 32U, 96U, ring);
         if (body.check != graphics::GraphicsCheck::ok) {
-            throw std::runtime_error("Gallery torus creation failed");
+            gui_forms::fail_fast("gallery.graphics.mesh", "torus creation failed");
         }
         torus_ = body.id;
         constexpr std::array<Color, 4> enamel{Color::rgba(73, 204, 200), Color::rgba(255, 236, 193),
@@ -58,7 +58,7 @@ public:
             bead.ambient = 0.36;
             const graphics::GraphicsAdded ball = scene_.add_sphere(bead_radius, 16U, 32U, bead);
             if (ball.check != graphics::GraphicsCheck::ok) {
-                throw std::runtime_error("Gallery bead creation failed");
+                gui_forms::fail_fast("gallery.graphics.mesh", "bead creation failed");
             }
             beads_.push_back(ball.id);
         }
