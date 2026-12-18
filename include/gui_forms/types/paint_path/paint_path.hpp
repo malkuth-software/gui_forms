@@ -134,6 +134,19 @@ inline constexpr double stroke_trim_tolerance = 1.0 / 16.0;
 // path of points only.
 [[nodiscard]] GUI_FORMS_API stxlib::Optional<double> paint_path_length(PaintPathView path, double tolerance) noexcept;
 
+struct GUI_FORMS_API PathLocation final {
+    Point point{};
+    Point tangent{};
+    Point normal{};
+    std::size_t contour{};
+};
+
+// Same chord measure as paint_path_length. At a corner use the outgoing
+// nonempty chord. The last endpoint takes its incoming chord. Distance
+// is clamped to the path. Invalid or lengthless paths have no location.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<PathLocation>
+locate_paint_path(PaintPathView path, double distance, double tolerance = stroke_trim_tolerance) noexcept;
+
 // The part of a path a stroke keeps (Lottie's and ThorVG's trim path):
 // `start` and `end` are fractions of the path's whole length (every
 // contour end to end, paint_path_length), each in [0, 1], and either may

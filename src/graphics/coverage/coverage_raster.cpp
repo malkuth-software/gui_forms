@@ -116,9 +116,29 @@ void CoverageRaster::add_row_piece(std::int32_t row, double x_top, double x_bott
     const std::size_t stride = static_cast<std::size_t>(width_) + 2U;
     // index: row is clipped to [0, rows_) by add_line; cells_ holds rows_ * stride.
     float* const cells = cells_.begin() + static_cast<std::size_t>(row) * stride;
+    // The two outer cells hold the shoulders of the linear ramp.
+    // In its interior the integral is affine, with constant first
+    // difference 1 / extent. Preserve the original arithmetic on both
+    // sides of each transition (including subpixel and vertical edges).
     double previous = 0.0;
-    for (std::int32_t column = first; column <= last; ++column) {
-        // u = column + 1 - x runs from column + 1 - high to column + 1 - low.
+    const std::int32_t left_end = std::min(last + 1, first + 2);
+    for (std::int32_t column = first; column < left_end; ++column) {
+        const double right = static_cast<double>(column) + 1.0;
+        const double covered = mean_clamp(right - high, right - low);
+        cells[column] += static_cast<float>(height * (covered - previous));
+        previous = covered;
+    }
+    const std::int32_t right_begin = std::max(left_end, last - 1);
+    if (right_begin > left_end) {
+        const double extent = high - low;
+        const float delta = static_cast<float>(height / extent);
+        for (std::int32_t column = left_end; column < right_begin; ++column) {
+            cells[column] += delta;
+        }
+        const double right = static_cast<double>(right_begin);
+        previous = mean_clamp(right - high, right - low);
+    }
+    for (std::int32_t column = right_begin; column <= last; ++column) {
         const double right = static_cast<double>(column) + 1.0;
         const double covered = mean_clamp(right - high, right - low);
         cells[column] += static_cast<float>(height * (covered - previous));
@@ -172,6 +192,10 @@ void CoverageRaster::add_line(Point from, Point to) noexcept {
     // piece is wholly left of, inside or right of the band before x is
     // clamped (a clamped crossing piece would bend the edge).
     const double width = static_cast<double>(width_);
+    if (x0 >= 0.0 && x1 >= 0.0 && x0 <= width && x1 <= width) {
+        add_clamped_line(x0, y0, x1, y1);
+        return;
+    }
     std::array<double, 4> cuts{0.0, 1.0, 1.0, 1.0};
     std::size_t cut_count = 1U;
     const double run = x1 - x0;
@@ -216,7 +240,7 @@ void CoverageRaster::add_polygon(std::span<const Point> points) noexcept {
     }
 }
 
-void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink) noexcept {
+void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink, PixelBox clip) noexcept {
     const std::size_t stride = static_cast<std::size_t>(width_) + 2U;
     // The row buffer is borrowed once: a float stored into it could alias
     // the vector's storage pointer, which would be loaded again per column.
@@ -250,9 +274,13 @@ void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink) noexcept 
         for (std::int32_t column = first; column <= std::min(last, width_ + 1); ++column) {
             cells[column] = 0.0F;
         }
-        if (written > 0) {
-            const std::span<const float> coverage(folded.data(), static_cast<std::size_t>(written));
-            sink.row(box_.top + row, box_.left + first, coverage);
+        const std::int32_t begin_x = box_.left + first;
+        const std::int32_t left = std::max(begin_x, clip.left);
+        const std::int32_t right = std::min(begin_x + written, clip.right);
+        if (right > left) {
+            const std::span<const float> coverage(folded.data() + (left - begin_x),
+                                                  static_cast<std::size_t>(right - left));
+            sink.row(box_.top + row, left, coverage);
         }
     }
 }

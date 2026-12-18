@@ -115,8 +115,8 @@ struct GUI_FORMS_API GraphicsPaint final {
                                               GradientSpreadMode spread) noexcept;
 };
 
-// A stroke's outline: width in local units, joins and caps as StrokeStyle's
-// (dashes are not drawn; a dashed line is a path of its own pieces).
+// A stroke's default outline, in local units. GraphicsScene::set_pen_pattern
+// can switch to device pixels and supply dashes and ordered ink bands.
 struct GUI_FORMS_API GraphicsStroke final {
     double width{1.0};
     StrokeJoin join{StrokeJoin::miter};

@@ -1695,6 +1695,7 @@ using gui_forms::PartRasterInterior;
 using gui_forms::PartRasterView;
 using gui_forms::PartTextAlignment;
 using gui_forms::PartTextTone;
+using gui_forms::PathLocation;
 using gui_forms::PerceptualPalette;
 using gui_forms::PerceptualSeed;
 using gui_forms::PerceptualThemeBuild;
@@ -3176,6 +3177,7 @@ using gui_forms::locale_rescue_requested;
 using gui_forms::locale_template_records;
 using gui_forms::locale_xml_limits;
 using gui_forms::localizable_literals;
+using gui_forms::locate_paint_path;
 using gui_forms::looks_like_rtf;
 using gui_forms::lowered_colour;
 using gui_forms::make_control;
@@ -3867,6 +3869,9 @@ using gui_forms::condition::window_active;
 } // namespace gui_forms::condition
 
 export namespace gui_forms::graphics {
+using gui_forms::graphics::BrushPlacement;
+using gui_forms::graphics::BrushSpace;
+using gui_forms::graphics::EdgeProfile;
 using gui_forms::graphics::GraphicsAdded;
 using gui_forms::graphics::GraphicsCamera3D;
 using gui_forms::graphics::GraphicsCheck;
@@ -3877,6 +3882,7 @@ using gui_forms::graphics::GraphicsMeshVertex;
 using gui_forms::graphics::GraphicsNodeId;
 using gui_forms::graphics::GraphicsPaint;
 using gui_forms::graphics::GraphicsPaintKind;
+using gui_forms::graphics::GraphicsPick;
 using gui_forms::graphics::GraphicsPresentOutcome;
 using gui_forms::graphics::GraphicsPresented;
 using gui_forms::graphics::GraphicsPresenter;
@@ -3889,6 +3895,9 @@ using gui_forms::graphics::GraphicsTransform;
 using gui_forms::graphics::GraphicsTransform3D;
 using gui_forms::graphics::GraphicsVector3;
 using gui_forms::graphics::GraphicsVertex3D;
+using gui_forms::graphics::InkSample;
+using gui_forms::graphics::PenBand;
+using gui_forms::graphics::PenPattern;
 using gui_forms::graphics::valid_graphics_target;
 } // namespace gui_forms::graphics
 

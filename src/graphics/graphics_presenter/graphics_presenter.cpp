@@ -84,10 +84,14 @@ GraphicsPresented GraphicsPresenter::present(GraphicsScene& scene) {
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     scene.set_extent(width_, height_);
     const GraphicsCheck settled = scene.settle();
+    if (settled != GraphicsCheck::ok) {
+        result.outcome = GraphicsPresentOutcome::failed;
+        result.check = settled;
+        return result;
+    }
     const std::span<const Rect> damage = scene.damage();
     if (damage.empty()) {
-        result.check = settled;
-        result.outcome = settled == GraphicsCheck::ok ? GraphicsPresentOutcome::unchanged : GraphicsPresentOutcome::failed;
+        result.outcome = GraphicsPresentOutcome::unchanged;
         return result;
     }
     LiveSurfaceWriteLease lease = (*surface_).try_acquire_write(false);
@@ -127,6 +131,41 @@ GraphicsPresented GraphicsPresenter::present(GraphicsScene& scene) {
     for (const Rect& rect : damage) {
         if (!repair_whole && repair.push_copy(rect).failed()) {
             repair_whole = true;
+        }
+    }
+    // The same moving edge can recur in several missed generations.
+    // Remove contained repairs and coalesce overlapping runs whose union
+    // costs no more than drawing both. A dense repair draws only once.
+    if (!repair_whole) {
+        const double limit = whole_rect.width * whole_rect.height;
+        double cost = 0.0;
+        std::size_t used = 0U;
+        for (std::size_t index = 0U; index < repair.count(); ++index) {
+            Rect candidate = repair[index];
+            std::size_t at = 0U;
+            while (at < used) {
+                const Rect old = repair[at];
+                const Rect both = Rect::united(old, candidate);
+                if (both.area() <= old.area() + candidate.area()) {
+                    candidate = both;
+                    cost -= old.area();
+                    --used;
+                    repair[at] = repair[used];
+                    at = 0U;
+                } else {
+                    ++at;
+                }
+            }
+            repair[used] = candidate;
+            ++used;
+            cost += candidate.area();
+            if (cost >= limit) {
+                repair_whole = true;
+                break;
+            }
+        }
+        while (repair.count() > used) {
+            repair.remove_last();
         }
     }
     const GraphicsTarget target = target_of(lease);

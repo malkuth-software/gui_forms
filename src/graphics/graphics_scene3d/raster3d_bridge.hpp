@@ -6,6 +6,7 @@
 // premultiplied BGRA8 picture into a GUI.Forms target the same way. Private.
 
 #include "gui_forms/types/paint_types/paint_types.hpp"
+#include "gui_forms/graphics/graphics_types/graphics_types.hpp"
 
 #include <stx_raster3d/geometry.hpp>
 
@@ -34,6 +35,26 @@ inline void copy_raster3d_picture(std::span<const std::uint8_t> picture, std::si
     for (std::size_t row = 0U; row < height; ++row) {
         // index: row < height; the caller checked both sizes (height rows each).
         std::memcpy(rows + row * row_bytes, picture.data() + row * row_length, row_length);
+    }
+}
+
+// Visibility selects the nearest fragment. Its alpha exposes the scene
+// ground, not a second, hidden triangle. The source is premultiplied.
+inline void flatten_raster3d_picture(std::span<const std::uint8_t> picture, const GraphicsTarget& target,
+                                     Color ground) noexcept {
+    const std::size_t width = target.width;
+    for (std::size_t y = 0U; y < target.height; ++y) {
+        const std::uint8_t* const row = picture.data() + y * width * 4U;
+        std::byte* const destination = target.pixels.data() + y * target.row_bytes;
+        for (std::size_t x = 0U; x < width; ++x) {
+            const std::uint8_t* const p = row + 4U * x;
+            std::byte* const q = destination + 4U * x;
+            const std::uint32_t keep = 255U - p[3];
+            q[0] = static_cast<std::byte>(p[0] + (keep * ground.blue + 127U) / 255U);
+            q[1] = static_cast<std::byte>(p[1] + (keep * ground.green + 127U) / 255U);
+            q[2] = static_cast<std::byte>(p[2] + (keep * ground.red + 127U) / 255U);
+            q[3] = std::byte{255};
+        }
     }
 }
 

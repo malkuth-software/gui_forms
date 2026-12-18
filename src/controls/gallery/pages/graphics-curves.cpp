@@ -37,15 +37,17 @@ public:
         const Point at = scene2d_.logical_point(device);
         if (action == PointerAction::down) {
             held_curve_ = curves_.size();
-            double best = grab_radius;
+            const double tolerance = (grab_radius - handle_radius) * scene2d_.scale;
+            const stxlib::Optional<graphics::GraphicsPick> picked = scene2d_.scene.pick(device, tolerance);
+            if (picked.absent()) {
+                return false;
+            }
             for (std::size_t curve = 0U; curve < curves_.size(); ++curve) {
                 for (std::size_t point = 0U; point < 4U; ++point) {
-                    const Point control = curves_[curve].points[point];
-                    const double distance = stxlib::math::hypot(control.x - at.x, control.y - at.y);
-                    if (distance <= best) {
-                        best = distance;
+                    if (curves_[curve].handles[point] == (*picked.value()).id) {
                         held_curve_ = curve;
                         held_point_ = point;
+                        return false;
                     }
                 }
             }
@@ -105,6 +107,12 @@ private:
             graphics::GraphicsStroke thin{};
             thin.width = 1.0;
             curve.polygon = scene2d_.scene.add_stroke(placeholder.view(), thin, graphics::GraphicsPaint::solid(rule)).id;
+            graphics::PenPattern guide{};
+            guide.cosmetic = true;
+            guide.dash_count = 2U;
+            guide.dashes[0] = 5.0;
+            guide.dashes[1] = 4.0;
+            static_cast<void>(scene2d_.scene.set_pen_pattern(curve.polygon, guide));
             graphics::GraphicsStroke thick{};
             thick.width = 3.0 + 2.0 * static_cast<double>(index);
             thick.cap = StrokeCap::round;
@@ -140,8 +148,10 @@ void add_graphics_curves(const std::shared_ptr<Surface>& page, const std::shared
     add_page_heading(body, "graphics-curves", "BEZIER CURVES",
                      "Drag a control point. Only the dragged curve is flattened again; the surface idles when "
                      "nothing moves.");
-    static_cast<void>(add_exhibit<CurvesContent>(body, *context, "gallery.graphics-curves.view", "Bezier curves with draggable control points",
-                                                 Rect{24.0, 92.0, 940.0, 520.0}));
+    const std::shared_ptr<GraphicsExhibit<CurvesContent>> exhibit =
+        add_exhibit<CurvesContent>(body, *context, "gallery.graphics-curves.view",
+                                   "Bezier curves with draggable control points", Rect{24.0, 92.0, 940.0, 520.0});
+    (*(*exhibit).view()).hit_test_visible = true;
 }
 
 } // namespace gui_forms::gallery::pages

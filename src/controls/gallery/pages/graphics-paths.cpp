@@ -92,10 +92,16 @@ private:
         PaintPath ring;
         ring.arc_to(Point{}, Size{row * 0.38, row * 0.38}, 0.0, 360.0);
         ring.close();
+        ring.move_to(Point{row * 0.2, 0.0});
         ring.arc_to(Point{}, Size{row * 0.2, row * 0.2}, 0.0, -360.0);
         ring.close();
-        place(scene2d_.scene.add_fill(ring.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(orange)).id,
-              column * 2.5, row * 0.5);
+        const graphics::GraphicsAdded raised =
+            scene2d_.scene.add_fill(ring.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(orange));
+        if (raised.check == graphics::GraphicsCheck::ok) {
+            place(raised.id, column * 2.5, row * 0.5);
+            static_cast<void>(scene2d_.scene.set_edge_profile(
+                raised.id, {11.0 * scene2d_.scale, 3.5 * scene2d_.scale, {-0.55, -0.9}}));
+        }
         const PaintPath sharp = star(row * 0.4, row * 0.17, 7U);
         place(scene2d_.scene.add_fill(sharp.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(violet)).id,
               column * 3.5, row * 0.5);
@@ -110,8 +116,28 @@ private:
             graphics::GraphicsStroke stroke{};
             stroke.width = 14.0;
             stroke.join = joins[index];
-            place(scene2d_.scene.add_stroke(zigzag.view(), stroke, graphics::GraphicsPaint::solid(exhibit_color(index))).id,
-                  column * (0.5 + static_cast<double>(index)), row * 1.5);
+            const graphics::GraphicsAdded zig =
+                scene2d_.scene.add_stroke(zigzag.view(), stroke, graphics::GraphicsPaint::solid(exhibit_color(index)));
+            if (zig.check != graphics::GraphicsCheck::ok) {
+                continue;
+            }
+            place(zig.id, column * (0.5 + static_cast<double>(index)), row * 1.5);
+            if (index == 1U) {
+                graphics::PenPattern pair{};
+                pair.band_count = 2U;
+                pair.bands[0] = {0.0, 0.36, green};
+                pair.bands[1] = {0.58, 1.0, Color::rgba(27, 99, 78)};
+                static_cast<void>(scene2d_.scene.set_pen_pattern(zig.id, pair));
+            }
+            if (index == 2U) {
+                constexpr std::array<graphics::InkSample, 4> stripes{{{0, 255}, {0, 255}, {1, 255}, {1, 255}}};
+                constexpr std::array<Color, 2> colors{orange, Color::rgba(244, 181, 95)};
+                static_cast<void>(scene2d_.scene.set_texture(
+                    zig.id, 4U, 1U, stxlib::View<graphics::InkSample>(stripes.data(), stripes.size()),
+                    stxlib::View<Color>(colors.data(), colors.size())));
+                static_cast<void>(scene2d_.scene.set_brush_placement(
+                    zig.id, {graphics::BrushSpace::stroke, graphics::GraphicsTransform::scaling(2.5, 1.0)}));
+            }
         }
         constexpr std::array<StrokeCap, 3> caps{StrokeCap::butt, StrokeCap::round, StrokeCap::square};
         for (std::size_t index = 0U; index < caps.size(); ++index) {
@@ -161,9 +187,9 @@ private:
 
 void add_graphics_paths(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {
     Surface& body = *page;
-    add_page_heading(body, "graphics-paths", "PATHS AND GRADIENTS",
-                     "Fill rules, joins, caps and gradient spreads, drawn by the engine's exact-area rasterizer; "
-                     "gradient stops mix in linear light.");
+    add_page_heading(
+        body, "graphics-paths", "PATHS AND GRADIENTS",
+        "Compare the raised rim, double rule and striped stroke. The stripes follow the path through each turn.");
     static_cast<void>(add_exhibit<PathsContent>(body, *context, "gallery.graphics-paths.view", "Paths and gradients",
                                                  Rect{24.0, 92.0, 940.0, 520.0}));
 }

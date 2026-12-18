@@ -325,6 +325,7 @@
     _ZGVZN9gui_forms12PaintSegment*;
     _ZGVZN9gui_forms12PartGeometry*;
     _ZGVZN9gui_forms12PartOwnerKey*;
+    _ZGVZN9gui_forms12PathLocation*;
     _ZGVZN9gui_forms12PlotAxisItem*;
     _ZGVZN9gui_forms12PointerEvent*;
     _ZGVZN9gui_forms12PrepareInput*;
@@ -1955,9 +1956,13 @@
     _ZGVZN9gui_forms8TrackBar*;
     _ZGVZN9gui_forms8TreeView*;
     _ZGVZN9gui_forms8ValueBar*;
+    _ZGVZN9gui_forms8graphics10PenPattern*;
+    _ZGVZN9gui_forms8graphics11EdgeProfile*;
+    _ZGVZN9gui_forms8graphics12GraphicsPick*;
     _ZGVZN9gui_forms8graphics13GraphicsAdded*;
     _ZGVZN9gui_forms8graphics13GraphicsPaint*;
     _ZGVZN9gui_forms8graphics13GraphicsScene*;
+    _ZGVZN9gui_forms8graphics14BrushPlacement*;
     _ZGVZN9gui_forms8graphics14GraphicsNodeId*;
     _ZGVZN9gui_forms8graphics14GraphicsStroke*;
     _ZGVZN9gui_forms8graphics14GraphicsTarget*;
@@ -1973,6 +1978,8 @@
     _ZGVZN9gui_forms8graphics18GraphicsStatistics*;
     _ZGVZN9gui_forms8graphics19GraphicsFrameSource*;
     _ZGVZN9gui_forms8graphics19GraphicsTransform3D*;
+    _ZGVZN9gui_forms8graphics7PenBand*;
+    _ZGVZN9gui_forms8graphics9InkSample*;
     _ZGVZN9gui_forms9AboutInfo*;
     _ZGVZN9gui_forms9BoxLength*;
     _ZGVZN9gui_forms9CandySeed*;
@@ -2349,6 +2356,7 @@
     _ZGVZNK9gui_forms12PaintSegment*;
     _ZGVZNK9gui_forms12PartGeometry*;
     _ZGVZNK9gui_forms12PartOwnerKey*;
+    _ZGVZNK9gui_forms12PathLocation*;
     _ZGVZNK9gui_forms12PlotAxisItem*;
     _ZGVZNK9gui_forms12PointerEvent*;
     _ZGVZNK9gui_forms12PrepareInput*;
@@ -3979,9 +3987,13 @@
     _ZGVZNK9gui_forms8TrackBar*;
     _ZGVZNK9gui_forms8TreeView*;
     _ZGVZNK9gui_forms8ValueBar*;
+    _ZGVZNK9gui_forms8graphics10PenPattern*;
+    _ZGVZNK9gui_forms8graphics11EdgeProfile*;
+    _ZGVZNK9gui_forms8graphics12GraphicsPick*;
     _ZGVZNK9gui_forms8graphics13GraphicsAdded*;
     _ZGVZNK9gui_forms8graphics13GraphicsPaint*;
     _ZGVZNK9gui_forms8graphics13GraphicsScene*;
+    _ZGVZNK9gui_forms8graphics14BrushPlacement*;
     _ZGVZNK9gui_forms8graphics14GraphicsNodeId*;
     _ZGVZNK9gui_forms8graphics14GraphicsStroke*;
     _ZGVZNK9gui_forms8graphics14GraphicsTarget*;
@@ -3997,6 +4009,8 @@
     _ZGVZNK9gui_forms8graphics18GraphicsStatistics*;
     _ZGVZNK9gui_forms8graphics19GraphicsFrameSource*;
     _ZGVZNK9gui_forms8graphics19GraphicsTransform3D*;
+    _ZGVZNK9gui_forms8graphics7PenBand*;
+    _ZGVZNK9gui_forms8graphics9InkSample*;
     _ZGVZNK9gui_forms9AboutInfo*;
     _ZGVZNK9gui_forms9BoxLength*;
     _ZGVZNK9gui_forms9CandySeed*;
@@ -4569,6 +4583,7 @@
     _ZN9gui_forms12PaintSegment*;
     _ZN9gui_forms12PartGeometry*;
     _ZN9gui_forms12PartOwnerKey*;
+    _ZN9gui_forms12PathLocation*;
     _ZN9gui_forms12PlotAxisItem*;
     _ZN9gui_forms12PointerEvent*;
     _ZN9gui_forms12PrepareInput*;
@@ -5682,6 +5697,8 @@
     _ZN9gui_forms17locale_field_nameE*;
     _ZN9gui_forms17locale_xml_limitsB*;
     _ZN9gui_forms17locale_xml_limitsE*;
+    _ZN9gui_forms17locate_paint_pathB*;
+    _ZN9gui_forms17locate_paint_pathE*;
     _ZN9gui_forms17measure_paragraphB*;
     _ZN9gui_forms17measure_paragraphE*;
     _ZN9gui_forms17next_presentationB*;
@@ -8343,9 +8360,13 @@
     _ZN9gui_forms8ValueBar*;
     _ZN9gui_forms8add_daysB*;
     _ZN9gui_forms8add_daysE*;
+    _ZN9gui_forms8graphics10PenPattern*;
+    _ZN9gui_forms8graphics11EdgeProfile*;
+    _ZN9gui_forms8graphics12GraphicsPick*;
     _ZN9gui_forms8graphics13GraphicsAdded*;
     _ZN9gui_forms8graphics13GraphicsPaint*;
     _ZN9gui_forms8graphics13GraphicsScene*;
+    _ZN9gui_forms8graphics14BrushPlacement*;
     _ZN9gui_forms8graphics14GraphicsNodeId*;
     _ZN9gui_forms8graphics14GraphicsStroke*;
     _ZN9gui_forms8graphics14GraphicsTarget*;
@@ -8363,6 +8384,8 @@
     _ZN9gui_forms8graphics19GraphicsTransform3D*;
     _ZN9gui_forms8graphics21valid_graphics_targetB*;
     _ZN9gui_forms8graphics21valid_graphics_targetE*;
+    _ZN9gui_forms8graphics7PenBand*;
+    _ZN9gui_forms8graphics9InkSample*;
     _ZN9gui_forms8oklch_ofB*;
     _ZN9gui_forms8oklch_ofE*;
     _ZN9gui_forms8part_hitB*;
@@ -8805,6 +8828,7 @@
     _ZNK[RO]9gui_forms12PaintSegment*;
     _ZNK[RO]9gui_forms12PartGeometry*;
     _ZNK[RO]9gui_forms12PartOwnerKey*;
+    _ZNK[RO]9gui_forms12PathLocation*;
     _ZNK[RO]9gui_forms12PlotAxisItem*;
     _ZNK[RO]9gui_forms12PointerEvent*;
     _ZNK[RO]9gui_forms12PrepareInput*;
@@ -10435,9 +10459,13 @@
     _ZNK[RO]9gui_forms8TrackBar*;
     _ZNK[RO]9gui_forms8TreeView*;
     _ZNK[RO]9gui_forms8ValueBar*;
+    _ZNK[RO]9gui_forms8graphics10PenPattern*;
+    _ZNK[RO]9gui_forms8graphics11EdgeProfile*;
+    _ZNK[RO]9gui_forms8graphics12GraphicsPick*;
     _ZNK[RO]9gui_forms8graphics13GraphicsAdded*;
     _ZNK[RO]9gui_forms8graphics13GraphicsPaint*;
     _ZNK[RO]9gui_forms8graphics13GraphicsScene*;
+    _ZNK[RO]9gui_forms8graphics14BrushPlacement*;
     _ZNK[RO]9gui_forms8graphics14GraphicsNodeId*;
     _ZNK[RO]9gui_forms8graphics14GraphicsStroke*;
     _ZNK[RO]9gui_forms8graphics14GraphicsTarget*;
@@ -10453,6 +10481,8 @@
     _ZNK[RO]9gui_forms8graphics18GraphicsStatistics*;
     _ZNK[RO]9gui_forms8graphics19GraphicsFrameSource*;
     _ZNK[RO]9gui_forms8graphics19GraphicsTransform3D*;
+    _ZNK[RO]9gui_forms8graphics7PenBand*;
+    _ZNK[RO]9gui_forms8graphics9InkSample*;
     _ZNK[RO]9gui_forms9AboutInfo*;
     _ZNK[RO]9gui_forms9BoxLength*;
     _ZNK[RO]9gui_forms9CandySeed*;
@@ -10829,6 +10859,7 @@
     _ZN[KRO]9gui_forms12PaintSegment*;
     _ZN[KRO]9gui_forms12PartGeometry*;
     _ZN[KRO]9gui_forms12PartOwnerKey*;
+    _ZN[KRO]9gui_forms12PathLocation*;
     _ZN[KRO]9gui_forms12PlotAxisItem*;
     _ZN[KRO]9gui_forms12PointerEvent*;
     _ZN[KRO]9gui_forms12PrepareInput*;
@@ -12459,9 +12490,13 @@
     _ZN[KRO]9gui_forms8TrackBar*;
     _ZN[KRO]9gui_forms8TreeView*;
     _ZN[KRO]9gui_forms8ValueBar*;
+    _ZN[KRO]9gui_forms8graphics10PenPattern*;
+    _ZN[KRO]9gui_forms8graphics11EdgeProfile*;
+    _ZN[KRO]9gui_forms8graphics12GraphicsPick*;
     _ZN[KRO]9gui_forms8graphics13GraphicsAdded*;
     _ZN[KRO]9gui_forms8graphics13GraphicsPaint*;
     _ZN[KRO]9gui_forms8graphics13GraphicsScene*;
+    _ZN[KRO]9gui_forms8graphics14BrushPlacement*;
     _ZN[KRO]9gui_forms8graphics14GraphicsNodeId*;
     _ZN[KRO]9gui_forms8graphics14GraphicsStroke*;
     _ZN[KRO]9gui_forms8graphics14GraphicsTarget*;
@@ -12477,6 +12512,8 @@
     _ZN[KRO]9gui_forms8graphics18GraphicsStatistics*;
     _ZN[KRO]9gui_forms8graphics19GraphicsFrameSource*;
     _ZN[KRO]9gui_forms8graphics19GraphicsTransform3D*;
+    _ZN[KRO]9gui_forms8graphics7PenBand*;
+    _ZN[KRO]9gui_forms8graphics9InkSample*;
     _ZN[KRO]9gui_forms9AboutInfo*;
     _ZN[KRO]9gui_forms9BoxLength*;
     _ZN[KRO]9gui_forms9CandySeed*;
@@ -12853,6 +12890,7 @@
     _ZT[VIST]N9gui_forms12PaintSegment*E;
     _ZT[VIST]N9gui_forms12PartGeometry*E;
     _ZT[VIST]N9gui_forms12PartOwnerKey*E;
+    _ZT[VIST]N9gui_forms12PathLocation*E;
     _ZT[VIST]N9gui_forms12PlotAxisItem*E;
     _ZT[VIST]N9gui_forms12PointerEvent*E;
     _ZT[VIST]N9gui_forms12PrepareInput*E;
@@ -14483,9 +14521,13 @@
     _ZT[VIST]N9gui_forms8TrackBar*E;
     _ZT[VIST]N9gui_forms8TreeView*E;
     _ZT[VIST]N9gui_forms8ValueBar*E;
+    _ZT[VIST]N9gui_forms8graphics10PenPattern*E;
+    _ZT[VIST]N9gui_forms8graphics11EdgeProfile*E;
+    _ZT[VIST]N9gui_forms8graphics12GraphicsPick*E;
     _ZT[VIST]N9gui_forms8graphics13GraphicsAdded*E;
     _ZT[VIST]N9gui_forms8graphics13GraphicsPaint*E;
     _ZT[VIST]N9gui_forms8graphics13GraphicsScene*E;
+    _ZT[VIST]N9gui_forms8graphics14BrushPlacement*E;
     _ZT[VIST]N9gui_forms8graphics14GraphicsNodeId*E;
     _ZT[VIST]N9gui_forms8graphics14GraphicsStroke*E;
     _ZT[VIST]N9gui_forms8graphics14GraphicsTarget*E;
@@ -14501,6 +14543,8 @@
     _ZT[VIST]N9gui_forms8graphics18GraphicsStatistics*E;
     _ZT[VIST]N9gui_forms8graphics19GraphicsFrameSource*E;
     _ZT[VIST]N9gui_forms8graphics19GraphicsTransform3D*E;
+    _ZT[VIST]N9gui_forms8graphics7PenBand*E;
+    _ZT[VIST]N9gui_forms8graphics9InkSample*E;
     _ZT[VIST]N9gui_forms9AboutInfo*E;
     _ZT[VIST]N9gui_forms9BoxLength*E;
     _ZT[VIST]N9gui_forms9CandySeed*E;
@@ -14877,6 +14921,7 @@
     _ZT[hvc]*9gui_forms12PaintSegment*;
     _ZT[hvc]*9gui_forms12PartGeometry*;
     _ZT[hvc]*9gui_forms12PartOwnerKey*;
+    _ZT[hvc]*9gui_forms12PathLocation*;
     _ZT[hvc]*9gui_forms12PlotAxisItem*;
     _ZT[hvc]*9gui_forms12PointerEvent*;
     _ZT[hvc]*9gui_forms12PrepareInput*;
@@ -16507,9 +16552,13 @@
     _ZT[hvc]*9gui_forms8TrackBar*;
     _ZT[hvc]*9gui_forms8TreeView*;
     _ZT[hvc]*9gui_forms8ValueBar*;
+    _ZT[hvc]*9gui_forms8graphics10PenPattern*;
+    _ZT[hvc]*9gui_forms8graphics11EdgeProfile*;
+    _ZT[hvc]*9gui_forms8graphics12GraphicsPick*;
     _ZT[hvc]*9gui_forms8graphics13GraphicsAdded*;
     _ZT[hvc]*9gui_forms8graphics13GraphicsPaint*;
     _ZT[hvc]*9gui_forms8graphics13GraphicsScene*;
+    _ZT[hvc]*9gui_forms8graphics14BrushPlacement*;
     _ZT[hvc]*9gui_forms8graphics14GraphicsNodeId*;
     _ZT[hvc]*9gui_forms8graphics14GraphicsStroke*;
     _ZT[hvc]*9gui_forms8graphics14GraphicsTarget*;
@@ -16525,6 +16574,8 @@
     _ZT[hvc]*9gui_forms8graphics18GraphicsStatistics*;
     _ZT[hvc]*9gui_forms8graphics19GraphicsFrameSource*;
     _ZT[hvc]*9gui_forms8graphics19GraphicsTransform3D*;
+    _ZT[hvc]*9gui_forms8graphics7PenBand*;
+    _ZT[hvc]*9gui_forms8graphics9InkSample*;
     _ZT[hvc]*9gui_forms9AboutInfo*;
     _ZT[hvc]*9gui_forms9BoxLength*;
     _ZT[hvc]*9gui_forms9CandySeed*;
@@ -16901,6 +16952,7 @@
     _ZZN9gui_forms12PaintSegment*;
     _ZZN9gui_forms12PartGeometry*;
     _ZZN9gui_forms12PartOwnerKey*;
+    _ZZN9gui_forms12PathLocation*;
     _ZZN9gui_forms12PlotAxisItem*;
     _ZZN9gui_forms12PointerEvent*;
     _ZZN9gui_forms12PrepareInput*;
@@ -18531,9 +18583,13 @@
     _ZZN9gui_forms8TrackBar*;
     _ZZN9gui_forms8TreeView*;
     _ZZN9gui_forms8ValueBar*;
+    _ZZN9gui_forms8graphics10PenPattern*;
+    _ZZN9gui_forms8graphics11EdgeProfile*;
+    _ZZN9gui_forms8graphics12GraphicsPick*;
     _ZZN9gui_forms8graphics13GraphicsAdded*;
     _ZZN9gui_forms8graphics13GraphicsPaint*;
     _ZZN9gui_forms8graphics13GraphicsScene*;
+    _ZZN9gui_forms8graphics14BrushPlacement*;
     _ZZN9gui_forms8graphics14GraphicsNodeId*;
     _ZZN9gui_forms8graphics14GraphicsStroke*;
     _ZZN9gui_forms8graphics14GraphicsTarget*;
@@ -18549,6 +18605,8 @@
     _ZZN9gui_forms8graphics18GraphicsStatistics*;
     _ZZN9gui_forms8graphics19GraphicsFrameSource*;
     _ZZN9gui_forms8graphics19GraphicsTransform3D*;
+    _ZZN9gui_forms8graphics7PenBand*;
+    _ZZN9gui_forms8graphics9InkSample*;
     _ZZN9gui_forms9AboutInfo*;
     _ZZN9gui_forms9BoxLength*;
     _ZZN9gui_forms9CandySeed*;
@@ -18925,6 +18983,7 @@
     _ZZNK9gui_forms12PaintSegment*;
     _ZZNK9gui_forms12PartGeometry*;
     _ZZNK9gui_forms12PartOwnerKey*;
+    _ZZNK9gui_forms12PathLocation*;
     _ZZNK9gui_forms12PlotAxisItem*;
     _ZZNK9gui_forms12PointerEvent*;
     _ZZNK9gui_forms12PrepareInput*;
@@ -20555,9 +20614,13 @@
     _ZZNK9gui_forms8TrackBar*;
     _ZZNK9gui_forms8TreeView*;
     _ZZNK9gui_forms8ValueBar*;
+    _ZZNK9gui_forms8graphics10PenPattern*;
+    _ZZNK9gui_forms8graphics11EdgeProfile*;
+    _ZZNK9gui_forms8graphics12GraphicsPick*;
     _ZZNK9gui_forms8graphics13GraphicsAdded*;
     _ZZNK9gui_forms8graphics13GraphicsPaint*;
     _ZZNK9gui_forms8graphics13GraphicsScene*;
+    _ZZNK9gui_forms8graphics14BrushPlacement*;
     _ZZNK9gui_forms8graphics14GraphicsNodeId*;
     _ZZNK9gui_forms8graphics14GraphicsStroke*;
     _ZZNK9gui_forms8graphics14GraphicsTarget*;
@@ -20573,6 +20636,8 @@
     _ZZNK9gui_forms8graphics18GraphicsStatistics*;
     _ZZNK9gui_forms8graphics19GraphicsFrameSource*;
     _ZZNK9gui_forms8graphics19GraphicsTransform3D*;
+    _ZZNK9gui_forms8graphics7PenBand*;
+    _ZZNK9gui_forms8graphics9InkSample*;
     _ZZNK9gui_forms9AboutInfo*;
     _ZZNK9gui_forms9BoxLength*;
     _ZZNK9gui_forms9CandySeed*;

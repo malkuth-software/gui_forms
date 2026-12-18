@@ -324,6 +324,11 @@ FlattenedPath flatten_paint_path(PaintPathView path, double tolerance, std::span
             break;
         case PaintPathVerb::arc_to: {
             const Point start = arc_point(operands[0], operands[1], operands[2].x);
+            // An initial arc supplies the figure's move. Closing must
+            // return to this point, including for a ring away from (0,0).
+            if (!writer.in_contour()) {
+                contour_start = start;
+            }
             writer.add(start);
             add_arc(writer, operands[0], operands[1], operands[2], tolerance);
             current = arc_point(operands[0], operands[1], operands[2].x + held_sweep(operands[2].y));
@@ -731,6 +736,50 @@ stxlib::Optional<double> paint_path_length(PaintPathView path, double tolerance)
     const PathMeasure measure = measure_path(path, tolerance);
     const stxlib::Optional<double> result = stxlib::Optional<double>::of(measure.length);
     return result;
+}
+
+stxlib::Optional<PathLocation> locate_paint_path(PaintPathView path, double distance, double tolerance) noexcept {
+    using Result = stxlib::Optional<PathLocation>;
+    if (!std::isfinite(distance) || !(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) {
+        return Result::none();
+    }
+    SegmentCursor cursor(path);
+    PathSegment segment{};
+    Result last = Result::none();
+    std::size_t contour = 0U;
+    bool first = true;
+    double before = 0.0;
+    const double wanted = std::max(0.0, distance);
+    while (cursor.next(segment)) {
+        if (segment.starts_contour && !first) {
+            ++contour;
+        }
+        first = false;
+        const std::size_t chords = segment_chords(segment, tolerance);
+        Point a = segment_point(segment, 0.0);
+        double along = 0.0;
+        for (std::size_t index = 1U; index <= chords; ++index) {
+            const Point b = segment_point(segment, chord_parameter(index, chords));
+            const double dx = b.x - a.x;
+            const double dy = b.y - a.y;
+            const double length = stxlib::math::hypot(dx, dy);
+            if (length > 0.0) {
+                const Point tangent{dx / length, dy / length};
+                PathLocation location{b, tangent, Point{-tangent.y, tangent.x}, contour};
+                if (wanted < before + (along + length)) {
+                    const double fraction = std::clamp(((wanted - before) - along) / length, 0.0, 1.0);
+                    const double t = (static_cast<double>(index - 1U) + fraction) / static_cast<double>(chords);
+                    location.point = segment_point(segment, t);
+                    return Result::of(location);
+                }
+                last = Result::of(location);
+                along += length;
+            }
+            a = b;
+        }
+        before += along;
+    }
+    return last;
 }
 
 bool valid_stroke_trim(StrokeTrim trim) noexcept {

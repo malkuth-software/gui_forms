@@ -5,6 +5,7 @@
 #include "stxlib/math.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstddef>
 
@@ -20,6 +21,12 @@ void ExhibitScene2D::reset(std::uint32_t width, std::uint32_t height, double dev
 Point ExhibitScene2D::logical_point(Point device) const noexcept {
     const Point point{device.x / scale, device.y / scale};
     return point;
+}
+
+double exhibit_distance(double radius, std::uint32_t width, std::uint32_t height) {
+    const double span = 0.86 * static_cast<double>(std::min(width, height)) / static_cast<double>(height);
+    const double distance = radius * std::sqrt(1.0 + 1.0 / (span * span));
+    return distance;
 }
 
 PaintPath regular_polygon(std::size_t sides, double radius) {

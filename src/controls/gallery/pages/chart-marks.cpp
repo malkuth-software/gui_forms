@@ -9,6 +9,7 @@
 #include "gui_forms/controls/plot_series_chart_marks.hpp"
 #include "gui_forms/controls/plot_series_item.hpp"
 #include "gui_forms/controls/plot_view.hpp"
+#include "gui_forms/controls/plot_axis_item.hpp"
 
 #include "stxlib/math.hpp"
 
@@ -23,14 +24,38 @@
 namespace gui_forms::gallery::pages {
 namespace {
 
+// Keep the authored extent on the axis itself. Layout takes the axes
+// after construction, and Reset can always return to the same view.
+void add_axis(PlotView& plot, PlotAxisDirection direction, plots::PlotRange range) {
+    std::string id(plot.stable_id().value());
+    id += direction == PlotAxisDirection::horizontal ? ".x" : ".y";
+    const std::shared_ptr<PlotAxisItem> axis = make_control<PlotAxisItem>(StableId(std::move(id)));
+    (*axis).direction = direction;
+    (*axis).auto_fit = false;
+    (*axis).minimum = range.minimum;
+    (*axis).maximum = range.maximum;
+    plot.add_child(axis);
+}
+
 [[nodiscard]] std::shared_ptr<PlotView> plot_of(const char* stem, const std::string_view name,
                                                 std::shared_ptr<PlotCustomSeries> series) {
     const std::shared_ptr<PlotView> plot = make_control<PlotView>(StableId(std::string("gallery.chart-marks.") + stem));
     (*plot).accessible_name = std::string(name);
     const std::shared_ptr<PlotSeriesItem> item =
         make_control<PlotSeriesItem>(StableId(std::string("gallery.chart-marks.") + stem + ".series"));
+    const PlotCustomExtent limits = (*series).extent();
     (*item).set_custom(std::move(series));
     (*plot).add_child(item);
+    // Establish the initial ranges once. Later user pan and zoom own them.
+    if (std::string_view(stem) == "radar") {
+        // Square data units inside the axes of the 436 by 258 specimen.
+        add_axis(*plot, PlotAxisDirection::horizontal, {-1.93, 1.93});
+        add_axis(*plot, PlotAxisDirection::vertical, {-1.10, 1.10});
+    } else if (std::string_view(stem) == "candles") {
+        const double padding = limits.y.extent() * 0.06;
+        add_axis(*plot, PlotAxisDirection::horizontal, {limits.x.minimum - 0.5, limits.x.maximum + 0.5});
+        add_axis(*plot, PlotAxisDirection::vertical, {limits.y.minimum - padding, limits.y.maximum + padding});
+    }
     return plot;
 }
 
