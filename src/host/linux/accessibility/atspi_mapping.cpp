@@ -706,7 +706,7 @@ constexpr MethodSignature called[] = {
     {"org.a11y.Bus", "GetAddress", "", "s"},
     {"org.a11y.atspi.Socket", "Embed", "(so)", "(so)"},
     {"org.a11y.atspi.Registry", "GetRegisteredEvents", "", "a(ss)"},
-    {"org.a11y.atspi.DeviceEventController", "NotifyListenersSync", "(uinnisb)", "b"},
+    {"org.a11y.atspi.DeviceEventController", "NotifyListenersSync", "(uiuuisb)", "b"},
 };
 
 constexpr SignalSignature signals[] = {

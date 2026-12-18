@@ -2861,16 +2861,18 @@ void LinuxAccessibility::forward_key(const AccessibleKey& key) {
     if (!(*impl_).attached || !listening()) {
         return;
     }
-    // DeviceEventController.NotifyListenersSync((uinnisb)): the event type
+    // DeviceEventController.NotifyListenersSync((uiuuisb)): the event type
     // (0 pressed, 1 released), the keysym, the keycode, the modifier mask,
-    // the time, the text and whether it is text.
+    // the time, the text and whether it is text. The keycode and the mask
+    // are 32-bit on the bus since at-spi2-core 2011 (the registry declares
+    // and checks (uiuuisb)); 16-bit (uinnisb) is the retired form.
     Vector<Byte> body{};
     dbus::Writer out(body);
     out.begin_struct();
     out.uint32(key.pressed ? 0U : 1U);
     out.int32(static_cast<stxlib::i32>(key.keysym));
-    out.int16(static_cast<stxlib::i16>(key.keycode & 0x7fffU));
-    out.int16(static_cast<stxlib::i16>(key.modifiers & 0x7fffU));
+    out.uint32(key.keycode);
+    out.uint32(key.modifiers);
     out.int32(static_cast<stxlib::i32>(key.time));
     out.string(text_of(key.text));
     out.boolean(key.is_text);
