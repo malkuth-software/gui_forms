@@ -10379,11 +10379,17 @@ void SurfaceRoot::collect_region(const Control& control, const detail::DisplayCh
     if (detail::ControlTreeAccess::arranged_bounds_(control).empty()) {
         return;
     }
+    // Where it can be seen: a descendant's replay is clipped to each
+    // ancestor's child viewport (Control::child_viewport_rectangle), so a
+    // control a scroll brings into its viewport damages only the part the
+    // viewport shows, never the pixels beyond its edge.
+    Rect shown{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr;
          ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
         if (detail::ControlTreeAccess::arranged_bounds_(*ancestor).empty()) {
             return;
         }
+        shown = Rect::intersection(shown, absolute_child_viewport_of(*ancestor));
     }
     // Where it is drawn: from its entry in the kept draw order when that is
     // current (D-2), else by the ancestor walk.
@@ -10401,11 +10407,17 @@ void SurfaceRoot::collect_region(const Control& control, const detail::DisplayCh
     }
     const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
     const DamageCauseScope cause(*this, InvalidationCause::control, &control, "collect_region");
+    // An ancestor's content effect spreads the region past the viewports
+    // between it and the control, so the clip holds only without one.
+    const bool clipped = !(reach > 0.0);
     Rect before{};
     Rect after{};
     if (previous != nullptr) {
         before = chunk_region(*previous, placed, parent_frame,
                               detail::ControlTreeAccess::root_last_painted_visual_outsets(control), reach);
+        if (clipped) {
+            before = Rect::intersection(before, shown);
+        }
         if (!before.empty()) {
             add_damage(before, (*previous).plane());
         }
@@ -10413,6 +10425,9 @@ void SurfaceRoot::collect_region(const Control& control, const detail::DisplayCh
     if (current != nullptr) {
         after = chunk_region(*current, placed, parent_frame, detail::ControlTreeAccess::effective_visual_outsets(control),
                              reach);
+        if (clipped) {
+            after = Rect::intersection(after, shown);
+        }
         if (!after.empty()) {
             add_damage(after, (*current).plane());
         }
