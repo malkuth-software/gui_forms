@@ -77,7 +77,11 @@ public:
         const std::size_t height = static_cast<std::size_t>(static_cast<std::int64_t>(box.bottom) - box.top);
         columns_ = (width + side - 1U) / side;
         const std::size_t rows = (height + side - 1U) / side;
-        if (columns_ > 1048576U / rows || tiles_.resize(rows * columns_).failed()) {
+        if (columns_ > 1048576U / rows) {
+            return false;
+        }
+        const std::size_t tile_count = rows * columns_;
+        if (tiles_.resize(tile_count).failed()) {
             return false;
         }
         std::fill_n(tiles_.begin(), tiles_.count(), 0U);
@@ -130,7 +134,12 @@ public:
                 const std::size_t cell = tile(x, y);
                 if (tiles_[cell] == 0U) {
                     const std::size_t base = samples_.count();
-                    if (base >= maximum_tiles * side * side || samples_.resize(base + side * side).failed()) {
+                    constexpr std::size_t tile_samples = static_cast<std::size_t>(side) * static_cast<std::size_t>(side);
+                    if (base >= maximum_tiles * tile_samples) {
+                        return false;
+                    }
+                    const std::size_t grown = base + tile_samples;
+                    if (samples_.resize(grown).failed()) {
                         return false;
                     }
                     tiles_[cell] = static_cast<std::uint32_t>(base + 1U);
