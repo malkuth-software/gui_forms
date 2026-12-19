@@ -47,6 +47,9 @@ struct DockingPanelSpec final {
     bool restricted{};
 };
 
+// The share of the site the left tool stack (Explorer and Outline) takes.
+constexpr double left_ratio = 0.3;
+
 // The tool panels first, then the documents; the page's panel list shows
 // them in this order, so a row's index is the panel's index here.
 constexpr std::array<DockingPanelSpec, 9> panel_specs{{
@@ -278,7 +281,10 @@ private:
             registration.descriptor.id = DockPanelId(std::string(spec.id));
             registration.descriptor.kind = spec.kind;
             registration.descriptor.default_placement.side = spec.side;
-            registration.descriptor.default_placement.ratio = 0.24;
+            // The left stack is wide enough for its two tabs: an
+            // overflowing strip's scroll and list buttons stand 16 units
+            // wide side by side, under the target-size minimum.
+            registration.descriptor.default_placement.ratio = spec.side == DockSide::left ? left_ratio : 0.24;
             registration.descriptor.collapse_priority = spec.collapse_priority;
             const bool document = spec.kind == DockPanelKind::document;
             registration.descriptor.minimum_size = document ? Size{150.0, 80.0} : Size{96.0, 56.0};
