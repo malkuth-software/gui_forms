@@ -203,6 +203,13 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
 option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer (Linux, FreeBSD)" OFF)
+# The framebuffer host (src/host/framebuffer; docs/user/running-on-a-framebuffer.md):
+# GUI.Forms' window manager on STXlib's display surface, /dev/fb0 with the
+# virtual terminal and evdev input, on Linux and FreeBSD. With the X11 host
+# it joins that Application, chosen at run time (GUI_FORMS_HOST=framebuffer);
+# alone, it is the Application's only host.
+option(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST
+       "Build the framebuffer host (Linux, FreeBSD): the framebuffer, virtual terminal and evdev through STXlib" OFF)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -2535,6 +2542,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
         list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
     endif()
+    if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
+        # The framebuffer host, chosen at run time (GUI_FORMS_HOST=framebuffer).
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1)
+        list(APPEND _gf_application_archives gui_forms_host_framebuffer)
+    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2567,7 +2579,14 @@ if(GUI_FORMS_ENABLE_SKIA)
         src/host/surface/manager/surface_windowing.cpp
         src/host/surface/manager/surface_services.cpp
         src/host/surface/manager/surface_dialogs.cpp)
-    target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia)
+    # The touch rules (src/host/touch) the manager runs for a touch screen's
+    # contacts. The native hosts compile them into their own archives; this
+    # one is ordinary, so a program whose host has them takes nothing of it,
+    # and the others (the browser, the framebuffer, the tests) take it.
+    add_library(gui_forms_touch_rules STATIC src/host/touch/touch_contact_rules.cpp)
+    target_link_libraries(gui_forms_touch_rules PUBLIC gui_forms_core)
+    target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia
+        gui_forms_touch_rules)
     if(NOT EMSCRIPTEN)
         # A program a frame program runs as one of its documents
         # (src/host/hosted): the window manager's layered mode over the
@@ -2575,6 +2594,42 @@ if(GUI_FORMS_ENABLE_SKIA)
         # library, which chooses it at run time from the environment.
         add_library(gui_forms_host_hosted STATIC src/host/hosted/hosted_host.cpp)
         target_link_libraries(gui_forms_host_hosted PUBLIC gui_forms_host_surface gui_forms_hosted_client)
+    endif()
+endif()
+
+if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
+    if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD") OR NOT GUI_FORMS_ENABLE_SKIA)
+        message(FATAL_ERROR "The framebuffer host requires Linux or FreeBSD and the private CPU Skia adapter")
+    endif()
+    add_library(gui_forms_host_framebuffer STATIC src/host/framebuffer/framebuffer_host.cpp)
+    target_link_libraries(gui_forms_host_framebuffer PUBLIC gui_forms_host_surface gui_forms_core gui_forms_controls
+        gui_forms_skia PRIVATE stxlib::boundary stxlib::state)
+    set_target_properties(gui_forms_host_framebuffer PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(NOT GUI_FORMS_ENABLE_LINUX_HOST)
+        # The framebuffer is the Application's only host: it carries what a
+        # native host provides (the fonts' lookup, the sealed font pages).
+        target_sources(gui_forms_host_framebuffer PRIVATE src/host/framebuffer/framebuffer_platform.cpp
+            $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
+        add_library(gui_forms_application STATIC src/runtime/application_bundle.cpp
+            src/runtime/application/application.cpp src/runtime/offscreen/offscreen_raster_create.cpp
+            src/runtime/stxlib_state_probe.cpp)
+        add_library(GUIForms::Application ALIAS gui_forms_application)
+        set_target_properties(gui_forms_application PROPERTIES EXPORT_NAME Application OUTPUT_NAME gui_forms_application)
+        target_include_directories(gui_forms_application PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1
+            GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY=1 GUI_FORMS_APPLICATION_SKIA=1 GUI_FORMS_APPLICATION_HOSTED=1)
+        set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
+            gui_forms_host_surface gui_forms_touch_rules gui_forms_host_hosted gui_forms_hosted_client
+            gui_forms_host_framebuffer gui_forms_skia)
+        if(TARGET gui_forms_text_engine)
+            list(APPEND _gf_application_archives gui_forms_text_engine)
+        endif()
+        set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${CMAKE_DL_LIBS})
+        gui_forms_application_library(gui_forms_application
+            ARCHIVES ${_gf_application_archives} LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
+        gui_forms_install_bundled_fonts()
     endif()
 endif()
 
@@ -2614,7 +2669,7 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
     target_compile_definitions(gui_forms_application PRIVATE
         GUI_FORMS_APPLICATION_WEB=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
-        gui_forms_host_surface gui_forms_host_web gui_forms_skia)
+        gui_forms_host_surface gui_forms_touch_rules gui_forms_host_web gui_forms_skia)
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2853,7 +2908,7 @@ foreach(_gf_archive IN ITEMS
         gui_forms_text_masks_impl gui_forms_sealed_pages_objects gui_forms_dib_frame_store_objects
         gui_forms_skia gui_drawing_skia gui_forms_host_macos gui_forms_host_linux
         gui_forms_windows_host_objects gui_forms_host_windows gui_forms_host_surface gui_forms_host_web
-        gui_forms_automation)
+        gui_forms_touch_rules gui_forms_host_framebuffer gui_forms_automation)
     if(TARGET ${_gf_archive})
         gui_forms_application_archive(${_gf_archive})
     endif()
@@ -3471,6 +3526,14 @@ if(TARGET gui_forms_application AND GUI_FORMS_BUILD_GALLERY_MODEL)
     target_link_libraries(gui_forms_preview_capture PRIVATE gui_forms_application)
 endif()
 
+# The framebuffer panel (examples/framebuffer_panel): the framebuffer host's
+# first-run check on a board (channel order, touch, keyboard). Built with the
+# host; never installed.
+if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST AND TARGET gui_forms_application)
+    add_executable(gui_forms_framebuffer_panel examples/framebuffer_panel/main.cpp)
+    target_link_libraries(gui_forms_framebuffer_panel PRIVATE gui_forms_application)
+endif()
+
 # gui_forms_tests' menu probe: the Gallery model under Application::run, so
 # menus open in Popup windows (gui_forms_tests tools/menu_probe.py and
 # popup_margin_probe.py drive it). Application::run is built in (not the
@@ -3537,6 +3600,9 @@ function(gui_forms_use_library_allocator target)
                    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/src/runtime/program_allocator/program_allocator_replacement.cpp")
     target_link_libraries(${target} PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
 endfunction()
+if(TARGET gui_forms_framebuffer_panel)
+    gui_forms_use_library_allocator(gui_forms_framebuffer_panel)
+endif()
 install(FILES "${GUI_FORMS_PROGRAM_ALLOCATOR_SOURCE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/program_allocator)
 # The reference custom control (examples/link_page, docs/user/custom-controls.md), as source: the
 # devkit's example app and app template build their interaction tests from these files
