@@ -23,6 +23,7 @@
 // the host's input queue.
 #include "surface_host.hpp"
 #include "../desk/surface_desk.hpp"
+#include "../../touch/touch_contact_rules.hpp"
 #include "../../../render/skia/raster/skia_raster.hpp"
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/controls/window_capsule.hpp"
@@ -285,6 +286,18 @@ public:
     // The title strip's boxes follow the desk's state.
     void refresh_chrome();
     void pointer(PointerEvent event);
+    // One touch contact's sample on the client area (`local` in client
+    // logical units), through the touch rules: the taps, pans, pinches,
+    // the hold ring and its context request they report go to the
+    // window, as the X11 host sends them (linux_host.cpp touch_event).
+    // The contact's size is never read: a finger is the rules' fixed
+    // size, and the window's touch targeting grows small targets
+    // (docs/user/touch-and-control-size.md).
+    void touch(touch_detail::TouchSampleAction action, std::uint32_t contact, Point local, Modifier modifiers,
+               std::uint64_t time_nanoseconds);
+    // A pending hold that has come due: the ring completes and the window
+    // is asked for its context menu.
+    void touch_hold_service(std::uint64_t now_nanoseconds);
     void update_cursor(Point position);
     // The client area's least size.
     [[nodiscard]] Size minimum_size() const noexcept;
@@ -379,6 +392,8 @@ public:
     std::uint64_t sequence{};
     SurfaceClickHistory click_history{};
     CursorKind current_cursor{CursorKind::arrow};
+    // The touch rules' state for the contacts on this window.
+    touch_detail::TouchTracker touch_tracker{};
 
 private:
     bool gather_live_frames();
@@ -510,6 +525,15 @@ public:
     WindowCapsuleGesture capsule;
     SurfaceCapsuleHelpTarget capsule_help{};
     bool quitting{};
+    // Where each touch contact went down: a window's client area (its
+    // touch rules follow the contact), or, for the one contact that
+    // steers the pointer, a frame part or tab (pointer set).
+    struct TouchRoute final {
+        std::uint32_t contact{};
+        HostWindowId window{};
+        bool pointer{};
+    };
+    std::vector<TouchRoute> touch_routes{};
 
     // The host's capabilities with the manager's own presentation bits
     // (reference_presentation and direct_buffers always, host_scroll as the
@@ -529,6 +553,12 @@ private:
     // The snap target a capsule move shows, or empty.
     [[nodiscard]] Rect snap_preview_rect() const noexcept;
     void handle_wheel(const SurfaceInputRecord& record);
+    // A touch contact (SurfaceInputKind::touch): routed by where it went
+    // down (touch_routes).
+    void handle_touch(const SurfaceInputRecord& record);
+    // The touch hold deadlines of every window, and the holds come due.
+    [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> touch_deadline() const;
+    void service_touch_holds();
     void handle_key(const SurfaceInputRecord& record);
     void handle_text(const SurfaceInputRecord& record, bool composition);
     void handle_resize(const SurfaceInputRecord& record);
