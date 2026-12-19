@@ -1160,6 +1160,11 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
             next_frame = std::chrono::steady_clock::now() + frame_interval;
         }
         if (stop.requested()) {
+            // The run ended (its last window closed): what the UI thread
+            // queued before it, the answer to the close query that closed
+            // the window among it, still goes to the frame, which waits for
+            // that answer; the program exits once the pump has returned.
+            flush_outbox();
             return;
         }
         if (!running) {
