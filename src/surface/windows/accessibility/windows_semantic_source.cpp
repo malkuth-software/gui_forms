@@ -11,9 +11,11 @@ namespace gui_forms::host {
 
 namespace {
 
-// Which nodes a search passes through: control-backed nodes only (looking
-// for a scope; a control-backed node never lies below a virtual one), or
-// virtual nodes only (looking for a virtual child below its scope; a
+// What a search looks for: a control-backed node (a scope), passing
+// through virtual nodes too, since a control may publish its child
+// controls below its own virtual nodes (a property list's row holds the
+// row's editor; a radio group's virtual group holds its buttons); or a
+// virtual child below its scope, passing through virtual nodes only (a
 // control-backed node there has its own scope).
 enum class SearchKind : std::uint8_t { controls, virtual_children };
 
@@ -26,18 +28,33 @@ bool search_children(const SemanticLocation& at, std::uint64_t runtime_id, Searc
     for (std::size_t index = 0; index < children.size(); ++index) {
         const SemanticNode& child = children[index];
         const bool backed = control_backed(child);
-        if (kind == SearchKind::controls && !backed) {
-            continue;
-        }
         if (kind == SearchKind::virtual_children && backed) {
             continue;
         }
         const SemanticLocation child_at = child_location(at, index);
-        if (child.runtime_id == runtime_id) {
+        const bool wanted = kind == SearchKind::controls ? backed : !backed;
+        if (wanted && child.runtime_id == runtime_id) {
             found = child_at;
             return true;
         }
         if (search_children(child_at, runtime_id, kind, found)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The location of the node at address `target` at or below `at`, its
+// identity as child_location gives it on the way down. Recurses once per
+// semantic level, bounded as search_children is.
+bool search_address(const SemanticLocation& at, const SemanticNode* target, SemanticLocation& found) noexcept {
+    if (at.node == target) {
+        found = at;
+        return true;
+    }
+    const std::size_t count = (*at.node).children.size();
+    for (std::size_t index = 0; index < count; ++index) {
+        if (search_address(child_location(at, index), target, found)) {
             return true;
         }
     }
@@ -142,11 +159,16 @@ bool parent_semantic_location(const SemanticNode& client, const SemanticLocation
         id = SemanticElementId{};
     } else if (control_backed(node)) {
         id = SemanticElementId{node.runtime_id, node.runtime_id};
-    } else {
-        // A virtual parent shares its child's scope: no control-backed node
-        // lies between them.
+    } else if (!control_backed(*location.node)) {
+        // A virtual parent of a virtual child shares its scope: no
+        // control-backed node lies between them.
         const std::uint64_t scope = location.scope == nullptr ? 0U : (*location.scope).runtime_id;
         id = SemanticElementId{scope, node.runtime_id};
+    } else {
+        // A control published below a virtual node: the child is its own
+        // scope, so the parent's lies further up; it is found from the
+        // client on the way down.
+        return search_address(client_location(client), location.parent, parent);
     }
     const bool found = locate_semantic_element(client, id, parent);
     return found;
@@ -210,11 +232,9 @@ bool find_control_location(const SemanticLocation& at, std::string_view stable_i
     const std::size_t count = (*at.node).children.size();
     for (std::size_t index = 0; index < count; ++index) {
         const SemanticLocation child = child_location(at, index);
-        // A control-backed node never lies below a virtual one.
-        if (!control_backed(*child.node)) {
-            continue;
-        }
-        if ((*child.node).stable_id == stable_id) {
+        // A virtual node is passed through: a control may publish its
+        // child controls below its own virtual nodes.
+        if (control_backed(*child.node) && (*child.node).stable_id == stable_id) {
             found = child;
             return true;
         }
