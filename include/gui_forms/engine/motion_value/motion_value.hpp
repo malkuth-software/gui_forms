@@ -239,7 +239,7 @@ private:
         MotionClock* clock{};
         MotionRecordHandle record{};
     };
-    [[nodiscard]] MotionClock* clock() const noexcept { return enlistment_ ? (*enlistment_).clock : nullptr; }
+    [[nodiscard]] MotionClock* enlisted_clock() const noexcept { return enlistment_ ? (*enlistment_).clock : nullptr; }
     std::optional<Enlistment> enlistment_{};
 };
 
