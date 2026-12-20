@@ -808,8 +808,6 @@ struct GUI_FORMS_API FrameState final {
     // the completed paint pass that follows ends it. A paint with no frame
     // open begins its own.
     bool frame_open{};
-    // Holes the draw walk found and repaired (check_frame_hole).
-    std::uint64_t frame_holes{};
     // What the last completed paint pass drew (frame_draw_counts); written
     // at the end of paint_rectangles_in_frame.
     FrameDrawCounts frame_draw{};
@@ -910,8 +908,10 @@ struct GUI_FORMS_API FrameState final {
     std::uint64_t frame_stale_texts{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open{};
-    // The engines' indices taken from the segment's bitsets, reused.
+    // The engines' indices taken from the segment, reused; and, for the
+    // present engine, each taken slot's presentation kind.
     std::vector<std::uint32_t> engine_indices{};
+    std::vector<detail::tracker::PresentRequest> engine_requests{};
     std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders{
     nullptr, &detail::destroy_engine_recorders};
     // The window's plan (drawing plan, sub-plans 2 and 5), made at the first
@@ -2273,9 +2273,6 @@ public:
     // from this root.
     [[nodiscard]] const detail::tracker::Segment& segment() const& noexcept { return segment_; }
     [[nodiscard]] const detail::tracker::Segment& segment() const&& = delete;
-    // How many times the draw walk found a control the engines should have
-    // described and did not (a hole; repaired at the next frame).
-    [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_.frame_holes; }
     // How many times a control's description came out with a stale
     // prepared text twice in a row (it is then not owed again until it is
     // next marked).
@@ -3925,9 +3922,10 @@ private:
     // names it (not counted as row changes).
     void note_scroll_copied(Control& control);
     const Control* scroll_bands_{};
-    // The three engines' bits (E-1; tracker::FrameBit, tracker::ShownBit).
-    // describe_owed and resolve_owed of `control`'s slot, set (a control
-    // this root does not index changes nothing).
+    // The three engines' state (E-1; tracker::DescribeState,
+    // tracker::ShownBit): `control`'s description owed, this frame or the
+    // next (describe_timing; a control this root does not index changes
+    // nothing).
     void note_describe_owed(const Control& control) noexcept;
     // The kept draw order (D-2; DrawEntry, DrawHot), brought up to date in
     // prepare_frame after layout (refresh_draw_order) by one of two paths:
@@ -4130,17 +4128,17 @@ private:
     // `reach`.
     [[nodiscard]] Rect chunk_region(const detail::DisplayChunk& chunk, Rect placed, const ScaleFrame& parent_frame,
                                     Insets outsets, double reach) const;
-    // The draw walk's check of a control it is about to show (E-4): in
-    // retained presenting at the surface's own scale, a control that paints
-    // content with no chunk for `plane`, a chunk at another logical size or
-    // frame scale, or describe_owed or describe_deferred set, is one the
-    // engines should have described (a wrong shown bit, a missing mark).
-    // Under published checking it fails fast naming the control and the
-    // conditions; otherwise it is counted (frame_holes), its shown bits and
-    // its ancestors' are written again, its description is owed and its
-    // bounds damaged, so that the next frame repairs it. One being
-    // initialized is not a hole.
-    void check_frame_hole(Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane);
+    // The draw walk's test check of a control it is about to show (E-4),
+    // under published checking only: in retained presenting at the
+    // surface's own scale, a control that paints content with no chunk for
+    // `plane`, a chunk at another logical size or frame scale, or its
+    // description owed or deferred, is one the engines should have
+    // described (a missing mark), and it fails fast naming the control and
+    // the conditions. The shown test the engines defer by reads the hidden
+    // chain from its inputs (shown_for_describe), so no stale bit makes a
+    // hole; nothing repairs one at run time. One being initialized is not a
+    // hole.
+    void check_frame_hole(const Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane) const;
     // A prepared text of `control`'s chunk was stale when drawn (D-1): it
     // drew nothing, and the control owes its description, its bounds damaged.
     void note_stale_prepared_text(Control& control);
@@ -4170,6 +4168,12 @@ private:
     // The layout flush is running (FramePhase::laying_out).
     [[nodiscard]] bool laying_out() const noexcept { return frame_phases_.within(detail::FramePhase::laying_out); }
     [[nodiscard]] bool describing_now() const noexcept { return frame_phases_.within(detail::FramePhase::describing); }
+    // When a description asked for now is owed: the next frame while the
+    // engines describe, else this one.
+    [[nodiscard]] detail::tracker::DescribeTiming describe_timing() const noexcept {
+        return describing_now() ? detail::tracker::DescribeTiming::next_frame
+                                : detail::tracker::DescribeTiming::this_frame;
+    }
     // Records `block`'s entries and commands into `presenter` as
     // present_from_specification does, its pieces from `table` (the
     // control's block) at their origins.

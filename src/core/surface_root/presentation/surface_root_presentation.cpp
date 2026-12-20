@@ -598,9 +598,9 @@ bool SurfaceRoot::paint_pending() const noexcept {
     // bit left on a control the walk never reaches (outside the client
     // area, hidden) owes it nothing.
     if (detail::retained_presenting() &&
-        (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
-         segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed) ||
-         segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next))) {
+        (segment_.descriptions_pending(detail::tracker::DescribeState::owed) ||
+         segment_.presentations_pending() ||
+         segment_.descriptions_pending(detail::tracker::DescribeState::next))) {
         return true;
     }
     if (!frame_.next_frame_damage.empty()) {

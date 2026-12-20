@@ -5620,7 +5620,6 @@
       {"kind": "property", "winforms": null, "gui_forms": "focused_control", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/abi/cpp/gf_abi_cpp_wrappers.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "frame_draw_counts", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/canvas_occlusion_raster_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "frame_engine_counts", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/engines_tests.cpp"},
-      {"kind": "property", "winforms": null, "gui_forms": "frame_holes", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/engines_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "frame_plan", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/engine_backplane_replay_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "frame_stale_texts", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "gesture_input_requested", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gesture_event_tests.cpp"},

@@ -6301,8 +6301,8 @@ std::optional<Rect> SurfaceRoot::opaque_cover_of(const Control& control) const {
 
 bool SurfaceRoot::records_no_paint(const Control& control) const noexcept {
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
-    const bool presenting =
-        segment_.frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
+    const bool presenting = segment_.presentation(detail::ControlTreeAccess::link_slot(control)) !=
+                            detail::tracker::PresentRequest::none;
     const bool nothing = chunk && !has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint) && !presenting &&
                          (*chunk).commands().empty();
     return nothing;
@@ -8254,8 +8254,7 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
         detail::ControlTreeAccess::clear_dirty(*current, Dirty::paint);
         detail::ControlTreeAccess::clear_subtree_dirty(*current, Dirty::paint);
         // Not shown: no presenting mark waits for it either (stage B).
-        segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*current),
-                                 detail::tracker::FrameBit::present_owed);
+        segment_.drop_presentation(detail::ControlTreeAccess::link_slot(*current));
     }
 }
 
@@ -8414,8 +8413,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
             frame_.paint_checkpoints.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
         }
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
-        segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control),
-                                 detail::tracker::FrameBit::describe_owed);
+        segment_.description_made(detail::ControlTreeAccess::link_slot(*control));
     }
     const double surface_scale = transient ? frame_.transient_recording_scale : scale();
     const double recording_scale = surface_scale * local_frame.scale;
@@ -8939,9 +8937,7 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
         return;
     }
     // Asked for while the engines describe: owed to the next frame.
-    const detail::tracker::FrameBit bit =
-        describing_now() ? detail::tracker::FrameBit::describe_next : detail::tracker::FrameBit::describe_owed;
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), bit);
+    segment_.owe_description(detail::ControlTreeAccess::link_slot(control), describe_timing());
 }
 
 void SurfaceRoot::advance_frame_bits() {
@@ -8954,18 +8950,18 @@ void SurfaceRoot::advance_frame_bits() {
         add_damage_all_planes(*owed);
         frame_.next_frame_damage.pop_front();
     }
-    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) {
+    if (!segment_.descriptions_pending(detail::tracker::DescribeState::next)) {
         return;
     }
     frame_.engine_indices.clear();
-    static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_next, frame_.engine_indices));
+    static_cast<void>(segment_.take_descriptions(detail::tracker::DescribeState::next, frame_.engine_indices));
     for (const std::uint32_t index : frame_.engine_indices) {
         detail::tracker::Record* const record = segment_.record_at_index(index);
         if (record == nullptr) {
             continue;
         }
-        segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*record)),
-                               detail::tracker::FrameBit::describe_owed);
+        segment_.owe_description(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*record)),
+                                 detail::tracker::DescribeTiming::this_frame);
     }
     frame_.engine_indices.clear();
 }
@@ -8974,7 +8970,7 @@ void SurfaceRoot::note_resolve_owed(const Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
         return;
     }
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::resolve_owed);
+    segment_.owe_resolve(detail::ControlTreeAccess::link_slot(control));
 }
 
 bool SurfaceRoot::hidden_now(const Control& control) const noexcept {
@@ -9015,12 +9011,9 @@ void SurfaceRoot::write_drawn_facts(Control& control, const double frame_scale, 
         return;
     }
     segment_.set_shown_bit(slot, detail::tracker::ShownBit::out_of_view, out_of_view);
-    if (out_of_view || !segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) {
+    if (out_of_view || !segment_.reveal_description(slot, describe_timing())) {
         return;
     }
-    segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-    segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
-                                                 : detail::tracker::FrameBit::describe_owed);
     touch_paint();
 }
 
@@ -9042,12 +9035,9 @@ void SurfaceRoot::restore_deferred(Control& top) noexcept {
         if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view)) {
             continue;
         }
-        if (!segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) {
+        if (!segment_.reveal_description(slot, describe_timing())) {
             continue;
         }
-        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
-                                                     : detail::tracker::FrameBit::describe_owed);
         moved = true;
     }
     if (moved) {
@@ -9061,10 +9051,13 @@ bool SurfaceRoot::shown_for_describe(const Control& control) const noexcept {
     if (segment_.shown_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::ShownBit::out_of_view)) {
         return false;
     }
+    // Hidden is read from its inputs along the chain, not from the kept
+    // hidden bits (which only detect a change, refresh_hidden): a bit left
+    // stale by a missed write cannot defer a shown control, which the draw
+    // would then show with its old description.
     for (const Control* current = &control; current != nullptr;
          current = detail::ControlTreeAccess::parent_link_(*current)) {
-        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
-        if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden)) {
+        if (hidden_now(*current)) {
             return false;
         }
     }
@@ -9122,12 +9115,15 @@ void SurfaceRoot::note_stale_prepared_text(Control& control) {
     touch_paint();
 }
 
-void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, const Rect logical_bounds,
-                                   const PaintPlane plane) {
+void SurfaceRoot::check_frame_hole(const Control& control, const double frame_scale, const Rect logical_bounds,
+                                   const PaintPlane plane) const {
+    if (!detail::published_checking()) {
+        return;
+    }
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
-    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    const bool owed = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_owed);
-    const bool deferred = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+    const detail::tracker::DescribeState described = segment_.describe_state(detail::ControlTreeAccess::link_slot(control));
+    const bool owed = described == detail::tracker::DescribeState::owed;
+    const bool deferred = described == detail::tracker::DescribeState::deferred;
     const bool missing = chunk == nullptr || (*chunk).plane() != plane;
     const bool resized = !missing && !((*chunk).logical_bounds() == logical_bounds);
     const bool rescaled = !missing && !(detail::ControlTreeAccess::root_recorded_frame_scale(control) == frame_scale);
@@ -9140,44 +9136,25 @@ void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, c
         detail::ControlTreeAccess::initializing(control)) {
         return;
     }
-    if (detail::published_checking()) {
-        std::string message = "published checking: control '";
-        message += control.stable_id().value();
-        message += "' is drawn with no current description:";
-        if (missing) {
-            message += " no chunk for its plane;";
-        }
-        if (resized) {
-            message += " a chunk at another size;";
-        }
-        if (rescaled) {
-            message += " a chunk at another frame scale;";
-        }
-        if (owed) {
-            message += " describe_owed set;";
-        }
-        if (deferred) {
-            message += " describe_deferred set;";
-        }
-        detail::fail_fast("surface_root.frame_hole", message);
+    std::string message = "published checking: control '";
+    message += control.stable_id().value();
+    message += "' is drawn with no current description:";
+    if (missing) {
+        message += " no chunk for its plane;";
     }
-    ++frame_.frame_holes;
-    // Repaired at the next frame: the hidden bits of it and its ancestors
-    // written again from their inputs and the draw order built again (which
-    // writes the out_of_view bits), its description owed, its bounds
-    // damaged. Its chunk, if any, is shown meanwhile.
-    for (Control* current = &control; current != nullptr; current = detail::ControlTreeAccess::parent_link_(*current)) {
-        refresh_hidden(*current);
+    if (resized) {
+        message += " a chunk at another size;";
     }
-    mark_draw_order_stale();
-    segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-    segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
-    const Rect bounds = paint_damage_bounds_of(control);
-    if (!bounds.empty()) {
-        const DamageCauseScope cause(*this, InvalidationCause::control, &control, "check_frame_hole");
-        add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
+    if (rescaled) {
+        message += " a chunk at another frame scale;";
     }
-    touch_paint();
+    if (owed) {
+        message += " its description owed;";
+    }
+    if (deferred) {
+        message += " its description deferred;";
+    }
+    detail::fail_fast("surface_root.frame_hole", message);
 }
 
 // The kept draw order (the draw engine, D-2, D-2b). ------------------------

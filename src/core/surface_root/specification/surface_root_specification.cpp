@@ -261,7 +261,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     detail::ControlTreeAccess::clear_dirty(control, Dirty::paint);
     // The description it owed is this one (E-1): cleared with the paint
     // bit, before the routines, so that a mark they make stays owed.
-    segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::describe_owed);
+    segment_.description_made(detail::ControlTreeAccess::link_slot(control));
     // The states the routines read and the specification is written under
     // are the control's now: a control specified with no mark (its size,
     // its frame scale, no chunk yet) was sampled by nothing since.
@@ -1006,34 +1006,30 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         return;
     }
     // Asked for from inside a routine (a state mark settled while the
-    // engines describe): folded into a description owed to the next frame.
+    // engines describe): folded into a description owed to the next frame,
+    // which collects its extents.
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
-                                                 : detail::tracker::FrameBit::present_owed);
-    // The region: an engine part's extent is an explicit region, placed at
-    // the settle as a localized mark's rectangle is, and the present engine
-    // then collects nothing more (what changed is that part's raster);
-    // asked for whole, the union of its old and new chunk's extents,
-    // collected when the present engine records it (E-3).
-    const Rect area = Rect::intersection(local_damage, control.client_rectangle());
-    // How it was asked for: frame bits of the slot (FrameBit::present_*),
-    // one test each, cleared by the present engine.
-    const bool whole_asked = segment_.frame_bit(slot, detail::tracker::FrameBit::present_whole);
-    // Asked for while describing it is folded into a description, which
-    // collects its extents.
-    if (!describing_now() && area.empty() && presenting_variant_) {
-        segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_variant);
-    } else if (!describing_now() && area.empty()) {
-        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
-        segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_whole);
-    } else if (!describing_now()) {
-        // The only allocation; refused, it throws as an allocation does.
-        if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) {
-            throw std::bad_alloc();
+    if (describing_now()) {
+        segment_.owe_description(slot, detail::tracker::DescribeTiming::next_frame);
+    } else {
+        // The region: an engine part's extent is an explicit region, placed
+        // at the settle as a localized mark's rectangle is, and the present
+        // engine then collects nothing more (what changed is that part's
+        // raster); asked for whole, the union of its old and new chunk's
+        // extents, collected when the present engine records it (E-3). The
+        // segment owes the stronger of this kind and one asked for before.
+        const Rect area = Rect::intersection(local_damage, control.client_rectangle());
+        detail::tracker::PresentRequest request = detail::tracker::PresentRequest::whole;
+        if (area.empty() && presenting_variant_) {
+            request = detail::tracker::PresentRequest::variant;
+        } else if (!area.empty()) {
+            // The only allocation; refused, it throws as an allocation does.
+            if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) {
+                throw std::bad_alloc();
+            }
+            request = detail::tracker::PresentRequest::explicit_regions;
         }
-        if (!whole_asked) {
-            segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
-        }
+        segment_.owe_presentation(slot, request);
     }
     metrics_.record_mutation();
     touch_paint();
@@ -1049,7 +1045,7 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
     if (checkpointing_paint()) {
         frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
-    segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
+    segment_.drop_presentation(detail::ControlTreeAccess::link_slot(control));
     const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
         control, *specification, frame_scale, plane, logical_bounds, ++display_generation_);
