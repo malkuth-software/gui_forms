@@ -14,9 +14,14 @@ constexpr stx::Array<DockDropZone, dock_drop_zone_count> cross_order{
 constexpr stx::Array<DockDropZone, 4> edge_order{DockDropZone::top, DockDropZone::left, DockDropZone::right,
                                                  DockDropZone::bottom};
 
-[[nodiscard]] std::size_t zone_index(DockDropZone zone) noexcept {
-    const std::size_t index = static_cast<std::size_t>(zone);
-    return index;
+// A tile per zone, indexed by the zone itself.
+using ZoneTiles = stx::EnumArray<DockDropZone, Rect, dock_drop_zone_count>;
+
+// The public form: by the zone's value, in enumerator order.
+[[nodiscard]] std::array<Rect, dock_drop_zone_count> zone_array(const ZoneTiles& tiles) noexcept {
+    std::array<Rect, dock_drop_zone_count> result{};
+    std::copy(tiles.begin(), tiles.end(), result.begin());
+    return result;
 }
 
 [[nodiscard]] DockSide side_of(DockDropZone zone) noexcept {
@@ -39,7 +44,9 @@ constexpr stx::Array<DockDropZone, 4> edge_order{DockDropZone::top, DockDropZone
 
 } // namespace
 
-std::array<Rect, dock_drop_zone_count> dock_cross_tiles(Rect pane, double scale) noexcept {
+namespace {
+
+ZoneTiles cross_tiles(Rect pane, double scale) noexcept {
     double tile = DockDropMetrics::tile * scale;
     double gap = DockDropMetrics::tile_gap * scale;
     const double footprint = 3.0 * tile + 2.0 * gap + DockDropMetrics::cross_margin * scale;
@@ -52,26 +59,36 @@ std::array<Rect, dock_drop_zone_count> dock_cross_tiles(Rect pane, double scale)
     const double step = tile + gap;
     const double centre_x = std::floor(pane.x + pane.width * 0.5);
     const double centre_y = std::floor(pane.y + pane.height * 0.5);
-    std::array<Rect, dock_drop_zone_count> tiles{};
-    tiles[zone_index(DockDropZone::center)] = {centre_x - half, centre_y - half, tile, tile};
-    tiles[zone_index(DockDropZone::top)] = {centre_x - half, centre_y - half - step, tile, tile};
-    tiles[zone_index(DockDropZone::bottom)] = {centre_x - half, centre_y - half + step, tile, tile};
-    tiles[zone_index(DockDropZone::left)] = {centre_x - half - step, centre_y - half, tile, tile};
-    tiles[zone_index(DockDropZone::right)] = {centre_x - half + step, centre_y - half, tile, tile};
+    ZoneTiles tiles{};
+    tiles[DockDropZone::center] = {centre_x - half, centre_y - half, tile, tile};
+    tiles[DockDropZone::top] = {centre_x - half, centre_y - half - step, tile, tile};
+    tiles[DockDropZone::bottom] = {centre_x - half, centre_y - half + step, tile, tile};
+    tiles[DockDropZone::left] = {centre_x - half - step, centre_y - half, tile, tile};
+    tiles[DockDropZone::right] = {centre_x - half + step, centre_y - half, tile, tile};
     return tiles;
 }
 
-std::array<Rect, dock_drop_zone_count> dock_edge_tiles(Rect site, double scale) noexcept {
+ZoneTiles edge_tiles(Rect site, double scale) noexcept {
     const double tile = DockDropMetrics::edge_tile * scale;
     const double margin = DockDropMetrics::edge_margin * scale;
     const double middle_x = std::floor(site.x + (site.width - tile) * 0.5);
     const double middle_y = std::floor(site.y + (site.height - tile) * 0.5);
-    std::array<Rect, dock_drop_zone_count> tiles{};
-    tiles[zone_index(DockDropZone::top)] = {middle_x, site.y + margin, tile, tile};
-    tiles[zone_index(DockDropZone::bottom)] = {middle_x, site.y + site.height - margin - tile, tile, tile};
-    tiles[zone_index(DockDropZone::left)] = {site.x + margin, middle_y, tile, tile};
-    tiles[zone_index(DockDropZone::right)] = {site.x + site.width - margin - tile, middle_y, tile, tile};
+    ZoneTiles tiles{};
+    tiles[DockDropZone::top] = {middle_x, site.y + margin, tile, tile};
+    tiles[DockDropZone::bottom] = {middle_x, site.y + site.height - margin - tile, tile, tile};
+    tiles[DockDropZone::left] = {site.x + margin, middle_y, tile, tile};
+    tiles[DockDropZone::right] = {site.x + site.width - margin - tile, middle_y, tile, tile};
     return tiles;
+}
+
+} // namespace
+
+std::array<Rect, dock_drop_zone_count> dock_cross_tiles(Rect pane, double scale) noexcept {
+    return zone_array(cross_tiles(pane, scale));
+}
+
+std::array<Rect, dock_drop_zone_count> dock_edge_tiles(Rect site, double scale) noexcept {
+    return zone_array(edge_tiles(site, scale));
 }
 
 Rect dock_drop_highlight(Rect bounds, DockDropZone zone, bool edge) noexcept {
@@ -138,9 +155,9 @@ DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> 
     }
     hit.over_site = true;
     if (edges == DockDropEdges::global) {
-        const std::array<Rect, dock_drop_zone_count> edge_tiles = dock_edge_tiles(site, scale);
+        const ZoneTiles at_edges = edge_tiles(site, scale);
         for (const DockDropZone zone : edge_order.view()) {
-            if (!within_tile(edge_tiles[zone_index(zone)], point)) {
+            if (!within_tile(at_edges[zone], point)) {
                 continue;
             }
             hit.edge = true;
@@ -176,9 +193,9 @@ DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> 
         }
         hit.pane.set(index);
         hit.zone = dock_zone_at(bounds, point);
-        const std::array<Rect, dock_drop_zone_count> tiles = dock_cross_tiles(bounds, scale);
+        const ZoneTiles tiles = cross_tiles(bounds, scale);
         for (const DockDropZone zone : cross_order.view()) {
-            if (within_tile(tiles[zone_index(zone)], point)) {
+            if (within_tile(tiles[zone], point)) {
                 hit.zone = zone;
             }
         }

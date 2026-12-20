@@ -116,10 +116,11 @@ RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleT
     scratch.triangles.reserve(triangle_count);
     for (std::size_t triangle = 0U; triangle < triangle_count; ++triangle) {
         std::array<shared::ShadedCorner, 3> corners{};
-        for (std::size_t corner = 0U; corner < 3U; ++corner) {
-            const std::size_t at = triangle * 3U + corner;
+        std::size_t at = triangle * 3U;
+        for (shared::ShadedCorner& corner : corners) {
             const DevicePoint mapped = device_point(command.state.transform, command.points[at]);
-            corners[corner] = shared::ShadedCorner{mapped.x, mapped.y, corner_colour(command.colors[at])};
+            corner = shared::ShadedCorner{mapped.x, mapped.y, corner_colour(command.colors[at])};
+            at = at + 1U;
         }
         shared::ShadedTriangle made{};
         if (shared::make_shaded_triangle(corners, made) == shared::ShadedTriangleMade::made) {

@@ -170,17 +170,24 @@ struct PartInputSources final {
     std::optional<double> time_in_state{};
 };
 
-std::size_t input_slot(EngineInput input) noexcept {
-    const std::size_t slot = engine_input_position(input).value;
-    return slot;
+// The inputs an expression is evaluated with, by position: a slot is below
+// maximum_expression_inputs by type.
+using InputSlot = stx::Index<maximum_expression_inputs>;
+using ExpressionInputs = stx::Array<double, maximum_expression_inputs>;
+
+InputSlot input_slot(const ExpressionInputIndex position) noexcept {
+    return InputSlot::wrapped(position.value);
+}
+InputSlot input_slot(EngineInput input) noexcept {
+    return input_slot(engine_input_position(input));
 }
 
 // Fills `inputs`, by expression input position, with every input published
 // for the part, and NaN elsewhere. The published values are looked up only
-// where `read` names them. `inputs` holds maximum_expression_inputs values.
+// where `read` names them.
 void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const PartInputSources& sources,
-                   std::span<double> inputs) {
-    std::fill(inputs.begin(), inputs.end(), not_published);
+                   ExpressionInputs& inputs) {
+    inputs.fill(not_published);
     const SurfaceRoot& window = *sources.window;
     inputs[input_slot(EngineInput::display_scale)] = window.scale();
     inputs[input_slot(EngineInput::text_scale)] = window.presentation_settings().text_scale;
@@ -206,7 +213,7 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
         }
         const stxlib::Optional<double> published = window.published_value(names[value]);
         if (published.present()) {
-            inputs[position.value] = *published.value();
+            inputs[input_slot(position)] = *published.value();
         }
     }
 }
@@ -1603,7 +1610,7 @@ struct ThemeEngine::PartPaintRun final {
     PartTransitionSources transitions{};
     PartRasterRequest request{};
     std::optional<double> ambient_time{};
-    std::array<double, maximum_expression_inputs> inputs{};
+    ExpressionInputs inputs{};
     PresentedProperties presented{};
     std::uint32_t movable{};
     double opacity{1.0};
@@ -1970,10 +1977,14 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     sources.record = run.kept;
     sources.time_in_state = run.ambient_time;
     gather_inputs(rules_, resolution.inputs_read, sources, run.inputs);
-    for (std::size_t index = 0; index < engine_input_count; ++index) {
-        request.target.inputs[index] = run.inputs[index];
+    for (const InputSlot index : stx::indices<maximum_expression_inputs>()) {
+        if (index.value() >= engine_input_count) {
+            break;
+        }
+        request.target.inputs[index.value()] = run.inputs[index];
     }
-    evaluate_expressions(resolution, run.inputs, part.states, request.parameters);
+    evaluate_expressions(resolution, std::span<const double>(run.inputs.data(), run.inputs.size()), part.states,
+                         request.parameters);
     const PrimitiveDescriptor& descriptor = (*request.primitive).descriptor();
     run.presented = run_transitions(resolution, run.transitions, &descriptor, request.parameters);
     const PresentedProperties& presented = run.presented;
