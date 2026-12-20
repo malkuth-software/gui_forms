@@ -476,7 +476,10 @@ public:
     AudioEngine& operator=(const AudioEngine&) = delete;
     AudioEngine(AudioEngine&&) = delete;
     AudioEngine& operator=(AudioEngine&&) = delete;
-    // open(AudioEngineOptions{.offline = offline}).
+    // open(AudioEngineOptions{.offline = offline}). invalid_value while the
+    // engine runs (status ok). An engine that failed (device_unavailable
+    // after its device was lost, or a mixer failure) opens again: it is
+    // shut down first, closing its voices.
     AudioStatus open(bool offline = false);
     AudioStatus open(const AudioEngineOptions& options);
     // Converts `clip` to the engine's rate now, so a later voice of it does
@@ -502,6 +505,10 @@ public:
     AudioStatus poll();
     // The mixer's rate (0 when closed).
     [[nodiscard]] std::uint32_t rate() const noexcept;
+    // ok while running, closed before open and after shutdown, otherwise
+    // the failure that stopped it. Operations on the engine and its voices
+    // refuse with this status while it is not ok (closed for a closed
+    // voice).
     AudioStatus status() const noexcept;
     // The device stream's facts and counters (empty offline or closed).
     [[nodiscard]] AudioStreamFacts facts() const noexcept;

@@ -63,7 +63,11 @@ struct AudioVoiceState final : public LibraryAllocated {
     ~AudioVoiceState() { close(); }
     // Detaches from the mix and releases the sources. Control thread.
     void close() noexcept;
-    [[nodiscard]] bool usable() const noexcept;
+    // closed for a voice closed or without an engine; otherwise the
+    // engine's status, so a voice of an engine whose device was lost
+    // answers device_unavailable, not closed (state-machine audit H11).
+    [[nodiscard]] AudioStatus status() const noexcept;
+    [[nodiscard]] bool usable() const noexcept { return status() == AudioStatus::ok; }
 };
 
 // A clip's copy at the engine's rate, kept while the clip lives.
