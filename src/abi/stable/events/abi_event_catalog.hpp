@@ -173,6 +173,7 @@
 #include "gui_forms/surface_material/material_fill_layer/material_fill_layer.hpp"
 #include "gui_forms/surface_material/procedural_fill/procedural_fill.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
+#include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
@@ -1287,6 +1288,17 @@ struct EnumerationChoices<SplitCollapseOrigin> {
 };
 
 template <>
+struct EnumerationChoices<SubSurfaceState> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 4> choices{{
+        {"starting", static_cast<std::int64_t>(SubSurfaceState::starting)},
+        {"running", static_cast<std::int64_t>(SubSurfaceState::running)},
+        {"stopped", static_cast<std::int64_t>(SubSurfaceState::stopped)},
+        {"failed", static_cast<std::int64_t>(SubSurfaceState::failed)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<TabControlAction> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 4> choices{{
@@ -1659,6 +1671,7 @@ void append_field(EventFields& fields, std::string_view name, const SemanticFeed
 void append_field(EventFields& fields, std::string_view name, const SplitChangeEvent& value);
 void append_field(EventFields& fields, std::string_view name, const SplitterMoveEvent& value);
 void read_field(EventFields& fields, std::string_view name, SplitterMoveEvent& value);
+void append_field(EventFields& fields, std::string_view name, const SubSurfaceStopped& value);
 void append_field(EventFields& fields, std::string_view name, const SurfaceMaterial& value);
 void append_field(EventFields& fields, std::string_view name, const TabControlCancelEvent& value);
 void read_field(EventFields& fields, std::string_view name, TabControlCancelEvent& value);
@@ -3776,6 +3789,13 @@ inline void read_field(EventFields& fields, std::string_view name, SplitterMoveE
     const EventFieldPrefix prefix = fields.enter(name);
     read_field(fields, "pointer", value.pointer);
     read_field(fields, "split_position", value.split_position);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const SubSurfaceStopped& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "state", value.state());
+    append_field(fields, "failure", value.failure());
     fields.leave(prefix);
 }
 
