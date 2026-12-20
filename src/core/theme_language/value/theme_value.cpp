@@ -1267,8 +1267,9 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
     }
     const Color source = hint.value_or(*fallback);
     // The hint stays as the host or user gave it; only the resolved family
-    // enters the sheet (accent_families.hpp).
-    const Color colour = chart ? palette_accent(source, *fallback) : source;
+    // enters the sheet (accent_families.hpp). With no hint the fallback is
+    // the sheet's own colour, read verbatim: no family is chosen for it.
+    const Color colour = chart && hint.present() ? palette_accent(source, *fallback) : source;
     replace_with_colour(function, colour);
     return true;
 }

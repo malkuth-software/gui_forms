@@ -47,20 +47,15 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
     }
 }
 
+[[nodiscard]] std::uint32_t source_command(const detail::PaintList& list, std::size_t index) noexcept;
+
 // Where a run of paint items starting at `first` ends when it is its
-// chunk's whole list in order (items 0 to size - 1 under one scope) and the
-// chunk's commands draw every item: the list was finished from recorded
-// commands and no emitter spliced items into it (holds_direct_items); a
-// list a producer wrote with no commands is not one. `first` otherwise. An
-// item with no call of its own (one of several items of one call, a scope,
-// a fill) is still drawn by the chunk's commands, so it does not break the
-// run: the painter sees the calls the control made, the transaction's.
+// chunk's whole list in order (items 0 to size - 1 under one scope), each
+// item drawn by the recorded call it came from; `first` otherwise.
 [[nodiscard]] std::size_t whole_list_run_end(const FrameBatch& batch, const std::size_t first,
-                                             const detail::DisplayChunk& chunk) noexcept {
-    const detail::PaintList& list = chunk.paint_list();
+                                             const detail::PaintList& list) noexcept {
     const std::size_t count = list.size();
-    if (count == 0U || first + count > batch.items.size() || chunk.commands().empty() ||
-        !list.splices().empty()) {
+    if (count == 0U || first + count > batch.items.size()) {
         return first;
     }
     for (std::size_t offset = 0U; offset < count; ++offset) {
@@ -69,6 +64,9 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
             return first;
         }
         if (offset > 0U && !same_paint_scope(batch.items[first + offset - 1U], item)) {
+            return first;
+        }
+        if (source_command(list, offset) == detail::no_paint_index) {
             return first;
         }
     }
@@ -238,13 +236,13 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
             // scope at its first item and closes it after its last.
             const bool opens = index == 0U || !same_paint_scope(batch.items[index - 1U], item);
             // A run that is the chunk's whole list, every item drawn by the
-            // chunk's commands, is the chunk's own command stream: replayed
+            // call it came from, is the chunk's own command stream: replayed
             // as the chunk, so the painter sees the control's calls with the
             // state calls between them where the control made them (as the
             // transaction's replay issues them), not each call in a save of
             // its own.
             if (opens) {
-                const std::size_t run_end = whole_list_run_end(batch, index, *item.chunk);
+                const std::size_t run_end = whole_list_run_end(batch, index, list);
                 if (run_end != index) {
                     open_chunk_scope(*this, item);
                     const std::uint64_t commands = detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
