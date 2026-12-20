@@ -69,7 +69,7 @@ ground, and in dark a pressed command button or menu item is lighter than at res
 
 `@seed { accent: <color>; elevation-step: <number>; gold: <color>; gold-margin: <degrees>; }`
 derives the theme from one color, as the familiar theme `lodestone` is derived
-([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)). The sheet is compiled
+([GUI.Forms themes](themes.md)). The sheet is compiled
 again onto the theme its seed derives, whose base declares the 26 built-in color roles
 from the seed (light, and dark under `@media (prefers-color-scheme: dark)`), so `role()`
 reads the seed's colors, reserves the derived gold and states the seeded relations.

@@ -15,9 +15,6 @@ and an AudioWorklet under Emscripten. No libpulse, libasound or other
 audio library is loaded. A null backend paces a stream on the clock with
 no device, on every host, for tests and headless rendering.
 
-Programs moving from PortAudio: [Migrating from PortAudio](audio-portaudio.md)
-maps each `Pa_*` call to this API and to the C ABI.
-
 ## Three layers
 
 | Layer | Type | For |
