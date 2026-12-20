@@ -252,7 +252,11 @@ HelpBookSystem::~HelpBookSystem() {
     cancel_help_mode();
     close_popup();
     attachments_.clear();
-    window_.close();
+    // Behind the fail-fast gate: destroying the help window runs its
+    // closed callback, and the destructor has no caller to hand a failure
+    // to; a throw there ends the process (STXC-EXC) instead of leaving
+    // this destructor.
+    gui_forms::detail::call_failing_fast("help_book_system.teardown.close_window", &HelpBookWindow::close, window_);
 }
 
 void HelpBookSystem::refresh_catalog() { catalog_.adopt_locale(locale_); }
