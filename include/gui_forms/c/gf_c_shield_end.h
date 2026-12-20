@@ -1395,6 +1395,7 @@
 #pragma pop_macro("ClassesTable")
 #pragma pop_macro("BindingsTable")
 #pragma pop_macro("AutomationTable")
+#pragma pop_macro("AudioTable")
 #pragma pop_macro("ApplicationTable")
 #undef GF_SHIELD_ACTIVE
 #endif
