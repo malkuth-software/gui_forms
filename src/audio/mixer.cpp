@@ -102,8 +102,12 @@ void add_scaled(float* const output, const float* const input, const std::size_t
 // frames; a pitched one steps by its rate and reads between frames.
 void render_clip(AudioVoiceState& voice, float* const output, const std::uint32_t frames, const float gain) noexcept {
     const AudioClip& clip = *voice.rendition;
-    const float* const samples = clip.samples().data();
+    const std::span<const float> samples = clip.samples();
     const std::uint64_t total = clip.frames();
+    // The frames not yet written; each frame takes its two samples from the
+    // front. A clip frame is the two-sample run subspan gives at its index
+    // (index < total, so the run lies inside the clip).
+    std::span<float> unwritten(output, static_cast<std::size_t>(frames) * 2U);
     const bool pitched = voice.pitch_enabled;
     const double rate = pitched ? rate_of(voice) : 1.0;
     const std::uint64_t step = pitched ? static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(rate * static_cast<double>(one_frame))) : one_frame;
@@ -115,18 +119,22 @@ void render_clip(AudioVoiceState& voice, float* const output, const std::uint32_
             index %= total;
             cursor = (index << 32U) | (cursor & fraction_mask);
         }
-        float left = samples[index * 2];
-        float right = samples[index * 2 + 1];
+        const std::span<const float> here = samples.subspan(static_cast<std::size_t>(index) * 2U, 2U);
+        float left = here[0];
+        float right = here[1];
         const std::uint64_t fraction = cursor & fraction_mask;
         if (pitched && fraction != 0) {
             std::uint64_t next = index + 1;
             if (next >= total) { next = voice.loop ? 0 : index; }
             const float weight = static_cast<float>(static_cast<double>(fraction) / static_cast<double>(one_frame));
-            left += (samples[next * 2] - left) * weight;
-            right += (samples[next * 2 + 1] - right) * weight;
+            const std::span<const float> after = samples.subspan(static_cast<std::size_t>(next) * 2U, 2U);
+            left += (after[0] - left) * weight;
+            right += (after[1] - right) * weight;
         }
-        output[frame * 2] += left * gain;
-        output[frame * 2 + 1] += right * gain;
+        const std::span<float> target = unwritten.first(2U);
+        unwritten = unwritten.subspan(2U);
+        target[0] += left * gain;
+        target[1] += right * gain;
         cursor += step;
     }
     const std::uint64_t reached = cursor >> 32U;
@@ -340,11 +348,13 @@ void AudioEngineState::callback_failure(const AudioStatus failure) noexcept {
 }
 
 void AudioEngineState::mix(const std::span<float> stereo) noexcept {
-    std::size_t offset = 0;
-    while (offset < stereo.size()) {
-        const std::size_t samples = std::min(source.size(), stereo.size() - offset);
+    // The part of `stereo` not yet mixed; each block takes its run from the front.
+    std::span<float> unmixed = stereo;
+    while (!unmixed.empty()) {
+        const std::size_t samples = std::min(source.size(), unmixed.size());
         const std::uint32_t frames = static_cast<std::uint32_t>(samples / 2);
-        float* const output = stereo.data() + offset;
+        float* const output = unmixed.data();
+        unmixed = unmixed.subspan(samples);
         static_cast<void>(mixing.fetch_add(1, std::memory_order_seq_cst));
         std::fill_n(output, samples, 0.0f);
         for (std::atomic<AudioVoiceState*>& slot : voices) {
@@ -364,7 +374,6 @@ void AudioEngineState::mix(const std::span<float> stereo) noexcept {
             output[index] = std::clamp(output[index], -1.0f, 1.0f);
         }
         static_cast<void>(mixing.fetch_add(1, std::memory_order_seq_cst));
-        offset += samples;
     }
 }
 
