@@ -36,6 +36,10 @@ check_invariants
 write_xml
     The layout in the current XML format, `dock_layout_format_version`. The
     same layout always gives the same bytes.
+user_docking_locked
+    While locked, transactions of user origin that move panels are refused;
+    selection, ratios and floating frames still change, and the program's
+    own transactions are unaffected.
 
 Events
 ------
@@ -59,10 +63,6 @@ set_main_site_restrictions
     What the main site accepts: tools, documents, dock groups.
 set_floating_site_restrictions
     What every floating site accepts.
-set_user_docking_locked
-    While locked, transactions of user origin that move panels are refused;
-    selection, ratios and floating frames still change, and the program's
-    own transactions are unaffected.
 set_main_window_frame
     Records the main window's frame, monitor and maximized state, to be saved
     and restored with the layout. Not a layout change.

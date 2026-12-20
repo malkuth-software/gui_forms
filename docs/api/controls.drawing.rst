@@ -2191,7 +2191,7 @@ Related types
 
    .. cpp:function:: SubSurfaceState state() const noexcept
 
-   .. cpp:function:: const std::string& failure() const noexcept
+   .. cpp:function:: const std::string& failure() const& noexcept
 
       Empty unless the state is failed.
 

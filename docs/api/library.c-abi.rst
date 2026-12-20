@@ -9329,18 +9329,6 @@ Types
 
       Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
 
-   .. cpp:member:: gf_status (*bookmark_count)(gf_object settings, gf_utf8_view name, uint64_t* count)
-
-      Help bookmarks: stable ids.
-
-   .. cpp:member:: gf_status (*bookmark_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
-
-      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
-
-   .. cpp:member:: gf_status (*set_bookmarks)(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count)
-
-      Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
-
    .. cpp:member:: gf_status (*save)(gf_object settings)
 
       Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds, GF_STATUS_INVALID_STATE for a newer program's file. Changes stay for the next save.
@@ -11396,14 +11384,6 @@ Types
 
       Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.clear_recent_files``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
-   .. cpp:function:: gf_status bookmark_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept
-
-      Help bookmarks: stable ids. Calls ``gf_settings_table.bookmark_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status bookmark_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
-
-      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged. Calls ``gf_settings_table.bookmark_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
    .. cpp:function:: gf_status save(gf_object settings) const noexcept
 
       Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds, GF_STATUS_INVALID_STATE for a newer program's file. Changes stay for the next save. Calls ``gf_settings_table.save``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
@@ -11475,10 +11455,6 @@ Types
    .. cpp:function:: gf_status set_window_placement(gf_object settings, gf_utf8_view name, const gf_window_placement* placement) const noexcept
 
       Keeps placement (a positive, finite rectangle). Calls ``gf_settings_table.set_window_placement``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status set_bookmarks(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count) const noexcept
-
-      Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.set_bookmarks``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 

@@ -1529,6 +1529,10 @@ Functions, constants and aliases
 
    span is the length shared by the two children (any seam already subtracted); ratio is the first child's share, in (0, 1); the minimums are at least zero. The first child gets span \* ratio, clamped so that each child keeps its minimum. first + second equals span exactly. A span that is negative or not finite gives two zero sizes; a ratio outside (0, 1) or not finite is treated as 0.5.
 
+.. cpp:function:: DockSplitSizes solve_dock_split_bounded(double span, double ratio, double first_minimum, double second_minimum, double first_maximum, double second_maximum) noexcept
+
+   solve_dock_split with largest sizes as well: a maximum that is zero, negative, infinite or not a number bounds nothing. The minimums come first: each child keeps its minimum where the span allows; within that, the first child's size is clamped so that neither child passes its maximum. When the maximums cannot both hold (the span is larger than the two together), the minimums alone clamp, as solve_dock_split does, and the ratio decides.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)

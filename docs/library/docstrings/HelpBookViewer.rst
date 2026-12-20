@@ -68,6 +68,8 @@ snapshot
     The viewer's counters (`HelpBookViewerSnapshot`): history size and
     position, navigations, searches, the last search's status and hit
     count.
+current_page
+    The history entry shown: a stable ID, or ``search:`` and a query.
 
 Events
 ------
@@ -130,8 +132,6 @@ forward
 home
     Shows the home page (Alt+Home) as `show` does, adding it to history;
     false when there is no home page or the section does not hold it.
-current_page
-    The history entry shown: a stable ID, or ``search:`` and a query.
 locate
     Selects the page shown in the contents.
 adopt_history

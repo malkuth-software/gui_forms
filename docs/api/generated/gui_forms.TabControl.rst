@@ -606,7 +606,7 @@ gui_forms::TabControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabControl``. Members declared here and by the counterpart: 26 supported, 8 deferred, 14 excluded, 4 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabControl``. Members declared here and by the counterpart: 27 supported, 8 deferred, 14 excluded, 3 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -792,7 +792,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 26 su
    * - method
      - ``SelectTab``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - method
      - ``UpdateTabSelection``
      - none

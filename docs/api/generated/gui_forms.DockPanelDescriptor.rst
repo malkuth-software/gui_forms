@@ -85,6 +85,10 @@ gui_forms::DockPanelDescriptor
 
       The panel's smallest content size, in logical units; the split solver keeps each side of a split at least this large where it can.
 
+   .. cpp:member:: Size maximum_size
+
+      The panel's largest content size along a split, in logical units; zero in either dimension bounds nothing there (the default). A stack is as large as its largest panel allows, unbounded when any panel is; the split solver keeps the stack's side of a split no larger, the other side taking the rest (a fixed navigation pane beside a page). The minimum wins where the two disagree.
+
    .. cpp:member:: DockDefaultPlacement default_placement
 
    .. cpp:member:: bool close_button_visible

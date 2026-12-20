@@ -1052,6 +1052,14 @@ Related types
 
       The header information of the translation in force, as its file gave it; default information when none is loaded.
 
+   .. cpp:function:: const LocaleFileInfo& built_in_info() const noexcept
+
+      The built-in file's info, as its last load_built_in read it.
+
+   .. cpp:function:: std::span<const std::string> plural_suffixes() const& noexcept
+
+      The plural suffixes of the language that resolves: the translation's while one is set and built_in_only() is false, else the built-in file's.
+
    .. cpp:function:: std::string_view current_language() const& noexcept
 
       The translation's language while one is set, else the built-in one.
@@ -1130,6 +1138,10 @@ Related types
    .. cpp:member:: LocaleDirection direction
 
       :cpp:member:`direction <gui_forms::LocaleFileInfo::direction>`: "ltr" (the default) or "rtl". Default: ``{LocaleDirection::left_to_right}``.
+
+   .. cpp:member:: std::vector<std::string> plural_suffixes
+
+      ``plural-suffixes``: the endings that make a word plural, separated by spaces ("s es"), for the help search (HelpIndexSource): a word and the word with one added or taken away are read as one. Absent is empty, and an empty list reads every word exactly: nothing guesses a language's plurals. At most 16, each at most 16 bytes; a file with more or longer ones keeps the first that fit and notes the attribute as ignored.
 
 .. cpp:namespace:: gui_forms
 
@@ -4238,6 +4250,14 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t locale_maximum_xml_depth
 
    The deepest locale file read_locale reads, whatever XmlLimits it is given: its ``<control>`` walk recurses once per level (STXC B3). Value: ``256U``.
+
+.. cpp:var:: constexpr std::size_t locale_maximum_plural_suffixes
+
+   Value: ``16U``.
+
+.. cpp:var:: constexpr std::size_t locale_maximum_plural_suffix_bytes
+
+   Value: ``16U``.
 
 .. cpp:var:: constexpr std::size_t locale_maximum_ignored_diagnostics
 

@@ -68,7 +68,7 @@ Labels, images, progress and review cards.
    * - :cpp:class:`HelpBook <gui_forms::HelpBook>`
      - The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code colored by token, signatures and linked cards, with find in page.
    * - :cpp:class:`HelpBookViewer <gui_forms::HelpBookViewer>`
-     - The three-pane help viewer: a toolbar, the navigation tabs (Contents, Index, Search and Bookmarks) and a :cpp:class:`HelpBook <gui_forms::HelpBook>`.
+     - The help viewer: a top bar, the navigation pane (Contents, Index and Search, as tabs) docked beside the page (a find bar, a :cpp:class:`HelpBook <gui_forms::HelpBook>` and a status strip).
    * - :cpp:class:`HelpTopic <gui_forms::HelpTopic>`
      - A stand-alone help topic, such as "Make your first picture", that no control holds.
 
@@ -168,7 +168,7 @@ Related types
    * - :cpp:class:`HelpBookReadResult <gui_forms::HelpBookReadResult>`
      - The result of ``read_helpbook_section``: ``error``, :cpp:enumerator:`HelpBookReadError::none <gui_forms::HelpBookReadError::none>` on success, and ``section``, the section read (empty on failure).
    * - :cpp:class:`HelpBookRecord <gui_forms::HelpBookRecord>`
-     - One record of the section: its resolved fields, the help body's plain text folded for phrase search, and where the fields came from.
+     - One record of the section: its resolved fields and where they came from.
    * - :cpp:class:`HelpBookSection <gui_forms::HelpBookSection>`
      - The help portion of one compiled language, built by ``compile_helpbook_section`` and stored with ``write_helpbook_section``: the format version; the ``language``; ``catalog_revision``, the :cpp:class:`HelpCatalog <gui_forms::HelpCatalog>` revision it was compiled from; ``records`` sorted by stable ID; the generated ``contents``; the keyword index, sorted by folded keyword, subkeyword and record; the search ``terms`` with their ``postings``; and the ``links`` of every body.
    * - :cpp:class:`HelpBookViewerLabels <gui_forms::HelpBookViewerLabels>`
@@ -187,6 +187,18 @@ Related types
      - One field of one help record that was rejected while a language file was read or the helpbook pass ran: ``stable_id``, the record; ``field``; ``reason``, a :cpp:enum:`HelpEntryRefusal <gui_forms::HelpEntryRefusal>`; and ``detail`` for logs (the link target, the image name, the offending segment), empty when the reason says it all.
    * - :cpp:class:`HelpFieldLimits <gui_forms::HelpFieldLimits>`
      - The bounds a layer enforces on its fields; each, when exceeded, rejects the one field (HelpEntryRefusal::too_long), not the file.
+   * - :cpp:class:`HelpIndex <gui_forms::HelpIndex>`
+     -  
+   * - :cpp:class:`HelpIndexBlock <gui_forms::HelpIndexBlock>`
+     - One block of text, given to section ``section`` (an index into the source's sections).
+   * - :cpp:class:`HelpIndexPiece <gui_forms::HelpIndexPiece>`
+     - One piece of a block's text.
+   * - :cpp:class:`HelpIndexPlace <gui_forms::HelpIndexPlace>`
+     - Where a section is shown: its page, and the anchor in it ("" for the page's top).
+   * - :cpp:class:`HelpIndexSectionRow <gui_forms::HelpIndexSectionRow>`
+     - One section of the source, in reading order.
+   * - :cpp:class:`HelpIndexSource <gui_forms::HelpIndexSource>`
+     - What an index is built from.
    * - :cpp:class:`HelpKeyword <gui_forms::HelpKeyword>`
      - One keyword of a ``keywords`` field: the keyword and, when the entry has a ',', its subkeyword.
    * - :cpp:class:`HelpKeywordEntry <gui_forms::HelpKeywordEntry>`
@@ -198,7 +210,7 @@ Related types
    * - :cpp:class:`HelpLinkHover <gui_forms::HelpLinkHover>`
      - The pointer moved onto a link, or off every link.
    * - :cpp:class:`HelpLinkTarget <gui_forms::HelpLinkTarget>`
-     - What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
+     - What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup", a Show me link when it is "show"); anything else is external.
    * - :cpp:class:`HelpLocaleReadResult <gui_forms::HelpLocaleReadResult>`
      - The result of ``read_help_locale``: ``error``, :cpp:enumerator:`HelpLocaleError::none <gui_forms::HelpLocaleError::none>` when the file was read; ``xml_error`` and ``position`` when the XML reader refused it; ``language``, the ``xml:lang`` tag as written; ``records``, the help fields the file gives; and ``rejections``, the fields rejected one by one.
    * - :cpp:class:`HelpPageBlock <gui_forms::HelpPageBlock>`
@@ -215,6 +227,8 @@ Related types
      - A piece of a block's text in one style.
    * - :cpp:class:`HelpPageSection <gui_forms::HelpPageSection>`
      - A collapsible section: its heading block, the first block after it, and whether it starts open.
+   * - :cpp:class:`HelpPhrasingRow <gui_forms::HelpPhrasingRow>`
+     - A row of the phrasing table: words people bring, the address where the book speaks of them, and what says so.
    * - :cpp:class:`HelpPlace <gui_forms::HelpPlace>`
      - Where a stand-alone :cpp:class:`HelpTopic <gui_forms::HelpTopic>` goes in the generated contents: ``after`` a record (its next sibling, after the record's own subtree), ``under`` a record (its last child), or at the ``top``.
    * - :cpp:class:`HelpPrintOptions <gui_forms::HelpPrintOptions>`
@@ -229,22 +243,24 @@ Related types
      - One record's help fields as one layer gives them.
    * - :cpp:class:`HelpRecordLayer <gui_forms::HelpRecordLayer>`
      - The records of one language, sorted by stable ID with each ID once.
+   * - :cpp:class:`HelpReply <gui_forms::HelpReply>`
+     - A reply of the model calls: the first row ``generation <generation>``, the last ``ok <call>`` or ``error <message>``.
    * - :cpp:class:`HelpRequestEvent <gui_forms::HelpRequestEvent>`
      - HelpRequestEvent is the mutable dispatch payload for policy-free help routing.
    * - :cpp:class:`HelpResolvedField <gui_forms::HelpResolvedField>`
      - One resolved field: the text and the layer it came from.
    * - :cpp:class:`HelpResolvedRecord <gui_forms::HelpResolvedRecord>`
      - One record's help fields as ``HelpCatalog::resolve`` resolves them, each from the highest layer in force that gives it: ``title``, ``help_line``, ``help`` and ``keywords``, each a :cpp:class:`HelpResolvedField <gui_forms::HelpResolvedField>` with its text, the layer it came from and the fallback mark; and ``found``, whether any layer holds the record.
+   * - :cpp:class:`HelpSearchFound <gui_forms::HelpSearchFound>`
+     - A search that ran: the query as searched, the sections it covered (first to last), every group's hits, the notes (a word read with its plural, a word not in the text) and where the cursor's group starts.
    * - :cpp:class:`HelpSearchHit <gui_forms::HelpSearchHit>`
-     - One record that holds every required term.
-   * - :cpp:class:`HelpSearchOptions <gui_forms::HelpSearchOptions>`
-     - How ``search_help`` searches: ``titles_only`` searches titles alone and checks phrases against the title; ``budget`` (200,000) is the most postings and phrase words one search visits before it stops with the hits so far (status ``partial``), bounding the work per keystroke on the UI thread; ``maximum_hits`` (500) is the most hits kept, best first.
-   * - :cpp:class:`HelpSearchPosting <gui_forms::HelpSearchPosting>`
-     - One posting of a search term: a record that holds it, how many times, and whether its title does.
-   * - :cpp:class:`HelpSearchQuery <gui_forms::HelpSearchQuery>`
-     - A query split into what must be found.
-   * - :cpp:class:`HelpSearchTerm <gui_forms::HelpSearchTerm>`
-     - One search term: folded, with its postings (HelpBookSection::postings from first_posting, posting_count of them, in record order).
+     - One hit: its section, the block it was found in (help_title_block for the section's title), the word position its snippet starts from, and why it is there.
+   * - :cpp:class:`HelpSearchOutcome <gui_forms::HelpSearchOutcome>`
+     -  
+   * - :cpp:class:`HelpSearchRefusal <gui_forms::HelpSearchRefusal>`
+     - A search that was refused: why, and the addresses it might have meant.
+   * - :cpp:class:`HelpSearchRequest <gui_forms::HelpSearchRequest>`
+     - What to search for.
    * - :cpp:class:`HelpSectionToggle <gui_forms::HelpSectionToggle>`
      - A collapsible section was opened or closed.
    * - :cpp:class:`HelpSkeletonNode <gui_forms::HelpSkeletonNode>`
@@ -1096,7 +1112,19 @@ Related types
 
       The PNG resources an image may name, by name ("name.png"). Any order.
 
+   .. cpp:member:: std::span<const std::string> plural_suffixes
+
+      The language's plural suffixes (LocaleCatalog::plural_suffixes).
+
    .. cpp:member:: MarkdownLimits markdown
+
+   .. cpp:member:: bool structure_is_complete
+
+      Whether the skeleton is the program's whole structure, so a Show me link naming no node of it is broken: true for the build pass (the helpbook compiler's --structure file). False for a pass over what a running program's windows hold now, which lacks its dialogs and the commands of tabs not built yet: there a Show me link is kept, and Show me says when its control is not on screen. Default: ``true``.
+
+   .. cpp:member:: bool make_index
+
+      Whether the pass makes the section's search index from its records (make_helpbook_index). False leaves ``index`` null for a program that gives the section an index of its own source (Pocket Reference, whose index is its book's address table), so it is not built twice. Default: ``true``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1117,7 +1145,7 @@ Related types
 
    .. cpp:member:: std::vector<HelpEntryRejection> rejections
 
-      Every field the pass rejected: a body that does not parse, links to records that do not exist, images that are not resources. A rejected body is left out of the section; the record's other fields stay.
+      Every field the pass rejected: a body that does not parse, links to records that do not exist, Show me links to stable IDs that are not in the program's structure, images that are not resources. A rejected body is left out of the section; the record's other fields stay.
 
 .. cpp:namespace:: gui_forms
 
@@ -1152,6 +1180,10 @@ Related types
    .. cpp:member:: std::string caution
 
       Default: ``{"Caution"}``.
+
+   .. cpp:member:: std::string show_me
+
+      The mark after a Show me link (HelpLinkKind::show), which follows the link as the link does. Default: ``{"Show me"}``.
 
    .. cpp:member:: std::string close
 
@@ -1199,7 +1231,7 @@ Related types
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
-   One record of the section: its resolved fields, the help body's plain text folded for phrase search, and where the fields came from.
+   One record of the section: its resolved fields and where they came from. The body is the one copy of the page's text: the viewer lays it out from here and the search index reads it in place (help_index_source).
 
    .. cpp:member:: std::string stable_id
 
@@ -1210,10 +1242,6 @@ Related types
    .. cpp:member:: std::string help
 
    .. cpp:member:: std::string keywords
-
-   .. cpp:member:: std::string folded_text
-
-      markdown_plain_text of the body, case-folded (fold_help_text).
 
    .. cpp:member:: std::uint32_t contents_node
 
@@ -1230,6 +1258,13 @@ Related types
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
    The help portion of one compiled language, built by ``compile_helpbook_section`` and stored with ``write_helpbook_section``: the format version; the ``language``; ``catalog_revision``, the :cpp:class:`HelpCatalog <gui_forms::HelpCatalog>` revision it was compiled from; ``records`` sorted by stable ID; the generated ``contents``; the keyword index, sorted by folded keyword, subkeyword and record; the search ``terms`` with their ``postings``; and the ``links`` of every body. It travels inside the program's text, and is rebuilt in memory for a user's locale file.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: HelpBookSection() = default
+
+   .. cpp:function:: HelpBookSection(HelpBookSection&&) = default
 
 
    .. rubric:: Methods
@@ -1266,11 +1301,15 @@ Related types
 
       Sorted by folded keyword, then subkeyword, then record.
 
-   .. cpp:member:: std::vector<HelpSearchTerm> terms
-
-   .. cpp:member:: std::vector<HelpSearchPosting> postings
-
    .. cpp:member:: std::vector<HelpLinkEntry> links
+
+   .. cpp:member:: std::vector<std::string> plural_suffixes
+
+      The language's plural suffixes, as its locale file gives them (LocaleFileInfo::plural_suffixes); empty reads every word exactly.
+
+   .. cpp:member:: std::shared_ptr<const HelpIndex> index
+
+      The search index of the records, the contents and the keywords, reading their text in place: made by compile_helpbook_section and read_helpbook_section, and read from any thread. Null for a section filled by hand until make_helpbook_index is called on it. It reads the section's text, so it is used only while the section lives: share it apart from the section through help_section_index.
 
 .. cpp:namespace:: gui_forms
 
@@ -1291,10 +1330,6 @@ Related types
    .. cpp:member:: std::string search
 
       Default: ``{"Search"}``.
-
-   .. cpp:member:: std::string bookmarks
-
-      Default: ``{"Bookmarks"}``.
 
    .. cpp:member:: std::string hide
 
@@ -1320,21 +1355,41 @@ Related types
 
       Default: ``{"Print"}``.
 
-   .. cpp:member:: std::string locate
+   .. cpp:member:: std::string find
 
-      Default: ``{"Show in contents"}``.
+      Default: ``{"Find"}``.
 
-   .. cpp:member:: std::string add
+   .. cpp:member:: std::string show_me
 
-      Default: ``{"Add"}``.
+      Default: ``{"Show me"}``.
 
-   .. cpp:member:: std::string remove
+   .. cpp:member:: std::string dock
 
-      Default: ``{"Remove"}``.
+      Default: ``{"Dock"}``.
 
-   .. cpp:member:: std::string titles_only
+   .. cpp:member:: std::string window
 
-      Default: ``{"Search titles only"}``.
+      Default: ``{"Window"}``.
+
+   .. cpp:member:: std::string close
+
+      Default: ``{"Close help"}``.
+
+   .. cpp:member:: std::string find_previous
+
+      Default: ``{"Previous"}``.
+
+   .. cpp:member:: std::string find_next
+
+      Default: ``{"Next"}``.
+
+   .. cpp:member:: std::string results
+
+      Default: ``{"Search results"}``.
+
+   .. cpp:member:: std::string nothing_found
+
+      Default: ``{"Nothing found."}``.
 
    .. cpp:member:: std::string index_placeholder
 
@@ -1342,7 +1397,19 @@ Related types
 
    .. cpp:member:: std::string search_placeholder
 
-      Default: ``{"Type words to find"}``.
+      Default: ``{"Search help"}``.
+
+   .. cpp:member:: std::string find_placeholder
+
+      Default: ``{"Find in page"}``.
+
+   .. cpp:member:: std::string print_footer
+
+      A printed sheet's footer: "{0}" is the sheet number, "{1}" the count. Default: ``{"Page {0} of {1}"}``.
+
+   .. cpp:member:: std::string print_failed
+
+      The status when the host's print facility refused or failed. Default: ``{"The page could not be printed."}``.
 
    .. cpp:member:: std::string built_in_language
 
@@ -1362,11 +1429,15 @@ Related types
 
    .. cpp:member:: std::size_t searches
 
-   .. cpp:member:: HelpSearchStatus last_search
+      Full searches (Enter, show_search) and the names lists made as the user typed.
 
-      Default: ``{HelpSearchStatus::empty_query}``.
+   .. cpp:member:: std::size_t name_lists
 
    .. cpp:member:: std::size_t last_hit_count
+
+      The last full search's hits; refused when the engine refused it.
+
+   .. cpp:member:: bool last_search_refused
 
 .. cpp:namespace:: gui_forms
 
@@ -1539,6 +1610,160 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: HelpIndex final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const std::string& generation() const& noexcept
+
+   .. cpp:function:: std::size_t section_count() const noexcept
+
+   .. cpp:function:: std::span<const std::string> plural_suffixes() const& noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static HelpIndex build(HelpIndexSource source)
+
+      The index of ``source``. Takes the addresses, titles, names and kept text it holds, and reads each piece's view in place (HelpIndexPiece): the views' owner outlives the index and does not change them. Throws std::length_error when the source has more sections than an index holds (2^32 - 1), and std::invalid_argument when a block names a section the source does not have or has both text and pieces.
+
+   .. cpp:function:: std::size_t section_at(std::string_view address) const noexcept
+
+      The section :cpp:func:`address <gui_forms::HelpIndex::address>` names exactly; help_no_section when none does.
+
+   .. cpp:function:: std::size_t resolve(std::string_view address) const
+
+      The section :cpp:func:`address <gui_forms::HelpIndex::address>` names: exactly, or a name only one section has.
+
+   .. cpp:function:: HelpIndexPlace place(std::size_t section) const
+
+   .. cpp:function:: const std::string& address(std::size_t section) const&
+
+   .. cpp:function:: const std::string& title(std::size_t section) const&
+
+   .. cpp:function:: std::size_t depth(std::size_t section) const
+
+   .. cpp:function:: std::string crumb(std::size_t section) const
+
+      The titles from the book's top down to the section, the top left out.
+
+   .. cpp:function:: std::string snippet(const HelpSearchHit& hit) const
+
+      The text around a hit, at most 150 code points.
+
+   .. cpp:function:: HelpReply outline(std::string_view address, std::int64_t depth) const
+
+      The four calls. Each reply's rows are the oracle's.
+
+   .. cpp:function:: HelpReply read(std::string_view address, std::int64_t offset, std::int64_t budget, bool deep) const
+
+   .. cpp:function:: HelpReply search(const HelpSearchRequest& request) const
+
+   .. cpp:function:: HelpReply symbol(std::string_view name) const
+
+   .. cpp:function:: HelpReply refuse(std::string message) const
+
+      A refusal that is not a search's: the generation and ``error message``.
+
+   .. cpp:function:: HelpSearchOutcome find(const HelpSearchRequest& request) const
+
+      The search the window shows and search() puts in rows.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpIndexBlock final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   One block of text, given to section ``section`` (an index into the source's sections). ``name`` is a list item's level, a note's kind, a figure's target or a member's name. The text is ``pieces`` end to end, or ``text`` (which the index keeps) for a block without pieces; a block with both is refused (HelpIndex::build).
+
+   .. cpp:member:: std::size_t section
+
+   .. cpp:member:: HelpIndexTextKind kind
+
+      Default: ``{HelpIndexTextKind::para}``.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: std::string text
+
+   .. cpp:member:: std::vector<HelpIndexPiece> pieces
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpIndexPiece final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   One piece of a block's text. ``view`` is text its owner keeps (a help section's records and contents: help_index_source), which the index reads in place and never copies: the owner keeps it alive and unchanged while the index lives. With an empty ``view``, ``kept`` is text the index keeps itself: the few bytes the owner spells otherwise than the text reads (a character reference's character, a line break, a table's cell separator) and a source that owns no text of its own (a test's).
+
+   .. cpp:member:: std::string_view view
+
+   .. cpp:member:: std::string kept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpIndexPlace final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   Where a section is shown: its page, and the anchor in it ("" for the page's top).
+
+   .. cpp:member:: std::string page
+
+   .. cpp:member:: std::string anchor
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpIndexSectionRow final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   One section of the source, in reading order. ``symbol`` is the qualified name a symbol's section documents (Pocket Reference's C++ names), empty for any other section.
+
+   .. cpp:member:: std::size_t depth
+
+   .. cpp:member:: std::string address
+
+   .. cpp:member:: std::string page
+
+   .. cpp:member:: std::string anchor
+
+   .. cpp:member:: std::string kind
+
+   .. cpp:member:: std::string title
+
+   .. cpp:member:: std::string symbol
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpIndexSource final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   What an index is built from.
+
+   .. cpp:member:: std::string generation
+
+      Every reply names it, and a cursor of another generation is refused.
+
+   .. cpp:member:: std::vector<HelpIndexSectionRow> sections
+
+   .. cpp:member:: std::vector<HelpIndexBlock> blocks
+
+      Blocks of one section in its reading order; the sections in any order.
+
+   .. cpp:member:: std::vector<HelpPhrasingRow> phrasing
+
+   .. cpp:member:: std::vector<std::string> plural_suffixes
+
+      The language's plural suffixes, folded ("s", "es"): a word of four bytes or more and the word with a suffix added or taken away are read as one when both are in the text. Empty reads every word exactly.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HelpKeyword final
 
    ``#include <gui_forms/help/help_records/help_records.hpp>`` (:src:`source <include/gui_forms/help/help_records/help_records.hpp>`)
@@ -1635,7 +1860,7 @@ Related types
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
-   What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
+   What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup", a Show me link when it is "show"); anything else is external. The help pass makes a topic link to a control without a page a Show me link too.
 
    .. cpp:member:: HelpLinkKind kind
 
@@ -1822,7 +2047,7 @@ Related types
 
    ``#include <gui_forms/help/help_page/help_page.hpp>`` (:src:`source <include/gui_forms/help/help_page/help_page.hpp>`)
 
-   A piece of a block's text in one style. ``link`` indexes the page's links.
+   A piece of a block's text in one style. ``link`` indexes the page's links, ``image`` its images for a run of an image's alternative text. ``source`` is where the text stands in the strings the page was built from (the body, or for a listed control's line its contents line) when those bytes read as the text exactly, and empty otherwise (a character reference, an escaped pipe in a table cell, a line break, text the page supplies): a view valid while those strings are, which the help index reads in place of a copy (help_index_source).
 
    .. cpp:member:: std::string text
 
@@ -1840,6 +2065,10 @@ Related types
 
    .. cpp:member:: stxlib::Optional<std::size_t> link
 
+   .. cpp:member:: stxlib::Optional<std::size_t> image
+
+   .. cpp:member:: std::string_view source
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HelpPageSection final
@@ -1853,6 +2082,20 @@ Related types
    .. cpp:member:: std::size_t end
 
    .. cpp:member:: bool initially_open
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpPhrasingRow final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   A row of the phrasing table: words people bring, the address where the book speaks of them, and what says so.
+
+   .. cpp:member:: std::string say
+
+   .. cpp:member:: std::string means
+
+   .. cpp:member:: std::string via
 
 .. cpp:namespace:: gui_forms
 
@@ -1898,7 +2141,7 @@ Related types
 
    ``#include <gui_forms/controls/help_print.hpp>`` (:src:`source <include/gui_forms/controls/help_print.hpp>`)
 
-   Printing help pages (help system study, section 8). The page is laid out for paper (every section open, links followed by their target's title in brackets), broken into sheets only between lines, and each sheet carries a header: the program's name at the left and the page's title at the right, over a rule, and a footer with the sheet number. Sending sheets to a printer is the host's print path, which GUI.Forms does not have yet: the program paints each sheet onto the painter its print path gives it.
+   Printing help pages (help system study, section 8). The page is laid out for paper (every section open, links followed by their target's title in brackets), broken into sheets only between lines, and each sheet carries a header: the program's name at the left and the page's title at the right, over a rule, and a footer with the sheet number. HelpBookViewer's Print sends the sheets to the host's print facility through PrintDialog (HostServices::print_sheets), painting each as the facility asks for it.
 
    .. cpp:member:: Size sheet
 
@@ -1942,7 +2185,7 @@ Related types
 
    ``#include <gui_forms/controls/help_book_viewer.hpp>`` (:src:`source <include/gui_forms/controls/help_book_viewer.hpp>`)
 
-   Printing was asked for: the page shown (``page``), or the contents book under it when ``book`` is set. The help system's handler prints.
+   Printing was asked for: the page shown (``page``), or the contents book under it when ``book`` is set. A handler that prints sets ``handled``; when none does, the viewer prints the page itself through PrintDialog, the host's print facility (HostCapability::printing). The Print button is shown only where the host prints.
 
    .. cpp:member:: std::string page
 
@@ -2032,6 +2275,16 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HelpReply final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   A reply of the model calls: the first row ``generation <generation>``, the last ``ok <call>`` or ``error <message>``.
+
+   .. cpp:member:: std::vector<HelpReplyRow> rows
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HelpRequestEvent final
 
    ``#include <gui_forms/help/help_request/help_request.hpp>`` (:src:`source <include/gui_forms/help/help_request/help_request.hpp>`)
@@ -2094,81 +2347,108 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HelpSearchFound final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   A search that ran: the query as searched, the sections it covered (first to last), every group's hits, the notes (a word read with its plural, a word not in the text) and where the cursor's group starts.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::size_t hit_count() const noexcept
+
+      Every hit of every group, the empty groups left out.
+
+   .. cpp:member:: std::string query
+
+   .. cpp:member:: bool scoped
+
+   .. cpp:member:: std::size_t first
+
+   .. cpp:member:: std::size_t last
+
+   .. cpp:member:: std::array<std::vector<HelpSearchHit>, help_search_group_count> groups
+
+   .. cpp:member:: std::vector<std::string> notes
+
+   .. cpp:member:: std::size_t cursor_start
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HelpSearchHit final
 
-   ``#include <gui_forms/help/help_search/help_search.hpp>`` (:src:`source <include/gui_forms/help/help_search/help_search.hpp>`)
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
 
-   One record that holds every required term. Ranked by title hit, then frequency (the required terms' counts, summed), then contents order.
+   One hit: its section, the block it was found in (help_title_block for the section's title), the word position its snippet starts from, and why it is there.
 
-   .. cpp:member:: std::uint32_t record
+   .. cpp:member:: std::size_t section
 
-   .. cpp:member:: bool title_hit
+   .. cpp:member:: std::ptrdiff_t block
 
-   .. cpp:member:: std::uint32_t frequency
+      Default: ``{help_title_block}``.
 
-.. cpp:namespace:: gui_forms
+   .. cpp:member:: std::size_t position
 
-.. cpp:struct:: HelpSearchOptions final
+   .. cpp:member:: std::string why
 
-   ``#include <gui_forms/help/help_search/help_search.hpp>`` (:src:`source <include/gui_forms/help/help_search/help_search.hpp>`)
+   .. cpp:member:: bool corrected
 
-   How ``search_help`` searches: ``titles_only`` searches titles alone and checks phrases against the title; ``budget`` (200,000) is the most postings and phrase words one search visits before it stops with the hits so far (status ``partial``), bounding the work per keystroke on the UI thread; ``maximum_hits`` (500) is the most hits kept, best first.
-
-   .. cpp:member:: bool titles_only
-
-      Only titles are searched; phrases are checked against the title.
-
-   .. cpp:member:: std::size_t budget
-
-      The most postings and phrase words one search visits before it stops with the hits so far (status partial): the per-keystroke budget on the UI thread. Default: ``{200000U}``.
-
-   .. cpp:member:: std::size_t maximum_hits
-
-      The most hits kept, best first. Default: ``{500U}``.
+      A correction: the hit reads a query word the text does not hold as its spelling neighbour (:cpp:member:`why <gui_forms::HelpSearchHit::why>` ends "(near spelling: typed → word)"), or is a name one letter away. Never an exact hit.
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: HelpSearchPosting final
+.. cpp:class:: HelpSearchOutcome final
 
-   ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
 
-   One posting of a search term: a record that holds it, how many times, and whether its title does.
 
-   .. cpp:member:: std::uint32_t record
+   .. rubric:: Properties
 
-   .. cpp:member:: std::uint32_t count
+   .. cpp:function:: const HelpSearchFound* found_result() const noexcept
 
-   .. cpp:member:: bool in_title
+   .. cpp:function:: const HelpSearchRefusal* refusal() const noexcept
 
-.. cpp:namespace:: gui_forms
 
-.. cpp:struct:: HelpSearchQuery final
+   .. rubric:: Methods
 
-   ``#include <gui_forms/help/help_search/help_search.hpp>`` (:src:`source <include/gui_forms/help/help_search/help_search.hpp>`)
+   .. cpp:function:: static HelpSearchOutcome found(HelpSearchFound result)
 
-   A query split into what must be found. Every word, the phrases' words included, is a required term; ``phrases`` keep each phrase's words in order for the consecutive check.
-
-   .. cpp:member:: std::vector<std::string> words
-
-   .. cpp:member:: std::vector<std::vector<std::string>> phrases
-
-   .. cpp:member:: bool last_is_prefix
-
-      The last word was typed without a following space or quote: it matches every term it is a prefix of.
+   .. cpp:function:: static HelpSearchOutcome refused(HelpSearchRefusal refusal)
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: HelpSearchTerm final
+.. cpp:struct:: HelpSearchRefusal final
 
-   ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
 
-   One search term: folded, with its postings (HelpBookSection::postings from first_posting, posting_count of them, in record order). Terms are sorted by bytes.
+   A search that was refused: why, and the addresses it might have meant.
 
-   .. cpp:member:: std::string term
+   .. cpp:member:: std::string message
 
-   .. cpp:member:: std::uint32_t first_posting
+   .. cpp:member:: std::vector<std::string> suggestions
 
-   .. cpp:member:: std::uint32_t posting_count
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpSearchRequest final
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   What to search for. Empty scope, group and cursor mean none. A cursor is one a reply's ``more`` row gave; ``names_only`` (the window's as-you-type list) leaves out every group after the names.
+
+   .. cpp:member:: std::string query
+
+   .. cpp:member:: std::string scope
+
+   .. cpp:member:: std::string group
+
+   .. cpp:member:: std::string cursor
+
+   .. cpp:member:: std::size_t limit
+
+      Default: ``{help_default_search_limit}``.
+
+   .. cpp:member:: bool names_only
 
 .. cpp:namespace:: gui_forms
 
@@ -6110,6 +6390,28 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: HelpIndexTextKind
+
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+   .. cpp:enumerator:: para
+
+   .. cpp:enumerator:: item
+
+   .. cpp:enumerator:: row
+
+   .. cpp:enumerator:: code
+
+   .. cpp:enumerator:: sig
+
+   .. cpp:enumerator:: member
+
+   .. cpp:enumerator:: note
+
+   .. cpp:enumerator:: figure
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: HelpLayer
 
    ``#include <gui_forms/help/help_records/help_records.hpp>`` (:src:`source <include/gui_forms/help/help_records/help_records.hpp>`)
@@ -6133,6 +6435,8 @@ Enumerations
    .. cpp:enumerator:: external
 
    .. cpp:enumerator:: image
+
+   .. cpp:enumerator:: show
 
 .. cpp:namespace:: gui_forms
 
@@ -6165,8 +6469,6 @@ Enumerations
    .. cpp:enumerator:: index
 
    .. cpp:enumerator:: search
-
-   .. cpp:enumerator:: bookmarks
 
 .. cpp:namespace:: gui_forms
 
@@ -6230,15 +6532,27 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:enum-class:: HelpSearchStatus
+.. cpp:enum-class:: HelpSearchGroup
 
-   ``#include <gui_forms/help/help_search/help_search.hpp>`` (:src:`source <include/gui_forms/help/help_search/help_search.hpp>`)
+   ``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
 
-   .. cpp:enumerator:: complete
+   .. cpp:enumerator:: address
 
-   .. cpp:enumerator:: partial
+   .. cpp:enumerator:: name
 
-   .. cpp:enumerator:: empty_query
+   .. cpp:enumerator:: name_begins
+
+   .. cpp:enumerator:: name_near
+
+   .. cpp:enumerator:: title
+
+   .. cpp:enumerator:: phrase
+
+   .. cpp:enumerator:: paragraph
+
+   .. cpp:enumerator:: section
+
+   .. cpp:enumerator:: phrasing
 
 .. cpp:namespace:: gui_forms
 
@@ -6251,6 +6565,16 @@ Enumerations
    .. cpp:enumerator:: group
 
    .. cpp:enumerator:: control
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HelpViewerPresentation
+
+   ``#include <gui_forms/controls/help_book_viewer.hpp>`` (:src:`source <include/gui_forms/controls/help_book_viewer.hpp>`)
+
+   .. cpp:enumerator:: window
+
+   .. cpp:enumerator:: docked
 
 .. cpp:namespace:: gui_forms
 
@@ -6647,7 +6971,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::uint64_t declared_topic_generation() noexcept
 
-   Counts every HelpTopic declared or destroyed, so a reader of the list (the MCP skill's task files) knows when to read it again. UI thread, like the declarations.
+   The program's help contents' generation: it moves with every HelpTopic declared or destroyed (a topic changes no other way), so a reader of the topics (the MCP skills) compares one number at the settle. UI thread, like the declarations.
 
 .. cpp:function:: void put_declared_topics(HelpRecordLayer& layer)
 
@@ -6684,6 +7008,62 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t help_no_parent
 
    Value: ``0xFFFFFFFFU``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/help/help_index/help_index.hpp>`` (:src:`source <include/gui_forms/help/help_index/help_index.hpp>`)
+
+.. cpp:function:: bool help_reply_succeeded(const HelpReply& reply) noexcept
+
+.. cpp:function:: std::string help_reply_text(const HelpReply& reply)
+
+   The rows as text: fields joined by tabs, rows by newlines, every control byte inside a field (tab and newline among them) a space, so no text of the book can begin a row or forge a line of the protocol it travels in.
+
+.. cpp:function:: std::string help_reply_json(const HelpReply& reply)
+
+   The same rows as one JSON object, {"rows":[["generation","..."],...]}.
+
+.. cpp:function:: std::string_view help_search_group_id(HelpSearchGroup group) noexcept
+
+   A group's id ("name-begins") and label ("name begins with it").
+
+.. cpp:function:: std::string_view help_search_group_label(HelpSearchGroup group) noexcept
+
+.. cpp:function:: void help_index_words(std::string_view text, std::vector<std::string>& words)
+
+   The folded words of ``text`` as the index reads them, in order, one entry a word position (a CamelCase run's joined form is not a position). Fills ``words``, cleared first.
+
+.. cpp:function:: void add_help_index_blocks(const HelpPageModel& page, std::size_t page_section, std::span<const std::size_t> opens, HelpIndexSource& source)
+
+   Gives the blocks of ``page``, as build_help_page lays them out from a help section's record, to ``source``'s sections, as views of the record's text (HelpPageRun::source; the bytes the source spells otherwise are kept): paragraphs, headings that open no section, list items, table rows (cells joined " \| "), code, signatures, terms as members, callouts as notes and images as figures; rules and cards are not indexed. Each block goes to the section last opened in the page: ``page_section`` first, then opens[b] for each block b that has one there (a heading that opens a section is not a block itself; a signature is). help_index_skip_block leaves a block out; help_no_section opens nothing. The page's strings and the record's stay alive and unchanged while the index made from ``source`` lives.
+
+.. cpp:function:: HelpIndexSource help_index_source(const HelpBookSection& section)
+
+   The source of a help section's index: one section per page of the contents, in contents order at the page's depth, then one per heading of its body with an anchor (levels 1 to 3) below it, addressed ``<stable id>#<anchor>``; the page's blocks (add_help_index_blocks), the listed controls' lines as items. Records without a page are left out. The phrasing table is the records' keywords, each leading to its record (``via`` "keyword"). The generation is the section's language, its catalog revision and its format version. The blocks are views of ``section``'s records and contents: the index made from the source lives inside the section (HelpBookSection::index), which owns the text.
+
+.. cpp:type:: HelpReplyRow = std::vector<std::string>
+
+   One row of a reply: its kind, then its fields.
+
+.. cpp:var:: constexpr std::size_t help_search_group_count
+
+   Value: ``9U``.
+
+.. cpp:var:: constexpr std::size_t help_no_section
+
+   Value: ``static_cast<std::size_t>(-1)``.
+
+.. cpp:var:: constexpr std::ptrdiff_t help_title_block
+
+   A hit's block when it was found in the section's title. Value: ``-1``.
+
+.. cpp:var:: constexpr std::size_t help_default_search_limit
+
+   Value: ``5U``.
+
+.. cpp:var:: constexpr std::size_t help_index_skip_block
+
+   An entry of add_help_index_blocks' ``opens``: the block is not indexed. Value: ``help_no_section - 1U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -6747,18 +7127,6 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/help/help_search/help_search.hpp>`` (:src:`source <include/gui_forms/help/help_search/help_search.hpp>`)
-
-.. cpp:function:: void parse_help_query(std::string_view text, HelpSearchQuery& query)
-
-   Fills ``query`` (replaced) from what the user typed: words, and phrases in double quotes (an unclosed quote runs to the end).
-
-.. cpp:function:: HelpSearchStatus search_help(const HelpBookSection& section, const HelpSearchQuery& query, const HelpSearchOptions& options, std::vector<HelpSearchHit>& hits)
-
-   Searches ``section``. ``hits`` is cleared first and its storage reused. A section filled by hand is read only within its own bounds: a term whose postings run past ``postings``, or a posting naming no record, is skipped.
-
-.. cpp:namespace:: gui_forms
-
 ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
 .. cpp:function:: std::string_view help_link_kind_name(HelpLinkKind kind) noexcept
@@ -6771,11 +7139,19 @@ Functions, constants and aliases
 
    Splits folded text into search words: maximal runs of ASCII letters and digits and of non-ASCII bytes (folding has already turned non-ASCII separators and punctuation into spaces). Each word is a view into ``text``; ``words`` is cleared first.
 
+.. cpp:function:: std::shared_ptr<const HelpIndex> help_section_index(const std::shared_ptr<const HelpBookSection>& section) noexcept
+
+   The index of ``section``, sharing the section's ownership (an aliasing std::shared_ptr), so the text the index reads lives as long as the pointer does. Null when ``section`` or its index is.
+
+.. cpp:function:: void make_helpbook_index(HelpBookSection& section)
+
+   Makes ``section``'s search index from its records, contents, keywords and plural suffixes (help_index_source), replacing the one it had. The index reads the records and contents in place: call it again after changing them.
+
 .. cpp:function:: HelpLinkTarget classify_help_link(std::string_view destination, std::string_view title)
 
 .. cpp:function:: HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::span<const HelpSkeletonNode> skeleton, std::span<const HelpTopicPlacement> topics, const HelpBookCompileOptions& options = {})
 
-   The help pass over one language's catalog: validates every help body (markdown, topic links, images), resolves every record, generates the contents from ``skeleton`` and ``topics``, and builds the keyword index, the search term table and the link table. A topic link may name any record in the catalog or any node of the skeleton.
+   The help pass over one language's catalog: validates every help body (markdown, topic links, images), resolves every record, generates the contents from ``skeleton`` and ``topics``, and builds the keyword index, the link table and the search index. A topic link may name any record in the catalog or any node of the skeleton; a Show me link only a node of the skeleton.
 
 .. cpp:function:: void write_helpbook_section(const HelpBookSection& section, std::vector<std::byte>& bytes)
 
@@ -6789,7 +7165,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint16_t helpbook_format_major
 
-   Value: ``1U``.
+   Value: ``2U``.
 
 .. cpp:var:: constexpr std::uint16_t helpbook_format_minor
 

@@ -4716,9 +4716,6 @@
     "HelpResolvedRecord": {
       "summary": "One record's help fields as `HelpCatalog::resolve` resolves them, each from the highest layer in force that gives it: `title`, `help_line`, `help` and `keywords`, each a `HelpResolvedField` with its text, the layer it came from and the fallback mark; and `found`, whether any layer holds the record."
     },
-    "HelpSearchOptions": {
-      "summary": "How `search_help` searches: `titles_only` searches titles alone and checks phrases against the title; `budget` (200,000) is the most postings and phrase words one search visits before it stops with the hits so far (status `partial`), bounding the work per keystroke on the UI thread; `maximum_hits` (500) is the most hits kept, best first."
-    },
     "HelpBookCompileOptions": {
       "summary": "Options of `compile_helpbook_section`: `image_names`, the PNG resources an image may name (`name.png`), in any order; and `markdown`, the markdown parser's limits for each help body."
     },

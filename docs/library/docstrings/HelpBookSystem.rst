@@ -64,9 +64,6 @@ presentation
     Where help shows (`HelpViewerPresentation`): the docked viewer or the
     help window. `set_presentation` moves it, with the shown viewer's
     history.
-built_in_section
-    The section compiled in the built-in language only, with every compile:
-    what the help tools and the skill's task files read.
 built_in_generation
     Counts changes of the built-in text's digest; a translation leaves it.
 
@@ -203,6 +200,9 @@ on_help_mode_key
     `enter_help_mode` does, and returns its result. With the options'
     ``help_keys`` off, attach registers neither key and the program calls
     these from its own bindings.
+built_in_section
+    The section compiled in the built-in language only, with every compile:
+    what the help tools and the skill's task files read.
 
 See Also
 --------

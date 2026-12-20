@@ -182,6 +182,18 @@ Related types
      - HostPathDialogResult carries accepted/canceled outcome and a bounded UTF-8 path collection constrained by request multiplicity.
    * - :cpp:class:`HostPopupPlacement <gui_forms::HostPopupPlacement>`
      - Where a native popup window opens and how it takes focus (owner, 2026-11-04): carried by its window entry (ApplicationWindow::popup and each adapter's native entry).
+   * - :cpp:class:`HostPrintersResult <gui_forms::HostPrintersResult>`
+     -  
+   * - :cpp:class:`HostPrintPaper <gui_forms::HostPrintPaper>`
+     - Paper and margins in millimetres.
+   * - :cpp:class:`HostPrintRequest <gui_forms::HostPrintRequest>`
+     -  
+   * - :cpp:class:`HostPrintResult <gui_forms::HostPrintResult>`
+     -  
+   * - :cpp:class:`HostPrintSettings <gui_forms::HostPrintSettings>`
+     - What a print job is printed with where the host's facility asks no questions of its own (HostCapability::print_dialog absent): the answers of GUI.Forms' print settings panel.
+   * - :cpp:class:`HostPrintSource <gui_forms::HostPrintSource>`
+     - The sheets of a print job, rendered one at a time as the host's facility asks for them, so a long job never holds every sheet's pixels.
    * - :cpp:class:`HostProtocolRevision <gui_forms::HostProtocolRevision>`
      - One host protocol version and the feature it added.
    * - :cpp:class:`HostRelativeMotionEvent <gui_forms::HostRelativeMotionEvent>`
@@ -1749,6 +1761,132 @@ Related types
    .. cpp:member:: DesktopLogicalPoint origin
 
       The client area's origin in desktop logical units, each coordinate within HostWindowing::maximum_desktop_coordinate; the client size is the entry's initial size.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostPrintersResult final
+
+   ``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+   .. cpp:member:: HostServiceStatus status
+
+   .. cpp:member:: std::vector<std::string> printers
+
+      The printers the host's facility knows, as it names them.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostPrintPaper final
+
+   ``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+   Paper and margins in millimetres. The sheets are fitted inside the margins, centred, at their own aspect.
+
+   .. cpp:member:: constexpr double minimum_side_mm
+
+      Default: ``25.0``.
+
+   .. cpp:member:: constexpr double maximum_side_mm
+
+      Default: ``2000.0``.
+
+   .. cpp:member:: constexpr double maximum_margin_mm
+
+      Default: ``200.0``.
+
+   .. cpp:member:: double width_mm
+
+      A4 by default. Default: ``{210.0}``.
+
+   .. cpp:member:: double height_mm
+
+      Default: ``{297.0}``.
+
+   .. cpp:member:: double margin_mm
+
+      Default: ``{12.0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostPrintRequest final
+
+   ``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+   .. cpp:member:: std::string title
+
+      The job's name in the print queue; "Document" when empty.
+
+   .. cpp:member:: Size sheet
+
+      Every sheet's size in logical units (96 a inch): US Letter by default. Default: ``{816.0, 1056.0}``.
+
+   .. cpp:member:: HostPrintSource* source
+
+      Borrowed for the call.
+
+   .. cpp:member:: HostPrintSettings settings
+
+      What to print with where the host asks no questions of its own (print_dialog absent); the host's dialog answers them where it has one.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostPrintResult final
+
+   ``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+   .. cpp:member:: HostServiceStatus status
+
+   .. cpp:member:: bool completed
+
+      Whether the job went to the printer (print_sheets) or the page setup was accepted (show_page_setup): false with an accepted status when the user cancelled the host's dialog.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostPrintSettings final
+
+   ``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+   What a print job is printed with where the host's facility asks no questions of its own (HostCapability::print_dialog absent): the answers of GUI.Forms' print settings panel.
+
+   .. cpp:member:: constexpr std::uint32_t maximum_copies
+
+      Default: ``999U``.
+
+   .. cpp:member:: constexpr std::size_t maximum_printer_bytes
+
+      Default: ``255U``.
+
+   .. cpp:member:: std::string printer
+
+      The printer as list_printers names it; empty for the host's default.
+
+   .. cpp:member:: std::uint32_t copies
+
+      Default: ``{1U}``.
+
+   .. cpp:member:: HostPrintPaper paper
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: HostPrintSource
+
+   ``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+   The sheets of a print job, rendered one at a time as the host's facility asks for them, so a long job never holds every sheet's pixels. Called on the UI thread, inside print_sheets.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: HostPrintSource() = default
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual std::size_t sheet_count() const = 0
+
+   .. cpp:function:: virtual bool render_sheet(std::size_t sheet, double scale, HostImage& image) = 0
+
+      Renders sheet ``sheet`` (below sheet_count) at ``scale`` device pixels a logical unit into ``image``, replaced: premultiplied BGRA8 the sheet's size times ``scale``, rounded up, with every pixel nothing is drawn on white. False when it cannot; the job then ends with backend_failure.
 
 .. cpp:namespace:: gui_forms
 
@@ -3820,6 +3958,10 @@ Enumerations
 
    .. cpp:enumerator:: accessibility_preferences
 
+   .. cpp:enumerator:: printing
+
+   .. cpp:enumerator:: print_dialog
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: HostCloseReason
@@ -4505,6 +4647,24 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/host/printing/host_printing.hpp>`` (:src:`source <include/gui_forms/host/printing/host_printing.hpp>`)
+
+.. cpp:function:: bool valid_print_settings(const HostPrintSettings& settings) noexcept
+
+   Whether ``settings`` can be printed with: copies 1 to maximum_copies, each side of the paper within its bounds, a margin from 0 that leaves room on both axes, and a printer name of valid UTF-8 within its bound, with no control character, that does not begin with '-'.
+
+.. cpp:function:: void print_postscript_prologue(std::string_view title, const HostPrintPaper& paper, std::size_t sheet_count, std::string& text)
+
+   The PostScript program the X11 host hands ``lp`` (DSC 3.0, level 2): one page a sheet, each sheet an RGB image composited onto white, fitted inside the paper's margins and centred. Written in three parts so a job renders and writes one sheet at a time. Each replaces ``text``.
+
+.. cpp:function:: void print_postscript_sheet(std::size_t number, HostImageView image, const HostPrintPaper& paper, std::string& text)
+
+   Sheet ``number`` (from 1) of the job: ``image`` is premultiplied BGRA8.
+
+.. cpp:function:: void print_postscript_trailer(std::string& text)
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/host/types/host_capabilities/host_capabilities.hpp>`` (:src:`source <include/gui_forms/host/types/host_capabilities/host_capabilities.hpp>`)
 
 .. cpp:function:: constexpr bool host_protocol_revisions_consecutive() noexcept
@@ -4527,7 +4687,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr HostCapability high_integrity_compiled_out_capabilities
 
-   The host services a high-integrity build does not compile (cmake/HighIntegrity.cmake): opening addresses, clipboard images and clipboard file references, frame capture to a file, drag and drop with other programs, desktop notifications, and clipboard text unless the build keeps its allowance. Every host removes them from its report and HostServices from its own, so their requests are refused as unsupported. Value: ``HostCapability::open_url | HostCapability::clipboard_images | HostCapability::frame_capture | HostCapability::typed_drag_source | HostCapability::typed_drag_destination | HostCapability::desktop_notifications``.
+   The host services a high-integrity build does not compile (cmake/HighIntegrity.cmake): opening addresses, clipboard images and clipboard file references, frame capture to a file, drag and drop with other programs, desktop notifications, printing, and clipboard text unless the build keeps its allowance. Every host removes them from its report and HostServices from its own, so their requests are refused as unsupported. Value: ``HostCapability::open_url | HostCapability::clipboard_images | HostCapability::frame_capture | HostCapability::typed_drag_source | HostCapability::typed_drag_destination | HostCapability::desktop_notifications | HostCapability::printing | HostCapability::print_dialog``.
 
 .. cpp:namespace:: gui_forms
 

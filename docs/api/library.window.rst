@@ -2666,11 +2666,11 @@ Related types
 
    .. rubric:: Properties
 
-   .. cpp:function:: constexpr std::string_view view() const noexcept
+   .. cpp:function:: constexpr std::string_view view() const& noexcept
 
    .. cpp:function:: constexpr std::size_t size() const noexcept
 
-   .. cpp:function:: constexpr std::span<const char, Capacity> bytes() const noexcept
+   .. cpp:function:: constexpr std::span<const char, Capacity> bytes() const& noexcept
 
       All Capacity bytes, the zeros past the size included: the C record's field, whole.
 

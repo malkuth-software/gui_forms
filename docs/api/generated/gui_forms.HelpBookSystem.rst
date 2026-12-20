@@ -34,9 +34,17 @@ gui_forms::HelpBookSystem
      :cpp:class:`HelpProvider <gui_forms::HelpProvider>`'s requests, routed by the program, show help too.
 
    Pages show in an embedded viewer when one is set (:cpp:func:`set_viewer <gui_forms::HelpBookSystem::set_viewer>`), else in a
-   :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>` owned by the first attached window that has a handle. The
+   :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>` owned by the first attached window that has a handle: the
+   window is the library's default, and a program opts into a docked book by
+   offering its viewer (:cpp:func:`offer_docked_viewer <gui_forms::HelpBookSystem::offer_docked_viewer>`), after which the viewers' Dock
+   and Window buttons swap presentation, carrying history over. Show me
+   (:cpp:func:`show_control <gui_forms::HelpBookSystem::show_control>`) finds a control or a ribbon item in the attached windows,
+   reveals the tab it is on, rings it and announces it, never invoking it. The
+   help tools a model calls (``helpbook_open``, ``helpbook_show``,
+   ``helpbook_search``) reach the first system made. The
    system never opens a browser, a file or a network resource: external links
-   and printing are raised to the program. Windows Forms' counterpart is the
+   are raised to the program, and so is printing, which the viewer does itself
+   through the host's print facility (:cpp:class:`PrintDialog <gui_forms::PrintDialog>`) when no handler does. Windows Forms' counterpart is the
    ``Help`` class with :cpp:class:`HelpProvider <gui_forms::HelpProvider>` and a compiled HTML Help file; GUI.Forms
    builds its help book from the program's own text instead.
 
@@ -62,6 +70,14 @@ gui_forms::HelpBookSystem
       **active_viewer** : ``std::shared_ptr<HelpBookViewer>``, read-only
          The viewer pages show in: the embedded one, or the help window's.
 
+      **presentation** : ``HelpViewerPresentation``
+         Where help shows (:cpp:enum:`HelpViewerPresentation <gui_forms::HelpViewerPresentation>`): the docked viewer or the
+         help window. :cpp:func:`set_presentation <gui_forms::HelpBookSystem::set_presentation>` moves it, with the shown viewer's
+         history.
+
+      **built_in_generation** : ``std::uint64_t``, read-only
+         Counts changes of the built-in text's digest; a translation leaves it.
+
       **popup_open** : ``bool``, read-only
          Whether a paper popup is open.
 
@@ -77,11 +93,8 @@ gui_forms::HelpBookSystem
       **snapshot** : ``HelpBookSystemSnapshot``, read-only
          The system's counters (:cpp:class:`HelpBookSystemSnapshot <gui_forms::HelpBookSystemSnapshot>`): compiles, rejections,
          requests, pages shown, popups, help-mode entries, external links,
-         attached windows, and whether a popup or help mode is on.
-
-      **bookmarks** : ``std::span<const std::string>``
-         The bookmarks, as stable IDs; the program keeps them in its settings.
-         :cpp:func:`set_bookmarks <gui_forms::HelpBookSystem::set_bookmarks>` replaces them.
+         controls shown, attached windows, and whether a popup or help mode is
+         on.
 
    :Events:
 
@@ -90,10 +103,19 @@ gui_forms::HelpBookSystem
          do with it.
 
       **print_requested** : ``Event<HelpPrintRequest&>``
-         Raised when printing is asked for, with a :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`.
+         Raised when printing is asked for, with a :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`; a handler
+         that prints sets ``handled``, else the viewer prints the page.
 
-      **bookmarks_changed** : ``Event<const std::vector<std::string>&>``
-         Raised when the bookmarks change, with the new list.
+      **presentation_changed** : ``Event<>``
+         Raised when help moves between the window and the docked viewer; the
+         program shows or hides its help panel.
+
+      **docked_close_requested** : ``Event<>``
+         Raised by the docked book's close box; the program hides its help panel.
+
+      **docked_shown** : ``Event<>``
+         Raised when a page goes to the docked book; the program shows its help
+         panel if it is hidden.
 
    :Inherited:
 
@@ -131,6 +153,14 @@ gui_forms::HelpBookSystem
         - Attaches a window: F1 and Shift+F1 become help keys in it, and its structure joins the contents.
       * - :cpp:func:`detach <gui_forms::HelpBookSystem::detach>`
         - Detaches a window: What's This mode in it ends, a popup anchored in it closes, and its structure leaves the contents at the next compile.
+      * - :cpp:func:`offer_docked_viewer <gui_forms::HelpBookSystem::offer_docked_viewer>`
+        - Offers a viewer in the program's own panel as the docked book: Dock and Window then show in the viewers' top bars.
+      * - :cpp:func:`show_naming_page <gui_forms::HelpBookSystem::show_naming_page>`
+        - Shows the first page in contents order whose links name a stable ID, at the line that does; false when none does.
+      * - :cpp:func:`show_control <gui_forms::HelpBookSystem::show_control>`
+        - Show me: finds a control by stable ID in the attached windows, a control or a ribbon item, reveals the tab page or ribbon tab it is on, rings it with the focus ring until the next input or a few seconds pass, and announces it (:cpp:class:`HelpShowResult <gui_forms::HelpShowResult>`); it never invokes it.
+      * - :cpp:func:`built_in_section <gui_forms::HelpBookSystem::built_in_section>`
+        - The section compiled in the built-in language only, with every compile: what the help tools and the skill's task files read.
       * - :cpp:func:`attach_ribbon_tool_tip <gui_forms::HelpBookSystem::attach_ribbon_tool_tip>`
         - Answers a :cpp:class:`RibbonToolTip <gui_forms::RibbonToolTip>`'s F1 with help.
       * - :cpp:func:`attach_ribbon <gui_forms::HelpBookSystem::attach_ribbon>`
@@ -212,6 +242,20 @@ gui_forms::HelpBookSystem
 
       The viewer pages show in: the embedded one, or the help window's.
 
+   .. cpp:function:: HelpViewerPresentation presentation() const noexcept
+
+      Where help shows (:cpp:enum:`HelpViewerPresentation <gui_forms::HelpViewerPresentation>`): the docked viewer or the
+      help window. :cpp:func:`set_presentation <gui_forms::HelpBookSystem::set_presentation>` moves it, with the shown viewer's
+      history.
+
+   .. cpp:function:: bool set_presentation(HelpViewerPresentation presentation)
+
+      Sets :cpp:func:`presentation <gui_forms::HelpBookSystem::presentation>`; see the property's description above.
+
+   .. cpp:function:: std::uint64_t built_in_generation() const noexcept
+
+      Counts changes of the built-in text's digest; a translation leaves it.
+
    .. cpp:function:: bool popup_open() const noexcept
 
       Whether a paper popup is open.
@@ -232,16 +276,8 @@ gui_forms::HelpBookSystem
 
       The system's counters (:cpp:class:`HelpBookSystemSnapshot <gui_forms::HelpBookSystemSnapshot>`): compiles, rejections,
       requests, pages shown, popups, help-mode entries, external links,
-      attached windows, and whether a popup or help mode is on.
-
-   .. cpp:function:: std::span<const std::string> bookmarks() const& noexcept
-
-      The bookmarks, as stable IDs; the program keeps them in its settings.
-      :cpp:func:`set_bookmarks <gui_forms::HelpBookSystem::set_bookmarks>` replaces them.
-
-   .. cpp:function:: void set_bookmarks(std::vector<std::string> stable_ids)
-
-      Sets :cpp:func:`bookmarks <gui_forms::HelpBookSystem::bookmarks>`; see the property's description above.
+      controls shown, attached windows, and whether a popup or help mode is
+      on.
 
 
    .. rubric:: Events
@@ -253,11 +289,22 @@ gui_forms::HelpBookSystem
 
    .. cpp:function:: Event<HelpPrintRequest&>& print_requested() noexcept
 
-      Raised when printing is asked for, with a :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`.
+      Raised when printing is asked for, with a :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`; a handler
+      that prints sets ``handled``, else the viewer prints the page.
 
-   .. cpp:function:: Event<const std::vector<std::string>&>& bookmarks_changed() noexcept
+   .. cpp:function:: Event<>& presentation_changed() noexcept
 
-      Raised when the bookmarks change, with the new list.
+      Raised when help moves between the window and the docked viewer; the
+      program shows or hides its help panel.
+
+   .. cpp:function:: Event<>& docked_close_requested() noexcept
+
+      Raised by the docked book's close box; the program hides its help panel.
+
+   .. cpp:function:: Event<>& docked_shown() noexcept
+
+      Raised when a page goes to the docked book; the program shows its help
+      panel if it is hidden.
 
 
    .. rubric:: Methods
@@ -335,6 +382,28 @@ gui_forms::HelpBookSystem
       Detaches a window: What's This mode in it ends, a popup anchored in it
       closes, and its structure leaves the contents at the next compile.
       Nothing happens for a window that is not attached.
+
+   .. cpp:function:: void offer_docked_viewer(std::shared_ptr<HelpBookViewer> viewer)
+
+      Offers a viewer in the program's own panel as the docked book: Dock and
+      Window then show in the viewers' top bars. Null withdraws it.
+
+   .. cpp:function:: bool show_naming_page(std::string_view stable_id)
+
+      Shows the first page in contents order whose links name a stable ID,
+      at the line that does; false when none does.
+
+   .. cpp:function:: HelpShowResult show_control(std::string_view stable_id)
+
+      Show me: finds a control by stable ID in the attached windows, a control
+      or a ribbon item, reveals the tab page or ribbon tab it is on, rings it
+      with the focus ring until the next input or a few seconds pass, and
+      announces it (:cpp:class:`HelpShowResult <gui_forms::HelpShowResult>`); it never invokes it.
+
+   .. cpp:function:: std::shared_ptr<const HelpBookSection> built_in_section()
+
+      The section compiled in the built-in language only, with every compile:
+      what the help tools and the skill's task files read.
 
    .. cpp:function:: void attach_ribbon_tool_tip(RibbonToolTip& tool_tip)
 
@@ -425,7 +494,9 @@ gui_forms::HelpBookSystem
    .. cpp:function:: bool on_help_mode_key(Window& window)
 
       Shift+F1 in an attached window: enters What's This mode there, as
-      :cpp:func:`enter_help_mode <gui_forms::HelpBookSystem::enter_help_mode>` does, and returns its result.
+      :cpp:func:`enter_help_mode <gui_forms::HelpBookSystem::enter_help_mode>` does, and returns its result. With the options'
+      ``help_keys`` off, attach registers neither key and the program calls
+      these from its own bindings.
 
    .. cpp:function:: void set_section(std::shared_ptr<const HelpBookSection> section)
 
@@ -446,7 +517,7 @@ gui_forms::HelpBookSystem
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Help``. Members declared here and by the counterpart: 36 supported, 0 deferred, 0 excluded, 9 unclassified; 42 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Help``. Members declared here and by the counterpart: 37 supported, 0 deferred, 0 excluded, 15 unclassified; 49 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -479,7 +550,7 @@ Counterpart: ``Help``. Members declared here and by the counterpart: 36 supporte
      - supported
    * - property
      - GUI.Forms-only
-     - ``bookmarks``
+     - ``built_in_generation``
      - supported
    * - property
      - GUI.Forms-only
@@ -503,15 +574,27 @@ Counterpart: ``Help``. Members declared here and by the counterpart: 36 supporte
      - supported
    * - property
      - GUI.Forms-only
+     - ``presentation``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``snapshot``
      - supported
    * - event
      - GUI.Forms-only
-     - ``bookmarks_changed``
-     - supported
+     - ``docked_close_requested``
+     - unclassified (untested)
+   * - event
+     - GUI.Forms-only
+     - ``docked_shown``
+     - unclassified (untested)
    * - event
      - GUI.Forms-only
      - ``external_link``
+     - supported
+   * - event
+     - GUI.Forms-only
+     - ``presentation_changed``
      - supported
    * - event
      - GUI.Forms-only
@@ -532,6 +615,10 @@ Counterpart: ``Help``. Members declared here and by the counterpart: 36 supporte
    * - method
      - GUI.Forms-only
      - ``attach_ribbon_tool_tip``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``built_in_section``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
@@ -577,6 +664,10 @@ Counterpart: ``Help``. Members declared here and by the counterpart: 36 supporte
      - GUI.Forms-only
      - ``load_user_overrides``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``offer_docked_viewer``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``on_help_key``
@@ -627,7 +718,15 @@ Counterpart: ``Help``. Members declared here and by the counterpart: 36 supporte
      - unclassified (untested)
    * - method
      - GUI.Forms-only
+     - ``show_control``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``show_help_for``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``show_naming_page``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
