@@ -76,7 +76,7 @@ A key is made of dotted segments. Each segment is lowercase letters and digits,
 joined by `-`. The first segment begins with a letter, and the whole key is at
 most 64 bytes. Two kinds of key are refused:
 
-- keys under `ribbon.` or `bookmarks.`, which `Settings` uses itself, and
+- keys under `ribbon.`, which `Settings` uses itself, and
   under `gui-forms.`, which the settings layer uses;
 - keys whose last segment names a secret, such as `password` or `token`.
   Settings files are not a secret store.

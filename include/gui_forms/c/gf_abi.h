@@ -7119,8 +7119,8 @@ typedef struct gf_automation_table {
  *
  * Names and keys are UTF-8. An item's name (gf_settings_item) is 1 to 40
  * bytes of a-z, 0-9, '_' and '-'; a program key (gf_settings_key) follows
- * stxlib::settings' key rule and may not begin with "ribbon." or
- * "bookmarks.". A name or key the plan did not declare, or a value call of
+ * stxlib::settings' key rule and may not begin with "ribbon.". A name
+ * or key the plan did not declare, or a value call of
  * the wrong type, gives GF_STATUS_NOT_FOUND. A value outside its declared
  * range or size gives GF_STATUS_INVALID_ARGUMENT, changing nothing. Values
  * are this copy's view until reload_if_changed; save writes changes, and a
@@ -7136,7 +7136,6 @@ typedef uint32_t gf_settings_item_kind;
 #define GF_SETTINGS_ITEM_GRID 1u
 #define GF_SETTINGS_ITEM_DOCK_LAYOUT 2u
 #define GF_SETTINGS_ITEM_RECENT_FILES 3u
-#define GF_SETTINGS_ITEM_BOOKMARKS 4u
 
 typedef uint32_t gf_settings_value_type;
 #define GF_SETTINGS_VALUE_BOOLEAN 0u
@@ -7358,21 +7357,6 @@ typedef struct gf_settings_table {
     // ic: Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.),
     // ic: unchanged.
     gf_status (GF_CALL* clear_recent_files)(gf_object settings, gf_utf8_view name);
-    /* Help bookmarks: stable ids. */
-    // ic: Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found
-    // ic: (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
-    gf_status (GF_CALL* bookmark_count)(gf_object settings, gf_utf8_view name, uint64_t* count);
-    // ic: Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer
-    // ic: gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output,
-    // ic: and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did
-    // ic: not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
-    gf_status (GF_CALL* bookmark_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer,
-                                     uint64_t capacity, uint64_t* required);
-    // ic: Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded
-    // ic: (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item
-    // ic: the plan did not declare, or one of another kind.), unchanged.
-    gf_status (GF_CALL* set_bookmarks)(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids,
-                                       uint64_t count);
     /* Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another
      * process held a file past two seconds, GF_STATUS_INVALID_STATE for a
      * newer program's file. Changes stay for the next save. */

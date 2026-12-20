@@ -99,7 +99,7 @@ constexpr stxlib::Operation schema_operation = "gf.settings_schema";
     if (key.empty() || key.size() > maximum_key_bytes || !lower_letter(key.front())) {
         return false;
     }
-    if (key.starts_with("ribbon.") || key.starts_with("bookmarks.") || key.starts_with(reserved_prefix)) {
+    if (key.starts_with("ribbon.") || key.starts_with(reserved_prefix)) {
         return false;
     }
     bool run_open = false;

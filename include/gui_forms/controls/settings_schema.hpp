@@ -79,8 +79,8 @@ inline constexpr std::int64_t setting_integer_limit = std::int64_t{1} << 53U;
 struct GUI_FORMS_API SettingDeclaration final {
     // Dotted segments of lowercase letters and digits joined by '-', the
     // first beginning with a letter, at most 64 bytes: a stable ID's
-    // spelling (`editor.tab-width`). Not under "ribbon." or "bookmarks."
-    // (Settings' own), and no last segment naming a secret (stxlib).
+    // spelling (`editor.tab-width`). Not under "ribbon." (Settings' own),
+    // and no last segment naming a secret (stxlib).
     std::string_view key{};
     SettingType type{SettingType::boolean};
     // The caption the settings form shows in the setting's pair lead (with
@@ -113,7 +113,7 @@ struct GUI_FORMS_API SettingDeclaration final {
 // plan's, except a version whose step the program added first
 // (add_migration before this call). Fails with invalid_argument
 // (invalid_name), before anything is added, for a key that is not a stable
-// ID's spelling or lies under "ribbon.", "bookmarks." or "gui-forms.";
+// ID's spelling or lies under "ribbon." or "gui-forms.";
 // then as the schema's add_* calls fail, at the first declaration the
 // schema refuses (a repeated or secret key, a default outside its range),
 // the keys before it added.

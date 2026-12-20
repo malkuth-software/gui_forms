@@ -72,21 +72,18 @@ constexpr SlotIdentity recent_file_at_slot{GF_TABLE_SETTINGS, 20U};
 constexpr SlotIdentity add_recent_file_slot{GF_TABLE_SETTINGS, 21U};
 constexpr SlotIdentity remove_recent_file_slot{GF_TABLE_SETTINGS, 22U};
 constexpr SlotIdentity clear_recent_files_slot{GF_TABLE_SETTINGS, 23U};
-constexpr SlotIdentity bookmark_count_slot{GF_TABLE_SETTINGS, 24U};
-constexpr SlotIdentity bookmark_at_slot{GF_TABLE_SETTINGS, 25U};
-constexpr SlotIdentity set_bookmarks_slot{GF_TABLE_SETTINGS, 26U};
-constexpr SlotIdentity save_slot{GF_TABLE_SETTINGS, 27U};
-constexpr SlotIdentity reload_if_changed_slot{GF_TABLE_SETTINGS, 28U};
-constexpr SlotIdentity finish_slot{GF_TABLE_SETTINGS, 29U};
-constexpr SlotIdentity conflict_count_slot{GF_TABLE_SETTINGS, 30U};
-constexpr SlotIdentity resolve_conflicts_slot{GF_TABLE_SETTINGS, 31U};
-constexpr SlotIdentity conflict_copy_count_slot{GF_TABLE_SETTINGS, 32U};
-constexpr SlotIdentity adopt_conflict_copies_slot{GF_TABLE_SETTINGS, 33U};
-constexpr SlotIdentity discard_conflict_copies_slot{GF_TABLE_SETTINGS, 34U};
-constexpr SlotIdentity diagnostic_count_slot{GF_TABLE_SETTINGS, 35U};
-constexpr SlotIdentity diagnostic_at_slot{GF_TABLE_SETTINGS, 36U};
-constexpr SlotIdentity follow_activation_slot{GF_TABLE_SETTINGS, 37U};
-constexpr SlotIdentity stop_following_slot{GF_TABLE_SETTINGS, 38U};
+constexpr SlotIdentity save_slot{GF_TABLE_SETTINGS, 24U};
+constexpr SlotIdentity reload_if_changed_slot{GF_TABLE_SETTINGS, 25U};
+constexpr SlotIdentity finish_slot{GF_TABLE_SETTINGS, 26U};
+constexpr SlotIdentity conflict_count_slot{GF_TABLE_SETTINGS, 27U};
+constexpr SlotIdentity resolve_conflicts_slot{GF_TABLE_SETTINGS, 28U};
+constexpr SlotIdentity conflict_copy_count_slot{GF_TABLE_SETTINGS, 29U};
+constexpr SlotIdentity adopt_conflict_copies_slot{GF_TABLE_SETTINGS, 30U};
+constexpr SlotIdentity discard_conflict_copies_slot{GF_TABLE_SETTINGS, 31U};
+constexpr SlotIdentity diagnostic_count_slot{GF_TABLE_SETTINGS, 32U};
+constexpr SlotIdentity diagnostic_at_slot{GF_TABLE_SETTINGS, 33U};
+constexpr SlotIdentity follow_activation_slot{GF_TABLE_SETTINGS, 34U};
+constexpr SlotIdentity stop_following_slot{GF_TABLE_SETTINGS, 35U};
 
 // The 1.8 sizes of the records this table reads and writes.
 constexpr std::uint32_t item_size_1_8 = 32U;
@@ -285,7 +282,7 @@ gf_status write_view(const stxlib::TextView text, char* buffer, const std::uint6
 // -- open -------------------------------------------------------------------------
 
 [[nodiscard]] bool reserved_key(const std::string_view key) noexcept {
-    const bool result = key.rfind("ribbon.", 0) == 0U || key.rfind("bookmarks.", 0) == 0U;
+    const bool result = key.rfind("ribbon.", 0) == 0U;
     return result;
 }
 
@@ -305,7 +302,6 @@ gf_status keep_declared_item(SettingsPlan& plan, const gf_settings_item& record,
     case GF_SETTINGS_ITEM_RECENT_FILES:
         kept = plan.keep_recent_files(text, static_cast<std::size_t>(record.maximum));
         break;
-    case GF_SETTINGS_ITEM_BOOKMARKS: kept = plan.keep_bookmarks(text); break;
     default: return fail(GF_STATUS_INVALID_ARGUMENT, slot, "an item has a known kind");
     }
     if (record.kind != GF_SETTINGS_ITEM_RECENT_FILES && record.maximum != 0U) {
@@ -331,7 +327,7 @@ gf_status add_declared_key(SettingsPlan& plan, const gf_settings_key& record, co
         return read;
     }
     if (reserved_key(key)) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a program key may not begin with ribbon. or bookmarks.");
+        return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a program key may not begin with ribbon.");
     }
     stxlib::settings::Schema& schema = plan.preferences();
     const stxlib::TextView text = stxlib_text(key);
@@ -992,7 +988,7 @@ gf_status GF_CALL settings_restore_dock_layout(gf_object settings, gf_utf8_view 
     return call_slot(restore_dock_layout_slot, settings_restore_dock_layout_body, settings, name, workspace, restored);
 }
 
-// -- recent files and bookmarks ----------------------------------------------------
+// -- recent files ------------------------------------------------------------------
 
 gf_status settings_recent_file_count_body(gf_object settings, gf_utf8_view name, std::uint64_t* count) {
     HandlePtr handle;
@@ -1097,75 +1093,6 @@ gf_status settings_clear_recent_files_body(gf_object settings, gf_utf8_view name
 
 gf_status GF_CALL settings_clear_recent_files(gf_object settings, gf_utf8_view name) noexcept {
     return call_slot(clear_recent_files_slot, settings_clear_recent_files_body, settings, name);
-}
-
-gf_status settings_bookmark_count_body(gf_object settings, gf_utf8_view name, std::uint64_t* count) {
-    HandlePtr handle;
-    std::string_view text;
-    gf_status status = checked_output(ic_settings::admits_bookmark_count_count(count), bookmark_count_slot);
-    if (status == GF_STATUS_OK) {
-        status = enter_settings(settings, bookmark_count_slot, handle);
-    }
-    if (status == GF_STATUS_OK) {
-        status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, bookmark_count_slot, text);
-    }
-    if (status != GF_STATUS_OK) {
-        return status;
-    }
-    *count = (*handle).settings().bookmark_count(text);
-    return GF_STATUS_OK;
-}
-
-gf_status GF_CALL settings_bookmark_count(gf_object settings, gf_utf8_view name, std::uint64_t* count) noexcept {
-    return call_slot(bookmark_count_slot, settings_bookmark_count_body, settings, name, count);
-}
-
-gf_status settings_bookmark_at_body(gf_object settings, gf_utf8_view name, std::uint64_t index, char* buffer,
-                                    std::uint64_t capacity, std::uint64_t* required) {
-    HandlePtr handle;
-    std::string_view text;
-    gf_status status = enter_settings(settings, bookmark_at_slot, handle);
-    if (status == GF_STATUS_OK) {
-        status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, bookmark_at_slot, text);
-    }
-    if (status != GF_STATUS_OK) {
-        return status;
-    }
-    const Settings& kept = (*handle).settings();
-    if (index >= kept.bookmark_count(text)) {
-        return fail(GF_STATUS_NOT_FOUND, bookmark_at_slot, "the index is past the bookmarks");
-    }
-    return write_view(kept.bookmark(text, static_cast<std::size_t>(index)), buffer, capacity, required,
-                      bookmark_at_slot);
-}
-
-gf_status GF_CALL settings_bookmark_at(gf_object settings, gf_utf8_view name, std::uint64_t index, char* buffer,
-                                       std::uint64_t capacity, std::uint64_t* required) noexcept {
-    return call_slot(bookmark_at_slot, settings_bookmark_at_body, settings, name, index, buffer, capacity, required);
-}
-
-gf_status settings_set_bookmarks_body(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids,
-                                      std::uint64_t count) {
-    HandlePtr handle;
-    std::string_view text;
-    std::vector<std::string_view> texts;
-    gf_status status = enter_settings(settings, set_bookmarks_slot, handle);
-    if (status == GF_STATUS_OK) {
-        status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, set_bookmarks_slot, text);
-    }
-    if (status == GF_STATUS_OK) {
-        status = read_texts(ids, count, set_bookmarks_slot, texts);
-    }
-    if (status != GF_STATUS_OK) {
-        return status;
-    }
-    return status_of((*handle).settings().set_bookmarks(text, std::span<const std::string_view>(texts)),
-                     set_bookmarks_slot);
-}
-
-gf_status GF_CALL settings_set_bookmarks(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids,
-                                         std::uint64_t count) noexcept {
-    return call_slot(set_bookmarks_slot, settings_set_bookmarks_body, settings, name, ids, count);
 }
 
 // -- saving and other copies -------------------------------------------------------
@@ -1431,9 +1358,6 @@ constexpr gf_settings_table table{
     .add_recent_file = &settings_add_recent_file,
     .remove_recent_file = &settings_remove_recent_file,
     .clear_recent_files = &settings_clear_recent_files,
-    .bookmark_count = &settings_bookmark_count,
-    .bookmark_at = &settings_bookmark_at,
-    .set_bookmarks = &settings_set_bookmarks,
     .save = &settings_save,
     .reload_if_changed = &settings_reload_if_changed,
     .finish = &settings_finish,
