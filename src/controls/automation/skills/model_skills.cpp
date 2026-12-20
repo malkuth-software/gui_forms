@@ -334,8 +334,8 @@ std::vector<std::string> help_references(const std::string_view body) {
 }
 
 std::uint64_t skill_inputs_generation(const std::uint64_t tool_generation) {
-    const std::uint64_t generation =
-        tool_generation + detail::model_marks_generation() + registered_skill_generation();
+    const std::uint64_t generation = tool_generation + detail::model_marks_generation() +
+                                     declared_topic_generation() + registered_skill_generation();
     return generation;
 }
 
@@ -356,36 +356,6 @@ void gather_skill_topics(std::vector<SkillTopic>& topics) {
         entry.body = std::string((*topic).body());
         topics.push_back(std::move(entry));
     }
-}
-
-bool skill_topics_current(const std::vector<SkillTopic>& known) {
-    // The walk gather_skill_topics makes, compared in place: `matched`
-    // topics of `known` met so far, a stable ID met before is skipped.
-    std::size_t matched = 0U;
-    for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
-        const std::string_view stable_id = (*topic).stable_id().value();
-        bool listed = false;
-        std::size_t seen = 0U;
-        for (const SkillTopic& entry : known) {
-            if (seen == matched) {
-                break;
-            }
-            listed = listed || entry.stable_id == stable_id;
-            ++seen;
-        }
-        if (listed || stable_id.empty()) {
-            continue;
-        }
-        if (matched == known.size()) {
-            return false;
-        }
-        const SkillTopic& entry = known[matched];
-        if (entry.stable_id != stable_id || entry.title != (*topic).title() || entry.body != (*topic).body()) {
-            return false;
-        }
-        ++matched;
-    }
-    return matched == known.size();
 }
 
 namespace {

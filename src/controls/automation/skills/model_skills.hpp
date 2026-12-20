@@ -90,20 +90,17 @@ struct SkillInputs final {
     std::string note{};
 };
 
-// Counts every change the skills derive from apart from the help topics:
-// `tool_generation` (AutomationCore::tool_generation: tools, sections and
-// commands), the marks and note, and the registered skills. Each part only
-// grows, so an unchanged sum means unchanged inputs. UI thread.
+// Counts every change the skills derive from: `tool_generation`
+// (AutomationCore::tool_generation: tools, sections and commands), the
+// marks and note, the help contents (declared_topic_generation) and the
+// registered skills. Each part only grows, so an unchanged sum means
+// unchanged inputs, and the settle compares this one number. UI thread.
 [[nodiscard]] std::uint64_t skill_inputs_generation(std::uint64_t tool_generation);
 
 // Fills `topics` (cleared first) from the declared help topics, in
 // declaration order, the first of a stable ID only. UI thread, like the
 // declarations.
 void gather_skill_topics(std::vector<SkillTopic>& topics);
-// Whether gather_skill_topics would fill `known` now: the reader that keeps
-// the topics it made its skills from asks this at the settle, so no count
-// of declarations is kept for it. Compares without copying. UI thread.
-[[nodiscard]] bool skill_topics_current(const std::vector<SkillTopic>& known);
 
 // Gathers the commands, topics, sections and registered skills into
 // `inputs` (tools, identity, product and note are the caller's). UI thread.

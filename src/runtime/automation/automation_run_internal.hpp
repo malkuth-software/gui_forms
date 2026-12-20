@@ -257,10 +257,6 @@ private:
     // Under mutex_: skill_inputs_generation when the bound skills were last
     // made; sync_tools makes them again when it moves.
     std::uint64_t skill_generation_{};
-    // UI thread: the help topics the bound skills were made from
-    // (serve_when_ready, sync_tools), read against the declared topics at
-    // each settle (skill_topics_current).
-    std::vector<SkillTopic> skill_topics_{};
     // UI thread: the tool generation the discovery entry last counted
     // (none yet: the maximum).
     std::uint64_t published_generation_{~std::uint64_t{0}};
