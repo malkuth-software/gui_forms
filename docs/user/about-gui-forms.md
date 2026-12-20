@@ -106,6 +106,21 @@ macOS looks for applications that want to blend in.
 [Create your first window](first-window.md) puts a form, a model and a
 theme together.
 
+## Fonts that ship inside the program
+
+Every GUI.Forms program carries its typefaces compiled in: 39 faces, 16.0 MB of
+font files, packed into 6.07 MB. A toolkit that draws with the system's fonts lays
+the same text out differently on each machine; a GUI.Forms window measures and
+draws the same glyphs everywhere, and no font file ships beside the program. The
+packer compresses faces that are used together as one group, so their shared
+tables are stored once: the interface group, 15 faces of Portsmouth and Carlito,
+packs from 4.68 MB to 1.10 MB. Each group decodes on its own, on GUI.Forms' worker
+pool, while the theme compiles and the first window is built, and a script's
+fallback faces decode only when text needs them, so they change the program's
+size and leave its first frame alone. Each face is checked against its stored
+CRC before it is used. [The font pack](font-pack.md) gives the format and the
+groups.
+
 ## Accessible and translatable from the start
 
 Stock controls expose their role, name, state and actions through a
