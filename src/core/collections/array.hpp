@@ -213,4 +213,41 @@ private:
     Array<T, Count> storage_{};
 };
 
+// Compile-time checks of the class: every spelling picks the constructor it
+// reads as, and every minted index is below its extent.
+namespace array_checks {
+
+constexpr Array<int, 3> listed{4, 5};
+static_assert(listed.at<0>() == 4 && listed.at<1>() == 5 && listed.at<2>() == 0);
+constexpr Array<int, 3> whole{{7, 8, 9}};
+static_assert(whole.at<0>() == 7 && whole.at<2>() == 9);
+constexpr Array<int, 1> single{{6}};
+static_assert(single.at<0>() == 6);
+static_assert(Array<int, 2>{} == Array<int, 2>{0, 0});
+
+[[nodiscard]] constexpr bool indices_stay_inside() noexcept {
+    std::size_t walked = 0U;
+    for (const Index<5> index : indices<5>()) {
+        if (index.value() != walked) return false;
+        walked = walked + 1U;
+    }
+    for (std::size_t value = 0U; value < 40U; ++value) {
+        if (Index<5>::wrapped(value).value() >= 5U) return false;
+        if (Index<5>::wrapped(value).following().value() != (value + 1U) % 5U) return false;
+    }
+    const Index<8> widened = Index<3>::last();
+    return walked == 5U && widened.value() == 2U && Index<5>::last().value() == 4U;
+}
+static_assert(indices_stay_inside());
+
+enum class Corner : std::uint8_t { top, bottom, count };
+[[nodiscard]] constexpr bool enum_keys() noexcept {
+    EnumArray<Corner, int> values{};
+    values[Corner::bottom] = 3;
+    return values.size() == 2U && values[Corner::top] == 0 && values[Corner::bottom] == 3;
+}
+static_assert(enum_keys());
+
+} // namespace array_checks
+
 } // namespace stx
