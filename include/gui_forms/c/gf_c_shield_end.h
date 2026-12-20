@@ -868,7 +868,6 @@
 #pragma pop_macro("image_attributes_create")
 #pragma pop_macro("image_attributes_clone")
 #pragma pop_macro("image")
-#pragma pop_macro("ids")
 #pragma pop_macro("icon_slot")
 #pragma pop_macro("icon")
 #pragma pop_macro("hosted_support")

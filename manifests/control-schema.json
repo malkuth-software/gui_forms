@@ -16163,8 +16163,11 @@
         {"name": "navigated", "payload": "std::string", "mutable_payload": false},
         {"name": "external_link", "payload": "HelpLinkActivation", "mutable_payload": true},
         {"name": "popup_requested", "payload": "HelpLinkActivation", "mutable_payload": true},
+        {"name": "show_requested", "payload": "HelpLinkActivation", "mutable_payload": true},
         {"name": "print_requested", "payload": "HelpPrintRequest", "mutable_payload": true},
-        {"name": "bookmarks_changed", "payload": "std::vector<std::string>", "mutable_payload": false},
+        {"name": "status_changed", "payload": "std::string", "mutable_payload": false},
+        {"name": "presentation_requested", "payload": "", "mutable_payload": false},
+        {"name": "close_requested", "payload": "", "mutable_payload": false},
         {"name": "built_in_language_requested", "payload": "", "mutable_payload": false}
       ]
     },
@@ -16175,7 +16178,9 @@
       "interactions": [
         {"name": "external_link", "payload": "HelpLinkActivation", "mutable_payload": true},
         {"name": "print_requested", "payload": "HelpPrintRequest", "mutable_payload": true},
-        {"name": "bookmarks_changed", "payload": "std::vector<std::string>", "mutable_payload": false}
+        {"name": "presentation_changed", "payload": "", "mutable_payload": false},
+        {"name": "docked_close_requested", "payload": "", "mutable_payload": false},
+        {"name": "docked_shown", "payload": "", "mutable_payload": false}
       ]
     },
     {
