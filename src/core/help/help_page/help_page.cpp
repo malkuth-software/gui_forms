@@ -160,6 +160,8 @@ constexpr std::size_t maximum_attribute_indent = 16U;
 struct HelpTableLines final {
     std::size_t line_start{};
     std::vector<std::vector<std::string>> rows{};
+    // Each cell's bytes in the source, trimmed: a view of the body.
+    std::vector<std::vector<std::string_view>> sources{};
 };
 
 // The lines of `body` the pre-pass reads: each line's start and end
@@ -219,9 +221,13 @@ struct SourceLine final {
 }
 
 // Splits a table row into its cells' texts, trimmed, the outer pipes
-// dropped and each escaped pipe read as a pipe. `cells` is replaced.
-void split_table_row(std::string_view line, std::vector<std::string>& cells) {
+// dropped and each escaped pipe read as a pipe, and each cell's trimmed
+// bytes in `line` (views of it, escapes as written). `cells` and `sources`
+// are replaced.
+void split_table_row(std::string_view line GUI_FORMS_LIFETIMEBOUND, std::vector<std::string>& cells,
+                     std::vector<std::string_view>& sources) {
     cells.clear();
+    sources.clear();
     std::string_view trimmed = trim_line(line);
     if (!trimmed.empty() && trimmed.front() == '|') {
         trimmed.remove_prefix(1U);
@@ -230,6 +236,7 @@ void split_table_row(std::string_view line, std::vector<std::string>& cells) {
         trimmed.remove_suffix(1U);
     }
     std::string cell;
+    std::size_t cell_begin = 0U;
     bool code = false;
     for (std::size_t index = 0U; index < trimmed.size(); ++index) {
         const char character = trimmed[index];
@@ -243,12 +250,31 @@ void split_table_row(std::string_view line, std::vector<std::string>& cells) {
         }
         if (character == '|' && !code) {
             cells.push_back(std::string(trim_line(cell)));
+            sources.push_back(trim_line(text_slice(trimmed, cell_begin, index - cell_begin)));
             cell.clear();
+            cell_begin = index + 1U;
             continue;
         }
         cell.push_back(character);
     }
     cells.push_back(std::string(trim_line(cell)));
+    sources.push_back(trim_line(text_slice(trimmed, cell_begin, trimmed.size() - cell_begin)));
+}
+
+// The bytes of `base` a span came from, when they read as its text exactly;
+// empty otherwise (and for an empty text).
+[[nodiscard]] std::string_view literal_source(std::string_view base GUI_FORMS_LIFETIMEBOUND,
+                                              const MarkdownSpan& span) noexcept {
+    const std::size_t start = span.source.start.value();
+    const std::size_t end = span.source.end.value();
+    if (span.text.empty() || start > end || end > base.size()) {
+        return {};
+    }
+    const std::string_view bytes = text_slice(base, start, end - start);
+    if (bytes != span.text) {
+        return {};
+    }
+    return bytes;
 }
 
 // Copies `body` into `prepared` with each help attribute line and each pipe
@@ -273,6 +299,7 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
     }
     bool fenced = false;
     std::vector<std::string> cells;
+    std::vector<std::string_view> cell_sources;
     std::size_t index = 0U;
     while (index < lines.size()) {
         const SourceLine line = lines[index];
@@ -305,8 +332,9 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
         }
         HelpTableLines table{};
         table.line_start = line.begin;
-        split_table_row(text, cells);
+        split_table_row(text, cells, cell_sources);
         table.rows.push_back(cells);
+        table.sources.push_back(cell_sources);
         std::size_t last = index + 1U;
         while (last + 1U < lines.size()) {
             const SourceLine row = lines[last + 1U];
@@ -314,8 +342,9 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
             if (trim_line(row_text).empty() || !table_row_line(row_text)) {
                 break;
             }
-            split_table_row(row_text, cells);
+            split_table_row(row_text, cells, cell_sources);
             table.rows.push_back(cells);
+            table.sources.push_back(cell_sources);
             ++last;
         }
         for (std::size_t at = line.begin; at < lines[last].end; ++at) {
@@ -330,15 +359,20 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
 
 // Appends the runs of `text`, read as inline markdown, to `page`, and its
 // links to the page's links. An unreadable cell is kept as plain text.
-void append_inline_runs(std::string_view text, HelpPageModel& page, const MarkdownLimits& limits) {
+// `source` is the cell's bytes in the body: a run's source is a view of it
+// where `text` is those bytes as written (no escaped pipe).
+void append_inline_runs(std::string_view text, std::string_view source, HelpPageModel& page,
+                        const MarkdownLimits& limits) {
     if (text.empty()) {
         return;
     }
+    const std::string_view base = source == text ? source : std::string_view{};
     MarkdownDocument document{};
     const MarkdownParseResult parsed = parse_markdown(text, document, limits);
     if (!parsed.succeeded()) {
         HelpPageRun run{};
         run.text = std::string(text);
+        run.source = base;
         page.runs.push_back(std::move(run));
         return;
     }
@@ -362,6 +396,9 @@ void append_inline_runs(std::string_view text, HelpPageModel& page, const Markdo
             if (link != nullptr) {
                 run.link.set(first_link + *link);
             }
+            if (!base.empty()) {
+                run.source = literal_source(base, span);
+            }
             page.runs.push_back(std::move(run));
         }
     }
@@ -378,10 +415,14 @@ void append_table(const HelpTableLines& table, stxlib::Optional<std::size_t> sec
         block.section = section;
         block.first_run = page.runs.size();
         block.first_cell = page.cells.size();
-        for (const std::string& text : table.rows[row]) {
+        for (std::size_t column = 0U; column < table.rows[row].size(); ++column) {
+            const std::string& text = table.rows[row][column];
+            const std::string_view source =
+                row < table.sources.size() && column < table.sources[row].size() ? table.sources[row][column]
+                                                                                  : std::string_view{};
             HelpPageCell cell{};
             cell.first_run = page.runs.size();
-            append_inline_runs(text, page, limits);
+            append_inline_runs(text, source, page, limits);
             cell.run_count = page.runs.size() - cell.first_run;
             page.cells.push_back(cell);
         }
@@ -489,11 +530,17 @@ void append_line_entries(const HelpBookSection& section, std::size_t record, Hel
         HelpPageRun title{};
         title.text = line.title;
         title.bold = true;
+        title.source = line.title;
         page.runs.push_back(std::move(title));
-        HelpPageRun text{};
-        text.text = ": ";
-        text.text.append(line.help_line);
-        page.runs.push_back(std::move(text));
+        HelpPageRun separator{};
+        separator.text = ": ";
+        page.runs.push_back(std::move(separator));
+        if (!line.help_line.empty()) {
+            HelpPageRun text{};
+            text.text = line.help_line;
+            text.source = line.help_line;
+            page.runs.push_back(std::move(text));
+        }
         block.run_count = page.runs.size() - block.first_run;
         page.blocks.push_back(std::move(block));
     }
@@ -665,6 +712,8 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
             run.strikethrough = span.style.strikethrough;
             run.line_break = span.kind == MarkdownSpanKind::line_break;
             run.link = span.link;
+            run.image = span.image;
+            run.source = literal_source(body, span);
             heading_text.append(span.text);
             page.runs.push_back(std::move(run));
         }

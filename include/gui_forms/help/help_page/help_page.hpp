@@ -79,7 +79,14 @@ enum class HelpPageBlockKind : std::uint8_t {
 // Plain text is not colored.
 enum class HelpCodeLanguage : std::uint8_t { plain, cpp };
 
-// A piece of a block's text in one style. `link` indexes the page's links.
+// A piece of a block's text in one style. `link` indexes the page's links,
+// `image` its images for a run of an image's alternative text. `source` is
+// where the text stands in the strings the page was built from (the body,
+// or for a listed control's line its contents line) when those bytes read
+// as the text exactly, and empty otherwise (a character reference, an
+// escaped pipe in a table cell, a line break, text the page supplies): a
+// view valid while those strings are, which the help index reads in place
+// of a copy (help_index_source).
 struct GUI_FORMS_API HelpPageRun final {
     std::string text{};
     bool bold{};
@@ -89,6 +96,8 @@ struct GUI_FORMS_API HelpPageRun final {
     bool strikethrough{};
     bool line_break{};
     stxlib::Optional<std::size_t> link{};
+    stxlib::Optional<std::size_t> image{};
+    std::string_view source{};
 };
 
 // A table cell or a card's line: HelpPageModel::runs from first_run,

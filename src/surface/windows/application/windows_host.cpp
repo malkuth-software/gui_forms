@@ -15,6 +15,7 @@
 #include "../../../core/host/session/session_directory.hpp"
 #include "../accessibility/windows_accessibility.hpp"
 #include "../services/windows_clipboard_image.hpp"
+#include "../services/windows_printing.hpp"
 #include "../services/windows_clipboard_open.hpp"
 #include "../services/windows_cursor.hpp"
 #include "../services/windows_drag_drop.hpp"
@@ -6517,7 +6518,9 @@ HostCapabilities build_windows_capabilities() {
                 // (src/surface/windows/hosted/hosted_content_windows.cpp).
                 HostCapability::hosted_content |
                 // Addresses open through the shell (open_url_impl).
-                HostCapability::open_url,
+                HostCapability::open_url |
+                // The common print dialog and GDI (windows_printing.cpp).
+                HostCapability::printing | HostCapability::print_dialog,
             // Windows follows the PC keyboard convention (Ctrl+F4 closes a
             // document).
             pc_key_map()};

@@ -570,6 +570,9 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
         if (block.section >= rows.size()) {
             throw std::invalid_argument("A help index block names a section the source does not have.");
         }
+        if (!block.text.empty() && !block.pieces.empty()) {
+            throw std::invalid_argument("A help index block has both text and pieces.");
+        }
     }
     index.sections_.reserve(rows.size());
     index.addresses_.reserve(rows.size());
@@ -621,11 +624,19 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
 
     // A section's blocks in their reading order, which a stable sort keeps.
     std::stable_sort(source.blocks.begin(), source.blocks.end(), BlockSectionBefore{});
-    std::size_t text_bytes = 0U;
+    // The index keeps only text no owner holds: a block's own text and its
+    // kept pieces. A view is read in place.
+    std::size_t kept_bytes = 0U;
+    std::size_t piece_total = 0U;
     for (const HelpIndexBlock& block : source.blocks) {
-        text_bytes += block.text.size();
+        kept_bytes += block.text.size();
+        piece_total += block.pieces.empty() ? 1U : block.pieces.size();
+        for (const HelpIndexPiece& piece : block.pieces) {
+            kept_bytes += piece.view.empty() ? piece.kept.size() : 0U;
+        }
     }
-    index.text_.reserve(text_bytes);
+    index.kept_.reserve(kept_bytes);
+    index.pieces_.reserve(piece_total);
     index.blocks_.reserve(source.blocks.size());
     for (HelpIndexBlock& block : source.blocks) {
         IndexedSection& section = index.sections_[block.section];
@@ -633,8 +644,24 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
             section.first_block = index.blocks_.size();
         }
         ++section.block_count;
-        index.blocks_.push_back(IndexedBlock{block.kind, std::move(block.name), index.text_.size(), block.text.size()});
-        index.text_ += block.text;
+        IndexedBlock held{block.kind, std::move(block.name), index.pieces_.size(), 0U, 0U};
+        if (block.pieces.empty()) {
+            index.pieces_.push_back(IndexedPiece{nullptr, index.kept_.size(), block.text.size()});
+            index.kept_ += block.text;
+            held.length = block.text.size();
+        }
+        for (const HelpIndexPiece& piece : block.pieces) {
+            if (!piece.view.empty()) {
+                index.pieces_.push_back(IndexedPiece{piece.view.data(), 0U, piece.view.size()});
+                held.length += piece.view.size();
+            } else if (!piece.kept.empty()) {
+                index.pieces_.push_back(IndexedPiece{nullptr, index.kept_.size(), piece.kept.size()});
+                index.kept_ += piece.kept;
+                held.length += piece.kept.size();
+            }
+        }
+        held.piece_count = index.pieces_.size() - held.first_piece;
+        index.blocks_.push_back(std::move(held));
     }
     source.blocks.clear();
     index.prefix_bytes_.assign(index.sections_.size() + 1U, 0U);
@@ -678,12 +705,13 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
     std::unordered_map<std::string, std::vector<std::uint32_t>> words;
     TokenScratch scratch{};
     std::vector<Token> tokens;
+    std::string reading;
     for (std::size_t k = 0U; k < index.sections_.size(); ++k) {
         const IndexedSection& section = index.sections_[k];
         const std::uint32_t at = static_cast<std::uint32_t>(k);
         for (std::size_t b = 0U; b <= section.block_count; ++b) {
             const std::string_view text =
-                b == 0U ? std::string_view(section.title) : index.block_text(section.first_block + b - 1U);
+                b == 0U ? std::string_view(section.title) : index.block_text(section.first_block + b - 1U, reading);
             tokenize(text, scratch, tokens);
             for (const Token& token : tokens) {
                 std::vector<std::uint32_t>& piece = words[token.piece];
@@ -739,16 +767,36 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
 
 // ---------------------------------------------------------------- lookups
 
-std::string_view HelpIndex::block_text(std::size_t block) const {
+std::string_view HelpIndex::block_text(std::size_t block, std::string& scratch) const {
     const IndexedBlock& held = blocks_[block];
-    return std::string_view(text_).substr(held.begin, held.length);
+    if (held.piece_count == 0U) {
+        return {};
+    }
+    if (held.piece_count == 1U) {
+        const IndexedPiece& piece = pieces_[held.first_piece];
+        if (piece.view != nullptr) {
+            return std::string_view(piece.view, piece.length);
+        }
+        return std::string_view(kept_).substr(piece.begin, piece.length);
+    }
+    scratch.clear();
+    scratch.reserve(held.length);
+    for (std::size_t p = 0U; p < held.piece_count; ++p) {
+        const IndexedPiece& piece = pieces_[held.first_piece + p];
+        if (piece.view != nullptr) {
+            scratch.append(piece.view, piece.length);
+        } else {
+            scratch.append(kept_, piece.begin, piece.length);
+        }
+    }
+    return scratch;
 }
 
-std::string_view HelpIndex::text_of(std::size_t section, std::ptrdiff_t block) const {
+std::string_view HelpIndex::text_of(std::size_t section, std::ptrdiff_t block, std::string& scratch) const {
     if (block == help_title_block) {
         return sections_[section].title;
     }
-    return block_text(sections_[section].first_block + static_cast<std::size_t>(block));
+    return block_text(sections_[section].first_block + static_cast<std::size_t>(block), scratch);
 }
 
 std::string_view HelpIndex::kind_name(HelpIndexTextKind kind) noexcept {
@@ -907,7 +955,8 @@ std::size_t HelpIndex::subtree_bytes(std::size_t section) const noexcept {
 }
 
 std::string HelpIndex::snippet(const HelpSearchHit& hit) const {
-    const std::string_view text = text_of(hit.section, hit.block);
+    std::string reading;
+    const std::string_view text = text_of(hit.section, hit.block, reading);
     // The run holding word position `position`: walk the runs counting
     // their positions.
     TokenScratch scratch{};
@@ -989,9 +1038,10 @@ HelpReply HelpIndex::outline(std::string_view address, std::int64_t depth) const
 void HelpIndex::lines_of(std::size_t section, std::vector<HelpReplyRow>& lines) const {
     const IndexedSection& held = sections_[section];
     lines.push_back(row_of({"h", std::to_string(held.depth), held.address, held.title}));
+    std::string reading;
     for (std::size_t b = 0U; b < held.block_count; ++b) {
         const IndexedBlock& block = blocks_[held.first_block + b];
-        const std::string_view text = block_text(held.first_block + b);
+        const std::string_view text = block_text(held.first_block + b, reading);
         switch (block.kind) {
         case HelpIndexTextKind::para:
             lines.push_back(row_of({"p", text}));
@@ -1111,12 +1161,13 @@ HelpReply HelpIndex::symbol(std::string_view name) const {
         const std::size_t at = hits[h];
         const IndexedSection& held = sections_[at];
         rows.push_back(row_of({"symbol", held.symbol, held.kind, held.address, crumb(at)}));
+        std::string reading;
         for (std::size_t b = 0U; b < held.block_count && b < 3U; ++b) {
             const IndexedBlock& block = blocks_[held.first_block + b];
             if (block.kind != HelpIndexTextKind::sig && block.kind != HelpIndexTextKind::para) {
                 continue;
             }
-            const std::string_view text = cut_code_points(block_text(held.first_block + b), 0U, symbol_text_cut);
+            const std::string_view text = cut_code_points(block_text(held.first_block + b, reading), 0U, symbol_text_cut);
             rows.push_back(row_of({block.kind == HelpIndexTextKind::sig ? "sig" : "p", text}));
         }
         const std::vector<std::size_t> kids = children(at);
@@ -1252,6 +1303,7 @@ void HelpIndex::find_words(const std::vector<Term>& terms, std::size_t word_coun
     TokenScratch scratch{};
     std::vector<Token> tokens;
     std::vector<std::size_t> first_word;
+    std::string reading;
     for (const std::uint32_t candidate : candidates) {
         const std::size_t section = candidate;
         if (section < found.first || section > found.last) {
@@ -1264,7 +1316,7 @@ void HelpIndex::find_words(const std::vector<Term>& terms, std::size_t word_coun
         std::ptrdiff_t first_block = 0;
         std::size_t first_position = 0U;
         for (std::ptrdiff_t b = help_title_block; b < static_cast<std::ptrdiff_t>(held.block_count); ++b) {
-            tokenize(text_of(section, b), scratch, tokens);
+            tokenize(text_of(section, b, reading), scratch, tokens);
             // The first word's positions, in the oracle's order: those of its
             // first reading, then those of its plural or next neighbour.
             first_word.clear();
@@ -1524,8 +1576,67 @@ HelpReply HelpIndex::search(const HelpSearchRequest& request) const {
 
 namespace {
 
-// The plain text of runs first to first + count of `page`; a line break is
-// a newline.
+// Appends `text` the index keeps to `pieces`, joined to a kept piece before
+// it.
+void append_kept(std::vector<HelpIndexPiece>& pieces, std::string_view text) {
+    if (text.empty()) {
+        return;
+    }
+    if (!pieces.empty() && pieces.back().view.empty()) {
+        pieces.back().kept.append(text);
+        return;
+    }
+    HelpIndexPiece piece{};
+    piece.kept = std::string(text);
+    pieces.push_back(std::move(piece));
+}
+
+// Appends a view of the page's source to `pieces`.
+void append_view(std::vector<HelpIndexPiece>& pieces, std::string_view text) {
+    if (text.empty()) {
+        return;
+    }
+    HelpIndexPiece piece{};
+    piece.view = text;
+    pieces.push_back(std::move(piece));
+}
+
+// The plain text of runs first to first + count of `page` as pieces: each
+// run read in place where its text stands in the source (HelpPageRun::
+// source), the rest kept; a line break is a newline. Only the runs of
+// image `image` when it is set.
+void append_run_pieces(const HelpPageModel& page, std::size_t first, std::size_t count,
+                       const stxlib::Optional<std::size_t>& image, std::vector<HelpIndexPiece>& pieces) {
+    const std::size_t end = std::min(first + count, page.runs.size());
+    for (std::size_t run = first; run < end; ++run) {
+        const HelpPageRun& held = page.runs[run];
+        if (image.present() && !(held.image.present() && *held.image.value() == *image.value())) {
+            continue;
+        }
+        if (held.line_break) {
+            append_kept(pieces, "\n");
+        } else if (!held.source.empty()) {
+            append_view(pieces, held.source);
+        } else {
+            append_kept(pieces, held.text);
+        }
+    }
+}
+
+// A table row's cells joined " | ", as the oracle joins them.
+void append_cell_pieces(const HelpPageModel& page, const HelpPageBlock& block, std::vector<HelpIndexPiece>& pieces) {
+    const std::size_t end = std::min(block.first_cell + block.cell_count, page.cells.size());
+    const stxlib::Optional<std::size_t> every_run{};
+    for (std::size_t cell = block.first_cell; cell < end; ++cell) {
+        if (cell > block.first_cell) {
+            append_kept(pieces, " | ");
+        }
+        append_run_pieces(page, page.cells[cell].first_run, page.cells[cell].run_count, every_run, pieces);
+    }
+}
+
+// The plain text of runs first to first + count, copied: a heading's title
+// for the address table.
 [[nodiscard]] std::string runs_text(const HelpPageModel& page, std::size_t first, std::size_t count) {
     std::string text;
     const std::size_t end = std::min(first + count, page.runs.size());
@@ -1540,87 +1651,73 @@ namespace {
     return text;
 }
 
-// A table row's cells joined " | ", as the oracle joins them.
-[[nodiscard]] std::string cells_text(const HelpPageModel& page, const HelpPageBlock& block) {
-    std::vector<std::string> cells;
-    const std::size_t end = std::min(block.first_cell + block.cell_count, page.cells.size());
-    for (std::size_t cell = block.first_cell; cell < end; ++cell) {
-        cells.push_back(runs_text(page, page.cells[cell].first_run, page.cells[cell].run_count));
-    }
-    return join(cells, " | ");
-}
+} // namespace
 
-// The page's blocks given to `page_section`, and a section row below it for
-// each heading of levels 1 to 3 with an anchor.
-void add_page_blocks(const HelpPageModel& page, std::size_t page_section, std::size_t page_depth,
-                     HelpIndexSource& source) {
+void add_help_index_blocks(const HelpPageModel& page, std::size_t page_section, std::span<const std::size_t> opens,
+                           HelpIndexSource& source) {
     std::size_t at = page_section;
-    for (const HelpPageBlock& block : page.blocks) {
-        HelpIndexBlock made{};
-        switch (block.kind) {
-        case HelpPageBlockKind::heading: {
-            if (block.level >= 1U && block.level <= 3U && !block.anchor.empty()) {
-                HelpIndexSectionRow row{};
-                row.depth = page_depth + (block.level <= 2U ? 1U : 2U);
-                row.address = page.stable_id + "#" + block.anchor;
-                row.page = page.stable_id;
-                row.anchor = block.anchor;
-                row.kind = "heading";
-                row.title = runs_text(page, block.first_run, block.run_count);
-                source.sections.push_back(std::move(row));
-                at = source.sections.size() - 1U;
+    const stxlib::Optional<std::size_t> every_run{};
+    for (std::size_t b = 0U; b < page.blocks.size(); ++b) {
+        const HelpPageBlock& block = page.blocks[b];
+        const std::size_t opened = b < opens.size() ? opens[b] : help_no_section;
+        if (opened == help_index_skip_block) {
+            continue;
+        }
+        if (opened != help_no_section) {
+            at = opened;
+            if (block.kind != HelpPageBlockKind::signature) {
                 continue;
             }
-            made.kind = HelpIndexTextKind::para;
-            made.text = runs_text(page, block.first_run, block.run_count);
-            break;
         }
+        HelpIndexBlock made{};
+        switch (block.kind) {
         case HelpPageBlockKind::rule:
         case HelpPageBlockKind::card:
             continue;
         case HelpPageBlockKind::list_item:
             made.kind = HelpIndexTextKind::item;
             made.name = std::to_string(block.level);
-            made.text = runs_text(page, block.first_run, block.run_count);
+            append_run_pieces(page, block.first_run, block.run_count, every_run, made.pieces);
             break;
         case HelpPageBlockKind::code:
             made.kind = HelpIndexTextKind::code;
-            made.text = runs_text(page, block.first_run, block.run_count);
+            append_run_pieces(page, block.first_run, block.run_count, every_run, made.pieces);
             break;
         case HelpPageBlockKind::signature:
             made.kind = HelpIndexTextKind::sig;
-            made.text = runs_text(page, block.first_run, block.run_count);
+            append_run_pieces(page, block.first_run, block.run_count, every_run, made.pieces);
             break;
         case HelpPageBlockKind::table_row:
             made.kind = HelpIndexTextKind::row;
-            made.text = cells_text(page, block);
+            append_cell_pieces(page, block, made.pieces);
             break;
         case HelpPageBlockKind::term:
             made.kind = HelpIndexTextKind::member;
             made.name = block.anchor;
-            made.text = runs_text(page, block.first_run, block.run_count);
+            append_run_pieces(page, block.first_run, block.run_count, every_run, made.pieces);
             break;
         case HelpPageBlockKind::image: {
             made.kind = HelpIndexTextKind::figure;
             if (block.image.present() && *block.image.value() < page.images.size()) {
                 made.name = page.images[*block.image.value()].source;
-                made.text = page.images[*block.image.value()].alternative;
+                append_run_pieces(page, block.first_run, block.run_count, block.image, made.pieces);
             }
             break;
         }
+        case HelpPageBlockKind::heading:
         case HelpPageBlockKind::paragraph:
         case HelpPageBlockKind::definition:
         case HelpPageBlockKind::caption:
         default:
             made.kind = HelpIndexTextKind::para;
-            made.text = runs_text(page, block.first_run, block.run_count);
+            append_run_pieces(page, block.first_run, block.run_count, every_run, made.pieces);
             break;
         }
         if (block.callout != HelpCalloutKind::none && made.kind == HelpIndexTextKind::para) {
             made.kind = HelpIndexTextKind::note;
             made.name = std::string(help_callout_name(block.callout));
         }
-        if (made.text.empty()) {
+        if (made.pieces.empty() || at == help_no_section) {
             continue;
         }
         made.section = at;
@@ -1628,14 +1725,13 @@ void add_page_blocks(const HelpPageModel& page, std::size_t page_section, std::s
     }
 }
 
-} // namespace
-
 HelpIndexSource help_index_source(const HelpBookSection& section) {
     HelpIndexSource source{};
     source.generation = section.language + "+" + std::to_string(section.catalog_revision) + "+v" +
                         std::to_string(section.format_major);
     source.plural_suffixes = section.plural_suffixes;
     HelpPageModel page{};
+    std::vector<std::size_t> opens;
     for (const HelpContentsNode& node : section.contents.nodes) {
         const stxlib::Optional<std::size_t> record = section.find(node.stable_id);
         HelpIndexSectionRow row{};
@@ -1658,7 +1754,26 @@ HelpIndexSource help_index_source(const HelpBookSection& section) {
         // A body the compile kept parses; one that does not gives the title
         // only, which indexes nothing more.
         static_cast<void>(build_help_page(section, *record.value(), page));
-        add_page_blocks(page, page_section, node.depth, source);
+        // Each heading of levels 1 to 3 with an anchor is a section below
+        // the page's, which it opens.
+        opens.assign(page.blocks.size(), help_no_section);
+        for (std::size_t b = 0U; b < page.blocks.size(); ++b) {
+            const HelpPageBlock& block = page.blocks[b];
+            if (block.kind != HelpPageBlockKind::heading || block.level < 1U || block.level > 3U ||
+                block.anchor.empty()) {
+                continue;
+            }
+            HelpIndexSectionRow heading{};
+            heading.depth = node.depth + (block.level <= 2U ? 1U : 2U);
+            heading.address = page.stable_id + "#" + block.anchor;
+            heading.page = page.stable_id;
+            heading.anchor = block.anchor;
+            heading.kind = "heading";
+            heading.title = runs_text(page, block.first_run, block.run_count);
+            source.sections.push_back(std::move(heading));
+            opens[b] = source.sections.size() - 1U;
+        }
+        add_help_index_blocks(page, page_section, opens, source);
     }
     for (const HelpKeywordEntry& entry : section.keywords) {
         if (entry.record >= section.records.size()) {

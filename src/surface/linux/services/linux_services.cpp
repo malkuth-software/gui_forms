@@ -5,6 +5,7 @@
 #include "../application/linux_host_internal.hpp"
 #include "../application/linux_identity_icon.hpp"
 #include "x11_foreign_window.hpp"
+#include "linux_printing.hpp"
 #include <X11/Xatom.h>
 #include <X11/Xproto.h>
 #include <X11/Xutil.h>
@@ -678,6 +679,16 @@ HostServiceStatus Services::warp_pointer_impl(Point position) {
 // quoted in the script, so it is never parsed as shell text (open_url has
 // already refused spaces and control characters). Exit 127 from the shell:
 // no xdg-open on PATH.
+HostPrintResult Services::print_sheets_impl(const HostPrintRequest &request) {
+  const HostPrintResult printed = gui_forms::host::detail::print_lp_sheets(request);
+  return printed;
+}
+
+HostPrintersResult Services::list_printers_impl() {
+  HostPrintersResult listed = gui_forms::host::detail::list_lp_printers();
+  return listed;
+}
+
 HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
   char shell_path[] = "/bin/sh";
   char command_flag[] = "-c";

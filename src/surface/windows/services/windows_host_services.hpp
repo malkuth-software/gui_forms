@@ -578,6 +578,18 @@ protected:
     // The shell opens the address in the user's browser or mail program
     // (HostServices::open_url validated it: an http, https or mailto
     // address). ShellExecuteW returns a value above 32 on success.
+    // The common print and page setup dialogs over this window
+    // (windows_printing.cpp).
+    HostPrintResult print_sheets_impl(const HostPrintRequest& request) override {
+        const HostPrintResult printed = gui_forms::host::detail::print_windows_sheets(owner_, request);
+        return printed;
+    }
+
+    HostPrintResult show_page_setup_impl() override {
+        const HostPrintResult accepted = gui_forms::host::detail::run_windows_page_setup(owner_);
+        return accepted;
+    }
+
     HostServiceStatus open_url_impl(std::string_view url_utf8) override {
         const std::wstring address = wide_from_utf8(url_utf8);
         if (address.empty()) {

@@ -56,6 +56,10 @@ struct GUI_FORMS_API HelpBookViewerLabels final {
     GUI_FORMS_LOCALIZABLE(placeholder) std::string index_placeholder{"Type a keyword"};
     GUI_FORMS_LOCALIZABLE(placeholder) std::string search_placeholder{"Search help"};
     GUI_FORMS_LOCALIZABLE(placeholder) std::string find_placeholder{"Find in page"};
+    // A printed sheet's footer: "{0}" is the sheet number, "{1}" the count.
+    GUI_FORMS_LOCALIZABLE(text) std::string print_footer{"Page {0} of {1}"};
+    // The status when the host's print facility refused or failed.
+    GUI_FORMS_LOCALIZABLE(text) std::string print_failed{"The page could not be printed."};
     std::string built_in_language{};
 };
 
@@ -67,7 +71,10 @@ enum class HelpNavigationTab : std::uint8_t { contents, index, search };
 enum class HelpViewerPresentation : std::uint8_t { window, docked };
 
 // Printing was asked for: the page shown (`page`), or the contents book
-// under it when `book` is set. The help system's handler prints.
+// under it when `book` is set. A handler that prints sets `handled`; when
+// none does, the viewer prints the page itself through PrintDialog, the
+// host's print facility (HostCapability::printing). The Print button is
+// shown only where the host prints.
 struct GUI_FORMS_API HelpPrintRequest final {
     std::string page{};
     bool book{};
@@ -113,6 +120,9 @@ struct GUI_FORMS_API HelpBookViewerSnapshot final {
 // moves between the navigation pane and the page; Alt+Left and Alt+Right
 // move in history and Alt+Home goes home; Ctrl+F finds in the page and
 // Escape closes the find bar; Ctrl+P prints.
+class PrintDialog;
+struct PrintDialogResult;
+
 class GUI_FORMS_API HelpBookViewer final : public Control {
 public:
     static constexpr bool initialize_tree_after_construction = true;
@@ -238,6 +248,8 @@ public:
 
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
+    // Shows Print only where the window's host prints.
+    void on_attached_to_window() override;
 
 private:
     // One row of the index: the keyword entries it opens
@@ -267,6 +279,12 @@ private:
     void on_forward_clicked(ButtonBase& button);
     void on_home_clicked(ButtonBase& button);
     void on_print_clicked(ButtonBase& button);
+    // Asks print_requested's handlers, then prints `page` through the print
+    // dialog when none handled it. True when either printed or the dialog
+    // took the job.
+    bool request_print(const std::string& page);
+    void print_page(const std::string& page);
+    void on_print_closed(const PrintDialogResult& result);
     void on_find_clicked(ButtonBase& button);
     void on_show_me_clicked(ButtonBase& button);
     void on_presentation_clicked(ButtonBase& button);
@@ -336,6 +354,8 @@ private:
     std::shared_ptr<Label> find_count_;
     std::shared_ptr<Button> find_close_button_;
     std::shared_ptr<HelpBook> book_;
+    // Made at the first print; prints through the host's facility.
+    std::shared_ptr<PrintDialog> print_dialog_;
     std::shared_ptr<Label> status_label_;
     std::shared_ptr<DockSite> dock_site_;
     // After the site, so it is destroyed before it: destroying the

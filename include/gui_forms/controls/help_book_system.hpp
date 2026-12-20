@@ -171,7 +171,9 @@ struct GUI_FORMS_API HelpBookSystemSnapshot final {
 // same results people get.
 // External links are raised to the program (external_link): the system
 // never opens a browser, a file or a network resource. Printing is raised
-// too (print_requested); help_print.hpp paginates.
+// too (print_requested); a request no handler marks handled is printed by
+// the viewer through the host's print facility (PrintDialog), where the
+// host prints, and Print is absent where it does not.
 //
 // One execution context: the UI thread of the attached windows. Attached
 // windows must be detached before they are destroyed.
@@ -224,7 +226,8 @@ public:
 
     // Compiles the section from the catalog, the attached windows' structure
     // and the declared topics, and shows it in the viewers. The result keeps
-    // the rejections; the section holds every record that compiled.
+    // the rejections; its section is moved to section(), which holds every
+    // record that compiled.
     const HelpBookCompileResult& compile();
     // Uses a section compiled elsewhere (the language-file compiler pass,
     // read_helpbook_section) instead of compiling.

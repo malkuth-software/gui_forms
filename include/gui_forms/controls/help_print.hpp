@@ -14,9 +14,9 @@ namespace gui_forms {
 // for paper (every section open, links followed by their target's title in
 // brackets), broken into sheets only between lines, and each sheet carries
 // a header: the program's name at the left and the page's title at the
-// right, over a rule, and a footer with the sheet number. Sending sheets to
-// a printer is the host's print path, which GUI.Forms does not have yet:
-// the program paints each sheet onto the painter its print path gives it.
+// right, over a rule, and a footer with the sheet number. HelpBookViewer's
+// Print sends the sheets to the host's print facility through PrintDialog
+// (HostServices::print_sheets), painting each as the facility asks for it.
 struct GUI_FORMS_API HelpPrintOptions final {
     // The sheet in logical units (US Letter at 96 per inch by default).
     Size sheet{816.0, 1056.0};

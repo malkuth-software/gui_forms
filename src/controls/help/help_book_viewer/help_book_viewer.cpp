@@ -2,7 +2,12 @@
 #include "gui_forms/controls/help_book_viewer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/components/print_dialog/print_dialog.hpp"
 #include "gui_forms/controls/button.hpp"
+#include "gui_forms/controls/help_print.hpp"
+#include "gui_forms/paint_framebuffer.hpp"
+#include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
 #include "gui_forms/controls/label.hpp"
@@ -19,6 +24,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <span>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -290,6 +297,69 @@ private:
     }
     return target;
 }
+
+// A help page's sheets for the host's print facility: the page laid out
+// for paper (plan_help_print) when the job starts, and each sheet painted
+// on white (paint_help_print_sheet) as the facility asks for it.
+class HelpPageSheets final : public HostPrintSource {
+public:
+    HelpPageSheets(std::shared_ptr<HelpBook> book, HelpPrintOptions options)
+        : book_(std::move(book)), options_(std::move(options)) {}
+
+    // Lays the page out; false when the book is not in a window or has
+    // nothing to print.
+    [[nodiscard]] bool prepare() {
+        if ((*book_).attached_surface_root() == nullptr) {
+            return false;
+        }
+        plan_help_print(*book_, options_, plan_);
+        return !plan_.sheets.empty();
+    }
+
+    [[nodiscard]] std::size_t sheet_count() const override { return plan_.sheets.size(); }
+
+    [[nodiscard]] bool render_sheet(std::size_t sheet, double scale, HostImage& image) override {
+        SurfaceRoot* const root = (*book_).attached_surface_root();
+        if (root == nullptr || sheet >= plan_.sheets.size()) {
+            return false;
+        }
+        const std::unique_ptr<PaintFramebuffer> framebuffer = (*root).create_framebuffer(options_.sheet, scale);
+        if (!framebuffer) {
+            return false;
+        }
+        const Rect whole{0.0, 0.0, options_.sheet.width, options_.sheet.height};
+        if (!(*framebuffer).begin((*root).image_resources(), whole)) {
+            return false;
+        }
+        Painter& painter = (*framebuffer).painter();
+        painter.fill_rect(whole, Color::rgba(255, 255, 255));
+        paint_help_print_sheet(painter, *book_, plan_, sheet, options_, Point{});
+        (*framebuffer).end();
+        const std::uint32_t width = (*framebuffer).width();
+        const std::uint32_t height = (*framebuffer).height();
+        const std::size_t source_row = (*framebuffer).row_bytes();
+        const std::size_t row = static_cast<std::size_t>(width) * 4U;
+        const std::span<std::byte> pixels = detail::unchecked_view((*framebuffer).pixels());
+        if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) {
+            return false;
+        }
+        image.pixels.resize(row * height);
+        const std::span<std::byte> sheet_pixels(image.pixels);
+        for (std::uint32_t y = 0U; y < height; ++y) {
+            const std::span<const std::byte> from = pixels.subspan(static_cast<std::size_t>(y) * source_row, row);
+            std::copy(from.begin(), from.end(), sheet_pixels.subspan(static_cast<std::size_t>(y) * row, row).begin());
+        }
+        image.width = width;
+        image.height = height;
+        image.row_bytes = row;
+        return true;
+    }
+
+private:
+    std::shared_ptr<HelpBook> book_;
+    HelpPrintOptions options_;
+    HelpPrintPlan plan_{};
+};
 
 [[nodiscard]] std::string record_title_in(const HelpBookSection* section, std::string_view stable_id) {
     if (section == nullptr) {
@@ -1270,12 +1340,60 @@ void HelpBookViewer::on_home_clicked(ButtonBase& button) {
 
 void HelpBookViewer::on_print_clicked(ButtonBase& button) {
     static_cast<void>(button);
+    static_cast<void>(request_print(current_page()));
+}
+
+bool HelpBookViewer::request_print(const std::string& page) {
+    if (page.empty() || page.starts_with(search_page_prefix)) {
+        return false;
+    }
     HelpPrintRequest request{};
-    request.page = current_page();
-    if (request.page.empty() || request.page.starts_with(search_page_prefix)) {
+    request.page = page;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), print_requested_, request)) {
+        return false;
+    }
+    if (!request.handled) {
+        print_page(request.page);
+    }
+    return true;
+}
+
+// The page shown goes to the host's print facility through the print
+// dialog: its sheets are laid out now and rendered as the facility asks.
+void HelpBookViewer::print_page(const std::string& page) {
+    if (!book_ || page != current_page() || !PrintDialog::available(*this)) {
         return;
     }
-    gui_forms::detail::call_out_last(print_requested_, request);
+    if (!print_dialog_) {
+        print_dialog_ =
+            gui_forms::detail::make_library_shared<PrintDialog>(StableId(std::string(stable_id().value()) + ".print"));
+        on((*print_dialog_).closed(), *this, &HelpBookViewer::on_print_closed);
+    }
+    if ((*print_dialog_).is_open()) {
+        return;
+    }
+    HelpPrintOptions options{};
+    if (!labels_.print_footer.empty()) {
+        options.footer_format = labels_.print_footer;
+    }
+    const std::shared_ptr<HelpPageSheets> sheets =
+        gui_forms::detail::make_library_shared<HelpPageSheets>(book_, options);
+    if (!(*sheets).prepare()) {
+        return;
+    }
+    const std::string title = record_title_in(section_.get(), page);
+    static_cast<void>((*print_dialog_).print(shared_from_this(), title, options.sheet, sheets));
+}
+
+void HelpBookViewer::on_print_closed(const PrintDialogResult& result) {
+    if (result.outcome == PrintDialogOutcome::failed) {
+        publish_status(labels_.print_failed);
+    }
+}
+
+void HelpBookViewer::on_attached_to_window() {
+    Control::on_attached_to_window();
+    refresh_buttons();
 }
 
 void HelpBookViewer::on_hide_clicked(ButtonBase& button) {
@@ -1322,6 +1440,9 @@ void HelpBookViewer::refresh_buttons() {
     (*forward_button_).enabled = can_go_forward();
     (*home_button_).enabled = !home_page().empty();
     (*print_button_).enabled = has_page;
+    // Absent, not dead, where the host does not print; a handler of
+    // print_requested prints where it does.
+    (*print_button_).visible = PrintDialog::available(*this);
     (*show_me_button_).enabled = page_names_control();
     (*hide_button_).text = navigation_visible_ ? labels_.hide : labels_.show;
     (*presentation_button_).text =
@@ -1520,12 +1641,7 @@ void HelpBookViewer::on_key_preview(KeyEvent& event) {
         return;
     }
     if (event.modifiers == Modifier::control && key == PhysicalKey::p) {
-        HelpPrintRequest request{};
-        request.page = current_page();
-        if (request.page.empty() || request.page.starts_with(search_page_prefix)) {
-            return;
-        }
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), print_requested_, request)) {
+        if (!request_print(current_page())) {
             return;
         }
         event.handled = true;

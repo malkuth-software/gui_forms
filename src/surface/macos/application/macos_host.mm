@@ -100,7 +100,9 @@ HostCapabilities macos_capabilities() {
                 HostCapability::pointer_confinement |
                 HostCapability::pointer_warp |
                 // Addresses open through NSWorkspace (open_url_impl).
-                HostCapability::open_url,
+                HostCapability::open_url |
+                // AppKit's print system and its panels (appkit_printing.mm).
+                HostCapability::printing | HostCapability::print_dialog,
             macos_key_map()};
     capabilities.window_corner_shapes = WindowCornerShapes{true, true};
     // locale: the user's locale and calendar from CoreFoundation, the

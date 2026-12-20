@@ -70,13 +70,12 @@ struct KeywordOrder final {
 
 // Checks one body: parses it, classifies its links and checks its images.
 // Appends a rejection for each fault; fills `links` (record index left 0)
-// and `plain` when the body passes. Returns whether it passed.
+// when the body passes. Returns whether it passed.
 bool check_body(std::string_view stable_id, std::string_view body, const std::vector<std::string>& known_ids,
                 const std::vector<std::string>* structure_ids, const std::vector<std::string>& images,
                 const MarkdownLimits& limits, MarkdownDocument& document, std::vector<HelpLinkEntry>& links,
-                std::string& plain, std::vector<HelpEntryRejection>& rejections) {
+                std::vector<HelpEntryRejection>& rejections) {
     links.clear();
-    plain.clear();
     const MarkdownParseResult parsed = parse_markdown(body, document, limits);
     if (!parsed.succeeded()) {
         HelpEntryRejection rejection{};
@@ -127,9 +126,6 @@ bool check_body(std::string_view stable_id, std::string_view body, const std::ve
         entry.kind = HelpLinkKind::image;
         entry.target = image.source;
         links.push_back(std::move(entry));
-    }
-    if (passed) {
-        markdown_plain_text(document, plain);
     }
     return passed;
 }
@@ -261,7 +257,6 @@ void write_records(SectionWriter& writer, const HelpBookSection& section) {
         writer.text(record.help_line);
         writer.text(record.help);
         writer.text(record.keywords);
-        writer.text(record.folded_text);
         writer.u32(record.contents_node);
         writer.u8(record.fallback ? 1U : 0U);
     }
@@ -297,15 +292,15 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
 
 [[nodiscard]] bool read_records(SectionReader& reader, const HelpBookReadLimits& limits, HelpBookSection& section) {
     std::uint32_t count = 0U;
-    // Six empty strings, a node and a flag: 29 bytes at least.
-    if (!reader.count(count, 29U, limits.maximum_records)) {
+    // Five empty strings, a node and a flag: 25 bytes at least.
+    if (!reader.count(count, 25U, limits.maximum_records)) {
         return false;
     }
     section.records.resize(count);
     for (HelpBookRecord& record : section.records) {
         std::uint8_t fallback = 0U;
         if (!reader.text(record.stable_id) || !reader.text(record.title) || !reader.text(record.help_line) ||
-            !reader.text(record.help) || !reader.text(record.keywords) || !reader.text(record.folded_text) ||
+            !reader.text(record.help) || !reader.text(record.keywords) ||
             !reader.u32(record.contents_node) || !reader.u8(fallback)) {
             return false;
         }
@@ -649,7 +644,6 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
     HelpRecordLayer& shown = effective.built_in();
     MarkdownDocument document{};
     std::vector<HelpLinkEntry> body_links;
-    std::string plain;
     std::vector<HelpKeyword> parsed_keywords;
     section.records.reserve(ids.size());
     for (const std::string& stable_id : ids) {
@@ -665,10 +659,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
             const std::vector<std::string>* const checked_structure =
                 options.structure_is_complete ? &structure_ids : nullptr;
             const bool passed = check_body(stable_id, resolved.help.text, known_ids, checked_structure, images,
-                                           options.markdown, document, body_links, plain, result.rejections);
+                                           options.markdown, document, body_links, result.rejections);
             if (passed) {
                 record.help = resolved.help.text;
-                fold_help_text(plain, record.folded_text);
                 for (HelpLinkEntry& link : body_links) {
                     link.record = record_index;
                     section.links.push_back(std::move(link));
@@ -900,6 +893,13 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
     make_helpbook_index(section);
     result.section = std::move(section);
     return result;
+}
+
+std::shared_ptr<const HelpIndex> help_section_index(const std::shared_ptr<const HelpBookSection>& section) noexcept {
+    if (!section || !(*section).index) {
+        return {};
+    }
+    return std::shared_ptr<const HelpIndex>(section, (*section).index.get());
 }
 
 void make_helpbook_index(HelpBookSection& section) {

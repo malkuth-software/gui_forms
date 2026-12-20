@@ -3,6 +3,7 @@
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
 
 #include "gui_forms/host/types/host_types.hpp"
+#include "gui_forms/host/printing/host_printing.hpp"
 #include "gui_forms/host/cursor_interaction/cursor_interaction.hpp"
 #include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/window/chrome/window_chrome.hpp"
@@ -42,6 +43,10 @@ public:
     static constexpr std::size_t maximum_dialog_filters = 64U;
     static constexpr std::size_t maximum_dialog_extensions = 64U;
     static constexpr std::size_t maximum_dialog_paths = 64U;
+    static constexpr std::size_t maximum_print_sheets = 10000U;
+    static constexpr std::size_t maximum_print_title_bytes = 255U;
+    // 200 inches in logical units.
+    static constexpr double maximum_print_sheet_side = 19200.0;
     static constexpr std::uint32_t maximum_nested_modal_depth = 8U;
     static constexpr std::size_t maximum_tray_icons = 16U;
     static constexpr std::size_t maximum_tray_icon_images = 8U;
@@ -127,6 +132,35 @@ public:
     [[nodiscard]] HostServiceStatus write_clipboard_image(HostImageView image);
     [[nodiscard]] HostDialogResult show_dialog(
         const HostDialogRequest& request);
+    // Prints `request.source`'s sheets through the host's print facility
+    // (capability printing) and returns when the job is handed to it or
+    // the user cancelled the host's dialog (completed false). With
+    // print_dialog the facility asks for the printer, copies and paper
+    // itself; without it the request's settings say them, and are kept as
+    // print_settings() once the job is handed over. Refused, printing
+    // nothing: unsupported without printing (always in a high-integrity
+    // build); invalid_argument for no source, a sheet count of 0 or above
+    // maximum_print_sheets, a sheet size that is not finite and positive or
+    // is above maximum_print_sheet_side, or (without print_dialog) settings
+    // valid_print_settings refuses; invalid_utf8 or too_large for a title
+    // that is not valid UTF-8 or is above maximum_print_title_bytes;
+    // backend_failure when the facility fails or a sheet does not render.
+    // UI thread.
+    [[nodiscard]] HostPrintResult print_sheets(const HostPrintRequest& request);
+    // The host's page setup dialog (capability print_dialog); what it sets
+    // applies to the next print_sheets. completed is whether it was
+    // accepted. Unsupported without print_dialog: PrintDialog asks in its
+    // panel there.
+    [[nodiscard]] HostPrintResult show_page_setup();
+    // The printers the host's facility names (capability printing, without
+    // print_dialog: `lp`'s, from `lpstat -a`). Unsupported elsewhere.
+    [[nodiscard]] HostPrintersResult list_printers();
+    // The settings the last job without the host's dialog printed with,
+    // or the defaults; PrintDialog's panel starts from them.
+    [[nodiscard]] const HostPrintSettings& print_settings() const noexcept { return print_settings_; }
+    // Keeps `settings` as print_settings() (the panel's page setup). False,
+    // keeping nothing, for settings valid_print_settings refuses.
+    bool remember_print_settings(const HostPrintSettings& settings);
     [[nodiscard]] HostServiceStatus play_sound_cue(
         const HostSoundCueRequest& request);
     [[nodiscard]] std::chrono::nanoseconds
@@ -331,6 +365,16 @@ protected:
 #endif
     [[nodiscard]] virtual HostDialogResult show_dialog_impl(
         const HostDialogRequest& request) = 0;
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+    // Printing adapters: called with a validated request on a host that
+    // advertises printing (settings validated too without print_dialog),
+    // on the UI thread. The defaults refuse as unsupported.
+    [[nodiscard]] virtual HostPrintResult print_sheets_impl(const HostPrintRequest& request);
+    // Called on a host that advertises print_dialog.
+    [[nodiscard]] virtual HostPrintResult show_page_setup_impl();
+    // Called on a host that advertises printing without print_dialog.
+    [[nodiscard]] virtual HostPrintersResult list_printers_impl();
+#endif
     // A model's virtual dialog (show_dialog during a model's call: the
     // request is the model's to answer and no native panel is shown) waits
     // here: the adapter runs its event loop nested, as its modal dialogs'
@@ -442,6 +486,10 @@ private:
     DragEffect active_drag_effects_{DragEffect::none};
     std::uint64_t next_drag_source_{1U};
     Event<const HostDragSourceEnd&> drag_source_ended_;
+    HostPrintSettings print_settings_{};
+    // Whether a print job or page setup of these services runs (the host's
+    // dialog is modal; a second request meanwhile is refused).
+    bool printing_{};
 };
 
 } // namespace gui_forms

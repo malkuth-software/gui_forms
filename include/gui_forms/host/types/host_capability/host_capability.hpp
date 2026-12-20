@@ -167,8 +167,21 @@ enum class HostCapability : std::uint64_t {
     // CompositorState (reduced_motion, text_scale, increased_contrast) and
     // reports their changes; a window takes reduced motion and text scale
     // into its PresentationSettings. Not in the C ABI yet. Additive flag;
-    // no protocol version change. The next flag is 1ULL << 52U.
+    // no protocol version change.
     accessibility_preferences = 1ULL << 51U,
+    // printing: the host prints a program's sheets through the platform's
+    // print facility (HostServices::print_sheets; PrintDialog is the
+    // program's entry): NSPrintOperation on macOS, the common print dialog
+    // and GDI on Windows, and `lp` on Linux and FreeBSD, reported there when
+    // `lp` is on PATH at startup. print_dialog: the facility asks its own
+    // questions (printer, copies, paper) in a native dialog inside
+    // print_sheets, and has its own page setup (show_page_setup): macOS and
+    // Windows. Without it the program's PrintDialog asks them in GUI.Forms'
+    // print settings panel and passes the answers in the request. Not in
+    // the C ABI yet. Additive flags; no protocol version change. The next
+    // flag is 1ULL << 54U.
+    printing = 1ULL << 52U,
+    print_dialog = 1ULL << 53U,
 };
 
 [[nodiscard]] constexpr HostCapability operator|(HostCapability left,
@@ -188,18 +201,18 @@ enum class HostCapability : std::uint64_t {
 // The host services a high-integrity build does not compile
 // (cmake/HighIntegrity.cmake): opening addresses, clipboard images and
 // clipboard file references, frame capture to a file, drag and drop with
-// other programs, desktop notifications, and clipboard text unless the build
-// keeps its allowance. Every host removes them from its report and HostServices from
+// other programs, desktop notifications, printing, and clipboard text unless
+// the build keeps its allowance. Every host removes them from its report and HostServices from
 // its own, so their requests are refused as unsupported.
 inline constexpr HostCapability high_integrity_compiled_out_capabilities =
 #if defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
     HostCapability::open_url | HostCapability::clipboard_images | HostCapability::frame_capture |
     HostCapability::typed_drag_source | HostCapability::typed_drag_destination |
-    HostCapability::desktop_notifications;
+    HostCapability::desktop_notifications | HostCapability::printing | HostCapability::print_dialog;
 #else
     HostCapability::open_url | HostCapability::clipboard_images | HostCapability::frame_capture |
     HostCapability::typed_drag_source | HostCapability::typed_drag_destination | HostCapability::clipboard |
-    HostCapability::desktop_notifications;
+    HostCapability::desktop_notifications | HostCapability::printing | HostCapability::print_dialog;
 #endif
 #endif
 

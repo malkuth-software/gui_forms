@@ -183,14 +183,29 @@ struct GUI_FORMS_API HelpIndexSectionRow final {
     std::string symbol{};
 };
 
+// One piece of a block's text. `view` is text its owner keeps (a help
+// section's records and contents: help_index_source), which the index reads
+// in place and never copies: the owner keeps it alive and unchanged while
+// the index lives. With an empty `view`, `kept` is text the index keeps
+// itself: the few bytes the owner spells otherwise than the text reads (a
+// character reference's character, a line break, a table's cell separator)
+// and a source that owns no text of its own (a test's).
+struct GUI_FORMS_API HelpIndexPiece final {
+    std::string_view view{};
+    std::string kept{};
+};
+
 // One block of text, given to section `section` (an index into the
 // source's sections). `name` is a list item's level, a note's kind, a
-// figure's target or a member's name.
+// figure's target or a member's name. The text is `pieces` end to end, or
+// `text` (which the index keeps) for a block without pieces; a block with
+// both is refused (HelpIndex::build).
 struct GUI_FORMS_API HelpIndexBlock final {
     std::size_t section{};
     HelpIndexTextKind kind{HelpIndexTextKind::para};
     std::string name{};
     std::string text{};
+    std::vector<HelpIndexPiece> pieces{};
 };
 
 // A row of the phrasing table: words people bring, the address where the
@@ -222,10 +237,12 @@ GUI_FORMS_API void help_index_words(std::string_view text, std::vector<std::stri
 
 class GUI_FORMS_API HelpIndex final {
 public:
-    // The index of `source`. Takes what it keeps; keeps no reference.
-    // Throws std::length_error when the source has more sections than an
-    // index holds (2^32 - 1), and std::invalid_argument when a block names
-    // a section the source does not have.
+    // The index of `source`. Takes the addresses, titles, names and kept
+    // text it holds, and reads each piece's view in place (HelpIndexPiece):
+    // the views' owner outlives the index and does not change them. Throws
+    // std::length_error when the source has more sections than an index
+    // holds (2^32 - 1), and std::invalid_argument when a block names a
+    // section the source does not have or has both text and pieces.
     [[nodiscard]] static HelpIndex build(HelpIndexSource source);
 
     [[nodiscard]] const std::string& generation() const& noexcept { return generation_; }
@@ -261,10 +278,19 @@ public:
     [[nodiscard]] HelpSearchOutcome find(const HelpSearchRequest& request) const;
 
 private:
-    // A block's text is text_[begin, begin + length).
+    // A block's text is pieces_[first_piece, first_piece + piece_count)
+    // end to end, `length` bytes in all.
     struct IndexedBlock final {
         HelpIndexTextKind kind{HelpIndexTextKind::para};
         std::string name{};
+        std::size_t first_piece{};
+        std::size_t piece_count{};
+        std::size_t length{};
+    };
+    // A piece: `length` bytes at `view` (the owner's text) or, with a null
+    // `view`, at kept_[begin].
+    struct IndexedPiece final {
+        const char* view{};
         std::size_t begin{};
         std::size_t length{};
     };
@@ -303,8 +329,10 @@ private:
         bool missing{};
     };
 
-    [[nodiscard]] std::string_view block_text(std::size_t block) const;
-    [[nodiscard]] std::string_view text_of(std::size_t section, std::ptrdiff_t block) const;
+    // A block's text: in place for a block of one piece, else its pieces
+    // read end to end into `scratch` (a reading buffer, overwritten).
+    [[nodiscard]] std::string_view block_text(std::size_t block, std::string& scratch) const;
+    [[nodiscard]] std::string_view text_of(std::size_t section, std::ptrdiff_t block, std::string& scratch) const;
     [[nodiscard]] static std::string_view kind_name(HelpIndexTextKind kind) noexcept;
     [[nodiscard]] const Postings* names_for(std::string_view key) const noexcept;
     [[nodiscard]] const Postings* words_for(std::string_view key) const noexcept;
@@ -326,8 +354,10 @@ private:
     std::string generation_{};
     std::vector<IndexedSection> sections_{};
     std::vector<IndexedBlock> blocks_{};
-    // Every block's text, end to end.
-    std::string text_{};
+    std::vector<IndexedPiece> pieces_{};
+    // The text the index keeps itself (HelpIndexPiece::kept, and the text
+    // of a block without pieces), end to end.
+    std::string kept_{};
     // prefix_bytes_[k] is the text bytes of sections before k, so a
     // subtree's is a difference.
     std::vector<std::size_t> prefix_bytes_{};
@@ -339,15 +369,36 @@ private:
     std::vector<std::string> plural_suffixes_{};
 };
 
+struct HelpPageModel;
+
+// An entry of add_help_index_blocks' `opens`: the block is not indexed.
+inline constexpr std::size_t help_index_skip_block = help_no_section - 1U;
+
+// Gives the blocks of `page`, as build_help_page lays them out from a help
+// section's record, to `source`'s sections, as views of the record's text
+// (HelpPageRun::source; the bytes the source spells otherwise are kept):
+// paragraphs, headings that open no section, list items, table rows (cells
+// joined " | "), code, signatures, terms as members, callouts as notes and
+// images as figures; rules and cards are not indexed. Each block goes to
+// the section last opened in the page: `page_section` first, then
+// opens[b] for each block b that has one there (a heading that opens a
+// section is not a block itself; a signature is). help_index_skip_block
+// leaves a block out; help_no_section opens nothing. The page's strings and
+// the record's stay alive and unchanged while the index made from `source`
+// lives.
+GUI_FORMS_API void add_help_index_blocks(const HelpPageModel& page, std::size_t page_section,
+                                         std::span<const std::size_t> opens, HelpIndexSource& source);
+
 // The source of a help section's index: one section per page of the
 // contents, in contents order at the page's depth, then one per heading of
 // its body with an anchor (levels 1 to 3) below it, addressed
-// `<stable id>#<anchor>`; the page's blocks as build_help_page lays them
-// (paragraphs, list items, table rows, code, signatures, callouts as notes,
-// images as figures, the listed controls' lines as items). Records without
-// a page are left out. The phrasing table is the records' keywords, each
-// leading to its record (`via` "keyword"). The generation is the section's
-// language, its catalog revision and its format version.
+// `<stable id>#<anchor>`; the page's blocks (add_help_index_blocks), the
+// listed controls' lines as items. Records without a page are left out. The
+// phrasing table is the records' keywords, each leading to its record
+// (`via` "keyword"). The generation is the section's language, its catalog
+// revision and its format version. The blocks are views of `section`'s
+// records and contents: the index made from the source lives inside the
+// section (HelpBookSection::index), which owns the text.
 [[nodiscard]] GUI_FORMS_API HelpIndexSource help_index_source(const HelpBookSection& section);
 
 } // namespace gui_forms

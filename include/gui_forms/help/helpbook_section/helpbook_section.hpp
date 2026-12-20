@@ -38,16 +38,15 @@ class HelpIndex;
 inline constexpr std::uint16_t helpbook_format_major = 2U;
 inline constexpr std::uint16_t helpbook_format_minor = 0U;
 
-// One record of the section: its resolved fields, the help body's plain
-// text folded for phrase search, and where the fields came from.
+// One record of the section: its resolved fields and where they came
+// from. The body is the one copy of the page's text: the viewer lays it out
+// from here and the search index reads it in place (help_index_source).
 struct GUI_FORMS_API HelpBookRecord final {
     std::string stable_id{};
     std::string title{};
     std::string help_line{};
     std::string help{};
     std::string keywords{};
-    // markdown_plain_text of the body, case-folded (fold_help_text).
-    std::string folded_text{};
     // The record's node in the contents, or help_no_parent.
     std::uint32_t contents_node{help_no_parent};
     // A field came from the built-in layer while a translation is in
@@ -93,7 +92,20 @@ struct GUI_FORMS_API HelpLinkEntry final {
     std::string fragment{};
 };
 
+// A section owns its text once: the records' bodies, the contents' titles
+// and lines. Its index reads them in place, so a section moves and is never
+// copied (a copy would share an index reading the original), and its
+// records and contents do not change after the index is made, unless
+// make_helpbook_index is called again. Programs share a section through
+// std::shared_ptr<const HelpBookSection>.
 struct GUI_FORMS_API HelpBookSection final {
+    HelpBookSection() = default;
+    HelpBookSection(HelpBookSection&&) = default;
+    HelpBookSection& operator=(HelpBookSection&&) = default;
+    HelpBookSection(const HelpBookSection&) = delete;
+    HelpBookSection& operator=(const HelpBookSection&) = delete;
+    ~HelpBookSection() = default;
+
     std::uint16_t format_major{helpbook_format_major};
     std::uint16_t format_minor{helpbook_format_minor};
     std::string language{};
@@ -108,10 +120,12 @@ struct GUI_FORMS_API HelpBookSection final {
     // The language's plural suffixes, as its locale file gives them
     // (LocaleFileInfo::plural_suffixes); empty reads every word exactly.
     std::vector<std::string> plural_suffixes{};
-    // The search index of the records, the contents and the keywords:
-    // made by compile_helpbook_section and read_helpbook_section, shared by
-    // every copy of the section and read from any thread. Null for a
-    // section filled by hand until make_helpbook_index is called on it.
+    // The search index of the records, the contents and the keywords,
+    // reading their text in place: made by compile_helpbook_section and
+    // read_helpbook_section, and read from any thread. Null for a section
+    // filled by hand until make_helpbook_index is called on it. It reads the
+    // section's text, so it is used only while the section lives: share it
+    // apart from the section through help_section_index.
     std::shared_ptr<const HelpIndex> index{};
 
     // The record holding `stable_id`, or none.
@@ -139,8 +153,16 @@ GUI_FORMS_API void fold_help_text(std::string_view text, std::string& folded);
 // `words` is cleared first.
 GUI_FORMS_API void split_help_words(std::string_view text, std::vector<std::string_view>& words);
 
+// The index of `section`, sharing the section's ownership (an aliasing
+// std::shared_ptr), so the text the index reads lives as long as the
+// pointer does. Null when `section` or its index is.
+[[nodiscard]] GUI_FORMS_API std::shared_ptr<const HelpIndex> help_section_index(
+    const std::shared_ptr<const HelpBookSection>& section) noexcept;
+
 // Makes `section`'s search index from its records, contents, keywords and
-// plural suffixes (help_index_source), replacing the one it had.
+// plural suffixes (help_index_source), replacing the one it had. The index
+// reads the records and contents in place: call it again after changing
+// them.
 GUI_FORMS_API void make_helpbook_index(HelpBookSection& section);
 
 // What a link destination is in a help body: a valid
