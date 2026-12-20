@@ -52,7 +52,16 @@ struct AudioLoopTransportState final : public LibraryAllocated {
     std::uint64_t next_id{1}; // Control thread only; zero means exhausted.
     std::size_t receipt_cursor{};
     audio_experiment::LoopScheduler scheduler; // Callback exclusive until detach.
-    std::array<std::size_t, 32> payload_map{}; // Model index to actual slot.
+    // Model index to the payload it plays, null for none (state-machine
+    // audit H10: the index map's "32 for empty" was read unchecked by
+    // render). Callback only.
+    std::array<LoopPayload*, 32> payload_of{};
+    // The payload a plan's model index names, or null: no_payload, or an
+    // index the model holds that no admitted change mapped.
+    [[nodiscard]] const LoopPayload* planned(std::size_t index) const noexcept {
+        const LoopPayload* const payload = index < payload_of.size() ? payload_of[index] : nullptr;
+        return payload;
+    }
     std::array<AudioLoopPhase, 64> last_phase{}; // Callback-only publication cache.
     [[nodiscard]] AudioLoopStatus initialize() noexcept;
     [[nodiscard]] AudioLoopStatus status() const noexcept;

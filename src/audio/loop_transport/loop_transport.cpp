@@ -55,9 +55,7 @@ AudioLoopStatus loop_status(const AudioStatus status) noexcept {
 }
 }
 AudioLoopTransportState::AudioLoopTransportState(std::uint64_t identity)
-    : control_thread(stxlib::current_thread()), epoch(identity), scheduler(identity) {
-    payload_map.fill(32);
-}
+    : control_thread(stxlib::current_thread()), epoch(identity), scheduler(identity) {}
 AudioLoopTransportState::~AudioLoopTransportState() { close(); }
 AudioLoopStatus AudioLoopTransportState::initialize() noexcept {
     const bool lock_free = std::atomic<std::uint64_t>::is_always_lock_free &&
@@ -199,12 +197,12 @@ void AudioLoopTransportState::publish_receipts() noexcept {
     }
 }
 void AudioLoopTransportState::retire_payloads() noexcept {
-    for (std::size_t i = 0; i < payload_map.size(); ++i) {
+    for (std::size_t i = 0; i < payload_of.size(); ++i) {
         const audio_experiment::PayloadPhase phase = scheduler.payload_phase(i);
-        if (phase != audio_experiment::PayloadPhase::retired || payload_map[i] == 32) { continue; }
-        const std::size_t actual = payload_map[i];
-        payload_map[i] = 32;
-        payloads[actual].owner.store(LoopSlotOwner::retired, std::memory_order_release);
+        LoopPayload* const actual = payload_of[i];
+        if (phase != audio_experiment::PayloadPhase::retired || actual == nullptr) { continue; }
+        payload_of[i] = nullptr;
+        (*actual).owner.store(LoopSlotOwner::retired, std::memory_order_release);
     }
     static_cast<void>(scheduler.collect_retired());
 }
@@ -217,9 +215,11 @@ void AudioLoopTransportState::ingest() noexcept {
         last_phase[item.receipt] = AudioLoopPhase::queued;
         audio_experiment::RequestResult admitted{};
         if (item.kind == audio_experiment::CommandKind::change) {
-            const LoopPayload& payload = payloads[item.payload];
+            LoopPayload& payload = payloads[item.payload];
             admitted = scheduler.change(payload.shape, item.timing);
-            if (admitted.status == audio_experiment::ScheduleStatus::ok) { payload_map[admitted.payload] = item.payload; }
+            if (admitted.status == audio_experiment::ScheduleStatus::ok && admitted.payload < payload_of.size()) {
+                payload_of[admitted.payload] = &payload;
+            }
         } else {
             admitted = scheduler.command(item.kind, item.gain, item.target);
         }
@@ -264,14 +264,14 @@ void AudioLoopTransportState::render(float* output, std::size_t frames) noexcept
     for (std::size_t frame = 0; frame < frames; ++frame) {
         const audio_experiment::SamplePlan plan = scheduler.next_sample();
         double left{}, right{};
-        if (plan.current != 32) {
-            const LoopPayload& payload = payloads[payload_map[plan.current]];
+        if (const LoopPayload* const current = planned(plan.current); current != nullptr) {
+            const LoopPayload& payload = *current;
             const std::size_t offset = static_cast<std::size_t>(plan.current_position) * 2;
             left = static_cast<double>(payload.samples[offset]) * plan.current_gain;
             right = static_cast<double>(payload.samples[offset + 1]) * plan.current_gain;
         }
-        if (plan.outgoing != 32) {
-            const LoopPayload& payload = payloads[payload_map[plan.outgoing]];
+        if (const LoopPayload* const outgoing = planned(plan.outgoing); outgoing != nullptr) {
+            const LoopPayload& payload = *outgoing;
             const std::size_t offset = static_cast<std::size_t>(plan.outgoing_position) * 2;
             left += static_cast<double>(payload.samples[offset]) * plan.outgoing_gain;
             right += static_cast<double>(payload.samples[offset + 1]) * plan.outgoing_gain;
