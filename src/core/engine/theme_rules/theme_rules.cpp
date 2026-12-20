@@ -2776,7 +2776,10 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
     const CompiledTransition* face = nullptr;
     const CompiledTransition* across = nullptr;
     const CompiledTransition* down = nullptr;
-    std::array<const CompiledTransition*, maximum_primitive_parameters> parameters{};
+    // By parameter: a compiled transition's parameter is below the
+    // descriptor's count (compile), and the slot wraps inside the array by type.
+    using ParameterSlot = stx::Index<maximum_primitive_parameters>;
+    stx::Array<const CompiledTransition*, maximum_primitive_parameters> parameters{};
     const bool primitive = result.outcome == Outcome::primitive;
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
@@ -2819,7 +2822,7 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
             } else if (transition.property == PresentationProperty::translate_y) {
                 down = &transition;
             } else if (same_primitive) {
-                parameters[transition.parameter] = &transition;
+                parameters[ParameterSlot::wrapped(transition.parameter)] = &transition;
             }
         }
     }
@@ -2844,7 +2847,10 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
         result.transitions[result.transition_count] = down;
         result.transition_count = result.transition_count + 1U;
     }
-    for (std::size_t index = 0; index < result.parameters.count; ++index) {
+    for (const ParameterSlot index : stx::indices<maximum_primitive_parameters>()) {
+        if (index.value() >= result.parameters.count) {
+            break;
+        }
         if (parameters[index] == nullptr || result.transition_count >= maximum_part_transitions) {
             continue;
         }

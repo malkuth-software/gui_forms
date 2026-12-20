@@ -71,7 +71,10 @@ static_assert(GF_SHADOW_FRAME_KIND_POSTED_CALLBACK == static_cast<std::uint32_t>
 static_assert(GF_SHADOW_FRAME_SUBJECT_TRUNCATED == static_cast<std::uint32_t>(ShadowFrameFlags::subject_truncated));
 static_assert(GF_SHADOW_FRAME_NAME_TRUNCATED == static_cast<std::uint32_t>(ShadowFrameFlags::name_truncated));
 
-// One frame as the C record, its unused text bytes zero.
+// One frame as the C record, its unused text bytes zero. The texts are
+// copied whole, by the fields' own extent (equal by the static_asserts
+// above): the frame's bytes past its sizes are zero, so no size field
+// decides how far a copy writes.
 gf_shadow_frame c_frame(const ShadowFrame& frame) noexcept {
     gf_shadow_frame record{};
     record.kind = static_cast<gf_shadow_frame_kind>(frame.kind);
@@ -81,8 +84,8 @@ gf_shadow_frame c_frame(const ShadowFrame& frame) noexcept {
     record.sequence = frame.sequence;
     record.subject_size = frame.subject_size;
     record.name_size = frame.name_size;
-    std::memcpy(record.subject, frame.subject.data(), frame.subject_size);
-    std::memcpy(record.name, frame.name.data(), frame.name_size);
+    std::memcpy(record.subject, frame.subject.data(), sizeof(record.subject));
+    std::memcpy(record.name, frame.name.data(), sizeof(record.name));
     return record;
 }
 
