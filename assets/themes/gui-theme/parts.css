@@ -1584,3 +1584,11 @@ lcd-gauge::part(needle) {
   /* The scale's half sweep, in degrees. */
   sweep: 58;
 }
+
+/* The keyboard position inside a list or grid: the window rings the
+   focused control, so the focused row or cell takes a 2-unit bar at its
+   leading edge, inset from top and bottom by 4 units or a quarter of its
+   height, whichever is less, in the focus colour. */
+::part(row-focus), ::part(cell-focus) {
+  focus-mark: 2px 4px 25%;
+}

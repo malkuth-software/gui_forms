@@ -247,6 +247,18 @@ void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, Con
     if (ring != nullptr) {
         recipe.ring_style = (*ring).ring_style;
     }
+    const RecipeDeclaration* const mark_width = set_recipe_field(fields, RecipeField::focus_mark_width);
+    if (mark_width != nullptr) {
+        recipe.focus_mark_width = (*mark_width).number;
+    }
+    const RecipeDeclaration* const mark_inset = set_recipe_field(fields, RecipeField::focus_mark_inset);
+    if (mark_inset != nullptr) {
+        recipe.focus_mark_inset = (*mark_inset).number;
+    }
+    const RecipeDeclaration* const mark_share = set_recipe_field(fields, RecipeField::focus_mark_share);
+    if (mark_share != nullptr) {
+        recipe.focus_mark_share = (*mark_share).number;
+    }
     const RecipeDeclaration* const scrim = set_recipe_field(fields, RecipeField::scrim_colour);
     if (scrim != nullptr) {
         recipe.scrim = (*scrim).colour;

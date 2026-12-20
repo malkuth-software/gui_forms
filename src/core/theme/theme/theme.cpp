@@ -968,6 +968,11 @@ bool valid_recipe(const ControlVisualRecipe& value) noexcept {
            value.focus_offset >= -maximum_recipe_outline_offset &&
            value.focus_offset <= maximum_recipe_outline_offset &&
            (value.authored_focus_outline || value.focus_offset == 0.0) &&
+           std::isfinite(value.focus_mark_width) && value.focus_mark_width >= 0.0 &&
+           value.focus_mark_width <= maximum_focus_mark_width && std::isfinite(value.focus_mark_inset) &&
+           value.focus_mark_inset >= 0.0 && value.focus_mark_inset <= maximum_focus_mark_inset &&
+           std::isfinite(value.focus_mark_share) && value.focus_mark_share >= 0.0 &&
+           value.focus_mark_share <= 0.5 &&
            std::isfinite(value.default_width) &&
            value.default_width >= 0.0 && value.default_width <= 16.0 &&
            finite(value.visual_offset) &&

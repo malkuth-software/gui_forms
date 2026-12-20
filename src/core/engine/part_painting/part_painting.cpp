@@ -2163,16 +2163,16 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
         return;
     }
     if (part.role == PartRole::focus && context.focused && recipe.focus_width > 0.0) {
-        // The outer cue already identifies the focused list. Mark the
-        // keyboard position at the leading edge of the row. Honour an
-        // explicit outline, dotted focus and forced colours. Whether
-        // a choice retains its background is independent of focus.
-        const bool row = part_name == "row_focus" || part_name == "cell_focus";
-        if (row && !context.high_contrast && !recipe.authored_focus_outline && !recipe.dotted_focus) {
-            const double width = std::min(part.bounds.width, 2.0);
+        // A focus cue whose sheet sets a focus mark (RecipeField::
+        // focus_mark_width) marks the keyboard position with a bar at
+        // its leading edge in place of its ring. An explicit outline,
+        // dotted focus and forced colours keep the ring.
+        const bool marked = recipe.focus_mark_width > 0.0;
+        if (marked && !context.high_contrast && !recipe.authored_focus_outline && !recipe.dotted_focus) {
+            const double width = std::min(part.bounds.width, recipe.focus_mark_width);
             const bool mirrored = control.effective_layout_direction() == LayoutDirection::right_to_left;
             const double x = mirrored ? part.bounds.right() - width : part.bounds.x;
-            const double inset = std::min(4.0, part.bounds.height * 0.25);
+            const double inset = std::min(recipe.focus_mark_inset, part.bounds.height * recipe.focus_mark_share);
             const Rect mark{x, part.bounds.y + inset, width, part.bounds.height - 2.0 * inset};
             painter.fill_rect(mark, recipe.focus_ring);
             return;

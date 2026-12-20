@@ -1322,7 +1322,8 @@ bool part_length_field(RecipeField field) noexcept {
                         field == RecipeField::stroke_dash || field == RecipeField::stroke_gap ||
                         field == RecipeField::halo_width || field == RecipeField::corner_radius ||
                         field == RecipeField::grid_spacing || field == RecipeField::grid_band ||
-                        field == RecipeField::flow_spacing;
+                        field == RecipeField::flow_spacing || field == RecipeField::focus_mark_width ||
+                        field == RecipeField::focus_mark_inset;
     return length;
 }
 

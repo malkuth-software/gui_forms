@@ -1310,6 +1310,15 @@ enum class RecipeField : std::uint8_t {
     // (Theme::resolve with no part), where the control's style property is
     // `theme`.
     ring_style,
+    // An inner focus cue's keyboard mark (`focus-mark: none | <width>
+    // <inset> <share>`, admitted on a named part and drawn on a focus
+    // cue such as `::part(row-focus)`): a bar `width` wide at the part's
+    // leading edge, inset from its top and bottom by the lesser of
+    // `inset` and `share` of its height, in the focus ring's colour; it
+    // stands for the cue's ring. Width 0 is `none`, the ring.
+    focus_mark_width,
+    focus_mark_inset,
+    focus_mark_share,
     count,
 };
 
@@ -1397,6 +1406,10 @@ inline constexpr double maximum_recipe_outline_width = 16.0;
 inline constexpr double maximum_recipe_outline_offset = 64.0;
 // An arc or needle at most 32 logical units thick (stroke-width).
 inline constexpr double maximum_recipe_stroke_width = 32.0;
+// A focus mark at most 16 logical units wide, inset at most 64
+// (focus-mark).
+inline constexpr double maximum_focus_mark_width = 16.0;
+inline constexpr double maximum_focus_mark_inset = 64.0;
 inline constexpr double maximum_text_shadow_blur = 8.0;
 inline constexpr double maximum_text_shadow_offset = 16.0;
 inline constexpr double maximum_text_shadow_spread = 8.0;

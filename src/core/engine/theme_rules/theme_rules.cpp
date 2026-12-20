@@ -856,7 +856,7 @@ constexpr stx::Array<std::string_view, recipe_field_count> recipe_field_names{
     "stripe_lean", "stripe_direction", "stripe_speed", "stripe_colour", "stripe_ground_colour", "stripe_gloss",
     "stripe_reduced_motion", "fill_colour", "stroke_colour", "stroke_dash", "stroke_gap", "halo_width",
     "halo_colour", "corner_radius", "grid_spacing", "grid_band", "texture_layers", "flow_style",
-    "flow_speed", "flow_spacing", "ring_style",
+    "flow_speed", "flow_spacing", "ring_style", "focus_mark_width", "focus_mark_inset", "focus_mark_share",
 };
 
 } // namespace
@@ -923,6 +923,9 @@ ColourPosition recipe_field_colour_position(RecipeField field) noexcept {
     case RecipeField::flow_speed:
     case RecipeField::flow_spacing:
     case RecipeField::ring_style:
+    case RecipeField::focus_mark_width:
+    case RecipeField::focus_mark_inset:
+    case RecipeField::focus_mark_share:
     case RecipeField::count:
     default: return ColourPosition::none;
     }
@@ -1074,6 +1077,9 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
                declaration.needle_shape == NeedleShape::dot;
     case RecipeField::ring_style:
         return declaration.ring_style == RingStyle::dots || declaration.ring_style == RingStyle::arc;
+    case RecipeField::focus_mark_width: return in_range(declaration.number, 0.0, maximum_focus_mark_width);
+    case RecipeField::focus_mark_inset: return in_range(declaration.number, 0.0, maximum_focus_mark_inset);
+    case RecipeField::focus_mark_share: return in_range(declaration.number, 0.0, 0.5);
     case RecipeField::block_size:
     case RecipeField::minimum_inline_size:
     case RecipeField::minimum_block_size:

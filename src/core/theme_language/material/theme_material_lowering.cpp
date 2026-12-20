@@ -51,7 +51,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr stx::Array<NamedMaterialProperty, 106> material_properties{{
+constexpr stx::Array<NamedMaterialProperty, 107> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -99,6 +99,7 @@ constexpr stx::Array<NamedMaterialProperty, 106> material_properties{{
     {.name = "flow", .property = MaterialProperty::flow},
     {.name = "flow-spacing", .property = MaterialProperty::flow_spacing},
     {.name = "flow-speed", .property = MaterialProperty::flow_speed},
+    {.name = "focus-mark", .property = MaterialProperty::focus_mark},
     {.name = "font-family", .property = MaterialProperty::font_family},
     {.name = "font-size", .property = MaterialProperty::font_size},
     {.name = "font-style", .property = MaterialProperty::font_style},
@@ -755,6 +756,7 @@ private:
     bool lower_stroke_width();
     bool lower_needle_shape();
     bool lower_ring_style();
+    bool lower_focus_mark();
     bool lower_outline();
     bool lower_outline_style();
     bool lower_outline_colour();
@@ -3991,6 +3993,60 @@ bool MaterialReader::lower_ring_style() {
     return true;
 }
 
+// `focus-mark`: `none`, or a width, an inset (both lengths) and a share
+// of the part's height (a number from 0 to 0.5 or a percentage up to
+// 50%), in that order: an inner focus cue's bar at its leading edge, inset
+// at top and bottom by the lesser of the two (RecipeField::focus_mark_width).
+bool MaterialReader::lower_focus_mark() {
+    RecipeDeclaration width = recipe_declaration(RecipeField::focus_mark_width);
+    RecipeDeclaration inset = recipe_declaration(RecipeField::focus_mark_inset);
+    RecipeDeclaration share = recipe_declaration(RecipeField::focus_mark_share);
+    if (value_.components.size() == 1U && keyword(0U, "none")) {
+        lowering_.recipe_fields.push_back(width);
+        lowering_.recipe_fields.push_back(inset);
+        lowering_.recipe_fields.push_back(share);
+        return true;
+    }
+    const std::size_t inset_index = next(0U);
+    const std::size_t share_index = next(inset_index);
+    if (share_index >= value_.components.size() || next(share_index) != value_.components.size()) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "none, or a width, an inset and a share");
+    }
+    BoxLength bar{};
+    if (!read_length(0U, false, false, bar)) {
+        return false;
+    }
+    if (!(bar.units > 0.0) || bar.units > maximum_focus_mark_width) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[0U].token, "a width above 0 up to 16px");
+    }
+    BoxLength margin{};
+    if (!read_length(inset_index, false, false, margin)) {
+        return false;
+    }
+    if (margin.units < 0.0 || margin.units > maximum_focus_mark_inset) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[inset_index].token,
+                    "an inset from 0 up to 64px");
+    }
+    const ValueComponent& part = value_.components[share_index];
+    const bool number = part.kind == ValueComponentKind::number;
+    const bool plain = number && part.unit == ValueUnit::none;
+    const bool percent = number && part.unit == ValueUnit::percent;
+    if (!plain && !percent) {
+        return fail(DiagnosticCode::value_wrong_kind, part.token, "a share, a number or a percentage");
+    }
+    const double amount = percent ? part.number / 100.0 : part.number;
+    if (!(amount >= 0.0 && amount <= 0.5)) {
+        return fail(DiagnosticCode::value_out_of_range, part.token, "a share from 0 to 50%");
+    }
+    width.number = bar.units;
+    inset.number = margin.units;
+    share.number = amount;
+    lowering_.recipe_fields.push_back(width);
+    lowering_.recipe_fields.push_back(inset);
+    lowering_.recipe_fields.push_back(share);
+    return true;
+}
+
 // `default-outline`: a width and a colour, each at most once and in any
 // order, the default button's second perimeter; one it omits takes its
 // `initial` (the floor's value).
@@ -5018,6 +5074,7 @@ void MaterialReader::lower(MaterialProperty property) {
     case MaterialProperty::stroke_width: static_cast<void>(lower_stroke_width()); return;
     case MaterialProperty::needle_shape: static_cast<void>(lower_needle_shape()); return;
     case MaterialProperty::ring_style: static_cast<void>(lower_ring_style()); return;
+    case MaterialProperty::focus_mark: static_cast<void>(lower_focus_mark()); return;
     case MaterialProperty::scrim_color: static_cast<void>(lower_recipe_colour(RecipeField::scrim_colour)); return;
     case MaterialProperty::color: static_cast<void>(lower_text_colour()); return;
     case MaterialProperty::outline: static_cast<void>(lower_outline()); return;
@@ -5296,7 +5353,8 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::grid_spacing:
     case MaterialProperty::halo:
     case MaterialProperty::stroke_color:
-    case MaterialProperty::stroke_dash: return;
+    case MaterialProperty::stroke_dash:
+    case MaterialProperty::focus_mark: return;
     // A value outside the enumeration names no property: it sets no field.
     default: return;
     }
@@ -5354,6 +5412,11 @@ RecipePropertyFields recipe_property_fields(MaterialProperty property) noexcept 
     if (property == MaterialProperty::default_outline) {
         result.fields = {RecipeField::default_outline_width, RecipeField::default_outline_colour};
         result.count = 2U;
+        return result;
+    }
+    if (property == MaterialProperty::focus_mark) {
+        result.fields = {RecipeField::focus_mark_width, RecipeField::focus_mark_inset, RecipeField::focus_mark_share};
+        result.count = 3U;
         return result;
     }
     if (property == MaterialProperty::taper) {

@@ -3885,6 +3885,11 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
                             property == MaterialProperty::edge_shadow || stripe_property(property) ||
                             canvas_property(property);
     const bool named_part = rule_names_parts_only();
+    // A focus mark is an inner focus cue's alone (`::part(row-focus)`).
+    if (property == MaterialProperty::focus_mark && !rule_names_focus_cues_only()) {
+        report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " off a focus cue part");
+        return true;
+    }
     if (part_field && !named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_);
         return true;
@@ -3904,7 +3909,7 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     const bool outline = property == MaterialProperty::outline || property == MaterialProperty::outline_color ||
                          property == MaterialProperty::outline_style || property == MaterialProperty::outline_width ||
                          property == MaterialProperty::outline_offset;
-    const bool cue_outline = outline && rule_names_focus_cues_only();
+    const bool cue_outline = (outline || property == MaterialProperty::focus_mark) && rule_names_focus_cues_only();
     // A named label or row can frost its own ink without giving
     // every piece of text on the control the same shadow.
     const bool text_field = text_colour || property == MaterialProperty::text_shadow || font_property_of(property);
