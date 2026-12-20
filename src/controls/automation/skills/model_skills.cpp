@@ -334,7 +334,8 @@ std::string contents_path(const HelpBookSection& section, std::uint32_t node) {
         ++steps;
     }
     std::string path{};
-    for (auto title = titles.crbegin(); title != titles.crend(); ++title) {
+    for (std::vector<std::string_view>::const_reverse_iterator title = titles.crbegin(); title != titles.crend();
+         ++title) {
         if (!path.empty()) {
             path += ", ";
         }

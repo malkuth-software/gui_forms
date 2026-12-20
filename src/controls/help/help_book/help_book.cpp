@@ -1128,6 +1128,7 @@ void HelpBook::lay_out_table(std::size_t first, std::size_t end, const LayoutFon
         const std::span<const HelpPageCell> row_cells = std::span<const HelpPageCell>(page_.cells).subspan(
             row.first_cell, row.cell_count);
         for (std::size_t column = 0U; column < row_cells.size(); ++column) {
+            // invalidation: row_cells is a const view taken again each row; nothing below changes page_.cells
             const HelpPageCell& cell = row_cells[column];
             double line = 0.0;
             double word = 0.0;
