@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3822 | 694 | 1590 | 1008 | 2720 |
+| 3828 | 694 | 1590 | 1037 | 2755 |
 
 ## GUI.Forms types
 
@@ -84,7 +84,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ContainerControl` | `ContainerControl` | 18 | 0 | 8 | 5 | 15 |
 | `UserControl` | `UserControl` | 5 | 1 | 2 | 3 | 3 |
 | `CompositeControl` | GUI.Forms-only | 11 | 0 | 0 | 2 | 13 |
-| `TabControl` | `TabControl` | 26 | 8 | 14 | 4 | 7 |
+| `TabControl` | `TabControl` | 27 | 8 | 14 | 3 | 7 |
 | `PageStrip` | GUI.Forms-only | 30 | 0 | 0 | 7 | 37 |
 | `PageView` | GUI.Forms-only | 8 | 0 | 0 | 1 | 9 |
 | `NavigationPane` | GUI.Forms-only | 19 | 0 | 0 | 2 | 21 |
@@ -129,6 +129,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `GalleryCommand` | GUI.Forms-only | 12 | 0 | 0 | 0 | 12 |
 | `AnchoredOverlayLayer` | GUI.Forms-only | 3 | 0 | 0 | 1 | 4 |
 | `FontDialog` | `FontDialog` | 19 | 1 | 13 | 2 | 15 |
+| `PrintDialog` | `PrintDialog` | 0 | 0 | 11 | 8 | 8 |
 | `TaskDialog` | `TaskDialog` | 23 | 0 | 1 | 1 | 21 |
 | `ThreadExceptionDialog` | `ThreadExceptionDialog` | 7 | 0 | 1 | 1 | 3 |
 | `LcdGauge` | GUI.Forms-only | 8 | 0 | 0 | 0 | 8 |
@@ -170,9 +171,9 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ImageList` | `ImageList` | 18 | 0 | 6 | 5 | 18 |
 | `ErrorProvider` | `ErrorProvider` | 21 | 0 | 1 | 6 | 6 |
 | `HelpProvider` | `HelpProvider` | 18 | 0 | 0 | 1 | 6 |
-| `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 14 | 35 |
-| `HelpBookViewer` | GUI.Forms-only | 28 | 0 | 0 | 14 | 42 |
-| `HelpBookSystem` | `Help` | 36 | 0 | 0 | 9 | 42 |
+| `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 19 | 40 |
+| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 23 | 54 |
+| `HelpBookSystem` | `Help` | 37 | 0 | 0 | 15 | 49 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 17 | 0 | 4 | 5 | 3 |
 | `BindingSource` | `BindingSource` | 58 | 2 | 20 | 18 | 21 |
@@ -181,7 +182,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 329 | 27 | 52 | 54 | 322 |
+| `Window` | `Form` | 330 | 27 | 52 | 56 | 325 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -222,7 +223,6 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `MdiClient` | excluded | MDI is a presentation of the window's docking document area (`Window::mdi_children`); there is no MDI client control. | 0 | 0 | 3 | 0 | 0 |
 | `PrintPreviewControl` | excluded | GUI.Forms has no printing support. | 0 | 0 | 13 | 0 | 0 |
 | `PrintPreviewDialog` | excluded | GUI.Forms has no printing support. | 0 | 0 | 66 | 0 | 0 |
-| `PrintDialog` | excluded | GUI.Forms has no printing support. | 0 | 0 | 11 | 0 | 0 |
 | `PageSetupDialog` | excluded | GUI.Forms has no printing support. | 0 | 0 | 12 | 0 | 0 |
 | `ComponentEditorPage` | excluded | GUI.Forms has no designer host. | 0 | 0 | 0 | 0 | 0 |
 | `NativeWindow` | unclassified | w-review: a platform-extension review row under ADR-001 | 0 | 0 | 0 | 13 | 0 |
@@ -321,8 +321,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 755 |
-| `untested-mapped` | 109 |
+| `untested` | 785 |
+| `untested-mapped` | 108 |
 | `w-open` | 5 |
 
 Every Windows Forms type and member GUI.Forms does not provide is listed, with its reason, in [Windows Forms types and members not in GUI.Forms](not-covered.md).

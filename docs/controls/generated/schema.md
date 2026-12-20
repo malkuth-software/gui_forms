@@ -4063,8 +4063,11 @@ Properties beyond every control's: none.
 | `navigated` | `std::string` |
 | `external_link` | `HelpLinkActivation`, by reference |
 | `popup_requested` | `HelpLinkActivation`, by reference |
+| `show_requested` | `HelpLinkActivation`, by reference |
 | `print_requested` | `HelpPrintRequest`, by reference |
-| `bookmarks_changed` | `std::vector<std::string>` |
+| `status_changed` | `std::string` |
+| `presentation_requested` | none |
+| `close_requested` | none |
 | `built_in_language_requested` | none |
 
 ## `help_book_system` (HelpBookSystem, component)
@@ -4073,7 +4076,9 @@ Properties beyond every control's: none.
 |---|---|
 | `external_link` | `HelpLinkActivation`, by reference |
 | `print_requested` | `HelpPrintRequest`, by reference |
-| `bookmarks_changed` | `std::vector<std::string>` |
+| `presentation_changed` | none |
+| `docked_close_requested` | none |
+| `docked_shown` | none |
 
 ## `semantic_feedback` (SemanticFeedback, component)
 

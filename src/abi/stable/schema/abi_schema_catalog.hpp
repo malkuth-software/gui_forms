@@ -24,6 +24,7 @@
 #include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/components/notify_icon/notify_icon.hpp"
 #include "gui_forms/components/open_file_dialog/open_file_dialog.hpp"
+#include "gui_forms/components/print_dialog/print_dialog.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
 #include "gui_forms/components/save_file_dialog/save_file_dialog.hpp"
 #include "gui_forms/components/thread_exception_dialog/thread_exception_dialog.hpp"
@@ -177,7 +178,7 @@
 
 namespace gui_forms::abi1 {
 
-inline constexpr std::array<SchemaCatalogEntry, 165> schema_catalog{{
+inline constexpr std::array<SchemaCatalogEntry, 166> schema_catalog{{
     {"button_base", "ButtonBase", &describe_type<ButtonBase>, &create_type<ButtonBase>, &is_exact_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", &describe_type<Button>, &create_type<Button>, &is_exact_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", &describe_type<DropDownButton>, &create_type<DropDownButton>, &is_exact_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -291,6 +292,7 @@ inline constexpr std::array<SchemaCatalogEntry, 165> schema_catalog{{
     {"gallery_command", "GalleryCommand", &describe_type<GalleryCommand>, &create_type<GalleryCommand>, &is_exact_type<GalleryCommand>, CatalogConstruction::stable_id},
     {"anchored_overlay_layer", "AnchoredOverlayLayer", &describe_type<AnchoredOverlayLayer>, &create_type<AnchoredOverlayLayer>, &is_exact_type<AnchoredOverlayLayer>, CatalogConstruction::stable_id},
     {"font_dialog", "FontDialog", &describe_type<FontDialog>, &create_type<FontDialog>, &is_exact_type<FontDialog>, CatalogConstruction::stable_id},
+    {"print_dialog", "PrintDialog", &describe_type<PrintDialog>, &create_type<PrintDialog>, &is_exact_type<PrintDialog>, CatalogConstruction::stable_id},
     {"task_dialog", "TaskDialog", &describe_type<TaskDialog>, &create_type<TaskDialog>, &is_exact_type<TaskDialog>, CatalogConstruction::stable_id},
     {"thread_exception_dialog", "ThreadExceptionDialog", &describe_type<ThreadExceptionDialog>, &create_type<ThreadExceptionDialog>, &is_exact_type<ThreadExceptionDialog>, CatalogConstruction::stable_id},
     {"lcd_gauge", "LcdGauge", &describe_type<LcdGauge>, &create_type<LcdGauge>, &is_exact_type<LcdGauge>, CatalogConstruction::stable_id},

@@ -8,7 +8,7 @@ Every Windows Forms (.NET 8 and later) type and member that GUI.Forms does not p
 
 |  | Types | Their members | Members of other types |
 |---|---|---|---|
-| Excluded | 60 | 414 | 1178 |
+| Excluded | 59 | 403 | 1189 |
 | Deferred | 0 | 0 | 694 |
 | Not decided | 1 | 13 | 6 |
 
@@ -26,7 +26,6 @@ Each type's members share its status and reason.
 | `MdiClient` | Excluded | 3 | MDI is a presentation of the window's docking document area (`Window::mdi_children`); there is no MDI client control. |
 | `PrintPreviewControl` | Excluded | 13 | GUI.Forms has no printing support. |
 | `PrintPreviewDialog` | Excluded | 66 | GUI.Forms has no printing support. |
-| `PrintDialog` | Excluded | 11 | GUI.Forms has no printing support. |
 | `PageSetupDialog` | Excluded | 12 | GUI.Forms has no printing support. |
 | `ComponentEditorPage` | Excluded | 0 | GUI.Forms has no designer host. |
 | `NativeWindow` | Not decided | 13 | No decision recorded. |
@@ -1444,6 +1443,22 @@ Each type's members share its status and reason.
 | `ShowHelp` | property | Deferred | The in-window font dialog has no Help button. |
 | `OnApply` | method | Excluded | GUI.Forms raises `apply` without an overridable raiser; subscribe to the event. The class tables (`gf_abi_classes.h`, `GuiForms.Forms`) let C and C# override only the raisers GUI.Forms declares. |
 | `EventApply` | field | Excluded | A key into the .NET component event list; `FontDialog::apply` is a typed event. |
+
+### `PrintDialog`
+
+| Member | Kind | Status | Reason |
+|---|---|---|---|
+| `PrintDialog` | constructor | Excluded | GUI.Forms has no printing support. |
+| `AllowCurrentPage` | property | Excluded | GUI.Forms has no printing support. |
+| `AllowPrintToFile` | property | Excluded | GUI.Forms has no printing support. |
+| `AllowSelection` | property | Excluded | GUI.Forms has no printing support. |
+| `AllowSomePages` | property | Excluded | GUI.Forms has no printing support. |
+| `Document` | property | Excluded | GUI.Forms has no printing support. |
+| `PrinterSettings` | property | Excluded | GUI.Forms has no printing support. |
+| `PrintToFile` | property | Excluded | GUI.Forms has no printing support. |
+| `ShowHelp` | property | Excluded | GUI.Forms has no printing support. |
+| `ShowNetwork` | property | Excluded | GUI.Forms has no printing support. |
+| `UseEXDialog` | property | Excluded | GUI.Forms has no printing support. |
 
 ### `TaskDialog`
 
