@@ -237,6 +237,12 @@ struct InspectSectionEntry final {
     std::string description{};
     InspectSectionHandler handler{};
     void* context{};
+    // As ToolEntry's: the registry and the registration's number there, so
+    // a call of a copied entry is listed while its handler runs and a
+    // removal cancels and joins it (state-machine audit G2); null and 0 for
+    // an entry no registry made.
+    ToolRegistry* registry{};
+    std::uint64_t serial{};
 };
 
 // Runs `entry`'s handler for `request` and returns its text.

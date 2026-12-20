@@ -368,6 +368,11 @@ bool ToolRegistry::begin_call(RunningToolCall& call) {
             registered = true;
         }
     }
+    for (const InspectSectionEntry& entry : sections_) {
+        if (entry.serial == call.serial) {
+            registered = true;
+        }
+    }
     if (!registered) {
         return false;
     }
@@ -425,20 +430,40 @@ ToolRegistration ToolRegistry::add_section_unrecorded(std::string name, std::str
     if (sections_.size() >= maximum_inspect_sections) {
         return ToolRegistration::full;
     }
-    sections_.push_back(InspectSectionEntry{std::move(name), std::move(description), handler, context});
+    const std::uint64_t serial = next_serial_;
+    ++next_serial_;
+    sections_.push_back(InspectSectionEntry{std::move(name), std::move(description), handler, context, this, serial});
     return ToolRegistration::added;
 }
 
 bool ToolRegistry::remove_inspect_section(std::string_view name) {
-    const stxlib::ScopedLock lock(mutex_);
+    const stxlib::ThreadIdentity self = stxlib::current_thread();
+    stxlib::ScopedLock lock(mutex_);
+    std::uint64_t serial = 0U;
     for (std::size_t index = 0U; index < sections_.size(); ++index) {
         if (sections_[index].name != name) {
             continue;
         }
+        serial = sections_[index].serial;
         sections_.erase(sections_.begin() + static_cast<std::ptrdiff_t>(index));
-        return true;
+        break;
     }
-    return false;
+    if (serial == 0U) {
+        return false;
+    }
+    // As remove: a section's handler running on another thread (it holds a
+    // copied entry and its context) is waited for, so the owner may free
+    // the context once this returns; the calling thread's own call is below
+    // this frame and is not waited for.
+    for (RunningToolCall* const running : running_) {
+        if ((*running).serial == serial) {
+            (*running).withdrawn.store(true, std::memory_order_release);
+        }
+    }
+    const RemoveWait wait{this, serial, self};
+    // stxc-wait: join the removed section's calls on other threads; ended by their handlers' return
+    call_ended_.wait(lock, &removal_may_return, &wait);
+    return true;
 }
 
 bool ToolRegistry::find_inspect_section(std::string_view name, InspectSectionEntry& entry) const {
@@ -724,8 +749,26 @@ struct InspectTurn final {
 } // namespace
 
 std::string call_inspect_section(const InspectSectionEntry& entry, const InspectRequest& request) {
+    ToolRegistry* const registry = entry.registry;
+    if (registry == nullptr) {
+        const InspectTurn untracked{&entry, &request};
+        std::string text = gui_forms::detail::call_out_last_gated("automation.inspect_section_call", untracked);
+        return text;
+    }
+    // Listed while the handler runs, as a tool call is: a removal on another
+    // thread waits for it, and a section removed since its entry was copied
+    // is not called (its text is empty).
+    RunningToolCall running{};
+    running.serial = entry.serial;
+    running.thread = stxlib::current_thread();
+    const BeginToolCall begin{registry, &running};
+    const bool listed = gui_forms::detail::call_out_held_gated("automation.inspect_section_begin", begin);
+    if (!listed) {
+        return std::string{};
+    }
     const InspectTurn turn{&entry, &request};
-    std::string text = gui_forms::detail::call_out_last_gated("automation.inspect_section_call", turn);
+    std::string text = gui_forms::detail::call_out_held_gated("automation.inspect_section_call", turn);
+    (*registry).end_call(running);
     return text;
 }
 
