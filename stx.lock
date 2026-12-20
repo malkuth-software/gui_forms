@@ -102,6 +102,9 @@
 # 1027fd9 is stx fontpack-tool-name (the tool renamed stx_fontpack_tool) with STXlib 5a11b87 (fontpack-noimplib).
 # 3d2117a moves its STXlib to 0bd2610 (the executable link rule passes no /implib).
 # dba753d moves it to 3d8ce50 (/noimplib in the link rule; the controlfp read cases).
+# 960f5c4 is stx claude/audio-gf: 84192cf with stxlib::audio installed and
+# exported (export name `audio`) and STXlib 39be76b (stxlib::audio's
+# whole-buffer convert_rate, which GUIForms::Audio's mixer converts clips with).
 [stx]
 repository = "malkuth-software/stx"
-commit = "84192cffa0dcb888a43ac2731cbb447d5e74302a"
+commit = "960f5c4d029b0fd5351953296abe321940b83cd4"
