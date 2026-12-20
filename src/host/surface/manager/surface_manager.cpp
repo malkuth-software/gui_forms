@@ -862,13 +862,28 @@ void NativeWindow::set_visible(bool shown) {
     }
     runtime.scene_changed();
     if (shown) {
+        // Paint first, then display: the desk composes the layer, and it
+        // takes the keyboard, once its first frame is painted
+        // (first_frame_shown).
         damage.add({0.0, 0.0, content.width, content.height});
-        const bool takes_focus = entry.popup.absent() || ((*entry.popup.value())).focus == HostPopupFocus::takes_focus;
-        if (takes_focus) {
-            runtime.activate(window_id, true);
-        }
-    } else if (runtime.desk.active() == window_id || active) {
+        return;
+    }
+    if (runtime.desk.active() == window_id || active) {
         runtime.activate_topmost();
+    }
+    if (runtime.windowing) {
+        (*runtime.windowing).report_native_frame(*this);
+    }
+}
+
+void NativeWindow::first_frame_shown() {
+    runtime.scene_changed();
+    const bool takes_focus = entry.popup.absent() || ((*entry.popup.value())).focus == HostPopupFocus::takes_focus;
+    if (takes_focus) {
+        runtime.activate(window_id, true);
+    }
+    if (closed) {
+        return;
     }
     if (runtime.windowing) {
         (*runtime.windowing).report_native_frame(*this);
@@ -1154,8 +1169,9 @@ void NativeWindow::update() {
     for (std::size_t index = 0U; index < pending_copies.size(); ++index) {
         screen.add(pending_copies[index].clip);
     }
-    // A hidden or minimised window keeps its damage until it is shown.
-    if (!visible || !runtime.desk.shown(window_id) || screen.empty()) {
+    // A hidden or minimised window keeps its damage until it is shown. A
+    // window waiting for its first frame paints; the desk shows it after.
+    if (!visible || !runtime.desk.paints(window_id) || screen.empty()) {
         live_frames.clear();
         return;
     }
@@ -1249,6 +1265,12 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     const bool acknowledged = report_presented(receipt, elapsed, copied);
     if (receipt.absent()) {
         return;
+    }
+    if (runtime.desk.frame_painted(window_id)) {
+        first_frame_shown();
+        if (closed) {
+            return;
+        }
     }
     const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
     const bool shown = acknowledged || (lease.surface_epoch == (*receipt.value()).surface_epoch &&

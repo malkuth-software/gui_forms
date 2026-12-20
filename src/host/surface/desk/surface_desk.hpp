@@ -243,9 +243,19 @@ public:
     // Removes the layer; its owned layers stay (the windowing closes them
     // first). The active window moves to the topmost window that takes it.
     void remove(HostWindowId window) noexcept;
+    // Asks for the layer to be shown or hidden. A layer asked to show waits
+    // for its first frame (LayerShow::first_frame_pending): it is painted
+    // but neither composed, hit nor activated until frame_painted.
     void set_visible(HostWindowId window, bool visible) noexcept;
+    // The window's raster holds a painted frame. A layer waiting for its
+    // first frame is shown from here; the answer says whether it was.
+    [[nodiscard]] bool frame_painted(HostWindowId window) noexcept;
+    // Asked to show (waiting for its first frame or shown).
     [[nodiscard]] bool visible(HostWindowId window) const noexcept;
-    // Visible, not minimised, and owned by no minimised layer.
+    // Asked to show, not minimised, and owned by no minimised layer: the
+    // window paints, whether or not its first frame has been painted.
+    [[nodiscard]] bool paints(HostWindowId window) const noexcept;
+    // Paints, and its first frame is painted: composed, hit and activated.
     [[nodiscard]] bool shown(HostWindowId window) const noexcept;
     [[nodiscard]] bool contains(HostWindowId window) const noexcept;
     // Moves and sizes a framed layer's client area: the size at least its
@@ -346,6 +356,14 @@ public:
     [[nodiscard]] Rect placement(HostWindowKind kind, HostWindowId owner, Size size) const;
 
 private:
+    // Paint first, then display: a layer asked to show is composed only
+    // once a frame has been painted into its raster. Hiding returns it to
+    // hidden, so a show after a hide waits for a fresh frame again.
+    enum class LayerShow : std::uint8_t {
+        hidden,
+        first_frame_pending,
+        shown,
+    };
     struct Layer final {
         HostWindowId id{};
         HostWindowId owner{};
@@ -360,7 +378,7 @@ private:
         // Has a frame: every kind but a popup, and the primary window only
         // where the desk frames it (set_primary_framed).
         bool framed{true};
-        bool visible{};
+        LayerShow show{LayerShow::hidden};
         SurfaceWindowState state{SurfaceWindowState::normal};
         // The state a minimised layer returns to (normal, maximised or
         // tiled).
@@ -384,6 +402,8 @@ private:
     [[nodiscard]] static bool shows_minimize(const Layer& entry) noexcept;
     [[nodiscard]] static bool shows_maximize(const Layer& entry) noexcept;
     [[nodiscard]] bool is_shown(const Layer& entry) const noexcept;
+    // Asked to show, not minimised, and owned by no minimised layer.
+    [[nodiscard]] bool is_open(const Layer& entry) const noexcept;
     [[nodiscard]] Rect clamped(const Layer& entry, Rect content) const noexcept;
     [[nodiscard]] Rect maximized_content(const Layer& entry) const noexcept;
     [[nodiscard]] Rect tiled_content(const Layer& entry, SurfaceTileSide side) const noexcept;
