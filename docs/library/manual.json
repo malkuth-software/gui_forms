@@ -8622,9 +8622,10 @@
     "AudioClip": {
       "declaration_header": "include/gui_forms/audio/audio.hpp",
       "methods": {
-        "samples": "The clip's interleaved left/right samples at 48 kHz, two per frame, each in -1 to 1. The span stays valid while the clip lives.",
+        "samples": "The clip's interleaved left/right samples at `rate()`, two per frame, each in -1 to 1. The span stays valid while the clip lives.",
         "frames": "The number of stereo frames: half the sample count.",
-        "copy": "Makes a clip from interleaved left/right 48 kHz samples. Returns `invalid_format` for an empty span, an odd sample count or more than 600 seconds; `invalid_value` for a sample that is not finite or outside -1 to 1; `quota_exceeded` when the live-clip budget of 512 MiB would be passed; `allocation_failed` when memory is refused."
+        "copy": "Makes a clip from interleaved left/right samples at `rate` (44.1 to 192 kHz; 48 kHz by default). Returns `invalid_format` for a rate outside that range, an empty span, an odd sample count or more than 600 seconds; `invalid_value` for a sample that is not finite or outside -1 to 1; `quota_exceeded` when the live-clip budget of 512 MiB would be passed; `allocation_failed` when memory is refused.",
+        "rate": "The clip's sample rate in hertz, 44.1 to 192 kHz. An engine at another rate plays a copy converted once to its own rate."
       }
     },
     "AudioClipResult": {
@@ -8635,28 +8636,33 @@
       "declaration_header": "include/gui_forms/audio/audio.hpp",
       "methods": {
         "status": "The engine's state: `ok` while open and healthy; `closed` before `open` and after `shutdown`; `device_unavailable` or `backend_error` after the device or the mixer failed.",
-        "open": "Starts the mixer at 48 kHz stereo. With `offline` false it also opens and starts the default playback device, which pulls fixed 256-frame blocks; with `offline` true there is no device and the program pulls the mix with `render`. Returns `invalid_value` when the engine is already open, `device_unavailable` when the device cannot be opened or started, `backend_error` when the mixer cannot start, and `allocation_failed` when memory is refused. Control thread only.",
+        "open": "Opens the mixer. With `offline` false it opens the default playback device through stxlib::audio and runs the mix at the device's own rate on the engine's mixer thread; with `offline` true there is no device, the mixer runs at 48 kHz and the program pulls the mix with `render`. The `AudioEngineOptions` form chooses the rate, backend, device and buffering. Returns `invalid_value` when the engine is already open or an option is out of range, `device_unavailable`, `not_found`, `permission_denied`, `device_busy` or `backend_error` when the device cannot be opened or started, and `allocation_failed` when memory is refused. Control thread only.",
         "loop_transport": "Creates an `AudioLoopTransport` on this engine in `output`: a bar-aligned loop player that takes one of the engine's 64 voice slots. Returns `closed` when the engine is not open, `wrong_thread` off the control thread, `quota_exceeded` when every slot is taken, and `overflow` when transport epochs are exhausted.",
-        "render": "Mixes the next frames into `stereo` (interleaved left/right, 48 kHz) for an engine opened offline; the mix is clamped to -1 to 1. Returns `closed` when the engine is not open and `invalid_value` for an engine with a device or an odd sample count. Exclusive with every other engine and voice call."
+        "render": "Mixes the next frames into `stereo` (interleaved left/right, at `rate()`) for an engine opened offline; the mix is clamped to -1 to 1. Returns `closed` when the engine is not open and `invalid_value` for an engine with a device or an odd sample count. Exclusive with every other engine and voice call.",
+        "poll": "Control-thread upkeep: when the device moved to one at another rate, converts the clips again, reopens the stream at that rate and keeps every voice at its position. Until then the stream converts each block. Returns `ok` when there is nothing to adopt, the engine's failure status otherwise.",
+        "prepare": "Converts `clip` to the engine's rate now, so the first voice of it does not. `ok` at once when the rates agree; `quota_exceeded` past the clip budget; `allocation_failed` when memory is refused."
       }
     },
     "AudioGenerator": {
       "declaration_header": "include/gui_forms/audio/audio.hpp",
       "summary": "A live audio source that the mixer pulls instead of reading a clip. A subclass implements `render`; `AudioEngine::generator` plays it on a voice at a fixed rate, without seek or loop point. It is pulled only while its voice plays: a paused voice freezes it. Pass it its controls through atomics.",
       "methods": {
-        "render": "Fills the whole span with interleaved left/right 48 kHz frames of finite samples. Runs on the device callback, or inside offline `AudioEngine::render`, never on the control thread: it must not block, allocate, lock or throw. The mix it joins is clamped to -1 to 1."
+        "render": "Fills the whole span with interleaved left/right frames of finite samples at the engine's rate (the last `prepare`). Runs on the engine's mixer thread, or inside offline `AudioEngine::render`, never on the control thread: it must not block, allocate, lock or throw. The mix it joins is clamped to -1 to 1.",
+        "prepare": "Called on the mixing thread before the first `render` at a rate and again when the engine's rate changes. The default ignores it."
       }
     },
     "AudioVoice": {
       "declaration_header": "include/gui_forms/audio/audio.hpp",
-      "summary": "A handle to one playing source of an `AudioEngine`: a clip (`AudioEngine::voice`) or a generator (`AudioEngine::generator`). `play` resumes (a clip at its end restarts from frame zero), `pause` keeps the position, `stop` pauses and rewinds (a generator only pauses); `set_gain` takes 0 to 1 and `set_rate` 0.25 to 4 on pitch-enabled clip voices. Movable, not copyable. The engine holds at most 64 voices, paused and stopped ones included; after `AudioEngine::shutdown` the handle is closed.",
+      "summary": "A handle to one playing source of an `AudioEngine`: a clip (`AudioEngine::voice`) or a generator (`AudioEngine::generator`). Each call records an intent the mixer adopts at its next block. `play` resumes (a clip at its end stays ended until `seek` or `stop`), `pause` keeps the position, `stop` pauses and rewinds (a generator only pauses), `seek` moves a clip's position; `set_gain` takes 0 to 1 and `set_rate` 0.25 to 4 on pitch-enabled clip voices. Movable, not copyable. The engine holds at most 64 voices, paused and stopped ones included; after `AudioEngine::shutdown` the handle is closed.",
       "methods": {
-        "playing": "Whether the voice is producing sound now: false for an empty or closed handle, a paused or stopped voice, and a non-looping clip that reached its end."
+        "playing": "Whether the voice is producing sound now: false for an empty or closed handle, a paused or stopped voice, and a non-looping clip that reached its end.",
+        "seek": "Moves a clip voice's position to `position` from the clip's start: a looping clip takes it modulo its length, a one-shot clip past its end ends. Returns `invalid_value` for a negative position or a generator voice, `closed` for a closed handle.",
+        "position": "The clip's play position as the mixer last published it, a block behind at most; zero for a generator."
       }
     },
     "AudioLoopChange": {
       "declaration_header": "include/gui_forms/audio/loop_transport/loop_transport.hpp",
-      "summary": "The timing of an `AudioLoopTransport::change`, in 48 kHz frames: `bar_frames`, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; `lead_frames`, the least time from admission to the switch (0 to 480,000; 3840 by default); and `fade_frames`, the fade-out of the old clip over the switch (0 to 48,000; 2400 by default, 0 or 1 cuts at once)."
+      "summary": "The timing of an `AudioLoopTransport::change`, in the incoming clip's own frames: `bar_frames`, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; `lead_frames`, the least time from admission to the switch (up to ten seconds; 3840 by default); and `fade_frames`, the fade-out of the old clip over the switch (up to one second; 2400 by default, 0 or 1 cuts at once). They are converted to the engine's frames with the clip."
     },
     "AudioLoopCommand": {
       "declaration_header": "include/gui_forms/audio/loop_transport/loop_transport.hpp",

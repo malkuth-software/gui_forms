@@ -24,9 +24,8 @@
 # - FETCHCONTENT_SOURCE_DIR_GUI_FORMS_STX=<dir> replaces the pinned commit with
 #   a local stx checkout (lockstep development); the package is then brought up
 #   to date before every build, so edits there reach this build.
-# - GUI_FORMS_ENABLE_SKIA and
-#   GUI_FORMS_BUILD_AUDIO with GUI_FORMS_AUDIO_VORBIS_BACKEND=stx choose what
-#   the package holds.
+# - GUI_FORMS_ENABLE_SKIA and GUI_FORMS_BUILD_AUDIO (stx_vorbis, the Ogg
+#   decoder) choose what the package holds; stxlib::audio is always in it.
 #
 # Outputs:
 # - the imported targets stxlib::state (a static archive: one module per
@@ -61,7 +60,7 @@ file(TO_CMAKE_PATH "${GUI_FORMS_STX_PACKAGE_DIR}" _gui_stx_package_dir)
 
 # The package's choices, recorded in its stamp and checked for a given prefix.
 set(_gui_stx_with_vorbis OFF)
-if(GUI_FORMS_BUILD_AUDIO AND GUI_FORMS_AUDIO_VORBIS_BACKEND STREQUAL "stx")
+if(GUI_FORMS_BUILD_AUDIO)
     set(_gui_stx_with_vorbis ON)
 endif()
 set(_gui_stx_with_skia OFF)

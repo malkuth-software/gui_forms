@@ -231,6 +231,12 @@ TableBytes find_table(gf_table_id table_id) noexcept {
         found.data = &gui_forms::abi1::settings_table();
         found.size = sizeof(gf_settings_table);
         break;
+#if defined(GF_ABI_HAS_AUDIO)
+    case GF_TABLE_AUDIO:
+        found.data = &gui_forms::abi1::audio_table();
+        found.size = sizeof(gf_audio_table);
+        break;
+#endif
 #if defined(GF_ABI_HAS_WINDOWS_PAINT_ENDPOINT)
     case GF_TABLE_WINDOWS_PAINT_ENDPOINT:
         found.data = &gui_forms::abi1::windows_paint_endpoint_table();

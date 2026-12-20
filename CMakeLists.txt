@@ -160,9 +160,7 @@ if(GUI_FORMS_CHECKED_BORROWS)
     endif()
 endif()
 
-option(GUI_FORMS_BUILD_AUDIO "Build portable PCM audio service" OFF)
-set(GUI_FORMS_AUDIO_VORBIS_BACKEND "stx" CACHE STRING "Ogg decoder: stx (default) or stb")
-set_property(CACHE GUI_FORMS_AUDIO_VORBIS_BACKEND PROPERTY STRINGS stx stb)
+option(GUI_FORMS_BUILD_AUDIO "Build GUIForms::Audio: devices, streams, clips and the mixer over stxlib::audio" OFF)
 option(GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT "Build the development audio loop transport" OFF)
 # gui_forms.a661 (cmake/A661.cmake): ARINC 661 definition files. Not in a
 # high-integrity build.
@@ -3812,8 +3810,6 @@ target_link_libraries(gui_forms_core PRIVATE stx_skia::blit)
 # in their own build, and stx_skia on its library, in every build: the stx
 # package is built apart (cmake/stx_package/) and does not read this option;
 # its raster pipeline's explicit fused stages are the FMA log's entries.
-# miniaudio is compiled inside src/audio/audio.cpp and so follows the option
-# with it.
 # One static test runtime for the test programs that use only the toolkit's
 # own libraries, before the options below read their links
 # (cmake/TestRuntime.cmake).
