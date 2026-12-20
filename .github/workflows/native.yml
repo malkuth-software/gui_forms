@@ -9,16 +9,6 @@ on:
   # (its branch's caches reach no other ref); the push to main that follows
   # carries its validation, receipts and deployment tests.
   merge_group:
-  # The daily full run on main reuses nothing: every native job validates
-  # afresh, and the deployment and docs jobs build and test everything.
-  # (The Sanitizers job runs only when requested by hand; see its comment.) It is the backstop for what a push to main carries from the
-  # merged pull request's run (tools/ci_tree_receipt.py):
-  # the name match of tools/native_tests.py and the change selection of
-  # tools/change_selection.py. It publishes nothing.
-  # It runs only when main changed since the last successful scheduled run,
-  # and every Sunday regardless (runner images and the Homebrew compiler can
-  # change under an unchanged main); house-style decides, and every other
-  # job follows its `run` output.
   workflow_dispatch:
     inputs:
       force_validation:
@@ -41,13 +31,12 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  # The daily schedule has its own group, so it and a push to main never
-  # cancel each other. A newer push to a pull request cancels its older run,
+  # A newer push to a pull request cancels its older run,
   # and a newer push to main cancels the older main run: the newer run
   # validates, publishes and leaves the receipts for the newer tree, so the
   # older one would only hold runners. A closed pull request's run is
   # cancelled by cancel-closed-pull-requests.yml, which joins this group.
-  group: gui-forms-${{ github.event_name == 'schedule' && 'daily' || github.head_ref || github.ref_name }}
+  group: gui-forms-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 # Runners: a Linux x64 job runs on the self-hosted NUC (the runner label in
 # the org variable LINUX_X64_RUNNER) for every same-repository event, and on
@@ -61,9 +50,6 @@ concurrency:
 jobs:
   house-style:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
-    # false on a scheduled run that has nothing new to check; empty otherwise.
-    outputs:
-      due: ${{ steps.nightly.outputs.run }}
     defaults:
       run:
         working-directory: gui_forms
@@ -71,31 +57,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: gui_forms
-      # A scheduled run is skipped when the last successful scheduled run
-      # checked this same commit, except on Sundays. A failed lookup runs.
-      - name: Decide whether the scheduled run has anything new
-        id: nightly
-        if: github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: sh tools/ci_nightly_due.sh
       # template_harness beside gui_forms, at the commit gui_forms/harness.lock
       # pins: the shared CI tools and checkers (docs/building/template-harness.md).
       - uses: ./gui_forms/.github/actions/harness-checkout
         id: harness
-        if: steps.nightly.outputs.run != 'false'
       - uses: actions/setup-python@v5
-        if: steps.nightly.outputs.run != 'false'
         with:
           python-version: '3.14'
       # A push to main whose tree the merged pull request's run already checked
       # here (tools/ci_main_coverage.py: that whole run completed with success,
       # never a cancelled one) skips the checks below; the job still reports
-      # success under its own name. The daily schedule always checks.
+      # success under its own name. A manual run always checks.
       - name: Find the merged pull request's house-style checks of this tree
         id: covered
-        if: steps.nightly.outputs.run != 'false' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B tools/ci_main_coverage.py lookup --kind house-style --job house-style
@@ -103,28 +78,28 @@ jobs:
       # toolchain tools GUI.Forms moved there, and the FranSushi plugins, about
       # 140 s): template_harness has no CI of its own yet. They give the same
       # result for every GUI.Forms commit with the same harness.lock, so they
-      # run once per pinned commit (a receipt keyed on it) and on the daily
-      # schedule and a manual run (the check efficiency audit, 3a).
+      # run once per pinned commit (a receipt keyed on it) and on a manual run
+      # (the check efficiency audit, 3a).
       - uses: actions/cache/restore@v4
         id: harness-receipt
-        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        if: steps.covered.outputs.covered != 'true' && github.event_name != 'workflow_dispatch'
         with:
           path: .ci/harness-tests-passed
           key: gui-harness-tests-v1-${{ steps.harness.outputs.commit }}
       - name: Check the pinned harness
-        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && steps.harness-receipt.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && steps.harness-receipt.outputs.cache-hit != 'true'
         run: |
           python3 -B -m unittest discover -s ../template_harness/harness -p "test_*.py"
           mkdir -p ../.ci
           echo "${{ steps.harness.outputs.commit }}" > ../.ci/harness-tests-passed
       - uses: actions/cache/save@v4
-        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && steps.harness-receipt.outputs.cache-hit != 'true' && hashFiles('.ci/harness-tests-passed') != ''
+        if: steps.covered.outputs.covered != 'true' && steps.harness-receipt.outputs.cache-hit != 'true' && hashFiles('.ci/harness-tests-passed') != ''
         with:
           path: .ci/harness-tests-passed
           key: gui-harness-tests-v1-${{ steps.harness.outputs.commit }}
       # The forwarding shims at the old tool paths, on every run.
       - name: Check the shims that reach the harness
-        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
+        if: steps.covered.outputs.covered != 'true'
         run: |
           python3 -B -m unittest discover -s tools -p test_harness_shims.py
           # The pinned, patched macOS linker's wiring (cmake/llvm.cmake, the SDK, CI).
@@ -132,7 +107,7 @@ jobs:
           # The macOS 15 SDK pin's wiring (the harness's rule, the SDK, CI's Xcode).
           python3 -B -m unittest discover -s tools -p test_pinned_macos_sdk.py
       - name: Check scanner fixtures and corrected authoring scope
-        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
+        if: steps.covered.outputs.covered != 'true'
         run: |
           python3 -B -m unittest discover -s tools -p test_readthedocs_build.py
           python3 -B -m unittest discover -s tools -p test_stack_frames.py
@@ -336,7 +311,7 @@ jobs:
       # merge group's checks, written only when every check above ran here.
       - name: Record this tree's house-style checks
         id: record
-        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        if: steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         run: python3 -B tools/ci_tree_receipt.py write --kind house-style --out ../.ci/tree-receipt
       - uses: actions/upload-artifact@v4
         if: steps.covered.outputs.covered != 'true' && steps.record.outcome == 'success'
@@ -349,8 +324,8 @@ jobs:
   # path is documentation no test reads (tools/ci_docs_only.py), the four
   # native jobs report success without building (their build job is
   # skipped), the engine gate passes without comparing and no deployment job
-  # runs; house-style and docs still check the change. Merge groups, pushes,
-  # the schedule and dispatches always build in full, as does any failure to
+  # runs; house-style and docs still check the change. Merge groups, pushes
+  # and dispatches always build in full, as does any failure to
   # classify. The whole history, so the pull request's merge base is known.
   changes:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
@@ -372,12 +347,11 @@ jobs:
   # The site depends only on the tree (docs/requirements.txt pins its
   # toolchain), so a tree an earlier run of this repository built passes
   # without building it again (tools/ci_tree_receipt.py); the job still
-  # reports success under its own name. The daily schedule always builds.
-  # After house-style only for the scheduled run's decision; a failed
-  # house-style skips it, and house-style's own failure is the report.
+  # reports success under its own name. A manual run always builds.
+  # After house-style: a failed house-style skips it, and house-style's own
+  # failure is the report.
   docs:
     needs: house-style
-    if: needs.house-style.outputs.due != 'false'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
@@ -396,7 +370,6 @@ jobs:
         run: python3 -B tools/mcp_tool_reference.py --check
       - name: Find an earlier build of this tree's documentation
         id: receipt
-        if: github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 template_harness/harness/ci_tree_receipt.py lookup --kind docs --job docs
@@ -576,8 +549,8 @@ jobs:
   # cache; gui_forms_tests runs the whole suite against it, where any report
   # stops its test and fails the job. Owner ruling (2026-11-03): the sanitizers do not run
   # remotely unless someone requests a run by hand (workflow_dispatch with
-  # run_sanitizers; one planned at 1.0). Pull requests, pushes, merge groups
-  # and the schedule skip this job, and it is not a required check. The gate
+  # run_sanitizers; one planned at 1.0). Pull requests, pushes and merge
+  # groups skip this job, and it is not a required check. The gate
   # is the local sanitized run of every test at checkpoint fold time. The
   # daily build of the newest checkpoint's head is sanitizers.yml's address
   # job, on the NUC, under the same cache keys.
@@ -811,8 +784,8 @@ jobs:
           retention-days: 7
       # The saved cache is this build's working set, not every generation up
       # to CCACHE_MAXSIZE (notes:planning/BUILD_SIZE_PLAN_2026-10-23.md, step 1). Main
-      # saves it when it builds everything: the daily schedule, and a push
-      # that carried no pull request's receipt.
+      # saves it when it builds everything: a push that carried no pull
+      # request's receipt, and a manual run.
       - name: Keep only the compiler cache entries this build used
         if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
@@ -833,13 +806,12 @@ jobs:
   native-macos-arm64:
     name: native (macos-15, macos-arm64, bash)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false'
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: macos-15
       platform: macos-arm64
       shell: bash
-      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
+      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
     permissions:
@@ -865,12 +837,12 @@ jobs:
   # start: continue-on-error, and a shard that failed or never ran costs the
   # build job hits, never a wrong object (ccache entries are content-addressed).
   # Not named native (...): template_harness ci_reuse.py takes exactly one
-  # such job per platform. Pushes, merge groups, the schedule and dispatches
+  # such job per platform. Pushes, merge groups and dispatches
   # restore validated caches or measure cold builds, and run no shards.
   compile-shards-linux-x64:
     name: compile-shard (linux-x64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
+    if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     continue-on-error: true
@@ -1017,14 +989,14 @@ jobs:
     # After the shards whatever their result (they only save work); the
     # house-style and changes results as the implicit success() asked before.
     needs: [house-style, changes, compile-shards-linux-x64]
-    if: ${{ !cancelled() && needs.house-style.result == 'success' && needs.changes.result == 'success' && needs.house-style.outputs.due != 'false' }}
+    if: ${{ !cancelled() && needs.house-style.result == 'success' && needs.changes.result == 'success' }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: ubuntu-24.04
       platform: linux-x64
       shell: bash
       shard_caches: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
-      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
+      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
     permissions:
@@ -1304,13 +1276,12 @@ jobs:
   native-linux-arm64:
     name: native (ubuntu-24.04-arm, linux-arm64, bash)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false'
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: ubuntu-24.04-arm
       platform: linux-arm64
       shell: bash
-      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
+      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
     permissions:
@@ -1320,13 +1291,12 @@ jobs:
   native-windows-x64:
     name: native (windows-2022, windows-x64, bash)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false'
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: windows-2022
       platform: windows-x64
       shell: bash
-      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
+      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
     permissions:
@@ -1337,12 +1307,11 @@ jobs:
   # DECISIONS.md): aarch64-pc-windows-msvc on STXlib's own runtime, shipped
   # as separate windows-arm64 packages. D7 ("no push until it is green") is
   # met (2026-12-07: RAVEN and the dispatches green): the native job runs on
-  # checkpoint pull requests (head checkpoint/*), on the daily schedule, by
-  # hand and on every push to main, where it publishes its build-<sha>
+  # checkpoint pull requests (head checkpoint/*), by hand and on every push
+  # to main, where it publishes its build-<sha>
   # assets like the other four; devkit-dispatch waits for it, and publish for
   # its deployment build (deployment-windows-arm64, below).
-  # The cross job stays on checkpoint pull requests, the schedule and
-  # dispatches: it waits for native-windows-x64 and would lengthen main's run
+  # The cross job stays on checkpoint pull requests and dispatches: it waits for native-windows-x64 and would lengthen main's run
   # past the 30-minute budget, and the native job is the gate.
   #
   # The native job (stage (b)): the same native-platform.yml as every other
@@ -1354,13 +1323,13 @@ jobs:
   native-windows-arm64:
     name: native (windows-11-arm, windows-arm64, bash)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    if: (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: windows-11-arm
       platform: windows-arm64
       shell: bash
-      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
+      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true }}
       cold_build: ${{ inputs.cold_build == true }}
       docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
     permissions:
@@ -1383,7 +1352,7 @@ jobs:
   native-windows-arm64-cross:
     name: native-cross (windows-2022, windows-arm64)
     needs: [house-style, changes, native-windows-x64]
-    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-windows-x64.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/')) && vars.CI_FREEZE != '1' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.native-windows-x64.result == 'success' && (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/')) && vars.CI_FREEZE != '1' }}
     runs-on: windows-2022
     # As native-platform.yml: 30 minutes is the budget, over 50 a problem.
     timeout-minutes: 50
@@ -1525,7 +1494,7 @@ jobs:
   native-freebsd:
     name: ${{ matrix.job }} (nuc, ${{ matrix.platform }})
     needs: [house-style, changes, native-linux-x64]
-    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-linux-x64.result == 'success' && vars.LINUX_X64_RUNNER != '' && vars.FREEBSD_TEST_HOSTS == '1' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.native-linux-x64.result == 'success' && vars.LINUX_X64_RUNNER != '' && vars.FREEBSD_TEST_HOSTS == '1' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ${{ vars.LINUX_X64_RUNNER }}
     # 30 minutes is the budget, over 50 a problem; the test host's run has 10.
     timeout-minutes: 50
@@ -1672,7 +1641,7 @@ jobs:
   deployment-shards-macos-arm64:
     name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
+    if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: macos-15
     timeout-minutes: 30
     continue-on-error: true
@@ -1876,7 +1845,7 @@ jobs:
   deployment-shards-windows-x64:
     name: deployment-compile-shard (windows-x64, ${{ matrix.shard }}/2)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
+    if: needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: windows-2022
     timeout-minutes: 30
     continue-on-error: true
@@ -2098,8 +2067,7 @@ jobs:
   # windows-arm64's deployment build (release.yml, on windows-11-arm): the
   # deployment test cache, the C ABI library and the release's fifth
   # platform. It follows native-windows-arm64, so it runs where that job
-  # does (checkpoint pull requests, pushes to main, the schedule and
-  # dispatches). No compile shards: they serve pull requests' cold builds,
+  # does (checkpoint pull requests, pushes to main and dispatches). No compile shards: they serve pull requests' cold builds,
   # and only checkpoint pull requests reach this job.
   deployment-windows-arm64:
     needs: [changes, native-windows-arm64]

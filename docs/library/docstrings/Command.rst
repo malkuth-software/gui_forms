@@ -31,6 +31,12 @@ state
     (default true), `visible` (default true), `checked` and `checkable`
     (both default false), `default_action`, `destructive`, and a
     `generation` counter that increases with every change.
+declaration
+    What the command is declared as: the text it was made with, and the
+    description, shortcut and destructive mark the `set_declared_` setters
+    give. A model's tool for the command and the program's MCP skill are
+    made from it, never from the live state, so a live retitle such as
+    "Undo Draw" changes neither.
 
 Events
 ------
@@ -104,16 +110,12 @@ set_declared_destructive
     red, a model's first press of it in a launch asks the user, and its tool
     and the program's MCP skill say so. Part of the declaration, with no
     live setter, so the question, the tool and the skill read one value.
-declaration
-    What the command is declared as: the text it was made with, and the
-    description, shortcut and destructive mark the `set_declared_` setters
-    give. A model's tool for the command and the program's MCP skill are
-    made from it, never from the live state, so a live retitle such as
-    "Undo Draw" changes neither.
-set_declared_text, set_declared_description
-    Change the declared text or description, and the live one. Use them for
-    what the command is; `set_text` and `set_description` change only what
-    it shows now.
+set_declared_text
+    Changes the declared text, and the live one. Use it for what the command
+    is; `set_text` changes only what it shows now.
+set_declared_description
+    Changes the declared description, and the live one. Use it for what the
+    command is; `set_description` changes only what it shows now.
 
 See Also
 --------
