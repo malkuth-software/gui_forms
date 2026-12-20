@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <stxlib/audio.hpp>
 #include <stxlib/buffer.hpp>
 #include <stxlib/casts.hpp>
@@ -120,33 +121,42 @@ private:
     std::uint64_t bytes_{0};
 };
 
-std::uint32_t little32(const unsigned char* bytes) {
+// Bytes of a file in memory. The readers below take the run that starts
+// where they read, from subspan, so no position is computed by hand.
+using Bytes = std::span<const unsigned char>;
+
+std::uint32_t little32(const Bytes bytes) {
     const std::uint32_t value = static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8) |
            (static_cast<std::uint32_t>(bytes[2]) << 16) | (static_cast<std::uint32_t>(bytes[3]) << 24);
     return value;
 }
-std::uint16_t little16(const unsigned char* bytes) {
+std::uint16_t little16(const Bytes bytes) {
     const std::uint16_t value = static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[0]) | (static_cast<std::uint16_t>(bytes[1]) << 8));
     return value;
 }
-bool tag(const unsigned char* bytes, const char* text) {
+bool tag(const Bytes bytes, const char* text) {
     const bool matches = bytes[0] == text[0] && bytes[1] == text[1] && bytes[2] == text[2] && bytes[3] == text[3];
     return matches;
 }
-bool decode_pcm16(const unsigned char* bytes, std::span<float> output) {
-    for (std::size_t i = 0; i < output.size(); ++i) {
-        const std::uint16_t encoded = little16(bytes + i * 2);
+// `bytes` holds exactly output.size() samples (the caller read that many).
+bool decode_pcm16(const Bytes bytes, std::span<float> output) {
+    Bytes rest = bytes;
+    for (float& target : output) {
+        const std::uint16_t encoded = little16(rest);
+        rest = rest.subspan(2);
         const std::int16_t sample = std::bit_cast<std::int16_t>(encoded);
-        output[i] = static_cast<float>(sample) / 32768.0f;
+        target = static_cast<float>(sample) / 32768.0f;
     }
     return true;
 }
-bool decode_float32(const unsigned char* bytes, std::span<float> output) {
-    for (std::size_t i = 0; i < output.size(); ++i) {
-        const std::uint32_t encoded = little32(bytes + i * 4);
+bool decode_float32(const Bytes bytes, std::span<float> output) {
+    Bytes rest = bytes;
+    for (float& target : output) {
+        const std::uint32_t encoded = little32(rest);
+        rest = rest.subspan(4);
         const float sample = std::bit_cast<float>(encoded);
         if (!std::isfinite(sample) || sample < -1 || sample > 1) { return false; }
-        output[i] = sample;
+        target = sample;
     }
     return true;
 }
@@ -192,28 +202,30 @@ OggExtent inspect_ogg(std::span<const unsigned char> bytes, const CancellationFl
     bool continued = false;
     while (offset < bytes.size()) {
         if (cancelled(cancellation)) { return {0, AudioStatus::cancelled}; }
-        if (bytes.size() - offset < 27) { return {}; }
-        const unsigned char* header = bytes.data() + offset;
+        // The page from its first byte to the end of the file.
+        const Bytes header = bytes.subspan(offset);
+        if (header.size() < 27) { return {}; }
         const std::uint32_t flags = header[5];
         const std::size_t segments = header[26];
         if (!tag(header, "OggS") || header[4] != 0 || flags > 7 ||
-            segments == 0 || bytes.size() - offset < 27 + segments) { return {}; }
+            segments == 0 || header.size() < 27 + segments) { return {}; }
         if (offset == 0) {
             if (flags != 2) { return {}; }
-            serial = little32(header + 14);
+            serial = little32(header.subspan(14));
         } else if ((flags & 2) != 0) { return {}; }
-        if (little32(header + 14) != serial || little32(header + 18) != sequence ||
+        if (little32(header.subspan(14)) != serial || little32(header.subspan(18)) != sequence ||
             ((flags & 1) != 0) != continued) { return {}; }
         ++sequence;
+        const Bytes lacing = header.subspan(27, segments);
         std::size_t page_bytes = 27 + segments;
-        for (std::size_t i = 0; i < segments; ++i) { page_bytes += header[27 + i]; }
-        if (page_bytes > bytes.size() - offset) { return {}; }
-        const std::span<const unsigned char> page(header, page_bytes);
+        for (const unsigned char lace : lacing) { page_bytes += lace; }
+        if (page_bytes > header.size()) { return {}; }
+        const Bytes page = header.first(page_bytes);
         const std::uint32_t checksum = ogg_crc(page);
-        if (checksum != little32(header + 22)) { return {}; }
-        continued = header[26 + segments] == 255;
-        const std::uint64_t granule = static_cast<std::uint64_t>(little32(header + 6)) |
-                                      (static_cast<std::uint64_t>(little32(header + 10)) << 32);
+        if (checksum != little32(header.subspan(22))) { return {}; }
+        continued = lacing.back() == 255;
+        const std::uint64_t granule = static_cast<std::uint64_t>(little32(header.subspan(6))) |
+                                      (static_cast<std::uint64_t>(little32(header.subspan(10))) << 32);
         if (granule != std::numeric_limits<std::uint64_t>::max()) {
             if (granule < previous_granule || granule > maximum_any_frames) { return {}; }
             previous_granule = granule;
@@ -366,10 +378,13 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         stxlib::OperationResult<stxlib::File> opened = gui_forms::platform::open_file(path, stxlib::FileMode::read);
         if (opened.failed()) { return {{}, AudioStatus::invalid_format}; }
         stxlib::File& file = *opened.value();
-        stx::Array<unsigned char, 64> header{};
-        const bool riff_read = gui_forms::platform::read_exactly_at(file, 0, header.data(), 12);
-        if (!riff_read || !tag(header.data(), "RIFF") || !tag(header.data() + 8, "WAVE") ||
-            static_cast<std::uint64_t>(little32(header.data() + 4)) + 8 != file_bytes) {
+        stx::Array<unsigned char, 64> header_bytes{};
+        unsigned char* const header_storage = header_bytes.data();
+        // The header read last, from its first byte.
+        const Bytes header(header_storage, header_bytes.size());
+        const bool riff_read = gui_forms::platform::read_exactly_at(file, 0, header_storage, 12);
+        if (!riff_read || !tag(header, "RIFF") || !tag(header.subspan(8), "WAVE") ||
+            static_cast<std::uint64_t>(little32(header.subspan(4))) + 8 != file_bytes) {
             return {{}, AudioStatus::invalid_format};
         }
         std::uint64_t position = 12;
@@ -379,30 +394,30 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         std::uint32_t rate = 0;
         bool format_seen = false;
         while (position + 8 <= file_bytes) {
-            const bool chunk_read = gui_forms::platform::read_exactly_at(file, position, header.data(), 8);
-            std::uint64_t chunk_bytes = little32(header.data() + 4);
+            const bool chunk_read = gui_forms::platform::read_exactly_at(file, position, header_storage, 8);
+            std::uint64_t chunk_bytes = little32(header.subspan(4));
             if (!chunk_read || chunk_bytes > file_bytes - position - 8) {
                 return {{}, AudioStatus::invalid_format};
             }
-            if (tag(header.data(), "fmt ")) {
+            if (tag(header, "fmt ")) {
                 if (format_seen || chunk_bytes < 16 || chunk_bytes > header.size()) {
                     return {{}, AudioStatus::invalid_format};
                 }
                 const bool format_read = gui_forms::platform::read_exactly_at(
-                    file, position + 8, header.data(), static_cast<std::size_t>(chunk_bytes));
-                std::uint32_t encoding = little16(header.data());
-                std::uint32_t bits = little16(header.data() + 14);
+                    file, position + 8, header_storage, static_cast<std::size_t>(chunk_bytes));
+                std::uint32_t encoding = little16(header);
+                std::uint32_t bits = little16(header.subspan(14));
                 sample_bytes = bits / 8;
-                rate = little32(header.data() + 4);
-                if (!format_read || little16(header.data() + 2) != 2 || !rate_supported(rate) ||
+                rate = little32(header.subspan(4));
+                if (!format_read || little16(header.subspan(2)) != 2 || !rate_supported(rate) ||
                     !((encoding == 1 && bits == 16) || (encoding == 3 && bits == 32)) ||
-                    little16(header.data() + 12) != sample_bytes * 2 ||
-                    static_cast<std::uint64_t>(little32(header.data() + 8)) !=
+                    little16(header.subspan(12)) != sample_bytes * 2 ||
+                    static_cast<std::uint64_t>(little32(header.subspan(8))) !=
                         static_cast<std::uint64_t>(sample_bytes) * 2 * rate) {
                     return {{}, AudioStatus::invalid_format};
                 }
                 format_seen = true;
-            } else if (tag(header.data(), "data")) {
+            } else if (tag(header, "data")) {
                 if (data_offset != 0) { return {{}, AudioStatus::invalid_format}; }
                 data_offset = position + 8;
                 data_bytes = chunk_bytes;
@@ -426,7 +441,7 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         stxlib::Buffer<float> decoded = std::move(allocation).take_value();
         std::uint64_t read_offset = data_offset;
         stx::Array<unsigned char, 8192> block{};
-        using DecodeKernel = bool (*)(const unsigned char*, std::span<float>);
+        using DecodeKernel = bool (*)(Bytes, std::span<float>);
         const DecodeKernel decode = sample_bytes == 2 ? &decode_pcm16 : &decode_float32;
         stx::View<float> remaining{std::span<float>(decoded.mutable_view().data(), samples)};
         while (!remaining.empty()) {
@@ -438,7 +453,7 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
             read_offset += block_bytes;
             // count is bounded by both the source block and the remaining loan.
             const std::optional<stx::View<float>> destination = remaining.take(count);
-            const bool valid = decode(block.data(), (*destination).unchecked_span());
+            const bool valid = decode(Bytes(block.data(), block_bytes), (*destination).unchecked_span());
             if (!valid) { return {{}, AudioStatus::invalid_value}; }
         }
         std::size_t count = static_cast<std::size_t>((trim_frames == 0 ? frames : trim_frames) * 2);
@@ -514,6 +529,8 @@ AudioClipResult decode_ogg(const std::filesystem::path& path, const Cancellation
         return {{}, AudioStatus::allocation_failed};
     }
     float* const output = static_cast<float*>(samples.get());
+    // The clip's samples not yet decoded; each chunk takes its run from the front.
+    stx::View<float> unwritten{std::span<float>(output, sample_count)};
     std::array<float, 8192> block{};
     std::uint64_t decoded_frames = 0;
     for (;;) {
@@ -526,11 +543,14 @@ AudioClipResult decode_ogg(const std::filesystem::path& path, const Cancellation
         if (count > extent.frames - decoded_frames) {
             return {{}, AudioStatus::invalid_format};
         }
-        const std::size_t destination = static_cast<std::size_t>(decoded_frames * 2);
         const std::size_t chunk_samples = static_cast<std::size_t>(frames) * 2;
+        // count fits what is left of the clip (checked above), so the take succeeds.
+        const std::optional<stx::View<float>> destination = unwritten.take(chunk_samples);
+        const std::span<float> target = (*destination).unchecked_span();
+        const std::span<const float> decoded(block.data(), chunk_samples);
         for (std::size_t i = 0; i < chunk_samples; ++i) {
-            if (!std::isfinite(block[i])) { return {{}, AudioStatus::invalid_value}; }
-            output[destination + i] = std::clamp(block[i], -1.0f, 1.0f);
+            if (!std::isfinite(decoded[i])) { return {{}, AudioStatus::invalid_value}; }
+            target[i] = std::clamp(decoded[i], -1.0f, 1.0f);
         }
         decoded_frames += count;
 #ifdef GUI_FORMS_AUDIO_TESTING
