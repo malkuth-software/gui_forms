@@ -92,11 +92,13 @@ public:
         size_ = static_cast<std::uint32_t>(kept);
     }
 
-    [[nodiscard]] constexpr std::string_view view() const noexcept { return std::string_view(bytes_.data(), size_); }
+    [[nodiscard]] constexpr std::string_view view() const& noexcept { return std::string_view(bytes_.data(), size_); }
+    std::string_view view() const&& = delete;
     [[nodiscard]] constexpr std::size_t size() const noexcept { return size_; }
     // All Capacity bytes, the zeros past the size included: the C record's
     // field, whole.
-    [[nodiscard]] constexpr std::span<const char, Capacity> bytes() const noexcept { return bytes_; }
+    [[nodiscard]] constexpr std::span<const char, Capacity> bytes() const& noexcept { return bytes_; }
+    std::span<const char, Capacity> bytes() const&& = delete;
 
 private:
     std::array<char, Capacity> bytes_{};
