@@ -286,6 +286,10 @@ public:
     // (a handler withdrawing its own tool). A handler must therefore never
     // wait for the thread that withdraws its tool.
     bool remove(std::string_view name);
+    // As remove, only when the tool named `name` was registered with
+    // `context`; copies nothing (no entry, no text), so a destructor can
+    // withdraw its own tools.
+    bool remove_with_context(std::string_view name, const void* context);
     // Lists `call` as running a call of the registration `call.serial`;
     // false, listing nothing, when that registration was withdrawn.
     [[nodiscard]] bool begin_call(RunningToolCall& call);
@@ -328,6 +332,7 @@ public:
     [[nodiscard]] std::uint64_t skill_generation() const;
 
 private:
+    bool remove_matching(std::string_view name, bool match_context, const void* context);
     // add and add_inspect_section without recording a refusal.
     [[nodiscard]] ToolRegistration add_unrecorded(ToolSpec spec, ToolHandler handler, void* context);
     [[nodiscard]] ToolRegistration add_section_unrecorded(std::string name, std::string description,

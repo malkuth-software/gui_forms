@@ -57,7 +57,7 @@ HostServices* PrintDialog::services_of(const Control& owner) noexcept {
 
 bool PrintDialog::available(const Control& owner) noexcept {
     const HostServices* const services = services_of(owner);
-    const bool prints = services != nullptr && (*services).snapshot().capabilities.supports(HostCapability::printing);
+    const bool prints = services != nullptr && (*services).supports(HostCapability::printing);
     return prints;
 }
 
@@ -97,7 +97,7 @@ bool PrintDialog::print(const Control::Ptr& owner, std::string title, Size sheet
     source_ = std::move(source);
     owner_ = owner;
     page_setup_ = false;
-    if (services.snapshot().capabilities.supports(HostCapability::print_dialog)) {
+    if (services.supports(HostCapability::print_dialog)) {
         // The host's dialog asks; the call returns once the job is handed
         // over or cancelled.
         const HostPrintResult printed = send(services, services.print_settings());
@@ -126,7 +126,7 @@ bool PrintDialog::page_setup(const Control::Ptr& owner) {
     HostServices& services = *services_of(*owner);
     owner_ = owner;
     page_setup_ = true;
-    if (services.snapshot().capabilities.supports(HostCapability::print_dialog)) {
+    if (services.supports(HostCapability::print_dialog)) {
         const HostPrintResult accepted = services.show_page_setup();
         PrintDialogResult result{};
         result.page_setup = true;

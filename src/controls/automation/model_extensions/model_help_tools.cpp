@@ -230,11 +230,10 @@ HelpBookSystem* model_help_system(const ToolRegistry& tools) {
 }
 
 void withdraw_model_help_tools(ToolRegistry& tools, const HelpBookSystem& system) {
+    // Matched in place: nothing is copied, so the system's destructor can
+    // withdraw them.
     for (const std::string_view name : {open_name, show_name, search_name}) {
-        ToolEntry entry{};
-        if (tools.find(name, entry) && entry.context == static_cast<const void*>(&system)) {
-            static_cast<void>(tools.remove(name));
-        }
+        static_cast<void>(tools.remove_with_context(name, static_cast<const void*>(&system)));
     }
 }
 

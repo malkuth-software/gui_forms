@@ -40,6 +40,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -103,17 +104,22 @@ bool write_file(const std::string& path, std::string_view bytes) {
 
 // A namespace: identifiers joined by "::".
 [[nodiscard]] bool qualified_identifier(std::string_view text) noexcept {
-    std::size_t start = 0U;
+    // Each part is cut off the front of `rest`, which never reads past
+    // its end (no substr, nothing to fail).
+    std::string_view rest = text;
     while (true) {
-        const std::size_t colons = text.find("::", start);
-        const std::string_view part = text.substr(start, colons == std::string_view::npos ? text.npos : colons - start);
+        const std::size_t colons = rest.find("::");
+        std::string_view part = rest;
+        if (colons != std::string_view::npos) {
+            part.remove_suffix(rest.size() - colons);
+        }
         if (!identifier(part)) {
             return false;
         }
         if (colons == std::string_view::npos) {
             return true;
         }
-        start = colons + 2U;
+        rest.remove_prefix(colons + 2U);
     }
 }
 
@@ -326,9 +332,7 @@ std::string embedded_source(const Options& options, const std::vector<std::byte>
     return source;
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
+int run_program(int argc, char** argv) {
     const std::optional<Options> parsed = parse_arguments(argc, argv);
     if (!parsed.has_value()) {
         return exit_usage;
@@ -389,4 +393,19 @@ int main(int argc, char** argv) {
         return exit_usage;
     }
     return exit_compiled;
+}
+
+} // namespace
+
+// The program's entry, its declared exception edge (STXC-EXC): a standard
+// exception the run lets out (an allocation, a stream) is reported and the
+// program exits with the usage-or-I/O status, never std::terminate.
+int main(int argc, char** argv) {
+    try {
+        return run_program(argc, argv);
+    } catch (const std::exception& error) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "gui_forms_helpbook_compiler: %s\n", error.what()));
+        return exit_usage;
+    }
 }
