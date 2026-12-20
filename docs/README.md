@@ -42,6 +42,7 @@ The top bar has NumPy's five sections. Each is a directory with an index page.
 | `dev/` | Contributor's guide: contributing, style, tools, library layers, frame internals, design decisions, roadmap, evidence | hand |
 | `release/` | Release notes, one page per series; the 1.0 page (`unreleased.md`) includes `packaging/RELEASE_NOTES.md`, which the release tool also appends to every GitHub release | hand |
 | `controls/generated/` | Alphabetical and by-function control indexes and the member manifest's summary from `tools/control_registry.py render`; the control schema page from `tools/control_schema.py render` | generated; do not edit |
+| `_extra/` | Files copied as they are to the site root (`html_extra_path`): `llms.txt`, the entry for agents, which names the MCP pages | hand |
 | `_static/` | `gui_forms.css` (adapted from NumPy's `numpy.css`), the logo mark and the card icons | hand |
 | `_static/code_map/`, `dev/code-map-statistics.md` | The code map's widget and its statistics page, from `tools/one_display/one_display.py --docs docs` | generated; do not edit |
 | `library/` | API reference inputs: docstrings, `manual.json`, archived captures; see `library/README.md` | hand; excluded |
