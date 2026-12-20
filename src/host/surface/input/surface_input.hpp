@@ -85,6 +85,12 @@ enum class SurfaceInputKind : std::uint8_t {
     // The host has work for the manager's thread (SurfaceHost::host_work):
     // posted from the host's own thread, run in the turn.
     host_work,
+    // A touch screen contact (the framebuffer host): action down, move, up
+    // or cancel, contact the host's identity for it while it lasts,
+    // position in surface logical units. The manager runs the touch rules
+    // (src/host/touch/touch_contact_rules.hpp) on the window it went down
+    // on; a contact that lands on a frame part or a tab steers the pointer.
+    touch,
 };
 
 enum class SurfacePointerAction : std::uint8_t {
@@ -134,6 +140,8 @@ struct SurfaceInputRecord final {
     // it (0 for none), and the window a dismissal names (HostWindowId).
     std::uint64_t sequence{};
     std::uint64_t window{};
+    // touch: the contact's identity while it lasts.
+    std::uint32_t contact{};
 };
 
 class SurfaceInputQueue final {

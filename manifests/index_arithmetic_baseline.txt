@@ -28,7 +28,6 @@ src/abi/stable/events/abi_event_fields.cpp	1
 src/abi/stable/registry/abi_registry.cpp	26
 src/abi/stable/tables/abi_rules.cpp	1
 src/abi/stable/tables/abi_windows.cpp	1
-src/audio/audio.cpp	16
 src/audio/loop_transport/loop_transport.cpp	4
 src/controls/automation/console/console_overlay.cpp	6
 src/controls/automation/core/automation_core.cpp	11

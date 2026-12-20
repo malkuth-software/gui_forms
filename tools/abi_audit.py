@@ -67,17 +67,20 @@ TARGETS: tuple[str, ...] = (
     "aarch64-apple-darwin",
 )
 
-# Scalar types admitted in the header, with their sizes in bytes.
+# Scalar types admitted in the header, with their sizes in bytes. `float` is
+# IEEE 754 binary32 on every target above and C#'s float (coordinator ruling,
+# 2026-12-21: the audio formats include 32-bit float samples);
+# src/abi/stable/entry/abi_entry.cpp asserts its size and IEC 559.
 SCALARS: dict[str, int] = {
     "int8_t": 1, "uint8_t": 1, "int16_t": 2, "uint16_t": 2,
-    "int32_t": 4, "uint32_t": 4, "int64_t": 8, "uint64_t": 8, "double": 8,
+    "int32_t": 4, "uint32_t": 4, "int64_t": 8, "uint64_t": 8, "float": 4, "double": 8,
 }
 POINTER_SIZE: int = 8
 # Words that name a type the ABI excludes: their size, signedness or
 # representation is implementation-defined, or they cannot cross a binding.
 FORBIDDEN_WORDS: tuple[str, ...] = (
     "enum", "union", "bool", "_Bool", "size_t", "ssize_t", "ptrdiff_t", "intptr_t", "uintptr_t",
-    "long", "short", "int", "unsigned", "signed", "float", "wchar_t", "char16_t", "char32_t",
+    "long", "short", "int", "unsigned", "signed", "wchar_t", "char16_t", "char32_t",
 )
 # A record passed by value may be at most this large; larger ones go by pointer.
 BY_VALUE_LIMIT: int = 16

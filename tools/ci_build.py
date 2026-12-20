@@ -339,7 +339,7 @@ def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int
     run('cmake', '-S', ROOT / 'gui_forms/tools/subdirectory_consumer', '-B', consumer, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', *toolchain_options(ROOT / 'gui_forms'),
         '-DGUI_FORMS_SOURCE_DIR=' + (ROOT / 'gui_forms').resolve().as_posix(),
-        '-DGUI_FORMS_BUILD_AUDIO=ON', '-DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx',
+        '-DGUI_FORMS_BUILD_AUDIO=ON',
         # The probe needs neither; leaving them out keeps the second
         # configure short.
         '-DGUI_FORMS_LOCALIZABLE_PLUGIN=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=OFF',
@@ -431,12 +431,6 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     toolkit: Path = build / ('gui-forms-sanitize' if sanitize else 'gui-forms')
     build_record_path(toolkit).unlink(missing_ok=True)
     options: list[str] = []
-    miniaudio: Path = toolkit / '_deps/gui_forms_miniaudio-src'
-    if (miniaudio / 'miniaudio.h').is_file():
-        # Source was restored from the pinned dependency cache. Audio.cmake
-        # checks both decoder/header digests before compiling it. A missing
-        # FetchContent stamp must not discard and clone these same bytes again.
-        options.append(f'-DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_MINIAUDIO={miniaudio}')
     prepare_host(ROOT / 'gui_forms', True)
     options.extend(host_options(host))
     if host == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true':

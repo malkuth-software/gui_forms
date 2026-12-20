@@ -174,7 +174,8 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
           "cancellation and the atomic thread pool.",
           ("animation", "threading")),
     Group("audio", "Audio",
-          "PCM clips, Ogg decoding and the audio engine in `GUIForms::Audio`.",
+          "Devices, callback and blocking streams, PCM clips, Ogg decoding and "
+          "the mixer in `GUIForms::Audio`.",
           ("audio",)),
     Group("a661", "ARINC 661 definition files",
           "ARINC 661 definition files in `GUIForms::A661`: the indexed model "

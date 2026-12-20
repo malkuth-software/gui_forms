@@ -47,11 +47,11 @@ def make_repository(directory: Path, files: dict[str, str]) -> str:
 
 
 class Fixture:
-    """A release tree whose pin files name two fixture upstream repositories.
+    """A release tree whose pin file names a fixture upstream repository.
 
     stx (stx.lock's commit: the stx packages, stx_skia and the third-party
-    sources) and miniaudio are elsewhere, as CI's FetchContent clones are,
-    and reached through checkouts.
+    sources) is elsewhere, as CI's FetchContent clone is, and reached through
+    a checkout.
     """
 
     def __init__(self, base: Path) -> None:
@@ -62,17 +62,12 @@ class Fixture:
                 "third_party/harfbuzz/src/hb.cc": "// hb\n", "third_party/freetype/LICENSE.TXT": "FTL\n",
                 "third_party/unicode/LICENSE.txt": "Unicode\n",
                 ".github/workflows/stx.yml": "name: stx\n"}),
-            "miniaudio": make_repository(base / "deps/miniaudio-src", {
-                "LICENSE": "MIT-0\n", "miniaudio.h": "/* ma */\n", "extras/stb_vorbis.c": "/* v */\n"}),
         }
-        self.checkouts: dict[str, Path] = {"stx": base / "deps/stx-src", "miniaudio": base / "deps/miniaudio-src"}
+        self.checkouts: dict[str, Path] = {"stx": base / "deps/stx-src"}
         self.revision: str = make_repository(self.root, {
             "CMakeLists.txt": "cmake_minimum_required(VERSION 3.25)\n",
             "tools/build_sdk.py": "# entry point\n",
             "cmake/llvm.cmake": "# toolchain\n",
-            "cmake/Audio.cmake": "FetchContent_Declare(gui_forms_miniaudio\n    GIT_TAG "
-                                 + self.revisions["miniaudio"] + "\n)\n",
-            "third_party/.gitignore": "/miniaudio/\n",
             "stx.lock": "[stx]\nrepository = \"malkuth-software/stx\"\ncommit = \"" + self.revisions["stx"] + "\"\n",
         })
 
@@ -118,8 +113,7 @@ class SourceArchiveTests(unittest.TestCase):
         name: str
         for name in ("CMakeLists.txt", "tools/build_sdk.py", "SDK_MANIFEST.json",
                      "stx/LICENSE", "stx/stx_skia/CMakeLists.txt", "stx/third_party/harfbuzz/src/hb.cc",
-                     "stx/third_party/freetype/LICENSE.TXT", "stx/third_party/unicode/LICENSE.txt",
-                     "third_party/miniaudio/miniaudio.h"):
+                     "stx/third_party/freetype/LICENSE.TXT", "stx/third_party/unicode/LICENSE.txt"):
             self.assertIn(self.top + name, members)
         self.assertNotIn(self.top + "stx/.github/workflows/stx.yml", members)
         for name in members:
@@ -137,7 +131,7 @@ class SourceArchiveTests(unittest.TestCase):
         for source in record["third_party"]:
             paths[source["name"]] = source["path"]
             revisions[source["name"]] = source["revision"]
-        self.assertEqual(paths, {"stx": "stx", "miniaudio": "third_party/miniaudio"})
+        self.assertEqual(paths, {"stx": "stx"})
         self.assertEqual(revisions, self.fixture.revisions)
         network: list[str] = []
         for source in record["network_inputs"]:
@@ -219,25 +213,24 @@ class SourceArchiveTests(unittest.TestCase):
             sdk.check_archive(self.archive, "0.2.2")
 
     def test_a_checkout_without_the_pin_is_refused(self) -> None:
-        other: Path = self.base / "other-miniaudio"
+        other: Path = self.base / "other-stx"
         make_repository(other, {"LICENSE": "other\n"})
-        with self.assertRaisesRegex(ValueError, "does not hold miniaudio's pin"):
-            sdk.package(self.fixture.root, VERSION, self.fixture.revision, self.base / "refused",
-                        {"stx": self.fixture.checkouts["stx"], "miniaudio": other})
+        with self.assertRaisesRegex(ValueError, "does not hold stx's pin"):
+            sdk.package(self.fixture.root, VERSION, self.fixture.revision, self.base / "refused", {"stx": other})
 
     def test_a_missing_pin_is_fetched_from_its_upstream(self) -> None:
-        upstream: Path = self.fixture.checkouts["miniaudio"]
+        upstream: Path = self.fixture.checkouts["stx"]
         source: sdk.VendoredSource = sdk.VendoredSource(
-            "miniaudio", "third_party/miniaudio", upstream.as_uri(), "cmake/Audio.cmake", "", "LICENSE", ())
+            "stx", "stx", upstream.as_uri(), "stx.lock", "", "LICENSE", (".github/",))
         work: Path = self.base / "fetch-work"
         work.mkdir(exist_ok=True)
-        fetched: Path = sdk.fetch_pin(source, self.fixture.revisions["miniaudio"], work)
-        self.assertTrue(sdk.has_commit(fetched, self.fixture.revisions["miniaudio"]))
-        self.assertEqual(sdk.tree_digest(sdk.git_tree(fetched, self.fixture.revisions["miniaudio"])),
-                         sdk.tree_digest(sdk.git_tree(upstream, self.fixture.revisions["miniaudio"])))
+        fetched: Path = sdk.fetch_pin(source, self.fixture.revisions["stx"], work)
+        self.assertTrue(sdk.has_commit(fetched, self.fixture.revisions["stx"]))
+        self.assertEqual(sdk.tree_digest(sdk.git_tree(fetched, self.fixture.revisions["stx"])),
+                         sdk.tree_digest(sdk.git_tree(upstream, self.fixture.revisions["stx"])))
 
     def test_checkout_arguments_name_vendored_sources(self) -> None:
-        self.assertEqual(sdk.parse_checkouts(["miniaudio=/tmp/m"]), {"miniaudio": Path("/tmp/m")})
+        self.assertEqual(sdk.parse_checkouts(["stx=/tmp/s"]), {"stx": Path("/tmp/s")})
         with self.assertRaises(ValueError):
             sdk.parse_checkouts(["skia=/tmp/s"])
 

@@ -470,14 +470,6 @@ jobs:
             gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ matrix.platform }}-
-      # Restored on every run, saved only on main (below): a pull request's
-      # copy could be restored by no other ref.
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        id: dependencies
-        with:
-          path: |
-            gui_forms/third_party/miniaudio
-          key: gui-deps-v5-${{ runner.os }}-${{ hashFiles('gui_forms/cmake/Audio.cmake') }}
       # Called from native.yml: this run's native job for the platform compiled
       # the toolkit and tests of this very tree and archived its .ccache (or,
       # on a promoted main run, the archive of the run that tested this tree).
@@ -659,27 +651,7 @@ jobs:
       # build's cache must never become the newest entry the next run restores.
       # Only main saves (pull requests restore main's): per-PR entries evicted
       # the dependency caches from the repository's 10 GB. The one exception is
-      # a pull request's own objects after a build that mostly missed (below). The dependencies
-      # are saved after the build, which fetched miniaudio's sources.
-      # The sources are platform-neutral, so the entry is keyed by the runner's
-      # OS only (Linux x64 and arm64 share one; Windows stays apart, as the
-      # Actions cache restores no entry across Windows and the others). The
-      # miniaudio Git checkout FetchContent made is kept at third_party/miniaudio,
-      # the place cmake/Audio.cmake (and the source SDK) read it from.
-      - name: Keep the fetched miniaudio sources with the other dependencies
-        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.dependencies.outputs.cache-hit != 'true'
-        run: |
-          fetched=".build/native-${{ matrix.platform }}/gui-forms/_deps/gui_forms_miniaudio-src"
-          if [ ! -f gui_forms/third_party/miniaudio/miniaudio.h ] && [ -f "$fetched/miniaudio.h" ]; then
-            mkdir -p gui_forms/third_party/miniaudio
-            tar -C "$fetched" -cf - . | tar -C gui_forms/third_party/miniaudio -xf -
-          fi
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.dependencies.outputs.cache-hit != 'true'
-        with:
-          path: |
-            gui_forms/third_party/miniaudio
-          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+      # a pull request's own objects after a build that mostly missed (below).
       # The saved cache is this build's working set, not every generation up
       # to CCACHE_MAXSIZE (notes:planning/BUILD_SIZE_PLAN_2026-10-23.md, step 1).
       # The deployment build compiles everything, so the set is complete.
@@ -744,10 +716,8 @@ jobs:
         env:
           COMPILER_CACHE: ${{ inputs.from_native && github.event_name == 'push' && github.ref == 'refs/heads/main' && '--compiler-cache' || '' }}
         run: |
-          miniaudio="$BUILD_DIR/_deps/gui_forms_miniaudio-src"
-          if [ -f gui_forms/third_party/miniaudio/miniaudio.h ]; then miniaudio=gui_forms/third_party/miniaudio; fi
           python gui_forms/tools/package_sdk.py --version "$RELEASE_VERSION" --revision "${{ github.sha }}" --out dist \
-            --checkout "stx=$BUILD_DIR/_deps/gui_forms_stx-src" --checkout "miniaudio=$miniaudio" --fetch-missing $COMPILER_CACHE
+            --checkout "stx=$BUILD_DIR/_deps/gui_forms_stx-src" --fetch-missing $COMPILER_CACHE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: matrix.platform == 'linux-x64' && !(inputs.from_native && github.event_name == 'pull_request')
         with:

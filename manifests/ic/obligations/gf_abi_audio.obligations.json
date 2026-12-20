@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "component": "gf_abi::audio",
+  "generated_by": "tools/ic_declarations.py",
+  "declaration": {
+    "path": "include/gui_forms/c/gf_abi_audio.ic.toml",
+    "sha256": "28229d2e2b48edc93bd60deb350186aeb3e018c98148324364f1e4f096c00c3d"
+  },
+  "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
+  "obligations": [
+    {
+      "id": "gf_abi.audio.backend_built.requires.backend_built_output",
+      "kind": "entry-check",
+      "statement": "backend_built runs only when not_null(built); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_backend_built_output, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.backend_built.refusal.backend_built_output",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(built), backend_built changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.list_devices.requires.list_devices_outputs",
+      "kind": "entry-check",
+      "statement": "list_devices runs only when not_null(device_count) and not_null(text_required) and not_null(truncated); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_list_devices_outputs, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.list_devices.refusal.list_devices_outputs",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(device_count) and not_null(text_required) and not_null(truncated), list_devices changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.open_stream.requires.open_stream_inputs",
+      "kind": "entry-check",
+      "statement": "open_stream runs only when not_null(config) and not_null(callbacks) and not_null(stream); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_open_stream_inputs, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.open_stream.refusal.open_stream_inputs",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(config) and not_null(callbacks) and not_null(stream), open_stream changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.open_blocking_stream.requires.open_blocking_stream_inputs",
+      "kind": "entry-check",
+      "statement": "open_blocking_stream runs only when not_null(config) and not_null(stream); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_open_blocking_stream_inputs, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.open_blocking_stream.refusal.open_blocking_stream_inputs",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(config) and not_null(stream), open_blocking_stream changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.state.requires.state_output",
+      "kind": "entry-check",
+      "statement": "state runs only when not_null(state); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_state_output, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.state.refusal.state_output",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(state), state changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.facts.requires.facts_output",
+      "kind": "entry-check",
+      "statement": "facts runs only when not_null(facts); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_facts_output, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.facts.refusal.facts_output",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(facts), facts changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.counters.requires.counters_output",
+      "kind": "entry-check",
+      "statement": "counters runs only when not_null(counters); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_counters_output, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.counters.refusal.counters_output",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(counters), counters changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.write.requires.write_buffers",
+      "kind": "entry-check",
+      "statement": "write runs only when not_null(written) and (not_null(frames) or frame_count == 0); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_write_buffers, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.write.refusal.write_buffers",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(written) and (not_null(frames) or frame_count == 0), write changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.read.requires.read_buffers",
+      "kind": "entry-check",
+      "statement": "read runs only when not_null(read) and (not_null(frames) or frame_count == 0); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_read_buffers, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.read.refusal.read_buffers",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(read) and (not_null(frames) or frame_count == 0), read changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.writable_frames.requires.writable_frames_output",
+      "kind": "entry-check",
+      "statement": "writable_frames runs only when not_null(frames); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_writable_frames_output, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.writable_frames.refusal.writable_frames_output",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(frames), writable_frames changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.readable_frames.requires.readable_frames_output",
+      "kind": "entry-check",
+      "statement": "readable_frames runs only when not_null(frames); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "evidence": "generated check gui_forms::abi1::ic_audio::admits_readable_frames_output, called in src/abi/stable/tables/abi_audio.cpp"
+    },
+    {
+      "id": "gf_abi.audio.readable_frames.refusal.readable_frames_output",
+      "kind": "refusal-leaves",
+      "statement": "Unless not_null(frames), readable_frames changes nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gf_abi.audio.identity",
+      "kind": "identity",
+      "statement": "A stale identity (generational) is refused: returns GF_STATUS_STALE_HANDLE, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    }
+  ]
+}

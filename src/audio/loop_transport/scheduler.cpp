@@ -8,12 +8,17 @@
 namespace gui_forms::audio_experiment {
 namespace {
 constexpr std::uint64_t maximum_frame = std::numeric_limits<std::uint64_t>::max();
+// The model counts engine frames at any rate up to 192 kHz: 600 seconds of
+// clip, 10 seconds of lead and one second of fade at that rate.
+constexpr std::uint64_t maximum_clip_frames = 600ULL * 192000ULL;
+constexpr std::uint64_t maximum_lead_frames = 10ULL * 192000ULL;
+constexpr std::uint64_t maximum_fade_frames = 192000ULL;
 bool terminal(RequestPhase phase) noexcept {
     const bool result = phase != RequestPhase::queued && phase != RequestPhase::admitted;
     return result;
 }
 bool valid_clip(ClipShape clip) noexcept {
-    const bool valid = clip.frames > 0 && clip.frames <= 28800000 &&
+    const bool valid = clip.frames > 0 && clip.frames <= maximum_clip_frames &&
         clip.bar_frames > 0 && clip.bar_frames <= clip.frames;
     return valid;
 }
@@ -43,7 +48,7 @@ LoopScheduler::LoopScheduler(std::uint64_t epoch, std::uint64_t initial_frame,
     : epoch_(epoch), frame_(initial_frame), next_id_(first_id), closed_(epoch == 0 || first_id == 0) {}
 RequestResult LoopScheduler::change(ClipShape clip, ChangeTiming timing) noexcept {
     const bool valid = valid_clip(clip);
-    if (!valid || timing.lead_frames > 480000 || timing.fade_frames > 48000) {
+    if (!valid || timing.lead_frames > maximum_lead_frames || timing.fade_frames > maximum_fade_frames) {
         return {ScheduleStatus::invalid, 0};
     }
     std::size_t payload{};

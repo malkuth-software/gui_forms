@@ -48,12 +48,13 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
     if (floating) {
         entry.options.initially_visible = false;
     }
-    // Where the layer opens: the primary window fills the surface, a popup
-    // is where the program put it, every other window is centred over its
-    // owner (cascaded when that spot is taken).
+    // Where the layer opens: the primary window fills the surface (or,
+    // framed, opens centred on it), a popup is where the program put it,
+    // every other window is centred over its owner (cascaded when that spot
+    // is taken).
     const Size extent = runtime_.desk.extent();
     Rect content{};
-    if (kind == HostWindowKind::primary) {
+    if (kind == HostWindowKind::primary && !runtime_.desk.primary_framed()) {
         content = Rect{0.0, 0.0, extent.width, extent.height};
     } else if (popup.present()) {
         content = Rect{((*popup.value())).origin.x, ((*popup.value())).origin.y, entry.options.initial_size.width,

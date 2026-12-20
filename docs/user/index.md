@@ -152,9 +152,11 @@ for-windows-forms-developers
 :maxdepth: 1
 
 audio
+audio-portaudio
 c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
+running-on-a-framebuffer
 compositor-cooperation
 presentation
 presentation-shim

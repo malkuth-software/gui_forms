@@ -1,0 +1,615 @@
+{
+  "schema": 1,
+  "component": "gf_abi::audio",
+  "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml",
+  "generated_by": "tools/ic_declarations.py",
+  "status": "stub: the block bodies are phase IC2 (the engine); each block says what its body must do",
+  "states": [],
+  "initial": null,
+  "state_query": null,
+  "blocks": [
+    {
+      "name": "gf_abi.audio.backend_built",
+      "mode": "legal",
+      "call": "backend_built",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "built",
+          "type": "uint32_t*",
+          "bounded_by": [
+            "not_null(built)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(built)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.backend_built.misuse.backend_built_output",
+      "mode": "misuse",
+      "call": "backend_built",
+      "violates": "not_null(built)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.backend_name",
+      "mode": "legal",
+      "call": "backend_name",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "buffer_too_small",
+          "when": "code: the buffer is smaller than the name",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.list_devices",
+      "mode": "legal",
+      "call": "list_devices",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "device_count",
+          "type": "uint64_t*",
+          "bounded_by": [
+            "not_null(device_count) and not_null(text_required) and not_null(truncated)"
+          ]
+        },
+        {
+          "name": "text_required",
+          "type": "uint64_t*",
+          "bounded_by": [
+            "not_null(device_count) and not_null(text_required) and not_null(truncated)"
+          ]
+        },
+        {
+          "name": "truncated",
+          "type": "uint32_t*",
+          "bounded_by": [
+            "not_null(device_count) and not_null(text_required) and not_null(truncated)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(device_count) and not_null(text_required) and not_null(truncated)"
+      ],
+      "fails": [
+        {
+          "failure": "buffer_too_small",
+          "when": "code: a buffer is smaller than the snapshot",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "not_found",
+          "when": "GF_STATUS_NOT_FOUND when no server or device answers.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.list_devices.misuse.list_devices_outputs",
+      "mode": "misuse",
+      "call": "list_devices",
+      "violates": "not_null(device_count) and not_null(text_required) and not_null(truncated)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.open_stream",
+      "mode": "legal",
+      "call": "open_stream",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "config",
+          "type": "gf_audio_stream_config*",
+          "bounded_by": [
+            "not_null(config) and not_null(callbacks) and not_null(stream)"
+          ]
+        },
+        {
+          "name": "callbacks",
+          "type": "gf_audio_stream_callbacks*",
+          "bounded_by": [
+            "not_null(config) and not_null(callbacks) and not_null(stream)"
+          ]
+        },
+        {
+          "name": "stream",
+          "type": "gf_audio_stream*",
+          "bounded_by": [
+            "not_null(config) and not_null(callbacks) and not_null(stream)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(config) and not_null(callbacks) and not_null(stream)"
+      ],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "GF_STATUS_INVALID_ARGUMENT for a configuration outside the limits, the error detail naming the field.",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "not_found",
+          "when": "GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound server at all.",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "limit_exceeded",
+          "when": "GF_STATUS_LIMIT_EXCEEDED for a device another program holds.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {
+        "type": "gf_audio_stream",
+        "owns": "caller"
+      }
+    },
+    {
+      "name": "gf_abi.audio.open_stream.misuse.open_stream_inputs",
+      "mode": "misuse",
+      "call": "open_stream",
+      "violates": "not_null(config) and not_null(callbacks) and not_null(stream)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.open_blocking_stream",
+      "mode": "legal",
+      "call": "open_blocking_stream",
+      "kind": "static",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "config",
+          "type": "gf_audio_stream_config*",
+          "bounded_by": [
+            "not_null(config) and not_null(stream)"
+          ]
+        },
+        {
+          "name": "stream",
+          "type": "gf_audio_stream*",
+          "bounded_by": [
+            "not_null(config) and not_null(stream)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(config) and not_null(stream)"
+      ],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "GF_STATUS_INVALID_ARGUMENT for a configuration outside the limits, the error detail naming the field.",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "not_found",
+          "when": "GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound server at all.",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "limit_exceeded",
+          "when": "GF_STATUS_LIMIT_EXCEEDED for a device another program holds.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {
+        "type": "gf_audio_stream",
+        "owns": "caller"
+      }
+    },
+    {
+      "name": "gf_abi.audio.open_blocking_stream.misuse.open_blocking_stream_inputs",
+      "mode": "misuse",
+      "call": "open_blocking_stream",
+      "violates": "not_null(config) and not_null(stream)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.start",
+      "mode": "legal",
+      "call": "start",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "removed",
+          "when": "GF_STATUS_REMOVED once LOST or FAILED.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.abort",
+      "mode": "legal",
+      "call": "abort",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "wrong_handle_kind",
+          "when": "code: abort takes a callback stream",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.state",
+      "mode": "legal",
+      "call": "state",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "state",
+          "type": "gf_audio_stream_state*",
+          "bounded_by": [
+            "not_null(state)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(state)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.state.misuse.state_output",
+      "mode": "misuse",
+      "call": "state",
+      "violates": "not_null(state)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.facts",
+      "mode": "legal",
+      "call": "facts",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "facts",
+          "type": "gf_audio_stream_facts*",
+          "bounded_by": [
+            "not_null(facts)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(facts)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.facts.misuse.facts_output",
+      "mode": "misuse",
+      "call": "facts",
+      "violates": "not_null(facts)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.counters",
+      "mode": "legal",
+      "call": "counters",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "counters",
+          "type": "gf_audio_stream_counters*",
+          "bounded_by": [
+            "not_null(counters)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(counters)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.counters.misuse.counters_output",
+      "mode": "misuse",
+      "call": "counters",
+      "violates": "not_null(counters)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.write",
+      "mode": "legal",
+      "call": "write",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "frames",
+          "type": "float*",
+          "bounded_by": [
+            "not_null(written) and (not_null(frames) or frame_count == 0)"
+          ]
+        },
+        {
+          "name": "frame_count",
+          "type": "uint64_t",
+          "bounded_by": [
+            "not_null(written) and (not_null(frames) or frame_count == 0)"
+          ]
+        },
+        {
+          "name": "written",
+          "type": "uint64_t*",
+          "bounded_by": [
+            "not_null(written) and (not_null(frames) or frame_count == 0)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(written) and (not_null(frames) or frame_count == 0)"
+      ],
+      "fails": [
+        {
+          "failure": "wrong_handle_kind",
+          "when": "code: write takes a blocking stream",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "removed",
+          "when": "GF_STATUS_REMOVED once LOST or FAILED.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.write.misuse.write_buffers",
+      "mode": "misuse",
+      "call": "write",
+      "violates": "not_null(written) and (not_null(frames) or frame_count == 0)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.read",
+      "mode": "legal",
+      "call": "read",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "frames",
+          "type": "float*",
+          "bounded_by": [
+            "not_null(read) and (not_null(frames) or frame_count == 0)"
+          ]
+        },
+        {
+          "name": "frame_count",
+          "type": "uint64_t",
+          "bounded_by": [
+            "not_null(read) and (not_null(frames) or frame_count == 0)"
+          ]
+        },
+        {
+          "name": "read",
+          "type": "uint64_t*",
+          "bounded_by": [
+            "not_null(read) and (not_null(frames) or frame_count == 0)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(read) and (not_null(frames) or frame_count == 0)"
+      ],
+      "fails": [
+        {
+          "failure": "wrong_handle_kind",
+          "when": "code: read takes a blocking stream",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "removed",
+          "when": "GF_STATUS_REMOVED once LOST or FAILED.",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.read.misuse.read_buffers",
+      "mode": "misuse",
+      "call": "read",
+      "violates": "not_null(read) and (not_null(frames) or frame_count == 0)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.writable_frames",
+      "mode": "legal",
+      "call": "writable_frames",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "frames",
+          "type": "uint64_t*",
+          "bounded_by": [
+            "not_null(frames)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(frames)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.writable_frames.misuse.writable_frames_output",
+      "mode": "misuse",
+      "call": "writable_frames",
+      "violates": "not_null(frames)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.audio.readable_frames",
+      "mode": "legal",
+      "call": "readable_frames",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::audio"
+        },
+        {
+          "name": "frames",
+          "type": "uint64_t*",
+          "bounded_by": [
+            "not_null(frames)"
+          ]
+        }
+      ],
+      "requires": [
+        "not_null(frames)"
+      ],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.audio.readable_frames.misuse.readable_frames_output",
+      "mode": "misuse",
+      "call": "readable_frames",
+      "violates": "not_null(frames)",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_INVALID_ARGUMENT"
+      },
+      "leaves": "unchanged"
+    }
+  ]
+}

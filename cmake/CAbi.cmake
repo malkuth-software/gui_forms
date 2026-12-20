@@ -193,6 +193,14 @@ target_compile_definitions(gui_forms_abi_objects
 if(TARGET gui_forms_host_windows)
     target_compile_definitions(gui_forms_abi_objects PRIVATE GF_ABI_HAS_WINDOWS_PAINT_ENDPOINT=1)
 endif()
+# The audio table (GF_TABLE_AUDIO, since 1.10) where the build has
+# GUIForms::Audio (GUI_FORMS_BUILD_AUDIO; cmake/Audio.cmake is included
+# before this file). Without it the table id gives GF_STATUS_NOT_FOUND.
+if(TARGET gui_forms_audio)
+    target_sources(gui_forms_abi_objects PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/abi/stable/tables/abi_audio.cpp)
+    target_compile_definitions(gui_forms_abi_objects PRIVATE GF_ABI_HAS_AUDIO=1)
+    target_link_libraries(gui_forms_abi_objects PRIVATE gui_forms_audio)
+endif()
 # The Win32 compatibility shim, part of the library on Windows (one module,
 # owner decision 2026-11-15, "Fold it in"): its gf_compat_ functions call the
 # paint endpoint table directly, and the link .def below exports them under
@@ -218,6 +226,9 @@ add_library(gui_forms_abi SHARED
 # (gui_forms_application_library); the raster module's objects add the
 # drawing executor, whose archive is linked ordinarily.
 target_link_libraries(gui_forms_abi PRIVATE gui_forms_application stxlib::boundary)
+if(TARGET gui_forms_audio)
+    target_link_libraries(gui_forms_abi PRIVATE gui_forms_audio)
+endif()
 # The library's own allocations, at the module boundary (owner, 2026-11-22:
 # code inside GUI.Forms uses our allocator): the module compiles the global
 # operator new and delete over STXlib's allocator
@@ -370,6 +381,7 @@ add_library(gui_forms_abi_conformance_kit STATIC
     src/abi/conformance/gf_conformance_list_view.c
     src/abi/conformance/gf_conformance_automation.c
     src/abi/conformance/gf_conformance_settings.c
+    src/abi/conformance/gf_conformance_audio.c
     src/abi/conformance/gf_conformance_docking.c
     src/abi/conformance/gf_conformance_help.c
     src/abi/conformance/gf_conformance_splashscreen.c

@@ -2134,6 +2134,129 @@ public unsafe struct gf_settings_table
     public delegate* unmanaged[Cdecl]<gf_object, gf_status> stop_following;
 }
 
+/// <summary>gf_audio_device (extensible, 56 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_device
+{
+    public uint struct_size;
+    public gf_audio_backend backend;
+    public gf_audio_direction direction;
+    public uint is_default;
+    public uint channels;
+    public uint rate;
+    public gf_utf8_view id;
+    public gf_utf8_view name;
+}
+
+/// <summary>gf_audio_stream_config (extensible, 80 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_stream_config
+{
+    public uint struct_size;
+    public uint rate;
+    public uint output_channels;
+    public uint input_channels;
+    public uint block_frames;
+    public gf_audio_backend backend;
+    public long buffering_nanoseconds;
+    public gf_utf8_view output_device;
+    public gf_utf8_view input_device;
+    public gf_utf8_view application_name;
+}
+
+/// <summary>gf_audio_block (extensible, 56 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_block
+{
+    public uint struct_size;
+    public uint frames;
+    public ulong position;
+    public long now_nanoseconds;
+    public long output_time_nanoseconds;
+    public long input_time_nanoseconds;
+    public uint output_underflow;
+    public uint input_overflow;
+    public uint input_underflow;
+    public uint reserved;
+}
+
+/// <summary>gf_audio_notice (extensible, 16 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_notice
+{
+    public uint struct_size;
+    public gf_audio_notice_kind kind;
+    public gf_audio_stream_state state;
+    public gf_audio_direction direction;
+}
+
+/// <summary>gf_audio_stream_callbacks (extensible, 40 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_stream_callbacks
+{
+    public uint struct_size;
+    public uint reserved;
+    public void* context;
+    public delegate* unmanaged[Cdecl]<void*, gf_audio_block*, float*, float*, gf_audio_block_answer> process;
+    public delegate* unmanaged[Cdecl]<void*, gf_audio_notice*, void> changed;
+    public delegate* unmanaged[Cdecl]<void*, void> release;
+}
+
+/// <summary>gf_audio_stream_facts (extensible, 48 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_stream_facts
+{
+    public uint struct_size;
+    public gf_audio_backend backend;
+    public uint output_rate;
+    public uint input_rate;
+    public gf_audio_sample_format output_format;
+    public gf_audio_sample_format input_format;
+    public uint output_channels;
+    public uint input_channels;
+    public long output_latency_nanoseconds;
+    public long input_latency_nanoseconds;
+}
+
+/// <summary>gf_audio_stream_counters (extensible, 64 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_stream_counters
+{
+    public uint struct_size;
+    public uint reserved;
+    public ulong blocks;
+    public ulong frames;
+    public ulong output_underflows;
+    public ulong input_overflows;
+    public ulong input_underflows;
+    public ulong device_losses;
+    public ulong device_changes;
+}
+
+/// <summary>gf_audio_table (table, 136 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_audio_table
+{
+    public uint struct_size;
+    public uint abi_minor;
+    public delegate* unmanaged[Cdecl]<gf_audio_backend, uint*, gf_status> backend_built;
+    public delegate* unmanaged[Cdecl]<gf_audio_backend, byte*, ulong, ulong*, gf_status> backend_name;
+    public delegate* unmanaged[Cdecl]<gf_audio_backend, gf_audio_device*, ulong, ulong*, byte*, ulong, ulong*, uint*, gf_status> list_devices;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream_config*, gf_audio_stream_callbacks*, gf_audio_stream*, gf_status> open_stream;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream_config*, gf_audio_stream*, gf_status> open_blocking_stream;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_status> start;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_status> stop;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_status> abort;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_status> close;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_audio_stream_state*, gf_status> state;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_audio_stream_facts*, gf_status> facts;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, gf_audio_stream_counters*, gf_status> counters;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, float*, ulong, long, ulong*, gf_status> write;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, float*, ulong, long, ulong*, gf_status> read;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, ulong*, gf_status> writable_frames;
+    public delegate* unmanaged[Cdecl]<gf_audio_stream, ulong*, gf_status> readable_frames;
+}
+
 /// <summary>gf_windows_paint_endpoint_table (table, 104 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_windows_paint_endpoint_table

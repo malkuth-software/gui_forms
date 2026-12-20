@@ -21,7 +21,7 @@ test_build_sdk.py checks the two stay equal.
 that default (FEATURE_SETS): one install then serves every product, as
 template_harness's lockstep build uses it.
 
-In a source SDK archive the text sources and miniaudio are already in place
+In a source SDK archive the text sources are already in place
 (SDK_MANIFEST.json lists them) and are not fetched; in a Git checkout they
 are fetched as ci_build.py fetches them. --target names the platform to
 build for; only the host's platform is admitted until per-target toolchains

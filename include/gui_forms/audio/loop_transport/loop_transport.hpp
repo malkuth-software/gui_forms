@@ -20,7 +20,11 @@ struct AudioLoopReceipt final {
     AudioLoopPhase phase{AudioLoopPhase::queued};
     std::uint64_t id{}, epoch{}, admission_frame{}, application_frame{};
 };
-// Development profile: fixed-rate stereo 48 kHz loops, no seek or pitch.
+// Development profile: fixed-rate stereo loops, no seek or pitch. A change's
+// frames count the incoming clip's own; the clip is converted to the engine's
+// rate (AudioEngine::rate) when the change is enqueued, its frames with it, and
+// receipts count the engine's frames. While a transport is open the engine
+// keeps its rate (AudioEngine::poll defers a device rate change until it closes).
 // One control thread creates, commands, polls and destroys this owner. Commands
 // are enqueued, then admitted at an audio read boundary; poll distinguishes them.
 // The current source grid selects the first boundary strictly after admission+
@@ -29,8 +33,8 @@ struct AudioLoopReceipt final {
 // advances. Stop preserves pause/time; only a new engine transport gets an epoch.
 // 16 commands, 32 retained clip slots, 64 bounded receipts. Full admission leaves
 // prior work unchanged. Poll/command calls reclaim retired clips on this thread.
-// Clip lengths are 1..28,800,000 frames; bar is 1..incoming clip length, lead
-// 0..480,000 and fade 0..48,000. For N>=2 the old track gains 1-j/(N-1) on
+// Clips are up to 600 seconds; bar is 1..incoming clip length, lead up to ten
+// seconds and fade up to one second of the incoming clip's frames. For N>=2 the old track gains 1-j/(N-1) on
 // samples j=0..N-1 while the new track has full gain. N=0/1 cuts immediately.
 // Mixing overlap can clip. A change during a fade replaces only the pending
 // request, preserves its original admission+lead cutoff and waits for fade end.

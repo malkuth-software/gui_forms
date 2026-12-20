@@ -31,6 +31,10 @@ HOST_OPTION_NAMES: dict[str, str] = {'WINDOWS': 'windows', 'MACOS': 'macos', 'LI
 FREEBSD_ARCHES: tuple[str, ...] = ('x64', 'arm64')
 FREEBSD_TARGET_VARIABLE: str = 'GUI_FORMS_FREEBSD_TARGET'
 FREEBSD_X11_VARIABLE: str = 'GUI_FORMS_FREEBSD_X11'
+# The framebuffer host (GUI_FORMS_ENABLE_FRAMEBUFFER_HOST; docs/user/running-on-a-framebuffer.md) on a
+# Linux or FreeBSD build when GUI_FORMS_FRAMEBUFFER=1: off by default, so no CI build carries a host
+# whose programs take the console.
+FRAMEBUFFER_VARIABLE: str = 'GUI_FORMS_FRAMEBUFFER'
 
 # The Windows targets (owner, 2026-12-05, the windows-arm64 study): x64
 # (x86_64-pc-windows-msvc) and arm64 (aarch64-pc-windows-msvc).
@@ -113,6 +117,7 @@ def host_options(host: str) -> list[str]:
     Every host builds the Skia adapters on stx_skia (from the stx package) and uses the
     text engine (STXlib). freebsd builds the X11 host when FREEBSD_X11_VARIABLE is 1, else none:
     the library, its offscreen raster and the surface host, which the FreeBSD test hosts run.
+    linux and freebsd add the framebuffer host when FRAMEBUFFER_VARIABLE is 1.
     """
     options: list[str] = []
     native: str = host
@@ -124,6 +129,8 @@ def host_options(host: str) -> list[str]:
         if HOST_OPTION_NAMES[name] == native:
             enabled = 'ON'
         options.append(f'-DGUI_FORMS_ENABLE_{name}_HOST={enabled}')
+    framebuffer: bool = host in ('linux', 'freebsd') and os.environ.get(FRAMEBUFFER_VARIABLE) == '1'
+    options.append('-DGUI_FORMS_ENABLE_FRAMEBUFFER_HOST=' + ('ON' if framebuffer else 'OFF'))
     options.extend(['-DGUI_FORMS_ENABLE_SKIA=ON'])
     return options
 
@@ -216,7 +223,7 @@ def toolkit_options(source: Path, prefix: Path, tests: bool) -> list[str]:
             '-DCMAKE_POSITION_INDEPENDENT_CODE=ON', '-DGUI_FORMS_LTO=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=ON',
             '-DGUI_FORMS_INSTALL_GALLERY_MODEL=ON', '-DGUI_FORMS_INSTALL_LAB=ON',
             f'-DGUI_FORMS_TEST_CACHE={tests_option}', f'-DGUI_FORMS_REFERENCE_ARITHMETIC={tests_option}',
-            '-DGUI_FORMS_BUILD_AUDIO=ON', '-DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx', f'-DCMAKE_INSTALL_PREFIX={prefix}']
+            '-DGUI_FORMS_BUILD_AUDIO=ON', f'-DCMAKE_INSTALL_PREFIX={prefix}']
 
 
 if __name__ == '__main__':

@@ -485,6 +485,16 @@ class FreeBSDTargetTests(unittest.TestCase):
         with mock.patch.dict('os.environ', {toolkit_configure.FREEBSD_X11_VARIABLE: '1'}):
             self.assertIn('-DGUI_FORMS_ENABLE_LINUX_HOST=ON', toolkit_configure.host_options('freebsd'))
 
+    def test_host_options_build_the_framebuffer_only_when_asked_on_linux_and_freebsd(self) -> None:
+        import toolkit_configure
+        host: str
+        for host in ('linux', 'freebsd', 'macos', 'windows'):
+            with mock.patch.dict('os.environ', {toolkit_configure.FRAMEBUFFER_VARIABLE: ''}):
+                self.assertIn('-DGUI_FORMS_ENABLE_FRAMEBUFFER_HOST=OFF', toolkit_configure.host_options(host))
+            with mock.patch.dict('os.environ', {toolkit_configure.FRAMEBUFFER_VARIABLE: '1'}):
+                expected: str = 'ON' if host in ('linux', 'freebsd') else 'OFF'
+                self.assertIn('-DGUI_FORMS_ENABLE_FRAMEBUFFER_HOST=' + expected, toolkit_configure.host_options(host))
+
     def test_the_testhost_job_is_a_run_list_stxtest_accepts(self) -> None:
         """The lines run_list.h's grammar takes: the header, NAME=value, then five tab fields with a
         timeout of 1..60 and paths relative to the job, and every program is in the job."""

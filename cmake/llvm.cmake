@@ -148,7 +148,15 @@ if(NOT _gf_in_try_compile)
 endif()
 set(GUI_FORMS_LLD "${GUI_FORMS_LLD}" CACHE FILEPATH "lld of the compiler's LLVM release (cmake/llvm.cmake)" FORCE)
 set(CMAKE_LINKER "${GUI_FORMS_LLD}" CACHE FILEPATH "LLVM linker (cmake/llvm.cmake)" FORCE)
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
+# CMAKE_LINKER_TYPE LLD, except for a FreeBSD target where this CMake has no
+# Platform/FreeBSD-Clang-C.cmake (CMake before 4): there Clang takes the GNU
+# platform files, LINKER_TYPE LLD is unknown, and the first try_compile
+# refuses it. The -fuse-ld and --ld-path flags below choose lld either way.
+set(_gf_linker_type_known TRUE)
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT EXISTS "${CMAKE_ROOT}/Modules/Platform/FreeBSD-Clang-C.cmake")
+    set(_gf_linker_type_known FALSE)
+endif()
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29 AND _gf_linker_type_known)
     set(CMAKE_LINKER_TYPE LLD)
 endif()
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES GUI_FORMS_LLD)

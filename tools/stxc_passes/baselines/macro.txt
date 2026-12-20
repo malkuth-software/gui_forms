@@ -21,12 +21,6 @@ include/gui_forms/export/threading_export.hpp	macro.object	#define GUI_FORMS_THR
 include/gui_forms/export/threading_export.hpp	macro.object	#define GUI_FORMS_THREADING_API __declspec(dllimport)	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
 include/gui_forms/text/localizable/localizable_property.hpp	macro.function	#define GUI_FORMS_LOCALIZABLE(property)	stays: the empty form of an attribute macro for compilers without the attribute
 include/gui_forms/text/localizable/localizable_property.hpp	macro.function	#define GUI_FORMS_LOCALIZABLE(property) [[clang::annotate("gui_forms.localizable:" #property)]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
-src/audio/audio.cpp	macro.flag	#define MINIAUDIO_IMPLEMENTATION	stays: configures vendored code that reads it with the preprocessor
-src/audio/audio.cpp	macro.flag	#define STB_VORBIS_NO_INTEGER_CONVERSION	stays: configures vendored code that reads it with the preprocessor
-src/audio/audio.cpp	macro.flag	#define STB_VORBIS_NO_PUSHDATA_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
-src/audio/audio.cpp	macro.flag	#define STB_VORBIS_NO_STDIO	stays: configures vendored code that reads it with the preprocessor
-src/audio/audio.cpp	macro.object	#define STB_VORBIS_MAX_CHANNELS 2	stays: configures vendored code that reads it with the preprocessor
-src/audio/audio.cpp	macro.object	#define qsort vorbis_sort	stays: configures vendored code that reads it with the preprocessor
 src/controls/gallery_controls.cpp	macro.object	#define GUI_FORMS_VERSION_STRING "unversioned"	stays: a build switch read by #if
 src/core/allocation/allocation_sites/allocation_sites_seam.hpp	macro.object	#define GUI_FORMS_ALLOCATION_SITES_ON 0	stays: a build switch read by #if
 src/core/allocation/allocation_sites/allocation_sites_seam.hpp	macro.object	#define GUI_FORMS_ALLOCATION_SITES_ON 1	stays: a build switch read by #if

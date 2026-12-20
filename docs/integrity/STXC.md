@@ -115,7 +115,7 @@ C ABI, in-tree programs), the checks in gui_forms_tests, and the checkers
 and CI tools of template_harness. stx is in scope for the gates its CI
 runs, named where they apply.
 
-**Out of scope.** Third-party code: the Skia fork in stx, miniaudio, the
+**Out of scope.** Third-party code: the Skia fork in stx, the
 Unicode and tzdata inputs. The host surface (code whose job is to call the
 operating system or the window system: the platform hosts, STXlib's
 `src/hosted/`, the C ABI's foreign side) is exempt from the rules a portable

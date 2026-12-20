@@ -104,6 +104,12 @@ struct SurfaceHostLayer final {
 struct SurfaceHostStart final {
     Size extent{1.0, 1.0};
     double scale{1.0};
+    // The primary window has a frame (title bar, window controls, grips)
+    // and opens centred at its initial size: for a host that is the whole
+    // screen, with no chrome of its own around the surface (a framebuffer).
+    // Off, the primary window fills the surface without one, under the
+    // chrome of a host that has it (a browser tab).
+    bool primary_framed{};
 };
 
 class SurfaceHost {

@@ -3805,6 +3805,7 @@ using gui_forms::write_property_entry;
 
 export namespace gui_forms::abi {
 using gui_forms::abi::ApplicationTable;
+using gui_forms::abi::AudioTable;
 using gui_forms::abi::AutomationTable;
 using gui_forms::abi::BindingsTable;
 using gui_forms::abi::ClassesTable;
