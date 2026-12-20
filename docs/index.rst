@@ -129,3 +129,31 @@ or :doc:`inspect a running application <user/mcp>`.
             :click-parent:
 
             To the contributor's guide
+
+    .. grid-item-card::
+        :img-top: _static/index-images/agents.svg
+        :text-align: center
+
+        Agents and MCP
+        ^^^
+
+        Launched with ``--mcp-shared`` or ``--mcp-fcfs``, every GUI.Forms
+        program is an MCP server on a socket only its user account can
+        reach (a named pipe on Windows); ``nc -U`` on that socket is a
+        complete client. An agent inspects the control tree, operates
+        controls with the user's permission and verifies the result in the
+        reply.
+
+        +++
+
+        .. button-ref:: user/mcp
+            :expand:
+            :color: secondary
+
+            The MCP server
+
+        .. button-ref:: user/talk-to-a-program
+            :expand:
+            :color: secondary
+
+            Talk to a running program
