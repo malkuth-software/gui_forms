@@ -351,7 +351,7 @@ void gather_skill_inputs(SkillInputs& inputs) {
         if ((*command).is_disposed() || (*command).stable_id().empty()) {
             continue;
         }
-        const std::string_view stable_id = (*command).stable_id().value();
+        const std::string_view stable_id = (*command).stable_id();
         if (detail::command_hidden_mark(stable_id)) {
             continue;
         }
