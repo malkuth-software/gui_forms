@@ -247,7 +247,10 @@ bool Window::withdraw_live_surface_presentation(const Control::Ptr& control,
     if (entry == live_surface_registrations_.end() || (*entry).second.surface != surface) {
         return false;
     }
-    // Erasing disconnects the registration's idle wake with it.
+    // Erasing disconnects the registration's idle wake with it; the
+    // surface's presenter is released, so its producer is not paced to a
+    // presenter that is gone.
+    (*surface).release_presenter();
     live_surface_registrations_.erase(entry);
     return true;
 }
@@ -512,6 +515,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         const Control::Ptr control = (*iterator).second.control.lock();
         if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
             !(*iterator).second.surface) {
+            if ((*iterator).second.surface) {
+                (*(*iterator).second.surface).release_presenter();
+            }
             iterator = live_surface_registrations_.erase(iterator);
             continue;
         }
