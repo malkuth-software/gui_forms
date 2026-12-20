@@ -1,70 +1,64 @@
 (why-gui-forms)=
 # Why GUI.Forms
 
-How much of a desktop application should you be able to change while
-it is running?
+GUI.Forms is an MIT-licensed C++20 toolkit for macOS, Windows and Linux in
+which the control tree stays open to change for as long as the program
+runs. A program builds its interface from a form document, in C++, or both;
+a control created five minutes after launch has the same place in the tree,
+the same property system and the same means of inspection as one the form
+declared. The design takes the run-time tree from Rocklyte Systems' Athena
+DML and Pandora engine, and from Windows Forms the shape of a program that
+creates a button, names it, docks it and handles its click in a few lines.
 
-In GUI.Forms you can open a document, rearrange the tools around it,
-change the type and spacing of every control, and inspect the result
-with an agent while the document is still open. The application can
-build that interface from a form, construct it in C++ or do both.
-A control created five minutes after launch has the same place in
-the tree, the same property system and the same means of inspection
-as one you put in the original form.
+The differences below are the reasons to choose it; the
+[desktop toolkit comparison](design-comparison.md) sets them against Qt
+Widgets, GTK and Windows Forms in detail.
 
-That freedom was the appeal of Rocklyte Systems’ Athena DML and
-Pandora engine. Windows Forms supplied another part of the design.
-A program should be able to create a button, give it a name, dock it
-and handle a click in a few lines. GUI.Forms brings those ideas to
-an MIT-licensed C++20 toolkit for macOS, Windows and Linux.
+## A program that describes itself
 
-## Let the program describe itself
+A screenshot shows that a Save button is dim. Only the running program can
+say which Save button it is, whether it is enabled, which command it
+invokes and what the selection is. A GUI.Forms program answers those
+questions over [MCP](mcp-reading-state.md) from its control tree, and an
+agent operates it through the same tree. The stable ID that names a control
+in its form names it in a binding, a test and a running window; a
+translated label or a change of theme leaves the ID unchanged. Windows Forms
+exposes `Name` to UI Automation as `AutomationId`, but nothing in it serves
+the tree to a client by itself.
 
-A screenshot can tell you that the Save button is dim. It takes a
-running program to tell you which Save button it is, whether it is
-enabled, which command it invokes and what the current selection is.
-An agent connected through [MCP](mcp-reading-state.md) can ask those
-questions of the control tree and operate the application through it.
+## A look the application owns
 
-A developer can use the same names in the form, a binding, a test and
-a conversation about a running window. A translated label or a change
-of theme leaves those names intact. For a team building with agents,
-that continuity matters as much as the first generated form.
+A [theme](design-language.md) can change the construction of a control down
+to its individual parts, while the application keeps its commands, values
+and keyboard behavior. Windows Forms draws stock controls through the
+system's visual styles or the control's `OnPaint`; a GUI.Forms theme is data
+the program loads.
 
-## Give the application a visual identity it can keep
+GUI.Forms carries its own text engine, [fonts](factory-bundle.md),
+arithmetic and CPU rasterizer. With the same inputs, scale and rendering
+settings, a layout made on the developer's machine is the layout on the
+customer's: text measurement reads no installed font.
 
-A music player, a spreadsheet and a laboratory instrument have good
-reasons to look different. A [theme](design-language.md) can change
-the construction of a control down to its individual parts. The
-application keeps its commands, values and keyboard behavior.
+## Cost in proportion to change
 
-GUI.Forms supplies the text engine, [fonts](factory-bundle.md),
-arithmetic and CPU rasterizer. With the same inputs, scale and
-rendering settings, a layout decision made on the developer's machine
-can be reproduced on the customer's. A change to the width of a word
-need not begin with an inventory of installed fonts.
+A meter that updates sixty times a second costs the meter, not the thousand
+controls around it. GUI.Forms keeps each control's drawing, composes the
+changed regions, and lets a live surface publish frames at its own rate
+while the rest of the window stays at rest.
+[How GUI.Forms works](how-gui-forms-works.md) follows one change to the
+screen.
 
-## Keep a large interface responsive
+## Defined behavior when the tree changes under a callback
 
-A meter moving sixty times a second should have little to do with
-the cost of the thousand controls around it. GUI.Forms keeps the
-drawing of each control and composes the changed regions. A live
-surface can publish frames at its own rate. The rest of the window
-can remain at rest. [How GUI.Forms works](how-gui-forms-works.md)
-follows a change all the way to the screen.
+A callback can close the document that raised it, a worker can finish after
+its destination is gone, and a form can supply a value outside a property's
+range. GUI.Forms defines what the tree, the GUI.Forms dispatcher and the
+property system do in each case;
+[Reliability by design](reliability.md) lists the cases and what decides
+each.
 
-## Choose the behavior you depend on
+## See also
 
-A callback can close the document that raised it. A worker can finish
-after its destination has gone away. A form can supply a value outside
-the range of a property. These are everyday consequences of building
-an application that can change at run time. GUI.Forms defines how
-the tree, dispatcher and property system handle each case.
-[Reliability by design](reliability.md) explains which decisions the
-toolkit can make for the application.
-
-If you are choosing between GUI.Forms, Qt Widgets, GTK and Windows
-Forms, compare [how each toolkit handles the same work](design-comparison.md).
-[About GUI.Forms](about-gui-forms.md) covers capabilities, bindings,
-dependencies and licensing. [Create your first window](first-window.md)
-starts with a working program.
+- [About GUI.Forms](about-gui-forms.md): capabilities, bindings, dependencies
+  and licensing.
+- [Build your first window](first-window.md): a working program.

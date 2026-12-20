@@ -21,7 +21,7 @@ toolkit for C++20. It includes a software renderer, a text engine, a
 declarative form language and native desktop hosts for macOS, Windows
 and Linux.
 
-An application should create a control once and change it as the
+An application creates a control once and changes it as the
 application changes. The tree itself is dynamic. A document editor can
 add a view, move it to a different panel, build a toolbar from the
 commands in a plug-in and discard the whole view when the document

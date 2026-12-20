@@ -1,18 +1,13 @@
 # Desktop toolkit comparison
 
-A window contains a thousand controls. Drag its edge, change a label
-from a worker and close the window while that update is in flight.
-How many native windows resize? Which controls have to describe their
-appearance again? What keeps the label alive until the update runs?
-
-These questions distinguish four ways of building a desktop application.
-The comparisons use **Qt Widgets**, **GTK 4** with GLib, **Windows Forms**
-on .NET and **GUI.Forms** with STXlib. Read the words for the behavior
-and the color for its effect. **Green** helps meet the goal in the
-row, **red** identifies a cost or missing guarantee, and **grey**
-says how it is done. For example, avoiding an extra
-native window per control saves handles. The favorable answer there
-is **No**.
+This page compares GUI.Forms with STXlib, **Qt Widgets 6**, **GTK 4** with GLib and
+**Windows Forms** on .NET, row by row, on what a desktop program depends on: how a form
+is stored and loaded, how a resize reaches the screen, who keeps a control alive, how
+work returns from a thread, what happens to an exception in a callback, and which
+results are the same on every host. Each table cell gives the answer in bold and the
+mechanism under it. **Green** marks an answer that serves the row's goal, **red** a cost
+or a missing guarantee, and **grey** a mechanism with no verdict. A favorable answer can
+be **No**: a child that needs no native window of its own saves a handle.
 
 ## Building and changing a form
 
@@ -41,12 +36,12 @@ an object graph from XML. The tree of [GTK CSS nodes](https://docs.gtk.org/gtk4/
 can include several nodes for a single widget.
 
 The [Windows Forms designer](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls-design/designer-overview) writes the statements
-that create the controls and assign their properties. A developer
-can apply a new appearance at run time by changing properties,
-using a renderer or drawing a control. The [porting guide](for-windows-forms-developers.md)
+that create the controls and assign their properties. A program
+changes a control's appearance at run time through its properties,
+a renderer (`ToolStripRenderer`) or owner draw. The [porting guide](for-windows-forms-developers.md)
 maps the corresponding APIs.
 
-## From a resize to a new frame
+## From a resize to the next frame
 
 <div class="gf-comparison" role="region" aria-label="Window and drawing" tabindex="0">
 <table>
@@ -59,41 +54,42 @@ maps the corresponding APIs.
 <tr><th scope="row">Can a handler reenter dispatch by pumping pending events?</th><td class="benefit"><b>No</b></td><td class="cost"><b>Yes</b><br><code>processEvents</code></td><td class="cost"><b>Yes</b><br>Main context</td><td class="cost"><b>Yes</b><br><code>DoEvents</code></td></tr>
 </tbody></table></div>
 
-In **GUI.Forms** a resize changes the space available to the layout.
-Changing a label may change its measured width. Both changes can settle
-in the same pass. Reading arranged geometry brings layout up to date
-earlier. Moving a control can reuse its picture at a new origin. A
-change to the lettering requires a new picture. The rasterizer can draw
-the exposed parts of both pictures without entering either control.
+In **GUI.Forms** a resize changes the space the layout distributes, and a
+label's changed text changes its measured width; both settle in one layout pass
+before the frame is drawn. Code that reads arranged geometry brings the
+layout up to date at that point. A control that only moves keeps its
+retained picture and is drawn at its moved origin; a change to its lettering
+records a fresh picture. The rasterizer draws the exposed parts of both
+pictures without calling into either control.
 
-[GTK's drawing model](https://docs.gtk.org/gtk4/drawing-model.html) also separates the widget's
-snapshot from rendering. A widget contributes render nodes to a scene
-that GTK can reuse. In [Qt Widgets](https://doc.qt.io/qt-6/qwidget.html), children normally
-share a backing store. Qt can combine update requests before delivering
-a paint event. The backing store retains pixels. Painting a region
-again calls the widget's drawing code. Qt Quick has a separate scene graph.
+[GTK's drawing model](https://docs.gtk.org/gtk4/drawing-model.html) also separates a widget's
+snapshot from rendering: a widget contributes render nodes to a scene that
+GTK reuses. In [Qt Widgets](https://doc.qt.io/qt-6/qwidget.html), child widgets share their
+window's backing store. Qt combines update requests before it delivers a
+paint event, and the backing store keeps pixels, so painting a region again
+calls the widget's drawing code. Qt Quick has a separate scene graph.
 
-A [Windows Forms control](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.control.handle) normally has a native handle.
+A [Windows Forms control](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.control.handle) has a native window handle once it is created.
 A batch of changes can use [SuspendLayout](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.control.suspendlayout) and
 ResumeLayout to avoid repeated layout. [Invalidate](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.control.invalidate)
 adds an area to the update region. A custom control reads its state in
 [OnPaint](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/controls/custom-painting-drawing) when Windows requests the repaint.
 Double buffering hides the intermediate drawing.
 
-These choices also affect the machines a program can run on.
-GUI.Forms carries its CPU rasterizer and [font collection](factory-bundle.md)
-with the program. A user can run the same drawing path on a remote
-desktop. [Avalonia on Windows](https://docs.avaloniaui.net/docs/platform-specific-guides/windows)
-normally uses Skia over Direct3D via ANGLE and can fall back to
-software when acceleration is unavailable. Retaining a scene and
-choosing a graphics backend are independent decisions.
+The drawing path also decides where a program runs. GUI.Forms carries its
+CPU rasterizer and [font collection](factory-bundle.md) with the program,
+so a remote desktop draws through the same path as a local one.
+[Avalonia on Windows](https://docs.avaloniaui.net/docs/platform-specific-guides/windows)
+defaults to Skia over Direct3D through ANGLE and falls back to software
+rendering where acceleration is unavailable. Retaining a scene and choosing
+a graphics backend are independent decisions.
 
-There is a corresponding difference in what a handler can observe.
-Calling [DoEvents](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.doevents), [processEvents](https://doc.qt.io/qt-6/qeventloop.html)
-or [iterating a GLib context](https://docs.gtk.org/glib/method.MainContext.iteration.html) may let another
-handler run halfway through a change. GUI.Forms ordinarily finishes
-dispatch first. Opening a modal window or a host dialog can still
-enter a nested loop. [How GUI.Forms works](how-gui-forms-works.md)
+The event loop decides what a handler can observe. Calling
+[DoEvents](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.doevents), [processEvents](https://doc.qt.io/qt-6/qeventloop.html)
+or [iterating a GLib context](https://docs.gtk.org/glib/method.MainContext.iteration.html) from a handler runs other handlers
+in the middle of its change. GUI.Forms has no call that pumps pending
+events from a handler, so a dispatch finishes before the next begins. A
+modal window and a host dialog are the exceptions: each runs a nested loop. [How GUI.Forms works](how-gui-forms-works.md)
 shows the seven layers and describes the Windows Forms differences
 in detail.
 
@@ -112,56 +108,57 @@ in detail.
 
 ### Keeping an editor after closing its document
 
-In **GUI.Forms**, detach the editor and retain a strong reference.
-The [parent](retained-tree.md) held one such reference while the editor
-belonged to the document. The editor's reference back to its parent
-is weak. A separate `dispose()` ends the editor's active life even
-if its storage remains. An event connected with `on` belongs to the observing component. Disposing that owner
+In **GUI.Forms**, detach the editor and keep a strong reference to it.
+The [parent](retained-tree.md) held the only other strong reference
+while the editor belonged to the document; the editor's reference back
+to its parent is weak. `dispose()` ends the editor's active life
+separately, whether or not its storage remains. An event connected with
+`on` belongs to the observing component, and disposing that component
 revokes the connection.
 
-In **Qt Widgets**, a [parent normally deletes its children][qobject].
-An application that wants to keep an editor can move it to a new
-parent first. A [`QPointer`][qpointer] lets an observer discover
+In **Qt Widgets**, a [parent deletes its children][qobject] when it is
+deleted. A program that keeps an editor reparents it first. A [`QPointer`][qpointer] lets an observer discover
 that an object has been destroyed. It gives the observer no ownership.
 A signal connected to a receiver is disconnected when the receiver
 is destroyed. Qt advises [deferring deletion][qobject] of an object
 that is handling an event.
 
-In **GTK 4**, keep a [strong reference][gobject] while removing the
-widget from its container. A [`GWeakRef`][gweak] provides a way to
-obtain a strong reference if the object is still available. On the UI
-thread, [`g_signal_connect_object`][gsignal] can tie a handler to the
-lifetime of another object. An ordinary connection with a pointer
+In **GTK 4**, take a [strong reference][gobject] before removing the
+widget from its container. A [`GWeakRef`][gweak] yields a strong
+reference while the object lives. On the UI thread,
+[`g_signal_connect_object`][gsignal] ties a handler to the lifetime of
+another object. An ordinary connection with a pointer
 to application data leaves the lifetime of that data to the caller.
 
 In **Windows Forms**, [clearing a control collection][wclear] leaves
-the controls available for reuse. Call [`Dispose`][wdispose] when
-their resources are no longer needed. A long-lived publisher can
-[keep a subscriber reachable][wevent] through its delegate. A form
-that subscribes to application events needs a point at which to
-unsubscribe, even when the program no longer holds a reference to
-the form anywhere else. A [weak reference][weak] allows the collector
-to reclaim the object.
+the controls undisposed and reusable; the program calls
+[`Dispose`][wdispose] when it is done with them. A long-lived publisher
+[keeps a subscriber reachable][wevent] through its delegate, so a form
+that subscribes to application events unsubscribes explicitly, even
+when nothing else refers to the form. A [weak reference][weak] leaves
+the object to the collector.
 
 ### A command that destroys its sender
 
 A GUI.Forms control completes its change before it raises the event.
-When execution returns, the dispatching code can tell whether the
-sender survived. A list that survived might still have lost the row
-that triggered the event. The control reads the current selection
-again. [State and lifecycle](reliability-state.md) illustrates both
-paths through the callback.
+When the handler returns, the dispatching code checks whether the
+sender survived. A list that survived can have lost the row that
+raised the event, so the control reads its current selection again
+rather than the one it held before the call.
+[State and lifecycle](reliability-state.md) shows both paths through
+the callback.
 
-This is particularly useful when porting an editor that defers closing
-a document until its event handler returns. The application can close
-the document in the handler. It still needs to decide what becomes
-of a save operation or preview that outlives the document.
+An editor ported from Windows Forms that defers closing a document
+to the end of its event handler can close it inside the handler in
+GUI.Forms. What becomes
+of a save or a preview that outlives the document remains the
+program's decision.
 
 ## Work on another thread
 
-Suppose a background task finishes creating a preview. The document
-window is still open, but the user has switched to a different file.
-The control may have been removed, destroyed or simply reused.
+A background task finishes a preview. The document window is open,
+but the user has switched to another file, and the control the
+preview was for has been removed, destroyed or reused for that file.
 
 <div class="gf-comparison" role="region" aria-label="Dispatch and threads" tabindex="0">
 <table>
@@ -174,21 +171,21 @@ The control may have been removed, destroyed or simply reused.
 <tr><th scope="row">Does the wait require a predicate?</th><td class="benefit"><b>Yes</b><br>STXlib</td><td class="cost"><b>No</b><br><code>QWaitCondition</code></td><td class="cost"><b>No</b><br><code>GCond</code></td><td class="cost"><b>No</b><br>Monitor</td></tr>
 </tbody></table></div>
 
-For **GUI.Forms**, the destination of the post expresses how long
-the work is useful. A post through `Control::begin_invoke` is
-cancelled if the control is detached or disposed before its turn.
-Work posted through the window can outlive a particular control.
-If the application reuses an editor for a different file, it should
-also compare the document identity before installing the preview.
-See [Posting work](threading.md).
+In **GUI.Forms**, where work is posted states how long it is useful.
+A post through `Control::begin_invoke` is cancelled when the control
+is detached or disposed before its turn. Work posted through the
+window outlives any one control. A control reused for another file
+is still attached, so the posted work compares the document identity
+before it installs the preview. See [Posting work](threading.md).
 
 For **Qt**, a queued connection delivers the call in the
 [receiver's thread][qobject]. Destruction removes its pending events.
-For **GTK**, a worker can [return the result to the main context][gthread]
-and use a weak reference to find the widget there. In **Windows
+For **GTK**, a worker [returns the result to the main context][gthread]
+and finds the widget there through a weak reference. In **Windows
 Forms**, [`BeginInvoke`][winvoke] sends the delegate to the thread
-that owns the control's handle. None of these thread choices tells
-the application which file the user is looking at now.
+that owns the control's handle. No toolkit's thread mechanism knows
+which file the user is looking at; the identity check is the
+program's in all four.
 
 ### A worker’s stack
 
@@ -196,24 +193,24 @@ A native STXlib thread starts with 4 MiB of stack by default.
 [Qt][qthread] uses the operating system or runtime default unless
 the caller sets a size. [GLib's thread constructor][gnew] has no
 stack-size parameter. The [.NET thread constructor][wnew] offers
-an explicit maximum. This choice matters when moving a recursive
-layout pass from the UI thread to a worker.
+an explicit maximum. The stack size decides whether a recursive layout
+pass moved from the UI thread to a worker still fits.
 
 ### What a wake-up means
 
 A worker asks for a job. Another worker takes the last one while the
-first is waking up. The notification was genuine, yet the queue is
-empty when the first worker acquires the lock.
+first is waking, so the first finds the queue empty when it acquires
+the lock, although the notification was genuine. A wake-up and a job
+becoming available are separate events.
 
 With [`QWaitCondition`][qwait], [`GCond`][gcond] and
 [`Monitor.Wait`][wwait], the program tests the queue under the lock
-and waits again if necessary. [STXlib's wait](reliability-threads.md)
-takes that test as a required argument. The same test runs before
-sleeping, after waking and before reporting a timeout. The distinction
-is visible at every call site. A wake-up and a job becoming available
-are separate events.
+and waits again when it is empty. [STXlib's wait](reliability-threads.md)
+takes that test as a required argument and runs it before sleeping,
+after waking and before reporting a timeout, so every call site shows
+the condition it waits for.
 
-The choice of lock matters too. A .NET [monitor][wlock] permits a
+The lock decides what a second acquisition does. A .NET [monitor][wlock] permits a
 thread to enter again. A second acquisition of the same [`QMutex`][qlock]
 blocks the thread indefinitely. [`GMutex`][glock] leaves the behavior
 undefined. STXlib diagnoses this use of `Mutex` in debug and sanitizer
@@ -221,10 +218,9 @@ builds. Code that depends on reentry needs `RecursiveMutex`.
 
 ## Errors at the application boundary
 
-A thrown exception can leave a command halfway through a change.
-The goal here is to prevent a second command running on that partial state.
-What the event loop does next depends on how control entered the
-application.
+A thrown exception can leave a command halfway through a change. The
+row's goal is that no second command runs on that partial state; what
+the event loop does next depends on how control entered the program.
 
 <div class="gf-comparison" role="region" aria-label="Callback failure" tabindex="0">
 <table>
@@ -234,39 +230,38 @@ application.
 <tr><th scope="row">Where is a failed operation reported?</th><td>Operation result</td><td>Slot handles it</td><td>API specific</td><td>UI policy</td></tr>
 </tbody></table></div>
 
-In **GUI.Forms** validation can reject a write. A posted callback
-can leave an exception on its operation for the caller. At a boundary
-without a recovery channel, GUI.Forms records the failure and stops.
-In **Qt**, an exception escaping a slot through a signal connection
-has [undefined behavior][qerrors]. The slot must handle it.
+In **GUI.Forms**, validation rejects a write before it applies, and a
+posted callback leaves its exception on its operation for the caller to
+read. At a boundary with no recovery channel, GUI.Forms records the
+failure and stops the process. In **Qt**, an exception escaping a slot
+through a signal connection is [undefined behavior][qerrors], so every
+slot handles its own.
 
 A **GTK** signal has no C++ exception channel. A failed [GLib
-precondition assertion][gerrors] normally logs a critical diagnostic
-and returns. The caller can no longer assume defined behavior.
-**Windows Forms** can [route unhandled UI exceptions][werrors] to
-[ThreadException](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.threadexception) or allow them to propagate.
+precondition assertion][gerrors] logs a critical diagnostic and returns,
+and the caller's behavior from there is undefined. **Windows Forms**
+[routes unhandled UI exceptions][werrors] to
+[ThreadException](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.application.threadexception) or lets them propagate, as the program's `UnhandledExceptionMode` sets.
 In an **Electron** [renderer][electron], an exception in a DOM listener
 during [dispatchEvent][dom] is reported as uncaught. A try block around
 the dispatch call cannot catch it.
 
-A native callback can cross a language boundary as well. GUI.Forms
-can deliver a native exception to its C# caller as a
-[NativeException](debugging.md) with the native frames attached when
-reflection is enabled. This requires a specific translation
-at the ABI boundary. A C function signature by itself cannot transport
-a C++ exception.
+A callback can also cross a language boundary. A C function signature
+cannot carry a C++ exception, so GUI.Forms translates it at the ABI
+boundary and delivers it to a C# caller as a
+[NativeException](debugging.md), with the native frames attached when
+reflection is enabled.
 
-A failure reaching a handler and a change being reversed are different
+A failure reaching a handler and a change being reversed are separate
 guarantees. In GUI.Forms the [validation contract](reliability-errors.md)
 specifies what happens to the proposed value. If the handler has
 already written to a file, the application owns that side effect.
 
 ## Storage, types and arithmetic
 
-A portable application takes some of its behavior from the toolkit
-and some from the language runtime. The division becomes visible
-when an application crosses a language boundary or moves to a new
-host.
+A portable program takes part of its behavior from the toolkit and part
+from the language runtime. The division shows when the program crosses
+a language boundary or moves to another host.
 
 <div class="gf-comparison" role="region" aria-label="Runtime contracts" tabindex="0">
 <table>
@@ -280,26 +275,26 @@ host.
 
 ### What happens to a released block?
 
-A Windows Forms control has a managed lifetime. The [garbage collector][gc]
-can reclaim an unreachable object. Native resources still have their
-own release rules. GTK uses reference counting for GObjects and
-[GLib's allocator][gmem] uses the system heap. The usual `g_malloc`
-ends the process on exhaustion. [`g_try_malloc`][gtry] gives code
-that can recover a way to ask for a result instead. Qt describes
+A Windows Forms control has a managed lifetime: the [garbage collector][gc]
+reclaims an unreachable object, and its native resources keep their own
+release rules. GTK counts references to GObjects, and
+[GLib's allocator][gmem] uses the system heap. `g_malloc` ends the
+process on exhaustion; [`g_try_malloc`][gtry] returns null instead, for
+code that recovers. Qt describes
 [allocation failure][qerrors] separately for its containers and the
 rest of the framework.
 
 GUI.Forms routes its own objects through [STXlib's allocator](reliability-memory.md).
 For a small object, the record that makes a block available again
-lives outside the block. The same record lets the allocator examine
-a subsequent release without following a link through bytes the
-application once owned. This property follows the object across the
-C interface. A caller releases the handle through the library.
+lives outside the block, so the allocator checks a later release
+without following a link through bytes the program once owned. The
+property holds across the C interface, where a caller releases a handle
+through the library.
 
 ### Which conversions can fail?
 
-A form designer can know the name of a property long before it
-knows the type of the control. [Qt's `QVariant`][qvalue] and
+A form designer knows a property's name before it knows the control's
+type. [Qt's `QVariant`][qvalue] and
 [GTK's `GValue`][gvalue] support conversions between types discovered
 at run time. Windows Forms offers a [binding conversion event][wvalue]
 for translating an edited value back to its data source.
@@ -310,11 +305,10 @@ A property inspector obtains its description from
 describes itself through `type()`.
 
 GUI.Forms uses [`as_type`](properties.md#types-and-conversions-as_type)
-in both compiled code and dynamic bindings. A statically known,
-lossless widening returns the destination type directly. A
-data-dependent conversion returns an optional result. The distinction
-tells the reader of a C++ expression whether there is a failure to
-handle. The [STXC rules](reliability-stxc.md) extend that approach
+in compiled code and in dynamic bindings alike. A statically known,
+lossless widening returns the destination type; a data-dependent
+conversion returns an optional result, so the type of a C++ expression
+shows whether it has a failure to handle. The [STXC rules](reliability-stxc.md) extend that approach
 to borrowing, indexing and lifetime. In managed Windows Forms code
 the CLR supplies [array bounds][bounds] and [type checks][casts] at run time.
 
@@ -323,24 +317,23 @@ the CLR supplies [array bounds][bounds] and [type checks][casts] at run time.
 Microsoft documents that [`Math.Sin`][wsin] can differ across
 architectures and operating systems. For an ordinary floating-point
 argument, [Qt's `qSin`][qsin] calls the standard sine function. A GTK
-application drawing a plot in C can likewise choose its math library.
+program drawing a plot in C chooses its own math library.
 
-GUI.Forms uses STXlib for the elementary functions in its drawing
-code. For a given kernel, input and specified arithmetic environment,
-the result travels with the program down to the last bit. A change
-of processor can therefore preserve the decision about which side
-of a pixel boundary the point occupies. [Reproducible floating
+GUI.Forms takes the elementary functions in its drawing code from
+STXlib. For a given kernel, input and specified arithmetic environment,
+the result is the same to the last bit on every host, so a change of
+processor keeps the side of a pixel boundary a point falls on. [Reproducible floating
 point](reliability-math.md) explains how the scalar and vector
 implementations share that result.
 
 ## Ownership in other languages
 
-For inspection, the aim is to read a value without prolonging its lifetime.
-For destruction, the aim is to know when resources will be released.
-The same word, *reference*, can mean permission to read, a claim on
-an object's lifetime or a route by which a collector finds it. Consider
-a document with two views. Each view needs access to the document, and
-the document needs to notify each view.
+Inspection reads a value without prolonging its lifetime; destruction
+releases resources at a known point. The word *reference* means any of
+three things: permission to read, a claim on an object's lifetime, or a
+route by which a collector finds it. The tables take a document with
+two views: each view reads the document, and the document notifies each
+view.
 
 <div class="gf-comparison" role="region" aria-label="Language guarantees" tabindex="0">
 <table>
@@ -353,30 +346,31 @@ the document needs to notify each view.
 </tbody></table></div>
 
 With a [Rust borrow](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html), the compiler restricts access
-for the duration of the loan. Interior mutability uses a separate
-contract. In C++ a [const access path](https://eel.is/c++draft/dcl.type.cv)
-limits writes through that path. The owner can still have a writable
-path to the same data. With a GUI.Forms [borrowed view](reliability-memory.md#what-a-read-only-view-protects),
-the owner can change the collection. A checked view detects the change
-on its next access. A plain span cannot.
+for the duration of the loan; interior mutability has a contract of its
+own. In C++ a [const access path](https://eel.is/c++draft/dcl.type.cv)
+limits writes through that path only, and the owner keeps a writable
+path to the same data. Through a GUI.Forms [borrowed view](reliability-memory.md#what-a-read-only-view-protects)
+the owner still changes the collection; a checked view detects the
+change on its next access, a plain span does not.
 
 With [Rust Rc](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html), [Swift ARC](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/)
-or C++ shared ownership, a view that owns its document can keep both
-alive if the document also owns the view. A weak observer breaks the
-cycle. GUI.Forms rejects a cycle when attaching a control. A callback
-can still form one through a capture. Collecting a cycle and refusing
-to build one are separate capabilities. The [.NET collector][gc] can reclaim an isolated cycle. An event
-on a still-reachable service keeps the subscriber reachable too.
-[Closing a modeless form](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.form.close) normally disposes it.
-A modal dialog shown with ShowDialog needs explicit disposal. A
-reference can still point to the disposed object in either case.
+or C++ shared ownership, a view that owns its document and a document
+that owns the view keep each other alive; a weak observer breaks the
+cycle. GUI.Forms refuses a cycle when a control is attached, and a
+callback that captures its owner forms one all the same. Collecting a
+cycle and refusing to build one are separate capabilities. The
+[.NET collector][gc] reclaims an isolated cycle, but an event on a
+reachable service keeps its subscriber reachable.
+[Closing a modeless form](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.form.close) disposes it;
+a modal dialog shown with `ShowDialog` is disposed explicitly. In
+either case a reference to the disposed object stays valid to hold and
+invalid to use.
 
-For a tree of controls, a program usually knows when to detach a
-view and end its subscriptions. A collector adds little to that
-decision. For a document graph with arbitrary cross-links there may
-be no natural owner of a group of nodes. Tracing can recover the group
-when the last path from the program disappears. The cycle rows describe
-which strategy each system uses.
+In a tree of controls the program knows when it detaches a view and
+ends its subscriptions, and a collector adds nothing to that decision.
+A document graph with arbitrary cross-links has groups of nodes with
+no single owner, which tracing recovers when the last path from the
+program goes. The cycle rows show which strategy each system takes.
 
 ## References inside a browser engine
 
@@ -390,23 +384,23 @@ which strategy each system uses.
 </tbody></table></div>
 
 [Blink’s Oilpan](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/heap/BlinkGCAPIReference.md) follows traced edges from roots.
-A Persistent handle can root an object from outside the managed heap.
-A live object traces its Member fields. A WeakMember allows a target
-to disappear. If the document and views are reachable only from one
-another, those edges cannot keep the group alive.
+A Persistent handle roots an object from outside the managed heap, a
+live object traces its Member fields, and a WeakMember lets its target
+go. A document and views reachable only from one another do not keep
+the group alive.
 
-[Chromium’s raw_ptr](https://chromium.googlesource.com/chromium/src/+/main/base/memory/raw_ptr.md) serves a different purpose.
-With BackupRefPtr on a supported allocation, a free can run the
-destructor while reuse of the underlying storage waits for outstanding
-pointers to disappear. Dereferencing that pointer is still invalid.
-A GUI.Forms weak owner instead has to acquire a strong reference before
-use. A generation stamp can also detect a change to a *living* collection.
+[Chromium’s raw_ptr](https://chromium.googlesource.com/chromium/src/+/main/base/memory/raw_ptr.md) serves another purpose.
+With BackupRefPtr on a supported allocation, a free runs the destructor
+and holds the storage back from reuse while outstanding pointers
+remain; dereferencing such a pointer is still invalid. A GUI.Forms
+weak owner acquires a strong reference before every use instead, and a
+generation stamp detects a change to a *living* collection.
 
 ## Native allocators
 
-Two goals matter for repeatable allocation behavior. The application
-should be able to fix the policy it ships, and writes within an old
-payload should leave the free list intact.
+The rows test two properties of repeatable allocation: the program
+fixes the policy it ships, and a write within a freed payload leaves
+the free list intact.
 
 <div class="gf-comparison" role="region" aria-label="Small allocations" tabindex="0">
 <table>

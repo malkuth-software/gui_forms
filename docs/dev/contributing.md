@@ -68,12 +68,12 @@ python3 -B tools/abi_class_tables.py --check
 python3 -I tools/check_std_rules.py --config tools/std_rules.toml
 python3 -I tools/std_surface_census.py check
 python3 -B tools/check_stxc_smells.py
+python3 -B tools/check_example_placement.py docs examples demo/pages
 ```
 
 [Repository tools](tools.md) describes each checker, the job's other
-checkers among them. The checkers are a review aid,
-not a certification: ownership, lifetimes and initialization need a human
-reader.
+checkers among them. The checkers decide spelling and the rules they name; ownership, lifetimes
+and initialization are judged in review against the full house style.
 
 ## Sanitizers
 
@@ -113,8 +113,10 @@ listed under [Design decisions](decisions).
 1. Fork and branch from `main`.
 2. Build on at least one platform with `tools/ci_build.py --test-cache <dir>`,
    then run gui_forms_tests against that cache
-   ([Build from source](../building/index.md#tests)); CI builds macOS arm64,
-   Linux x64, Linux arm64 and Windows x64.
+   ([Build from source](../building/index.md#tests)). CI builds macOS arm64,
+   Linux x64, Linux arm64 and Windows x64 on every change, Windows arm64 on
+   a push to `main`, and FreeBSD arm64 and x86_64 when the FreeBSD test
+   hosts are on ([GUI.Forms toolchain and cross builds](../building/compile-anywhere.md)).
 3. Keep unrelated working-tree changes out of the commit. Preserve user files.
 4. Describe in the pull request what changed, which tests cover it, and the
    exact commands and environment you used for any measurement.

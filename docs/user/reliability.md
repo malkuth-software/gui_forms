@@ -1,107 +1,58 @@
 (reliability)=
 # Reliability by design
 
-A trading terminal, a desktop browser and an engine-room console make
-different promises to their users. None of them benefits from a less
-dependable allocator, or from a calculation that changes its last digit
-when the program moves to a different processor.
-
-GUI.Forms brings a discipline more familiar in flight software to the
-ordinary desktop. It begins with a question about the design of the
-program itself. **If two parts of a program must always agree, why
-give them the freedom to disagree?**
-
-Consider a function that can succeed or fail. Give it a value, an
-error and a flag to say which to read, and the author of every return
-statement has to keep three things in agreement. Give it a choice
-between a value and an error, and the choice itself tells the caller
-which one is present. A whole class of mistakes disappears from every
-function that uses the type.
-
-GUI.Forms applies that idea at the scale of a graphical system.
-It extends from the way a programmer writes C++ to the way two
-threads share memory. It reaches as far as the composition of the
-executable. If a dedicated display must never accept a command from
-an automation client, the display can be built without the service
-that would receive it.
+A GUI.Forms function that can fail returns one object holding either its
+value or its error. A record with a value, an error and a success flag
+would let every return statement set the three out of agreement; the
+alternative type cannot express the disagreement. The same rule runs
+through the toolkit: a fact several parts depend on is stored once, and
+states that exclude each other are alternatives of one type. Windows Forms
+relies on the CLR for memory safety, failure and arithmetic, so a program's
+behavior follows the runtime installed on each machine. GUI.Forms carries
+its runtime, STXlib, into the program: allocator, threads, locks, files,
+I/O, text and mathematics are the same code on every host, and only
+windowing, input and accessibility are native.
 
 ## What an application can depend on
 
-1. **A failure has a defined outcome.** An operation that can be
-   refused gives its caller a way to handle the refusal. An exception
-   stops at the interface to a foreign caller. Where continued execution
-   would have no defined meaning, GUI.Forms records the failure and
-   stops the process. See [Error handling](reliability-errors.md).
-2. **The allocator keeps custody of its own records.** A stray write
-   into a released block cannot forge a link to the next free block.
-   The allocator validates a release from records it keeps separately,
-   even in a production build.
-   See [Memory and the allocator](reliability-memory.md).
-3. **A handler sees a completed change.** It can undo the change,
-   replace its source or close the window. The caller can determine
-   whether the object it would return to still exists.
-   See [State and lifecycle](reliability-state.md).
-4. **A change of host preserves the rules.** The toolkit takes its
-   [thread and lock policies](reliability-threads.md), its text
-   engine and its arithmetic with it. For the operations covered by
-   the [floating-point contract](reliability-math.md), agreement
-   extends to the bits of the result.
-5. **The design can be examined in the program that ships.**
-   Declarations describe the permitted operations. Tests exercise
-   their consequences. For selected properties a proof covers every
-   case within its assumptions. Inspection of the linked program
-   establishes which services it actually imports.
-   See [Why trust GUI.Forms?](why-trust-gui-forms.md).
+| Guarantee | What it means | Home |
+|---|---|---|
+| A failure has one outcome | a refusal is a result (`gf_status`, `OperationResult`); an exception stops at a declared edge; a defect records a report and stops the process | [GUI.Forms error handling](reliability-errors.md) |
+| The allocator keeps its own records | releases are validated against bitmaps outside the block, in every build; a stray write into a freed block cannot forge a free-list link | [Memory and the allocator](reliability-memory.md) |
+| A handler sees a completed change | a control commits its state before it notifies; the caller learns whether it survived the call | [State and lifecycle](reliability-state.md) |
+| A reference means what it meant | weak references, checked borrows and generation-checked handles each say when they stop designating their object | [Ownership, borrowing and reclamation](ownership.md) |
+| Threads follow one policy on every host | STXlib threads, waits and locks; one UI thread per window; posted work with fixed bounds | [STXlib threads](reliability-threads.md), [GUI.Forms threading](threading.md) |
+| The same inputs draw the same bits | STXlib's elementary functions, no contraction, no fast-math | [Reproducible floating point](reliability-math.md) |
+| The shipped program can be inspected | declarations, tests, model checks and symbol checks of the linked binary | [GUI.Forms evidence](why-trust-gui-forms.md) |
 
 ## A language, a library and a toolkit
 
-A graphical interface has to be unusually free to change. An application
-can construct an entire form from a document, replace a branch of it
-during an event and let another program operate it while it runs.
-The more freedom the application has, the more valuable it becomes to
-settle the rules of ownership, conversion and failure once.
+**STXC** is the C++20 subset GUI.Forms and STXlib are written in. It takes
+rules from the [published coding standards](reliability-stxc-standards.md)
+(JSF AV, MISRA, AUTOSAR, CERT) and expresses many of them as interfaces: a
+string lends a view of its characters, and a temporary string's `view()`
+does not compile. [STXC rules](reliability-stxc.md) lists every rule with
+what enforces it.
 
-**STXC** is the dialect of C++20 in which GUI.Forms and STXlib are
-written. It draws on [coding standards](reliability-stxc-standards.md)
-including the Joint Strike Fighter air vehicle rules, MISRA, AUTOSAR
-and CERT. Its most useful restrictions often take the form of a
-better interface. A string can lend a view of its characters. A
-temporary string cannot lend a view that would survive the statement
-that created it. The compiler knows the difference.
+**STXlib** supplies the types those rules need. `OperationResult` is the
+value-or-error choice. Owners and views separate keeping storage alive from
+permission to read it; a view carries its extent, and in a checked build a
+borrow carries its owner's generation, so a reordered collection is caught
+while its bytes are still mapped.
 
-**STXlib** supplies the types and services that make those rules
-practical. Its `OperationResult` is the choice between a value and
-an error described above. Its owners and views distinguish keeping
-storage alive from having permission to read it. A view carries
-the extent of the region it describes. In a checked build a borrow
-can also identify the version of its owner. This catches a subtle
-error in which the bytes are still accessible but the collection
-they once described has changed shape.
-
-**GUI.Forms** gives the application the same precision in a dynamic
-interface. A binding can discover the type of a property at run time.
-A C++ programmer who already knows the type can ask for a conversion
-directly. Both use [`as_type`](properties.md#types-and-conversions-as_type).
-A supported widening conversion returns its value directly. A request
-whose validity depends on the data can return an empty result.
-A form loaded from a file and a form built in C++ agree on what a
-conversion means.
-
-The same division of responsibility governs an object's entire life.
-[Reliability in a windowing toolkit](windowing-reliability.md) follows
-it through a working interface, from the declaration of a property
-to the destruction of its window.
+**GUI.Forms** applies the same rules to a dynamic interface. A binding that
+discovers a property's type at run time and C++ code that knows the type
+both convert through [`as_type`](properties.md#types-and-conversions-as_type):
+a widening conversion returns its value, a conversion the data decides
+returns an empty result, and a form loaded from a file converts exactly as
+one built in C++. [Reliability in a windowing toolkit](windowing-reliability.md)
+follows these rules through a working interface.
 
 ## The STXlib membrane
 
-A conventional port of a native toolkit may inherit a new allocator,
-thread stack, math library and set of file operations each time it
-acquires a new host. Even a small difference in rounding can become
-visible when a curve crosses a pixel boundary.
-
-GUI.Forms ports the parts that have to be native. It carries the
-rest with it. In the figure, follow the two routes from the toolkit
-to the operating system.
+In the figure, follow the two routes from GUI.Forms to the operating
+system: portable code goes through STXlib, and the platform hosts call the
+window system directly behind fail-fast gates.
 
 ```{figure} ../_static/stxlib_shield.svg
 :alt: Your program at the top reaches GUI.Forms through gated interfaces. GUI.Forms sits inside STXlib, which wraps it on both sides and underneath and stands between it and the host's C library and operating system. A separate column shows the platform hosts, which call the windowing system directly behind fail-fast gates.
@@ -112,99 +63,61 @@ operating system. Windowing, input and accessibility go through the platform
 hosts, behind fail-fast gates.
 ```
 
-The platform hosts speak directly to the window system, input devices
-and accessibility services. The project [inventories native entry
-points][native] so that a callback into C++ has a defined failure
-policy. The much larger body of portable code uses [STXlib](built-on-stxlib.md)
-for memory, threads, synchronization, files, I/O, text and mathematics.
-Its [public types](membrane-string.md) let an application continue to
-use familiar C++ strings, paths and containers.
+| Service | Supplied by |
+|---|---|
+| Window system, input devices, accessibility | the platform host, through native entries that {src}`tools/check_native_boundaries.py` requires to fail fast |
+| Memory, threads, synchronization, files, I/O, text, mathematics | [STXlib](built-on-stxlib.md), the same code on every host |
+| Public types in GUI.Forms signatures | standard C++ types, reflected by the membrane ([The membrane](membrane-string.md)) |
 
-### The economy of a good representation
+The allocator `stx_minmallocpp` keeps mimalloc's thread heaps and size
+classes and records each small block in two bitmaps outside the page: one
+for blocks free to the page owner, one for blocks other threads returned.
+One 64-bit word describes 64 blocks, and a block's position names the bits
+a release must check, so neither allocation nor validation reads a former
+object's contents. The [STXlib I/O loop](bounded-io.md) allocates every
+stream's window and send lanes when it is created; a slow reader fills
+them, and the next producer gets `would_block` instead of a larger buffer.
 
-Keeping a second set of records for safety would be expensive in a
-memory allocator. STXlib uses the records that make allocation fast
-to establish whether a release is valid.
+## Linking an application
 
-Its allocator, `stx_minmallocpp`, retains the thread heaps and size
-classes of mimalloc. On a small-object page, two maps record blocks
-available to the owner and blocks returned by other threads. One
-machine word can describe 64 candidates for allocation. The position
-of a single bit also identifies the block whose release is in question.
-Neither operation needs to follow a pointer through the contents of
-a former object. This protects the allocator's records from a stray
-write into that object. Application data in reused storage can still
-be damaged by such a write.
-
-The [I/O system](bounded-io.md) makes a similar bargain. A producer
-reserves room for a message and writes it where the transport will
-find it. Several producers can prepare messages concurrently. A single
-write can carry several messages in order. A slow reader eventually
-occupies all the available space, at which point the next producer
-can defer its work. **The space reserved for the transfer is also
-the limit on how far ahead the producers can run.**
-
-In both designs, a natural limit on the operation makes the common
-case simpler. The same principle appears in the [generation of
-numerical kernels](fourier.md), where knowing the shape of a transform
-in advance lets the generator determine both the order of the work
-and the bounds of every access in a small kernel.
-
-## What changes when you link an application
-
-The distinction between the toolkit and the program that uses it
-matters most when they share an address space. An application can
-bring its own runtime and allocator. GUI.Forms still needs to know
-where each of its objects will be released.
+An application can bring its own allocator. GUI.Forms decides where each of
+its own objects is released.
 
 | Storage | Who supplies it |
 |---|---|
-| Components, windows and shared objects created through the library | GUI.Forms routes allocation and release through STXlib. The shared control block retains the allocator. |
-| Standard C++ containers and strings inside the C ABI library | The module uses a local replacement for `operator new`. On macOS this requires a statically linked C++ runtime to keep the replacement local. |
-| Ordinary C++ allocations in a statically linked application | The application keeps its allocator unless it opts in with `gui_forms_use_library_allocator`. GUI.Forms' own programs opt in. |
-| Allocations under a memory sanitizer | The toolchain retains the allocation paths it needs to observe. |
-| C allocations, including those in image codecs | The program retains its `malloc` family. |
+| Components, windows and shared objects created through the library | STXlib, through GUI.Forms' allocation routes; the shared control block keeps the allocator |
+| Standard containers and strings inside the C ABI library | a module-local `operator new`; on macOS this needs the statically linked C++ runtime |
+| Ordinary C++ allocations in a statically linked application | the application's allocator, unless it calls `gui_forms_use_library_allocator`; GUI.Forms' own programs do |
+| Allocations in a sanitized build | the host allocator, which the sanitizers intercept |
+| C allocations, including image codecs | the program's `malloc` family |
 
-The [allocation interfaces][allocation] keep the decision with the
-owner. For example, a C caller releases a handle through the library
-even if the program and the library use different heaps.
+{src}`include/gui_forms/allocation/library_memory/library_memory.hpp`
+states the routes. A C caller releases a handle through the C ABI, so the
+release reaches the heap that allocated it whatever heap the program uses.
 
-### Which parts of the host can affect the program?
+## What the host can supply
 
-For selected components STXlib examines the compiled object and
-compares every external reference with a list of permitted imports.
-The POSIX allocator's [list][imports] is small enough to read in
-one sitting. It covers virtual memory, scheduling, thread-local
-storage, system configuration and termination. On Arm64 Linux and
-FreeBSD, even the atomic helpers that the compiler can insert are
-[supplied and verified][atomics] by STXlib.
+| Check | What it enforces |
+|---|---|
+| STXlib's object-surface check | each listed STXlib component calls only the host functions on its list; the [POSIX allocator's list][imports] covers virtual memory, scheduling, thread-local storage, system configuration and termination |
+| STXlib's [outline-atomics check][atomics] | on Linux and FreeBSD arm64, the atomic helpers the compiler inserts come from STXlib, not the toolchain runtime |
+| {src}`cmake/CheckSystemImports.cmake` | shipped programs and the C ABI library import system libraries only: no first-party library, C++ runtime or Microsoft C runtime DLL |
+| {src}`cmake/Hardening.cmake` | stack protection, control-flow protection and read-only relocations per target ([Check a build](reliability-evidence.md#compiler-and-linker-protection)) |
 
-The distribution build links a pinned C++ library into the programs
-and C ABI module it ships. Its [import policy][system] limits the
-remaining dependencies to system libraries. [Build hardening][hardening]
-adds stack protection and, where the target supports them, fortified
-library operations, x86 control-flow enforcement, Arm pointer
-authentication and branch protection, Windows Control Flow Guard
-or read-only relocations on Linux.
+## Desktop programs and dedicated displays
 
-## One toolkit, different operating conditions
-
-A browser may welcome a change of locale or theme at startup. A
-dedicated console may have to present exactly the same controls
-after every restart. Both inherit the same rules for memory, events
-and arithmetic. The console can go further by excluding selected
-sources of input when the program is built. It can independently
-reserve a [fixed region of memory](../dev/strict_forms.md).
-
-[Checking a build](reliability-evidence.md) describes what the
-high-integrity option removes, what remains available by explicit
-request and how to tell the difference in a finished program.
-
-An application still determines what a reading means, which actions
-a user may take and what should happen if the display goes away.
-[High-integrity software engineering](../dev/assurance.md) describes
-the language restrictions, dependency structure and resource limits
-that govern the implementation.
+A desktop program takes its locale and theme from its launch environment
+and offers automation. A dedicated display presents the same controls after
+every restart. Both use the same memory, event and arithmetic rules. The
+display can also be configured with `GUI_FORMS_HIGH_INTEGRITY`, which
+compiles out every input the program does not ask for, and can serve all
+allocation from a [fixed region](../dev/strict_forms.md).
+[Check a build](reliability-evidence.md) lists what the configuration
+removes and how to verify it in the linked program.
+[High-integrity software engineering](../dev/assurance.md) describes the
+rule kinds, the layer order and the verification methods. What a reading
+means, which actions a user may take and what happens when the display
+fails remain the application's decisions.
 
 ## Further reading
 
@@ -225,9 +138,5 @@ bounded-io
 design-comparison
 ```
 
-[native]: https://github.com/malkuth-software/gui_forms/blob/1032b9c71fcffd824f0a2f97a793971e1ed5b032/tools/check_native_boundaries.py
-[allocation]: https://github.com/malkuth-software/gui_forms/blob/1032b9c71fcffd824f0a2f97a793971e1ed5b032/include/gui_forms/allocation/library_memory/library_memory.hpp
 [imports]: https://github.com/malkuth-software/stxlib/blob/6790bc266c0908b6e8cf8905b5a17984e0b81cc6/tools/object_surface/stx_minmallocpp.toml
 [atomics]: https://github.com/malkuth-software/stxlib/blob/6790bc266c0908b6e8cf8905b5a17984e0b81cc6/tools/check_outline_atomics.py
-[system]: https://github.com/malkuth-software/gui_forms/blob/1032b9c71fcffd824f0a2f97a793971e1ed5b032/cmake/CheckSystemImports.cmake
-[hardening]: https://github.com/malkuth-software/gui_forms/blob/1032b9c71fcffd824f0a2f97a793971e1ed5b032/cmake/Hardening.cmake

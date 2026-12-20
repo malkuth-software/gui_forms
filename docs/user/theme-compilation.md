@@ -25,8 +25,8 @@ CSS) and returns either a `Theme` with any warnings or a refusal with its diagno
  "variants": {"color": {"path": "color.css", "sha256": "..."}}}
 ```
 
-The format is `gui-forms-theme/2`; a `gui-forms-theme/1` manifest still reads, and may
-not name `variants`.
+The format is `gui-forms-theme/2`; a `gui-forms-theme/1` manifest also reads, and cannot
+name `variants`.
 
 ## Variants
 
@@ -60,17 +60,17 @@ kind ([GUI.Forms themes: GUI.Theme](themes.md#guitheme)).
 | `selection-field: persistent \| follow-pointer` | In a single-choice list or tree, `follow-pointer` lends the selected row's background to the candidate while preserving the selected label and value. The default is `persistent`. |
 | `show-diagnostics: on \| off` | Draw a faint line inside each control's allocated bounds. Default off. A present `PresentationOverrides::show_diagnostics` masks the sheet in either direction. Forced colors suppress the lines. |
 | `splitter-grip-reach: <length>` | how near the pointer comes before a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it hidden |
-| `state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>` | the state derivation's table, six fractions or percentages from 0 to 1, `8% 10% 12% 16% 38% 50%` by default; see [State colours from one rule](#state-colours-from-one-rule) |
+| `state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>` | the state derivation's table, six fractions or percentages from 0 to 1, `8% 10% 12% 16% 38% 50%` by default; see [State colors from one rule](#state-colors-from-one-rule) |
 | compatibility colors | `face`, `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`, `accent`, `accent-light`, `link`, `visited-link`, read by controls outside the role model |
 
 Another descriptor is a warning; a value of the wrong kind refuses the sheet.
 
-### State colours from one rule
+### State colors from one rule
 
-A sheet writes a part's colours at rest. Its interaction states follow from them by one
+A sheet writes a part's colors at rest. Its interaction states follow from them by one
 rule, which `StateLayerTable` (`gui_forms/theme/state_layers`) holds:
 
-- hover, focus (a visible focus), pressed and dragged lay the part's text colour over its
+- hover, focus (a visible focus), pressed and dragged lay the part's text color over its
   ground at the state's strength. Dragging outranks pressing, pressing outranks focus,
   and focus outranks hover. Only the families a pointer or key acts on take a layer:
   `button`, `accent-button`, `command-button`, `choice`, `editor`, `menu-item` and
@@ -78,13 +78,13 @@ rule, which `StateLayerTable` (`gui_forms/theme/state_layers`) holds:
 - the strength is capped at the contrast floor. Where the table's strength would take the
   part's text or muted text below 4.5:1 over the layered ground (7:1 in GUI.Forms' high
   contrast), the layer takes the highest strength at which both still reach it. The cap
-  is measured from the part's own colours, so each theme keeps its authored layer
-  wherever that already holds the floor, and the text colours never change. A ground
+  is measured from the part's own colors, so each theme keeps its authored layer
+  wherever that already holds the floor, and the text colors never change. A ground
   already below the floor at rest is the theme's own; the layer never lowers it further.
   A disabled part's text is exempt, as WCAG 2 exempts inactive components;
 - disabled keeps `disabled-content` of the alpha of the text, muted text, glyph and border
-  colours, and `disabled-ground` of the alpha of the fills. The surfaces other parts draw
-  over (`window`, `panel`, `card`, `popup`, `tool-tip`, `notice`) keep their colours,
+  colors, and `disabled-ground` of the alpha of the fills. The surfaces other parts draw
+  over (`window`, `panel`, `card`, `popup`, `tool-tip`, `notice`) keep their colors,
   because their children show the disabled look.
 
 The rule fills only unset slots. A slot is set when the rule that wins it names a state
@@ -94,7 +94,7 @@ only as a whole, through `state-layers`, never per family or control. Material's
 layers work the same way. WinUI writes each state's brush per control instead.
 
 The lamp and lit-key effects keep their own language; only the derivation of state
-colours is shared. The rule is applied when a recipe resolves (the floor's records, the
+colors is shared. The rule is applied when a recipe resolves (the floor's records, the
 cascade's materials and the resolver's text), never per frame.
 
 ## Bases
@@ -108,8 +108,8 @@ the sheets set nothing. `ThemeCompileOptions::base` names it:
   derivation and `GuiThemeMode::color` to use Color under project styles.
   Set `system_colours.accent` to the input hint. When tracking system
   changes, rebuild the project's own packages on `system_colour_hints_changed`.
-- `ThemeBase::gui_forms` is the earlier Gui.Prototype base. Its
-  light sheet comes first in the cascade, so the package's rules override it and may
+- `ThemeBase::gui_forms` is the Gui.Prototype base (`gui-forms`). Its
+  light sheet comes first in the cascade, so the package's rules override it and can
   read its color roles. Its dark variant is derived by rule: the package's colors are
   written in light terms and darken by the same rule in a dark window, so a package on
   `gui-forms` writes no dark values of its own.
@@ -126,7 +126,7 @@ Only the named bases above participate in package compilation.
 An application's theme is the base and its packages in order.
 `compile_theme_packages`, and `ApplicationResources::compile_theme_packages`, compile
 `ThemeCompileOptions::base`, then each package with its imports, as one cascade, so a
-later package overrides an earlier one and may read its color roles. The theme is named
+later package overrides an earlier one and can read its color roles. The theme is named
 after the last package; with no packages it is the base alone. While no application is
 current, windows show the process default, `default_compiled_theme()`, the base
 `default_theme_base` names, built once. Which theme a control uses is in

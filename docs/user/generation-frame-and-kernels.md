@@ -35,7 +35,7 @@ A frame generator's workers are idle between frames. Long tasks that a
 frame would otherwise wait for run there as one group
 (`FrameGenerator::run_between_frames`): a theme's named bundled images
 decode together, one image a worker, before a walk needs them. A pool's
-ordinary `run` keeps a small group of short tasks on its caller, since
+ordinary `run` keeps a small group of short tasks on its caller, because
 waking workers would cost more; `run_on_workers` always publishes to
 workers, for a few long tasks.
 
@@ -91,3 +91,8 @@ frame's recorded commands.
 - {src}`src/render/frame/frame_image_painter.hpp`: the image painter.
 - {src}`include/gui_forms/diagnostics/blend_study/blend_study.hpp`: the
   blend counters.
+
+## See also
+
+- [GUI.Forms Generation: from pictures to pixels](generation.md)
+- [GUI.Forms painting and damage](painting-and-damage.md)

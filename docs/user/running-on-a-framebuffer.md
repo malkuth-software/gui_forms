@@ -111,8 +111,16 @@ switch or put back.
 
 ## Building
 
-Configure GUI.Forms with `-DGUI_FORMS_ENABLE_FRAMEBUFFER_HOST=ON` on a
-Linux or FreeBSD target (the CI build tools: `GUI_FORMS_FRAMEBUFFER=1`).
+The host is a CMake option, off by default, on a Linux or FreeBSD target.
+`tools/toolkit_configure.py` turns it on when `GUI_FORMS_FRAMEBUFFER=1` is
+set. Configure, build the framebuffer panel and run it from a text console
+or over ssh:
+
+```sh
+cmake -S . -B build -DGUI_FORMS_ENABLE_FRAMEBUFFER_HOST=ON
+cmake --build build --target gui_forms_framebuffer_panel
+./build/gui_forms_framebuffer_panel
+```
 
 - Without the X11 host, the framebuffer is the Application's only host.
   FreeBSD builds without X11 by default.
@@ -147,9 +155,10 @@ machine's UEFI framebuffer under FreeBSD is BGRX and takes
 
 The program opens `/dev/fb0` read-write, the terminal on the screen
 (`/dev/ttyv*` on FreeBSD, `/dev/tty0` and `/dev/tty*` on Linux) and
-`/dev/input/event*` read-only. On Linux the `video` and `input` groups
-usually grant them, and taking the terminal needs it to be the program's
-own or the user to hold `CAP_SYS_TTY_CONFIG`. On the STXlib appliance the
+`/dev/input/event*` read-only. On Linux, udev's default rules give the
+framebuffer to the `video` group and the event devices to the `input`
+group; add the program's user to both. Taking the terminal needs it to be
+the program's own or the user to hold `CAP_SYS_TTY_CONFIG`. On the STXlib appliance the
 boot device ruleset shows these nodes to the foreground target's group
 only.
 

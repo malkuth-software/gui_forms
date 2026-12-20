@@ -96,8 +96,8 @@ allocate, take a lock another thread holds for long, or throw. Set
 `input_channels` for capture or duplex: `input` then holds the block's
 captured frames, and `AudioBlock::input_time` says when they were
 captured. Return `drain` to play what is queued and stop, or `abort` to
-stop at once. `AudioBlock` carries the underflow and overflow flags of
-the blocks since the last one, and `AudioStream::counters()` totals them.
+stop at once. `AudioBlock` carries the underflow and overflow flags raised
+after the previous block, and `AudioStream::counters()` totals them.
 
 A stream whose device or sound server goes away moves to `lost`, and its
 handler is told with `device_lost` or `server_lost`. It is not reopened
@@ -199,8 +199,9 @@ The optional `AudioLoopTransport` lets the program choose **what plays
 next** and the audio clock decide **when it starts**. A change lands on
 a bar boundary even when the UI thread is busy at that instant.
 
-Enable this development component with
-`-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON`. Submit a clip, its bar
+The component is off by default; build it with
+`-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON` and link
+`GUIForms::AudioLoopTransport`. Submit a clip, its bar
 length, a lead time and a fade length, counted in the clip's own frames.
 The current clip supplies the timing grid. The mixer picks the first
 eligible boundary after the lead time and starts the new clip at its
@@ -246,7 +247,7 @@ streams. See the [Audio API reference](../api/library.audio.rst) and
 ## Resampler measurements
 
 The converter accepts one or two floating-point channels and nominal
-ratios up to 64 to 1 either way. The study swept 96 tones across the
+ratios up to 64 to 1 either way. The measurement swept 96 tones across the
 input band for each of 16 rate pairs. For each tone the destination
 could reproduce, the test fitted and removed the desired sinusoid; the
 largest remaining absolute sample was the peak residual. For tones

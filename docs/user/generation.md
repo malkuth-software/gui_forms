@@ -122,4 +122,8 @@ Overlap is found through grids of cells, not pairwise.
 
 ## See also
 
-How a frame draws the plan, the kernels and the counters: [GUI.Forms Generation: the frame and the kernels](generation-frame-and-kernels.md).
+- [GUI.Forms Generation: the frame and the kernels](generation-frame-and-kernels.md):
+  how a frame draws the plan, the kernels and the counters
+- [GUI.Forms painting and damage](painting-and-damage.md): the frame sequence
+  that writes pictures and the damage region
+- [How GUI.Forms works](how-gui-forms-works.md): the layers and the glossary

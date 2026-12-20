@@ -35,7 +35,7 @@ outline: the face, its shadows, glows, filters and reflection alike.
 - `path([nonzero | evenodd,] "<SVG path data>")` takes every SVG path command (`M`, `L`,
   `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`), absolute or relative, in pixels from the box's
   top-left corner, up to 8192 points after lowering. That is what one string can hold,
-  since a string is at most 4096 bytes (E505) and a byte of path data adds at most two
+  because a string is at most 4096 bytes (E505) and a byte of path data adds at most two
   points. A longer path is refused with E403 (`value_out_of_range`), the detail naming
   the limit.
 - `path([nonzero | evenodd,] box <w> <h>, "...")` draws the path on a `w` by `h` grid
@@ -99,9 +99,15 @@ last declaration of a name wins. The block holds SVG's color primitives in CSS f
 
 A filter lowers to the same color stages as `tritone()`: the matrix, then a 256-level
 table per channel, so a list holds at most one table (a `tritone()` or a filter with a
-`component-transfer`). A name no `@filter` declares is an error (`E413`). For example,
-`@filter warm { color-matrix: saturate(0.6); component-transfer: red linear(0.9 0.1) }`
-and `filter: url(#warm) brightness(1.1)`.
+`component-transfer`). A name no `@filter` declares is an error (`E413`):
+
+```css
+@filter warm {
+  color-matrix: saturate(0.6);
+  component-transfer: red linear(0.9 0.1);
+}
+button::part(face) { filter: url(#warm) brightness(1.1); }
+```
 
 ## Masks
 
@@ -110,7 +116,7 @@ A material's mask fades the whole finished part, its shadows and glows included.
 - `mask-image` is `none` or up to 4 comma-separated layers, the top layer first as in
   CSS, each a gradient or an image. At most one may be an image; CSS allows any number.
 - `mask-mode` reads each layer's weight: `alpha`, the layer's alpha (also `match-source`,
-  since every layer is an image or a gradient); `luminance`,
+  because every layer is an image or a gradient); `luminance`,
   0.2126 R + 0.7152 G + 0.0722 B of the layer's premultiplied color on its sRGB-encoded
   values; or the GUI.Forms additions `inverse-alpha` and `inverse-luminance`, one minus
   either.
@@ -124,8 +130,14 @@ A material's mask fades the whole finished part, its shadows and glows included.
 Each list is in CSS's order, the top layer first, and a short list repeats over the
 layers. Outside the box each layer continues at its edge value, so a shadow fades with
 the face beside it. The `mask` shorthand, `mask-clip`, `mask-origin` and `mask-type` are
-not admitted. For example, a face that fades from the top except under a hole:
-`mask-image: linear-gradient(black, transparent), radial-gradient(circle 6px, black, transparent); mask-composite: subtract`.
+not admitted. A face that fades from the top, except under a hole the lower layer cuts:
+
+```css
+button::part(face) {
+  mask-image: linear-gradient(black, transparent), radial-gradient(circle 6px, black, transparent);
+  mask-composite: subtract;
+}
+```
 
 ## Content effects
 

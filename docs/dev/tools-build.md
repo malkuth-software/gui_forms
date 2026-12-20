@@ -1,6 +1,6 @@
 # Build, package and distribute
 
-Configure a build, check the installation and inspect platform packages. Run commands from the repository root. See [Repository tools](tools.md) for the shared harness.
+The tools that configure and build GUI.Forms as CI does, pack its test caches, install and verify the SDK, package programs and restore the Windows toolchain. Commands run from the repository root; each Python script prints its options with `--help`. The shared CI tools are template_harness's ([Repository tools](tools.md)).
 
 ## Build, install and packaging
 
@@ -17,7 +17,10 @@ Configure a build, check the installation and inspect platform packages. Run com
   `--sanitize` builds the sanitizer tree and packs the sanitize test cache
   ([Contributing](contributing.md)); `--install-only` stops after the SDK
   checks.
-  `python3 tools/ci_build.py --jobs 4 --test-cache ../caches`
+
+  ```sh
+  python3 tools/ci_build.py --jobs 4 --test-cache ../caches
+  ```
 
 `tools/test_cache.py`
 : Packs a configured tree's test cache (`pack`): one archive per commit,
@@ -26,8 +29,11 @@ Configure a build, check the installation and inspect platform packages. Run com
   and every target's built file, loaded in gui_forms_tests as imported
   targets of the same names. `publish` uploads an archive to the
   `test-cache-<commit>` pre-release. `ci_build.py --test-cache` calls
-  `pack`; the programs job packs the `programs` kind itself.
-  `python3 -B tools/test_cache.py pack --build-dir <tree> --platform macos-arm64 --kind normal --output ../caches`
+  `pack`; the deployment jobs (`release.yml`) pack the `programs` kind.
+
+  ```sh
+  python3 -B tools/test_cache.py pack --build-dir <tree> --platform macos-arm64 --kind normal --output ../caches
+  ```
 
 `tools/tests_checkout.py`
 : Finds the gui_forms_tests checkout for the tools that write or read a
@@ -38,7 +44,10 @@ Configure a build, check the installation and inspect platform packages. Run com
 `tools/abi_tsan.py`
 : Builds the ThreadSanitizer tree for the C ABI's thread promises and the
   event stack; see [ThreadSanitizer](../building/sanitized-builds.md#threadsanitizer).
-  `python3 -B tools/abi_tsan.py --jobs 4`
+
+  ```sh
+  python3 -B tools/abi_tsan.py --jobs 4
+  ```
 
 `tools/build_sdk.py`, `tools/package_sdk.py`
 : The source SDK. `package_sdk.py` archives a release's tree with the stx
@@ -46,7 +55,10 @@ Configure a build, check the installation and inspect platform packages. Run com
   `build_sdk.py` builds and installs GUI.Forms from that archive (or this
   tree) for one target, with `--features all` adding the optional
   components.
-  `python3 tools/build_sdk.py --target macos-arm64 --prefix /path/to/sdk`
+
+  ```sh
+  python3 tools/build_sdk.py --target macos-arm64 --prefix /path/to/sdk
+  ```
 
 `tools/verify_install.py`
 : Builds an independent consumer against an installed SDK prefix and checks
@@ -64,7 +76,10 @@ Configure a build, check the installation and inspect platform packages. Run com
   seam, `TextMasks` and the C ABI with `gd_get_api_v0`);
   `--sdk-consumer-text-masks OFF` and `--sdk-consumer-c-abi OFF` describe a
   prefix without those components.
-  `python3 tools/verify_install.py /path/to/prefix --native`
+
+  ```sh
+  python3 tools/verify_install.py /path/to/prefix --native
+  ```
 
 `tools/sdk_consumer_link.py`
 : The SDK-consumer link test, gui_forms_tests' `gui_forms_sdk_consumer_link`:
@@ -79,7 +94,10 @@ Configure a build, check the installation and inspect platform packages. Run com
   builds only the consumer's directory of a tree configured already
   (gui_forms_tests' `tests/installed_consumers`, which one fixture configures
   for the three installed-consumer tests) and runs its tests.
-  `python3 tools/sdk_consumer_link.py --build-dir build --scratch build/sdk-consumer-link -- -GNinja`
+
+  ```sh
+  python3 tools/sdk_consumer_link.py --build-dir build --scratch build/sdk-consumer-link -- -GNinja
+  ```
 
 `tools/package_notices.py`
 : The notice and runtime rules this tree's packaging shares:
@@ -95,21 +113,30 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   `launch_arguments` go on the Windows Start menu shortcut and the Linux
   launcher (Explore starts with `--product-only`). `--dry-run` prints the
   plan; `--no-installer` writes archives only.
-  `python3 programs/tools/package_programs.py --build-dir build --version <version> --out dist`
+
+  ```sh
+  python3 programs/tools/package_programs.py --build-dir build --version <version> --out dist
+  ```
 
 `tools/build_macos_runtimes.py`
 : Builds the pinned LLVM runtimes (libc++ and its dependencies) with a
   macOS 14 arm64 minimum; the result is the prefix `GUI_FORMS_LLVM_RUNTIME`
   names. `tools/audit_macos_minimum.py PATH...` rejects Mach-O images outside
   that arm64 / macOS 14 contract.
-  `python3 tools/build_macos_runtimes.py --work .build/runtimes-work --prefix .build/llvm-runtime`
+
+  ```sh
+  python3 tools/build_macos_runtimes.py --work .build/runtimes-work --prefix .build/llvm-runtime
+  ```
 
 `tools/prove_compiler_cache.py`
 : Builds a clean source snapshot cold through a fresh compiler cache, then a
   relocated copy through the same cache, writes both timings and cache
   statistics to `receipt.json` in the scratch directory and fails if reuse
   changes the binary. Only copies under the scratch directory are edited.
-  `python3 tools/prove_compiler_cache.py --source . --scratch .build/cache-proof --jobs 4`
+
+  ```sh
+  python3 tools/prove_compiler_cache.py --source . --scratch .build/cache-proof --jobs 4
+  ```
 
 `tools/measure_cache_bootstrap.sh`
 : Measures what the compiler caches give a newcomer and an app on macOS or
@@ -119,24 +146,33 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   Pocket Reference compiling GUI.Forms in its tree, and Pocket Reference
   linking the packed SDK. Prints one line per scenario (exit status, seconds,
   cache hits and misses) and keeps the logs; the header lists a full batch.
-  `sh tools/measure_cache_bootstrap.sh <scratch> cold stable <commit>`
+
+  ```sh
+  sh tools/measure_cache_bootstrap.sh <scratch> cold stable <commit>
+  ```
 
 `tools/cache_blast_radius.py`
 : Names the changed inputs that make a newer workspace's objects miss an older
   workspace's cache, from Ninja's recorded dependencies: the objects affected,
   the origins of the inputs and the inputs read by the most objects.
-  `python3 tools/cache_blast_radius.py <old workspace> <new workspace>`
+
+  ```sh
+  python3 tools/cache_blast_radius.py <old workspace> <new workspace>
+  ```
 
 ## Windows and Wine
 
 `tools/windows_toolchain.py`
 : Restores the Windows tools template_harness pins in
   `harness/windows_toolchain.json` for the host's architecture: LLVM's own
-  `clang+llvm-22.1.8-<arch>-pc-windows-msvc` archive (clang, lld, the LLVM
+  `clang+llvm-23.1.7-<arch>-pc-windows-msvc` archive (clang, lld, the LLVM
   tools and clang's resource headers), CMake, Ninja and ccache, each checked
   by size and sha256, and puts them on `PATH`. The steps around them run on
   the runner's Git Bash.
-  `python tools/windows_toolchain.py restore`
+
+  ```sh
+  python tools/windows_toolchain.py restore
+  ```
 
 `tools/own_runtime.py`
 : Builds the Windows own runtime that `cmake/llvm-windows-msvc.cmake` with
@@ -147,8 +183,11 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   build whose inputs match; on macOS it cross builds. `evidence` proves a
   built tree used only that runtime: its `#include` search list, its link
   maps and its DLLs' imports.
-  `python tools/own_runtime.py build --out .ci/own-runtime --github-env`;
-  `python tools/own_runtime.py evidence --build <tree> --dlls <tree>`
+
+  ```sh
+  python tools/own_runtime.py build --out .ci/own-runtime --github-env
+  python tools/own_runtime.py evidence --build <tree> --dlls <tree>
+  ```
 
 `tools/mcp_client.py`
 : A small MCP client over a program's standard input and output: it starts a
@@ -165,7 +204,10 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   program; exit status 1 when any fails. gui_forms_devkit's package smoke runs
   it on every packaged program, and `examples/reference` on `collection_gallery`.
   It needs a window server (`xvfb-run` on Linux CI).
-  `python3 tools/check_mcp_launch.py "<build>/GUI.Forms Gallery.app/Contents/MacOS/GUI.Forms Gallery"`
+
+  ```sh
+  python3 tools/check_mcp_launch.py "<build>/GUI.Forms Gallery.app/Contents/MacOS/GUI.Forms Gallery"
+  ```
 
 `tools/run_windows_wine_smoke.sh`, `tools/run_windows_gallery_text_smoke.sh`, `tools/run_windows_gallery_services_smoke.sh`
 : Run a Windows build of the gallery under Wine with an automation script and assert
@@ -173,4 +215,7 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   They need `wine` (`WINE_BINARY`, default `/opt/homebrew/bin/wine`) and
   `rg`. The plain and text smokes accept `GUI_FORMS_EVIDENCE_DIR` to redirect
   their logs and captures.
-  `tools/run_windows_wine_smoke.sh build-windows-x64`
+
+  ```sh
+  tools/run_windows_wine_smoke.sh build-windows-x64
+  ```

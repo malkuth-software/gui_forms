@@ -198,9 +198,10 @@ records the peak count held.
 
 Paint planes let a control choose where it paints: the ordinary content
 plane, or the overlay paint plane (`PaintPlane::overlay`), which overlays,
-tooltips and drag images use. Damage is tracked separately and can be consumed
-with `take_damage(plane)`, but this does not guarantee separate native surfaces
-or eliminate repainting beneath an overlay.
+tooltips and drag images use. Damage is tracked per plane and taken with
+`take_damage(plane)`. Every plane draws into the window's one raster and
+one native surface, so damage in the overlay plane repaints the content
+beneath it in the same rectangles.
 
 `Window::paint` takes either one rectangle or a set of rectangles. Given a
 set, one paint pass paints each rectangle under its own clip, so pixels
@@ -355,7 +356,7 @@ callback, a `schedule_paint` deadline, motion frames, or the idle frames the
 engine arms while painting (procedural patterns, finish tiles, keyframes).
 `set_schedule_wake_handler` closes that gap: such a request calls the
 handler once until the host's next `poll_frame_schedule`, and a request made
-inside a poll calls nothing, since the host arms after the poll. The handler
+inside a poll calls nothing, because the host arms after the poll. The handler
 runs inside model calls, painting included, so it only schedules: it posts
 work, writes a pipe or posts a message, and returns. The work it schedules
 polls, takes damage and re-arms the clock.

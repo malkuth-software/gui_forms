@@ -173,7 +173,7 @@ int main() {
 
 Build from the application directory with `python3 build.py --jobs 4`.
 [Launch the executable](get-started.md#run) and select **Run** twice.
-The label should change from `Ready.` to `Clicked 1 time(s).` and then
+The label changes from `Ready.` to `Clicked 1 time(s).` and then to
 `Clicked 2 time(s).`
 
 ## What each part does
