@@ -80,15 +80,6 @@ void Command::set_icon_id(std::string value) {
     publish_state();
 }
 
-void Command::set_shortcut(std::string value) {
-    require_command_text(value, "shortcut");
-    if (state_.shortcut == value) {
-        return;
-    }
-    state_.shortcut = std::move(value);
-    publish_state();
-}
-
 void Command::set_mnemonic(std::string value) {
     require_command_text(value, "mnemonic");
     if (state_.mnemonic == value) {
@@ -185,27 +176,28 @@ void Command::set_declared_description(std::string description) {
     }
 }
 
+// The shortcut and the destructive mark are declaration only: they never
+// change as the program runs, so the live state's copies follow the
+// declaration and nothing else sets them (a press's question, the model's
+// tool and the skill's commands.md read one value).
 void Command::set_declared_shortcut(std::string shortcut) {
-    set_shortcut(shortcut);
-    if (declaration_.shortcut != shortcut) {
-        declaration_.shortcut = std::move(shortcut);
-        detail::note_command_declared();
+    require_command_text(shortcut, "shortcut");
+    if (declaration_.shortcut == shortcut) {
+        return;
     }
+    state_.shortcut = shortcut;
+    declaration_.shortcut = std::move(shortcut);
+    detail::note_command_declared();
+    publish_state();
 }
 
 void Command::set_declared_destructive(bool destructive) {
-    set_destructive(destructive);
-    if (declaration_.destructive != destructive) {
-        declaration_.destructive = destructive;
-        detail::note_command_declared();
-    }
-}
-
-void Command::set_destructive(bool destructive) {
-    if (state_.destructive == destructive) {
+    if (declaration_.destructive == destructive) {
         return;
     }
     state_.destructive = destructive;
+    declaration_.destructive = destructive;
+    detail::note_command_declared();
     publish_state();
 }
 

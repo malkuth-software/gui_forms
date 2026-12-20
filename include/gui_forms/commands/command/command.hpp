@@ -38,8 +38,11 @@ public:
     [[nodiscard]] const CommandState& state() const noexcept { return state_; }
     // The declaration (CommandDeclaration): the constructor's text, then
     // what the set_declared_ setters give. Each set_declared_ setter also
-    // sets the live state, as the ordinary setter does; the ordinary
-    // setters change the live state only.
+    // sets the live state. Text and description have live setters too
+    // (set_text, set_description: an "Undo Draw" label), which change the
+    // live state only. The shortcut and the destructive mark are
+    // declaration only: state().shortcut and state().destructive always
+    // equal the declaration's.
     [[nodiscard]] const CommandDeclaration& declaration() const noexcept { return declaration_; }
     void set_declared_text(GUI_FORMS_LOCALIZABLE(text) std::string text);
     void set_declared_description(std::string description);
@@ -48,14 +51,12 @@ public:
     void set_text(GUI_FORMS_LOCALIZABLE(text) std::string text);
     void set_description(std::string description);
     void set_icon_id(std::string icon_id);
-    void set_shortcut(std::string shortcut);
     void set_mnemonic(std::string mnemonic);
     void set_availability_reason(std::string reason);
     void set_enabled(bool enabled);
     void set_visible(bool visible);
     void set_checked(bool checked);
     void set_default_action(bool is_default);
-    void set_destructive(bool destructive);
     bool execute(std::string_view source_id = {});
     // Runs the command through the command routing chain of `window` (a
     // Window or a sub-surface; see gui_forms/commands/command_route): the

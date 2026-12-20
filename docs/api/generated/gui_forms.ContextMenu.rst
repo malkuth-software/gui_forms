@@ -170,7 +170,7 @@ gui_forms::ContextMenu
           Notes() {
               (*note).set_requested_bounds({20.0, 20.0, 160.0, 32.0});
               (*root).add_child(note);
-              (*delete_note).set_destructive(true);
+              (*delete_note).set_declared_destructive(true);
               menu.set_items({
                   {"rename", gf::MenuItemKind::command, rename_note, "&Rename"},
                   {"separator", gf::MenuItemKind::separator},

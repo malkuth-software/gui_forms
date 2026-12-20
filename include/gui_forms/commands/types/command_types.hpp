@@ -24,7 +24,8 @@ struct GUI_FORMS_API CommandState final {
 
 // What a command is declared as, apart from its live state: the text it
 // was made with and the description, shortcut and destructive mark set
-// through Command's set_declared_ setters. A model's tool for the command
+// through Command's set_declared_ setters (the shortcut and destructive
+// mark have no other setter; CommandState's copies follow these). A model's tool for the command
 // and the MCP skill's commands.md are made from it, never from the live
 // state, so a live retitle ("Undo Draw") changes neither (a host binds its
 // approval of a skill to the skill's digests). The live label is what the

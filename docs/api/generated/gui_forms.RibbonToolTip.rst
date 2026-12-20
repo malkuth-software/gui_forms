@@ -148,7 +148,7 @@ gui_forms::RibbonToolTip
 
       std::shared_ptr<gf::Command> bold = std::make_shared<gf::Command>("format.bold", "Bold");
       (*bold).set_description("Make the selected text bold.");
-      (*bold).set_shortcut("Ctrl+B");
+      (*bold).set_declared_shortcut("Ctrl+B");
       std::shared_ptr<gf::Command> paste = std::make_shared<gf::Command>("edit.paste", "Paste");
       (*paste).set_availability_reason("The Clipboard is empty.");
       (*paste).set_enabled(false);
