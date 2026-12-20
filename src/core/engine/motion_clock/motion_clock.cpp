@@ -312,14 +312,14 @@ MotionClock::Record* MotionClock::find(MotionRecordHandle handle) noexcept {
 }
 
 void MotionClock::enlist(MotionValue& value) {
-    if (value.clock_ == this) {
+    if (value.clock() == this) {
         (*window_).metrics().record_motion_started();
         return;
     }
     // A value enlisted on another clock (its owner moved windows without
     // leaving through release_owner) leaves that clock first.
-    if (value.clock_ != nullptr) {
-        (*value.clock_).release(value);
+    if (MotionClock* const other = value.clock()) {
+        (*other).release(value);
     }
     std::weak_ptr<Control> owner = (*value.owner_).weak_from_this();
     if (owner.expired()) {
@@ -360,24 +360,23 @@ void MotionClock::enlist(MotionValue& value) {
     record.owner = std::move(owner);
     record.owner_address = value.owner_;
     record.live = true;
-    value.clock_ = this;
-    value.record_ = MotionRecordHandle{slot, record.generation};
+    value.enlistment_ = MotionValue::Enlistment{this, MotionRecordHandle{slot, record.generation}};
     ++moving_;
     (*window_).metrics().record_motion_started();
     publish_moving();
 }
 
 void MotionClock::release(MotionValue& value) noexcept {
-    if (value.clock_ != this) {
+    if (value.clock() != this) {
         return;
     }
-    const Record* const record = find(value.record_);
+    const MotionRecordHandle handle = (*value.enlistment_).record;
+    const Record* const record = find(handle);
     if (record != nullptr && (*record).value == &value) {
-        release_slot(value.record_.slot);
+        release_slot(handle.slot);
         return;
     }
-    value.clock_ = nullptr;
-    value.record_ = {};
+    value.enlistment_.reset();
 }
 
 void MotionClock::release_slot(std::uint32_t slot) noexcept {
@@ -394,8 +393,7 @@ void MotionClock::release_slot(std::uint32_t slot) noexcept {
     // Never allocates: enlist reserved a place for every slot.
     push_within_capacity(free_slots_, slot, "motion_clock.release_slot");
     if (value != nullptr) {
-        (*value).clock_ = nullptr;
-        (*value).record_ = {};
+        (*value).enlistment_.reset();
     }
     moving_ = moving_ - 1U;
     publish_moving();

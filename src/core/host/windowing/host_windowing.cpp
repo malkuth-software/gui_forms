@@ -771,7 +771,11 @@ void HostWindowing::fit_frame_to_work_area(HostWindowId window) {
     const HostMonitor& monitor = monitors[nearest_logical_monitor(monitors, centre)];
     const Rect work = monitor.work_area;
     const bool oversized = outer.width > work.width + frame_tolerance || outer.height > work.height + frame_tolerance;
+    // query_monitors is a call-out: the window may be gone after it.
     WindowRecord* writable = record(window);
+    if (writable == nullptr) {
+        return;
+    }
     if (!oversized || covers_frame(outer, monitor.frame)) {
         (*writable).size_clamp_request.reset();
         return;
@@ -865,15 +869,22 @@ void HostWindowing::apply_floating_visibility() {
     }
 }
 
-void HostWindowing::window_created(HostWindowId window, bool initially_visible) noexcept {
+bool HostWindowing::window_created(HostWindowId window, bool initially_visible) noexcept {
     WindowRecord* entry = record(window);
-    if (entry == nullptr) {
-        return;
+    if (entry == nullptr || (*entry).created()) {
+        return false;
     }
-    (*entry).requested_visible = initially_visible;
-    // Created, and not yet shown by the policy.
-    (*entry).state = WindowRecordState::hidden;
+    // A show or hide the program asked for before creation stands: its
+    // native show or hide ran (set_visible), and the request is the
+    // program's. Otherwise the description's visibility is the request and
+    // nothing has shown the window yet.
+    const bool asked = (*entry).state != WindowRecordState::not_created;
+    if (!asked) {
+        (*entry).requested_visible = initially_visible;
+    }
+    (*entry).apply(WindowRecordEvent::created);
     const HostWindowKindTraits traits = host_window_kind_traits((*entry).kind);
+    const bool adapter_shows = !asked && initially_visible && !traits.floating;
     try {
         apply_visibility(*entry);
     } catch (...) {
@@ -883,7 +894,7 @@ void HostWindowing::window_created(HostWindowId window, bool initially_visible) 
     // The first frame was reported before the window was wired to its
     // model; now it is, an oversized frame can be fitted (stage VA).
     if (traits.floating || traits.popup) {
-        return;
+        return adapter_shows;
     }
     try {
         fit_frame_to_work_area(window);
@@ -891,6 +902,7 @@ void HostWindowing::window_created(HostWindowId window, bool initially_visible) 
         // The adapter's frame request failed; the window keeps its frame and
         // its next report tries again.
     }
+    return adapter_shows;
 }
 
 HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) {
@@ -957,7 +969,8 @@ void HostWindowing::report_minimized(HostWindowId window, bool minimized) {
     if (entry == nullptr || !(*entry).created() || (*entry).minimized() == minimized) {
         return;
     }
-    (*entry).state = minimized ? WindowRecordState::minimized : WindowRecordState::shown;
+    // A hidden window is not minimised (next() keeps it hidden).
+    (*entry).apply(minimized ? WindowRecordEvent::minimized : WindowRecordEvent::restored);
     if (window == primary_) {
         apply_floating_visibility();
     }
@@ -970,9 +983,7 @@ void HostWindowing::report_hidden_on_close(HostWindowId window) noexcept {
     }
     (*entry).requested_visible = false;
     // Hidden, minimised or not (THROW_INVENTORY W8: minimized stayed set).
-    if ((*entry).created()) {
-        (*entry).state = WindowRecordState::hidden;
-    }
+    (*entry).apply(WindowRecordEvent::hidden);
 }
 
 void HostWindowing::follow_primary(WindowRecord& primary) {

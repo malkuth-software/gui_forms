@@ -268,14 +268,67 @@ private:
 
 using ModelInspectHandler = void (*)(void* context, const ModelInspectRequest& request, ModelInspectText& text);
 
+class ToolRegistry;
+
+// A registered inspect section, owned. Only its handle withdraws it, so an
+// owner holding a stale handle cannot remove a later section of the same
+// name (state-machine audit G2). Move-only. Destroying a registered handle
+// withdraws the section as withdraw() does; keep() gives the handle up and
+// leaves the section registered for the process's life.
+class GUI_FORMS_API ModelInspectSection final {
+public:
+    ModelInspectSection() noexcept = default;
+    ModelInspectSection(ModelInspectSection&& other) noexcept : registry_(other.registry_), serial_(other.serial_) {
+        other.registry_ = nullptr;
+        other.serial_ = 0U;
+    }
+    // Withdraws the section this handle held, then takes `other`'s.
+    ModelInspectSection& operator=(ModelInspectSection&& other) noexcept;
+    ModelInspectSection(const ModelInspectSection&) = delete;
+    ModelInspectSection& operator=(const ModelInspectSection&) = delete;
+    ~ModelInspectSection();
+
+    // Whether the handle holds a section (withdraw and keep end it).
+    [[nodiscard]] bool registered() const noexcept { return serial_ != 0U; }
+    // Withdraws the section; false when the handle holds none. No call of
+    // it starts after this begins, and this waits until its calls on other
+    // threads returned, so the owner may free the context afterwards.
+    bool withdraw() noexcept;
+    // Leaves the section registered for the process's life.
+    void keep() noexcept {
+        registry_ = nullptr;
+        serial_ = 0U;
+    }
+
+    // Made only by the registry.
+    class Key final {
+        friend class ToolRegistry;
+        Key() noexcept = default;
+    };
+    ModelInspectSection(Key, ToolRegistry& registry, std::uint64_t serial) noexcept
+        : registry_(&registry), serial_(serial) {}
+
+private:
+    // The registry the section is in, and its serial there; 0 for none.
+    ToolRegistry* registry_{};
+    std::uint64_t serial_{};
+};
+
+// What register_model_inspect_section did, and the section's handle when
+// it was added.
+struct ModelInspectSectionRegistration final {
+    ModelToolRegistration registration{ModelToolRegistration::invalid_name};
+    ModelInspectSection section{};
+};
+
 // Declares an inspect section `name` (inspect's `what`), described for the
 // model. UI thread handlers only: inspect runs on the UI thread. The texts
-// are NUL-terminated and copied.
-[[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_inspect_section(const char* name,
-                                                                                 const char* description,
-                                                                                 ModelInspectHandler handler,
-                                                                                 void* context);
-GUI_FORMS_API bool unregister_model_inspect_section(const char* name);
+// are NUL-terminated and copied. The section stays while the returned
+// handle holds it.
+[[nodiscard]] GUI_FORMS_API ModelInspectSectionRegistration register_model_inspect_section(const char* name,
+                                                                                           const char* description,
+                                                                                           ModelInspectHandler handler,
+                                                                                           void* context);
 
 } // namespace automation
 } // namespace gui_forms

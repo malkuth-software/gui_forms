@@ -1905,7 +1905,7 @@ def control_flow_frame():
     a2 = cf_el(s, 'port', L + 12, y1, 172, 'PendingTouch', key='α', h=40)
     b2 = cf_el(s, 'port', L + 12, a2.b + 12, 172, 'take_damage', key='β', h=40)
     st = cf_el(s, 'proc', L + 208, y1 + 10, 104, 'settle', ['marks become owed work'], tag='Evaluation')
-    fb = cf_el(s, 'wire', L + 334, y1 + 4, 140, 'FrameBit', ['resolve_owed, describe_owed, present_owed'])
+    fb = cf_el(s, 'wire', L + 334, y1 + 4, 140, 'DescribeState', ['resolve, describe, present owed'])
     rs = cf_el(s, 'proc', R - 12 - 132, y1, 132, 'resolve', [], tag='Acquisition', h=40)
     ly = cf_el(s, 'proc', R - 12 - 132, rs.b + 30, 132, 'layout', ['measure, arrange'], tag='Evaluation')
     cf_conn(s, R_(a2), L_(st, -8)); cf_conn(s, R_(b2), L_(st, 8)); cf_conn(s, R_(st), L_(fb))

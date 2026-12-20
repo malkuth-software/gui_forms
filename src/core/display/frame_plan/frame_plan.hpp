@@ -78,8 +78,9 @@ enum class PlanItemFlag : std::uint8_t {
     has_covers = 1U << 1U,
     // A control's entry that holds no chunk for its plane
     // (PlanPicture::missing): one item that draws nothing, so that Gather
-    // reaches the control and the draw's hole check (SurfaceRoot::
-    // check_frame_hole) owes its description.
+    // reaches the control. Under published checking the draw's hole check
+    // (SurfaceRoot::check_frame_hole) fails fast on it; in other builds the
+    // item draws nothing (no repair).
     hole = 1U << 2U,
     // A begin or an end of the draw order's group (a control's content
     // effect), not of a picture's list.

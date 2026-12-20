@@ -2077,10 +2077,9 @@ void Runtime::compose() {
         presenter_ = std::make_unique<presentation::PresentationShim>(
             nullptr, std::make_unique<SurfaceHostDirectPath>(host), host.presentation_trace());
     }
-    const presentation::DirectAcquire acquired =
+    presentation::DirectWrite acquired =
         (*presenter_).acquire_for_writing(presentation::PresentExtent{width, height});
-    const presentation::DirectBuffer* const granted = acquired.buffer();
-    if (granted == nullptr) {
+    if (acquired.grant() == nullptr) {
         // Tried again on the next turn; the scrolling windows' rectangles and
         // clips wait with the rest.
         for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
@@ -2097,13 +2096,15 @@ void Runtime::compose() {
         for (std::size_t index = 0U; index < waiting.size(); ++index) {
             surface_damage_.add(waiting[index]);
         }
-        view_ = SurfaceView{};
         scene_dirty_ = true;
         return;
     }
-    view_ = SurfaceView{stxlib::byte_view<std::uint8_t>((*granted).pixels), (*granted).row_bytes, width, height};
+    // The grant is the only name of the buffer's pixels: compose writes
+    // through it, and present_written consumes it (state-machine audit B7).
+    presentation::DirectGrant grant(std::move(*acquired.grant()));
+    const presentation::DirectBuffer& granted = grant.buffer();
     // A new surface holds nothing yet.
-    if ((*granted).age == 0U) {
+    if (granted.age == 0U) {
         surface_damage_.add({0.0, 0.0, extent.width, extent.height});
     }
     build_layers();
@@ -2115,7 +2116,7 @@ void Runtime::compose() {
             surface_device_rects(surface_damage_.rectangles(), scale, width, height, foreign);
         const std::span<const SurfaceDeviceRect> foreign_rects(foreign.data(), foreign_count);
         for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
-            compose_scrolls(*scrolling_[index], foreign_rects);
+            compose_scrolls(*scrolling_[index], foreign_rects, grant);
         }
         const std::span<const Rect> painted = scrolling_damage_.rectangles();
         for (std::size_t index = 0U; index < painted.size(); ++index) {
@@ -2129,7 +2130,7 @@ void Runtime::compose() {
     cursor_composed_ = cursor_rect();
     snap_composed_ = snap_preview_rect();
     device_rects_.assign(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(count));
-    const SurfaceTarget target{view_.pixels, view_.row_bytes, view_.width, view_.height};
+    const SurfaceTarget target{stxlib::byte_view<std::uint8_t>(granted.pixels), granted.row_bytes, width, height};
     const SurfacePixel background = surface_opaque_pixel(desk.theme().background);
     for (std::size_t index = 0U; index < device_rects_.size(); ++index) {
         surface_compose(target, device_rects_[index], background, layers_);
@@ -2147,7 +2148,7 @@ void Runtime::compose() {
     }
     // Nothing to show ends the grant unpresented (present_written with no
     // rectangle does not reach the host).
-    const presentation::PresentOutcome outcome = (*presenter_).present_written(present_rects_);
+    const presentation::PresentOutcome outcome = (*presenter_).present_written(std::move(grant), present_rects_);
     if (present_rects_.empty()) {
         surface_damage_.clear();
         return;
@@ -2179,9 +2180,11 @@ void Runtime::compose() {
     }
 }
 
-void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign) {
-    const SurfaceDeviceRect surface{0, 0, static_cast<std::int32_t>(view_.width),
-                                    static_cast<std::int32_t>(view_.height)};
+void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
+                              presentation::DirectGrant& grant) {
+    const presentation::PresentExtent granted = grant.buffer().extent;
+    const SurfaceDeviceRect surface{0, 0, static_cast<std::int32_t>(granted.width),
+                                    static_cast<std::int32_t>(granted.height)};
     // The window's client layer: an opaque copy of its raster, and the
     // layers composed after it (which may cover the copies' areas).
     std::size_t client_layer = layers_.size();
@@ -2234,7 +2237,7 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
         }
         bool moved = false;
         if (eligible) {
-            const presentation::PresentScrollResult result = (*presenter_).scroll_written(scroll);
+            const presentation::PresentScrollResult result = (*presenter_).scroll_written(grant, scroll);
             moved = result.moved;
             if (moved) {
                 moved_areas_.push_back(area);
@@ -2246,7 +2249,7 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
                 }
             }
         } else {
-            (*presenter_).decline_scroll(scroll);
+            (*presenter_).decline_scroll(grant, scroll);
         }
         if (!moved) {
             movable = false;

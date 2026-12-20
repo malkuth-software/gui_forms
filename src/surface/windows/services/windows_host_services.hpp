@@ -589,6 +589,23 @@ protected:
     }
 #endif
 
+    // CPS_CANCEL: the input method drops its composition string with no
+    // result; the WM_IME_ENDCOMPOSITION it sends then finds the host's
+    // composition closed (WindowsHost::end_host_composition) or, should it
+    // still be marked open, sends a cancel the window drops with no
+    // composition of its own open.
+    void end_composition_impl() noexcept override {
+        if (owner_ == nullptr) {
+            return;
+        }
+        const HIMC context = ImmGetContext(owner_);
+        if (context == nullptr) {
+            return;
+        }
+        static_cast<void>(ImmNotifyIME(context, NI_COMPOSITIONSTR, CPS_CANCEL, 0));
+        static_cast<void>(ImmReleaseContext(owner_, context));
+    }
+
     HostServiceStatus play_sound_cue_impl(
         const HostSoundCueRequest& request) override {
         const UINT type = sound_cue_beep(request.cue);

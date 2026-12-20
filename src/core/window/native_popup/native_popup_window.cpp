@@ -135,7 +135,7 @@ void SurfaceRoot::apply_owed_host_client_size() {
         return;
     }
     const std::shared_ptr<detail::ApplicationWindowState> state = application_window_.lock();
-    if (!state || (*state).closed) {
+    if (!state || (*state).closed()) {
         return;
     }
     const ApplicationWindowHandle handle = detail::ApplicationHandleAccess::make(state);

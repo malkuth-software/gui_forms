@@ -73,7 +73,7 @@ HostWindowId NativePopupRecord::id() const noexcept {
 namespace {
 // The owner's run while the owner is a ready, open window of it; else null.
 std::shared_ptr<ApplicationRunState> owner_run(const std::shared_ptr<ApplicationWindowState>& owner) noexcept {
-    if (!owner || !(*owner).ready || (*owner).closed) {
+    if (!owner || !(*owner).ready() || (*owner).closed()) {
         return nullptr;
     }
     std::shared_ptr<ApplicationRunState> run = (*owner).run.lock();

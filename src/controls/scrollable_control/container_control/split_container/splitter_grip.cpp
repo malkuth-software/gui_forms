@@ -93,20 +93,22 @@ void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
 }
 
 void SplitterGrip::set_dragging(const bool dragging) {
-    if (dragging_ == dragging) {
+    const Hold next = dragging ? Hold::dragging : (hold_ == Hold::dragging ? Hold::none : hold_);
+    if (hold_ == next) {
         return;
     }
-    dragging_ = dragging;
+    hold_ = next;
     retarget_transition();
     invalidate(Dirty::paint);
     note_owner_states();
 }
 
 void SplitterGrip::set_actuator_pressed(const bool pressed) {
-    if (actuator_pressed_ == pressed) {
+    const Hold next = pressed ? Hold::actuator_pressed : (hold_ == Hold::actuator_pressed ? Hold::none : hold_);
+    if (hold_ == next) {
         return;
     }
-    actuator_pressed_ = pressed;
+    hold_ = next;
     retarget_transition();
     invalidate(Dirty::paint);
 }
@@ -137,10 +139,8 @@ void SplitterGrip::set_transition_duration(FrameInterval duration) {
 }
 
 void SplitterGrip::reset_interaction() noexcept {
-    near_ = false;
-    hot_ = false;
-    dragging_ = false;
-    actuator_pressed_ = false;
+    reach_ = Reach::away;
+    hold_ = Hold::none;
     focused_ = false;
     transition_frames_.stop();
     transition_active_ = false;
@@ -155,18 +155,18 @@ SplitSeamState SplitterGrip::seam_state() const noexcept {
         return SplitSeamState::disabled;
     }
     // A drag on the drag engine: a pointer drag holds the capture, a keyboard
-    // drag none; the engine ends either (end_drag clears dragging_) when the
+    // drag none; the engine ends either (end_drag clears the hold) when the
     // capture is lost.
-    if (dragging_) {
+    if (hold_ == Hold::dragging) {
         return SplitSeamState::dragging;
     }
     if (focused_) {
         return SplitSeamState::focused;
     }
-    if (hot_) {
+    if (reach_ == Reach::over) {
         return SplitSeamState::hot;
     }
-    if (near_) {
+    if (reach_ == Reach::near) {
         return SplitSeamState::nearby;
     }
     if (collapsed_) {
@@ -235,12 +235,11 @@ void SplitterGrip::handle_pointer(PointerEvent& event) {
         return;
     }
     const bool near = event.action != PointerAction::leave;
-    const bool hot = near && point_in_proximity(event.position);
-    if (near_ == near && hot_ == hot) {
+    const Reach reach = !near ? Reach::away : point_in_proximity(event.position) ? Reach::over : Reach::near;
+    if (reach_ == reach) {
         return;
     }
-    near_ = near;
-    hot_ = hot;
+    reach_ = reach;
     retarget_transition();
     invalidate(Dirty::paint);
     note_owner_states();
@@ -318,10 +317,10 @@ Size SplitterGrip::target_actuator_size() const noexcept {
     // same routed event. Geometry may retarget from those retained flags; the
     // painted engaged state still requires actual capture below.
     const bool focus_cue = focused_ && surface_focus_cue_visible();
-    if (hot_ || dragging_ || actuator_pressed_ || focus_cue) {
+    if (reach_ == Reach::over || hold_ != Hold::none || focus_cue) {
         return {expanded_actuator_width, expanded_actuator_extent};
     }
-    if (near_) {
+    if (reach_ == Reach::near) {
         return {near_actuator_width, near_actuator_extent};
     }
     return {rest_actuator_width, rest_actuator_extent};
@@ -593,8 +592,8 @@ void SplitterGrip::advance_animation(FrameTime now) {
 }
 
 bool SplitterGrip::engaged() const noexcept {
-    return hot_ || dragging_ ||
-        (actuator_pressed_ && has_pointer_capture()) ||
+    return reach_ == Reach::over || hold_ == Hold::dragging ||
+        (hold_ == Hold::actuator_pressed && has_pointer_capture()) ||
         (focused_ && surface_focus_cue_visible());
 }
 

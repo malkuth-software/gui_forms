@@ -307,6 +307,9 @@ protected:
                                              std::uint64_t) override;
   HostServiceStatus set_relative_pointer_impl(const HostRelativePointerRequest &request) override;
   HostServiceStatus warp_pointer_impl(Point position) override;
+  // Xutf8ResetIC: the input method's pending preedit is dropped (its
+  // string freed, not sent).
+  void end_composition_impl() noexcept override;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
   HostServiceStatus open_url_impl(std::string_view url_utf8) override;

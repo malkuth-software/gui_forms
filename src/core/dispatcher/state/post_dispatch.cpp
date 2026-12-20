@@ -95,6 +95,13 @@ DispatchPost DispatchPostQueue::post(const std::shared_ptr<DispatchWork>& work) 
         static_cast<void>(pending_.fetch_sub(1U, stxlib::MemoryOrder::relaxed));
         return DispatchPost::closed;
     }
+    // A work is posted once (each post makes its own): refused as queued
+    // already, it is the queue's, its own reference too, and nothing more
+    // is queued.
+    if (pushed == stxlib::detail::BatchPush::queued_already) {
+        static_cast<void>(pending_.fetch_sub(1U, stxlib::MemoryOrder::relaxed));
+        return DispatchPost::closed;
+    }
     const std::uint32_t asked = wake_asked_.exchange(1U, stxlib::MemoryOrder::acquire_release);
     const DispatchPost result = asked == 0U ? DispatchPost::queued_wake : DispatchPost::queued;
     return result;
@@ -125,11 +132,11 @@ void DispatchPostQueue::hold(stxlib::detail::BatchQueue<DispatchWork>::Batch bat
     while (DispatchWork* const work = batch.next()) {
         (*work).taken_ordinal = next_ordinal_;
         ++next_ordinal_;
-        (*work).batch_next = nullptr;
+        (*work).held_next = nullptr;
         if (held_last_ == nullptr) {
             held_first_ = work;
         } else {
-            (*held_last_).batch_next = work;
+            (*held_last_).held_next = work;
         }
         held_last_ = work;
         ++held_count_;
@@ -139,7 +146,7 @@ void DispatchPostQueue::hold(stxlib::detail::BatchQueue<DispatchWork>::Batch bat
 std::uint64_t DispatchPostQueue::ordinal_at(const std::size_t index) const noexcept {
     const DispatchWork* work = held_first_;
     for (std::size_t at = 0U; at < index && work != nullptr; ++at) {
-        work = (*work).batch_next;
+        work = (*work).held_next;
     }
     const std::uint64_t result = work != nullptr ? (*work).taken_ordinal : 0U;
     return result;
@@ -147,11 +154,11 @@ std::uint64_t DispatchPostQueue::ordinal_at(const std::size_t index) const noexc
 
 std::shared_ptr<DispatchWork> DispatchPostQueue::pop_front() noexcept {
     DispatchWork& first = *held_first_;
-    held_first_ = first.batch_next;
+    held_first_ = first.held_next;
     if (held_first_ == nullptr) {
         held_last_ = nullptr;
     }
-    first.batch_next = nullptr;
+    first.held_next = nullptr;
     --held_count_;
     give_back(first);
     std::shared_ptr<DispatchWork> result = std::move(first.queued);
@@ -164,7 +171,7 @@ std::size_t DispatchPostQueue::remove_cancelled() noexcept {
     DispatchWork* before = nullptr;
     DispatchWork* work = held_first_;
     while (work != nullptr) {
-        DispatchWork* const following = (*work).batch_next;
+        DispatchWork* const following = (*work).held_next;
         if ((*work).state.load(stxlib::MemoryOrder::acquire) != DispatchOperationState::cancelled) {
             before = work;
             work = following;
@@ -173,12 +180,12 @@ std::size_t DispatchPostQueue::remove_cancelled() noexcept {
         if (before == nullptr) {
             held_first_ = following;
         } else {
-            (*before).batch_next = following;
+            (*before).held_next = following;
         }
         if (held_last_ == work) {
             held_last_ = before;
         }
-        (*work).batch_next = nullptr;
+        (*work).held_next = nullptr;
         --held_count_;
         give_back(*work);
         if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) {
@@ -194,7 +201,7 @@ std::size_t DispatchPostQueue::remove_cancelled() noexcept {
 }
 
 bool DispatchPostQueue::holds_waiting_invoke() const noexcept {
-    for (const DispatchWork* work = held_first_; work != nullptr; work = (*work).batch_next) {
+    for (const DispatchWork* work = held_first_; work != nullptr; work = (*work).held_next) {
         if ((*work).synchronous &&
             (*work).state.load(stxlib::MemoryOrder::acquire) == DispatchOperationState::pending) {
             return true;

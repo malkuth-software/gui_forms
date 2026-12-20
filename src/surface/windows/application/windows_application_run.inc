@@ -530,8 +530,7 @@ WindowsApplicationRun::OpenOutcome WindowsApplicationRun::open(WindowsApplicatio
         outcome.failure_code = 5;
         return outcome;
     }
-    window_created(id, initially_visible);
-    if (initially_visible && !floating) {
+    if (window_created(id, initially_visible) && !floating) {
         const bool activates = kind != HostWindowKind::tool && !passive_popup;
         state.show_with(activates ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
         UpdateWindow(window);

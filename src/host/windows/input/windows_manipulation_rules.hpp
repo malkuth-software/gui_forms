@@ -15,6 +15,7 @@
 #include "gui_forms/types.hpp"
 
 #include <cstdint>
+#include <optional>
 
 namespace gui_forms::host::windows_detail {
 
@@ -38,22 +39,27 @@ namespace gui_forms::host::windows_detail {
 // which ends a gesture in progress as ready does.
 enum class ManipulationStatus : std::uint8_t { ready, running, inertia, other };
 
+// What a gesture has become (state-machine audit C6: one choice, in place
+// of pinching, finished and panned). still: nothing dispatched yet.
+// panning: a pan's wheel began was dispatched. pinching: the gesture
+// scaled: it is a pinch (magnify) to its end. pinch_finished: a pinch ended
+// (the fingers left): later transforms of the gesture are dropped.
+enum class ManipulationShape : std::uint8_t { still, panning, pinching, pinch_finished };
+
+// A gesture between a running status and the next ready.
+struct ManipulationGesture final {
+  ManipulationShape shape{ManipulationShape::still};
+  // The viewport reported inertia.
+  bool inertia{};
+};
+
 // One window's gesture in progress.
 struct ManipulationTracker final {
   // The content transform last reported (device pixels).
   double scale{1.0};
   Point offset{};
-  // Between a running status and the next ready.
-  bool running{};
-  // The gesture scaled: it is a pinch (magnify) to its end.
-  bool pinching{};
-  // A pinch ended (the fingers left): later transforms of the gesture are
-  // dropped.
-  bool finished{};
-  // A pan's wheel began was dispatched.
-  bool panned{};
-  // The viewport reported inertia.
-  bool inertia{};
+  // The gesture; none outside one.
+  std::optional<ManipulationGesture> gesture{};
 };
 
 // What one report dispatches, in order: the wheel event (when has_wheel),

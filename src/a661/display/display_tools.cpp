@@ -600,9 +600,12 @@ void register_tools() {
     events.thread = automation::ModelToolThread::ui;
     const automation::ModelToolRegistration events_added = automation::register_model_tool(events, &events_tool, nullptr);
 
-    const automation::ModelToolRegistration section_added = automation::register_model_inspect_section(
+    automation::ModelInspectSectionRegistration section = automation::register_model_inspect_section(
         "a661", "The window's ARINC 661 displays: each addressed layer and widget, its type and its control.",
         &inspect_section, nullptr);
+    // Served for the process's life, as the tools are.
+    section.section.keep();
+    const automation::ModelToolRegistration section_added = section.registration;
     // A refusal is kept by the registry and shown to a connected model
     // (model_tool_refusal); a duplicate is another copy of this library's
     // registration and serves the same tools.

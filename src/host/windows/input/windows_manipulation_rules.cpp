@@ -39,20 +39,20 @@ PointerEvent wheel_event(WheelPhase phase, Point focal, Point delta, Modifier mo
 // ended or (after inertia) momentum_ended.
 void close_gesture(ManipulationTracker &tracker, ManipulationReport &report, Point focal, Modifier modifiers,
                    std::uint64_t timestamp_nanoseconds) noexcept {
-  if (tracker.pinching && !tracker.finished) {
+  if (!tracker.gesture) {
+    return;
+  }
+  const ManipulationGesture closing = *tracker.gesture;
+  tracker.gesture.reset();
+  if (closing.shape == ManipulationShape::pinching) {
     report.has_gesture = true;
     report.gesture = pinch_event(GesturePhase::ended, focal, modifiers, timestamp_nanoseconds);
   }
-  if (tracker.panned) {
+  if (closing.shape == ManipulationShape::panning) {
     report.has_wheel = true;
-    report.wheel = wheel_event(tracker.inertia ? WheelPhase::momentum_ended : WheelPhase::ended, focal,
+    report.wheel = wheel_event(closing.inertia ? WheelPhase::momentum_ended : WheelPhase::ended, focal,
                                Point{}, modifiers, timestamp_nanoseconds);
   }
-  tracker.running = false;
-  tracker.pinching = false;
-  tracker.finished = false;
-  tracker.panned = false;
-  tracker.inertia = false;
 }
 
 } // namespace
@@ -85,9 +85,10 @@ ManipulationReport manipulation_transform(ManipulationTracker &tracker, double s
   tracker.offset = device_offset;
   // A report outside a gesture (the reset's own update) only moves the
   // baseline; so does one after a pinch's fingers left.
-  if (!tracker.running || tracker.finished) {
+  if (!tracker.gesture || (*tracker.gesture).shape == ManipulationShape::pinch_finished) {
         return report;
     }
+    ManipulationGesture &gesture = *tracker.gesture;
     const double pixels = std::isfinite(window_scale) && window_scale > 0.0 ? window_scale : 1.0;
   const double change = scale / previous_scale;
   // The change in window space, y -> change * y + (offset - change *
@@ -97,21 +98,21 @@ ManipulationReport manipulation_transform(ManipulationTracker &tracker, double s
   const Point device_travel{device_offset.x - change * previous_offset.x - (1.0 - change) * device_focal.x,
                             device_offset.y - change * previous_offset.y - (1.0 - change) * device_focal.y};
   const Point travel{device_travel.x / pixels, device_travel.y / pixels};
-  const bool starts_pinch = !tracker.pinching && !tracker.inertia && std::fabs(change - 1.0) > pinch_threshold;
+  const bool starts_pinch = gesture.shape != ManipulationShape::pinching && !gesture.inertia &&
+                            std::fabs(change - 1.0) > pinch_threshold;
   if (starts_pinch) {
-    if (tracker.panned) {
+    if (gesture.shape == ManipulationShape::panning) {
       report.has_wheel = true;
       report.wheel = wheel_event(WheelPhase::ended, focal, Point{}, modifiers, timestamp_nanoseconds);
-      tracker.panned = false;
     }
-    tracker.pinching = true;
+    gesture.shape = ManipulationShape::pinching;
     report.has_gesture = true;
     report.gesture = pinch_event(GesturePhase::began, focal, modifiers, timestamp_nanoseconds);
     report.gesture.scale = change;
     report.gesture.translation = travel;
     return report;
   }
-  if (tracker.pinching) {
+  if (gesture.shape == ManipulationShape::pinching) {
     report.has_gesture = true;
     report.gesture = pinch_event(GesturePhase::changed, focal, modifiers, timestamp_nanoseconds);
     report.gesture.scale = change;
@@ -121,10 +122,10 @@ ManipulationReport manipulation_transform(ManipulationTracker &tracker, double s
   if (travel.x == 0.0 && travel.y == 0.0) {
         return report;
     }
-    const WheelPhase phase = tracker.inertia ? WheelPhase::momentum
-                           : tracker.panned ? WheelPhase::changed
-                                            : WheelPhase::began;
-  tracker.panned = true;
+    const WheelPhase phase = gesture.inertia                            ? WheelPhase::momentum
+                           : gesture.shape == ManipulationShape::panning ? WheelPhase::changed
+                                                                         : WheelPhase::began;
+  gesture.shape = ManipulationShape::panning;
   report.has_wheel = true;
   report.wheel = wheel_event(phase, focal, travel, modifiers, timestamp_nanoseconds);
   return report;
@@ -136,36 +137,32 @@ ManipulationReport manipulation_status(ManipulationTracker &tracker, Manipulatio
   switch (status) {
   case ManipulationStatus::running:
     // Fingers down again during a pan's inertia start a new gesture.
-    if (tracker.running && tracker.inertia) {
+    if (tracker.gesture && (*tracker.gesture).inertia) {
             close_gesture(tracker, report, focal, modifiers, timestamp_nanoseconds);
         }
-        if (!tracker.running) {
-      tracker.running = true;
-      tracker.pinching = false;
-      tracker.finished = false;
-      tracker.panned = false;
-      tracker.inertia = false;
+        if (!tracker.gesture) {
+      tracker.gesture.emplace();
     }
     break;
   case ManipulationStatus::inertia:
-    if (!tracker.running) {
+    if (!tracker.gesture) {
             break;
         }
-        tracker.inertia = true;
-    if (tracker.pinching && !tracker.finished) {
+        (*tracker.gesture).inertia = true;
+    if ((*tracker.gesture).shape == ManipulationShape::pinching) {
       // A pinch has no inertia: the fingers left, the pinch ended.
       report.has_gesture = true;
       report.gesture = pinch_event(GesturePhase::ended, focal, modifiers, timestamp_nanoseconds);
-      tracker.finished = true;
+      (*tracker.gesture).shape = ManipulationShape::pinch_finished;
     }
-    if (tracker.panned) {
+    if ((*tracker.gesture).shape == ManipulationShape::panning) {
       report.has_wheel = true;
       report.wheel = wheel_event(WheelPhase::ended, focal, Point{}, modifiers, timestamp_nanoseconds);
     }
     break;
   case ManipulationStatus::ready:
   case ManipulationStatus::other:
-    if (tracker.running) {
+    if (tracker.gesture) {
       close_gesture(tracker, report, focal, modifiers, timestamp_nanoseconds);
       report.reset_content = true;
     }

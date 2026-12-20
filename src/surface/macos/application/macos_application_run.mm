@@ -471,8 +471,8 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     }
     [view collectDamage];
     report_native_frame(id);
-    window_created(id, entry.options.initially_visible);
-    if (entry.options.initially_visible && !floating) {
+    const bool shows = window_created(id, entry.options.initially_visible);
+    if (shows && !floating) {
         const bool takesKey = primary == YES ||
             (popup.present() && ((*popup.value())).focus == gui_forms::HostPopupFocus::takes_focus);
         // Shown once its first frame is presented off screen, or at the

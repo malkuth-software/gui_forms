@@ -161,8 +161,8 @@ RelativePointerGrant SurfaceRoot::begin_relative_pointer(const Control::Ptr& own
     }
     // Another control's mode ends first; the same owner's is replaced
     // without an end.
-    const Control::Ptr current = relative_pointer_.owner.lock();
-    if (relative_pointer_.active && current != owner) {
+    const Control::Ptr current = relative_pointer_owner();
+    if (relative_pointer_.hold.has_value() && current != owner) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::superseded));
         // A handler of that end may have closed this window's input to the
         // new owner; check again.
@@ -170,7 +170,7 @@ RelativePointerGrant SurfaceRoot::begin_relative_pointer(const Control::Ptr& own
             grant.result = RelativePointerResult::not_active;
             return grant;
         }
-    } else if (relative_pointer_.active) {
+    } else if (relative_pointer_.hold.has_value()) {
         static_cast<void>(apply_relative_pointer_to_host(false));
     }
 
@@ -191,50 +191,55 @@ RelativePointerGrant SurfaceRoot::begin_relative_pointer(const Control::Ptr& own
                           (mode == RelativePointerMode::confined && request.hide_cursor);
 
     RelativePointerRecord& record = relative_pointer_;
-    record.owner = owner;
-    record.request = request;
-    record.grant = grant;
-    record.active = true;
-    record.suspended = false;
     record.escape_taken = false;
-    record.press_button = press_button;
     const Rect bounds = (*owner).absolute_bounds();
     const Point centre{bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0};
     const Point start = record.last_position.value_or(centre);
-    record.virtual_position = clamp_to(relative_pointer_area(*owner), start);
+    RelativePointerHold& hold = record.hold.emplace();
+    hold.owner = owner;
+    hold.request = request;
+    hold.grant = grant;
+    hold.press_button = press_button;
+    hold.virtual_position = clamp_to(relative_pointer_area(*owner), start);
     if (!apply_relative_pointer_to_host(true)) {
         // The host refused the mode: free, with its deltas where it has them.
-        record.grant.mode = RelativePointerMode::free;
-        record.grant.cursor_hidden = false;
+        hold.grant.mode = RelativePointerMode::free;
+        hold.grant.cursor_hidden = false;
         static_cast<void>(apply_relative_pointer_to_host(true));
     }
-    const bool lowered = record.grant.mode != request.mode || (request.raw_motion && !record.grant.raw);
-    record.grant.result = lowered ? RelativePointerResult::degraded : RelativePointerResult::granted;
+    const bool lowered = hold.grant.mode != request.mode || (request.raw_motion && !hold.grant.raw);
+    hold.grant.result = lowered ? RelativePointerResult::degraded : RelativePointerResult::granted;
     ++record.grants;
+    const RelativePointerGrant result = hold.grant;
     // No click derives across a mode that takes the buttons, and no
     // capture outlasts them: the mode takes the release that would end it.
-    if (record.grant.mode != RelativePointerMode::free) {
+    if (result.mode != RelativePointerMode::free) {
         break_pointer_sequences();
         if (captured_.lock()) {
             release_pointer();
         }
     }
-    const RelativePointerGrant result = record.grant;
     return result;
 }
 
 bool SurfaceRoot::apply_relative_pointer_to_host(bool active) {
-    if (host_services_ == nullptr || !relative_pointer_.grant.host_relative) {
+    // Only while a mode is in force (begin, end before its reset, suspend,
+    // resume, a regions change).
+    if (!relative_pointer_.hold) {
+        return !active;
+    }
+    const RelativePointerHold& hold = *relative_pointer_.hold;
+    if (host_services_ == nullptr || !hold.grant.host_relative) {
         // Without host deltas only free mode exists, and needs nothing.
-        const bool done = !active || relative_pointer_.grant.mode == RelativePointerMode::free;
+        const bool done = !active || hold.grant.mode == RelativePointerMode::free;
         return done;
     }
     HostRelativePointerRequest request{};
     request.active = active;
-    request.mode = relative_pointer_.grant.mode;
-    request.hide_cursor = relative_pointer_.grant.cursor_hidden;
-    request.raw_motion = relative_pointer_.grant.raw;
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    request.mode = hold.grant.mode;
+    request.hide_cursor = hold.grant.cursor_hidden;
+    request.raw_motion = hold.grant.raw;
+    const Control::Ptr owner = hold.owner.lock();
     if (owner) {
         request.confine = relative_pointer_area(*owner);
     }
@@ -244,19 +249,14 @@ bool SurfaceRoot::apply_relative_pointer_to_host(bool active) {
 }
 
 bool SurfaceRoot::end_relative_pointer(RelativePointerEnd reason) {
-    if (!relative_pointer_.active) {
+    if (!relative_pointer_.hold.has_value()) {
         return false;
     }
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     static_cast<void>(apply_relative_pointer_to_host(false));
     RelativePointerRecord& record = relative_pointer_;
-    record.owner.reset();
-    record.request = {};
-    record.grant = {};
-    record.active = false;
-    record.suspended = false;
+    record.hold.reset();
     record.escape_taken = false;
-    record.press_button = PointerButton::none;
     ++record.ends;
     record.last_end = reason;
     if (owner && (*owner).is_alive() && detail::ControlTreeAccess::relative_pointer_events_(*owner)) {
@@ -269,10 +269,10 @@ bool SurfaceRoot::end_relative_pointer(RelativePointerEnd reason) {
 }
 
 void SurfaceRoot::end_relative_pointer_for_subtree(const Control::Ptr& control) {
-    if (!relative_pointer_.active) {
+    if (!relative_pointer_.hold.has_value()) {
         return;
     }
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     if (!owner || holds_control(control, owner)) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::detached));
     }
@@ -282,20 +282,20 @@ void SurfaceRoot::end_relative_pointer_for_focus(const Control::Ptr& focused) {
     // While suspended the ordinary pointer works the shell's region, whose
     // press may take focus: that is the region's use, not a focus loss
     // (what it opens, a menu or dialog, ends the mode as a focus scope).
-    if (!relative_pointer_.active || relative_pointer_.suspended || !focused) {
+    if (!relative_pointer_.hold.has_value() || (*relative_pointer_.hold).suspended || !focused) {
         return;
     }
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     if (!holds_control(owner, focused)) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::focus_lost));
     }
 }
 
 void SurfaceRoot::end_relative_pointer_for_scope(const Control::Ptr& scope_root) {
-    if (!relative_pointer_.active) {
+    if (!relative_pointer_.hold.has_value()) {
         return;
     }
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     if (!holds_control(scope_root, owner)) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::modal));
     }
@@ -314,8 +314,8 @@ bool SurfaceRoot::set_pointer_release_regions(std::span<const Rect> regions) {
     relative_pointer_.region_count = regions.size();
     std::copy(regions.begin(), regions.end(), relative_pointer_.regions.begin());
     // A confined pointer's area covers the regions: tell the host again.
-    if (relative_pointer_.active && !relative_pointer_.suspended &&
-        relative_pointer_.grant.mode != RelativePointerMode::free) {
+    if (relative_pointer_.hold.has_value() && !(*relative_pointer_.hold).suspended &&
+        (*relative_pointer_.hold).grant.mode != RelativePointerMode::free) {
         static_cast<void>(apply_relative_pointer_to_host(true));
     }
     return true;
@@ -323,12 +323,12 @@ bool SurfaceRoot::set_pointer_release_regions(std::span<const Rect> regions) {
 
 void SurfaceRoot::suspend_relative_pointer(Point window_position) {
     RelativePointerRecord& record = relative_pointer_;
-    record.suspended = true;
+    (*record.hold).suspended = true;
     ++record.suspensions;
     static_cast<void>(apply_relative_pointer_to_host(false));
     // A locked pointer reappears where its virtual position reached the
     // region, where the host can put it there.
-    if (record.grant.mode == RelativePointerMode::locked && host_services_ != nullptr &&
+    if ((*record.hold).grant.mode == RelativePointerMode::locked && host_services_ != nullptr &&
         relative_pointer_support().warp) {
         static_cast<void>((*host_services_).warp_pointer(window_position));
     }
@@ -337,14 +337,15 @@ void SurfaceRoot::suspend_relative_pointer(Point window_position) {
 
 void SurfaceRoot::resume_relative_pointer() {
     RelativePointerRecord& record = relative_pointer_;
-    record.suspended = false;
+    RelativePointerHold& hold = *record.hold;
+    hold.suspended = false;
     ++record.resumptions;
     if (record.last_position.present()) {
-        record.virtual_position = *record.last_position.value();
+        hold.virtual_position = *record.last_position.value();
     }
     if (!apply_relative_pointer_to_host(true)) {
-        record.grant.mode = RelativePointerMode::free;
-        record.grant.cursor_hidden = false;
+        hold.grant.mode = RelativePointerMode::free;
+        hold.grant.cursor_hidden = false;
         static_cast<void>(apply_relative_pointer_to_host(true));
     }
     // Whatever the ordinary pointer pressed over a region stays there.
@@ -355,7 +356,7 @@ bool SurfaceRoot::raise_relative_sample(const Control::Ptr& owner, RelativePoint
                                         Point window_position) {
     // The owner's own coordinates, through its window frame (stage VA).
     arguments.position = (*owner).point_from_window(window_position);
-    arguments.mode = relative_pointer_.grant.mode;
+    arguments.mode = (*relative_pointer_.hold).grant.mode;
     ++relative_pointer_.samples;
     metrics_.record_callback_emitted();
     if (!detail::ControlTreeAccess::relative_pointer_events_(*owner)) {
@@ -368,7 +369,12 @@ bool SurfaceRoot::raise_relative_sample(const Control::Ptr& owner, RelativePoint
 }
 
 bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    if (!relative_pointer_.hold) {
+        return false;
+    }
+    // Copied: a handler raised below may end the mode.
+    const RelativePointerHold hold = *relative_pointer_.hold;
+    const Control::Ptr owner = hold.owner.lock();
     if (!owner || !eligible(owner)) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::detached));
         return false;
@@ -377,13 +383,13 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
     if (event.action != PointerAction::leave) {
         relative_pointer_.last_position.set(event.position);
     }
-    const bool until_release_ends = relative_pointer_.request.until_release && event.action == PointerAction::up &&
-                                    event.button == relative_pointer_.press_button;
+    const bool until_release_ends = hold.request.until_release && event.action == PointerAction::up &&
+                                    event.button == hold.press_button;
 
-    if (relative_pointer_.grant.mode == RelativePointerMode::free) {
+    if (hold.grant.mode == RelativePointerMode::free) {
         // The ordinary pointer routes on; without host deltas each move is
         // also a sample, its delta from the last position.
-        if (event.action == PointerAction::move && !relative_pointer_.grant.host_relative && previous.present()) {
+        if (event.action == PointerAction::move && !hold.grant.host_relative && previous.present()) {
             RelativePointerEventArgs arguments{};
             arguments.kind = RelativePointerSampleKind::motion;
             arguments.delta = Point{event.position.x - (*previous.value()).x, event.position.y - (*previous.value()).y};
@@ -393,13 +399,13 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
                 return true;
             }
         }
-        if (until_release_ends && relative_pointer_.active) {
+        if (until_release_ends && relative_pointer_.hold) {
             static_cast<void>(end_relative_pointer(RelativePointerEnd::press_released));
         }
         return false;
     }
 
-    if (relative_pointer_.suspended) {
+    if (hold.suspended) {
         // The ordinary pointer, until it leaves every region.
         if (over_release_region(event.position) || event.action != PointerAction::move) {
             return false;
@@ -410,13 +416,13 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
 
     switch (event.action) {
     case PointerAction::move: {
-        if (relative_pointer_.grant.mode == RelativePointerMode::confined && over_release_region(event.position)) {
+        if (hold.grant.mode == RelativePointerMode::confined && over_release_region(event.position)) {
             suspend_relative_pointer(event.position);
             return false;
         }
         // With host deltas an absolute move is no sample (hosts send none;
         // one that arrives is dropped). Without, the window derives it.
-        if (!relative_pointer_.grant.host_relative && previous.present()) {
+        if (!hold.grant.host_relative && previous.present()) {
             RelativePointerEventArgs arguments{};
             arguments.kind = RelativePointerSampleKind::motion;
             arguments.delta = Point{event.position.x - (*previous.value()).x, event.position.y - (*previous.value()).y};
@@ -436,13 +442,13 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
         arguments.button = event.button;
         arguments.modifiers = event.modifiers;
         arguments.timestamp_nanoseconds = event.timestamp_nanoseconds;
-        const Point at = relative_pointer_.grant.mode == RelativePointerMode::locked
-                             ? relative_pointer_.virtual_position
+        const Point at = hold.grant.mode == RelativePointerMode::locked
+                             ? hold.virtual_position
                              : event.position;
         if (!raise_relative_sample(owner, arguments, at)) {
             return true;
         }
-        if (until_release_ends && relative_pointer_.active) {
+        if (until_release_ends && relative_pointer_.hold) {
             static_cast<void>(end_relative_pointer(RelativePointerEnd::press_released));
         }
         return true;
@@ -454,8 +460,8 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
         arguments.wheel_unit = event.wheel_unit;
         arguments.modifiers = event.modifiers;
         arguments.timestamp_nanoseconds = event.timestamp_nanoseconds;
-        const Point at = relative_pointer_.grant.mode == RelativePointerMode::locked
-                             ? relative_pointer_.virtual_position
+        const Point at = hold.grant.mode == RelativePointerMode::locked
+                             ? hold.virtual_position
                              : event.position;
         if (!raise_relative_sample(owner, arguments, at)) {
             return true;
@@ -477,7 +483,7 @@ bool SurfaceRoot::relative_pointer_takes_key(const KeyEvent& event) {
         relative_pointer_.escape_taken = false;
         return true;
     }
-    if (!relative_pointer_.active || !escape || event.action != KeyAction::down) {
+    if (!relative_pointer_.hold.has_value() || !escape || event.action != KeyAction::down) {
         return false;
     }
     static_cast<void>(end_relative_pointer(RelativePointerEnd::escape));
@@ -490,10 +496,10 @@ bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event)
     if (routines_running()) {
         return defer_input(DeferredInput{event});
     }
-    if (!relative_pointer_.active || relative_pointer_.suspended) {
+    if (!relative_pointer_.hold.has_value() || (*relative_pointer_.hold).suspended) {
         return false;
     }
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     if (!owner || !eligible(owner)) {
         static_cast<void>(end_relative_pointer(RelativePointerEnd::detached));
         return false;
@@ -501,16 +507,16 @@ bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event)
     metrics_.record_input();
     const Rect area = relative_pointer_area(*owner);
     Point at{};
-    switch (relative_pointer_.grant.mode) {
+    switch ((*relative_pointer_.hold).grant.mode) {
     case RelativePointerMode::locked: {
-        const Point moved{relative_pointer_.virtual_position.x + event.delta.x,
-                          relative_pointer_.virtual_position.y + event.delta.y};
-        relative_pointer_.virtual_position = clamp_to(area, moved);
-        at = relative_pointer_.virtual_position;
+        const Point moved{(*relative_pointer_.hold).virtual_position.x + event.delta.x,
+                          (*relative_pointer_.hold).virtual_position.y + event.delta.y};
+        (*relative_pointer_.hold).virtual_position = clamp_to(area, moved);
+        at = (*relative_pointer_.hold).virtual_position;
         break;
     }
     case RelativePointerMode::confined: {
-        const Point base = relative_pointer_.last_position.value_or(relative_pointer_.virtual_position);
+        const Point base = relative_pointer_.last_position.value_or((*relative_pointer_.hold).virtual_position);
         const Point moved = event.position.value_or(Point{base.x + event.delta.x, base.y + event.delta.y});
         at = clamp_to(area, moved);
         relative_pointer_.last_position.set(at);
@@ -518,14 +524,14 @@ bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event)
     }
     case RelativePointerMode::free:
     default: {
-        const Point base = relative_pointer_.last_position.value_or(relative_pointer_.virtual_position);
+        const Point base = relative_pointer_.last_position.value_or((*relative_pointer_.hold).virtual_position);
         at = event.position.value_or(Point{base.x + event.delta.x, base.y + event.delta.y});
         break;
     }
     }
     // The shell's regions: a confined or locked pointer reaching one is
     // given back there, and this sample is not raised.
-    if (relative_pointer_.grant.mode != RelativePointerMode::free && over_release_region(at)) {
+    if ((*relative_pointer_.hold).grant.mode != RelativePointerMode::free && over_release_region(at)) {
         suspend_relative_pointer(at);
         return true;
     }
@@ -542,16 +548,16 @@ bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event)
 
 bool SurfaceRoot::warp_pointer(Point position) {
     require_root_thread("pointer warp");
-    if (!relative_pointer_.active || !std::isfinite(position.x) || !std::isfinite(position.y)) {
+    if (!relative_pointer_.hold.has_value() || !std::isfinite(position.x) || !std::isfinite(position.y)) {
         return false;
     }
-    const Control::Ptr owner = relative_pointer_.owner.lock();
+    const Control::Ptr owner = (*relative_pointer_.hold).owner.lock();
     if (!owner) {
         return false;
     }
-    if (relative_pointer_.grant.mode == RelativePointerMode::locked && !relative_pointer_.suspended) {
+    if ((*relative_pointer_.hold).grant.mode == RelativePointerMode::locked && !(*relative_pointer_.hold).suspended) {
         // The pointer is hidden and held: only its virtual position moves.
-        relative_pointer_.virtual_position = clamp_to(relative_pointer_area(*owner), position);
+        (*relative_pointer_.hold).virtual_position = clamp_to(relative_pointer_area(*owner), position);
         return true;
     }
     if (host_services_ == nullptr || !relative_pointer_support().warp) {
@@ -566,11 +572,20 @@ bool SurfaceRoot::warp_pointer(Point position) {
 
 RelativePointerSnapshot SurfaceRoot::relative_pointer_snapshot() const noexcept {
     RelativePointerSnapshot snapshot{};
-    snapshot.active = relative_pointer_.active;
-    snapshot.suspended = relative_pointer_.suspended;
-    snapshot.mode = relative_pointer_.grant.mode;
-    snapshot.raw = relative_pointer_.grant.raw;
-    snapshot.host_relative = relative_pointer_.grant.host_relative;
+    if (relative_pointer_.hold) {
+        const RelativePointerHold& hold = *relative_pointer_.hold;
+        snapshot.active = true;
+        snapshot.suspended = hold.suspended;
+        snapshot.mode = hold.grant.mode;
+        snapshot.raw = hold.grant.raw;
+        snapshot.host_relative = hold.grant.host_relative;
+    } else {
+        // As an ended mode's cleared grant read.
+        const RelativePointerGrant none{};
+        snapshot.mode = none.mode;
+        snapshot.raw = none.raw;
+        snapshot.host_relative = none.host_relative;
+    }
     snapshot.grants = relative_pointer_.grants;
     snapshot.samples = relative_pointer_.samples;
     snapshot.suspensions = relative_pointer_.suspensions;
