@@ -1,7 +1,9 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/control/stable_id/stable_id.hpp"
+#include "gui_forms/help/help_index/help_index.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "../../text/unicode/unicode_search_fold_data.hpp"
 #include "../../failure/proven_calls.hpp"
@@ -54,27 +56,6 @@ namespace {
     return found != sorted.end() && *found == value;
 }
 
-// One occurrence of a search word, before the occurrences are grouped into
-// terms: the word (a view into the section's folded text or a folded title
-// kept beside it), its record and whether it is in the title.
-struct WordOccurrence final {
-    std::string_view word{};
-    std::uint32_t record{};
-    bool in_title{};
-};
-
-struct OccurrenceOrder final {
-    bool operator()(const WordOccurrence& left, const WordOccurrence& right) const noexcept {
-        if (left.word != right.word) {
-            return left.word < right.word;
-        }
-        if (left.record != right.record) {
-            return left.record < right.record;
-        }
-        return left.in_title && !right.in_title;
-    }
-};
-
 struct KeywordOrder final {
     bool operator()(const HelpKeywordEntry& left, const HelpKeywordEntry& right) const noexcept {
         if (left.folded != right.folded) {
@@ -91,9 +72,9 @@ struct KeywordOrder final {
 // Appends a rejection for each fault; fills `links` (record index left 0)
 // and `plain` when the body passes. Returns whether it passed.
 bool check_body(std::string_view stable_id, std::string_view body, const std::vector<std::string>& known_ids,
-                const std::vector<std::string>& images, const MarkdownLimits& limits, MarkdownDocument& document,
-                std::vector<HelpLinkEntry>& links, std::string& plain,
-                std::vector<HelpEntryRejection>& rejections) {
+                const std::vector<std::string>* structure_ids, const std::vector<std::string>& images,
+                const MarkdownLimits& limits, MarkdownDocument& document, std::vector<HelpLinkEntry>& links,
+                std::string& plain, std::vector<HelpEntryRejection>& rejections) {
     links.clear();
     plain.clear();
     const MarkdownParseResult parsed = parse_markdown(body, document, limits);
@@ -108,8 +89,14 @@ bool check_body(std::string_view stable_id, std::string_view body, const std::ve
     bool passed = true;
     for (const MarkdownLink& link : document.links) {
         const HelpLinkTarget target = classify_help_link(link.target, link.title);
-        if ((target.kind == HelpLinkKind::topic || target.kind == HelpLinkKind::popup) &&
-            !sorted_contains(known_ids, target.target)) {
+        // A Show me link names a control of the program's structure (when
+        // the pass holds the whole structure); a topic or popup link any
+        // record or node.
+        const bool broken_show = target.kind == HelpLinkKind::show && structure_ids != nullptr &&
+                                 !sorted_contains(*structure_ids, target.target);
+        const bool broken_topic = (target.kind == HelpLinkKind::topic || target.kind == HelpLinkKind::popup) &&
+                                  !sorted_contains(known_ids, target.target);
+        if (broken_show || broken_topic) {
             HelpEntryRejection rejection{};
             rejection.stable_id = std::string(stable_id);
             rejection.field = HelpField::help;
@@ -153,8 +140,12 @@ constexpr std::uint32_t tag_header = 1U;
 constexpr std::uint32_t tag_records = 2U;
 constexpr std::uint32_t tag_contents = 3U;
 constexpr std::uint32_t tag_keywords = 4U;
-constexpr std::uint32_t tag_terms = 5U;
+// Tag 5 was format 1's term table; a format 2 reader skips it as unknown.
 constexpr std::uint32_t tag_links = 6U;
+constexpr std::uint32_t tag_search = 7U;
+// The most plural suffixes a section carries, and the longest one.
+constexpr std::size_t maximum_plural_suffixes = 16U;
+constexpr std::size_t maximum_plural_suffix_bytes = 16U;
 constexpr std::uint32_t sub_section_version = 1U;
 constexpr stx::Array<char, 4> section_magic{{'G', 'F', 'H', 'B'}};
 
@@ -398,48 +389,15 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
     return true;
 }
 
-[[nodiscard]] bool read_terms(SectionReader& reader, const HelpBookReadLimits& limits, HelpBookSection& section) {
+[[nodiscard]] bool read_search(SectionReader& reader, HelpBookSection& section) {
     std::uint32_t count = 0U;
-    if (!reader.count(count, 12U, limits.maximum_entries)) {
+    if (!reader.count(count, 4U, maximum_plural_suffixes)) {
         return false;
     }
-    section.terms.resize(count);
-    for (HelpSearchTerm& term : section.terms) {
-        if (!reader.text(term.term) || !reader.u32(term.first_posting) || !reader.u32(term.posting_count)) {
+    section.plural_suffixes.resize(count);
+    for (std::string& suffix : section.plural_suffixes) {
+        if (!reader.text(suffix) || suffix.empty() || suffix.size() > maximum_plural_suffix_bytes) {
             return false;
-        }
-    }
-    std::uint32_t posting_count = 0U;
-    if (!reader.count(posting_count, 9U, limits.maximum_entries)) {
-        return false;
-    }
-    section.postings.resize(posting_count);
-    for (HelpSearchPosting& posting : section.postings) {
-        std::uint8_t in_title = 0U;
-        if (!reader.u32(posting.record) || !reader.u32(posting.count) || !reader.u8(in_title)) {
-            return false;
-        }
-        if (in_title > 1U || posting.record >= section.records.size()) {
-            return false;
-        }
-        posting.in_title = in_title == 1U;
-    }
-    for (std::size_t index = 0U; index < section.terms.size(); ++index) {
-        const HelpSearchTerm& term = section.terms[index];
-        if (term.term.empty()) {
-            return false;
-        }
-        if (index > 0U && !(section.terms[index - 1U].term < term.term)) {
-            return false;
-        }
-        const std::uint64_t end = static_cast<std::uint64_t>(term.first_posting) + term.posting_count;
-        if (term.posting_count == 0U || end > section.postings.size()) {
-            return false;
-        }
-        for (std::uint64_t posting = term.first_posting + 1U; posting < end; ++posting) {
-            if (!(section.postings[posting - 1U].record < section.postings[posting].record)) {
-                return false;
-            }
         }
     }
     return true;
@@ -456,7 +414,7 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
         if (!reader.u32(link.record) || !reader.u8(kind) || !reader.text(link.target) || !reader.text(link.fragment)) {
             return false;
         }
-        if (kind > static_cast<std::uint8_t>(HelpLinkKind::image) || link.record >= section.records.size()) {
+        if (kind > static_cast<std::uint8_t>(HelpLinkKind::show) || link.record >= section.records.size()) {
             return false;
         }
         link.kind = static_cast<HelpLinkKind>(kind);
@@ -476,6 +434,8 @@ std::string_view help_link_kind_name(HelpLinkKind kind) noexcept {
         return "external";
     case HelpLinkKind::image:
         return "image";
+    case HelpLinkKind::show:
+        return "show";
     }
     return {};
 }
@@ -639,7 +599,12 @@ HelpLinkTarget classify_help_link(std::string_view destination, std::string_view
     const std::size_t hash = destination.find('#');
     const std::string_view identity = hash == std::string_view::npos ? destination : destination.substr(0U, hash);
     if (valid_stable_id(identity)) {
-        target.kind = title == "popup" ? HelpLinkKind::popup : HelpLinkKind::topic;
+        target.kind = HelpLinkKind::topic;
+        if (title == "popup") {
+            target.kind = HelpLinkKind::popup;
+        } else if (title == "show") {
+            target.kind = HelpLinkKind::show;
+        }
         target.target = std::string(identity);
         if (hash != std::string_view::npos) {
             target.fragment = std::string(destination.substr(hash + 1U));
@@ -663,12 +628,18 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
     catalog.collect_ids(ids);
     // Every record and every node of the structure may be a link target.
     std::vector<std::string> known_ids = ids;
+    std::vector<std::string> structure_ids;
+    structure_ids.reserve(skeleton.size());
     for (const HelpSkeletonNode& node : skeleton) {
         known_ids.push_back(node.stable_id);
+        structure_ids.push_back(node.stable_id);
     }
     std::sort(known_ids.begin(), known_ids.end());
     const std::vector<std::string>::iterator known_end = std::unique(known_ids.begin(), known_ids.end());
     known_ids.erase(known_end, known_ids.end());
+    std::sort(structure_ids.begin(), structure_ids.end());
+    const std::vector<std::string>::iterator structure_end = std::unique(structure_ids.begin(), structure_ids.end());
+    structure_ids.erase(structure_end, structure_ids.end());
     std::vector<std::string> images(options.image_names.begin(), options.image_names.end());
     std::sort(images.begin(), images.end());
 
@@ -691,8 +662,10 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
                           resolved.keywords.fallback;
         const std::uint32_t record_index = static_cast<std::uint32_t>(section.records.size());
         if (!resolved.help.text.empty()) {
-            const bool passed = check_body(stable_id, resolved.help.text, known_ids, images, options.markdown,
-                                           document, body_links, plain, result.rejections);
+            const std::vector<std::string>* const checked_structure =
+                options.structure_is_complete ? &structure_ids : nullptr;
+            const bool passed = check_body(stable_id, resolved.help.text, known_ids, checked_structure, images,
+                                           options.markdown, document, body_links, plain, result.rejections);
             if (passed) {
                 record.help = resolved.help.text;
                 fold_help_text(plain, record.folded_text);
@@ -736,6 +709,14 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
             section.records[(*record.value())].contents_node = static_cast<std::uint32_t>(node);
         }
     }
+    // A topic link to a control of the structure that has no page shows the
+    // control (help plan 2.4): there is no page to open.
+    for (HelpLinkEntry& link : section.links) {
+        if (link.kind == HelpLinkKind::topic && section.contents.find(link.target) == help_no_parent &&
+            sorted_contains(structure_ids, link.target)) {
+            link.kind = HelpLinkKind::show;
+        }
+    }
 
     for (std::size_t index = 0U; index < section.records.size(); ++index) {
         const HelpBookRecord& record = section.records[index];
@@ -756,43 +737,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
     }
     std::sort(section.keywords.begin(), section.keywords.end(), KeywordOrder{});
 
-    // The term table: every word of every title and body, grouped by word,
-    // then by record. The folded titles live here until the terms copy the
-    // words out.
-    std::vector<std::string> folded_titles(section.records.size());
-    std::vector<WordOccurrence> occurrences;
-    std::vector<std::string_view> words;
-    for (std::size_t index = 0U; index < section.records.size(); ++index) {
-        const std::uint32_t record = static_cast<std::uint32_t>(index);
-        fold_help_text(section.records[index].title, folded_titles[index]);
-        split_help_words(folded_titles[index], words);
-        for (const std::string_view word : words) {
-            occurrences.push_back(WordOccurrence{word, record, true});
-        }
-        split_help_words(section.records[index].folded_text, words);
-        for (const std::string_view word : words) {
-            occurrences.push_back(WordOccurrence{word, record, false});
-        }
-    }
-    std::sort(occurrences.begin(), occurrences.end(), OccurrenceOrder{});
-    std::size_t position = 0U;
-    while (position < occurrences.size()) {
-        HelpSearchTerm term{};
-        term.term = std::string(occurrences[position].word);
-        term.first_posting = static_cast<std::uint32_t>(section.postings.size());
-        while (position < occurrences.size() && occurrences[position].word == term.term) {
-            HelpSearchPosting posting{};
-            posting.record = occurrences[position].record;
-            while (position < occurrences.size() && occurrences[position].word == term.term &&
-                   occurrences[position].record == posting.record) {
-                ++posting.count;
-                posting.in_title = posting.in_title || occurrences[position].in_title;
-                ++position;
-            }
-            section.postings.push_back(posting);
-        }
-        term.posting_count = static_cast<std::uint32_t>(section.postings.size()) - term.first_posting;
-        section.terms.push_back(std::move(term));
+    section.plural_suffixes.assign(options.plural_suffixes.begin(), options.plural_suffixes.end());
+    if (options.make_index) {
+        make_helpbook_index(section);
     }
     return result;
 }
@@ -824,21 +771,6 @@ void write_helpbook_section(const HelpBookSection& section, std::vector<std::byt
     }
     writer.close(keywords_at);
 
-    const std::size_t terms_at = writer.open(tag_terms);
-    writer.u32(static_cast<std::uint32_t>(section.terms.size()));
-    for (const HelpSearchTerm& term : section.terms) {
-        writer.text(term.term);
-        writer.u32(term.first_posting);
-        writer.u32(term.posting_count);
-    }
-    writer.u32(static_cast<std::uint32_t>(section.postings.size()));
-    for (const HelpSearchPosting& posting : section.postings) {
-        writer.u32(posting.record);
-        writer.u32(posting.count);
-        writer.u8(posting.in_title ? 1U : 0U);
-    }
-    writer.close(terms_at);
-
     const std::size_t links_at = writer.open(tag_links);
     writer.u32(static_cast<std::uint32_t>(section.links.size()));
     for (const HelpLinkEntry& link : section.links) {
@@ -848,6 +780,13 @@ void write_helpbook_section(const HelpBookSection& section, std::vector<std::byt
         writer.text(link.fragment);
     }
     writer.close(links_at);
+
+    const std::size_t search_at = writer.open(tag_search);
+    writer.u32(static_cast<std::uint32_t>(section.plural_suffixes.size()));
+    for (const std::string& suffix : section.plural_suffixes) {
+        writer.text(suffix);
+    }
+    writer.close(search_at);
 }
 
 HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const HelpBookReadLimits& limits) {
@@ -884,8 +823,8 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
     bool seen_records = false;
     bool seen_contents = false;
     bool seen_keywords = false;
-    bool seen_terms = false;
     bool seen_links = false;
+    bool seen_search = false;
     bool malformed = false;
     while (!reader.done() && !malformed) {
         std::uint32_t tag = 0U;
@@ -912,10 +851,10 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
             seen = &seen_contents;
         } else if (tag == tag_keywords) {
             seen = &seen_keywords;
-        } else if (tag == tag_terms) {
-            seen = &seen_terms;
         } else if (tag == tag_links) {
             seen = &seen_links;
+        } else if (tag == tag_search) {
+            seen = &seen_search;
         }
         if (seen != nullptr) {
             if (*seen) {
@@ -936,8 +875,8 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
             has_contents = read;
         } else if (tag == tag_keywords) {
             read = has_records && read_keywords(part, limits, section);
-        } else if (tag == tag_terms) {
-            read = has_records && read_terms(part, limits, section);
+        } else if (tag == tag_search) {
+            read = read_search(part, section);
         } else if (tag == tag_links) {
             read = has_records && read_links(part, limits, section);
         } else {
@@ -957,8 +896,14 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
             return result;
         }
     }
+    // The index is made from what was read, never read itself.
+    make_helpbook_index(section);
     result.section = std::move(section);
     return result;
+}
+
+void make_helpbook_index(HelpBookSection& section) {
+    section.index = gui_forms::detail::make_library_shared<const HelpIndex>(HelpIndex::build(help_index_source(section)));
 }
 
 } // namespace gui_forms

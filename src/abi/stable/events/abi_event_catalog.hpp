@@ -4347,21 +4347,66 @@ inline SubscriptionToken connect_binding_source_binding_complete(Component& sour
     return token;
 }
 
-inline SubscriptionToken connect_help_book_viewer_bookmarks_changed(Component& source, const EventSink& sink) {
+inline SubscriptionToken connect_help_book_viewer_show_requested(Component& source, const EventSink& sink) {
     HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
     if (typed == nullptr) {
         return SubscriptionToken{};
     }
-    SubscriptionToken token = subscribe_forwarded((*typed).bookmarks_changed(), sink);
+    SubscriptionToken token = subscribe_forwarded((*typed).show_requested(), sink);
     return token;
 }
 
-inline SubscriptionToken connect_help_book_system_bookmarks_changed(Component& source, const EventSink& sink) {
+inline SubscriptionToken connect_help_book_viewer_status_changed(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).status_changed(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_viewer_presentation_requested(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).presentation_requested(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_viewer_close_requested(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).close_requested(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_system_presentation_changed(Component& source, const EventSink& sink) {
     HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
     if (typed == nullptr) {
         return SubscriptionToken{};
     }
-    SubscriptionToken token = subscribe_forwarded((*typed).bookmarks_changed(), sink);
+    SubscriptionToken token = subscribe_forwarded((*typed).presentation_changed(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_system_docked_close_requested(Component& source, const EventSink& sink) {
+    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).docked_close_requested(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_system_docked_shown(Component& source, const EventSink& sink) {
+    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).docked_shown(), sink);
     return token;
 }
 
@@ -7862,7 +7907,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 409> event_connectors{{
+inline constexpr std::array<EventConnector, 414> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -7886,8 +7931,6 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"before_label_edit", "ListView", &connect_list_view_before_label_edit},
     {"binding_complete", "Binding", &connect_binding_binding_complete},
     {"binding_complete", "BindingSource", &connect_binding_source_binding_complete},
-    {"bookmarks_changed", "HelpBookViewer", &connect_help_book_viewer_bookmarks_changed},
-    {"bookmarks_changed", "HelpBookSystem", &connect_help_book_system_bookmarks_changed},
     {"built_in_language_requested", "HelpBookViewer", &connect_help_book_viewer_built_in_language_requested},
     {"button_clicked", "ButtonTextBox", &connect_button_text_box_button_clicked},
     {"button_clicked", "TaskDialog", &connect_task_dialog_button_clicked},
@@ -7936,6 +7979,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"close_requested", "HelpBook", &connect_help_book_close_requested},
     {"close_requested", "BackstageView", &connect_backstage_view_close_requested},
     {"close_requested", "HostedDocument", &connect_hosted_document_close_requested},
+    {"close_requested", "HelpBookViewer", &connect_help_book_viewer_close_requested},
     {"closed", "FontDialog", &connect_font_dialog_closed},
     {"closed", "Callout", &connect_callout_closed},
     {"closed", "InfoBanner", &connect_info_banner_closed},
@@ -7985,6 +8029,8 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"dismiss_requested", "AnchoredOverlayLayer", &connect_anchored_overlay_layer_dismiss_requested},
     {"dismissed", "ToastNotification", &connect_toast_notification_dismissed},
     {"disposed_event", "BindingSource", &connect_binding_source_disposed_event},
+    {"docked_close_requested", "HelpBookSystem", &connect_help_book_system_docked_close_requested},
+    {"docked_shown", "HelpBookSystem", &connect_help_book_system_docked_shown},
     {"document_closing", "DockWorkspace", &connect_dock_workspace_document_closing},
     {"double_click", "Control", &connect_control_double_click},
     {"double_click", "NotifyIcon", &connect_notify_icon_double_click},
@@ -8135,6 +8181,8 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"position_changed", "BindingSource", &connect_binding_source_position_changed},
     {"presentation_changed", "MasterDetailView", &connect_master_detail_view_presentation_changed},
     {"presentation_changed", "Window", &connect_window_presentation_changed},
+    {"presentation_changed", "HelpBookSystem", &connect_help_book_system_presentation_changed},
+    {"presentation_requested", "HelpBookViewer", &connect_help_book_viewer_presentation_requested},
     {"preview_cancelled", "GalleryCommand", &connect_gallery_command_preview_cancelled},
     {"preview_key_down", "Control", &connect_control_preview_key_down},
     {"preview_requested", "GalleryCommand", &connect_gallery_command_preview_requested},
@@ -8203,6 +8251,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"selection_changed", "RibbonGallery", &connect_ribbon_gallery_selection_changed},
     {"selection_changed", "TreeListView", &connect_tree_list_view_selection_changed},
     {"selection_changed", "VirtualRowsView", &connect_virtual_rows_view_selection_changed},
+    {"show_requested", "HelpBookViewer", &connect_help_book_viewer_show_requested},
     {"slice_activated", "PieChart", &connect_pie_chart_slice_activated},
     {"sort_changed", "TreeListView", &connect_tree_list_view_sort_changed},
     {"sort_compare", "DataGridView", &connect_data_grid_view_sort_compare},
@@ -8215,6 +8264,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"state_changed", "Command", &connect_command_state_changed},
     {"status_changed", "ContentSurface", &connect_content_surface_status_changed},
     {"status_changed", "HostedDocument", &connect_hosted_document_status_changed},
+    {"status_changed", "HelpBookViewer", &connect_help_book_viewer_status_changed},
     {"step_clicked", "StepIndicator", &connect_step_indicator_step_clicked},
     {"stopped", "SubSurfaceHost", &connect_sub_surface_host_stopped},
     {"strip_moved", "ToolStripContainer", &connect_tool_strip_container_strip_moved},

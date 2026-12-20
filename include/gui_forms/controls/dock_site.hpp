@@ -863,12 +863,18 @@ private:
         double first{};
         double first_minimum{};
         double second_minimum{};
+        // The largest sizes along the split; infinity bounds nothing.
+        double first_maximum{};
+        double second_maximum{};
     };
     // A subtree's minimum size; `present` is false when every stack in it is
     // collapsed (it then takes no space).
     struct Extent final {
         bool present{};
         Size minimum{};
+        // The largest size it may take along a split in each dimension;
+        // infinity bounds nothing (DockPanelDescriptor::maximum_size).
+        Size maximum{};
     };
     struct CaptionGeometry final {
         Rect caption{};
@@ -926,6 +932,7 @@ private:
     void finish_layout_pass(const PreviousPass& previous, Size surface, bool focus_was_inside);
     [[nodiscard]] Extent extent_of(DockNodeId node, std::span<const DockNodeId> collapsed) const;
     [[nodiscard]] Size stack_minimum(const DockNode& node) const;
+    [[nodiscard]] Size stack_maximum(const DockNode& node) const;
     [[nodiscard]] std::vector<DockNodeId> plan_collapse(Size available) const;
     void place(DockNodeId node, Rect bounds, std::span<const DockNodeId> collapsed);
     [[nodiscard]] CaptionGeometry caption_geometry(Rect caption, bool pin, bool close) const;

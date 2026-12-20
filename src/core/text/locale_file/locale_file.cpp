@@ -224,6 +224,37 @@ void note_ignored(LocaleWalk& walk, std::string_view name) {
     (*walk.ignored).push_back(std::move(entry));
 }
 
+// The suffixes of a `plural-suffixes` attribute, separated by spaces, into
+// `suffixes`: the first that fit the limits, each once. False when any did
+// not fit.
+[[nodiscard]] bool read_plural_suffixes(std::string_view text, std::vector<std::string>& suffixes) {
+    suffixes.clear();
+    bool fitted = true;
+    std::size_t at = 0U;
+    while (at < text.size()) {
+        while (at < text.size() && (text[at] == ' ' || text[at] == '\t' || text[at] == '\n' || text[at] == '\r')) {
+            ++at;
+        }
+        std::size_t end = at;
+        while (end < text.size() && text[end] != ' ' && text[end] != '\t' && text[end] != '\n' && text[end] != '\r') {
+            ++end;
+        }
+        if (end == at) {
+            break;
+        }
+        const std::string_view suffix = text.substr(at, end - at);
+        at = end;
+        if (suffix.size() > locale_maximum_plural_suffix_bytes || suffixes.size() >= locale_maximum_plural_suffixes) {
+            fitted = false;
+            continue;
+        }
+        if (std::find(suffixes.begin(), suffixes.end(), suffix) == suffixes.end()) {
+            suffixes.emplace_back(suffix);
+        }
+    }
+    return fitted;
+}
+
 // Checks one field's value and stores it in `record`, or rejects it.
 void accept_field(LocaleWalk& walk, LocaleRecord& record, LocaleField field, std::string value) {
     const stxlib::Optional<LocaleRefusal> refusal = check_locale_value(field, value, *walk.limits);
@@ -805,11 +836,15 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
     walk.maximum_depth = bounded_limits.maximum_depth;
     walk.rejections = &rejections;
     walk.ignored = &ignored;
+    const std::optional<std::string_view> plurals = detail::xml_find_attribute(document, root, "plural-suffixes");
+    if (plurals.has_value() && !read_plural_suffixes(*plurals, info.plural_suffixes)) {
+        note_ignored(walk, "plural-suffixes");
+    }
     const std::size_t root_attributes = document.attribute_count(root);
     for (std::size_t at = 0U; at < root_attributes; ++at) {
         const std::string_view attribute = detail::xml_attribute_name(document, root, at);
-        const bool known =
-            attribute == "xml:lang" || attribute == "name" || attribute == "version" || attribute == "direction";
+        const bool known = attribute == "xml:lang" || attribute == "name" || attribute == "version" ||
+                           attribute == "direction" || attribute == "plural-suffixes";
         if (!known) {
             note_ignored(walk, attribute);
         }
@@ -877,6 +912,16 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
     }
     if (info.direction == LocaleDirection::right_to_left) {
         detail::xml_attribute(writer, "direction", "rtl");
+    }
+    if (!info.plural_suffixes.empty()) {
+        std::string plurals;
+        for (const std::string& suffix : info.plural_suffixes) {
+            if (!plurals.empty()) {
+                plurals.push_back(' ');
+            }
+            plurals += suffix;
+        }
+        detail::xml_attribute(writer, "plural-suffixes", plurals);
     }
     detail::xml_start(writer, "controls");
 
@@ -986,8 +1031,16 @@ LocaleReadResult LocaleCatalog::load_built_in(std::string_view utf8) {
     }
     built_in_.merge_over(result.records);
     result.records.clear();
+    built_in_info_ = result.info;
     ++revision_;
     return result;
+}
+
+std::span<const std::string> LocaleCatalog::plural_suffixes() const& noexcept {
+    if (!built_in_only_ && !translation_info_.language.empty()) {
+        return translation_info_.plural_suffixes;
+    }
+    return built_in_info_.plural_suffixes;
 }
 
 bool LocaleCatalog::set_program_values(LocaleLayer records) {

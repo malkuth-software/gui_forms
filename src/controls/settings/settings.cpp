@@ -45,7 +45,6 @@ enum class SettingsItemKind : std::uint8_t {
     dock = 2,
     ribbon = 3,
     recent = 4,
-    bookmarks = 5,
 };
 
 } // namespace detail
@@ -59,8 +58,6 @@ constexpr std::size_t window_text_bytes = 1024;
 constexpr std::size_t grid_text_bytes = static_cast<std::size_t>(256) * 1024U;
 constexpr std::size_t dock_text_bytes = static_cast<std::size_t>(512) * 1024U;
 constexpr std::size_t ribbon_text_bytes = static_cast<std::size_t>(64) * 1024U;
-constexpr std::size_t bookmark_bytes = 512;
-constexpr std::size_t maximum_bookmarks = 1024;
 constexpr std::size_t recent_path_bytes = 4096;
 constexpr std::size_t maximum_recent_files = 64;
 constexpr std::size_t recent_file_limit = static_cast<std::size_t>(4) << 20U;
@@ -80,7 +77,6 @@ constexpr std::string_view conflict_action = "Use mine";
     case Kind::dock: return "dock.";
     case Kind::ribbon: return "ribbon.";
     case Kind::recent: return "recent.";
-    case Kind::bookmarks: return "bookmarks.";
     }
     return "window.";
 }
@@ -90,8 +86,7 @@ constexpr std::string_view conflict_action = "Use mine";
     case Kind::window:
     case Kind::grid:
     case Kind::dock: return layout_part;
-    case Kind::ribbon:
-    case Kind::bookmarks: return preferences_part;
+    case Kind::ribbon: return preferences_part;
     case Kind::recent: return recent_part;
     }
     return layout_part;
@@ -542,7 +537,6 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
     case Kind::dock: added = schema.add_text(key_view(key), dock_text_bytes, ""); break;
     case Kind::ribbon: added = schema.add_text(key_view(key), ribbon_text_bytes, ""); break;
     case Kind::recent: added = schema.add_text_list(key_view(key), recent_path_bytes, maximum); break;
-    case Kind::bookmarks: added = schema.add_text_list(key_view(key), bookmark_bytes, maximum); break;
     default:
         // A value outside Kind keeps no item.
         added = stxlib::OperationStatus::failure(plan_refusal(stxlib::HostCode::invalid_value));
@@ -895,11 +889,6 @@ stxlib::OperationStatus SettingsPlan::keep_recent_files(const std::string_view n
     return result;
 }
 
-stxlib::OperationStatus SettingsPlan::keep_bookmarks(const std::string_view name) noexcept {
-    const stxlib::OperationStatus result = keep_item(*state_, Kind::bookmarks, name, maximum_bookmarks);
-    return result;
-}
-
 stxlib::settings::Schema& SettingsPlan::preferences() & noexcept {
     stxlib::settings::Schema& result = (*state_).schemas[preferences_part];
     return result;
@@ -1156,36 +1145,6 @@ stxlib::OperationStatus Settings::clear_recent_files(const std::string_view name
     const KeyText key = declared_key(*state_, Kind::recent, name);
     const stxlib::OperationStatus result =
         store_of(*state_, Kind::recent).set_items(key_view(key), stxlib::View<stxlib::TextView>());
-    return result;
-}
-
-std::size_t Settings::bookmark_count(const std::string_view name) const {
-    const KeyText key = declared_key(*state_, Kind::bookmarks, name);
-    const std::size_t result = store_of(*state_, Kind::bookmarks).item_count(key_view(key));
-    return result;
-}
-
-std::string_view Settings::bookmark(const std::string_view name, const std::size_t index) const& {
-    const KeyText key = declared_key(*state_, Kind::bookmarks, name);
-    const stxlib::settings::Store& store = store_of(*state_, Kind::bookmarks);
-    require_index(index, store.item_count(key_view(key)), "settings.bookmark");
-    const std::string_view result = platform::standard_text(store.item(key_view(key), index));
-    return result;
-}
-
-stxlib::OperationStatus Settings::set_bookmarks(const std::string_view name, const std::span<const std::string_view> ids) {
-    const KeyText key = declared_key(*state_, Kind::bookmarks, name);
-    std::vector<stxlib::TextView> views{};
-    views.reserve(ids.size());
-    for (const std::string_view id : ids) {
-        const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(id);
-        if (checked.failed()) {
-            return stxlib::OperationStatus::failure(*checked.error());
-        }
-        views.push_back(*checked.value());
-    }
-    const stxlib::OperationStatus result = store_of(*state_, Kind::bookmarks)
-                                               .set_items(key_view(key), platform::stxlib_view(std::span<const stxlib::TextView>(views)));
     return result;
 }
 

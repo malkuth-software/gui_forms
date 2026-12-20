@@ -7,10 +7,13 @@
 #include "../core/automation_calls.hpp"
 #include "../help/automation_help.hpp"
 #include "../marks/automation_marks_internal.hpp"
+#include "../model_extensions/model_help_tools.hpp"
 
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/control/stable_id/stable_id.hpp"
+#include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/help/help_contents/help_contents.hpp"
+#include "gui_forms/help/helpbook_section/helpbook_section.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,6 +70,12 @@ std::string family_slug(const std::string_view category) {
         }
     }
     return slug;
+}
+
+// The tools the interface skill lists as every program's: the built-in
+// tools and the help book's (model_help_tools.hpp).
+bool interface_tool(const ToolSpec& spec) {
+    return detail::model_built_in_tool(spec.name) || model_help_tool(spec.name);
 }
 
 bool is_command_tool(const ToolSpec& spec) {
@@ -126,13 +135,13 @@ StaticSkill interface_skill(const SkillInputs& inputs, const std::span<const for
             "before reading again. Several steps with expect guards go in one batch.\n\n";
     body += "## Tools that only read (no control needed)\n\n";
     for (const ToolSpec& spec : inputs.tools) {
-        if (detail::model_built_in_tool(spec.name) && spec.access == ToolAccess::read_only) {
+        if (interface_tool(spec) && spec.access == ToolAccess::read_only) {
             append_tool_line(body, spec);
         }
     }
     body += "\n## Tools that act (they take control first)\n\n";
     for (const ToolSpec& spec : inputs.tools) {
-        if (detail::model_built_in_tool(spec.name) && spec.access != ToolAccess::read_only) {
+        if (interface_tool(spec) && spec.access != ToolAccess::read_only) {
             append_tool_line(body, spec);
         }
     }
@@ -147,7 +156,7 @@ StaticSkill interface_skill(const SkillInputs& inputs, const std::span<const for
 
     std::string tools = "# The built-in tools\n";
     for (const ToolSpec& spec : inputs.tools) {
-        if (detail::model_built_in_tool(spec.name)) {
+        if (interface_tool(spec)) {
             append_tool_help(tools, spec, inputs.tools);
         }
     }
@@ -232,6 +241,9 @@ bool program_skill(const SkillInputs& inputs, StaticSkill& skill) {
     for (const SkillTopic& topic : inputs.topics) {
         body += "- [tasks/" + topic.stable_id + ".md](tasks/" + topic.stable_id + ".md): " + topic.title + "\n";
     }
+    for (const SkillPage& page : inputs.pages) {
+        body += "- [tasks/" + page.stable_id + ".md](tasks/" + page.stable_id + ".md): " + page.title + "\n";
+    }
     skill.body = std::move(body);
 
     std::string commands = "# Commands of " + title + "\n\n";
@@ -245,7 +257,7 @@ bool program_skill(const SkillInputs& inputs, StaticSkill& skill) {
     std::string tools = "# Tools of " + title + "\n";
     bool any = false;
     for (const ToolSpec& spec : inputs.tools) {
-        if (detail::model_built_in_tool(spec.name) || is_command_tool(spec)) {
+        if (interface_tool(spec) || is_command_tool(spec)) {
             continue;
         }
         append_tool_help(tools, spec, inputs.tools);
@@ -275,7 +287,92 @@ bool program_skill(const SkillInputs& inputs, StaticSkill& skill) {
         }
         skill.files.push_back(SkillFileText{"tasks/" + topic.stable_id + ".md", std::move(text)});
     }
+    for (const SkillPage& page : inputs.pages) {
+        std::string text = "# " + page.title + "\n\n" + page.body;
+        if (text.back() != '\n') {
+            text += "\n";
+        }
+        if (!page.references.empty()) {
+            text += "\n## Commands and controls\n\n";
+        }
+        for (const SkillReference& reference : page.references) {
+            const SkillCommand* const command = command_of(inputs, reference.stable_id);
+            if (command != nullptr) {
+                append_command_line(text, *command);
+                continue;
+            }
+            text += "- [" + reference.stable_id + "]";
+            if (!reference.title.empty()) {
+                text += " " + reference.title;
+            }
+            if (!reference.help_line.empty()) {
+                text += ": " + reference.help_line;
+            }
+            if (!reference.where.empty()) {
+                text += " (" + reference.where + ")";
+            }
+            text += "\n";
+        }
+        skill.files.push_back(SkillFileText{"tasks/" + page.stable_id + ".md", std::move(text)});
+    }
     return true;
+}
+
+// The contents' path above `node`, the windows left out, outermost first
+// ("Home tab, Tools").
+std::string contents_path(const HelpBookSection& section, std::uint32_t node) {
+    std::vector<std::string_view> titles{};
+    const std::vector<HelpContentsNode>& nodes = section.contents.nodes;
+    std::uint32_t at = node < nodes.size() ? nodes[node].parent : help_no_parent;
+    std::size_t steps = 0U;
+    while (at != help_no_parent && at < nodes.size() && steps < nodes.size()) {
+        if (nodes[at].depth > 0U) {
+            titles.push_back(nodes[at].title);
+        }
+        at = nodes[at].parent;
+        ++steps;
+    }
+    std::string path{};
+    for (std::size_t index = titles.size(); index > 0U; --index) {
+        if (!path.empty()) {
+            path += ", ";
+        }
+        path.append(titles[index - 1U]);
+    }
+    return path;
+}
+
+// The task files of the help book's built-in section: every contents page
+// with a body, in contents order.
+void gather_help_pages(const HelpBookSection& section, std::vector<SkillPage>& pages) {
+    pages.clear();
+    for (const HelpContentsNode& node : section.contents.nodes) {
+        const stxlib::Optional<std::size_t> found = section.find(node.stable_id);
+        if (found.absent()) {
+            continue;
+        }
+        const HelpBookRecord& record = section.records[(*found.value())];
+        if (record.help.empty()) {
+            continue;
+        }
+        SkillPage page{};
+        page.stable_id = record.stable_id;
+        page.title = record.title.empty() ? record.stable_id : record.title;
+        page.body = skill_task_body(record.help);
+        for (const std::string& reference : help_references(record.help)) {
+            SkillReference entry{};
+            entry.stable_id = reference;
+            const stxlib::Optional<std::size_t> named = section.find(reference);
+            if (named.present()) {
+                const HelpBookRecord& target = section.records[(*named.value())];
+                entry.title = target.title;
+                entry.help_line = target.help_line;
+                entry.where = contents_path(section, target.contents_node);
+            }
+            page.references.push_back(std::move(entry));
+        }
+        pages.push_back(std::move(page));
+    }
 }
 
 } // namespace
@@ -317,7 +414,16 @@ std::vector<std::string> help_references(const std::string_view body) {
         if (end == std::string_view::npos) {
             break;
         }
-        const std::string_view target = body.substr(start, end - start);
+        std::string_view target = body.substr(start, end - start);
+        // A link's title ("show") and a fragment are not the ID.
+        const std::size_t space = target.find(' ');
+        if (space != std::string_view::npos) {
+            target = target.substr(0U, space);
+        }
+        const std::size_t hash = target.find('#');
+        if (hash != std::string_view::npos) {
+            target = target.substr(0U, hash);
+        }
         if (valid_stable_id(target)) {
             bool known = false;
             for (const std::string& reference : references) {
@@ -332,9 +438,45 @@ std::vector<std::string> help_references(const std::string_view body) {
     return references;
 }
 
+std::string skill_task_body(const std::string_view body) {
+    std::string text{};
+    std::string lead{};
+    std::size_t start = 0U;
+    while (start < body.size()) {
+        const std::size_t end = body.find('\n', start);
+        const std::string_view line = body.substr(start, end == std::string_view::npos ? body.npos : end - start);
+        start = end == std::string_view::npos ? body.size() : end + 1U;
+        if (line == "{collapsible}") {
+            continue;
+        }
+        constexpr std::string_view callout = "{callout=";
+        if (line.starts_with(callout) && line.ends_with("}")) {
+            const std::string_view kind = line.substr(callout.size(), line.size() - callout.size() - 1U);
+            lead.assign(kind);
+            if (!lead.empty() && lead.front() >= 'a' && lead.front() <= 'z') {
+                lead.front() = static_cast<char>(lead.front() - 'a' + 'A');
+            }
+            lead += ": ";
+            continue;
+        }
+        if (!lead.empty() && !line.empty()) {
+            text += lead;
+            lead.clear();
+        }
+        text.append(line);
+        text.push_back('\n');
+    }
+    return text;
+}
+
 std::uint64_t skill_inputs_generation(const std::uint64_t tool_generation) {
+    // The help book's built-in generation moves only when its built-in
+    // text or the program's declarations change (HelpBookSystem::
+    // built_in_generation); the language in force never reaches it.
+    const HelpBookSystem* const help = model_help_system(model_tool_registry());
+    const std::uint64_t help_generation = help != nullptr ? (*help).built_in_generation() : 0U;
     const std::uint64_t generation = tool_generation + detail::model_marks_generation() +
-                                     declared_topic_generation() + registered_skill_generation();
+                                     declared_topic_generation() + registered_skill_generation() + help_generation;
     return generation;
 }
 
@@ -387,6 +529,14 @@ void gather_skill_inputs(SkillInputs& inputs) {
     }
 
     inputs.topics.clear();
+    inputs.pages.clear();
+    HelpBookSystem* const help = model_help_system(model_tool_registry());
+    const std::shared_ptr<const HelpBookSection> book = help != nullptr ? (*help).built_in_section() : nullptr;
+    if (book) {
+        // The help book holds the declared topics among its pages.
+        gather_help_pages(*book, inputs.pages);
+        return;
+    }
     for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
         const std::string_view stable_id = (*topic).stable_id().value();
         bool listed = false;

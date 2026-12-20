@@ -880,7 +880,7 @@ add_library(gui_forms_core STATIC
     src/core/help/help_records/help_records.cpp
     src/core/help/help_contents/help_contents.cpp
     src/core/help/helpbook_section/helpbook_section.cpp
-    src/core/help/help_search/help_search.cpp
+    src/core/help/help_index/help_index.cpp
     src/core/help/help_page/help_page.cpp
     src/core/text/markdown/rtf_conversion.cpp
     src/core/text/text_store/text_store.cpp
@@ -1975,6 +1975,21 @@ if(GUI_FORMS_BUILD_FORM_COMPILER)
             FILE GUIFormsThemeCheckTargets.cmake
             NAMESPACE GUIForms::
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+    # The helpbook compiler (help plan stage 4): a program's help compiled
+    # and checked at build time (gui_forms_embed_helpbook,
+    # cmake/GUIFormsHelpbook.cmake), so a broken link fails the build.
+    # Built and installed with the form compiler, the SDK's other
+    # build-time tools.
+    add_executable(gui_forms_helpbook_compiler tools/helpbook_compiler/helpbook_compiler.cpp)
+    target_link_libraries(gui_forms_helpbook_compiler PRIVATE gui_forms_controls)
+    set_target_properties(gui_forms_helpbook_compiler PROPERTIES EXPORT_NAME helpbook_compiler)
+    add_executable(GUIForms::helpbook_compiler ALIAS gui_forms_helpbook_compiler)
+    install(TARGETS gui_forms_helpbook_compiler EXPORT GUIFormsHelpbookCompilerTargets
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(EXPORT GUIFormsHelpbookCompilerTargets
+            FILE GUIFormsHelpbookCompilerTargets.cmake
+            NAMESPACE GUIForms::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
     # GUI.Forms application identity's icon tool
     # (cmake/GUIFormsApplicationIdentity.cmake): the .ico, .icns, hicolor
     # sizes and compiled-in identity from one SVG or PNG source, drawn with
@@ -2001,6 +2016,8 @@ install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmak
 # a cross-compiled SDK's form compiler and theme check are target programs.
 install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)
 include(cmake/GUIFormsThemes.cmake)
+include(cmake/GUIFormsHelpbook.cmake)
+install(FILES cmake/GUIFormsHelpbook.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 install(FILES cmake/GUIFormsThemes.cmake cmake/GUIFormsThemeEmbed.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 # gui_forms_application_identity(): a program's icon, name, version, vendor
@@ -2843,6 +2860,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_dialogs.cpp
         src/controls/automation/core/automation_router.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
+        src/controls/automation/model_extensions/model_help_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
         src/controls/automation/model_extensions/diagnostic_sections.cpp
         src/controls/automation/console/console_log.cpp

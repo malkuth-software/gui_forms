@@ -187,7 +187,7 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
      "A Wizard with a gated page and a StepIndicator, a multi-column LookupComboBox, a Callout, an in-window ModalLayer and an AboutDialog.",
      false, "Dialogs and overlays"},
     {"help-book", "Help book",
-     "Help on the program's own records: the viewer with contents, index, search and bookmarks, and a paper popup.",
+     "Help on the program's own records: the viewer, docked beside its contents, index and search, Show me and a paper popup.",
      false, "Information display"},
     {"industrial-surfaces", "Industrial surfaces",
      "Paint and metal finishes per device pixel, lamps lit from baked light planes, and the industrial theme over GOST paints.",

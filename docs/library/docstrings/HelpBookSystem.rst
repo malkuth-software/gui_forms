@@ -18,7 +18,14 @@ attached windows' structure and the declared help topics, and presents it:
   `HelpProvider`'s requests, routed by the program, show help too.
 
 Pages show in an embedded viewer when one is set (`set_viewer`), else in a
-`HelpBookWindow` owned by the first attached window that has a handle. The
+`HelpBookWindow` owned by the first attached window that has a handle: the
+window is the library's default, and a program opts into a docked book by
+offering its viewer (`offer_docked_viewer`), after which the viewers' Dock
+and Window buttons swap presentation, carrying history over. Show me
+(`show_control`) finds a control or a ribbon item in the attached windows,
+reveals the tab it is on, rings it and announces it, never invoking it. The
+help tools a model calls (``helpbook_open``, ``helpbook_show``,
+``helpbook_search``) reach the first system made. The
 system never opens a browser, a file or a network resource: external links
 and printing are raised to the program. Windows Forms' counterpart is the
 `Help` class with `HelpProvider` and a compiled HTML Help file; GUI.Forms
@@ -50,10 +57,17 @@ active_viewer
 snapshot
     The system's counters (`HelpBookSystemSnapshot`): compiles, rejections,
     requests, pages shown, popups, help-mode entries, external links,
-    attached windows, and whether a popup or help mode is on.
-bookmarks
-    The bookmarks, as stable IDs; the program keeps them in its settings.
-    `set_bookmarks` replaces them.
+    controls shown, attached windows, and whether a popup or help mode is
+    on.
+presentation
+    Where help shows (`HelpViewerPresentation`): the docked viewer or the
+    help window. `set_presentation` moves it, with the shown viewer's
+    history.
+built_in_section
+    The section compiled in the built-in language only, with every compile:
+    what the help tools and the skill's task files read.
+built_in_generation
+    Counts changes of the built-in text's digest; a translation leaves it.
 
 Events
 ------
@@ -62,8 +76,14 @@ external_link
     do with it.
 print_requested
     Raised when printing is asked for, with a `HelpPrintRequest`.
-bookmarks_changed
-    Raised when the bookmarks change, with the new list.
+presentation_changed
+    Raised when help moves between the window and the docked viewer; the
+    program shows or hides its help panel.
+docked_close_requested
+    Raised by the docked book's close box; the program hides its help panel.
+docked_shown
+    Raised when a page goes to the docked book; the program shows its help
+    panel if it is hidden.
 
 Methods
 -------
@@ -115,6 +135,17 @@ detach
 set_viewer
     Shows pages in a given viewer, such as one in a dock panel, instead of
     the help window; null goes back to the window.
+offer_docked_viewer
+    Offers a viewer in the program's own panel as the docked book: Dock and
+    Window then show in the viewers' top bars. Null withdraws it.
+show_control
+    Show me: finds a control by stable ID in the attached windows, a control
+    or a ribbon item, reveals the tab page or ribbon tab it is on, rings it
+    with the focus ring until the next input or a few seconds pass, and
+    announces it (`HelpShowResult`); it never invokes it.
+show_naming_page
+    Shows the first page in contents order whose links name a stable ID,
+    at the line that does; false when none does.
 attach_ribbon_tool_tip
     Answers a `RibbonToolTip`'s F1 with help.
 attach_ribbon
@@ -167,7 +198,9 @@ on_help_key
     What's This mode when it is on; true when the key was used.
 on_help_mode_key
     Shift+F1 in an attached window: enters What's This mode there, as
-    `enter_help_mode` does, and returns its result.
+    `enter_help_mode` does, and returns its result. With the options'
+    ``help_keys`` off, attach registers neither key and the program calls
+    these from its own bindings.
 
 See Also
 --------

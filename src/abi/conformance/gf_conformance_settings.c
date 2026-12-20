@@ -1,8 +1,7 @@
 /* Kit part: a program's settings (GF_TABLE_SETTINGS, since 1.8) in two
  * folders under a temporary folder of this run's own: a plan with every
  * item kind and every value type, each value call and its refusals, the
- * window placement, grid and dock layouts, recent files and bookmarks, save
- * and reopen, two settings objects over the same files (a conflict and its
+ * window placement, grid and dock layouts, recent files, save and reopen, two settings objects over the same files (a conflict and its
  * resolution, reload, a conflict copy), diagnostics and following a
  * window's activation. Every slot of the table is called.
  *
@@ -168,7 +167,7 @@ static gf_settings_key key_record(gf_settings_value_type type, const char* key) 
 }
 
 typedef struct kit_plan {
-    gf_settings_item items[5];
+    gf_settings_item items[4];
     gf_settings_key keys[5];
     gf_settings_plan plan;
 } kit_plan;
@@ -179,7 +178,6 @@ static void make_plan(kit_plan* made) {
     (*made).items[1] = item_record(GF_SETTINGS_ITEM_GRID, "files", 0u);
     (*made).items[2] = item_record(GF_SETTINGS_ITEM_DOCK_LAYOUT, "ide", 0u);
     (*made).items[3] = item_record(GF_SETTINGS_ITEM_RECENT_FILES, "documents", 2u);
-    (*made).items[4] = item_record(GF_SETTINGS_ITEM_BOOKMARKS, "help", 0u);
     (*made).keys[0] = key_record(GF_SETTINGS_VALUE_BOOLEAN, "grid.lines");
     (*made).keys[0].boolean_default = 1u;
     (*made).keys[1] = key_record(GF_SETTINGS_VALUE_INTEGER, "brush.size");
@@ -202,7 +200,7 @@ static void make_plan(kit_plan* made) {
     (*made).plan.roaming_directory = gf_kit_text(kit_roaming);
     (*made).plan.local_directory = gf_kit_text(kit_local);
     (*made).plan.items = (*made).items;
-    (*made).plan.item_count = 5u;
+    (*made).plan.item_count = 4u;
     (*made).plan.keys = (*made).keys;
     (*made).plan.key_count = 5u;
 }
@@ -396,18 +394,6 @@ static void items(gf_kit* kit, gf_object settings, gf_object grid, gf_object wor
                   GF_STATUS_INVALID_ARGUMENT, "an empty path is refused");
     gf_kit_status(kit, (*kit).settings.add_recent_file(settings, gf_kit_text("history"), gf_kit_text("/x")),
                   GF_STATUS_NOT_FOUND, "an undeclared list is not found");
-
-    const gf_utf8_view ids[2] = {gf_kit_text("intro"), gf_kit_text("drawing/brushes")};
-    gf_kit_status(kit, (*kit).settings.set_bookmarks(settings, gf_kit_text("help"), ids, 2u), GF_STATUS_OK,
-                  "set bookmarks");
-    gf_kit_status(kit, (*kit).settings.bookmark_count(settings, gf_kit_text("help"), &count), GF_STATUS_OK,
-                  "count the bookmarks");
-    gf_kit_check(kit, count == 2u, "two bookmarks");
-    gf_kit_status(kit, (*kit).settings.bookmark_at(settings, gf_kit_text("help"), 1u, text, sizeof(text), &required),
-                  GF_STATUS_OK, "read a bookmark");
-    gf_kit_check(kit, required == 15u && memcmp(text, "drawing/brushes", 15u) == 0, "the bookmark reads back");
-    gf_kit_status(kit, (*kit).settings.bookmark_at(settings, gf_kit_text("help"), 2u, text, sizeof(text), &required),
-                  GF_STATUS_NOT_FOUND, "a bookmark past the list is not found");
 }
 
 static void copies(gf_kit* kit, gf_object first, gf_object window) {

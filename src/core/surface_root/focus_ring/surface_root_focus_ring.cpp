@@ -71,6 +71,7 @@
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
+#include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -87,7 +88,9 @@
 #include <memory>
 #include <numbers>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include <stxlib/inline_vector.hpp>
 #include <stxlib/math.hpp>
@@ -101,6 +104,13 @@ struct SurfaceRoot::FocusRingWake final {
     SurfaceRoot* root{};
 
     void operator()(FrameTime now) const { (*root).focus_ring_due(now); }
+};
+
+// Show me's deadline target: the window whose ring goes back to focus.
+struct SurfaceRoot::PointOutWake final {
+    SurfaceRoot* root{};
+
+    void operator()(FrameTime now) const { (*root).point_out_due(now); }
 };
 
 namespace {
@@ -311,11 +321,86 @@ Rect SurfaceRoot::focus_ring_reach() const noexcept {
     return reach;
 }
 
+void SurfaceRoot::point_out(const Control::Ptr& control, FrameInterval duration, std::string_view virtual_item) {
+    point_out_wake_.disconnect();
+    const SurfaceRoot* const owner = control ? static_cast<SurfaceRoot*>((*control).surface_root()) : nullptr;
+    if (!control || !(*control).is_alive() || owner != this) {
+        clear_pointed_out();
+        return;
+    }
+    pointed_out_ = control;
+    pointed_out_item_.assign(virtual_item);
+    pointing_out_ = true;
+    const FrameInterval held = duration > FrameInterval::zero() ? duration : FrameInterval::zero();
+    // Ambient: the deadline never holds the window from settling.
+    point_out_wake_ = request_ambient_wake(motion_clock_.now() + held, PointOutWake{this});
+    refresh_focus_ring();
+}
+
+void SurfaceRoot::clear_pointed_out() {
+    point_out_wake_.disconnect();
+    if (!pointing_out_) {
+        return;
+    }
+    pointing_out_ = false;
+    pointed_out_.reset();
+    pointed_out_item_.clear();
+    refresh_focus_ring();
+}
+
+Control::Ptr SurfaceRoot::pointing_out() const noexcept {
+    const Control::Ptr pointed = pointed_out_.lock();
+    return pointed;
+}
+
+void SurfaceRoot::point_out_due(FrameTime now) {
+    static_cast<void>(now);
+    clear_pointed_out();
+}
+
+namespace {
+
+// The bounds of the virtual node `stable_id` among `nodes` and below,
+// bounded by the virtual depth the window admits.
+[[nodiscard]] const SemanticNode* find_virtual_node(const std::vector<SemanticNode>& nodes, std::string_view stable_id,
+                                                    std::size_t depth) {
+    if (depth > maximum_virtual_semantic_depth) {
+        return nullptr;
+    }
+    for (const SemanticNode& node : nodes) {
+        if (node.stable_id == stable_id) {
+            return &node;
+        }
+        const SemanticNode* const below = find_virtual_node(node.children, stable_id, depth + 1U);
+        if (below != nullptr) {
+            return below;
+        }
+    }
+    return nullptr;
+}
+
+[[nodiscard]] stxlib::Optional<Rect> virtual_item_bounds(const Control& control, std::string_view stable_id) {
+    const std::vector<SemanticNode> nodes = control.semantic_virtual_children();
+    const SemanticNode* const node = find_virtual_node(nodes, stable_id, 0U);
+    if (node == nullptr || (*node).bounds.empty() || !(*node).bounds.finite()) {
+        return stxlib::Optional<Rect>::none();
+    }
+    return stxlib::Optional<Rect>::of((*node).bounds);
+}
+
+} // namespace
+
 void SurfaceRoot::refresh_focus_ring() {
     FocusRingRecord next = focus_ring_;
     next.shown = false;
-    const Control::Ptr active = active_control();
-    const bool candidate = focus_ring_.enabled && focus_cue_visible() && theme_ != nullptr && active &&
+    // Show me lends the ring to its control while it lives here; else the
+    // ring is focus's, shown only with the focus cue.
+    const Control::Ptr pointed = pointed_out_.lock();
+    const SurfaceRoot* const pointed_root =
+        pointed ? static_cast<SurfaceRoot*>((*pointed).surface_root()) : nullptr;
+    const bool pointing = pointed && (*pointed).is_alive() && pointed_root == this && (*pointed).effectively_visible();
+    const Control::Ptr active = pointing ? pointed : active_control();
+    const bool candidate = focus_ring_.enabled && (pointing || focus_cue_visible()) && theme_ != nullptr && active &&
                            (*active).is_alive() && (*active).effectively_visible();
     if (candidate) {
         ControlVisualContext context;
@@ -334,7 +419,13 @@ void SurfaceRoot::refresh_focus_ring() {
         const double offset = geometry.focus_ring_offset;
         const stxlib::Optional<Rect> part = focus_part_bounds(*active);
         const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
-        const Rect placed = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
+        // Show me's virtual item: its node's bounds, in window coordinates.
+        const stxlib::Optional<Rect> item = pointing && !pointed_out_item_.empty()
+                                                ? virtual_item_bounds(*active, pointed_out_item_)
+                                                : stxlib::Optional<Rect>::none();
+        const Rect placed = item.present()
+                                ? *item.value()
+                                : frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
         const stxlib::Optional<Rect> seen = !placed.empty() && placed.finite()
                                                 ? visible_through_ancestors(*active, placed)
                                                 : stxlib::Optional<Rect>::none();
