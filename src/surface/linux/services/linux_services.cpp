@@ -808,23 +808,23 @@ HostClipboardImageResult Services::read_clipboard_image_impl() {
                                    runtime.atom("application/x-gui-forms-rgba"));
     }
     if (!bytes.empty()) {
-        return detail::decode_clipboard_image(bytes, runtime.clipboard_generation,
+        return gui_forms::detail::decode_clipboard_image(bytes, runtime.clipboard_generation,
                                           false);
     }
     bytes = runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
                                  runtime.atom("image/png"));
   if (!bytes.empty()) {
-        return detail::decode_clipboard_png(bytes, runtime.clipboard_generation);
+        return gui_forms::detail::decode_clipboard_png(bytes, runtime.clipboard_generation);
     }
     return HostClipboardImageResult::nothing_read(runtime.clipboard_generation);
 }
 HostServiceStatus Services::write_clipboard_image_impl(HostImageView image) {
   Runtime &runtime = window_.runtime;
-  std::vector<std::byte> png = detail::encode_clipboard_png(image);
+  std::vector<std::byte> png = gui_forms::detail::encode_clipboard_png(image);
   if (png.empty()) {
         return {HostServiceError::backend_failure};
     }
-    runtime.clipboard_image = detail::copy_host_image(image);
+    runtime.clipboard_image = gui_forms::detail::copy_host_image(image);
   runtime.clipboard_png = std::move(png);
   runtime.clipboard_text.clear();
   runtime.clipboard_owner = window_.xid;
@@ -980,7 +980,7 @@ void Runtime::selection_request(const XSelectionRequestEvent &request) {
                 bytes = clipboard_png;
             } else if (request.target == atom("application/x-gui-forms-bgra") &&
                clipboard_image.width != 0) {
-                bytes = detail::encode_clipboard_image(clipboard_image.view());
+                bytes = gui_forms::detail::encode_clipboard_image(clipboard_image.view());
             }
             if (!bytes.empty()) {
                 answered = true;
@@ -1092,7 +1092,7 @@ std::vector<std::byte> Runtime::read_selection(NativeWindow &window,
         }
         if (target == atom("application/x-gui-forms-bgra") &&
         clipboard_image.width != 0) {
-            return detail::encode_clipboard_image(clipboard_image.view());
+            return gui_forms::detail::encode_clipboard_image(clipboard_image.view());
         }
         if (target == atom("UTF8_STRING")) {
       std::vector<std::byte> result(clipboard_text.size());
