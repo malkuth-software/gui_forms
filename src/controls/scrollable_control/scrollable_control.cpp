@@ -2011,7 +2011,7 @@ bool declares_ground(const ControlAnatomy& anatomy) noexcept {
 // the panel family or the face role alone matches both, so it paints no
 // ground: containers kept no face before they declared one, and a theme
 // must ask for it.
-bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexcept {
+bool ground_named_by_rule(const Control& control, const PartPaint& keyed) {
     const ThemeEngine::PartPlan named = product::part_plan(control, keyed);
     if (named.drawing != ThemeEngine::PartDrawing::primitive) {
         return false;
@@ -2048,11 +2048,7 @@ bool ScrollableControl::paint_depends_on_size() const noexcept {
     if (Control::paint_depends_on_size()) {
         return true;
     }
-    if (!declares_ground(anatomy())) {
-        return false;
-    }
-    const PartPaint ground = ground_part(*this);
-    return ground_named_by_rule(*this, ground);
+    return ground_painted_;
 }
 
 Insets ScrollableControl::visual_outsets() const noexcept {
@@ -2076,6 +2072,7 @@ Insets ScrollableControl::visual_outsets() const noexcept {
 }
 
 void ScrollableControl::on_paint(Painter& painter, Rect) {
+    ground_painted_ = false;
     if (!declares_ground(anatomy())) {
         return;
     }
@@ -2083,6 +2080,7 @@ void ScrollableControl::on_paint(Painter& painter, Rect) {
     if (!ground_named_by_rule(*this, ground)) {
         return;
     }
+    ground_painted_ = true;
     paint_part(painter, *this, ground);
 }
 

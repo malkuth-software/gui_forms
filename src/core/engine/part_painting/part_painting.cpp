@@ -2078,18 +2078,6 @@ void paint_part_clipped(Painter& painter, const Control& control, const PartPain
 
 namespace {
 
-// A painter's save, restored when the scope ends.
-class SavedPainter final {
-public:
-    explicit SavedPainter(Painter& painter) : painter_(painter) { painter_.save(); }
-    ~SavedPainter() { painter_.restore(); }
-    SavedPainter(const SavedPainter&) = delete;
-    SavedPainter& operator=(const SavedPainter&) = delete;
-
-private:
-    Painter& painter_;
-};
-
 // `part` drawn inside `inside` (PartPaint::inside): clipped to the inner
 // contour of the outer part's material, resolved in the part's family and
 // the outer part's states, where a leading corner is rounded; drawn as it
@@ -2117,9 +2105,13 @@ void paint_part_inside(Painter& painter, const detail::tracker::Record& record, 
     const PaintCornerRadii clip{std::max(0.0, corners.top_left - line), std::max(0.0, corners.top_right - line),
                                 std::max(0.0, corners.bottom_right - line),
                                 std::max(0.0, corners.bottom_left - line)};
-    const SavedPainter saved(painter);
+    // Restored in the body, not by a destructor: a painter's restore may
+    // allocate (a recording painter) or refuse an unbalanced save, and a
+    // destructor must neither. A throw from the drawing ends the paint.
+    painter.save();
     painter.clip_rounded_rect_corners(inner, clip);
     detail::paint_part_of(painter, record, drawn);
+    painter.restore();
 }
 
 } // namespace
