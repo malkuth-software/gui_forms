@@ -24,6 +24,13 @@ static void wait_one_millisecond(void) { Sleep(1); }
 static void wait_one_millisecond(void) { usleep(1000); }
 #endif
 
+/* The audio table, held by name as the kit's own tables are, so each call
+ * reads (*tables).audio.<slot> (abi_audit coverage). The part loads it
+ * itself: a library built without audio has none. */
+typedef struct gf_kit_audio_tables {
+    gf_audio_table audio;
+} gf_kit_audio_tables;
+
 /* How long the kit waits for the null backend's blocks, one millisecond at a time. */
 enum { poll_limit = 5000 };
 
@@ -77,15 +84,15 @@ static gf_audio_stream_config null_config(uint32_t output_channels, uint32_t inp
 }
 
 /* Every configuration field outside its limit is refused, by both opens. */
-static void audio_refusals(gf_kit* kit, const gf_audio_table* audio) {
+static void audio_refusals(gf_kit* kit, const gf_kit_audio_tables* tables) {
     gf_audio_stream stream = 0u;
     gf_audio_stream_config config = null_config(2u, 0u);
-    gf_kit_status(kit, (*audio).open_blocking_stream(NULL, &stream), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.open_blocking_stream(NULL, &stream), GF_STATUS_INVALID_ARGUMENT,
                   "audio: open refuses a null configuration");
-    gf_kit_status(kit, (*audio).open_blocking_stream(&config, NULL), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.open_blocking_stream(&config, NULL), GF_STATUS_INVALID_ARGUMENT,
                   "audio: open refuses a null output");
     config.struct_size = 8u;
-    gf_kit_status(kit, (*audio).open_blocking_stream(&config, &stream), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.open_blocking_stream(&config, &stream), GF_STATUS_INVALID_ARGUMENT,
                   "audio: open refuses a configuration below its 1.10 size");
     /* One case per limit: rate below and above, channels past two each way,
      * no channels at all, a block past the maximum, buffering below and
@@ -116,10 +123,10 @@ static void audio_refusals(gf_kit* kit, const gf_audio_table* audio) {
     callbacks.release = &record_release;
     for (size_t index = 0u; index < sizeof(cases) / sizeof(cases[0]); ++index) {
         stream = 0u;
-        gf_kit_status(kit, (*audio).open_blocking_stream(&cases[index], &stream), GF_STATUS_INVALID_ARGUMENT,
+        gf_kit_status(kit, (*tables).audio.open_blocking_stream(&cases[index], &stream), GF_STATUS_INVALID_ARGUMENT,
                       "audio: a blocking open refuses a configuration outside a limit");
         gf_kit_check(kit, stream == 0u, "audio: a refused open gives no token");
-        gf_kit_status(kit, (*audio).open_stream(&cases[index], &callbacks, &stream), GF_STATUS_INVALID_ARGUMENT,
+        gf_kit_status(kit, (*tables).audio.open_stream(&cases[index], &callbacks, &stream), GF_STATUS_INVALID_ARGUMENT,
                       "audio: a callback open refuses a configuration outside a limit");
     }
     /* Every refused callback open released its context, once each. */
@@ -128,35 +135,35 @@ static void audio_refusals(gf_kit* kit, const gf_audio_table* audio) {
     gf_kit_check(kit, atomic_load(&recorder.blocks) == 0u, "audio: a refused open runs no block");
     callbacks.process = NULL;
     config = null_config(2u, 0u);
-    gf_kit_status(kit, (*audio).open_stream(&config, &callbacks, &stream), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.open_stream(&config, &callbacks, &stream), GF_STATUS_INVALID_ARGUMENT,
                   "audio: a callback open refuses callbacks without process");
     /* Tokens never opened. */
     gf_audio_stream_state state = 0u;
-    gf_kit_status(kit, (*audio).start(0u), GF_STATUS_STALE_HANDLE, "audio: start refuses token zero");
-    gf_kit_status(kit, (*audio).close(0xffffffffu), GF_STATUS_STALE_HANDLE, "audio: close refuses a token never opened");
-    gf_kit_status(kit, (*audio).state(0xffffffffu, &state), GF_STATUS_STALE_HANDLE,
+    gf_kit_status(kit, (*tables).audio.start(0u), GF_STATUS_STALE_HANDLE, "audio: start refuses token zero");
+    gf_kit_status(kit, (*tables).audio.close(0xffffffffu), GF_STATUS_STALE_HANDLE, "audio: close refuses a token never opened");
+    gf_kit_status(kit, (*tables).audio.state(0xffffffffu, &state), GF_STATUS_STALE_HANDLE,
                   "audio: state refuses a token never opened");
 }
 
 /* The device list and the backend name keep the buffer rule. */
-static void audio_devices(gf_kit* kit, const gf_audio_table* audio) {
+static void audio_devices(gf_kit* kit, const gf_kit_audio_tables* tables) {
     uint32_t built = 0u;
-    gf_kit_status(kit, (*audio).backend_built(GF_AUDIO_BACKEND_NULL, &built), GF_STATUS_OK, "audio: backend_built");
+    gf_kit_status(kit, (*tables).audio.backend_built(GF_AUDIO_BACKEND_NULL, &built), GF_STATUS_OK, "audio: backend_built");
     gf_kit_check(kit, built == 1u, "audio: the null backend is built everywhere");
-    gf_kit_status(kit, (*audio).backend_built(GF_AUDIO_BACKEND_NULL, NULL), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.backend_built(GF_AUDIO_BACKEND_NULL, NULL), GF_STATUS_INVALID_ARGUMENT,
                   "audio: backend_built refuses a null output");
     char name[16];
     uint64_t required = 0u;
-    gf_kit_status(kit, (*audio).backend_name(GF_AUDIO_BACKEND_NULL, name, 1u, &required), GF_STATUS_BUFFER_TOO_SMALL,
+    gf_kit_status(kit, (*tables).audio.backend_name(GF_AUDIO_BACKEND_NULL, name, 1u, &required), GF_STATUS_BUFFER_TOO_SMALL,
                   "audio: backend_name keeps the buffer rule");
     gf_kit_check(kit, required == 4u, "audio: backend_name gives the size it needs");
-    gf_kit_status(kit, (*audio).backend_name(GF_AUDIO_BACKEND_NULL, name, sizeof(name), &required), GF_STATUS_OK,
+    gf_kit_status(kit, (*tables).audio.backend_name(GF_AUDIO_BACKEND_NULL, name, sizeof(name), &required), GF_STATUS_OK,
                   "audio: backend_name");
     gf_kit_check(kit, required == 4u && memcmp(name, "null", 4u) == 0, "audio: the null backend is named null");
     uint64_t count = 0u;
     uint64_t text = 0u;
     uint32_t truncated = 1u;
-    gf_kit_status(kit, (*audio).list_devices(GF_AUDIO_BACKEND_NULL, NULL, 0u, &count, NULL, 0u, &text, &truncated),
+    gf_kit_status(kit, (*tables).audio.list_devices(GF_AUDIO_BACKEND_NULL, NULL, 0u, &count, NULL, 0u, &text, &truncated),
                   GF_STATUS_BUFFER_TOO_SMALL, "audio: list_devices keeps the buffer rule");
     gf_kit_check(kit, count >= 2u && text != 0u && truncated == 0u,
                  "audio: the null backend lists a playback and a capture device");
@@ -168,7 +175,7 @@ static void audio_devices(gf_kit* kit, const gf_audio_table* audio) {
     }
     if (count <= sizeof(devices) / sizeof(devices[0]) && text <= sizeof(buffer)) {
         gf_kit_status(kit,
-                      (*audio).list_devices(GF_AUDIO_BACKEND_NULL, devices, sizeof(devices) / sizeof(devices[0]), &count,
+                      (*tables).audio.list_devices(GF_AUDIO_BACKEND_NULL, devices, sizeof(devices) / sizeof(devices[0]), &count,
                                             buffer, sizeof(buffer), &text, &truncated),
                       GF_STATUS_OK, "audio: list_devices");
         int playback = 0;
@@ -189,7 +196,7 @@ static void audio_devices(gf_kit* kit, const gf_audio_table* audio) {
 
 /* A callback stream: blocks arrive whole and shaped, the stream answers
  * its state, a blocking-only slot refuses it, release runs once at close. */
-static void audio_callback_stream(gf_kit* kit, const gf_audio_table* audio) {
+static void audio_callback_stream(gf_kit* kit, const gf_kit_audio_tables* tables) {
     audio_recorder recorder;
     memset(&recorder, 0, sizeof(recorder));
     recorder.output_channels = 2u;
@@ -202,14 +209,14 @@ static void audio_callback_stream(gf_kit* kit, const gf_audio_table* audio) {
     callbacks.release = &record_release;
     gf_audio_stream_config config = null_config(2u, 1u);
     gf_audio_stream stream = 0u;
-    gf_kit_status(kit, (*audio).open_stream(&config, &callbacks, &stream), GF_STATUS_OK, "audio: open a duplex stream");
+    gf_kit_status(kit, (*tables).audio.open_stream(&config, &callbacks, &stream), GF_STATUS_OK, "audio: open a duplex stream");
     if (stream == 0u) {
         return;
     }
     gf_audio_stream_state state = GF_AUDIO_STREAM_FAILED;
-    gf_kit_status(kit, (*audio).state(stream, &state), GF_STATUS_OK, "audio: state");
+    gf_kit_status(kit, (*tables).audio.state(stream, &state), GF_STATUS_OK, "audio: state");
     gf_kit_check(kit, state == GF_AUDIO_STREAM_STOPPED, "audio: an opened stream is stopped");
-    gf_kit_status(kit, (*audio).start(stream), GF_STATUS_OK, "audio: start");
+    gf_kit_status(kit, (*tables).audio.start(stream), GF_STATUS_OK, "audio: start");
     for (int attempt = 0; attempt < poll_limit && atomic_load(&recorder.blocks) < 4u; ++attempt) {
         wait_one_millisecond();
     }
@@ -218,64 +225,65 @@ static void audio_callback_stream(gf_kit* kit, const gf_audio_table* audio) {
     gf_audio_stream_facts facts;
     memset(&facts, 0, sizeof(facts));
     facts.struct_size = (uint32_t)sizeof(facts);
-    gf_kit_status(kit, (*audio).facts(stream, &facts), GF_STATUS_OK, "audio: facts");
+    gf_kit_status(kit, (*tables).audio.facts(stream, &facts), GF_STATUS_OK, "audio: facts");
     gf_kit_check(kit, facts.backend == GF_AUDIO_BACKEND_NULL, "audio: the facts name the null backend");
     facts.struct_size = 4u;
-    gf_kit_status(kit, (*audio).facts(stream, &facts), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.facts(stream, &facts), GF_STATUS_INVALID_ARGUMENT,
                   "audio: facts refuses a record below its size");
     uint64_t frames = 0u;
-    gf_kit_status(kit, (*audio).write(stream, NULL, 0u, 0, &frames), GF_STATUS_WRONG_HANDLE_KIND,
+    gf_kit_status(kit, (*tables).audio.write(stream, NULL, 0u, 0, &frames), GF_STATUS_WRONG_HANDLE_KIND,
                   "audio: write refuses a callback stream");
-    gf_kit_status(kit, (*audio).abort(stream), GF_STATUS_OK, "audio: abort");
+    gf_kit_status(kit, (*tables).audio.abort(stream), GF_STATUS_OK, "audio: abort");
     const unsigned after_abort = atomic_load(&recorder.blocks);
     for (int attempt = 0; attempt < 20; ++attempt) {
         wait_one_millisecond();
     }
     gf_kit_check(kit, atomic_load(&recorder.blocks) == after_abort, "audio: no block runs after abort returns");
-    gf_kit_status(kit, (*audio).close(stream), GF_STATUS_OK, "audio: close");
+    gf_kit_status(kit, (*tables).audio.close(stream), GF_STATUS_OK, "audio: close");
     gf_kit_check(kit, atomic_load(&recorder.released) == 1u, "audio: close releases the context once");
-    gf_kit_status(kit, (*audio).start(stream), GF_STATUS_STALE_HANDLE, "audio: a closed token is stale");
-    gf_kit_status(kit, (*audio).close(stream), GF_STATUS_STALE_HANDLE, "audio: a closed token closes once");
+    gf_kit_status(kit, (*tables).audio.start(stream), GF_STATUS_STALE_HANDLE, "audio: a closed token is stale");
+    gf_kit_status(kit, (*tables).audio.close(stream), GF_STATUS_STALE_HANDLE, "audio: a closed token closes once");
 }
 
 /* A blocking stream moves the frames it reports, and refuses the callback
  * stream's slot. */
-static void audio_blocking_stream(gf_kit* kit, const gf_audio_table* audio) {
+static void audio_blocking_stream(gf_kit* kit, const gf_kit_audio_tables* tables) {
     gf_audio_stream_config config = null_config(2u, 2u);
     gf_audio_stream stream = 0u;
-    gf_kit_status(kit, (*audio).open_blocking_stream(&config, &stream), GF_STATUS_OK, "audio: open a blocking stream");
+    gf_kit_status(kit, (*tables).audio.open_blocking_stream(&config, &stream), GF_STATUS_OK, "audio: open a blocking stream");
     if (stream == 0u) {
         return;
     }
     uint64_t writable = 0u;
-    gf_kit_status(kit, (*audio).writable_frames(stream, &writable), GF_STATUS_OK, "audio: writable_frames");
+    gf_kit_status(kit, (*tables).audio.writable_frames(stream, &writable), GF_STATUS_OK, "audio: writable_frames");
     gf_kit_check(kit, writable > 0u, "audio: a stopped blocking stream has room to write");
-    gf_kit_status(kit, (*audio).abort(stream), GF_STATUS_WRONG_HANDLE_KIND, "audio: abort refuses a blocking stream");
-    gf_kit_status(kit, (*audio).start(stream), GF_STATUS_OK, "audio: start the blocking stream");
+    gf_kit_status(kit, (*tables).audio.abort(stream), GF_STATUS_WRONG_HANDLE_KIND, "audio: abort refuses a blocking stream");
+    gf_kit_status(kit, (*tables).audio.start(stream), GF_STATUS_OK, "audio: start the blocking stream");
     float block[2 * 480];
     memset(block, 0, sizeof(block));
     uint64_t moved = 0u;
-    gf_kit_status(kit, (*audio).write(stream, block, 480u, 2000000000, &moved), GF_STATUS_OK, "audio: write");
+    gf_kit_status(kit, (*tables).audio.write(stream, block, 480u, 2000000000, &moved), GF_STATUS_OK, "audio: write");
     gf_kit_check(kit, moved == 480u, "audio: write queues every frame it was given");
-    gf_kit_status(kit, (*audio).read(stream, block, 480u, 2000000000, &moved), GF_STATUS_OK, "audio: read");
+    gf_kit_status(kit, (*tables).audio.read(stream, block, 480u, 2000000000, &moved), GF_STATUS_OK, "audio: read");
     gf_kit_check(kit, moved == 480u, "audio: read fills every frame it was given");
-    gf_kit_status(kit, (*audio).write(stream, NULL, 1u, 0, &moved), GF_STATUS_INVALID_ARGUMENT,
+    gf_kit_status(kit, (*tables).audio.write(stream, NULL, 1u, 0, &moved), GF_STATUS_INVALID_ARGUMENT,
                   "audio: write refuses null frames");
     gf_audio_stream_counters counters;
     memset(&counters, 0, sizeof(counters));
     counters.struct_size = (uint32_t)sizeof(counters);
-    gf_kit_status(kit, (*audio).counters(stream, &counters), GF_STATUS_OK, "audio: counters");
+    gf_kit_status(kit, (*tables).audio.counters(stream, &counters), GF_STATUS_OK, "audio: counters");
     gf_kit_check(kit, counters.blocks > 0u, "audio: a running stream counts its blocks");
-    gf_kit_status(kit, (*audio).stop(stream), GF_STATUS_OK, "audio: stop");
-    gf_kit_status(kit, (*audio).close(stream), GF_STATUS_OK, "audio: close the blocking stream");
-    gf_kit_status(kit, (*audio).writable_frames(stream, &writable), GF_STATUS_STALE_HANDLE,
+    gf_kit_status(kit, (*tables).audio.stop(stream), GF_STATUS_OK, "audio: stop");
+    gf_kit_status(kit, (*tables).audio.close(stream), GF_STATUS_OK, "audio: close the blocking stream");
+    gf_kit_status(kit, (*tables).audio.writable_frames(stream, &writable), GF_STATUS_STALE_HANDLE,
                   "audio: a closed blocking token is stale");
 }
 
 void gf_kit_audio(gf_kit* kit) {
-    gf_audio_table audio;
-    memset(&audio, 0, sizeof(audio));
-    const gf_status loaded = gf_abi_get_table(GF_TABLE_AUDIO, GF_ABI_MAJOR, GF_ABI_MINOR, &audio, sizeof(audio));
+    gf_kit_audio_tables tables;
+    memset(&tables, 0, sizeof(tables));
+    const gf_status loaded =
+        gf_abi_get_table(GF_TABLE_AUDIO, GF_ABI_MAJOR, GF_ABI_MINOR, &tables.audio, sizeof(tables.audio));
     if (loaded == GF_STATUS_NOT_FOUND) {
         /* A library built without GUIForms::Audio. */
         gf_kit_check(kit, 1, "audio: the table is absent from a library without audio");
@@ -285,8 +293,8 @@ void gf_kit_audio(gf_kit* kit) {
     if (loaded != GF_STATUS_OK) {
         return;
     }
-    audio_refusals(kit, &audio);
-    audio_devices(kit, &audio);
-    audio_callback_stream(kit, &audio);
-    audio_blocking_stream(kit, &audio);
+    audio_refusals(kit, &tables);
+    audio_devices(kit, &tables);
+    audio_callback_stream(kit, &tables);
+    audio_blocking_stream(kit, &tables);
 }
