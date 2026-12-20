@@ -18,6 +18,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -124,6 +125,15 @@ private:
 } // namespace detail
 
 namespace {
+
+// A count in decimal, as STXlib writes numbers (the C locale's digits,
+// no locale state).
+[[nodiscard]] std::string decimal(const std::uint64_t value) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    return std::string(digits.data(), digits.count());
+}
+
 
 constexpr double viewer_margin = 4.0;
 constexpr double viewer_gap = 4.0;
@@ -337,7 +347,6 @@ public:
             return false;
         }
         Painter& painter = (*framebuffer).painter();
-        painter.fill_rect(whole, Color::rgba(255, 255, 255));
         paint_help_print_sheet(painter, *book_, plan_, sheet, options_, Point{});
         (*framebuffer).end();
         const std::uint32_t width = (*framebuffer).width();
@@ -1101,7 +1110,7 @@ void HelpBookViewer::show_results_page(std::string_view query) {
                 }
                 body += "## ";
                 append_escaped(body, help_search_group_label(static_cast<HelpSearchGroup>(group)));
-                body += " (" + std::to_string(hits.size()) + ")\n\n";
+                body += " (" + decimal(hits.size()) + ")\n\n";
                 for (std::size_t at = 0U; at < hits.size() && at < results_per_group; ++at) {
                     const HelpSearchHit& hit = hits[at];
                     body += "- [";
@@ -1218,20 +1227,20 @@ void HelpBookViewer::hide_find() {
 
 void HelpBookViewer::on_find_text(const std::string& text) {
     const std::size_t count = (*book_).find(text, false);
-    (*find_count_).text = text.empty() ? std::string() : std::to_string((*book_).find_position()) + " / " +
-                                                             std::to_string(count);
+    (*find_count_).text = text.empty() ? std::string() : decimal((*book_).find_position()) + " / " +
+                                                             decimal(count);
 }
 
 void HelpBookViewer::on_find_committed(const std::string& text) {
     static_cast<void>(text);
     (*book_).find_next();
-    (*find_count_).text = std::to_string((*book_).find_position()) + " / " + std::to_string((*book_).find_count());
+    (*find_count_).text = decimal((*book_).find_position()) + " / " + decimal((*book_).find_count());
 }
 
 void HelpBookViewer::on_find_previous_clicked(ButtonBase& button) {
     static_cast<void>(button);
     (*book_).find_previous();
-    (*find_count_).text = std::to_string((*book_).find_position()) + " / " + std::to_string((*book_).find_count());
+    (*find_count_).text = decimal((*book_).find_position()) + " / " + decimal((*book_).find_count());
 }
 
 void HelpBookViewer::on_find_next_clicked(ButtonBase& button) {
@@ -1565,9 +1574,10 @@ void HelpBookViewer::on_link(HelpLinkActivation& activation) {
         gui_forms::detail::call_out_last(popup_requested_, activation);
         return;
     case HelpLinkKind::show:
-        // Show me reveals and rings the control; it invokes nothing.
-        gui_forms::detail::call_out_last(show_requested_, activation);
+        // Show me reveals and rings the control; it invokes nothing. The
+        // link is taken whatever the handler does.
         activation.handled = true;
+        gui_forms::detail::call_out_last(show_requested_, activation);
         return;
     case HelpLinkKind::external:
         gui_forms::detail::call_out_last(external_link_, activation);

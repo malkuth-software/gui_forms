@@ -76,19 +76,30 @@ struct BitmapRelease final {
 };
 using OwnedBitmap = std::unique_ptr<BBitmap, BitmapRelease>;
 
+// Library storage released at scope exit unless taken (storage null).
+struct StorageGuard final {
+    explicit StorageGuard(void* const held) noexcept : storage(held) {}
+    StorageGuard(const StorageGuard&) = delete;
+    StorageGuard& operator=(const StorageGuard&) = delete;
+    ~StorageGuard() {
+        if (storage != nullptr) {
+            gui_forms::detail::library_release(storage);
+        }
+    }
+    void* storage{};
+};
+
 // A 32-bit bitmap of `bounds`; null when the allocator refuses.
 OwnedBitmap make_bitmap(const BRect bounds) {
     void* const storage = gui_forms::detail::library_allocate(sizeof(BBitmap), alignof(BBitmap));
     if (storage == nullptr) {
         return OwnedBitmap{};
     }
-    BBitmap* made = nullptr;
-    try {
-        made = ::new (storage) BBitmap(bounds, B_RGB32);
-    } catch (...) {
-        gui_forms::detail::library_release(storage);
-        throw;
-    }
+    // The storage goes back to the allocator unless the bitmap is made in
+    // it; the constructor's exception, if any, leaves unchanged.
+    StorageGuard guard(storage);
+    BBitmap* const made = ::new (storage) BBitmap(bounds, B_RGB32);
+    guard.storage = nullptr;
     OwnedBitmap owned(made);
     return owned;
 }

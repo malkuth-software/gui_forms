@@ -1,20 +1,28 @@
 #include "linux_printing.hpp"
 
+#include "../../../platform/stxlib_bridge.hpp"
+
+#include <stxlib/buffer.hpp>
+#include <stxlib/children.hpp>
+#include <stxlib/clocks.hpp>
+#include <stxlib/numeric_text.hpp>
+#include <stxlib/path.hpp>
+#include <stxlib/result.hpp>
+#include <stxlib/view.hpp>
+
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <fcntl.h>
-#include <spawn.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <sys/wait.h>
 #include <unistd.h>
-
-extern char** environ;
 
 namespace gui_forms::host::detail {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -55,6 +63,7 @@ public:
     [[nodiscard]] bool write(std::string_view text) noexcept {
         std::string_view rest = text;
         while (!rest.empty()) {
+            // stxc-wait: disk a write of the job's PostScript to a local temporary file
             const ssize_t count = ::write(descriptor_, rest.data(), rest.size());
             if (count < 0 && errno == EINTR) {
                 continue;
@@ -80,77 +89,57 @@ private:
     int descriptor_{-1};
 };
 
-// Runs `arguments` (found on PATH) with standard input from /dev/null, its
-// output into `output` (up to maximum_listing_bytes; with no output wanted,
-// to /dev/null) and waits for it. True when it exited 0.
-bool run_command(const std::vector<std::string>& arguments, std::string* output) {
-    std::vector<char*> argv;
-    argv.reserve(arguments.size() + 1U);
+// How long a command may run: lp hands the job to the scheduler and lpstat
+// reads its list, so either ends at once unless the scheduler hangs.
+constexpr stxlib::Duration command_deadline = stxlib::Duration::seconds(60);
+
+// Runs `program` (found on PATH) with `arguments` through STXlib's child
+// processes: standard input from the null device, its output and error
+// captured into `output` (up to maximum_listing_bytes) or discarded when
+// none is wanted, and waits for it, up to command_deadline (then it is
+// killed). True when it exited 0.
+bool run_command(std::string_view program, const std::vector<std::string>& arguments, std::string* output) {
+    const stxlib::OperationResult<stxlib::TextView> name = platform::validated_text(program);
+    if (!name.succeeded()) {
+        return false;
+    }
+    std::vector<stxlib::PathText> words;
+    words.reserve(arguments.size());
     for (const std::string& argument : arguments) {
-        argv.push_back(const_cast<char*>(argument.c_str()));
+        const stxlib::OperationResult<stxlib::TextView> word = platform::validated_text(argument);
+        if (!word.succeeded()) {
+            return false;
+        }
+        words.push_back(stxlib::PathText(*word.value()));
     }
-    argv.push_back(nullptr);
-    int channel[2] = {-1, -1};
-    if (output != nullptr && pipe(channel) != 0) {
+    stxlib::ChildRequest request{};
+    request.program = stxlib::PathText(*name.value());
+    request.arguments = stxlib::View<stxlib::PathText>(words.data(), static_cast<stxlib::usize>(words.size()));
+    request.streams = output != nullptr ? stxlib::ChildStreams::capture : stxlib::ChildStreams::discard;
+    stxlib::OperationResult<stxlib::Child> started = stxlib::Child::start(request);
+    if (!started.succeeded()) {
         return false;
     }
-    posix_spawn_file_actions_t actions;
-    if (posix_spawn_file_actions_init(&actions) != 0) {
-        if (output != nullptr) {
-            close(channel[0]);
-            close(channel[1]);
+    stxlib::Child child = std::move(started).take_value();
+    bool read = true;
+    if (output != nullptr) {
+        // Read before waiting: a child on a full pipe never ends.
+        const stxlib::OperationResult<stxlib::Buffer<stxlib::Byte>> captured =
+            child.read_output(maximum_listing_bytes);
+        read = captured.succeeded();
+        if (read) {
+            const stxlib::View<stxlib::Byte> bytes = (*captured.value()).view();
+            (*output).assign(reinterpret_cast<const char*>(bytes.data()), static_cast<std::size_t>(bytes.count()));
         }
+    }
+    stxlib::OperationResult<stxlib::ChildEnd> ended = child.wait(command_deadline);
+    if (!ended.succeeded()) {
+        static_cast<void>(child.kill());
+        static_cast<void>(child.wait(stxlib::Duration::longest()));
         return false;
     }
-    bool prepared = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0;
-    if (output != nullptr) {
-        prepared = prepared && posix_spawn_file_actions_adddup2(&actions, channel[1], STDOUT_FILENO) == 0 &&
-                   posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0 &&
-                   posix_spawn_file_actions_addclose(&actions, channel[0]) == 0 &&
-                   posix_spawn_file_actions_addclose(&actions, channel[1]) == 0;
-    } else {
-        prepared = prepared &&
-                   posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0 &&
-                   posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0;
-    }
-#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
-    // No channel or socket of this process reaches the command.
-    prepared = prepared && posix_spawn_file_actions_addclosefrom_np(&actions, 3) == 0;
-#endif
-    pid_t child = 0;
-    const int spawned = prepared ? posix_spawnp(&child, argv[0], &actions, nullptr, argv.data(), environ) : -1;
-    posix_spawn_file_actions_destroy(&actions);
-    if (output != nullptr) {
-        close(channel[1]);
-    }
-    if (spawned != 0) {
-        if (output != nullptr) {
-            close(channel[0]);
-        }
-        return false;
-    }
-    if (output != nullptr) {
-        char buffer[4096];
-        for (;;) {
-            const ssize_t count = read(channel[0], buffer, sizeof(buffer));
-            if (count < 0 && errno == EINTR) {
-                continue;
-            }
-            if (count <= 0) {
-                break;
-            }
-            if ((*output).size() < maximum_listing_bytes) {
-                (*output).append(buffer, static_cast<std::size_t>(count));
-            }
-        }
-        close(channel[0]);
-    }
-    int status = 0;
-    pid_t waited = -1;
-    do {
-        waited = waitpid(child, &status, 0);
-    } while (waited < 0 && errno == EINTR);
-    return waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    const std::uint32_t* const status = (*ended.value()).exit_status();
+    return read && status != nullptr && *status == 0U;
 }
 
 } // namespace
@@ -207,15 +196,17 @@ HostPrintResult print_lp_sheets(const HostPrintRequest& request) {
         result.status.error = HostServiceError::backend_failure;
         return result;
     }
-    std::vector<std::string> arguments{"lp", "-t", request.title.empty() ? std::string("Document") : request.title,
-                                       "-n", std::to_string(request.settings.copies)};
+    const stxlib::text::NumberText copies = stxlib::text::to_text(static_cast<std::uint64_t>(request.settings.copies));
+    const std::string copies_text = std::string(platform::standard_text(copies.view()));
+    std::vector<std::string> arguments{"-t", request.title.empty() ? std::string("Document") : request.title, "-n",
+                                       copies_text};
     if (!request.settings.printer.empty()) {
         arguments.push_back("-d");
         arguments.push_back(request.settings.printer);
     }
     arguments.push_back("--");
     arguments.push_back(file.path());
-    if (!run_command(arguments, nullptr)) {
+    if (!run_command("lp", arguments, nullptr)) {
         result.status.error = HostServiceError::backend_failure;
         return result;
     }
@@ -226,8 +217,8 @@ HostPrintResult print_lp_sheets(const HostPrintRequest& request) {
 HostPrintersResult list_lp_printers() {
     HostPrintersResult result{};
     std::string output;
-    const std::vector<std::string> arguments{"lpstat", "-a"};
-    if (!run_command(arguments, &output)) {
+    const std::vector<std::string> arguments{"-a"};
+    if (!run_command("lpstat", arguments, &output)) {
         // No scheduler running, or no printer: none to name.
         return result;
     }
@@ -238,7 +229,10 @@ HostPrintersResult list_lp_printers() {
             end = output.size();
         }
         const std::size_t space = output.find(' ', start);
-        if (space != std::string::npos && space < end && space > start) {
+        // The capture holds lpstat's error lines too ("lpstat: ..."): a
+        // printer's name never ends with a colon.
+        if (space != std::string::npos && space < end && space > start &&
+            !std::string_view(output).substr(start, space - start).ends_with(':')) {
             result.printers.push_back(output.substr(start, space - start));
         }
         start = end + 1U;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"
 
@@ -336,8 +337,13 @@ private:
 
     // A block's text: in place for a block of one piece, else its pieces
     // read end to end into `scratch` (a reading buffer, overwritten).
-    [[nodiscard]] std::string_view block_text(std::size_t block, std::string& scratch) const;
-    [[nodiscard]] std::string_view text_of(std::size_t section, std::ptrdiff_t block, std::string& scratch) const;
+    [[nodiscard]] std::string_view block_text(const IndexedBlock& held,
+                                              std::string& scratch GUI_FORMS_LIFETIMEBOUND) const GUI_FORMS_LIFETIMEBOUND;
+    // A section's blocks, in reading order.
+    [[nodiscard]] std::span<const IndexedBlock> blocks_of(const IndexedSection& section) const noexcept
+        GUI_FORMS_LIFETIMEBOUND;
+    [[nodiscard]] std::string_view text_of(std::size_t section, std::ptrdiff_t block,
+                                           std::string& scratch GUI_FORMS_LIFETIMEBOUND) const GUI_FORMS_LIFETIMEBOUND;
     [[nodiscard]] static std::string_view kind_name(HelpIndexTextKind kind) noexcept;
     [[nodiscard]] const Postings* names_for(std::string_view key) const noexcept;
     [[nodiscard]] const Postings* words_for(std::string_view key) const noexcept;
