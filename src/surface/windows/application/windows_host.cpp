@@ -5499,6 +5499,10 @@ private:
     // the wheel and gesture events windows_manipulation_rules.hpp names, at
     // the pointer's position (on a touchpad, where the fingers work).
     void manipulation_status(windows_detail::ManipulationStatus status) override {
+        // Ended inside an earlier report: nothing more reaches the window.
+        if (manipulation_detach_owed_ || hwnd_ == nullptr) {
+            return;
+        }
         const bool running = status == windows_detail::ManipulationStatus::running ||
                              status == windows_detail::ManipulationStatus::inertia;
         if (running && !manipulation_timer_armed_) {
@@ -5513,30 +5517,43 @@ private:
     }
 
     void manipulation_transform(double scale, Point device_offset) override {
+        if (manipulation_detach_owed_ || hwnd_ == nullptr) {
+            return;
+        }
         const windows_detail::ManipulationReport report = windows_detail::manipulation_transform(
             manipulation_tracker_, scale, device_offset, pointer_focal(), scale_, modifiers(), 0U);
         dispatch_manipulation(report);
     }
 
     // Runs inside DirectManipulation's callbacks, where its objects must not
-    // be released: sync_manipulation waits for the next dispatch outside
-    // them (an exception here ends the process at the COM boundary, so the
-    // flag needs no unwinding).
+    // be released: sync_manipulation and stop_manipulation wait for the
+    // next turn outside them (state-machine audit B6). Counted, not a flag,
+    // so a nested modal loop's report does not end the outer one's (an
+    // exception here ends the process at the COM boundary, so the count
+    // needs no unwinding beyond the scope).
+    struct ManipulationReportScope final {
+        explicit ManipulationReportScope(std::uint32_t& depth_in) noexcept : depth(depth_in) { ++depth; }
+        ManipulationReportScope(const ManipulationReportScope&) = delete;
+        ManipulationReportScope& operator=(const ManipulationReportScope&) = delete;
+        ~ManipulationReportScope() { --depth; }
+        std::uint32_t& depth;
+    };
     void dispatch_manipulation(const windows_detail::ManipulationReport& report) {
-        in_manipulation_report_ = true;
+        const ManipulationReportScope scope(manipulation_report_depth_);
         if (report.has_wheel) {
             static_cast<void>(dispatch(report.wheel));
         }
         if (report.has_gesture) {
             static_cast<void>(dispatch(report.gesture));
         }
-        if (report.reset_content) {
+        // A handler that ended the manipulation (closed its window) leaves
+        // nothing to reset.
+        if (report.reset_content && !manipulation_detach_owed_) {
             manipulation_.reset_content();
         }
-        if (report.has_wheel || report.has_gesture) {
+        if ((report.has_wheel || report.has_gesture) && hwnd_ != nullptr) {
             collect_damage(gui_forms::detail::FrameTurn::input);
         }
-        in_manipulation_report_ = false;
     }
 
     // The pointer's position in logical client coordinates.
@@ -5555,8 +5572,12 @@ private:
     // After every dispatch (collect_damage), so a handler added or removed
     // takes effect at the next input.
     void sync_manipulation() {
-        if (hwnd_ == nullptr || !model_ || in_manipulation_report_) {
+        if (hwnd_ == nullptr || !model_ || manipulation_report_depth_ != 0U) {
             return;
+        }
+        // A stop asked inside a report is done now, outside it.
+        if (manipulation_detach_owed_) {
+            stop_manipulation();
         }
         const bool engaged = manipulation_.attached();
         const bool wanted = windows_detail::direct_manipulation_wanted(
@@ -5579,13 +5600,22 @@ private:
     }
 
     // Ends the window's DirectManipulation before its HWND goes (WM_DESTROY).
+    // Inside a report (a gesture handler closed its window: WM_DESTROY runs
+    // within DirectManipulation's callback) the objects are not released
+    // there: the detach is owed, done by the next sync_manipulation outside
+    // the callbacks, or by the input's destructor once the HWND is gone.
     void stop_manipulation() noexcept {
         if (manipulation_timer_armed_) {
             KillTimer(hwnd_, manipulation_timer);
             manipulation_timer_armed_ = false;
         }
-        manipulation_.detach();
         manipulation_tracker_ = windows_detail::ManipulationTracker{};
+        if (manipulation_report_depth_ != 0U) {
+            manipulation_detach_owed_ = true;
+            return;
+        }
+        manipulation_detach_owed_ = false;
+        manipulation_.detach();
     }
 
     // WM_POINTERDOWN, UPDATE, UP and CAPTURECHANGED: a touch or pen contact
@@ -6163,7 +6193,10 @@ private:
     // assistive_timer runs (arm_assistive_check).
     bool assistive_timer_armed_{};
     bool manipulation_refused_{};
-    bool in_manipulation_report_{};
+    // DirectManipulation reports under way on this thread (nested modal
+    // loops nest them), and a detach asked for inside one.
+    std::uint32_t manipulation_report_depth_{};
+    bool manipulation_detach_owed_{};
     // Touch and pen contacts in progress (touch_pointer), and whether the
     // window has taken any: from then on a mouse message promoted from
     // touch or pen is a duplicate.
