@@ -12,6 +12,7 @@
 #include "gui_forms/commands/command_route/command_route.hpp"
 
 #include "gui_forms/control.hpp"
+#include "gui_forms/theme/types/theme_types.hpp"
 #include "gui_forms/display.hpp"
 #include "gui_forms/dispatcher.hpp"
 #include "gui_forms/diagnostics/blend_study/blend_study.hpp"
@@ -3278,6 +3279,29 @@ private:
     // so one slot serves every such part; assembling into it again keeps
     // its vectors' capacity.
     [[nodiscard]] SurfaceMaterial& engine_paint_material() noexcept { return engine_paint_material_; }
+    // Called by ThemeEngine::paint: the window's slots for the materials one
+    // part's paint lends in place of the one it resolved (an authored
+    // ground, the unreflected, frameless and undithered materials, a lifted
+    // wash and the washless material), one per kind. Borrowed within one
+    // paint_planned call; copying into a slot again keeps its vectors, so a
+    // repaint allocates nothing for them (retained mode).
+    static constexpr std::size_t engine_run_material_count = 6U;
+    [[nodiscard]] SurfaceMaterial& engine_run_material(std::size_t slot) noexcept {
+        return engine_run_materials_[slot];
+    }
+    // Called by the built-in recipe's paint (paint_part_with_built_in_recipe):
+    // the window's one slot for a part's recipe with authored colours or the
+    // engine's material in place of its own. Copying into it again keeps its
+    // materials' vectors, so a repaint allocates nothing for it. Null while
+    // lent (a paint within that paint copies into one of its own).
+    [[nodiscard]] ControlVisualRecipe* borrow_engine_paint_recipe() const noexcept {
+        if (engine_paint_recipe_lent_) {
+            return nullptr;
+        }
+        engine_paint_recipe_lent_ = true;
+        return &engine_paint_recipe_;
+    }
+    void return_engine_paint_recipe() const noexcept { engine_paint_recipe_lent_ = false; }
     // Called by ThemeEngine::paint: the window's assemblies for parts that
     // keep none of their own, reused while their identity holds and
     // replaced in turn (the next index names the entry replaced next). An
@@ -5065,6 +5089,12 @@ private:
     EnginePartTable engine_parts_;
     // engine_paint_material's slot: valid only during one paint_planned call.
     SurfaceMaterial engine_paint_material_{};
+    // engine_run_material's slots: valid only during one paint_planned call.
+    std::array<SurfaceMaterial, engine_run_material_count> engine_run_materials_{};
+    // borrow_engine_paint_recipe's slot and whether it is lent: storage
+    // reused by every paint, not state of the window.
+    mutable ControlVisualRecipe engine_paint_recipe_{};
+    mutable bool engine_paint_recipe_lent_{};
     // engine_unkept_assemblies' entries, made with the window, and the
     // entry replaced next.
     std::array<UnkeptPartAssembly, unkept_part_assembly_count> engine_unkept_assemblies_{};

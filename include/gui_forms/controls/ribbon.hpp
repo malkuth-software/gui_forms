@@ -742,6 +742,9 @@ private:
     friend class RibbonGroupOverlay;
     friend class RibbonApplicationMenu;
 
+    // Takes measure's document-area answer (measured_plane_hidden_).
+    void apply_plane_hiding();
+
     // A command's position in the selected tab: its group and its place.
     struct CommandAddress final {
         std::size_t group{};
@@ -1290,6 +1293,9 @@ private:
     // Whether the plane scrolls, latched by arrange with scroll_hysteresis.
     bool scroll_latched_{};
     bool plane_hidden_{};
+    // The document-area rule's answer from the last measure, which arrange
+    // takes (measure only measures: it changes no state of the ribbon).
+    bool measured_plane_hidden_{};
 
     // The group overlay: its content control and layer (made on first use),
     // the overlay lease and focus scope while open, and the open group with

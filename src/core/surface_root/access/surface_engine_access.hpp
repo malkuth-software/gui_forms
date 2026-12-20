@@ -98,6 +98,12 @@ public:
         SurfaceMaterial& result = root.engine_paint_material();
         return result;
     }
+    // A slot for a material one part's paint lends (SurfaceRoot::
+    // engine_run_material), borrowed within one paint_planned call.
+    [[nodiscard]] static SurfaceMaterial& run_material(SurfaceRoot& root, std::size_t slot) noexcept {
+        SurfaceMaterial& result = root.engine_run_material(slot);
+        return result;
+    }
     // Whether the window draws the focus ring itself (gui-study item 26):
     // a control's own `focus` part then stands down.
     [[nodiscard]] static bool draws_focus_ring(const SurfaceRoot& root) noexcept { return root.focus_ring_.enabled; }

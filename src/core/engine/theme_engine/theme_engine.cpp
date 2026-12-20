@@ -1203,13 +1203,27 @@ void css_gradient_line(const double angle_degrees, const Rect box, Point& start,
     end = Point{centre.x + across * half, centre.y + down * half};
 }
 
+// The window slot (SurfaceRoot::engine_run_material) each material a part's
+// paint lends in place of its resolved one is written into.
+enum class LentMaterial : std::uint8_t { authored_ground, unreflected, ground, undithered, washless, wash, count };
+static_assert(static_cast<std::size_t>(LentMaterial::count) == SurfaceRoot::engine_run_material_count,
+              "one window slot per lent material");
+
+// `from` copied into the window's slot for `kind`: the slot's vectors keep
+// their capacity from the last paint, so a repaint allocates nothing.
+SurfaceMaterial& lent_material(SurfaceRoot& window, const LentMaterial kind, const SurfaceMaterial& from) {
+    SurfaceMaterial& held = detail::SurfaceEngineAccess::run_material(window, static_cast<std::size_t>(kind));
+    held = from;
+    return held;
+}
+
 // Records a lifted wash (PartPaintRun::wash): the fills of `wash`, solids
 // and CSS-angle linear gradients drawn normally (lift_material_wash), bottom
 // first over `box`, clipped to the part's outline, at `opacity`, under the
 // raster the washless material baked. Nothing without a wash.
-void paint_lifted_wash(Painter& painter, const std::optional<SurfaceMaterial>& wash, const Rect box,
+void paint_lifted_wash(Painter& painter, const SurfaceMaterial* wash, const Rect box,
                        const stxlib::Optional<double>& part_radius, const double opacity) {
-    if (!wash.has_value() || !(opacity > 0.0) || !part_bounds_paintable(box)) {
+    if (wash == nullptr || !(opacity > 0.0) || !part_bounds_paintable(box)) {
         return;
     }
     const SurfaceMaterial& material = *wash;
@@ -1608,16 +1622,19 @@ struct ThemeEngine::PartPaintRun final {
     // (built_in_part_material), which the built-in recipe draws in place
     // of the floor's; null while the rules author no material field.
     const SurfaceMaterial* resolved_material{};
-    std::optional<SurfaceMaterial> authored_ground{};
-    std::optional<SurfaceMaterial> unreflected{};
-    std::optional<SurfaceMaterial> ground{};
-    std::optional<SurfaceMaterial> undithered{};
+    // The materials lent in place of the resolved one, each in its window
+    // slot (lent_material), or null: an authored ground, the unreflected,
+    // frameless and undithered materials.
+    SurfaceMaterial* authored_ground{};
+    SurfaceMaterial* unreflected{};
+    SurfaceMaterial* ground{};
+    SurfaceMaterial* undithered{};
     std::optional<SurfaceMaterial> overlay{};
     // A large part whose wash the painter draws apart from the bake
     // (engine_primitives::lift_material_wash): the material lent without
     // its fills, and the one whose fills draw under the raster.
-    std::optional<SurfaceMaterial> washless{};
-    std::optional<SurfaceMaterial> wash{};
+    SurfaceMaterial* washless{};
+    SurfaceMaterial* wash{};
     detail::SurfaceEngineAccess::Backplane backplane{};
     stxlib::Optional<std::uint32_t> margin{};
     std::shared_ptr<const PartRaster> raster{};
@@ -2135,7 +2152,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         // never in high contrast.
         const bool important = resolution.level >= CascadeLevel::important_user_theme;
         if (authored_background_applies(part) && !important && !context.high_contrast) {
-            run.authored_ground.emplace(*request.target.material);
+            run.authored_ground = &lent_material(*window, LentMaterial::authored_ground, *request.target.material);
             (*run.authored_ground).fills.assign(1U, MaterialFillLayer::solid(*part.authored_background.value()));
             // The authored ground replaces the theme's face, so the face's
             // own decoration goes with its fills: the overlay image (a well's
@@ -2147,24 +2164,24 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             if ((*part.authored_background.value()).alpha < 255U) {
                 (*run.authored_ground).rim_relief.reset();
             }
-            request.target.material = &*run.authored_ground;
+            request.target.material = run.authored_ground;
         }
         // A reflection is omitted under high contrast and under reduced
         // transparency (stage T5, PLAN.md §4.5, T5-Q16), for this paint only.
         const bool reflections_omitted =
             context.high_contrast || (*window).presentation_settings().reduced_transparency;
         if (reflections_omitted && (*request.target.material).reflection.present()) {
-            run.unreflected.emplace(*request.target.material);
+            run.unreflected = &lent_material(*window, LentMaterial::unreflected, *request.target.material);
             (*run.unreflected).reflection.reset();
-            request.target.material = &*run.unreflected;
+            request.target.material = run.unreflected;
         }
         // A frameless part draws the material's ground alone, without its
         // borders (PartPaint::frame), for this paint only.
         if (part.frame == PartFrame::none) {
-            run.ground.emplace(*request.target.material);
+            run.ground = &lent_material(*window, LentMaterial::ground, *request.target.material);
             (*run.ground).border.reset();
             (*run.ground).border_edges = MaterialBorderEdges{};
-            request.target.material = &*run.ground;
+            request.target.material = run.ground;
         }
         request.target.corner_radius = part.corner_radius;
         request.target.images = &(*window).image_resources();
@@ -2179,9 +2196,9 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             const MaterialDither affordable =
                 (*request.primitive).affordable_dither(request.parameters, request.target);
             if (affordable != lent_dither) {
-                run.undithered.emplace(*request.target.material);
+                run.undithered = &lent_material(*window, LentMaterial::undithered, *request.target.material);
                 (*run.undithered).dither = affordable;
-                request.target.material = &*run.undithered;
+                request.target.material = run.undithered;
                 const std::uint64_t steps =
                     static_cast<std::uint64_t>(lent_dither) - static_cast<std::uint64_t>(affordable);
                 (*window).metrics().record_engine_dither_degradations(steps);
@@ -2197,7 +2214,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         // recipe's face should the bake fail, inspection, the overlay): with a
         // lifted wash that is the whole material, not the washless one lent.
         if (resolution.materials_authored || content_shown) {
-            run.resolved_material = run.wash.has_value() ? &*run.wash : request.target.material;
+            run.resolved_material = run.wash != nullptr ? run.wash : request.target.material;
         }
     }
     // The overlay shadow (E9, GIVEN E1-1) borrows the theme's layers for the
@@ -2243,7 +2260,10 @@ void ThemeEngine::lend_washless(PartPaintRun& run) const {
     if ((*request.primitive).accepts(request.parameters, request.target)) {
         return;
     }
-    SurfaceMaterial washless{};
+    // Lifted into the window's slot, which keeps its vectors from the last
+    // paint; a slot left written by a refused lift is simply not lent.
+    SurfaceMaterial& washless = detail::SurfaceEngineAccess::run_material(
+        *run.window, static_cast<std::size_t>(LentMaterial::washless));
     if (!engine_primitives::lift_material_wash(*request.target.material, washless)) {
         return;
     }
@@ -2252,9 +2272,9 @@ void ThemeEngine::lend_washless(PartPaintRun& run) const {
     if (!(*request.primitive).accepts(request.parameters, lifted)) {
         return;
     }
-    run.wash.emplace(*request.target.material);
-    run.washless.emplace(std::move(washless));
-    request.target.material = &*run.washless;
+    run.wash = &lent_material(*run.window, LentMaterial::wash, *request.target.material);
+    run.washless = &washless;
+    request.target.material = run.washless;
 }
 
 // Glass, and a backplane reflection, borrow the backplane image under the

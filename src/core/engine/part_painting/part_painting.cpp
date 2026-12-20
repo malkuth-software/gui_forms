@@ -2130,6 +2130,28 @@ bool paint_stock_icon_part(Painter& painter, const Control& control, const PartP
 
 } // namespace
 
+namespace {
+
+// The window's styled-recipe slot (SurfaceRoot::borrow_engine_paint_recipe),
+// lent for one part's paint and returned when it ends; null without a
+// window or while lent.
+struct LentPaintRecipe final {
+    const SurfaceRoot* window{};
+    ControlVisualRecipe* slot{};
+
+    explicit LentPaintRecipe(const SurfaceRoot* owner) noexcept
+        : window(owner), slot(owner != nullptr ? (*owner).borrow_engine_paint_recipe() : nullptr) {}
+    LentPaintRecipe(const LentPaintRecipe&) = delete;
+    LentPaintRecipe& operator=(const LentPaintRecipe&) = delete;
+    ~LentPaintRecipe() {
+        if (slot != nullptr) {
+            (*window).return_engine_paint_recipe();
+        }
+    }
+};
+
+} // namespace
+
 void paint_part_with_built_in_recipe(Painter& painter, const Control& control, const PartPaint& part,
                                      const SurfaceMaterial* resolved_material) {
     if (!paintable(part.bounds)) {
@@ -2193,7 +2215,20 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     }
     bool opaque_face = false;
     if (authored || resolved_ground) {
-        ControlVisualRecipe styled = recipe;
+        // The styled recipe goes in the window's slot, whose vectors keep
+        // their capacity from the last paint: a repaint copies into them
+        // and allocates nothing (retained mode). Without a window, or with
+        // the slot lent, into a copy of the part's own.
+        const SurfaceRoot* const window = control.attached_surface_root();
+        const LentPaintRecipe lent{window};
+        ControlVisualRecipe* const slot = lent.slot;
+        std::optional<ControlVisualRecipe> own{};
+        if (slot != nullptr) {
+            *slot = recipe;
+        } else {
+            own.emplace(recipe);
+        }
+        ControlVisualRecipe& styled = slot != nullptr ? *slot : *own;
         if (resolved_ground) {
             styled.material = *resolved_material;
         }

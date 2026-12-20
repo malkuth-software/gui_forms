@@ -1217,7 +1217,9 @@ double Ribbon::tab_label_width(std::string_view text, AnatomyStateSet states) co
 // be left with the plane shown. The plane hides when that area falls below
 // the declared minimum (none: below zero) and shows again only once it is
 // the minimum plus hide_hysteresis or more. Width never hides it (decision
-// 35): a narrow ribbon scrolls.
+// 35): a narrow ribbon scrolls. Measure reports the height of its answer and
+// keeps the answer; arrange, the settle of the pass, takes it
+// (apply_plane_hiding), so measuring never invalidates the ribbon's layout.
 Size Ribbon::measure(Size available) {
     // The Quick Access Toolbar's own row, when below, takes from the area too.
     const double below = quick_access_at(QuickAccessToolbarPlacement::below_ribbon) ? tab_row_height() : 0.0;
@@ -1228,21 +1230,8 @@ Size Ribbon::measure(Size available) {
     } else if (hidden && area >= document_minimum_height.read() + hide_hysteresis) {
         hidden = false;
     }
-    if (hidden != plane_hidden_) {
-        plane_hidden_ = hidden;
-        advance_layout_revision();
-        if (hidden) {
-            close_menus();
-            close_group_overlay();
-            const Stop* const held_stop = stop_.value();
-            if (held_stop != nullptr && !(*held_stop).on_tab_row()) {
-                stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
-            }
-        }
-        hot_ = Hit{};
-        invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    }
-    const double height = tab_row_height() + (minimized.read() || plane_hidden_ ? 0.0 : plane_height()) + below;
+    measured_plane_hidden_ = hidden;
+    const double height = tab_row_height() + (minimized.read() || hidden ? 0.0 : plane_height()) + below;
     // A Ribbon takes the width it is offered. Offered none (an unconstrained
     // proposal, practical_unbounded_extent), it reports its natural width:
     // its selected tab's widest ladder entry, every group at its largest,
@@ -1260,7 +1249,31 @@ Size Ribbon::measure(Size available) {
     return result;
 }
 
+// The document-area rule's answer, taken at arrange: the plane hides or
+// shows, and what hiding it leaves (menus, the group overlay, a stop in the
+// plane) is put away. The pass in progress arranges the new state; paint,
+// hit testing and semantics follow it.
+void Ribbon::apply_plane_hiding() {
+    const bool hidden = measured_plane_hidden_;
+    if (hidden == plane_hidden_) {
+        return;
+    }
+    plane_hidden_ = hidden;
+    advance_layout_revision();
+    if (hidden) {
+        close_menus();
+        close_group_overlay();
+        const Stop* const held_stop = stop_.value();
+        if (held_stop != nullptr && !(*held_stop).on_tab_row()) {
+            stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
+        }
+    }
+    hot_ = Hit{};
+    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+}
+
 void Ribbon::arrange(Rect final_bounds) {
+    apply_plane_hiding();
     arrange_self(final_bounds);
     // The bounds as arranged (final_bounds within the minimum and maximum
     // sizes): the same client paint, hit testing and the published parts
