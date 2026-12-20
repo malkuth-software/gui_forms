@@ -14,74 +14,114 @@
    nothing is placed by coordinates. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.depth.document"
     design-size="1000 660">
-  <flex-panel id="gallery.depth.flow"
+  <flex-panel id="gallery.depth.flow" auto-scroll="false"
       padding="18 24"
       style="flex-direction: column; row-gap: 16px">
     <label id="gallery.depth.heading"
-        text="PERCEPTUAL DEPTH"
+        text="Palette and lightness"
         classes="heading page-title"/>
     <label id="gallery.depth.lead"
-        text="The window's theme: each layer's ground and ink, back to front, and every relation it states, measured."
+        text="Compare the colours in the current theme. L measures perceived lightness from 0 to 1."
         classes="muted body"
         text-wrapping="word"/>
+
+    <flex-panel id="gallery.depth.accents" margin="0" auto-scroll="false" visible="false"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 10px; row-gap: 8px">
+      <flex-panel id="gallery.depth.accent.input.column" margin="0" auto-scroll="false"
+          item-style="flex-basis: 10em; flex-grow: 1" style="flex-direction: column; row-gap: 3px">
+        <label id="gallery.depth.accent.input.name" margin="0" classes="body-emphasis"/>
+        <panel id="gallery.depth.accent.input.sample" margin="0" auto-scroll="false" item-style="height: 34px"/>
+        <label id="gallery.depth.accent.input.value" margin="0" text-wrapping="word"/>
+      </flex-panel>
+      <flex-panel id="gallery.depth.accent.family.column" margin="0" auto-scroll="false"
+          item-style="flex-basis: 10em; flex-grow: 1" style="flex-direction: column; row-gap: 3px">
+        <label id="gallery.depth.accent.family.name" margin="0" classes="body-emphasis"/>
+        <panel id="gallery.depth.accent.family.sample" margin="0" auto-scroll="false" item-style="height: 34px"/>
+        <label id="gallery.depth.accent.family.value" margin="0" text-wrapping="word"/>
+      </flex-panel>
+      <flex-panel id="gallery.depth.accent.first.column" margin="0" auto-scroll="false"
+          item-style="flex-basis: 10em; flex-grow: 1" style="flex-direction: column; row-gap: 3px">
+        <label id="gallery.depth.accent.first.name" margin="0" classes="body-emphasis"/>
+        <panel id="gallery.depth.accent.first.sample" margin="0" auto-scroll="false" item-style="height: 34px"/>
+        <label id="gallery.depth.accent.first.value" margin="0" text-wrapping="word"/>
+      </flex-panel>
+      <flex-panel id="gallery.depth.accent.second.column" margin="0" auto-scroll="false"
+          item-style="flex-basis: 10em; flex-grow: 1" style="flex-direction: column; row-gap: 3px">
+        <label id="gallery.depth.accent.second.name" margin="0" classes="body-emphasis"/>
+        <panel id="gallery.depth.accent.second.sample" margin="0" auto-scroll="false" item-style="height: 34px"/>
+        <label id="gallery.depth.accent.second.value" margin="0" text-wrapping="word"/>
+      </flex-panel>
+      <flex-panel id="gallery.depth.accent.third.column" margin="0" auto-scroll="false"
+          item-style="flex-basis: 10em; flex-grow: 1" style="flex-direction: column; row-gap: 3px">
+        <label id="gallery.depth.accent.third.name" margin="0" classes="body-emphasis"/>
+        <panel id="gallery.depth.accent.third.sample" margin="0" auto-scroll="false" item-style="height: 34px"/>
+        <label id="gallery.depth.accent.third.value" margin="0" text-wrapping="word"/>
+      </flex-panel>
+      <flex-panel id="gallery.depth.accent.fourth.column" margin="0" auto-scroll="false"
+          item-style="flex-basis: 10em; flex-grow: 1" style="flex-direction: column; row-gap: 3px">
+        <label id="gallery.depth.accent.fourth.name" margin="0" classes="body-emphasis"/>
+        <panel id="gallery.depth.accent.fourth.sample" margin="0" auto-scroll="false" item-style="height: 34px"/>
+        <label id="gallery.depth.accent.fourth.value" margin="0" text-wrapping="word"/>
+      </flex-panel>
+    </flex-panel>
 
     <flex-panel id="gallery.depth.row-1"
         style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <flex-panel id="gallery.depth.light.ladder"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1; flex-basis: 28em"
           style="flex-direction: column; row-gap: 4px">
         <label id="gallery.depth.light.caption" text="Light" classes="body-emphasis"/>
-        <panel id="gallery.depth.light.back.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.light.back.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.light.back" text="back"/>
+        <panel id="gallery.depth.light.back.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.light.back.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.light.back" text="back"/>
           </flex-panel>
         </panel>
-        <panel id="gallery.depth.light.surface.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.light.surface.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.light.surface" text="surface"/>
+        <panel id="gallery.depth.light.surface.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.light.surface.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.light.surface" text="surface"/>
           </flex-panel>
         </panel>
-        <panel id="gallery.depth.light.raised.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.light.raised.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.light.raised" text="raised"/>
+        <panel id="gallery.depth.light.raised.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.light.raised.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.light.raised" text="raised"/>
           </flex-panel>
         </panel>
-        <panel id="gallery.depth.light.overlay.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.light.overlay.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.light.overlay" text="overlay"/>
+        <panel id="gallery.depth.light.overlay.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.light.overlay.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.light.overlay" text="overlay"/>
           </flex-panel>
         </panel>
       </flex-panel>
       <flex-panel id="gallery.depth.dark.ladder"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1; flex-basis: 28em"
           style="flex-direction: column; row-gap: 4px">
         <label id="gallery.depth.dark.caption" text="Dark" classes="body-emphasis"/>
-        <panel id="gallery.depth.dark.back.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.dark.back.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.dark.back" text="back"/>
+        <panel id="gallery.depth.dark.back.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.dark.back.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.dark.back" text="back"/>
           </flex-panel>
         </panel>
-        <panel id="gallery.depth.dark.surface.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.dark.surface.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.dark.surface" text="surface"/>
+        <panel id="gallery.depth.dark.surface.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.dark.surface.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.dark.surface" text="surface"/>
           </flex-panel>
         </panel>
-        <panel id="gallery.depth.dark.raised.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.dark.raised.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.dark.raised" text="raised"/>
+        <panel id="gallery.depth.dark.raised.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.dark.raised.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.dark.raised" text="raised"/>
           </flex-panel>
         </panel>
-        <panel id="gallery.depth.dark.overlay.plate" item-style="height: 34px">
-          <flex-panel id="gallery.depth.dark.overlay.content" dock="fill" padding="8 10"
-              style="flex-direction: column">
-            <label id="gallery.depth.dark.overlay" text="overlay"/>
+        <panel id="gallery.depth.dark.overlay.plate" auto-scroll="false" item-style="height: 2.9em; min-height: 40px">
+          <flex-panel id="gallery.depth.dark.overlay.content" dock="fill" margin="0" auto-scroll="false" padding="2 9"
+              style="flex-direction: column; justify-content: center">
+            <label margin="0" id="gallery.depth.dark.overlay" text="overlay"/>
           </flex-panel>
         </panel>
       </flex-panel>

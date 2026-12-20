@@ -8467,7 +8467,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     }
     detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
         OwnerDecorationLayer::after_content);
-    detail::ControlTreeAccess::paint_active_border(*control, recorder);
+    detail::ControlTreeAccess::paint_borders(*control, recorder);
     // The routines may have changed the geometry reports (stage C, 2.2).
     if (!transient) {
         resample_reports_after_routine(*control);
@@ -10499,10 +10499,11 @@ double SurfaceRoot::own_effect_reach(const Control& control) noexcept {
 
 std::shared_ptr<const PaintGroupEffect> SurfaceRoot::painted_content_effect(Control& control) {
     std::shared_ptr<const PaintGroupEffect> painted = control.shown_content_effect();
-    if (painted && presentation_settings().high_contrast && (*painted).colour_filter) {
+    if (painted && presentation_settings().high_contrast &&
+        ((*painted).colour_filter || (*painted).drop_shadow.present())) {
         if (detail::ControlTreeAccess::root_contrast_effect_source(control) != painted) {
-            // Under forced high contrast the colour stages are suppressed;
-            // the blur and masks keep their reach and shape.
+            // Suppress tint and cast shadows in forced colours. The
+            // content blur and masks keep their reach and shape.
             std::shared_ptr<const PaintGroupEffect> suppressed{};
             if ((*painted).blur > 0.0 || !(*painted).masks.empty() || (*painted).vector_mask) {
                 PaintGroupEffect copy{};

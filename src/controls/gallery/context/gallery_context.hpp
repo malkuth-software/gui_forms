@@ -60,6 +60,8 @@ public:
     static void apply_clicked(GalleryContext& context, const RuleFiring& firing);
     static void precise_updates_clicked(GalleryContext& context, const RuleFiring& firing);
     static void invalidation_overlay_clicked(GalleryContext& context, const RuleFiring& firing);
+    static void badge_pressed(GalleryContext& context, const RuleFiring& firing);
+    static void help_clicked(GalleryContext& context, const RuleFiring& firing);
     static void classic_relief_clicked(GalleryContext& context, const RuleFiring& firing);
     static void quiet_relief_clicked(GalleryContext& context, const RuleFiring& firing);
     static void three_state_clicked(GalleryContext& context, const RuleFiring& firing);
@@ -81,10 +83,15 @@ public:
 
 private:
     void activate(std::string_view stable_id);
+    void show_invalidation(bool enabled);
+    void sync_invalidation();
+    void window_help(HelpRequestEvent& request);
 
     // Ends before the model and the window's controls (declared last).
     SubscriptionToken collection_drop_;
     SubscriptionToken presentation_changed_;
+    SubscriptionToken help_request_;
+    SubscriptionToken card_closed_;
 };
 
 } // namespace gui_forms::gallery

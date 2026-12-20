@@ -328,6 +328,20 @@ FlexItemLayout text_line_item() {
     return flows ? only : Control::Ptr{};
 }
 
+// Keep the catalog alongside its example. The long header lists live
+// behind one check box so even the first screenful contains controls.
+class PageCatalog final : public Component {
+public:
+    explicit PageCatalog(std::shared_ptr<FlexPanel> lines) : lines_(std::move(lines)) {}
+
+    void disclose(bool shown) {
+        (*lines_).visible = shown;
+    }
+
+private:
+    std::shared_ptr<FlexPanel> lines_;
+};
+
 // The page header's Source button: it swaps the page body for a viewer of
 // the files that make the page (page_sources.hpp) and back. The viewer is
 // made on the first click, so a page nobody inspects carries only the
@@ -348,17 +362,20 @@ public:
 private:
     void on_clicked() {
         if (!viewer_) {
+            source_action_ = (*button_).accessible_name.read();
             build_viewer();
         }
         showing_ = !showing_;
         (*body_).visible = !showing_;
         (*viewer_).visible = showing_;
         (*button_).text = showing_ ? "Back to page" : "Source";
+        (*button_).accessible_name = showing_ ? "Back to page" : source_action_;
     }
 
     void build_viewer() {
         files_ = page_sources::page_files(page_id_);
         viewer_ = make_control<FlexPanel>(StableId(surface_id_ + ".source-view"));
+        (*viewer_).margin = Insets{};
         (*viewer_).flex_direction = FlexDirection::column;
         (*viewer_).row_gap = pixels(4.0);
         static_cast<void>((*viewer_).add_class("shell-canvas"));
@@ -387,6 +404,7 @@ private:
         (*text_).multiline = true;
         (*text_).read_only = true;
         (*text_).word_wrap = true;
+        static_cast<void>((*text_).set_inline_style("font-family: monospace; font-size: 12px;"));
         (*viewer_).add_child(text_);
         // The text takes what the choice and the path leave.
         FlexItemLayout text_layout{};
@@ -413,6 +431,9 @@ private:
         const page_sources::EmbeddedSource& file = *files_[static_cast<std::size_t>(index)];
         (*path_).text = std::string(file.path) + " · " + std::to_string(file.size) + " bytes";
         (*text_).text = page_sources::file_text(file);
+        // Assigning text leaves the caret at the end. Show the
+        // start of each file, including when changing documents.
+        (*text_).select(Utf8Offset{0U}, Utf8Offset{0U});
     }
 
     std::string surface_id_;
@@ -422,6 +443,7 @@ private:
     Control::Ptr body_;
     std::shared_ptr<Button> button_;
     double body_height_{};
+    std::string source_action_{};
     std::vector<const page_sources::EmbeddedSource*> files_{};
     std::shared_ptr<FlexPanel> viewer_;
     std::shared_ptr<ChoiceGroup> files_choice_;
@@ -522,13 +544,14 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     (*window.gallery_status).tab_index = 3U;
     (*window.gallery_diagnostics).tab_index = 4U;
 
-    // The page area: each page's viewport fills it, after its 20-unit left
+    // The page area: each page's viewport fills it, after its 12-unit left
     // margin (the area's padding). Docked, the viewport follows the area
     // whatever the command strip above it measures; anchored to all four
     // edges from its design bounds, it kept the design's 742 units when the
     // strip, now as tall as its content, left the area shorter.
     const std::shared_ptr<gui_forms::Panel> content = window.gallery_content;
-    (*content).padding = Insets{.left = 20.0, .top = 0.0, .right = 0.0, .bottom = 0.0};
+    (*content).auto_scroll = false;
+    (*content).padding = Insets{.left = 12.0, .top = 0.0, .right = 0.0, .bottom = 0.0};
     for (std::size_t index = 0; index < order.size(); ++index) {
         const GalleryPageSpec& spec = *order[index].page;
         const std::string surface_id =
@@ -540,9 +563,9 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
             }
         }
         // The page is a flow, laid out when its content changes: the header
-        // row (the title, then the Source button after it), one line per
-        // registry record this page demonstrates (or the page's own summary
-        // when none names it), each wrapping at the page's width, then the
+        // row (title, Source and the optional catalog switch), the
+        // catalog when expanded or the page's own summary when no record
+        // names it, each line wrapping at the page's width, then the
         // body at its design size, unscaled. Nothing is placed by absolute
         // bounds, so a line that wraps, a larger text scale or a narrow
         // window moves what follows instead of overprinting it (sweep
@@ -559,11 +582,16 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         (*viewport).flex_direction = FlexDirection::column;
         (*viewport).align_items = LayoutAlignment::flex_start;
         (*viewport).auto_scroll = true;
+        (*viewport).margin = Insets{};
         (*viewport).visible = index == 0U;
         (*viewport).dock = DockStyle::fill;
         std::shared_ptr<FlexPanel> page = make_control<FlexPanel>(StableId(surface_id));
         // The shell canvas is a theme class: a familiar theme shows its window face.
         static_cast<void>((*page).add_class("shell-canvas"));
+        // Only the viewport scrolls. A page inside it keeps its measured
+        // content, including the last line of the status strip.
+        (*page).auto_scroll = false;
+        (*page).margin = Insets{};
         (*page).flex_direction = FlexDirection::column;
         (*page).align_items = LayoutAlignment::flex_start;
         (*page).row_gap = pixels(4.0);
@@ -573,6 +601,7 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         (*viewport).set_item_layout(*page, fixed_item(definite(pixels(page_design_width)), SizeValue{}));
 
         std::shared_ptr<FlexPanel> header = make_control<FlexPanel>(StableId(surface_id + ".header"));
+        (*header).margin = Insets{};
         (*header).flex_direction = FlexDirection::row;
         (*header).flex_wrap = FlexWrap::wrap;
         (*header).align_items = LayoutAlignment::center;
@@ -585,26 +614,43 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         (*header).set_item_layout(*title, text_line_item());
         std::shared_ptr<Button> source = make_control<Button>(StableId(surface_id + ".source"), "Source");
         (*source).accessible_name = "Show the source of " + std::string(spec.title);
-        // Its size as authored; the row places it after the title.
-        (*source).set_requested_bounds({0.0, 0.0, 120.0, 24.0});
+        // Fix the width, but measure the height at the user's text scale.
         (*header).add_child(source);
-        (*header).set_item_layout(*source, fixed_item(SizeValue{}, SizeValue{}));
+        (*header).set_item_layout(*source, fixed_item(definite(pixels(120.0)), SizeValue{}));
         (*page).add_child(header);
         (*page).set_item_layout(*header, fixed_item(definite(pixels(page_design_width)), SizeValue{}));
         if (demonstrated.empty()) {
             std::shared_ptr<Label> summary = label(surface_id + ".summary",
-                                                   std::string(spec.summary), 10.0, 400, "muted");
+                                                   std::string(spec.summary), 12.0, 400, "muted");
             (*summary).text_wrapping = TextWrapping::word;
             (*page).add_child(summary);
             (*page).set_item_layout(*summary, text_line_item());
         }
-        for (std::size_t line = 0; line < demonstrated.size(); ++line) {
-            std::shared_ptr<Label> control_line = label(
-                surface_id + ".control." + std::to_string(line),
-                page_control_line(*demonstrated[line]), 10.0, 400, "muted");
-            (*control_line).text_wrapping = TextWrapping::word;
-            (*page).add_child(control_line);
-            (*page).set_item_layout(*control_line, text_line_item());
+        if (!demonstrated.empty()) {
+            const std::size_t count = demonstrated.size();
+            const std::string caption = "Control list (" + std::to_string(count) + ")";
+            const std::shared_ptr<CheckBox> toggle =
+                make_control<CheckBox>(StableId(surface_id + ".show-catalog"), caption);
+            (*header).add_child(toggle);
+            (*header).set_item_layout(*toggle, fixed_item(SizeValue{}, SizeValue{}));
+            const std::shared_ptr<FlexPanel> lines = make_control<FlexPanel>(StableId(surface_id + ".catalog"));
+            (*lines).flex_direction = FlexDirection::column;
+            (*lines).auto_scroll = false;
+            (*lines).visible = false;
+            (*lines).margin = Insets{};
+            for (std::size_t line = 0U; line < demonstrated.size(); ++line) {
+                const std::shared_ptr<Label> control_line = label(
+                    surface_id + ".control." + std::to_string(line),
+                    page_control_line(*demonstrated[line]), 11.0, 400, "muted");
+                (*control_line).text_wrapping = TextWrapping::word;
+                (*lines).add_child(control_line);
+                (*lines).set_item_layout(*control_line, text_line_item());
+            }
+            (*page).add_child(lines);
+            (*page).set_item_layout(*lines, fixed_item(definite(pixels(page_design_width)), SizeValue{}));
+            const std::shared_ptr<PageCatalog> catalog = gui_forms::detail::make_library_shared<PageCatalog>(lines);
+            (*context).components.add(catalog);
+            on((*toggle).checked_changed(), *catalog, &PageCatalog::disclose);
         }
         std::shared_ptr<gui_forms::ScaledPanel> body = make_control<Surface>(
             StableId(std::string(body_id_prefix) + std::string(spec.id)),
@@ -643,6 +689,10 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
             (*body).set_requested_bounds({0.0, 0.0, 1000.0, body_height});
             (*page).set_item_layout(*body, fixed_item(definite(pixels(1000.0)), definite(pixels(body_height))));
         }
+        // The body and its source viewer occupy the full design
+        // width. The viewport owns the outside spacing. A second,
+        // default margin here pushed the far edge past the column.
+        (*shown).margin = Insets{};
         const std::shared_ptr<PageSourceToggle> source_toggle =
             gui_forms::detail::make_library_shared<PageSourceToggle>(surface_id, spec.id, page, shown, source, body_height);
         (*context).components.add(source_toggle);

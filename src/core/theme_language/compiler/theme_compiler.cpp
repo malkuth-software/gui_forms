@@ -538,7 +538,7 @@ private:
     [[nodiscard]] bool collect_application_roles();
     // One `color-roles` declaration: `<name> from <built-in role>`, comma
     // separated; false after an error.
-    [[nodiscard]] bool read_application_roles(const SyntaxNode& node);
+    [[nodiscard]] bool read_application_roles(const SyntaxNode& node, std::size_t first);
     // The palette slot `name` (folded) names, a built-in role or an
     // application role, with whether it is a pair; none for another name.
     [[nodiscard]] std::optional<std::size_t> palette_slot(std::string_view name, bool& paired) const noexcept;
@@ -885,7 +885,7 @@ private:
     // The band the rule being lowered declares, or none.
     stxlib::Optional<BandDeclaration> band_{};
     // The palette slots the rule being lowered read, one bit a slot.
-    std::uint64_t rule_roles_read_{};
+    PaletteReads rule_roles_read_{};
     // Whether a declaration whose var() reads a name no definition of which
     // holds is left undeclared (a rule's, P12) rather than refused; and
     // whether the value just read was so left.
@@ -1103,6 +1103,7 @@ CompileOutcome CompilePass::run() {
     }
     parameter_names_.reserve(maximum_primitive_parameters);
     motion_.origins.clear();
+    motion_.instant_rules.clear();
     // How the custom properties vary, which the palette's values read;
     // then the palette: a rule reads it wherever its `:root` block is.
     if (!collect_variations()) {
@@ -1212,7 +1213,7 @@ CompileOutcome CompilePass::run() {
     }
     // Each transition takes the state values of the rules refining its own
     // (R2-18).
-    const MotionLoweringOutcome grouped = group_transitions(sheet_, motion_.origins, motion_.problem);
+    const MotionLoweringOutcome grouped = group_transitions(sheet_, motion_.origins, motion_.instant_rules, motion_.problem);
     if (grouped != MotionLoweringOutcome::lowered) {
         MotionLoweringProblem& problem = motion_.problem;
         report(problem.code, problem.token, std::move(problem.detail));
@@ -1264,12 +1265,14 @@ bool CompilePass::lower_media(std::size_t media_index) {
     }
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
+    const std::size_t instant_rules = motion_.instant_rules.size();
     const LoweringBudget budget = budget_;
     if (!lower_media_rules(media_index)) {
         return false;
     }
     sheet_.rules.resize(rules);
     motion_.origins.resize(origins);
+    motion_.instant_rules.resize(instant_rules);
     budget_ = budget;
     return true;
 }
@@ -2277,16 +2280,17 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
 // its last variant that holds, as CSS's later `:root` declaration wins.
 bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     palette_.in_use = palette_.base;
-    rule_roles_read_ = 0U;
+    rule_roles_read_.reset();
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
+    const std::size_t instant_rules = motion_.instant_rules.size();
     const LoweringBudget budget = budget_;
     if (!lower_rule_once(rule_index)) {
         return false;
     }
     palette_.varying.clear();
     for (std::size_t role = 0U; role < palette_slot_count; ++role) {
-        const bool read = (rule_roles_read_ & (std::uint64_t{1} << role)) != 0U;
+        const bool read = rule_roles_read_.test(role);
         if (read && palette_.variants[role].size() > 1U) {
             palette_.varying.push_back(role);
         }
@@ -2314,6 +2318,7 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     if (dominated) {
         sheet_.rules.resize(rules);
         motion_.origins.resize(origins);
+        motion_.instant_rules.resize(instant_rules);
         budget_ = budget;
     }
     const bool muted = diagnostics_.warnings_muted();
@@ -2544,6 +2549,7 @@ bool CompilePass::collect_palette() {
 
 bool CompilePass::collect_application_roles() {
     palette_.application_roles.clear();
+    std::size_t base_roles = 0U;
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
         if (nodes[index].kind != SyntaxNodeKind::style_rule || !selects_root(index)) {
@@ -2558,8 +2564,14 @@ bool CompilePass::collect_application_roles() {
                 continue;
             }
             property_ = "color-roles";
-            if (!read_application_roles(node)) {
+            // Base sheets precede every package. They must not consume
+            // the slots an existing application is entitled to declare.
+            const bool base = in_colour_authority(index);
+            if (!read_application_roles(node, base ? 0U : base_roles)) {
                 return false;
+            }
+            if (base) {
+                base_roles = palette_.application_roles.size();
             }
         }
     }
@@ -2568,7 +2580,7 @@ bool CompilePass::collect_application_roles() {
     return true;
 }
 
-bool CompilePass::read_application_roles(const SyntaxNode& node) {
+bool CompilePass::read_application_roles(const SyntaxNode& node, std::size_t first) {
     const std::uint32_t property = node.tokens.first.value;
     // The words between commas: <name> from <built-in role>.
     std::array<std::uint32_t, 3> words{};
@@ -2617,7 +2629,7 @@ bool CompilePass::read_application_roles(const SyntaxNode& node) {
             report(DiagnosticCode::value_form_not_admitted, words[0], "an application role declared twice");
             return false;
         }
-        if (palette_.application_roles.size() >= maximum_application_colour_roles) {
+        if (palette_.application_roles.size() - first >= maximum_application_colour_roles) {
             report(DiagnosticCode::value_form_not_admitted, words[0],
                    "more than " + std::to_string(maximum_application_colour_roles) + " application roles");
             return false;
@@ -3893,9 +3905,10 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
                          property == MaterialProperty::outline_style || property == MaterialProperty::outline_width ||
                          property == MaterialProperty::outline_offset;
     const bool cue_outline = outline && rule_names_focus_cues_only();
-    // A named part's font is its own too (Theme::resolve_font with the part).
-    const bool on_named_part =
-        ((text_colour || part_field || part_geometry || font_property_of(property)) && named_part) || cue_outline;
+    // A named label or row can frost its own ink without giving
+    // every piece of text on the control the same shadow.
+    const bool text_field = text_colour || property == MaterialProperty::text_shadow || font_property_of(property);
+    const bool on_named_part = ((text_field || part_field || part_geometry) && named_part) || cue_outline;
     if (recipe && rule_selects_part() && !on_named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " on a part or a role");
         return true;
@@ -5333,6 +5346,7 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         const bool known =
             colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows" ||
+            name == "selection-field" || name == "show-diagnostics" ||
             name == "splitter-grip-reach" || name == "state-layers" || name == "focus-ring";
         if (!known) {
             report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
@@ -5444,10 +5458,26 @@ bool CompilePass::collect_structure(std::size_t index) {
             structure.splitter_grip_reach = components[0].number;
             continue;
         }
-        // `scroll-arrows: auto | none`.
+        // The remaining structure settings each take one keyword.
         const bool keyword = components.size() == 1U && components[0].kind == ValueComponentKind::keyword;
         if (keyword) {
             fold_ascii(components[0].text, word);
+        }
+        if (name == "show-diagnostics") {
+            if (!keyword || (word != "off" && word != "on")) {
+                report(DiagnosticCode::value_wrong_kind, property, "off or on");
+                return false;
+            }
+            structure.show_diagnostics = word == "on";
+            continue;
+        }
+        if (name == "selection-field") {
+            if (!keyword || (word != "persistent" && word != "follow-pointer")) {
+                report(DiagnosticCode::value_wrong_kind, property, "persistent or follow-pointer");
+                return false;
+            }
+            structure.selection_follows_pointer = word == "follow-pointer";
+            continue;
         }
         if (!keyword || (word != "auto" && word != "none")) {
             report(DiagnosticCode::value_wrong_kind, property, "auto or none");
@@ -6261,6 +6291,9 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         budget_.bytes -= rule_bytes;
         work_.rules_emitted += 1U;
         work_.emitted_bytes += rule_bytes;
+        if (motion_.written.properties_set && motion_.written.properties.empty()) {
+            motion_.instant_rules.push_back(sheet_.rules.size());
+        }
         sheet_.rules.push_back(lowered);
         ThemeRule& rule = sheet_.rules.back();
         rule.selector = selector.selector;

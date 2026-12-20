@@ -580,7 +580,7 @@ bool item_style_serialized(const Component& container, const Control& child) {
 
 constexpr ControlAnatomy grid_panel_anatomy{
     .control_id = "grid_panel",
-    .parts = scrollable_detail::parts,
+    .parts = scrollable_detail::grounded_parts,
     .states = scrollable_detail::states,
     .custom_states = {},
     .item_systems = {},

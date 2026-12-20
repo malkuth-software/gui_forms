@@ -45,10 +45,28 @@ surface property on the face or edge, and a color or surface property on
 `::part(content)`, is warning W112 (`part_not_themed`), saying what to style instead; the
 declaration is kept.
 
-The containers `scrollable-control`, `container-control`, `user-control` and
-`split-container` have a ground, `::part(face)`, over their whole box, painted only when
+The containers `scrollable-control`, `container-control`, `flex-panel`,
+`block-panel`, `grid-panel`, `user-control` and `split-container` have a ground, `::part(face)`, over their whole box, painted only when
 a rule names that part (`user-control::part(face) { background: #202020 }`). A rule on
 the panel family or the face role alone paints none.
+
+## Ribbon groups and compact commands
+
+A ribbon can give each group an inset surface on
+`ribbon::part(group-region)` and place the caption on a separate band
+with `ribbon::part(group-caption)`. A minimum height on
+`ribbon::part(command-face)` sets the compact row pitch. The default
+is 22 logical units. A 24px minimum gives the three stacked commands
+72 units in total and grows the command plane with them. Hosted fields
+use the same row height.
+
+The up, down and expansion keys in a ribbon gallery share the
+`min-width` of `ribbon-gallery::part(more-button)`. The three end
+buttons in a scrolling page strip share the `min-width` of
+`page-strip::part(list-button)` on a horizontal strip and its
+`min-height` on a vertical strip. Both strips start at 16 units before
+text scaling. The Gallery and the two charted themes ask for 24.
+Forced colors retain these hit target minima.
 
 ## Indicator lamps and danger keys
 

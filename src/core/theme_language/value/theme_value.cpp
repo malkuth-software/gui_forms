@@ -1211,7 +1211,7 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
         return false;
     }
     const std::optional<RoleColours>& declared = (*context_.palette).roles[position];
-    value_.roles_read |= std::uint64_t{1} << position;
+    value_.roles_read.set(position);
     if (!declared) {
         report(DiagnosticCode::colour_role_undefined, written.token, lower);
         return false;
@@ -1224,6 +1224,43 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
     origin.side = side;
     value_.components.back().origin = origin;
     return true;
+}
+
+// Authored accent chart. Host RGB values choose a colour family only.
+// Adjacent system blues (including different brightness preferences)
+// share one hue and luminance. Achromatic hints take the sheet's default.
+// The sheet assigns a separate OKLCH lightness and chroma to each surface.
+struct AccentStop final {
+    double end_degrees{};
+    Color sample{};
+};
+
+constexpr std::array<AccentStop, 12> accent_chart{{
+    {12.0, Color::rgba(177, 69, 105)},
+    {41.0, Color::rgba(183, 75, 65)},
+    {72.0, Color::rgba(180, 99, 45)},
+    {106.0, Color::rgba(171, 127, 34)},
+    {135.0, Color::rgba(115, 137, 54)},
+    {164.0, Color::rgba(49, 133, 84)},
+    {201.0, Color::rgba(23, 127, 122)},
+    {235.0, Color::rgba(28, 124, 157)},
+    {270.0, Color::rgba(50, 108, 180)},
+    {294.0, Color::rgba(80, 96, 177)},
+    {327.0, Color::rgba(133, 83, 166)},
+    {360.0, Color::rgba(177, 69, 105)},
+}};
+
+Color chart_accent(Color hint, Color fallback) noexcept {
+    const OklchColour sample = oklch_of(hint);
+    if (sample.chroma < 0.025) {
+        return fallback;
+    }
+    for (const AccentStop& stop : accent_chart) {
+        if (sample.hue_degrees < stop.end_degrees) {
+            return stop.sample;
+        }
+    }
+    return fallback;
 }
 
 bool ValuePass::colour_from_env(std::uint32_t function) {
@@ -1249,21 +1286,23 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
         }
     }
     if (!shaped || !fallback) {
-        report(DiagnosticCode::value_syntax, token, "env(system-accent | system-highlight, <color>)");
+        report(DiagnosticCode::value_syntax, token, "env(system-accent | palette-accent | system-highlight, <color>)");
         return false;
     }
     const ValueComponent& named = value_.components[children.index[0]];
     const bool accent = equals_ascii_folded(named.text, "system-accent");
     const bool highlight = equals_ascii_folded(named.text, "system-highlight");
-    if (!accent && !highlight) {
+    const bool chart = equals_ascii_folded(named.text, "palette-accent");
+    if (!accent && !chart && !highlight) {
         report(DiagnosticCode::keyword_unknown, named.token, clipped_theme_detail(named.text));
         return false;
     }
     stxlib::Optional<Color> hint{};
     if (context_.system_colours != nullptr) {
-        hint = accent ? (*context_.system_colours).accent : (*context_.system_colours).highlight;
+        hint = highlight ? (*context_.system_colours).highlight : (*context_.system_colours).accent;
     }
-    const Color colour = hint.present() ? *hint.value() : *fallback;
+    const Color source = hint.value_or(*fallback);
+    const Color colour = chart ? chart_accent(source, *fallback) : source;
     replace_with_colour(function, colour);
     return true;
 }
@@ -2112,7 +2151,7 @@ ValueOutcome ValueReader::read(const ValueInput& input, ThemeValue& value, Theme
     value.components.clear();
     value.programs.clear();
     value.instructions.clear();
-    value.roles_read = 0U;
+    value.roles_read.reset();
     value.components.reserve(input.substituted.size());
     ValuePass pass(input, value, diagnostics, unfolded_, operands_);
     const ValueOutcome outcome = pass.run();

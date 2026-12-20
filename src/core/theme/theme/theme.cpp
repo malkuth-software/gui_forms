@@ -3,7 +3,7 @@
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
-#include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
@@ -257,30 +257,6 @@ bool valid_material_keyline(const MaterialKeyline& keyline) noexcept {
            keyline.inset >= 0.0 && keyline.inset <= 4096.0;
 }
 
-// A keyline of a box with corners of `radius`: the rounded ring at its
-// inset, clipped to its edge's half of the box.
-void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
-    const double offset = keyline.inset + keyline.width * 0.5;
-    if (offset * 2.0 > std::min(bounds.width, bounds.height)) {
-        return;
-    }
-    const double half_width = bounds.width * 0.5;
-    const double half_height = bounds.height * 0.5;
-    Rect half = bounds;
-    switch (keyline.edge) {
-    case MaterialEdge::top: half = Rect{bounds.x, bounds.y, bounds.width, half_height}; break;
-    case MaterialEdge::right: half = Rect{bounds.x + half_width, bounds.y, half_width, bounds.height}; break;
-    case MaterialEdge::bottom: half = Rect{bounds.x, bounds.y + half_height, bounds.width, half_height}; break;
-    case MaterialEdge::left: half = Rect{bounds.x, bounds.y, half_width, bounds.height}; break;
-    default: return;
-    }
-    const Rect ring{bounds.x + offset, bounds.y + offset, bounds.width - offset * 2.0, bounds.height - offset * 2.0};
-    painter.save();
-    painter.clip_rect(half);
-    painter.stroke_rounded_rect(ring, std::max(0.0, radius - offset), keyline.color, keyline.width);
-    painter.restore();
-}
-
 void paint_material_keyline(Painter& painter, Rect bounds,
                             const MaterialKeyline& keyline) {
     const double offset = keyline.inset + keyline.width * 0.5;
@@ -325,6 +301,51 @@ void paint_material_keyline(Painter& painter, Rect bounds,
     }
     // An edge outside the enumeration draws no keyline.
     return;
+}
+
+// Keep the inset ring for each rounded keyline. Its clip follows
+// the two corner bisectors, as the material kernel divides the ring.
+// A half-box would also paint half of each neighbouring edge.
+void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
+    const double half = std::min(bounds.width, bounds.height) * 0.5;
+    const double depth = keyline.inset + keyline.width;
+    if (depth > half || keyline.color.alpha == 0U) {
+        return;
+    }
+    const double corner = std::min(radius, half);
+    const double offset = keyline.inset + keyline.width * 0.5;
+    if (corner <= offset) {
+        paint_material_keyline(painter, bounds, keyline);
+        return;
+    }
+    // Stop the clip just past the curve and stroke. A long straight
+    // edge needs only a narrow strip of coverage, even on a large card.
+    const double reach = std::min(half, std::max(corner, depth) + 1.0);
+    const double left = bounds.x;
+    const double right = bounds.right();
+    const double top = bounds.y;
+    const double bottom = bounds.bottom();
+    const Point nw{left + reach, top + reach};
+    const Point ne{right - reach, top + reach};
+    const Point se{right - reach, bottom - reach};
+    const Point sw{left + reach, bottom - reach};
+    std::array<Point, 4> sector{};
+    switch (keyline.edge) {
+    case MaterialEdge::top: sector = {Point{left, top}, Point{right, top}, ne, nw}; break;
+    case MaterialEdge::right: sector = {Point{right, top}, Point{right, bottom}, se, ne}; break;
+    case MaterialEdge::bottom: sector = {Point{right, bottom}, Point{left, bottom}, sw, se}; break;
+    case MaterialEdge::left: sector = {Point{left, bottom}, Point{left, top}, nw, sw}; break;
+    default: return;
+    }
+    constexpr std::array<PaintPathVerb, 5> verbs{
+        PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
+        PaintPathVerb::line_to, PaintPathVerb::close};
+    const PaintPathView clip{verbs, sector};
+    const Rect ring{left + offset, top + offset, bounds.width - offset * 2.0, bounds.height - offset * 2.0};
+    painter.save();
+    painter.clip_path(clip, PolygonFillRule::nonzero);
+    painter.stroke_rounded_rect(ring, corner - offset, keyline.color, keyline.width);
+    painter.restore();
 }
 
 Point resolve_point(Point point, MaterialCoordinateSpace space,
@@ -901,8 +922,8 @@ ControlVisualRecipe derived_high_contrast(const ControlVisualRecipe& ordinary, C
     return result;
 }
 
-// A text shadow (E9.6): its offset within ±maximum_text_shadow_offset and
-// its blur within [0, maximum_text_shadow_blur].
+// Text shadows have the same bounds in a directly supplied recipe and
+// in a theme rule.
 bool valid_text_shadow(const stxlib::Optional<ControlTextShadow>& shadow) noexcept {
     const ControlTextShadow* const written = shadow.value();
     if (written == nullptr) {
@@ -913,7 +934,9 @@ bool valid_text_shadow(const stxlib::Optional<ControlTextShadow>& shadow) noexce
     const bool placed = finite(offset) && std::abs(offset.x) <= maximum_text_shadow_offset &&
                         std::abs(offset.y) <= maximum_text_shadow_offset;
     const bool blurred = std::isfinite(blur) && blur >= 0.0 && blur <= maximum_text_shadow_blur;
-    return placed && blurred;
+    const double spread = (*written).spread;
+    const bool bounded = spread >= 0.0 && spread <= maximum_text_shadow_spread;
+    return placed && blurred && bounded;
 }
 
 // A valid request, and at most one base per backdrop, none for `opaque`
@@ -1692,10 +1715,11 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
         // mode (MaterialRimRelief).
         const MaterialRimRelief& relief = *material.rim_relief;
         const bool band = std::isfinite(relief.band) && relief.band > 0.0 &&
-                          relief.band <= SurfaceMaterial::maximum_rim_band;
+                          relief.band <= SurfaceMaterial::maximum_rim_band &&
+                          (!relief.outside() || relief.band <= MaterialRimRelief::maximum_outer_band);
         const bool strength = std::isfinite(relief.strength) && relief.strength >= 0.0 && relief.strength <= 1.0;
         const bool mode =
-            static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::raised);
+            static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::outer_sunk);
         if (!band || !strength || !mode) {
             return false;
         }
@@ -1825,10 +1849,8 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
         painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
                           border.color, border.width);
     }
-    // Keylines, lit edges first. On a rounded box each is the inset rounded
-    // ring clipped to its edge's half, so it follows the corners and meets
-    // its neighbours (as the engine's bake draws them, split at the corner);
-    // on a square box a straight line.
+    // Keylines, lit edges first. Rounded edges share their corners,
+    // square edges meet at the inset.
     constexpr stx::Array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
                                                     MaterialEdge::right};
     for (const MaterialEdge edge : lit_first.view()) {
@@ -1860,6 +1882,13 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
 
 Insets surface_material_visual_outsets(const SurfaceMaterial& material) noexcept {
     Insets result = box_shadow_visual_outsets(material.shadows);
+    if (material.rim_relief && (*material.rim_relief).outside()) {
+        const double reach = (*material.rim_relief).band;
+        result.left = std::max(result.left, reach);
+        result.top = std::max(result.top, reach);
+        result.right = std::max(result.right, reach);
+        result.bottom = std::max(result.bottom, reach);
+    }
     // A reflection (T5 C7) reaches past its one edge.
     if (material.reflection.present()) {
         const MaterialReflection& reflection = (*material.reflection.value());
@@ -2696,10 +2725,7 @@ ThemeDefinition windows_professional_theme_definition() {
 }
 
 std::shared_ptr<const Theme> default_theme() {
-    // GUI.Forms' own theme (stage T4 phase 6, owner decision 2026-11-08);
-    // windows-professional stays as a Windows-familiar theme, made from
-    // windows_professional_theme_definition().
-    const std::shared_ptr<const Theme> value = gui_forms_theme();
+    const std::shared_ptr<const Theme> value = familiar_theme(FamiliarTheme::gui_theme);
     return value;
 }
 

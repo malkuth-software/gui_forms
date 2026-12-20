@@ -488,6 +488,14 @@ gui_forms::ScrollableControl
       returns ``client_rectangle``; :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` returns the scrolled
       display area, as Windows Forms' ``DisplayRectangle``.
 
+   .. cpp:function:: bool paint_depends_on_size() const noexcept override
+
+      When a theme gives the layout panel a face, a resize invalidates its paint and its visual bounds include that face's shadows.
+
+   .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
@@ -676,7 +684,7 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
-      Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_paint_overlay(Painter& painter, Rect local_damage) override
 

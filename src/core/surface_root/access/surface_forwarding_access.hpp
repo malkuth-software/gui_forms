@@ -5,7 +5,8 @@
 // came about, and the bubbling of a key the other tree gave back unhandled.
 //
 // Holders: SubSurfaceHost and HostedDocument (a frame program's document,
-// whose program gives keys back across the process boundary).
+// whose program gives keys back across the process boundary). Ribbon
+// reads only the traversal direction to enter its internal command row.
 //
 // Stale use: the host reaches its root through attached_surface_root(),
 // null once it is detached, and then does nothing; resume_unhandled_key

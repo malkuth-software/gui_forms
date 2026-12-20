@@ -82,4 +82,21 @@ private:
               std::span<const double> prepared, const PartRasterView& destination) const noexcept override;
 };
 
+// A latched tool or a selected row is a standing plate. It has a
+// palette, a pressed pair of stops and no animated parameters. It uses
+// the same normal field, coverage and quantizer as the gold form above.
+// With plate_backing below 0.5 just the lit and shaded steps remain,
+// using the unbacked bulge's quantizer. A press invalidates the plate
+// once. Holding it schedules no frames.
+class DitheredPlatePrimitive final : public EnginePrimitive {
+public:
+    [[nodiscard]] const PrimitiveDescriptor& descriptor() const noexcept override;
+
+private:
+    void derive(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+                std::span<double> values) const noexcept override;
+    void fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+              std::span<const double> prepared, const PartRasterView& destination) const noexcept override;
+};
+
 } // namespace gui_forms::engine_primitives

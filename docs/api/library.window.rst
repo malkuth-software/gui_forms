@@ -2358,6 +2358,8 @@ Related types
 
    .. cpp:member:: stxlib::Optional<ColourScheme> colour_scheme
 
+   .. cpp:member:: stxlib::Optional<bool> show_diagnostics
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PresentationSettings final
@@ -2417,6 +2419,10 @@ Related types
    .. cpp:member:: bool assistive_technology_active
 
       An assistive technology (a screen reader, or another client of the host's accessibility tree) is attached (CompositorState:: assistive_technology): the host's fact alone, with no override. It never changes layout or drawing; an application may read it to say more through its semantics, or to skip work no one would read.
+
+   .. cpp:member:: stxlib::Optional<bool> show_diagnostics
+
+      Absent follows each effective theme's show-diagnostics default. A present value masks the default across the whole window.
 
 .. cpp:namespace:: gui_forms
 

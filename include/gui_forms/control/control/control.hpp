@@ -2520,6 +2520,7 @@ private:
     struct ActiveBorderTick;
     // Paints the border after the control's content, resolving its pose
     // and starting or stopping its timer. Called by the window's paint.
+    void paint_layout_outline(Painter& painter) const;
     void paint_active_border(Painter& painter);
     // One timer tick: the border's time moves to `now` and the control
     // repaints. False when there is no border.

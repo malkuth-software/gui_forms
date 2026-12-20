@@ -27,7 +27,7 @@ constexpr std::int32_t bisection_steps = 40;
 // Where dark and light text reach the same contrast: sqrt(1.05 x 0.05) -
 // 0.05. A brighter ground takes dark text.
 constexpr double polarity_luminance = 0.179;
-// Text saturation in HSL terms (the owner's): 35 %, 25 % for reds, none
+// Legacy HSL text saturation: 35 %, 25 % for reds, none
 // for a neutral seed.
 constexpr double text_saturation = 0.35;
 constexpr double red_text_saturation = 0.25;
@@ -480,8 +480,7 @@ Color comfortable_text_on(Color ground, Color hue_source) noexcept {
         const double by_comfort = (ground_luminance + 0.05) / light_ground_comfort_contrast - 0.05;
         target = std::max(0.0, std::min(by_law, by_comfort));
     } else {
-        // The lightness law, no brighter than green on black unless the
-        // floor needs it.
+        // The green ink supplies the cap. The contrast floor takes precedence.
         const double by_law = luminance_of_lightness(ground_lightness + perceived_text_distance);
         const double floor = text_contrast_floor * (ground_luminance + 0.05) - 0.05;
         target = std::min(by_law, std::max(dark_ground_text_luminance_limit, floor));

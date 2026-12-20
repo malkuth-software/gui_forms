@@ -11,9 +11,7 @@ namespace gui_forms {
 // The spin column of an up-down control (NumericUpDown, DomainUpDown): an
 // upper and a lower actuator, each with an arrow glyph. The column takes the
 // pointer; its owner paints the halves as its own parts (paint_spin_parts).
-// Paint and the owning control's published anatomy both take their
-// rectangles from spin_halves and spin_glyph, so they describe the same
-// parts.
+// Paint and the owning control's published anatomy share spin_part_geometry.
 struct SpinHalves final {
     Rect upper{};
     Rect lower{};
@@ -22,10 +20,6 @@ struct SpinHalves final {
 // Splits `column` where its halves meet: the upper half takes the floor of
 // half the height, the lower half the rest.
 [[nodiscard]] SpinHalves spin_halves(Rect column) noexcept;
-
-// The arrow glyph of one half: a square half as wide as the half's shorter
-// side, centred in it, on whole units.
-[[nodiscard]] Rect spin_glyph(Rect half) noexcept;
 
 enum class SpinHalf : std::uint8_t { none, upper, lower };
 

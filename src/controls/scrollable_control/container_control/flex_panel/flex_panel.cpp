@@ -232,7 +232,7 @@ const FlexItemLayout filling_item_layout = make_filling_item_layout();
 
 constexpr ControlAnatomy flex_panel_anatomy{
     .control_id = "flex_panel",
-    .parts = scrollable_detail::parts,
+    .parts = scrollable_detail::grounded_parts,
     .states = scrollable_detail::states,
     .custom_states = {},
     .item_systems = {},

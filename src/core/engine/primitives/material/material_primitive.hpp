@@ -10,6 +10,14 @@
 
 namespace gui_forms::engine_primitives {
 
+struct BoxBlurWork;
+
+// Place the shadow of a validated, whole BGRA8 image behind it. The
+// caller has checked the scale, spread in device pixels, offsets and
+// blur and owns the scratch images. Failure leaves every byte alone.
+[[nodiscard]] bool apply_alpha_shadow(const MaterialDropShadow& shadow, double scale, std::size_t spread_pixels,
+                                      const PartRasterView& destination, BoxBlurWork& work) noexcept;
+
 // The material primitive (T2 plan, phase E8; owner decision E8-1 (a)): a
 // deterministic engine kernel that rasterizes the theme's SurfaceMaterial
 // for one of its recipe roles. Its `recipe` choice names the role

@@ -227,17 +227,21 @@ void Rating::on_paint(Painter& painter, Rect) {
     if (previewing) {
         lit_states.insert(AnatomyState::hot);
     }
-    PartPaint item{.role = PartRole::glyph, .states = drawn, .family = ControlVisualRole::progress, .mark = mark};
+    // A rating is a choice on the parent's paper. Using a progress
+    // fill's foreground here made selected items white on white.
+    PartPaint item{.role = PartRole::glyph, .states = drawn, .family = ControlVisualRole::choice, .mark = mark};
     for (std::size_t index = 0U; index < placed.count; ++index) {
         item.bounds = item_in(placed, index);
         item.key.set(PartKey{"item", {}, stxlib::Optional<std::size_t>::of(index)});
         const double share = lit_share(shown, index);
         if (share >= 1.0) {
             item.states = lit_states;
+            item.hollow_mark = false;
             paint_part(painter, *this, item);
             continue;
         }
         item.states = drawn;
+        item.hollow_mark = true;
         paint_part(painter, *this, item);
         if (share <= 0.0) {
             continue;
@@ -249,6 +253,7 @@ void Rating::on_paint(Painter& painter, Rect) {
         painter.save();
         painter.clip_rect(Rect{lit_x, item.bounds.y, lit_width, item.bounds.height});
         item.states = lit_states;
+        item.hollow_mark = false;
         paint_part(painter, *this, item);
         painter.restore();
     }

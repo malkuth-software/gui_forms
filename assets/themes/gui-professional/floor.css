@@ -1,0 +1,309 @@
+@structure {
+  focus: solid 1px;
+  pressed-offset: 1px 1px;
+  scroll-arrows: auto;
+  face: #f4f4f5;
+  face-light: #fbfcfe;
+  paper: #ffffff;
+  border: #8a99ae;
+  dark-border: #6e7f98;
+  text: #1b2533;
+  disabled-text: #6a7a90;
+  accent: #2e6bb5;
+  accent-light: #dbeafa;
+  link: #1f4f8f;
+  visited-link: #6a3d99;
+}
+
+* { --frame: env(palette-accent, #326cb4); }
+
+/* The command and selection colours are independent of the frame. */
+* {
+  color: #1b2c43;
+  muted-color: #394352;
+  glyph-color: #1b2c43;
+  outline-color: #1b2c43;
+  default-outline: 1px #2f6db6;
+}
+
+/* GUI.Forms' neutral window and panel. */
+:family(window), :family(panel) {
+  background: #f4f4f5;
+  border: none;
+}
+/* A card and a notice lift off the stock: paper with a gentle shadow. */
+:family(card), :family(popup), :family(notice) {
+  background: #ffffff;
+  border: 1px solid #767674;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px #2a2a2824;
+}
+/* Office 2007's tooltip: white deepening to a pale silver, with black text
+   (owner mandate 2026-11-11). */
+:family(tool-tip) {
+  background: linear-gradient(to bottom, #ffffff, #efefed);
+  border: 1px solid #6b6b69;
+  border-radius: 2px;
+  box-shadow: 0 2px 4px #2a2a2833;
+  color: #000000;
+}
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
+:family(notice):state(selected), :family(tool-tip):state(selected) {
+  background: #dbeafa;
+  border-color: #336fb3;
+}
+
+/* The silver command has one gradual fall, as on the XP key.
+   The shallow contact shadow turns inward on the down stroke. */
+:family(button) {
+  background: linear-gradient(to bottom, #ffffff, #efefec 84%, #e5e4de);
+  border: 1px solid #737f90;
+  border-radius: 3px;
+  keylines: #ffffff #848c993e #747e8e53 #ffffff;
+  box-shadow: 0 1px 0 #26334a3b, 0 2px 2px #2a35431c;
+}
+:family(button):hover {
+  background: linear-gradient(to bottom, #ffffff, #eaf2fa 84%, #d5e4f1);
+  border-color: #476e9c;
+  keylines: #ffffff #f5faff #e6f3ff #ffffff;
+  box-shadow: 0 1px 2px #2a5fa030;
+}
+:family(button):active, :family(button):state(selected):active {
+  background: linear-gradient(to bottom, #ccd8e6, #e5edf5 46%, #f3f7fb);
+  border-color: #436587;
+  keylines: #b7c6d7 #ffffffaa #ffffffaa #b7c6d7;
+  box-shadow: inset 0 2px 2px #16396639;
+}
+:family(button):state(selected) {
+  background: linear-gradient(to bottom, #d3e4f7, #c2d8f2);
+  border-color: #2f6db6;
+  keylines: #9fb9d9 #ffffff80 #ffffff80 #9fb9d9;
+  box-shadow: none;
+}
+:family(button):state(pending) {
+  background: linear-gradient(to bottom, #fffaf0, #fbe9b8);
+  border-color: #9a6316;
+}
+:family(button):invalid {
+  background: linear-gradient(to bottom, #fff6f6, #f7d9d9);
+  border-color: #b23636;
+}
+:family(button):disabled, :family(button):state(selected):disabled {
+  background: #f6f6f4;
+  border-color: #cbcbc9;
+  keylines: none;
+  box-shadow: none;
+}
+
+/* Command members (tool strips, the ribbon): clear at rest; Office's
+   orange-gold while hot, with 2007's split gloss and a soft lift;
+   deeper amber while pressed; a checked command keeps a warm gold. */
+:family(command-button) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 3px;
+  keylines: none;
+  box-shadow: none;
+}
+:family(command-button):hover {
+  background: linear-gradient(to bottom, #fff6d6, #ffe5a3 45%, #ffd57a 46%, #ffe7a6);
+  border-color: #a0681a;
+  keylines: #ffffffb0 #ffffffb0 #ffffffb0 #ffffffb0;
+  box-shadow: 0 1px 2px #8a5a1033;
+}
+:family(command-button):active {
+  background: linear-gradient(to bottom, #f7c26a, #f9b54f 45%, #f6a73a 46%, #fbcf73);
+  border-color: #9a6316;
+  keylines: #c98a2e80 #ffffff60 #ffffff60 #c98a2e80;
+  box-shadow: none;
+}
+:family(command-button):state(selected) {
+  background: linear-gradient(to bottom, #ffefc4, #ffd98a);
+  border-color: #9a6316;
+  keylines: #ffffff90 #ffffff90 #ffffff90 #ffffff90;
+  box-shadow: none;
+}
+:family(command-button):state(selected):hover {
+  background: linear-gradient(to bottom, #ffe9b0, #ffcc66);
+}
+:family(command-button):state(selected):active {
+  background: linear-gradient(to bottom, #f7c26a, #f6a73a);
+  keylines: #c98a2e80 #ffffff60 #ffffff60 #c98a2e80;
+}
+:family(command-button):state(pending) {
+  background: linear-gradient(to bottom, #fffaf0, #fbe9b8);
+  border-color: #9a6316;
+}
+:family(command-button):invalid {
+  background: linear-gradient(to bottom, #fff6f6, #f7d9d9);
+  border-color: #b23636;
+}
+:family(command-button):disabled, :family(command-button):state(selected):disabled {
+  background: #ffffff00;
+  border-color: #ffffff00;
+  keylines: none;
+  box-shadow: none;
+}
+
+/* The accent (default-action) button: Office 2007's blue, its gloss
+   restrained to a split one third down, white text. */
+:family(accent-button) {
+  background: linear-gradient(to bottom, #3773c0, #2e6bb5 40%, #255fa6 41%, #2c66ad);
+  border: 1px solid #12336f;
+  border-radius: 2px;
+  keylines: #ffffff40 #0a1e4650 #0a1e4650 #ffffff40;
+  box-shadow: 0 2px 2px #18294640;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
+  outline-color: #ffffff;
+}
+:family(accent-button):hover {
+  background: linear-gradient(to bottom, #3672bf, #3270bb 40%, #2964ad 41%, #2f6ab2);
+  border-color: #0c285c;
+  box-shadow: 0 1px 3px #1d335555;
+}
+:family(accent-button):active {
+  background: linear-gradient(to bottom, #1b457d, #225797 59%, #2c66ad 60%, #3370bb);
+  keylines: #0a1e4680 #ffffff30 #ffffff60 #0a1e4660;
+  box-shadow: inset 0 2px 2px #081b4159;
+}
+:family(accent-button):state(pending) {
+  border-color: #9a6316;
+}
+:family(accent-button):invalid {
+  border-color: #b23636;
+}
+:family(accent-button):disabled {
+  background: #dbdbd9;
+  border-color: #cbcbc9;
+  keylines: none;
+  box-shadow: none;
+  color: #676765;
+  muted-color: #676765;
+  glyph-color: #676765;
+}
+
+/* Wells: Windows 2000's sunken field, softened to one crisp frame over a
+   faint inner shade. Hover and focus (pressed) turn the frame blue. */
+/* The sunken edge: one crisp frame, a soft grey groove inside its top and
+   left (Windows 2000's inner shadow line) and a faint inner shade. */
+:family(choice), :family(editor) {
+  border: 1px solid #696967;
+  border-radius: 2px;
+  keylines: #d9d9d7 #ffffff00 #ffffff00 #d9d9d7;
+  box-shadow: inset 0 1px 2px #2a2a2833;
+}
+:family(choice) {
+  background: linear-gradient(to bottom, #fafaf8, #ffffff);
+}
+:family(editor) {
+  background: #ffffff;
+}
+:family(choice):hover {
+  background: linear-gradient(to bottom, #eaf3fd, #f8fbff);
+  border-color: #3a78c2;
+}
+:family(editor):hover {
+  border-color: #3a78c2;
+}
+:family(choice):active {
+  background: linear-gradient(to bottom, #cfe1f6, #e6f0fb);
+  border-color: #2f6db6;
+}
+:family(editor):active {
+  border-color: #2f6db6;
+}
+:family(choice):state(pending), :family(editor):state(pending) {
+  background: #fffaeb;
+  border-color: #9a6316;
+}
+:family(choice):invalid, :family(editor):invalid {
+  background: #fff4f4;
+  border-color: #b23636;
+}
+:family(choice):disabled, :family(editor):disabled {
+  background: #f6f6f4;
+  border-color: #cbcbc9;
+  box-shadow: none;
+}
+
+/* A progress bar: a sunken pale track; the fill (selected) is the accent
+   blue, glossed, with white text. */
+:family(progress) {
+  background: linear-gradient(to bottom, #ececea, #f7f7f5);
+  border: 1px solid #696967;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px #2a2a282a;
+}
+:family(progress):state(selected) {
+  background: linear-gradient(to bottom, #3773c0, #2e6bb5 40%, #255fa6 41%, #2c66ad);
+  border-color: #12336f;
+  box-shadow: none;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
+}
+:family(progress):disabled, :family(progress):state(selected):disabled {
+  background: #f6f6f4;
+  border-color: #cbcbc9;
+  box-shadow: none;
+}
+
+/* Paper shows through each row. A renderer resolving the family
+   alone can use the lower edge to identify a candidate or a choice.
+   On controls with a screened face the same two inks are the densest
+   samples on its lower slope. No broad selection fill is needed. */
+:family(selection), :family(menu-item) {
+  background: #ffffff00;
+  border: none;
+  border-radius: 0;
+}
+:family(selection):state(selected) {
+  border-bottom: 1px solid #7e8895;
+}
+:family(menu-item):hover, :family(menu-item):active,
+:family(selection):hover, :family(selection):active {
+  border-bottom: 1px solid #4779b4;
+}
+:family(menu-item):disabled, :family(menu-item):state(selected):disabled {
+  background: #ffffff00;
+  border: none;
+}
+:family(selection):state(selected):disabled {
+  background: #efefed;
+  border: none;
+}
+
+:family(link), :family(visited-link) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 0;
+}
+:family(link) {
+  color: #1f4f8f;
+  glyph-color: #1f4f8f;
+}
+:family(visited-link) {
+  color: #6a3d99;
+  glyph-color: #6a3d99;
+}
+
+:family(badge) {
+  background: #3c74b8;
+  border: 1px solid #3c74b8;
+  border-radius: 0;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
+}
+:family(badge):disabled {
+  background: #dbdbd9;
+  border-color: #dbdbd9;
+}
+
+:disabled, :state(selected):disabled {
+  color: #676765;
+  muted-color: #676765;
+  glyph-color: #676765;
+}

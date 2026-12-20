@@ -33,7 +33,7 @@
     <flex-panel id="gallery.theme-settings.row-1"
         style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.theme-settings.themes-group"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1; flex-basis: 218px; min-width: 0px"
           text="Theme"
           classes="paper group-caption">
         <flex-panel id="gallery.theme-settings.themes-group.content"
@@ -42,14 +42,20 @@
             style="flex-direction: column; row-gap: 8px">
           <list-box id="gallery.theme-settings.themes"
               accessible-name="Themes"
-              item-style="height: 200px"/>
+              item-style="height: 82px"/>
+          <label id="gallery.theme-settings.appearance.caption" text="Interaction appearance"/>
+          <combo-box id="gallery.theme-settings.appearance" accessible-name="Interaction appearance"
+              items="Depth Color" selected-index="0"/>
+          <check-box id="gallery.theme-settings.show-diagnostics"
+              text="Show layout outlines"
+              accessible-description="Show the bounds of each control in this window."/>
           <label id="gallery.theme-settings.themes.note"
-              text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."
+              text="Depth uses blue and gold. Color follows the accent you choose."
               classes="muted body"
               text-wrapping="word"
               vertical-alignment="start"/>
           <button id="gallery.theme-settings.restore"
-              text="Restore the Gallery theme"
+              text="Restore starting theme"
               visual-style="command">
             <bind property="command" to="restore_"/>
           </button>
@@ -57,7 +63,7 @@
       </group-box>
 
       <flex-panel id="gallery.theme-settings.right"
-          item-style="flex-grow: 2"
+          item-style="flex-grow: 2; flex-basis: 632px"
           style="flex-direction: column; row-gap: 16px">
         <flex-panel id="gallery.theme-settings.row-2"
             style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
@@ -148,7 +154,7 @@
                 accessible-name="Preview choice"
                 items="'First choice' 'Second choice' 'Third choice'"/>
             <color-value-editor id="gallery.theme-settings.preview.seed"
-                accessible-name="Seed color for lodestone and candy"/>
+                accessible-name="Custom theme accent"/>
             <span anchor="2 0" columns="2"/>
             <check-box id="gallery.theme-settings.preview.host-accent"
                 cell="2 0"
@@ -157,14 +163,7 @@
               <bind property="checked" to="host_accent_"/>
             </check-box>
             <span anchor="2 2" columns="2"/>
-            <track-bar id="gallery.theme-settings.preview.tint"
-                cell="2 2"
-                accessible-name="Candy tint strength in percent"
-                maximum="100"
-                minimum="0"
-                tick-frequency="25">
-              <bind property="value" to="tint_"/>
-            </track-bar>
+            <button id="gallery.theme-settings.preview.reset-accent" text="Theme colour" cell="2 2"/>
             <span anchor="3 0" columns="4"/>
             <label id="gallery.theme-settings.preview.caption"
                 cell="3 0"
@@ -185,7 +184,7 @@
           padding="8 16 12 16"
           style="flex-direction: column; row-gap: 6px">
         <label id="gallery.theme-settings.state.resources"
-            text="Resources' theme: the Gallery theme"
+            text="Resources use Gui.Prototype"
             classes="body"/>
         <label id="gallery.theme-settings.state.window"
             text="This window: follows the resources"

@@ -111,6 +111,10 @@ struct ExhibitState final {
         if (!(*view).effectively_visible()) {
             (*pacer).idle();
             idle = true;
+            has_last = false;
+            // The first paint after a hidden interval arms the pacer.
+            // A replay of the old surface would skip ExhibitPaint.
+            (*view).invalidate(Dirty::paint);
             return;
         }
         const LivePacingResult plan = (*pacer).plan(FrameClock::now());

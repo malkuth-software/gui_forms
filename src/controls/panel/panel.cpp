@@ -285,8 +285,12 @@ Insets Panel::visual_outsets() const noexcept {
         if (rule_face_material(assembled)) {
             return surface_material_visual_outsets(assembled, box);
         }
-        return surface_material_visual_outsets(
-            product::floor_recipe(*this, visual_role.read(), visual_context()).material, box);
+        // A sunken panel paints the editor well, and a raised panel
+        // paints a button. Their contact light can extend beyond a
+        // panel floor that has no outsets of its own.
+        const ControlVisualRole role = face_part(arranged).family;
+        const SurfaceMaterial& material = product::floor_recipe(*this, role, visual_context()).material;
+        return surface_material_visual_outsets(material, box);
     } catch (const std::exception& error) {
         detail::fail_fast("panel.visual_outsets", error.what());
     }

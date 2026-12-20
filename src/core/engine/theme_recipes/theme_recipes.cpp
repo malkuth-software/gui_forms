@@ -300,6 +300,7 @@ void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, Con
     written.offset = (*shadow).shadow_offset;
     written.blur_radius = (*shadow).shadow_blur;
     written.color = (*shadow).colour;
+    written.spread = (*shadow).shadow_spread.value_or(0.0);
     recipe.text_shadow.set(written);
 }
 

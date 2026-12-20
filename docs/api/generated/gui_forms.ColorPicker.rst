@@ -303,7 +303,7 @@ gui_forms::ColorPicker
 
    .. cpp:member:: constexpr double inset
 
-      Default: ``2.0``.
+      A 10-unit marker centred at an endpoint still needs its full five-unit radius and a unit of space inside the outer edge. Default: ``6.0``.
 
    .. cpp:member:: constexpr std::size_t color_picker_property_count
 

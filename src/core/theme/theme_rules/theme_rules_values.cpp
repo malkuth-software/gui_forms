@@ -1348,6 +1348,10 @@ void walk_recipe_lengths(RecipeDeclaration& declaration, const Walker& start) {
     walk.visit(declaration.shadow_offset.x);
     walk.visit(declaration.shadow_offset.y);
     walk.visit(declaration.shadow_blur);
+    double* const spread = declaration.shadow_spread.value();
+    if (spread != nullptr) {
+        walk.visit(*spread);
+    }
 }
 
 } // namespace

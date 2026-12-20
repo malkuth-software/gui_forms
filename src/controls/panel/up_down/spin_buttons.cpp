@@ -1,4 +1,5 @@
 #include "spin_buttons.hpp"
+#include "../../disclosure_geometry.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/basic_controls.hpp"
@@ -20,24 +21,16 @@ SpinHalves spin_halves(Rect column) noexcept {
     return halves;
 }
 
-Rect spin_glyph(Rect half) noexcept {
-    const double side = std::floor(std::min(half.width, half.height) * 0.5);
-    if (side < 1.0) {
-        return {};
-    }
-    const double x = std::floor(half.x + (half.width - side) * 0.5);
-    const double y = std::floor(half.y + (half.height - side) * 0.5);
-    const Rect glyph{x, y, side, side};
-    return glyph;
-}
-
 SpinPartGeometry spin_part_geometry(const SpinButtons& spin) {
     const SpinHalves halves = spin_halves(spin.committed_arranged_bounds());
     SpinPartGeometry parts;
     parts.upper_arrow = PartGeometry::from_bounds(halves.upper);
     parts.lower_arrow = PartGeometry::from_bounds(halves.lower);
-    parts.upper_glyph = PartGeometry::from_bounds(spin_glyph(halves.upper));
-    parts.lower_glyph = PartGeometry::from_bounds(spin_glyph(halves.lower));
+    // The lower hit half can be taller by almost two units. Give
+    // the two arrows the same span, governed by the shorter half.
+    const double span = std::min(halves.upper.width * 0.48, halves.upper.height * 0.61);
+    parts.upper_glyph = PartGeometry::from_bounds(detail::disclosure_ink(halves.upper, span));
+    parts.lower_glyph = PartGeometry::from_bounds(detail::disclosure_ink(halves.lower, span));
     parts.upper_arrow.states = spin.half_states(SpinHalf::upper);
     parts.lower_arrow.states = spin.half_states(SpinHalf::lower);
     parts.upper_glyph.states = parts.upper_arrow.states;
@@ -69,18 +62,18 @@ AnatomyStateSet SpinButtons::half_states(SpinHalf half) const noexcept {
 namespace {
 
 // One half as `owner`'s parts: its actuator, then its glyph.
-void paint_spin_half(Painter& painter, const Control& owner, Rect half, AnatomyStateSet states,
+void paint_spin_half(Painter& painter, const Control& owner, const PartGeometry& half, const PartGeometry& mark,
                      PartMark arrow, std::string_view arrow_part, std::string_view glyph_part) {
     PartPaint actuator;
     actuator.role = PartRole::actuator;
-    actuator.bounds = half;
-    actuator.states = states;
+    actuator.bounds = half.bounds;
+    actuator.states = half.states;
     actuator.family = ControlVisualRole::button;
     actuator.key.set(PartKey{arrow_part, {}, {}});
     paint_part(painter, owner, actuator);
     PartPaint glyph = actuator;
     glyph.role = PartRole::glyph;
-    glyph.bounds = spin_glyph(half);
+    glyph.bounds = mark.bounds;
     glyph.mark = arrow;
     glyph.key.set(PartKey{glyph_part, {}, {}});
     paint_part(painter, owner, glyph);
@@ -92,10 +85,10 @@ void paint_spin_parts(Painter& painter, const Control& owner, const SpinButtons&
     if (!spin.effectively_visible()) {
         return;
     }
-    const SpinHalves halves = spin_halves(spin.committed_arranged_bounds());
-    paint_spin_half(painter, owner, halves.upper, spin.half_states(SpinHalf::upper), PartMark::arrow_up,
+    const SpinPartGeometry parts = spin_part_geometry(spin);
+    paint_spin_half(painter, owner, parts.upper_arrow, parts.upper_glyph, PartMark::arrow_up,
                     names.upper_arrow, names.upper_glyph);
-    paint_spin_half(painter, owner, halves.lower, spin.half_states(SpinHalf::lower), PartMark::arrow_down,
+    paint_spin_half(painter, owner, parts.lower_arrow, parts.lower_glyph, PartMark::arrow_down,
                     names.lower_arrow, names.lower_glyph);
 }
 

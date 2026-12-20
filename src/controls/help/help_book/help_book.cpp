@@ -795,14 +795,21 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
             first = end;
         }
     };
+    // Rounding both halves independently can eat the gap between
+    // adjacent code spans at fractional body sizes. Keep two units of
+    // air above and below a line without moving the text baseline.
+    const double above = std::round(code_size * chip_above_factor);
+    const double below = std::round(code_size * chip_below_factor);
+    const double excess = std::max(0.0, above + below - std::max(1.0, line_height - 4.0));
+    const double trim = std::min(above, std::ceil(excess * 0.5));
     const LineCloser close_line{flow.alignment,
                                 &laid,
                                 flow.left,
                                 flow.width,
                                 metrics.height,
                                 metrics.baseline,
-                                std::round(code_size * chip_above_factor),
-                                std::round(code_size * chip_below_factor)};
+                                above - trim,
+                                std::max(0.0, below - (excess - trim))};
     // The width of joined bytes `from` to `to`, over the runs they cross,
     // a chip run's padding counted at its ends.
     struct SpanWidth final {

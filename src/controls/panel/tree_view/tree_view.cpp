@@ -1,5 +1,6 @@
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tree_view.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -36,6 +37,18 @@ Size TreeView::measure_intrinsic(const LayoutConstraint& constraint) {
 namespace ic = detail::ic::tree_view;
 
 namespace {
+
+// Use the resolved face for the selected row's paint, visible extent
+// and cut-off text reveal. Its plate may be on loan to another row.
+FontSpec node_label_font(const TreeView& tree, AnatomyStateSet states) {
+    const FontSpec own = tree.font.read();
+    if (!states.contains(AnatomyState::selected)) {
+        return tree.text_font(own);
+    }
+    const ResolvedFont chosen = product::part_font(tree, own, "label", states);
+    const FontSpec font = tree.effective_font(chosen.font);
+    return font;
+}
 
 // A row part laid out from the left at `laid`, on the side it shows in a
 // view `width` wide: mirrored when the view resolves right to left, so the
@@ -430,7 +443,6 @@ void TreeView::reveal_cut_off_text(std::size_t visible_row) {
         conceal_cut_off_text();
         return;
     }
-    const FontSpec row_font = text_font(font.read());
     const bool selected = item.stable_id == selected_id_;
     // The reveal shows under the pointer, so its row is hot, as the row's
     // own plate is.
@@ -448,7 +460,7 @@ void TreeView::reveal_cut_off_text(std::size_t visible_row) {
     revealed.row = frame_to_outer(bounds_frame, Rect{left - 2.0, y, clip_right - left + 2.0, row_height});
     revealed.cell = frame_to_outer(bounds_frame, Rect{left, y, clip_right - left, row_height});
     revealed.text = item.text;
-    revealed.font = row_font;
+    revealed.font = node_label_font(*this, paint.states);
     revealed.paint = paint;
     static_cast<void>((*reveal_).reveal(shared_from_this(), std::move(revealed)));
 }
@@ -558,7 +570,6 @@ void TreeView::arrange(Rect final_bounds) {
 void TreeView::on_paint(Painter& painter, Rect damage) {
     Panel::on_paint(painter, damage);
     const Rect bounds = local_bounds();
-    const FontSpec row_font = text_font(font.read());
     painter.save();
     painter.clip_rect({2.0, 2.0, std::max(0.0, bounds.width - 4.0),
                        std::max(0.0, bounds.height - 4.0)});
@@ -638,7 +649,7 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
         label.role = PartRole::content;
         label.states = declared_row.label.drawn_state_set();
         label.text = lend_paint_text(item.text);
-        label.font = row_font;
+        label.font = node_label_font(*this, label.states);
         if (overridden) {
             label.authored_foreground.set(selected && focused_ ? style().highlight : style().text);
         }
@@ -729,11 +740,15 @@ void TreeView::handle_pointer(PointerEvent& event) {
             }
         }
         // The pointer is where the wheel turned: the row now under it is
-        // hot. When that changes the hot row, only the old and the new hot
-        // rows are repainted.
+        // hot. Entering or leaving the rows can also change which one
+        // owns the single selection ground.
         if (is_alive()) {
             hovered_row_ = visible_row_at(event.position);
             if (hovered_row_ != previous_hot) {
+                if (previous_hot.present() != hovered_row_.present() && !selected_id_.empty() &&
+                    product::structure(*this).geometry.selection_follows_pointer) {
+                    invalidate(Dirty::paint);
+                }
                 if (previous_hot.present()) {
                     invalidate_row(*previous_hot.value());
                 }
@@ -1247,13 +1262,6 @@ TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
             content_x += slot_width + 5.0;
         }
     }
-    const double text_width =
-        measure_text_extent_utf8(node.text, text_font(font.read())).logical_size.width;
-    const Rect label = tree_row_side({content_x, y, text_width, row_height}, bounds.width, mirrored);
-    record.row = PartGeometry::from_bounds(Rect::intersection(row, content));
-    record.label = PartGeometry::from_bounds(Rect::intersection(Rect::intersection(label, row), content));
-    record.row_focus = record.row;
-
     // Where and in which states on_paint draws them: hot under the pointer,
     // selected and disabled as the row is; the plate on the uncut row (the
     // content's clip cuts it); the expander's 12-unit square, open when
@@ -1274,8 +1282,22 @@ TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
     if (!node.enabled) {
         row_states.insert(AnatomyState::disabled);
     }
+    const FontSpec label_font = node_label_font(*this, row_states);
+    const double text_width = measure_text_extent_utf8(node.text, label_font).logical_size.width;
+    const Rect label = tree_row_side({content_x, y, text_width, row_height}, bounds.width, mirrored);
+    record.row = PartGeometry::from_bounds(Rect::intersection(row, content));
+    record.label = PartGeometry::from_bounds(Rect::intersection(Rect::intersection(label, row), content));
+    record.row_focus = record.row;
+
+    // Help contents and the other single-choice trees lend only their
+    // selection ground to the pointed row. Text and semantics stay put.
+    AnatomyStateSet face_states = row_states;
+    if (selected && !hovered && hovered_row_.present() && !has_style_override() &&
+        !visual_context().high_contrast && product::structure(*this).geometry.selection_follows_pointer) {
+        face_states.erase(AnatomyState::selected);
+    }
     record.row.drawn.set(row);
-    record.row.drawn_states.set(row_states);
+    record.row.drawn_states.set(face_states);
     if (show_expanders.read() && node.expandable) {
         record.expander.drawn.set(expander_area(item, true, true));
         AnatomyStateSet expander_states = row_states;
@@ -1299,7 +1321,6 @@ TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
             record.icon.drawn_states.set(row_states);
         }
     }
-    const FontSpec label_font = text_font(font.read());
     const double label_left = text_left(node, row_height);
     const double label_baseline = y + std::max(label_font.size, row_height * 0.5 + 4.0);
     const double label_room = std::max(0.0, row.x + row.width - label_left);

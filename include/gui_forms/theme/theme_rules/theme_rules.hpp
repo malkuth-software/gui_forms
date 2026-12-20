@@ -317,7 +317,7 @@ enum class ColourRoleSide : std::uint8_t { foreground, background };
 // and program code through Theme::application_role or
 // Control::theme_role_colours. Names are 1 to 64 characters of lowercase
 // ASCII letters, digits and '-', the first a letter, none a built-in
-// role's; at most maximum_application_colour_roles in one theme.
+// role's; at most maximum_application_colour_roles per origin (base and program).
 inline constexpr std::size_t maximum_application_colour_roles = 32U;
 inline constexpr std::size_t maximum_application_colour_role_name = 64U;
 
@@ -1195,8 +1195,7 @@ enum class RecipeField : std::uint8_t {
     outline_colour,
     outline_width,
     outline_offset,
-    // CSS `text-shadow`: the shadow under the recipe's text (data only
-    // until the text stage draws it).
+    // CSS `text-shadow`: the glyph shadow under the recipe's text.
     text_shadow,
     // The control's primary text font (T4 fonts, owner ruling of
     // 2026-11-04): CSS `font-family` (a bundled FontRole, never a host
@@ -1400,6 +1399,7 @@ inline constexpr double maximum_recipe_outline_offset = 64.0;
 inline constexpr double maximum_recipe_stroke_width = 32.0;
 inline constexpr double maximum_text_shadow_blur = 8.0;
 inline constexpr double maximum_text_shadow_offset = 16.0;
+inline constexpr double maximum_text_shadow_spread = 8.0;
 // What a part metric admits (RecipeField::block_size to edge_shadow_width):
 // a size at most 512 logical units, a margin within +-64, a gap from -64 to
 // 512, a taper, flare or edge shadow at most 64.
@@ -1482,7 +1482,8 @@ struct GUI_FORMS_API CanvasTextureLayers final {
 //   maximum_recipe_outline_width) and outline_offset
 //   (within ±maximum_recipe_outline_offset): `number`, in logical units;
 // - text_shadow: `shadowed`, false for none; its `shadow_offset`,
-//   `shadow_blur` (the shadows' blur-radius convention) and `colour`;
+//   `shadow_blur` (the shadows' blur-radius convention), `colour`
+//   and optional `shadow_spread` (growth before the blur);
 // - font_family: `font_role`, `font_family` (FontSpec::family, zero for
 //   the role's faces alone) and `font_stack` (FontSpec::stack, the
 //   families listed after the first; zero for none); font_style: `italic`;
@@ -1515,6 +1516,8 @@ struct GUI_FORMS_API RecipeDeclaration final {
     bool shadowed{};
     Point shadow_offset{};
     double shadow_blur{};
+    // Keep the three-length px/em layout unless spread() was written.
+    stxlib::Optional<double> shadow_spread{};
     // Where the declaration's color came from (EC4).
     ColourOrigin origin{};
     // Its lengths in em (P8c), as MaterialDeclaration::em_lengths, for the
@@ -1540,14 +1543,16 @@ struct GUI_FORMS_API RecipeDeclaration final {
                left.stripe_reduced_motion == right.stripe_reduced_motion &&
                left.flow_style == right.flow_style && left.texture == right.texture &&
                left.shadowed == right.shadowed && left.shadow_offset == right.shadow_offset &&
-               left.shadow_blur == right.shadow_blur && left.origin == right.origin &&
+               left.shadow_blur == right.shadow_blur && left.shadow_spread == right.shadow_spread &&
+               left.origin == right.origin &&
                left.em_lengths == right.em_lengths && left.inherit == right.inherit &&
                left.current_colour == right.current_colour;
     }
 };
 
 // The lengths of a recipe declaration, into `lengths` (cleared first): the
-// outline width's or offset's number; the text shadow's offset and blur.
+// outline width's or offset's number; the text shadow's offset, blur
+// and spread where present.
 GUI_FORMS_API void recipe_declaration_lengths(const RecipeDeclaration& declaration, std::vector<double>& lengths);
 GUI_FORMS_API void set_recipe_declaration_lengths(RecipeDeclaration& declaration, std::span<const double> lengths) noexcept;
 GUI_FORMS_API void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept;
@@ -1926,6 +1931,11 @@ struct GUI_FORMS_API SheetStructure final {
     double focus_width{1.0};
     Point pressed_content_offset{};
     bool scroll_arrows{true};
+    // In a single-choice list the current choice keeps its label when the
+    // pointer lends the highlight to another row. Multi-selection keeps
+    // every selection visible.
+    bool selection_follows_pointer{};
+    bool show_diagnostics{};
     double splitter_grip_reach{40.0};
     double focus_ring_width{3.0};
     double focus_ring_offset{2.0};
@@ -1946,6 +1956,8 @@ struct GUI_FORMS_API SheetStructure final {
         return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
                left.pressed_content_offset == right.pressed_content_offset &&
                left.scroll_arrows == right.scroll_arrows &&
+               left.selection_follows_pointer == right.selection_follows_pointer &&
+               left.show_diagnostics == right.show_diagnostics &&
                left.splitter_grip_reach == right.splitter_grip_reach &&
                left.focus_ring_width == right.focus_ring_width &&
                left.focus_ring_offset == right.focus_ring_offset && left.face == right.face &&
@@ -2008,7 +2020,7 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     // takes a declared set as the theme's (ThemeDefinition::colour_schemes).
     stxlib::Optional<ColourSchemeSet> colour_schemes{};
     // The application color roles the sheet declares (`color-roles`), in
-    // declaration order; at most maximum_application_colour_roles.
+    // declaration order, at most maximum_application_colour_roles per origin.
     std::vector<ApplicationColourRole> application_roles{};
     // What the sheet declares about perceptual depth (SheetDepth).
     SheetDepth depth{};

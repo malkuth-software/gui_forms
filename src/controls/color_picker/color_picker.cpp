@@ -549,7 +549,16 @@ void ColorPicker::on_paint(Painter& painter, Rect) {
     const Layout layout = layout_parts();
     const ColorPicker::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
-    // The field and the hue strip first, as pixels (paint_hsv_areas).
+    // The region gives the gaps between the strips an opaque ground
+    // when the picker is over text. Its own content is always above it.
+    PartPaint plate{};
+    plate.family = ControlVisualRole::popup;
+    plate.role = PartRole::region;
+    plate.bounds = declared.region.bounds;
+    plate.states = states;
+    plate.key.set(PartKey{"region", {}, {}});
+    paint_part(painter, *this, plate);
+    // The field and the hue strip as pixels (paint_hsv_areas).
     paint_hsv_areas(painter, layout, states);
     // The colour areas are well parts carrying content colours (W-7): the
     // field's pure hue, the alpha ramp's colour made opaque and the

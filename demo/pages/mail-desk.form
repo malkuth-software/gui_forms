@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.mail.document" design-size="1000 660">
+  <flex-panel id="gallery.mail.flow" margin="0" padding="10 14" auto-scroll="false"
+      style="flex-direction: column; row-gap: 12px">
+    <flex-panel id="gallery.mail.bar" margin="0" auto-scroll="false"
+        style="flex-direction: row; align-items: center; column-gap: 12px">
+      <label id="gallery.mail.heading" text="Inbox" classes="title-text" item-style="min-width: 148px"/>
+      <text-box id="gallery.mail.search" accessible-name="Search this folder" placeholder-text="Search sender or subject"
+          item-style="flex-grow: 1; flex-basis: 0px"/>
+      <button id="gallery.mail.clear" text="Clear" visual-style="command"/>
+      <button id="gallery.mail.star" text="Star" item-style="min-width: 98px"/>
+      <button id="gallery.mail.archive" text="Archive" item-style="min-width: 98px"/>
+    </flex-panel>
+    <grid-panel id="gallery.mail.panes" margin="0" auto-scroll="false"
+        style="grid-template-columns: 146px 346px 1fr; column-gap: 14px">
+      <flex-panel id="gallery.mail.folders" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 12px">
+        <label id="gallery.mail.account" text="Studio mail" classes="pane-heading"/>
+        <list-box id="gallery.mail.folder" items="Inbox Starred Drafts Archive" accessible-name="Folders"
+            item-style="height: 129px" margin="0"/>
+        <label id="gallery.mail.totals" text="" classes="body muted" text-wrapping="word" item-style="height: 62px"
+            vertical-alignment="start"/>
+      </flex-panel>
+      <flex-panel id="gallery.mail.messages" margin="0" auto-scroll="false"
+          style="flex-direction: column; row-gap: 12px">
+        <label id="gallery.mail.count" text="Conversations" classes="pane-heading"/>
+        <list-view id="gallery.mail.list" accessible-name="Conversations" margin="0" item-style="height: 430px"/>
+      </flex-panel>
+      <flex-panel id="gallery.mail.letter" margin="0" auto-scroll="false"
+          style="flex-direction: column; row-gap: 9px">
+        <label id="gallery.mail.subject" text="" classes="pane-heading"/>
+        <label id="gallery.mail.byline" text="" classes="muted body"/>
+        <text-box id="gallery.mail.body" accessible-name="Message" multiline="true" read-only="true" item-style="height: 166px"/>
+        <label id="gallery.mail.prompt" text="Reply" classes="pane-heading"/>
+        <text-box id="gallery.mail.reply" multiline="true" accessible-name="Draft reply" placeholder-text="Write a reply"
+            item-style="height: 144px"/>
+        <flex-panel id="gallery.mail.actions" margin="0" auto-scroll="false"
+            style="flex-direction: row; align-items: center; column-gap: 10px">
+          <label id="gallery.mail.status" text="" classes="muted body" text-wrapping="word" item-style="flex-grow: 1; flex-basis: 0px"/>
+          <button id="gallery.mail.discard" text="Discard" item-style="min-width: 91px"/>
+          <button id="gallery.mail.save" text="Save draft" visual-style="accent" item-style="min-width: 114px"/>
+        </flex-panel>
+      </flex-panel>
+    </grid-panel>
+  </flex-panel>
+</scaled-panel>

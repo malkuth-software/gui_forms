@@ -1,6 +1,8 @@
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/button_base.hpp"
+#include "../../core/failure/fail_fast.hpp"
+#include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/check_box.hpp"
@@ -466,6 +468,11 @@ void ButtonBase::on_attached_to_window() {
 }
 
 Size ButtonBase::measure(Size available) {
+    const Size measured = measure_button(available, 10.0);
+    return measured;
+}
+
+Size ButtonBase::measure_button(Size available, double inline_space) {
     const Rect requested = requested_bounds();
     const FontSpec resolved_font = text_font(font.read());
     const std::string display = display_text();
@@ -507,7 +514,7 @@ Size ButtonBase::measure(Size available) {
     const double mark_column = face_layer().leading_mark != PartMark::none ? leading_mark_column : 0.0;
     const double preferred_width = requested.width > 0.0
         ? requested.width
-        : content.width + mark_column + content_padding.read().left + content_padding.read().right + 10.0;
+        : content.width + mark_column + content_padding.read().left + content_padding.read().right + inline_space;
     const double preferred_height = requested.height > 0.0
         ? requested.height
         : std::max(24.0, content.height + content_padding.read().top +
@@ -792,7 +799,16 @@ void ButtonBase::paint_button_content(Painter& painter, const PartGeometry& icon
         icon.image = image.image;
         icon.bounds = image_rect;
         icon.states = icon_part.drawn_state_set();
-        icon.key.set(PartKey{"icon", {}, {}});
+        // A solitary stock glyph takes its own declared slot. Ordinary
+        // image content and labelled icons retain the authored alignment.
+        const bool centred = image_alignment.read() == ContentAlignment::middle_center;
+        const bool feature = !authored_disabled && shown_text.empty() && centred && is_stock_icon_image(image.image);
+        if (feature && find_part(anatomy(), "glyph").present()) {
+            icon.role = PartRole::glyph;
+            icon.key.set(PartKey{"glyph", {}, {}});
+        } else {
+            icon.key.set(PartKey{"icon", {}, {}});
+        }
         paint_part(painter, *this, icon);
     }
     if (!text_rect.empty()) {
@@ -1251,6 +1267,33 @@ Insets ButtonBase::resolved_visual_outsets(
     const Rect arranged = committed_arranged_bounds();
     Insets result = connected_surface_visual_outsets(
         recipe.material, connection_topology_, Size{arranged.width, arranged.height});
+    // A default action can cast further than an ordinary button.
+    // Include its authored face in the paint and damage extents. Keep
+    // joined faces and program-owned recipes on their own paint path.
+    if (context.defaulted && !context.high_contrast && !visual_recipes_override_ &&
+        connection_topology_.absent() && !arranged.empty()) {
+        try {
+            PartPaint face{};
+            face.role = PartRole::face;
+            face.family = role;
+            face.bounds = Rect{0.0, 0.0, arranged.width, arranged.height};
+            face.states = button_anatomy_states();
+            face.states.insert(AnatomyState::preselect);
+            if (context.selected) {
+                face.states.insert(AnatomyState::selected);
+            }
+            face.key.set(PartKey{"face", {}, {}});
+            const ThemeEngine::PartPlan plan = product::part_plan(*this, face);
+            if (plan.drawing == ThemeEngine::PartDrawing::primitive && plan.resolution.materials_authored) {
+                const Size size{arranged.width, arranged.height};
+                SurfaceMaterial material{};
+                assemble_material(recipe.material, plan.resolution.materials, size, material);
+                result = surface_material_visual_outsets(material, size);
+            }
+        } catch (const std::exception& error) {
+            detail::fail_fast("button.default_outsets", error.what());
+        }
+    }
     // The authored outline's room outside the box, only where the button
     // paints that outline itself: where its window draws the focus ring,
     // the outline stands down (paint_theme_cues), and room kept for it

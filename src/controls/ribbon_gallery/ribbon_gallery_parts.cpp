@@ -7,6 +7,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "../basic/part_minimum.hpp"
 
 #include <algorithm>
 #include <array>
@@ -27,6 +28,14 @@ constexpr double label_height = 16.0;
 constexpr double caption_height = 22.0;
 constexpr double icon_inset = 4.0;
 constexpr double glyph_size = 7.0;
+
+// One width for the two scroll buttons and the expansion key, in
+// both the embedded and expanded presentations.
+double column_width(const RibbonGallery& gallery, double scale) noexcept {
+    const Size minimum = control_detail::part_minimum(gallery, ControlVisualRole::menu_item, "more_button");
+    const double width = std::max(scroll_column_width, minimum.width) * scale;
+    return width;
+}
 
 Rect centred_square(Rect area, double side) noexcept {
     if (area.width < side || area.height < side) {
@@ -224,7 +233,7 @@ RibbonGallery::Geometry RibbonGallery::geometry() const {
     layout.scale = scale;
     layout.client = client_rectangle();
     layout.cell = {item_size.read().width * scale, cell_height(item_size.read(), show_labels.read(), scale)};
-    const double column = scroll_column_width * scale;
+    const double column = std::min(layout.client.width, column_width(*this, scale));
     const double inset = viewport_inset * scale;
     const double width = layout.client.width;
     const double height = layout.client.height;
@@ -332,7 +341,7 @@ void RibbonGallery::scroll_into_view(std::size_t position) {
 double RibbonGallery::width_for_columns(std::size_t columns) const noexcept {
     const double scale = effective_text_scale();
     const double cell_width = item_size.read().width * scale;
-    const double chrome_width = (scroll_column_width + viewport_inset * 2.0) * scale;
+    const double chrome_width = column_width(*this, scale) + viewport_inset * 2.0 * scale;
     const double width = static_cast<double>(columns) * cell_width + chrome_width;
     return width;
 }

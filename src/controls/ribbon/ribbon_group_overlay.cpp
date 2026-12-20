@@ -198,11 +198,9 @@ void RibbonGroupOverlay::on_key_up(KeyEventArgs& arguments) {
 
 // A key no subscriber handled.
 void RibbonGroupOverlay::forward_key(KeyEventArgs& arguments, KeyAction action) {
-    // The popup's keys are its hosted controls' and the layer's (Escape).
+    // The ribbon owns virtual commands on both kinds of popup.
+    // Hosted controls take their own keys. Escape reaches the layer.
     if (!ribbon_alive() || arguments.handled || arguments.released_by_deactivation) {
-        return;
-    }
-    if (kind_ == RibbonOverlayKind::plane) {
         return;
     }
     const Control::Ptr lifetime = shared_from_this();
@@ -212,8 +210,28 @@ void RibbonGroupOverlay::forward_key(KeyEventArgs& arguments, KeyAction action) 
 }
 
 void RibbonGroupOverlay::on_focus_changed(bool focused) {
-    if (ribbon_alive() && kind_ == RibbonOverlayKind::group) {
+    if (ribbon_alive()) {
         (*ribbon_).overlay_focus_changed(focused);
+    }
+}
+
+// The overlay is a single focusable control, including when it holds
+// a whole plane. Its bounds can be much wider than the visible panel.
+void RibbonGroupOverlay::publish_part_geometry(std::span<PartGeometry> geometry) const {
+    Control::publish_part_geometry(geometry);
+    if (!ribbon_alive() || panel_.empty() || !(*ribbon_).overlay_focused_) {
+        return;
+    }
+    const Ribbon& owner = *ribbon_;
+    const Ribbon::Layout placed = kind_ == RibbonOverlayKind::group
+        ? owner.overlay_layout(panel_) : owner.popup_layout(panel_);
+    const Ribbon::Parts current = owner.control_parts(placed);
+    const ControlAnatomy& declared = anatomy();
+    for (std::size_t index = 0U; index < geometry.size(); ++index) {
+        if (declared.parts[index].role == PartRole::focus) {
+            geometry[index] = current.focus;
+            return;
+        }
     }
 }
 

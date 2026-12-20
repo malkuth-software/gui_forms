@@ -4,6 +4,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "scrolling_utilities.hpp"
+#include "../../core/failure/fail_fast.hpp"
 #include "scrollable_anatomy.hpp"
 #include "row_scroll.hpp"
 #include "scroll_snap_property.hpp"
@@ -2030,19 +2031,55 @@ bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexce
     return false;
 }
 
+PartPaint ground_part(const ScrollableControl& control) {
+    const Rect arranged = control.committed_arranged_bounds();
+    PartPaint ground{};
+    ground.family = ControlVisualRole::panel;
+    ground.role = PartRole::face;
+    ground.bounds = Rect{0.0, 0.0, arranged.width, arranged.height};
+    ground.states = control.anatomy_states();
+    ground.key.set(PartKey{"face", {}, {}});
+    return ground;
+}
+
 } // namespace
+
+bool ScrollableControl::paint_depends_on_size() const noexcept {
+    if (Control::paint_depends_on_size()) {
+        return true;
+    }
+    if (!declares_ground(anatomy())) {
+        return false;
+    }
+    const PartPaint ground = ground_part(*this);
+    return ground_named_by_rule(*this, ground);
+}
+
+Insets ScrollableControl::visual_outsets() const noexcept {
+    if (!declares_ground(anatomy())) {
+        return {};
+    }
+    try {
+        const PartPaint ground = ground_part(*this);
+        const ThemeEngine::PartPlan plan = product::part_plan(*this, ground);
+        if (!plan.resolution.materials_authored || !ground_named_by_rule(*this, ground)) {
+            return {};
+        }
+        const ControlVisualRecipe& floor = product::floor_recipe(*this, ground.family, visual_context());
+        const Size size{ground.bounds.width, ground.bounds.height};
+        SurfaceMaterial assembled{};
+        assemble_material(floor.material, plan.resolution.materials, size, assembled);
+        return surface_material_visual_outsets(assembled, size);
+    } catch (const std::exception& error) {
+        detail::fail_fast("scrollable_control.visual_outsets", error.what());
+    }
+}
 
 void ScrollableControl::on_paint(Painter& painter, Rect) {
     if (!declares_ground(anatomy())) {
         return;
     }
-    const Rect arranged = committed_arranged_bounds();
-    PartPaint ground;
-    ground.family = ControlVisualRole::panel;
-    ground.role = PartRole::face;
-    ground.bounds = Rect{0.0, 0.0, arranged.width, arranged.height};
-    ground.states = anatomy_states();
-    ground.key.set(PartKey{"face", {}, {}});
+    const PartPaint ground = ground_part(*this);
     if (!ground_named_by_rule(*this, ground)) {
         return;
     }

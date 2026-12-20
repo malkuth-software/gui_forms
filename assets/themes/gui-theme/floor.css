@@ -1,0 +1,350 @@
+@structure {
+  focus: solid 1px;
+  pressed-offset: 0px 2px;
+  selection-field: persistent;
+  show-diagnostics: off;
+  scroll-arrows: auto;
+  face: #f0f0f0;
+  face-light: #fbfcfe;
+  paper: #ffffff;
+  border: #8a99ae;
+  dark-border: #6e7f98;
+  text: #1b2533;
+  disabled-text: #6a7a90;
+  accent: #2e6bb5;
+  accent-light: #dbeafa;
+  link: #1f4f8f;
+  visited-link: #6a3d99;
+}
+
+/* The command and selection colours are independent of the frame. */
+* {
+  color: #1b2c43;
+  muted-color: #394352;
+  glyph-color: #1b2c43;
+  outline-color: #1b2c43;
+  default-outline: 1px #2f6db6;
+}
+
+/* The light window is neutral in both interaction treatments. */
+:family(window) {
+  background: #f0f0f0;
+  border: none;
+}
+:family(panel) {
+  background: #ffffff00;
+  border: none;
+  border-radius: 0;
+}
+/* A card and a notice lift off the stock: paper with a gentle shadow. */
+:family(card), :family(popup), :family(notice) {
+  background: #ffffff;
+  border: 1px solid #70829c;
+  border-radius: 7px;
+  box-shadow: 0 1px 3px #2a2a2824;
+}
+/* The overlay owns the single shadow outside the panel. Its opaque
+   host has room for the face alone. */
+:family(popup) {
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Pale help stock with dark print and a blue-grey outline. */
+:family(tool-tip) {
+  background: #ffffe1;
+  border: 1px solid #66778f;
+  border-radius: 2px;
+  box-shadow: 0 2px 4px #2a2a2833;
+  color: #000000;
+}
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
+:family(notice):state(selected), :family(tool-tip):state(selected) {
+  background: #dbeafa;
+  border-color: #336fb3;
+}
+
+/* A silver crown takes blue in the lower face.
+   The shallow contact shadow turns inward on the down stroke. */
+:family(button) {
+  background: linear-gradient(to bottom, #fcfdff, #f1f7ff 30%, #d4e3f6 69%, #b9cfea);
+  border: 1px solid #6384b2;
+  border-radius: 6px;
+  keylines: #ffffff #848c993e #747e8e53 #ffffff;
+  box-shadow: 0 1px 0 #253d605a, 0 2px 2px #2435502a;
+}
+:family(button):hover {
+  background: linear-gradient(to bottom, #ffffff, #f5faff 25%, #deedff 78%, #c7dcef);
+  border-color: #476e9c;
+  keylines: #ffffff #f5faff #e6f3ff #ffffff;
+  box-shadow: 0 1px 0 #31507760, 0 2px 3px #29528639;
+}
+:family(button):active {
+  background: linear-gradient(to bottom, #ccd8e6, #e5edf5 46%, #f3f7fb);
+  border-color: #436587;
+  keylines: #b7c6d7 #ffffffaa #ffffffaa #b7c6d7;
+  box-shadow: inset 0 2px 3px #16396660, inset 0 -1px 0 #ffffff90, 0 1px 1px #ffffff99;
+}
+:family(button):state(pending) {
+  background: linear-gradient(to bottom, #f6faff, #dceafb);
+  border-color: #4c76a1;
+}
+:family(button):invalid {
+  background: linear-gradient(to bottom, #fff6f6, #f7d9d9);
+  border-color: #b23636;
+}
+:family(button):disabled, :family(button):state(selected):disabled {
+  background: #f1f4f9;
+  border-color: #9caec6;
+  keylines: none;
+  box-shadow: none;
+}
+
+/* A momentary command rises only while pointed at. The menu and
+   ribbon name their own command material in the parts sheet. */
+:family(command-button) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 4px;
+  keylines: none;
+  box-shadow: none;
+}
+:family(command-button):hover {
+  background: linear-gradient(to bottom, #ffffff, #ebf4ff 41%, #dcecff 47%, #d4e7fa);
+  border-color: #5277a4;
+  keylines: #ffffffb0 #ffffffb0 #ffffffb0 #ffffffb0;
+  box-shadow: 0 1px 2px #3d587433;
+}
+:family(command-button):active {
+  background: linear-gradient(to bottom, #b3cbe5, #e6f1fd);
+  border-color: #506f99;
+  keylines: #7c96b8a0 #ffffff70 #ffffff70 #7c96b8a0;
+  box-shadow: inset 0 1px 2px #22375e44;
+}
+
+/* Latching a key on ordinary stock changes its seating. Only the
+   royal ribbon assigns the warm active-tool plate to a command. */
+:family(button):state(selected), :family(command-button):state(selected) {
+  background: linear-gradient(to bottom, #b6d1f2, #c9e1fc 38%, #e6f2ff);
+  border-color: #476fa1;
+  keylines: #6186af45 #ffffff78 #ffffffde #6186af38;
+  box-shadow: inset 0 2px 2px #263f683b, inset 0 -1px 0 #ffffffb0;
+}
+:family(button):state(selected):hover, :family(command-button):state(selected):hover {
+  background: linear-gradient(to bottom, #cbe1fc, #edf7ff);
+  border-color: #385e8e;
+}
+:family(button):state(selected):active, :family(command-button):state(selected):active {
+  background: linear-gradient(to bottom, #9ebfe6, #bfdafa 55%, #d1e7ff);
+  border-color: #3b6093;
+  keylines: none;
+  box-shadow: inset 0 2px 3px #253e6755;
+}
+:family(command-button):state(pending) {
+  background: linear-gradient(to bottom, #f6faff, #dceafb);
+  border-color: #4c76a1;
+}
+:family(command-button):invalid {
+  background: linear-gradient(to bottom, #fff6f6, #f7d9d9);
+  border-color: #b23636;
+}
+:family(command-button):disabled, :family(command-button):state(selected):disabled {
+  background: #ffffff00;
+  border-color: #ffffff00;
+  keylines: none;
+  box-shadow: none;
+}
+
+/* The accent (default-action) button: Office 2007's blue, its gloss
+   restrained to a split one third down, white text. */
+:family(accent-button) {
+  background: linear-gradient(to bottom, #3977bf, #306bb3 40%, #23599d 41%, #326bb0);
+  border: 1px solid #12336f;
+  border-radius: 6px;
+  keylines: #ffffff40 #0a1e4650 #0a1e4650 #ffffff40;
+  box-shadow: 0 1px 0 #1128489e, 0 3px 4px #192f505c;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
+  outline-color: #ffffff;
+}
+:family(accent-button):hover {
+  background: linear-gradient(to bottom, #3672bf, #3270bb 40%, #2964ad 41%, #2f6ab2);
+  border-color: #0c285c;
+  box-shadow: 0 1px 0 #112848a5, 0 3px 5px #192f5063;
+}
+/* A selected primary command sits below the chrome until released.
+   Preserve the primary ink and the face radius throughout the change. */
+:family(accent-button):state(selected) {
+  background: linear-gradient(to bottom, #1b457d, #2a64a8 59%, #3573ba);
+  border-color: #153564;
+  keylines: none;
+  box-shadow: inset 0 2px 3px #081b4159;
+}
+:family(accent-button):active {
+  background: linear-gradient(to bottom, #1b457d, #225797 59%, #2c66ad 60%, #3370bb);
+  keylines: #0a1e4680 #ffffff30 #ffffff60 #0a1e4660;
+  box-shadow: inset 0 2px 2px #081b4159;
+}
+:family(accent-button):state(pending) {
+  border-color: #4c76a1;
+}
+:family(accent-button):invalid {
+  border-color: #b23636;
+}
+:family(accent-button):disabled, :family(accent-button):state(selected):disabled {
+  background: #dbdbd9;
+  border-color: #9caec6;
+  keylines: none;
+  box-shadow: none;
+  color: #676765;
+  muted-color: #676765;
+  glyph-color: #676765;
+}
+
+/* A choice has a shallow seat. An entry field has a deeper upper
+   lip and a softer shadow along its left edge. A compound editor
+   still paints just its single well. */
+:family(choice), :family(editor) {
+  border: 1px solid #6384b2;
+  border-radius: 5px;
+  keylines: #aac2e442 #ffffff00 #ffffff00 #aac2e442;
+  box-shadow: inset 0 1px 2px #2a2a2833;
+}
+:family(choice) {
+  glyph-color: #1d3f6c;
+  background: linear-gradient(to bottom, #f2f7ff, #ffffff);
+}
+:family(editor) {
+  background: #ffffff;
+  keylines: #acc5e14d #ffffff00 #ffffff00 #acc5e136;
+  box-shadow: inset 0 2px 3px #294b7742, inset 1px 0 2px #294b7724, inset 0 -1px 0 #ffffffcc;
+}
+:family(choice):hover {
+  background: linear-gradient(to bottom, #eaf3fd, #f8fbff);
+  border-color: #3a78c2;
+}
+:family(editor):hover {
+  border-color: #3a78c2;
+}
+:family(choice):active {
+  background: linear-gradient(to bottom, #cfe1f6, #e6f0fb);
+  border-color: #2f6db6;
+}
+:family(editor):active {
+  border-color: #2f6db6;
+}
+:family(choice):state(pending), :family(editor):state(pending) {
+  background: #edf5fc;
+  border-color: #4c76a1;
+}
+:family(choice):invalid, :family(editor):invalid {
+  background: #fff4f4;
+  border-color: #b23636;
+}
+:family(choice):disabled, :family(editor):disabled {
+  background: #f1f4f9;
+  border-color: #9caec6;
+  box-shadow: none;
+}
+
+/* A progress bar: a sunken pale track; the fill (selected) is the accent
+   blue, glossed, with white text. */
+:family(progress) {
+  stroke-width: 6px;
+  needle-shape: tapered;
+  background: linear-gradient(to bottom, #eef5ff, #f8fbff);
+  border: 1px solid #6384b2;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px #2a2a282a;
+}
+:family(progress):state(selected) {
+  background: linear-gradient(to bottom, #3977bf, #306bb3 40%, #23599d 41%, #326bb0);
+  border-color: #12336f;
+  box-shadow: none;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
+}
+:family(progress):disabled, :family(progress):state(selected):disabled {
+  background: #f1f4f9;
+  border-color: #9caec6;
+  box-shadow: none;
+}
+
+/* Character highlights have square ends and let the original ink show
+   through. This includes a document already drawn by its consumer.
+   A named item face can replace the band with a standing field. */
+:family(selection) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+:family(selection):state(selected) {
+  background: #397ed854;
+  border-bottom: 1px solid #7e8895;
+  color: #1b2c43;
+  muted-color: #394352;
+  glyph-color: #1b2c43;
+}
+:family(selection):hover, :family(selection):active {
+  background: #397ed854;
+  border-bottom: 1px solid #4779b4;
+  color: #1b2c43;
+}
+:family(selection):disabled, :family(selection):state(selected):disabled {
+  background: #d7dde570;
+  border: none;
+  box-shadow: none;
+}
+
+/* A bare menu command carries no plate at rest. While the cursor is
+   over it the lower edge follows the command. The pointer relief and
+   the active tool on a ribbon are resolved on their own named faces. */
+:family(menu-item) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+:family(menu-item):hover, :family(menu-item):active {
+  border-bottom: 1px solid #4779b4;
+}
+:family(menu-item):disabled, :family(menu-item):state(selected):disabled {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+:family(link), :family(visited-link) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 0;
+}
+:family(link) {
+  color: #1f4f8f;
+  glyph-color: #1f4f8f;
+}
+:family(visited-link) {
+  color: #6a3d99;
+  glyph-color: #6a3d99;
+}
+
+:family(badge) {
+  background: #3c74b8;
+  border: 1px solid #3c74b8;
+  border-radius: 0;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
+}
+:family(badge):disabled {
+  background: #dbdbd9;
+  border-color: #dbdbd9;
+}
+
+:disabled, :state(selected):disabled {
+  color: #676765;
+  muted-color: #676765;
+  glyph-color: #676765;
+}

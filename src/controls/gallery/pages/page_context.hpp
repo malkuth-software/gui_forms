@@ -74,7 +74,18 @@ using EasingBoard = EasingPreview;
 using DiagnosticsCard = MetricsView;
 using DrawingEffectsBoard = DrawingSurface;
 
+// Shared proofs. Each id belongs to this window's image registry.
+struct ShorePictures final {
+    ImageId sunset{};
+    ImageId morning{};
+    ImageId evening{};
+};
+
 struct PageContext final {
+    ShorePictures pictures{};
+    // The print page subscribes on first use. Its component and the
+    // version browser release their connections before this event dies.
+    Event<ImageId> print_requested;
     std::vector<Control::Ptr> pages;
     // The page navigation: one ListView whose rows are the pages in
     // navigation order (build_gallery_shell).

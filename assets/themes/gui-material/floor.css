@@ -2,98 +2,95 @@
   focus: solid 2px;
   pressed-offset: 0px 2px;
   scroll-arrows: none;
-  face: #f4f5f6;
+  face: #f0f0f0;
   face-light: #f7f8f9;
-  paper: #fcfcfd;
-  border: #81868c;
-  dark-border: #59606a;
-  text: #20252c;
+  paper: #fefeff;
+  border: #696f80;
+  dark-border: #464f64;
+  text: #20253e;
   disabled-text: #9a9c9e;
-  accent: #59606a;
-  accent-light: #e2e3e5;
-  link: #2f69be;
-  visited-link: #2f69be;
+  accent: oklch(from var(--hint) 0.465 0.128 h);
+  accent-light: oklch(from var(--hint) 0.945 0.025 h);
+  link: #194c92;
+  visited-link: #194c92;
 }
 
-/* The dye: the host's accent, or the theme's own where the host reports none. */
-* { --dye: env(system-accent, #48aa32); }
-
-
-/* gui.material, light: the plane, sunk shelves, illuminated keys (gui_material_sheets.hpp). */
+/* The selection and focus hues use a calibrated family. The unlit window
+   stays at Windows 7 grey, independent of the hue. */
+* { --hint: env(palette-accent, #5060b1); }
 
 * {
-  color: #20252c;
-  muted-color: #59606a;
-  glyph-color: #20252c;
-  outline-color: #59606a;
-  default-outline: 1px #59606a;
+  color: #20253e;
+  muted-color: #434962;
+  glyph-color: #20253e;
+  outline-color: oklch(from var(--hint) 0.473 0.119 h);
+  default-outline: 1px #464f64;
 }
 :family(window) {
-  background: #f4f5f6;
-  border: 1px solid #ffffff00;
-  border-radius: 0;
+  background: #f0f0f0;
+  border: none;
 }
 :family(panel) {
-  background: linear-gradient(to bottom, #eceeef, #f4f5f6 28px, #f4f5f6);
-  border: 1px solid #ffffff00;
-  border-radius: 12px;
+  background: #ffffff00;
+  border: none;
+  border-radius: 0;
 }
 :family(card), :family(popup), :family(notice) {
   background: linear-gradient(to bottom, #eceeef, #f4f5f6 28px, #f4f5f6);
-  border: 1px solid #81868c;
+  border: 1px solid #696f80;
   border-radius: 12px;
 }
 :family(tool-tip) {
   background: #fafbfb;
   color: #000000;
-  border: 1px solid #81868c;
+  border: 1px solid #696f80;
   border-radius: 6px;
   box-shadow: inset 0 1px 0 #ffffffe6, 0 1px 1px #161c241a, 0 12px 26px -12px #161c2452;
 }
 :family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #e2e3e5;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
-  border-color: #59606a;
+  color: #20253e;
+  muted-color: #20253e;
+  glyph-color: #20253e;
+  border-color: #464f64;
+}
+:family(button), :family(accent-button) {
+  border: 1px solid #696f80;
+  border-radius: 6px;
+  keylines: none;
+
+  rim-relief: outer-raised 6px 0.99;
+  rim-light: #ffffff;
+  rim-shade: #28385f81;
+  box-shadow: -1px -1px 4px #ffffff9c, 1px 2px 3px #2c365c2b;
 }
 :family(button) {
-  background: linear-gradient(to bottom, #f7f8f9, #e3e6e9);
-  border: 1px solid #59606a;
-  border-radius: 14px;
-  keylines: none;
-  box-shadow: inset 0 1px 0 #ffffffe6, 0 1px 1px #161c241f, 0 5px 12px -6px #161c2447;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  background: #fffefd;
 }
 :family(button):hover {
-  background: linear-gradient(to bottom, #f9fafb, #e9ebed);
-  glow: oklch(from var(--dye) 0.6552 0.1814 h / 0.2392) 4px;
+  background: #d4d7eb;
+  border-color: oklch(from var(--hint) 0.473 0.119 h);
 }
 :family(button):active, :family(button):state(selected) {
-  background: #cbced1;
-  box-shadow: inset 0 1px 3px #161c2433;
-  glow: none;
+  background: #e1e4f2;
 }
 :family(accent-button) {
-  background: linear-gradient(to bottom, #eaebec, #cbced1);
-  border: 1px solid #59606a;
-  border-radius: 14px;
-  keylines: none;
-  box-shadow: inset 0 1px 0 #ffffffe6, 0 1px 1px #161c241f, 0 5px 12px -6px #161c2447;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  background: linear-gradient(to bottom, #5262b5, #4250a0);
+  border-color: #384379;
+  outline-color: #ffffff;
+  color: #ffffff;
+  muted-color: #ffffff;
+  glyph-color: #ffffff;
 }
 :family(accent-button):hover {
-  background: linear-gradient(to bottom, #eaebec, #d7dadd);
-  glow: oklch(from var(--dye) 0.8694 0.2063 calc(h - 3.12) / 0.3020) 4px;
+  background: linear-gradient(to bottom, #5869bd, #4758a8);
 }
 :family(accent-button):active {
-  background: #b6b8bb;
-  box-shadow: inset 0 1px 3px #161c2433;
-  glow: none;
+  background: linear-gradient(to bottom, #394589, #5262b5);
+}
+:family(button):active, :family(button):state(selected), :family(accent-button):active {
+  rim-relief: outer-sunk 6px 0.99;
+  box-shadow: inset 0 2px 3px #13183148, inset 0 -1px 0 #ffffff40, 0 1px 2px #ffffff60;
 }
 :family(button):state(pending), :family(accent-button):state(pending) {
   border-color: #8a6100;
@@ -102,6 +99,7 @@
   border-color: #b00000;
 }
 :family(button):disabled, :family(accent-button):disabled {
+  rim-relief: none;
   background: #eff0f1;
   border-color: #d6d8da;
   box-shadow: none;
@@ -114,51 +112,63 @@
 }
 :family(command-button):hover {
   background: #e7e9ea;
-  border-color: #81868c;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  border-color: #696f80;
+  color: #20253e;
+  muted-color: #20253e;
+  glyph-color: #20253e;
 }
 :family(command-button):active {
   background: #e2e3e5;
-  border-color: #81868c;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  border-color: #696f80;
+  color: #20253e;
+  muted-color: #20253e;
+  glyph-color: #20253e;
 }
 :family(command-button):state(selected) {
-  background: #ffcf66;
-  color: #554829;
-  muted-color: #554829;
-  glyph-color: #554829;
-  border-color: #ffcf66;
+  background: oklch(from var(--hint) 0.945 0.025 h);
+  border-color: oklch(from var(--hint) 0.473 0.119 h);
+  color: oklch(from var(--hint) 0.389 0.107 h);
+  muted-color: oklch(from var(--hint) 0.389 0.107 h);
+  glyph-color: oklch(from var(--hint) 0.389 0.107 h);
 }
 :family(command-button):state(selected):hover, :family(command-button):state(selected):active {
-  border-color: #81868c;
+  border-color: #696f80;
 }
 :family(editor) {
-  background: #fcfcfd;
-  border: 1px solid #81868c;
-  border-radius: 8px;
-  box-shadow: inset 0 1px 2px #161c2421, 0 1px 0 #ffffffe6;
+  rim-relief: sunk 4px 0.75;
+  rim-light: #ffffffff;
+  rim-shade: #202a5c61;
+  background: #fefeff;
+  border: 1px solid #696f80;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 2px #161c241d, 0 1px 0 #ffffffd0;
 }
 :family(choice) {
-  background: #fcfcfd;
-  border: 1px solid #81868c;
+  rim-relief: sunk 3px 0.73;
+  rim-light: #ffffffdf;
+  rim-shade: #2834555e;
+  background: #fefeff;
+  border: 1px solid #696f80;
   border-radius: 4px;
-  box-shadow: inset 0 1px 2px #161c2421, 0 1px 0 #ffffffe6;
-  glyph-color: #59606a;
+  box-shadow: inset 0 1px 2px #161c241d, 0 1px 0 #ffffffd0;
+  glyph-color: #464f64;
 }
 :family(choice):active {
   background: #e7e9ea;
 }
+:family(choice):state(selected) {
+  background: oklch(from var(--hint) 0.945 0.025 h);
+  border-color: oklch(from var(--hint) 0.473 0.119 h);
+  glyph-color: oklch(from var(--hint) 0.389 0.107 h);
+}
 :family(progress) {
-  background: #eceef0;
-  border: 1px solid #81868c;
-  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #777a82;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px #14182426;
 }
 :family(editor):hover, :family(progress):hover, :family(editor):active, :family(progress):active, :family(choice):hover {
-  border-color: #59606a;
+  border-color: #464f64;
 }
 :family(choice):state(pending), :family(editor):state(pending), :family(progress):state(pending) {
   background: #fffbe5;
@@ -169,16 +179,19 @@
   border-color: #b00000;
 }
 :family(choice):disabled, :family(editor):disabled, :family(progress):disabled {
+  rim-relief: none;
   background: #eff0f1;
   border-color: #d6d8da;
   box-shadow: none;
 }
+/* Messenger's three lilac stops and its quiet silver keyline. */
 :family(progress):state(selected) {
-  background: linear-gradient(to bottom, #d1d3d6, #afb3b8);
-  border-color: #59606a;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  background: linear-gradient(to bottom, #e8d8fd, #d4bcf8 50%, #c8acf4);
+  border-color: #777a82;
+  box-shadow: none;
+  color: #20253e;
+  muted-color: #20253e;
+  glyph-color: #20253e;
 }
 :family(progress):state(selected):disabled {
   background: #eff0f1;
@@ -187,21 +200,23 @@
 :family(menu-item), :family(selection) {
   background: #ffffff00;
   border: 1px solid #ffffff00;
-  border-radius: 6px;
+  border-radius: 4px;
 }
-:family(menu-item):hover, :family(selection):hover {
-  background: linear-gradient(to bottom, #f5f5f6, #e7e9ea);
-  border-color: #787f88;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+/* A pointer encloses the candidate. Once it leaves, the committed
+   selection is a light wash. Navigation keeps the two states separate. */
+:family(menu-item):hover, :family(selection):hover, :family(selection):state(selected):hover {
+  background: #ffffff00;
+  border-color: oklch(from var(--hint) 0.473 0.119 h);
+  color: #20253e;
+  muted-color: #20253e;
+  glyph-color: #20253e;
 }
 :family(menu-item):active, :family(menu-item):state(selected), :family(selection):active, :family(selection):state(selected) {
-  background: #e2e3e5;
-  border-color: #787f88;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  background: oklch(from var(--hint) 0.945 0.025 h);
+  border-color: oklch(from var(--hint) 0.473 0.119 h);
+  color: oklch(from var(--hint) 0.389 0.107 h);
+  muted-color: oklch(from var(--hint) 0.389 0.107 h);
+  glyph-color: oklch(from var(--hint) 0.389 0.107 h);
 }
 :family(menu-item):state(selected):disabled, :family(selection):state(selected):disabled {
   background: #eff0f1;
@@ -211,16 +226,16 @@
   background: #ffffff00;
   border: 1px solid #ffffff00;
   border-radius: 0;
-  color: #2f69be;
-  glyph-color: #2f69be;
+  color: #194c92;
+  glyph-color: #194c92;
 }
 :family(badge) {
-  background: linear-gradient(to bottom, #d1d3d6, #afb3b8);
-  border: 1px solid #59606a;
+  background: #dce0f5;
+  border: 1px solid #464f64;
   border-radius: 7px;
-  color: #20252c;
-  muted-color: #20252c;
-  glyph-color: #20252c;
+  color: #20253e;
+  muted-color: #20253e;
+  glyph-color: #20253e;
 }
 :family(badge):disabled {
   background: #eff0f1;

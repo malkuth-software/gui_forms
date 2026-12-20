@@ -75,7 +75,7 @@ bool lone_square_fill(const SurfaceMaterial& material) noexcept {
                       material.border_edges.bottom.absent() && material.border_edges.left.absent() &&
                           material.keylines.empty();
     const bool square = material.corner_radius == 0.0;
-    return lone && bare && square;
+    return lone && bare && square && !material.rim_relief;
 }
 
 } // namespace

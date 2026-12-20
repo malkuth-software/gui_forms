@@ -220,8 +220,11 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
             connector.key.set(PartKey{"divider", {}, step_index});
             paint_part(painter, *this, connector);
         }
+        // A step is a progress marker. Its unreached and current
+        // faces use the track and fill respectively. A completed step
+        // carries the same checked state as its check and caption.
         PartPaint chip{.role = PartRole::chip, .bounds = step.chip, .states = chip_states,
-                       .family = ControlVisualRole::selection};
+                       .family = ControlVisualRole::progress};
         chip.corner_radius.set(chip_side * 0.5);
         chip.key.set(PartKey{"chip", {}, step_index});
         paint_part(painter, *this, chip);
@@ -236,7 +239,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
         } else {
             const std::string number = decimal(index + 1U);
             PartPaint label{.role = PartRole::label, .bounds = step.chip, .states = chip_states,
-                            .family = ControlVisualRole::selection};
+                            .family = ControlVisualRole::progress};
             label.text = lend_paint_text(number);
             label.font = numbers;
             label.alignment = PartTextAlignment::center;
@@ -244,7 +247,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
             label.key.set(PartKey{"step_number", {}, step_index});
             paint_part(painter, *this, label);
         }
-        PartPaint caption{.role = PartRole::caption, .bounds = step.caption, .states = states,
+        PartPaint caption{.role = PartRole::caption, .bounds = step.caption, .states = chip_states,
                           .family = ControlVisualRole::panel};
         details_detail::elide_to_width(painter, steps_[index], captions, step.caption.width, shown_name);
         caption.text = lend_paint_text(shown_name);

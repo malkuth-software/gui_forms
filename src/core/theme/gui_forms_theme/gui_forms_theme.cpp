@@ -26,7 +26,7 @@ namespace {
 // value changed to meet the contrast gate says so. The C++ keeps only the
 // structure (recipe_structure).
 
-constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's floor (stage T4, owner option 1).
+constexpr std::string_view floor_sheet = R"css(/* Gui.Prototype (gui-forms): the default theme's floor (stage T4, owner option 1).
    Each family's recipe in every surface state: :hover is hot, :active
    pressed, :state(pending), :invalid, :disabled, :state(deactivated), and
    :state(selected) the selected records. Evaluated once, when the theme is
@@ -74,7 +74,7 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
 }
 :family(panel) {
   background: #f4f4f5;
-  border: 1px solid #cdd1d6;
+  border: none;
   border-radius: 0;
 }
 :family(card), :family(popup) {
@@ -100,17 +100,17 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
    unit below. Pressed inverts the inner lines and drops the shadow. The
    pending and invalid tints are windows-professional's, relieved. */
 :family(button) {
-  background: linear-gradient(to bottom, #d2e4fb, #a3c1ec);
+  background: linear-gradient(to bottom, #f6faff, #d6e7fc 46%, #c4dcfb 51%, #adcaf0 88%, #c7dffb);
   border: 1px solid #6384b2;
   border-radius: 3px;
   keylines: #ffffffe6 #31568687 #31568687 #ffffffe6;
-  box-shadow: 0 1px 0 #294b7755;
+  box-shadow: 0 1px 0 #28436e55, 0 2px 2px #29467224;
   color: #153765;
   muted-color: #2c3a4e;
   glyph-color: #153765;
 }
 :family(button):hover {
-  background: linear-gradient(to bottom, #dae9fc, #b1ccf2);
+  background: linear-gradient(to bottom, #ffffff, #e5f2ff 45%, #cce5ff 51%, #abd1fa 90%, #cfebff);
   border-color: #355e96;
 }
 :family(button):active {
@@ -181,15 +181,14 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
   box-shadow: none;
 }
 
-/* A selected action is Plan Paint's active tool (its gallery gold), radius
-   2, without a contact shadow. Its border is darker than Plan Paint's
-   #c49332, which reaches only 2.5:1 on the stock (the boundary gate is
-   3:1). A selected disabled action is the disabled plate. */
+/* A latched key on the window takes the blue of the pressed face,
+   with the light coming back along the lower edge. Only the active
+   tools on the royal ribbon receive the gold plate. */
 :family(button):state(selected), :family(command-button):state(selected) {
-  background: linear-gradient(to bottom, #ffedba, #ffcf66);
-  border-color: #a67822;
-  border-radius: 2px;
-  keylines: #ffffffb9 #3156866e #3156866e #ffffffb9;
+  background: linear-gradient(to bottom, #aac8ee, #dcecff);
+  border-color: #4871aa;
+  border-radius: 3px;
+  keylines: #2c56845a #ffffffb0 #ffffffb0 #2c56845a;
   box-shadow: none;
   color: #153765;
   glyph-color: #153765;
@@ -212,18 +211,18 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
    gradient. Selected draws as ordinary. The house ring lies inside the
    plate, so on the accent blue it is white. */
 :family(accent-button) {
-  background: linear-gradient(to bottom, #2f69be, #173f88);
+  background: linear-gradient(to bottom, #2f69be, #2b62ad 41%, #204d9c 45%, #194589 83%, #2460ad);
   border: 1px solid #12336f;
   border-radius: 3px;
   keylines: #ffffff5a #0a1e4678 #0a1e4678 #ffffff5a;
-  box-shadow: 0 1px 0 #294b7755;
+  box-shadow: 0 1px 0 #243f6c99, 0 3px 4px #1c354954;
   color: #ffffff;
   muted-color: #f4f7fc;
   glyph-color: #ffffff;
   outline-color: #ffffff;
 }
 :family(accent-button):hover {
-  background: linear-gradient(to bottom, #3871c4, #1e4894);
+  background: linear-gradient(to bottom, #3871c4, #3269ba 41%, #2859aa 45%, #225596);
   border-color: #0c285c;
 }
 :family(accent-button):active {
@@ -264,6 +263,7 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
 }
 :family(editor) {
   background: #ffffff;
+  box-shadow: inset 0 2px 3px #294b7742, inset 1px 0 2px #294b7724;
 }
 :family(choice):hover, :family(editor):hover, :family(progress):hover {
   border-color: #355e96;
@@ -587,7 +587,7 @@ ribbon::part(application-label) {
 ribbon::part(command-plane) {
   background: linear-gradient(to bottom, #e8f2ff, #cadefb 28%, #a5c4f1 62%, #769fdf);
   border: none;
-  box-shadow: inset 0 -1px 0 #496c9f;
+  box-shadow: inset 0 -1px 0 #496c9f, 0 1px 1px #2239551c, 0 3px 4px #23385b28;
 }
 
 /* The Ribbon's groups (rendering reference §5; design language §11 item
@@ -979,6 +979,193 @@ content-surface::part(veil):state(interrupted) {
 content-surface::part(caption):state(interrupted) {
   color: #ffffff;
 }
+
+/* The thumb retains Prototype's cross light. The end targets rest on
+   the same recessed channel as the track, picking up blue on approach. */
+h-scroll-bar::role(track), v-scroll-bar::role(track) {
+  border: none;
+  border-radius: 0;
+  keylines: none;
+  box-shadow: none;
+}
+v-scroll-bar::role(track) {
+  background: linear-gradient(to right, #c7cbd3, #e8e9ee 20%, #e8e9ee 80%, #d1d5dc);
+}
+h-scroll-bar::role(track) {
+  background: linear-gradient(to bottom, #c7cbd3, #e8e9ee 20%, #e8e9ee 80%, #d1d5dc);
+}
+h-scroll-bar::role(actuator), v-scroll-bar::role(actuator) {
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  keylines: none;
+  box-shadow: none;
+}
+h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
+  border: 1px solid #7897c5;
+  border-radius: 3px;
+  keylines: #ffffff #ffffff72 #ffffff66 #ffffff;
+  box-shadow: none;
+}
+v-scroll-bar::part(thumb) {
+  background: linear-gradient(to right, #edf5ff, #d1e3fe 30%, #c3d9fb 47%, #b4cef5 51%, #afc9ef 80%, #cadffb);
+}
+h-scroll-bar::part(thumb) {
+  background: linear-gradient(to bottom, #edf5ff, #d1e3fe 30%, #c3d9fb 47%, #b4cef5 51%, #afc9ef 80%, #cadffb);
+}
+v-scroll-bar::part(thumb):hover, v-scroll-bar::role(actuator):hover {
+  background: linear-gradient(to right, #f7fcff, #e0efff 47%, #bddcff 52%, #9cc6f5 79%, #c4e3ff);
+  border: 1px solid #497ebf;
+}
+h-scroll-bar::part(thumb):hover, h-scroll-bar::role(actuator):hover {
+  background: linear-gradient(to bottom, #f7fcff, #e0efff 47%, #bddcff 52%, #9cc6f5 79%, #c4e3ff);
+  border: 1px solid #497ebf;
+}
+v-scroll-bar::part(thumb):active, v-scroll-bar::role(actuator):active {
+  background: linear-gradient(to right, #80a6dc, #a6c4ed 35%, #cce1fd 80%, #e5effb);
+  border: 1px solid #426897;
+  keylines: #42689758 #ffffffad #ffffffad #42689758;
+}
+h-scroll-bar::part(thumb):active, h-scroll-bar::role(actuator):active {
+  background: linear-gradient(to bottom, #80a6dc, #a6c4ed 35%, #cce1fd 80%, #e5effb);
+  border: 1px solid #426897;
+  keylines: #42689758 #ffffffad #ffffffad #42689758;
+}
+h-scroll-bar:disabled::part(thumb), v-scroll-bar:disabled::part(thumb) {
+  background: #ebeff5;
+  border-color: #c6cedb;
+  keylines: none;
+}
+h-scroll-bar, v-scroll-bar { glyph-color: #324f79; }
+h-scroll-bar:disabled, v-scroll-bar:disabled { glyph-color: #919eae; }
+
+combo-box::part(drop-down) {
+  background: linear-gradient(to bottom, #f6faff, #d5e6fc 47%, #bed7fa 51%, #cfe3fb);
+  border: 1px solid #7998c5;
+  border-radius: 0 3px 3px 0;
+  keylines: #ffffff #ffffff64 #ffffff64 #ffffff;
+}
+combo-box::part(drop-down):hover {
+  background: linear-gradient(to bottom, #ffffff, #d9edff 47%, #b1d4fe 52%, #cce5ff);
+  border-color: #487ab3;
+}
+combo-box::part(drop-down):active, combo-box::part(drop-down):open {
+  background: linear-gradient(to bottom, #94b6e0, #d1e3fc);
+  box-shadow: inset 0 2px 2px #35528252;
+}
+combo-box::part(drop-down):disabled { background: #edf0f4; border-color: #c6cedb; }
+
+/* The content editor receives an already drawn document. Its text
+   has to remain visible through the selection. */
+content-text-editor::part(selection) {
+  background: #397ed854;
+  border: none;
+  keylines: none;
+  box-shadow: none;
+}
+
+wizard::part(divider), step-indicator::part(divider) { border: 1px solid #bccce1; }
+step-indicator::part(divider):state(selected) { border: 1px solid #4272ae; }
+step-indicator::part(chip) { border-radius: 12px; }
+step-indicator::part(chip):checked {
+  background: linear-gradient(to bottom, #c7dcf8, #eef6ff);
+  border: 1px solid #6384b2;
+  box-shadow: inset 0 1px 1px #294b7724;
+}
+step-indicator::part(glyph):checked { glyph-color: #153765; }
+step-indicator::part(caption):state(selected) { font-weight: 700; }
+step-indicator::part(caption):checked { font-weight: 400; }
+
+/* Keep paper in the well and put colour into the mark itself. */
+check-box::part(indicator):checked, radio-button::part(indicator):checked {
+  color: #15704d;
+  glyph-color: #15704d;
+}
+check-box:disabled::part(indicator), radio-button:disabled::part(indicator) {
+  color: #8895a4;
+  glyph-color: #8895a4;
+}
+button:default::part(face) {
+  box-shadow: 0 1px 0 #243f6c99, 0 3px 4px #1c354954;
+}
+button:default:active::part(face) { box-shadow: inset 0 2px 2px #21375660; }
+button:default:disabled::part(face) { box-shadow: none; }
+
+
+/* This theme chooses a fine command face. The control supplies states.
+   The pressed rule settles at once even if the pointer has just arrived. */
+ribbon::part(command-face), ribbon::part(command-arrow), ribbon::part(group-button),
+ribbon::part(tab-hover), ribbon-gallery::part(item-face), menu-strip::part(menu-item) {
+  primitive: dithered-bulge;
+  amplitude: 0;
+  transition: amplitude follow(75ms);
+}
+ribbon::part(command-face):hover, ribbon::part(command-arrow):hover,
+ribbon::part(group-button):hover, ribbon::part(tab-hover):hover,
+ribbon-gallery::part(item-face):hover, menu-strip::part(menu-item):hover {
+  primitive: dithered-bulge;
+  amplitude: 1;
+}
+ribbon::part(command-face):active, ribbon::part(command-arrow):active,
+ribbon::part(group-button):active, ribbon::part(tab-hover):active,
+ribbon-gallery::part(item-face):active {
+  primitive: dithered-bulge;
+  amplitude: 1;
+  transition: none;
+}
+menu-strip::part(menu-item):open, menu-strip::part(menu-item):active,
+menu-strip::part(menu-item):state(selected) {
+  primitive: material;
+  transition: none;
+}
+
+ribbon-gallery::part(item-face):state(selected), tool-strip::part(item-face):checked {
+  primitive: material;
+  transition: none;
+  background: linear-gradient(to bottom, #aac8ee, #dcecff);
+  border: 1px solid #4871aa;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px #294b7730;
+}
+ribbon::part(command-face):checked, ribbon ribbon-gallery::part(item-face):state(selected) {
+  primitive: dithered-plate;
+  transition: none;
+}
+
+/* A group has one interrupted frame. A plain layout panel has none. */
+group-box::part(face) {
+  background: #ffffff;
+  border: none;
+  keylines: none;
+  box-shadow: none;
+}
+group-box::part(edge) { border: 1px solid #c5ccd5; }
+choice-group::part(selection) {
+  background: linear-gradient(to bottom, #aac8ee, #dcecff);
+  border: 1px solid #4871aa;
+  border-radius: 2px;
+  keylines: #2c56845a #ffffffb0 #ffffffb0 #2c56845a;
+  box-shadow: none;
+}
+rating::part(item) { glyph-color: #71839e; }
+rating::part(item):state(selected) { glyph-color: #194589; }
+rating::part(item):state(selected):hover { glyph-color: #3574bf; }
+checked-list-box::part(check), list-view::part(check) { glyph-color: #15704d; }
+check-box::part(well):state(toggle), radio-button::part(well):state(toggle),
+toggle-switch::part(track) {
+  background: linear-gradient(to bottom, #91aaca, #bdd4ee);
+  border: 1px solid #58759b;
+  keylines: none;
+  box-shadow: inset 0 1px 2px #2648734a;
+}
+check-box:checked::part(well):state(toggle), radio-button:checked::part(well):state(toggle),
+toggle-switch::part(track):checked {
+  background: linear-gradient(to bottom, #173f88, #2962ad, #3871c4);
+  border-color: #12336f;
+}
+check-box::part(indicator):state(toggle), radio-button::part(indicator):state(toggle),
+check-box:checked::part(indicator):state(toggle), radio-button:checked::part(indicator):state(toggle),
+toggle-switch::part(thumb), toggle-switch::part(thumb):checked { color: role(chrome-highlight); }
 )css";
 
 constexpr std::string_view light_sheet_file = "gui-forms/light.css";

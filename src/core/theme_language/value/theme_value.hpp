@@ -11,6 +11,7 @@
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
 #include <array>
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -99,17 +100,18 @@ struct ValueProgram final {
     }
 };
 
+// The base and the application each have their own allowance. Reads
+// include both, in declaration order after the built-in roles.
+inline constexpr std::size_t palette_slot_count = colour_role_count + 2U * maximum_application_colour_roles;
+using PaletteReads = std::bitset<palette_slot_count>;
+
 // Caller-owned storage one value is read into, reused from value to value:
 // a read replaces the contents and keeps the capacity.
 struct ThemeValue final {
     std::vector<ValueComponent> components{};
     std::vector<ValueProgram> programs{};
     std::vector<ExpressionInstruction> instructions{};
-    // The colour roles the value's role()s read, one bit a role by its
-    // position, mixed colours' included.
-    // One bit a palette slot (palette_slot_count): the built-in roles,
-    // then the theme's application roles.
-    std::uint64_t roles_read{};
+    PaletteReads roles_read{};
 
     // The instructions of `program`, one of this value's programs.
     [[nodiscard]] std::span<const ExpressionInstruction> program_instructions(ValueProgram program) const& noexcept;
@@ -118,11 +120,6 @@ struct ThemeValue final {
 
 // The colour a CSS named colour or `transparent` names, in any ASCII case.
 [[nodiscard]] std::optional<Color> named_colour(std::string_view name) noexcept;
-
-// A palette's slots: the built-in roles by their position, then the
-// theme's application roles (ApplicationColourRole) in declaration order.
-inline constexpr std::size_t palette_slot_count = colour_role_count + maximum_application_colour_roles;
-static_assert(palette_slot_count <= 64U, "ThemeValue::roles_read holds one bit a palette slot");
 
 // One role's colours in a palette: a pair's foreground and background, or
 // a single role's colour as its foreground.

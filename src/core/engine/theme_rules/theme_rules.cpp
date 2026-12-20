@@ -1102,7 +1102,8 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
         const bool placed = in_range(offset.x, -maximum_text_shadow_offset, maximum_text_shadow_offset) &&
                             in_range(offset.y, -maximum_text_shadow_offset, maximum_text_shadow_offset);
         const bool blurred = in_range(declaration.shadow_blur, 0.0, maximum_text_shadow_blur);
-        return placed && blurred;
+        const double spread = declaration.shadow_spread.value_or(0.0);
+        return placed && blurred && in_range(spread, 0.0, maximum_text_shadow_spread);
     }
     case RecipeField::font_family:
         return (declaration.font_role == FontRole::control || declaration.font_role == FontRole::content ||
@@ -1337,8 +1338,8 @@ void CompiledThemeRules::add_style_values(LibraryVector<RuleDiagnostic>& diagnos
 void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, CompiledRule& compiled) {
     // The recipe's fields are the control's: a selector naming a part or a
-    // role sets none, except on a named part the text colours (its text,
-    // muted text and glyphs: Theme::resolve with the part's name), its font
+    // role sets none, except on a named part the text fields (ink,
+    // muted ink, glyphs and shadow), its font
     // (Theme::resolve_font with the part's name), the dial and scrim fields
     // and its metrics and shape (RecipeField::block_size on), which are a
     // named part's own geometry; and on an inner focus cue (row_focus,
@@ -1356,9 +1357,9 @@ void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagno
             diagnostics.push_back(diagnostic(RuleDiagnosticKind::recipe_field_invalid, index, rule, {}));
             continue;
         }
-        const bool text_colour = declaration.field == RecipeField::text ||
-                                 declaration.field == RecipeField::muted_text || declaration.field == RecipeField::glyph ||
-                                 declaration.field == RecipeField::fill_text;
+        const bool text_field = declaration.field == RecipeField::text ||
+                                declaration.field == RecipeField::muted_text || declaration.field == RecipeField::glyph ||
+                                declaration.field == RecipeField::fill_text || declaration.field == RecipeField::text_shadow;
         const bool font = declaration.field >= RecipeField::font_family &&
                           declaration.field <= RecipeField::letter_spacing;
         const bool part_field = declaration.field >= RecipeField::block_size;
@@ -1369,7 +1370,7 @@ void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagno
                                                   declaration.field == RecipeField::outline_colour ||
                                                   declaration.field == RecipeField::outline_width ||
                                                   declaration.field == RecipeField::outline_offset);
-        if (on_role || (on_named_part && !text_colour && !font && !part_field && !part_geometry && !cue_outline)) {
+        if (on_role || (on_named_part && !text_field && !font && !part_field && !part_geometry && !cue_outline)) {
             diagnostics.push_back(diagnostic(RuleDiagnosticKind::recipe_field_on_part, index, rule, name));
             continue;
         }

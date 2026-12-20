@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.mix.document" design-size="1000 660">
+  <flex-panel id="gallery.mix.flow" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 14px" padding="10 16">
+    <flex-panel id="gallery.mix.header" margin="0" auto-scroll="false" padding="9 14"
+        style="flex-direction: row; align-items: center; justify-content: space-between">
+      <label id="gallery.mix.title" margin="0" text="Playback   /   Studio monitors" classes="title-text"/>
+      <label id="gallery.mix.live" margin="0" text="Monitor mix A" classes="title-text"/>
+    </flex-panel>
+    <grid-panel id="gallery.mix.banks" margin="0" auto-scroll="false" style="grid-template-columns: 296px 1fr; column-gap: 22px">
+      <flex-panel id="gallery.mix.sources" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 10px">
+        <label id="gallery.mix.source" margin="0" text="Input channels" classes="pane-heading"/>
+        <list-box id="gallery.mix.list" accessible-name="Input channels" item-style="height: 292px"
+            items="'01    Piano   ·   stereo' '02    Cello' '03    Violin' '04    Bass' '05    Guitar' '06    Drums   ·   stereo' '07    Vocal' '08    Room   ·   stereo' '09    Aux return' '10    Reference' '11    Talkback' '12    Line in'"/>
+        <check-box id="gallery.mix.link" text="Link gain in pairs (1–2, 3–4…)" checked="true"/>
+      </flex-panel>
+      <flex-panel id="gallery.mix.channel" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 16px">
+        <flex-panel id="gallery.mix.caption" margin="0" auto-scroll="false" padding="6 10"
+            style="flex-direction: row; align-items: center; justify-content: space-between">
+          <label id="gallery.mix.selected" margin="0" text="Piano" classes="pane-heading"/>
+          <label id="gallery.mix.readout" margin="0" text="72%"/>
+        </flex-panel>
+        <grid-panel id="gallery.mix.controls" margin="0" auto-scroll="false" style="grid-template-columns: 106px 1fr 124px; gap: 16px 12px; align-items: center">
+          <label id="gallery.mix.output-label" margin="0" text="Output"/>
+          <combo-box id="gallery.mix.output" accessible-name="Output" items="'Studio monitors' 'Headphones' 'Control room' 'Main bus'" selected-index="0"/>
+          <check-box id="gallery.mix.mute" text="Mute" indicator-style="toggle"/>
+          <label id="gallery.mix.gain-label" margin="0" text="Level"/>
+          <track-bar id="gallery.mix.gain" accessible-name="Level" visual-style="filled" tick-frequency="10"/>
+          <numeric-up-down id="gallery.mix.numeric" accessible-name="Level in percent"/>
+          <label id="gallery.mix.pan-label" margin="0" text="Balance"/>
+          <track-bar id="gallery.mix.pan" accessible-name="Balance" visual-style="classic" tick-frequency="10"/>
+          <button id="gallery.mix.center" text="Centre"/>
+          <label id="gallery.mix.left-label" margin="0" text="Left"/>
+          <progress-bar id="gallery.mix.left" accessible-name="Left level" item-style="height: 19px"/>
+          <label id="gallery.mix.left-text" margin="0" text="72%"/>
+          <label id="gallery.mix.right-label" margin="0" text="Right"/>
+          <progress-bar id="gallery.mix.right" accessible-name="Right level" item-style="height: 19px"/>
+          <label id="gallery.mix.right-text" margin="0" text="72%"/>
+        </grid-panel>
+        <group-box id="gallery.mix.monitor" text="Monitoring">
+          <flex-panel id="gallery.mix.modes" margin="0" auto-scroll="false" dock="fill" padding="8 20 12 20"
+              style="flex-direction: row; column-gap: 30px; align-items: center">
+            <radio-button id="gallery.mix.stereo" text="Stereo" checked="true" group-name="listen"/>
+            <radio-button id="gallery.mix.mono" text="Mono" group-name="listen"/>
+            <radio-button id="gallery.mix.side" text="Side" group-name="listen"/>
+          </flex-panel>
+        </group-box>
+      </flex-panel>
+    </grid-panel>
+    <flex-panel id="gallery.mix.actions" margin="0" auto-scroll="false" padding="12 14"
+        style="flex-direction: row; column-gap: 12px; align-items: center">
+      <label id="gallery.mix.summary" margin="0" text="Adjust a channel to preview the mix." item-style="flex-basis: 0px; flex-grow: 1"/>
+      <button id="gallery.mix.reset" text="Reset channel" item-style="min-width: 132px"/>
+      <button id="gallery.mix.apply" text="Save mix" visual-style="accent" item-style="min-width: 112px"/>
+    </flex-panel>
+  </flex-panel>
+</scaled-panel>

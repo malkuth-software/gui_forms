@@ -1,5 +1,9 @@
 #include "../core/collections/vector.hpp"
 #include "gallery_controls.hpp"
+#include "gui_forms/components/business_card/business_card.hpp"
+#include "gui_forms/events/input_events/input_events.hpp"
+#include "gui_forms/events/mouse_events/mouse_events.hpp"
+#include "gui_forms/help/help_request/help_request.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/button_base.hpp"
 #include "gui_forms/controls/check_box.hpp"
@@ -57,11 +61,10 @@ constexpr Color backplane_wash_dark = Color::rgba(34, 42, 50);
 {
     std::array<char, 256> buffer{};
     if (id == "gallery.diagnostics.about") {
-        // snprintf terminates the text even when it cuts it; a cut label is harmless here.
         static_cast<void>(std::snprintf(buffer.data(), buffer.size(),
-                                        "%s %s · %zu pages · %zu registry records · renderer: %s",
+                                        "%s %s · %zu pages · %zu registry records",
                                         std::string(gallery_program_name).c_str(), GUI_FORMS_VERSION_STRING,
-                                        gallery_pages.size(), control_catalog.size(), m.renderer_name.c_str()));
+                                        gallery_pages.size(), control_catalog.size()));
     } else if (id == "gallery.diagnostics.renderer") {
         static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%s", m.renderer_name.c_str()));
     } else if (id == "gallery.diagnostics.controls") {
@@ -200,10 +203,11 @@ void GalleryContext::synchronize(std::string_view cause)
     (*gallery.gallery_command_status).text =
         drop_status.empty() ? "Portable core · reusable controls" : drop_status;
     (*pages.gallery_value_label).text = format_percent(state.progress_value);
+    sync_invalidation();
     // Diagnostics are live instrumentation, not a snapshot captured when the
     // panel opens: every retained interaction is observable on the next frame.
     const MetricsSnapshot metrics = gallery.metrics_snapshot();
-    for (const Control::Ptr& child : (*gallery.gallery_diagnostics).children()) {
+    for (const Control::Ptr& child : (*gallery.gallery_diagnostics_flow).children()) {
         const std::shared_ptr<Label> label = std::dynamic_pointer_cast<Label>(child);
         if (!label) {
             continue;
@@ -271,16 +275,83 @@ void GalleryContext::precise_updates_clicked(GalleryContext& context, const Rule
     context.synchronize("gallery.checkbox");
 }
 
-// The Gallery window's own invalidation overlay setting, so the switch
-// shows this window's redraws whatever the process switch says.
-void GalleryContext::invalidation_overlay_clicked(GalleryContext& context, const RuleFiring&)
+// The badge, the panel and the business card all use the program's
+// live diagnostic switch. A host may still pin the Gallery window to its
+// own setting. Preserve that scope if it did.
+void GalleryContext::show_invalidation(bool enabled)
 {
-    if (context.window == nullptr) {
+    if (window == nullptr) {
         return;
     }
-    GalleryWindow& gallery = *context.window;
-    const bool shown = (*gallery.gallery_diagnostics_invalidation).checked.read();
-    gallery.set_invalidation_overlay(stxlib::Optional<bool>::of(shown));
+    GalleryWindow& gallery = *window;
+    if (gallery.invalidation_overlay_setting().present()) {
+        gallery.set_invalidation_overlay(stxlib::Optional<bool>::of(enabled));
+    } else {
+        set_diagnostic_overlay(enabled);
+    }
+    // The overlay is a presentation pass. A static page needs one
+    // present to put the counters up or to clear their old footprint.
+    (*gallery.root()).invalidate(Dirty::paint);
+    sync_invalidation();
+}
+
+void GalleryContext::sync_invalidation()
+{
+    if (window != nullptr) {
+        GalleryWindow& gallery = *window;
+        (*gallery.gallery_diagnostics_invalidation).checked = gallery.invalidation_overlay_enabled();
+    }
+}
+
+void GalleryContext::invalidation_overlay_clicked(GalleryContext& context, const RuleFiring&)
+{
+    if (context.window != nullptr) {
+        const bool shown = (*(*context.window).gallery_diagnostics_invalidation).checked.read();
+        context.show_invalidation(shown);
+    }
+}
+
+// A button raises Click for its primary action only. Use the host's
+// secondary press count and the same physical key the card reads. No
+// global character accelerator or timer is needed.
+void GalleryContext::badge_pressed(GalleryContext& context, const RuleFiring& firing)
+{
+    if (context.window == nullptr || firing.mouse == nullptr) {
+        return;
+    }
+    const MouseEventArgs& press = *firing.mouse;
+    if (press.button != PointerButton::secondary || press.clicks != 2U ||
+        !(*context.window).is_key_down(PhysicalKey::d)) {
+        return;
+    }
+    const bool next = !(*context.window).invalidation_overlay_enabled();
+    context.show_invalidation(next);
+}
+
+void GalleryContext::help_clicked(GalleryContext& context, const RuleFiring&)
+{
+    if (context.window != nullptr) {
+        static_cast<void>((*context.window).request_help(false));
+    }
+}
+
+void GalleryContext::window_help(HelpRequestEvent& request)
+{
+    if (window == nullptr || request.handled) {
+        return;
+    }
+    request.handled = true;
+    const Control::Ptr badge = (*window).gallery_command_status_badge;
+    // Moving focus into the modal can run application code. The badge
+    // keeps its control alive, not the window that owns the context.
+    if (!show_business_card(*window) || (*badge).attached_window() == nullptr) {
+        return;
+    }
+    const std::shared_ptr<BusinessCard> card = shown_business_card(*(*badge).attached_window());
+    if (card) {
+        card_closed_ = (*card).put_away().subscribe(
+            Delegate<>::bind<GalleryContext, &GalleryContext::sync_invalidation>(*this));
+    }
 }
 
 void GalleryContext::classic_relief_clicked(GalleryContext& context, const RuleFiring&)
@@ -395,11 +466,6 @@ void GalleryContext::attach(GalleryWindow& gallery_window)
     (*pages.gallery_slider).small_change = 1.0;
     (*pages.gallery_slider).large_change = 10.0;
     (*pages.gallery_text_input).placeholder_text = "Type here";
-    (*gallery.gallery_diagnostics_about).text_wrapping = TextWrapping::word;
-    (*gallery.gallery_diagnostics_about).vertical_alignment = VerticalAlignment::start;
-    (*gallery.gallery_diagnostics_font).text_wrapping = TextWrapping::word;
-    (*gallery.gallery_diagnostics_font).vertical_alignment = VerticalAlignment::start;
-    (*gallery.gallery_diagnostics).set_paint_plane(PaintPlane::overlay);
     std::vector<std::string> row_ids;
     row_ids.reserve(collection_row_ids.size());
     for (const std::string_view row_id : collection_row_ids.view()) {
@@ -413,7 +479,12 @@ void GalleryContext::attach(GalleryWindow& gallery_window)
     collection_drop_ = (*pages.gallery_collection).dropped().subscribe(
         Delegate<const std::string&>::bind<GalleryContext, &GalleryContext::collection_dropped>(*this));
 
+    help_request_ = gallery.help_requested().subscribe(
+        Delegate<HelpRequestEvent&>::bind<GalleryContext, &GalleryContext::window_help>(*this));
     RuleSet& rules = gallery.rules();
+    Button& badge = *gallery.gallery_command_status_badge;
+    badge.content_padding = Insets{4.0, 4.0, 4.0, 4.0};
+    Button& help = *gallery.gallery_diagnostics_help;
     Button& reset = *gallery.gallery_command_reset;
     Button& diagnostics = *gallery.gallery_command_diagnostics;
     Button& apply = *pages.gallery_default_button;
@@ -427,6 +498,9 @@ void GalleryContext::attach(GalleryWindow& gallery_window)
     CollectionList& collection = *pages.gallery_collection;
     // ButtonBase::clicked covers the pointer and the keyboard (Space,
     // Enter, mnemonics), which Control's mouse Click does not.
+    arm(rules, trigger::interaction(badge, badge.clicked()), *this, &GalleryContext::help_clicked);
+    arm(rules, trigger::interaction(help, help.clicked()), *this, &GalleryContext::help_clicked);
+    arm(rules, trigger::mouse_down(badge), *this, &GalleryContext::badge_pressed);
     arm(rules, trigger::interaction(reset, reset.clicked()), *this, &GalleryContext::reset_clicked);
     arm(rules, trigger::interaction(diagnostics, diagnostics.clicked()), *this,
         &GalleryContext::diagnostics_clicked);

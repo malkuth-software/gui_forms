@@ -21,6 +21,9 @@ namespace gui_forms {
 // filtered and masked as one, through the same kernels a material uses.
 //
 // In order, over the group's premultiplied image:
+// A drop shadow, when present, takes its coverage from the group's
+// alpha and lies behind the image. The combined image then takes the
+// following stages.
 // 1. `colour_filter`: each pixel through the color stages (matrix, then
 //    table), as a material's color filter is (pixel_kernel's
 //    colour_staged), rounded once to bytes.
@@ -50,10 +53,17 @@ struct GUI_FORMS_API PaintGroupEffect final {
     // Shared read-only, so that a painter keeps its raster while the same
     // mask returns (compared by identity).
     std::shared_ptr<const PaintGroupMask> vector_mask{};
+    // In logical units. The shadow uses the group's existing coverage,
+    // so a glyph run is recorded and rasterized exactly once.
+    stxlib::Optional<MaterialDropShadow> drop_shadow{};
+    // Grow the alpha by this radius along each axis before blurring.
+    // Zero unless the group carries a shadow. The source stays sharp.
+    double shadow_spread{};
 
     friend bool operator==(const PaintGroupEffect& left, const PaintGroupEffect& right) noexcept {
         return left.colour_filter == right.colour_filter && left.blur == right.blur && left.masks == right.masks &&
-               left.vector_mask == right.vector_mask;
+               left.vector_mask == right.vector_mask && left.drop_shadow == right.drop_shadow &&
+               left.shadow_spread == right.shadow_spread;
     }
     friend bool operator!=(const PaintGroupEffect& left, const PaintGroupEffect& right) noexcept {
         return !(left == right);
@@ -140,15 +150,19 @@ struct GUI_FORMS_API PaintGroupMask final {
 // The largest effect blur, in logical units (glass's cap of 8 doubled for
 // a group's larger content).
 inline constexpr double maximum_paint_group_effect_blur = 16.0;
+inline constexpr double maximum_paint_group_shadow_offset = 16.0;
+inline constexpr double maximum_paint_group_shadow_spread = 8.0;
 
-// Whether `effect` is valid: a finite blur from 0 to the cap, and color
+// Whether `effect` is valid: each blur finite and from 0 to the cap,
+// each shadow offset within maximum_paint_group_shadow_offset, and color
 // stages and masks a material could hold (valid_surface_material), with no
 // image mask layer, and a valid vector mask where one is set.
 [[nodiscard]] GUI_FORMS_API bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept;
 
 // How far, in logical units on every side, a valid effect's image reaches
-// past the group's bounds: 1.5 × blur rounded up, plus 3, or 0 without a
-// blur. Three boxes of half width h reach 3h device pixels, and h, rounded
+// past the group's bounds: 1.5 × blur rounded up, plus 3 for each
+// nonzero blur, plus the spread and the furthest shifted shadow edge
+// with rounding. Three boxes of half width h reach 3h device pixels, and h, rounded
 // from √(blur² × scale² + 1) / 2 − 1/2, is at most blur × scale / 2 + 1/2;
 // the 3 covers that half pixel's 1.5 device pixels at any scale from
 // minimum_device_scale (1/2). A control that paints an effect group grants that

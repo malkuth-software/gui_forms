@@ -614,7 +614,10 @@ foreach(_gf_manifest IN LISTS _gf_theme_manifests)
     list(APPEND GUI_FORMS_THEME_PACKAGES ${_gf_theme})
 endforeach()
 list(SORT GUI_FORMS_THEME_PACKAGES)
-set(GUI_FORMS_THEME_PACKAGE_FILES)
+# Keep the original C++ seed builder callable without listing its
+# compatibility package as a current stock theme.
+file(GLOB GUI_FORMS_THEME_PACKAGE_FILES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/compatibility/candy/*)
 foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
     file(GLOB _gf_theme_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
     list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
@@ -665,6 +668,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/themes
         "-DTHEMES=${_gf_theme_names}"
+        "-DCOMPATIBILITY=${CMAKE_CURRENT_SOURCE_DIR}/assets/compatibility/candy"
         -DOUTPUT=${GUI_FORMS_THEME_PACKAGE_RECORDS}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
     DEPENDS ${GUI_FORMS_THEME_PACKAGE_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
@@ -2865,6 +2869,13 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # Complete Showcase live one per file under src/controls/gallery/pages/.
     # All of them stay under the public-controls-only policy test below.
     set(gui_forms_gallery_page_sources
+        src/controls/gallery/pages/snapshot-studio.cpp
+        src/controls/gallery/pages/playback-desk.cpp
+        src/controls/gallery/pages/print-workshop.cpp
+        src/controls/gallery/pages/open-file.cpp
+        src/controls/gallery/pages/mail-desk.cpp
+        src/controls/gallery/pages/picture-properties.cpp
+        src/controls/gallery/pages/editor-preferences.cpp
         src/controls/gallery/pages/control-spectrum.cpp
         src/controls/gallery/pages/controls-inspection.cpp
         src/controls/gallery/pages/ranges-and-progress.cpp
@@ -3075,6 +3086,39 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/input-and-rules.form
         CLASS InputAndRulesDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/input-and-rules.cpp)
+    # Original Gallery content and command images. The window loads
+    # these through its public PNG registry, with no runtime file access.
+    foreach(asset shore dawn dusk shore_small dawn_small dusk_small new compare export open print preview)
+        set(snapshot_png "${CMAKE_CURRENT_SOURCE_DIR}/demo/assets/snapshots/${asset}.png")
+        set(snapshot_inc "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms/snapshot_${asset}.inc")
+        add_custom_command(OUTPUT "${snapshot_inc}"
+            COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${snapshot_png}" "-DNAME=${asset}.png"
+                    "-DOUTPUT=${snapshot_inc}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_text_file.cmake"
+            DEPENDS "${snapshot_png}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_text_file.cmake"
+            VERBATIM)
+        target_sources(gui_forms_gallery_model PRIVATE "${snapshot_inc}")
+    endforeach()
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/snapshot-studio.form
+        CLASS SnapshotStudioDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/snapshot-studio.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/playback-desk.form
+        CLASS PlaybackDeskDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/playback-desk.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/print-workshop.form
+        CLASS PrintWorkshopDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/print-workshop.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/open-file.form
+        CLASS OpenFileDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/open-file.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/mail-desk.form
+        CLASS MailDeskDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/mail-desk.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/picture-properties.form
+        CLASS PicturePropertiesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/picture-properties.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/editor-preferences.form
+        CLASS EditorPreferencesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/editor-preferences.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/theme-settings.form
         CLASS ThemeSettingsDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/theme-settings.cpp)
@@ -3317,6 +3361,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/semantic-feedback.form demo/pages/control-spectrum.form
             demo/pages/notices-and-badges.form
             demo/pages/input-and-rules.form demo/pages/theme-settings.form
+            demo/pages/snapshot-studio.form demo/pages/playback-desk.form demo/pages/print-workshop.form
+            demo/pages/open-file.form demo/pages/mail-desk.form
+            demo/pages/picture-properties.form demo/pages/editor-preferences.form
             demo/pages/spinners-and-rings.form
             demo/pages/instruments.form demo/pages/guided-tasks.form demo/pages/help-book.form
             demo/pages/retained-layout-panels.form demo/pages/responsive-layouts.form

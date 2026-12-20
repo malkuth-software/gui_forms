@@ -1,6 +1,6 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/application.hpp"
-#include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
+#include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
@@ -438,6 +438,9 @@ PresentationSettings overridden_presentation(PresentationSettings settings,
     if (overrides.reduced_transparency.present()) {
         settings.reduced_transparency = *overrides.reduced_transparency.value();
     }
+    if (overrides.show_diagnostics.present()) {
+        settings.show_diagnostics = overrides.show_diagnostics;
+    }
     if (overrides.colour_scheme.present()) {
         settings.colour_scheme = *overrides.colour_scheme.value();
     }
@@ -663,6 +666,7 @@ bool SurfaceRoot::run_presentation_effects(const PresentationSettings& previous)
         layout_changed || current.high_contrast != previous.high_contrast ||
         current.reduced_motion != previous.reduced_motion ||
         current.ambient_motion != previous.ambient_motion || transparency_switched ||
+        current.show_diagnostics != previous.show_diagnostics ||
         scheme_switched;
     // Recorded before anything is marked for the new settings, so the record
     // keeps the answers of the scheme switched from (a read since the
@@ -706,6 +710,13 @@ bool SurfaceRoot::run_presentation_effects(const PresentationSettings& previous)
     // A style-only mark (a scheme switch with them) measures no reader.
     if (classes_changed != 0U && !layout_changed) {
         mark_text_class_readers(*root_, classes_changed);
+    }
+    if (scheme_switched || current.high_contrast != previous.high_contrast) {
+        // The window material paints the space between transparent
+        // controls. No control's retained description owns those pixels,
+        // even when the same theme supplies both variants.
+        damage_backplane_readers(nullptr);
+        add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
     }
     if (drawing_changed) {
         const Dirty marked = layout_changed ? invalidation::conservative_subtree : invalidation::style_only;
@@ -782,7 +793,7 @@ std::shared_ptr<const Theme> SurfaceRoot::scheme_theme(const std::shared_ptr<con
         theme_fallback_.reset();
         return application;
     }
-    std::shared_ptr<const Theme> fallback = gui_forms_theme();
+    std::shared_ptr<const Theme> fallback = default_theme();
     theme_fallback_.set(ThemeFallback{.theme_id = std::string((*application).id()),
                                     .missing = scheme,
                                     .fallback_id = std::string((*fallback).id())});

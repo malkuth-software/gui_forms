@@ -282,6 +282,7 @@ constexpr stx::Array<NamedPattern, 13> pattern_names{{
 }};
 
 constexpr std::string_view pattern_function_name = "pattern";
+constexpr std::string_view spread_function_name = "spread";
 
 // The surface finishes `finish()` names (FinishKind; skeudoindustrial
 // surfaces, phases 1 and 2): the finishes, and the glint in each of its
@@ -814,6 +815,9 @@ bool MaterialReader::drop_unknown_functions(MaterialProperty property) {
             continue;
         }
         if (textured && equals_ascii_folded(component.text, procedural_function_name)) {
+            continue;
+        }
+        if (property == MaterialProperty::text_shadow && equals_ascii_folded(component.text, spread_function_name)) {
             continue;
         }
         const bool transform_function = equals_ascii_folded(component.text, rotate_function_name) ||
@@ -2813,7 +2817,7 @@ bool MaterialReader::lower_rim_relief() {
     }
     if (values != 3U) {
         return fail(DiagnosticCode::value_syntax, value_.components[0].token,
-                    "rim-relief: none | <sunk|raised> <length> <strength>");
+                    "rim-relief: none | <sunk|raised|outer-sunk|outer-raised> <length> <strength>");
     }
     MaterialRimRelief relief{};
     const ValueComponent& mode = value_.components[0];
@@ -2821,10 +2825,14 @@ bool MaterialReader::lower_rim_relief() {
         relief.mode = MaterialRimReliefMode::sunk;
     } else if (keyword(0U, "raised")) {
         relief.mode = MaterialRimReliefMode::raised;
+    } else if (keyword(0U, "outer-raised")) {
+        relief.mode = MaterialRimReliefMode::outer_raised;
+    } else if (keyword(0U, "outer-sunk")) {
+        relief.mode = MaterialRimReliefMode::outer_sunk;
     } else if (mode.kind == ValueComponentKind::keyword) {
         return fail(DiagnosticCode::keyword_unknown, mode.token, clipped_theme_detail(mode.text));
     } else {
-        return fail(DiagnosticCode::value_wrong_kind, mode.token, "sunk or raised");
+        return fail(DiagnosticCode::value_wrong_kind, mode.token, "sunk, raised, outer-sunk or outer-raised");
     }
     const std::size_t band_index = next(0U);
     BoxLength band{};
@@ -2834,6 +2842,10 @@ bool MaterialReader::lower_rim_relief() {
     if (!(band.units > 0.0) || band.units > SurfaceMaterial::maximum_rim_band) {
         return fail(DiagnosticCode::value_out_of_range, value_.components[band_index].token,
                     "a band above 0 up to 64px");
+    }
+    if (relief.outside() && band.units > MaterialRimRelief::maximum_outer_band) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[band_index].token,
+                    "an exterior band above 0 up to 8px");
     }
     relief.band = band.units;
     const std::size_t strength_index = next(band_index);
@@ -4856,7 +4868,8 @@ bool MaterialReader::lower_letter_spacing() {
 
 // `text-shadow`: none, or one shadow: two or three adjacent lengths (the
 // offset and the blur) and a colour, in either order. The recipe carries
-// one shadow; its colour by default currentcolor.
+// one shadow; its colour by default currentcolor. A trailing spread()
+// grows its alpha before the blur. Keep a fourth bare length invalid.
 bool MaterialReader::lower_text_shadow() {
     RecipeDeclaration declaration = recipe_declaration(RecipeField::text_shadow);
     const ComponentRange whole{0U, value_.components.size()};
@@ -4875,6 +4888,18 @@ bool MaterialReader::lower_text_shadow() {
     bool coloured = false;
     for (std::size_t index = 0U; index < value_.components.size(); index = next(index)) {
         const ValueComponent& component = value_.components[index];
+        if (component.kind == ValueComponentKind::function && equals_ascii_folded(component.text, spread_function_name)) {
+            const ComponentRange arguments{index + 1U, component.subtree_end};
+            if (count(arguments) != 1U || next(index) != whole.end) {
+                return fail(DiagnosticCode::value_syntax, component.token, "a final spread() with one length");
+            }
+            BoxLength radius{};
+            if (!read_length(arguments.first, false, false, radius)) {
+                return false;
+            }
+            declaration.shadow_spread.set(radius.units);
+            continue;
+        }
         if (component.kind == ValueComponentKind::number) {
             if (lengths_done || length_count == lengths.size()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "two or three adjacent lengths");

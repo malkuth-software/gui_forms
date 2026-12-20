@@ -1,20 +1,21 @@
 {
   "format": "gui-forms-theme/1",
   "name": "gui-material",
-  "title": "gui.material",
-  "order": 100,
-  "version": "1.0.0",
+  "title": "GUI.Material",
+  "order": 6,
+  "version": "1.1.0",
   "engine": ">=0.3",
+  "accent": "#5060b1",
   "floor": {
     "path": "floor.css",
-    "sha256": "7c3dd987b6251a28977c6b9e0b3c32aa8a5fcaa01d9a578ef98227bc6b6fb0b7"
+    "sha256": "f11c4b87cae5567dc4298f7d250d18739e39344706734274a38f088b923353ff"
   },
   "sheet": {
     "path": "parts.css",
-    "sha256": "56e2ca6e7d112d5717851e1e80f21973ed5d099fc797a60138be2a9698106548"
+    "sha256": "d29bc7f70235da8d863b0c2d5bd0835a6db21db46c8f1f127680fabf6e83aee2"
   },
   "floor-dark": {
     "path": "floor-dark.css",
-    "sha256": "141c58ab7ac1ac153e6f9c2cc7bde27322618cc0bbb86e4aec14f790fd8353ea"
+    "sha256": "086911d11eb42224ad51ac840d126c33e932888d7df5df4ccffa0b84c207951c"
   }
 }

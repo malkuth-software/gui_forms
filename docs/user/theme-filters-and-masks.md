@@ -148,6 +148,11 @@ in it.
 - A damage inside the control spreads by the effect's reach: 1.5 times the blur, rounded
   up, plus 3 units.
 
+A program can also set `PaintGroupEffect::drop_shadow` on an isolated
+group. Its alpha casts the shadow before the other stages run. Offsets
+on each axis and the blur radius are limited to 16 logical units.
+Forced colors suppress a control's group shadow.
+
 Code sets the same effect with `Control::set_content_effect` (C:
 `gf_controls_table.set_content_effect`), which wins over the theme's. Under forced high
 contrast, the effect's color stages (the color functions, `fill()`, `duotone()`,

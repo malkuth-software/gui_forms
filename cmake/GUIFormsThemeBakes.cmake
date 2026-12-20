@@ -15,7 +15,7 @@
 # built-in theme it can reach (the ThemeBase it compiles on, and any
 # built-in theme it builds or offers the user): the C++ themes (gui-forms,
 # classic, modern-flat, xp-style, windows7-style, macos-style,
-# windows-professional, glossy-messenger, lodestone) and the id of any
+# windows-professional, glossy-messenger) and the id of any
 # package folder in assets/themes. The
 # program's own theme packages (gui_forms_add_theme on the target or on a
 # library it links, with their LIBRARY packages) are read without being
@@ -82,12 +82,12 @@ foreach(_gui_forms_manifest IN LISTS _gui_forms_package_manifests)
     list(APPEND _GUI_FORMS_PACKAGE_THEMES ${_gui_forms_package_theme})
 endforeach()
 list(SORT _GUI_FORMS_PACKAGE_THEMES)
-# The C++ themes: the default theme (gui-forms, the ThemeBase every theme
-# starts from) and each file in src/core/theme/built_in_themes, named for
+# The C++ themes include the compatibility base gui-forms. Each
+# file under src/core/theme/built_in_themes is named for
 # the theme it registers (CMakeLists.txt's GUI_FORMS_CODE_THEME_SOURCES).
 file(GLOB _gui_forms_code_theme_sources CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_LIST_DIR}/../src/core/theme/built_in_themes/*.cpp)
-set(_GUI_FORMS_CPP_THEMES gui-forms)
+set(_GUI_FORMS_CPP_THEMES)
 foreach(_gui_forms_code_theme_source IN LISTS _gui_forms_code_theme_sources)
     get_filename_component(_gui_forms_code_theme ${_gui_forms_code_theme_source} NAME_WE)
     list(APPEND _GUI_FORMS_CPP_THEMES ${_gui_forms_code_theme})
@@ -364,6 +364,10 @@ function(_gui_forms_theme_bakes_resolve target themes bakes)
     # The sheets the declared themes and the program's packages hold.
     set(sheets "")
     foreach(id IN LISTS themes)
+        if(id STREQUAL "candy")
+            file(GLOB legacy_sheets "${root}/assets/compatibility/candy/*.css")
+            list(APPEND sheets ${legacy_sheets})
+        endif()
         if(id IN_LIST package_themes)
             file(GLOB theme_sheets "${root}/assets/themes/${id}/*.css")
             list(APPEND sheets ${theme_sheets})
@@ -439,6 +443,10 @@ function(gui_forms_theme_bakes target)
     get_property(package_themes GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES)
     get_property(cpp_themes GLOBAL PROPERTY GUI_FORMS_CPP_THEMES)
     foreach(id IN LISTS BAKES_THEMES)
+        # These two C++ builders predate the registry and keep their ids.
+        if(id STREQUAL "candy" OR id STREQUAL "lodestone")
+            continue()
+        endif()
         if(NOT id IN_LIST package_themes AND NOT id IN_LIST cpp_themes)
             message(FATAL_ERROR "gui_forms_theme_bakes(${target}): THEMES names ${id}, which is no built-in theme")
         endif()

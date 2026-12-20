@@ -196,11 +196,18 @@ constexpr stx::Array<PartDeclaration, 7> check_box_parts =
 constexpr stx::Array<AnatomyState, 11> check_box_states =
     state_declarations(check_box_state_fields);
 
+// A toggle supplies its track and thumb as the same two parts as the
+// square well and its mark. Themes can address the shape separately.
+constexpr stx::Array<CustomStateDeclaration, 1> check_box_custom_states{{
+    {.name = "toggle"},
+}};
+constexpr CustomStateIndex toggle_state{0U};
+
 constexpr ControlAnatomy check_box_anatomy{
     .control_id = "check_box",
     .parts = check_box_parts,
     .states = check_box_states,
-    .custom_states = {},
+    .custom_states = check_box_custom_states,
     .item_systems = {},
 };
 
@@ -211,7 +218,7 @@ namespace {
 // The well a check box's indicator sits in: 15 units high, centred, and
 // twice as wide for the toggle.
 Rect check_box_well(Rect bounds, ChoiceIndicatorStyle style) noexcept {
-    const double width = style == ChoiceIndicatorStyle::toggle ? 30.0 : 15.0;
+    const double width = button_base_detail::choice_well_width(style);
     const Rect well{1.0, std::max(1.0, (bounds.height - 15.0) * 0.5), width, 15.0};
     return well;
 }
@@ -293,7 +300,7 @@ void CheckBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     if (layout.text.present()) {
         record.label = PartGeometry::from_bounds(*layout.text.value());
     }
-    record.focus = PartGeometry::from_bounds(bounds);
+    record.focus = PartGeometry::from_bounds(box);
     // Drawn in the control's states; the content as laid out here.
     const AnatomyStateSet drawn_states = anatomy_states();
     record.well.drawn_states.set(drawn_states);
@@ -303,8 +310,20 @@ void CheckBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     write_parts(anatomy(), check_box_part_fields, record, geometry);
 }
 
+Size CheckBox::measure(Size available) {
+    if (appearance.read() == CheckBoxAppearance::button) {
+        return ButtonBase::measure(available);
+    }
+    const double width = button_base_detail::choice_well_width(indicator_style.read());
+    const Size measured = measure_button(available, width + 2.0);
+    return measured;
+}
+
 AnatomyStateSet CheckBox::anatomy_states() const {
     AnatomyStateSet states = button_anatomy_states();
+    if (appearance.read() != CheckBoxAppearance::button && indicator_style.read() == ChoiceIndicatorStyle::toggle) {
+        states.insert(toggle_state);
+    }
     if (check_state_ == CheckState::checked) {
         states.insert(AnatomyState::checked);
     } else if (check_state_ == CheckState::indeterminate) {
@@ -505,7 +524,7 @@ constexpr PropertySpec check_box_indicator_style_spec{
     .category = "Appearance",
     .description = "How the check mark draws: classic, modern or toggle.",
     .default_value = PropertyDefault::enumerator("indicator_style", "classic", 0),
-    .effects = Dirty::paint | Dirty::semantics,
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
     .enumeration = button_base_detail::choice_indicator_style_enum,
     .bindable = false,
     .assignable_member = true,
@@ -599,7 +618,7 @@ void CheckBox::prepare_write(const decltype(indicator_style)&, ChoiceIndicatorSt
 }
 
 void CheckBox::written(const decltype(indicator_style)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 // property_codemod end CheckBox

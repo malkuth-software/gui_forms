@@ -1,6 +1,18 @@
 {
   "schema": 1,
   "types": {
+    "BrushPlacement": {
+      "summary": "Maps brush texels into local, drawing, surface or stroke coordinates with an affine transform."
+    },
+    "GraphicsPick": {
+      "summary": "Identifies the graphical node that was hit and the point in its local coordinates."
+    },
+    "PathLocation": {
+      "summary": "Gives a point along a measured contour together with the tangent, normal and contour index."
+    },
+    "PenPattern": {
+      "summary": "Describes the dashes, phase and colored bands of a stroke. Cosmetic strokes use device pixels."
+    },
     "Panel": {
       "status": "OBSERVED: bundle 002 split; M4 build, focused tests, and Screen Sharing pass",
       "capture_note": "M4 Complete Showcase crop showing retained group surfaces that inherit Panel paint, background, border, clipping, and semantic behavior.",

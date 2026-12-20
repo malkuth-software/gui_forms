@@ -1,7 +1,10 @@
+#include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/list_view.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -1868,7 +1871,9 @@ Rect ListView::column_cell(const Layout& placed, std::size_t column) const noexc
 }
 
 bool ListView::column_visible(const Layout& placed, std::size_t column) const noexcept {
-    if (placed.header.empty()) {
+    // HeaderStyle::none hides header parts, not the cells below them.
+    // Column visibility is the same horizontal test in either case.
+    if (placed.viewport.width <= 0.0) {
         return false;
     }
     const Rect cell = column_cell(placed, column);
@@ -2250,10 +2255,17 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
     part.alignment = view.read() == ListViewView::large_icon ? PartTextAlignment::center : PartTextAlignment::start;
     part.key.set(PartKey{"text", paint_stable_id_, item_index});
     if (default_content) {
+        // A selected name may use a heavier face. Measure and elide in
+        // the same face that draws the name, leaving sub-items in their
+        // own font.
+        const FontSpec row_font = part.font;
+        const ResolvedFont name_font = product::part_font(*this, font.read(), "text", part.states);
+        part.font = effective_font(name_font.font);
         details_detail::elide_to_width(painter, item.text, part.font, part.bounds.width, paint_text_);
         part.text = lend_paint_text(paint_text_);
         paint_shown(painter, placed, part);
         part.text = {};
+        part.font = row_font;
     }
     if (view.read() == ListViewView::details) {
         AnatomyStateSet sub_states;
@@ -2411,7 +2423,14 @@ ListView::ItemParts ListView::declared_item_parts(const Layout& placed, std::siz
     record.text.drawn.set(drawn.text.bounds);
     record.cell_focus.drawn.set(drawn.cell_focus.bounds);
     record.cell.drawn_states.set(states);
-    record.item_face.drawn_states.set(states);
+    AnatomyStateSet face_states = states;
+    if (hot_index_.present() && !multi_select.read() && !states.contains(AnatomyState::hot) &&
+        states.contains(AnatomyState::selected) && !visual_context().high_contrast &&
+        product::structure(*this).geometry.selection_follows_pointer) {
+        // Selection remains on the name, and in the accessibility tree.
+        face_states.erase(AnatomyState::selected);
+    }
+    record.item_face.drawn_states.set(face_states);
     record.check_well.drawn_states.set(states);
     record.check.drawn_states.set(states);
     record.icon.drawn_states.set(states);
@@ -2527,12 +2546,42 @@ ListView::GroupParts ListView::group_parts(const Layout& placed, std::size_t ban
     return parts;
 }
 
+Insets ListView::visual_outsets() const noexcept {
+    // The entire view is one editor well. Scrolling its items does not
+    // move the well or the light at its edge.
+    const Rect box = committed_arranged_bounds();
+    PartPaint well{};
+    well.family = ControlVisualRole::editor;
+    well.role = PartRole::well;
+    well.bounds = Rect{0.0, 0.0, box.width, box.height};
+    well.states = anatomy_states();
+    well.states.erase(AnatomyState::hot);
+    well.states.erase(AnatomyState::focus_visible);
+    well.key.set(PartKey{"well", {}, {}});
+    const Size size{box.width, box.height};
+    const SurfaceMaterial& floor = product::floor_recipe(*this, well.family, visual_context()).material;
+    try {
+        const ThemeEngine::PartPlan plan = product::part_plan(*this, well);
+        if (plan.drawing != ThemeEngine::PartDrawing::primitive || !plan.resolution.materials_authored) {
+            return surface_material_visual_outsets(floor, size);
+        }
+        SurfaceMaterial material{};
+        assemble_material(floor, plan.resolution.materials, size, material);
+        return surface_material_visual_outsets(material, size);
+    } catch (const std::exception& error) {
+        detail::fail_fast("list_view.visual_outsets", error.what());
+    }
+}
+
 void ListView::on_paint(Painter& painter, Rect) {
     const Layout placed = layout();
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
     well.bounds = placed.well;
+    well.states = anatomy_states();
+    well.states.erase(AnatomyState::hot);
+    well.states.erase(AnatomyState::focus_visible);
     well.key.set(PartKey{"well", {}, {}});
     paint_shown(painter, placed, well);
     if (!placed.header.empty()) {
@@ -2933,6 +2982,15 @@ void ListView::request_column_click(std::size_t column) {
 }
 
 void ListView::handle_pointer(PointerEvent& event) {
+    if (event.action == PointerAction::leave) {
+        if (hot_index_.present() || hot_column_.present()) {
+            hot_index_.reset();
+            conceal_cut_off_text();
+            hot_column_.reset();
+            invalidate(Dirty::paint);
+        }
+        return;
+    }
     if (!eligible_for_input()) {
         return;
     }
@@ -2979,47 +3037,6 @@ void ListView::handle_pointer(PointerEvent& event) {
         handle_pointer(event);
         return;
     }
-    const Layout placed = layout();
-    if (event.action == PointerAction::leave) {
-        if (hot_index_.present() || hot_column_.present()) {
-            hot_index_.reset();
-            conceal_cut_off_text();
-            hot_column_.reset();
-            invalidate(Dirty::paint);
-        }
-        return;
-    }
-    const Hit hit = hit_test(placed, local);
-    if (event.action == PointerAction::move || event.action == PointerAction::enter) {
-        const bool on_item = hit.zone == HitZone::item || hit.zone == HitZone::check;
-        // Only clickable headers track the pointer.
-        const bool on_header = hit.zone == HitZone::header && header_style.read() == ListViewHeaderStyle::clickable;
-        const stxlib::Optional<std::size_t> next_hot = on_item ? stxlib::Optional<std::size_t>::of(hit.index) : stxlib::Optional<std::size_t>::none();
-        const stxlib::Optional<std::size_t> next_column =
-            on_header ? stxlib::Optional<std::size_t>::of(hit.index) : stxlib::Optional<std::size_t>::none();
-        // Activation by click shows the hand over items (Windows Forms' hot
-        // tracking for one_click and two_click).
-        const bool clickable_items = activation.read() != ListViewActivation::standard;
-        if (hit.zone == HitZone::divider) {
-            cursor = stxlib::Optional<CursorKind>::of(CursorKind::resize_horizontal);
-        } else if (on_item && clickable_items) {
-            cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
-        } else {
-            cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
-        }
-        if (next_hot != hot_index_ || next_column != hot_column_) {
-            hot_index_ = next_hot;
-            hot_column_ = next_column;
-            invalidate(Dirty::paint);
-        }
-        reveal_cut_off_text(placed, hit, local);
-        return;
-    }
-    // A press goes to the row under the reveal, which then shows the row as
-    // the press leaves it.
-    if (event.action == PointerAction::down) {
-        conceal_cut_off_text();
-    }
     if (event.action == PointerAction::wheel) {
         if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) {
             return;
@@ -3057,11 +3074,8 @@ void ListView::handle_pointer(PointerEvent& event) {
                     place_label_editor(moved);
                 }
             }
-            event.handled = true;
-            return;
-        }
-        const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
-        if (sideways && view.read() == ListViewView::details) {
+        } else if (view.read() == ListViewView::details &&
+                   (event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift))) {
             const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;
             set_horizontal_offset(std::max(0.0, horizontal_offset_ - delta * horizontal_key_step * 2.0));
         } else {
@@ -3075,7 +3089,44 @@ void ListView::handle_pointer(PointerEvent& event) {
             scroll_lines(delta > 0.0 ? -wheel_lines : wheel_lines);
         }
         event.handled = true;
+        if (!is_alive() || !eligible_for_input()) {
+            return;
+        }
+    }
+    const Layout placed = layout();
+    const Hit hit = hit_test(placed, local);
+    // A wheel moves the content under a stationary pointer. Read the
+    // new layout before marking the row. No mouse move is dispatched.
+    if (event.action == PointerAction::move || event.action == PointerAction::enter ||
+        event.action == PointerAction::wheel) {
+        const bool on_item = hit.zone == HitZone::item || hit.zone == HitZone::check;
+        // Only clickable headers track the pointer.
+        const bool on_header = hit.zone == HitZone::header && header_style.read() == ListViewHeaderStyle::clickable;
+        const stxlib::Optional<std::size_t> next_hot = on_item ? stxlib::Optional<std::size_t>::of(hit.index) : stxlib::Optional<std::size_t>::none();
+        const stxlib::Optional<std::size_t> next_column =
+            on_header ? stxlib::Optional<std::size_t>::of(hit.index) : stxlib::Optional<std::size_t>::none();
+        // Activation by click shows the hand over items (Windows Forms' hot
+        // tracking for one_click and two_click).
+        const bool clickable_items = activation.read() != ListViewActivation::standard;
+        if (hit.zone == HitZone::divider) {
+            cursor = stxlib::Optional<CursorKind>::of(CursorKind::resize_horizontal);
+        } else if (on_item && clickable_items) {
+            cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+        } else {
+            cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+        }
+        if (next_hot != hot_index_ || next_column != hot_column_) {
+            hot_index_ = next_hot;
+            hot_column_ = next_column;
+            invalidate(Dirty::paint);
+        }
+        reveal_cut_off_text(placed, hit, local);
         return;
+    }
+    // A press goes to the row under the reveal, which then shows the row as
+    // the press leaves it.
+    if (event.action == PointerAction::down) {
+        conceal_cut_off_text();
     }
     if (event.action == PointerAction::down) {
         if (event.button != PointerButton::primary && event.button != PointerButton::secondary) {
@@ -3852,7 +3903,7 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
     const bool table = publishes_table();
     // A table's column headers first, in reading order; a header's press
     // raises column_click.
-    for (std::size_t column = 0; table && column < columns_.size(); ++column) {
+    for (std::size_t column = 0; table && !placed.header.empty() && column < columns_.size(); ++column) {
         if (!column_visible(placed, column)) {
             continue;
         }
@@ -4212,6 +4263,10 @@ void ListView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(placed.well);
     record.well = PartGeometry::from_bounds(placed.well);
+    AnatomyStateSet well_states = anatomy_states();
+    well_states.erase(AnatomyState::hot);
+    well_states.erase(AnatomyState::focus_visible);
+    record.well.drawn_states.set(well_states);
     record.header = PartGeometry::from_bounds(placed.header);
     record.vertical_scroll_bar = PartGeometry::from_bounds(placed.vertical_bar);
     record.horizontal_scroll_bar = PartGeometry::from_bounds(placed.horizontal_bar);
@@ -4269,7 +4324,7 @@ std::size_t ListView::realized_sub_item_column(const Layout& placed, std::size_t
 
 std::size_t ListView::realized_item_count() const {
     const Layout placed = layout();
-    const std::size_t columns = view.read() == ListViewView::details ? visible_column_count(placed) : 0U;
+    const std::size_t columns = placed.header.empty() ? 0U : visible_column_count(placed);
     const std::size_t result =
         realized_row_count(placed) + realized_sub_item_count(placed) + columns + realized_group_count(placed);
     return result;
@@ -4295,7 +4350,7 @@ ListView::RealizedSlot ListView::realized_slot(const Layout& placed, std::size_t
         slot.column = realized_sub_item_column(placed, position % per_row);
         return slot;
     }
-    const std::size_t columns = view.read() == ListViewView::details ? visible_column_count(placed) : 0U;
+    const std::size_t columns = placed.header.empty() ? 0U : visible_column_count(placed);
     if (item < rows + sub_items + columns) {
         slot.system = column_system;
         slot.column = visible_column(placed, item - rows - sub_items);
@@ -4440,7 +4495,7 @@ std::vector<ListView::SubItem> ListView::realized_sub_items() const {
 
 std::vector<ListView::Column> ListView::realized_columns() const {
     const Layout placed = layout();
-    const std::size_t count = view.read() == ListViewView::details ? visible_column_count(placed) : 0U;
+    const std::size_t count = placed.header.empty() ? 0U : visible_column_count(placed);
     std::vector<Column> records;
     records.reserve(count);
     for (std::size_t position = 0; position < count; ++position) {

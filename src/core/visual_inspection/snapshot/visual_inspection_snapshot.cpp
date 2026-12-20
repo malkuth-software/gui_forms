@@ -559,7 +559,13 @@ void append_material(std::ostringstream& output,
     if (material.rim_relief.has_value()) {
         const MaterialRimRelief& relief = *material.rim_relief;
         output << ",\"rim_relief\":{\"mode\":";
-        append_json_string(output, relief.mode == MaterialRimReliefMode::raised ? "raised" : "sunk");
+        switch (relief.mode) {
+        case MaterialRimReliefMode::raised: append_json_string(output, "raised"); break;
+        case MaterialRimReliefMode::outer_raised: append_json_string(output, "outer-raised"); break;
+        case MaterialRimReliefMode::outer_sunk: append_json_string(output, "outer-sunk"); break;
+        case MaterialRimReliefMode::sunk:
+        default: append_json_string(output, "sunk"); break;
+        }
         output << ",\"band\":" << relief.band << ",\"strength\":" << relief.strength;
         if (relief.shade.has_value()) {
             output << ",\"shade\":";
@@ -635,6 +641,11 @@ void append_operation(std::ostringstream& output,
         output << ",\"group_effect\":{\"colour_filter\":" << (effect.colour_filter ? "true" : "false")
                << ",\"colour_table\":" << (effect.colour_filter.table() != nullptr ? "true" : "false")
                << ",\"blur\":" << effect.blur << ",\"masks\":" << effect.masks.size();
+        if (effect.drop_shadow.present()) {
+            output << ",\"drop_shadow\":";
+            append_drop_shadow(output, effect.drop_shadow);
+            output << ",\"shadow_spread\":" << effect.shadow_spread;
+        }
         // Written only for a vector mask, so other snapshots keep their
         // bytes.
         if (effect.vector_mask) {

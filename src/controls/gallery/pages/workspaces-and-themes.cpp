@@ -226,12 +226,12 @@ private:
             gui_forms::detail::make_library_shared<Command>("gallery.workspaces.themes.command", "Theme"));
         theme_gallery_ = make_control<RibbonGallery>(StableId("gallery.workspaces.themes.gallery"));
         (*theme_gallery_).accessible_name = "Themes";
-        (*theme_gallery_).item_size = Size{100.0, 26.0};
+        (*theme_gallery_).item_size = Size{140.0, 18.0};
         (*theme_gallery_).show_labels = true;
         (*theme_gallery_).visible_rows = 2U;
         (*theme_gallery_).set_column_range(2U, 3U);
-        (*theme_gallery_).columns = 3U;
-        std::vector<RibbonGalleryCategory> categories{{"familiar", "Familiar themes"}};
+        (*theme_gallery_).columns = 2U;
+        std::vector<RibbonGalleryCategory> categories{{"familiar", "Themes"}};
         std::vector<RibbonGalleryItem> items{};
         for (const BuiltInTheme& theme : built_in_themes()) {
             items.push_back({std::string(theme_item_prefix) + std::string(theme.id), std::string(theme.title), {},
@@ -239,7 +239,7 @@ private:
         }
         (*theme_gallery_).set_items(std::move(categories), std::move(items));
         (*theme_gallery_).command = theme_command_;
-        (*box).add_at(theme_gallery_, {12.0, 28.0, 312.0, 64.0});
+        (*box).add_at(theme_gallery_, {12.0, 24.0, 312.0, 72.0});
 
         theme_sample_ = group("gallery.workspaces.themes.sample", "Preview", {312.0, 160.0});
         (*box).add_at(theme_sample_, {12.0, 100.0, 312.0, 160.0});

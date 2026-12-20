@@ -1121,8 +1121,15 @@ void link_view_categories() noexcept {
     if (_trackingArea != nil) {
         [self removeTrackingArea:_trackingArea];
     }
+    // An owned drop-down can keep the key in its opener for its
+    // entire lifetime. Its pointer events must not depend on becoming
+    // key. Ordinary document windows still track only while key.
+    NSWindow* const window = self.window;
+    const bool passive = window != nil && (window.styleMask & NSWindowStyleMaskNonactivatingPanel) != 0U &&
+                         window.ignoresMouseEvents == NO;
+    const NSTrackingAreaOptions tracking = passive ? NSTrackingActiveInActiveApp : NSTrackingActiveInKeyWindow;
     const NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited |
-        NSTrackingMouseMoved | NSTrackingCursorUpdate | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect;
+        NSTrackingMouseMoved | NSTrackingCursorUpdate | tracking | NSTrackingInVisibleRect;
     NSTrackingArea* const area = [[NSTrackingArea alloc] initWithRect:NSZeroRect
                                                               options:options
                                                                 owner:self

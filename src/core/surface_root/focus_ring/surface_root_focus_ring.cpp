@@ -61,6 +61,8 @@
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
@@ -232,6 +234,47 @@ stxlib::Optional<Rect> focus_part_bounds(const Control& control) {
     return stxlib::Optional<Rect>::of(geometry.bounds);
 }
 
+// Read the part whose face occupies the focus box. A round button can
+// have a very different profile from the theme's ordinary key.
+double focus_radius(const Control& control, const Rect box, const double fallback) {
+    const ControlAnatomy& anatomy = control.anatomy();
+    if (anatomy.parts.size() > maximum_control_parts) {
+        return fallback;
+    }
+    PartGeometryBuffer buffer{};
+    buffer.count = anatomy.parts.size();
+    control.fill_part_geometry(std::span<PartGeometry>(buffer.geometry.data(), buffer.count));
+    for (std::size_t index = 0U; index < buffer.count; ++index) {
+        const PartGeometry& shape = buffer.geometry[index];
+        const PartDeclaration& declared = anatomy.parts[index];
+        if (!shape.present || shape.bounds != box) {
+            continue;
+        }
+        PartPaint face;
+        switch (declared.role) {
+        case PartRole::face:
+        case PartRole::thumb: face.family = ControlVisualRole::button; break;
+        case PartRole::well: face.family = ControlVisualRole::editor; break;
+        case PartRole::track: face.family = ControlVisualRole::choice; break;
+        default: continue;
+        }
+        face.role = declared.role;
+        face.bounds = box;
+        face.states = control.anatomy_states();
+        face.key.set(PartKey{declared.name, {}, {}});
+        const ControlVisualContext context = part_visual_context(control, face.states);
+        const SurfaceMaterial& floor = product::floor_recipe(control, face.family, context).material;
+        const ThemeEngine::PartPlan plan = product::part_plan(control, face);
+        if (plan.drawing != ThemeEngine::PartDrawing::primitive || !plan.resolution.materials_authored) {
+            return floor.corner_radius;
+        }
+        SurfaceMaterial material{};
+        assemble_material(floor, plan.resolution.materials, Size{box.width, box.height}, material);
+        return material.corner_radius;
+    }
+    return fallback;
+}
+
 // The part of `rect` (window coordinates) inside every ancestor's client
 // rectangle, or none: what the user sees of the control. The ring goes
 // around this, so it marks what can be seen, not what a clip hides; a
@@ -303,7 +346,8 @@ void SurfaceRoot::refresh_focus_ring() {
             const double bottom = std::round((shown.y + shown.height + outset) * scale) / scale;
             next.line = Rect{left, top, std::max(right - left, 0.0), std::max(bottom - top, 0.0)};
             const double limit = std::min(next.line.width, next.line.height) * 0.5;
-            next.radius = std::clamp(recipe.material.corner_radius + outset, 0.0, std::max(limit, 0.0));
+            const double radius = focus_radius(*active, local, recipe.material.corner_radius);
+            next.radius = std::clamp(radius + outset, 0.0, std::max(limit, 0.0));
             next.width = width;
             next.glint_width = 1.0 / scale;
             next.solid = context.high_contrast;

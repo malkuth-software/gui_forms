@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,9 @@ struct ThemeSourceRecord final {
     // and the name its diagnostics give it.
     std::string text{};
     std::string file{};
+    // Preserve the boundary between base and program palette budgets
+    // when recompiling an inline style or a composite look.
+    std::optional<std::uint32_t> base_end{};
     // The theme's compilation's tokens and tree of `text` (P12b): an
     // inline style compiled against the theme tokenizes and parses only its
     // own rules after them (ThemeCompileInput::prefix_parse). Empty for a

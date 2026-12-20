@@ -18,8 +18,9 @@ package, compiles its sheet with the sheets it imports (imported sheets first, a
 CSS) and returns either a `Theme` with any warnings or a refusal with its diagnostics.
 
 ```json
-{"format": "gui-forms-theme/1", "name": "candy", "version": "1.0.0", "engine": ">=0.3",
+{"format": "gui-forms-theme/1", "name": "gui-material", "version": "1.1.0", "engine": ">=0.3",
  "floor": {"path": "floor.css", "sha256": "..."},
+ "floor-dark": {"path": "floor-dark.css", "sha256": "..."},
  "sheet": {"path": "parts.css", "sha256": "..."}}
 ```
 
@@ -41,6 +42,8 @@ kind ([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)).
 | `focus-ring: <width> <offset>` | the window's focus ring in physical lengths, two `dpx` lengths of 1 to 64 device pixels each, `3dpx 2dpx` by default ([GUI.Forms input and focus: the focus ring](input-and-focus.md#the-focus-ring)) |
 | `pressed-offset: <x> <y>` | how far pressed content moves, -8 to 8px each |
 | `scroll-arrows: auto \| none` | whether scroll bars draw arrows |
+| `selection-field: persistent \| follow-pointer` | In a single-choice list or tree, `follow-pointer` lends the selected row's background to the candidate while preserving the selected label and value. The default is `persistent`. |
+| `show-diagnostics: on \| off` | Draw a faint line inside each control's allocated bounds. Default off. A present `PresentationOverrides::show_diagnostics` masks the sheet in either direction. Forced colors suppress the lines. |
 | `splitter-grip-reach: <length>` | how near the pointer comes before a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it hidden |
 | `state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>` | the state derivation's table, six fractions or percentages from 0 to 1, `8% 10% 12% 16% 38% 50%` by default; see [State colours from one rule](#state-colours-from-one-rule) |
 | compatibility colors | `face`, `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`, `accent`, `accent-light`, `link`, `visited-link`, read by controls outside the role model |
@@ -84,7 +87,13 @@ cascade's materials and the resolver's text), never per frame.
 Without a floor, the sheets compile onto a built-in theme, whose recipes stand wherever
 the sheets set nothing. `ThemeCompileOptions::base` names it:
 
-- `default_theme_base`, the default, which is GUI.Forms' own theme `gui-forms`. Its
+- `ThemeBase::gui_theme` is the default. A project inherits the same floor
+  and part rules as a bare GUI.Theme window, including the authored Night
+  values. Set `ThemeCompileOptions::accent_seeding` to the `gui_theme`
+  derivation and `GuiThemeMode::color` to use Color under project styles.
+  Set `system_colours.accent` to the input hint. When tracking system
+  changes, rebuild the project's own packages on `system_colour_hints_changed`.
+- `ThemeBase::gui_forms` is the earlier Gui.Prototype base. Its
   light sheet comes first in the cascade, so the package's rules override it and may
   read its color roles. Its dark variant is derived by rule: the package's colors are
   written in light terms and darken by the same rule in a dark window, so a package on
@@ -94,10 +103,8 @@ the sheets set nothing. `ThemeCompileOptions::base` names it:
   diagnostics) come first in the cascade, so the package's sheets override them.
 
 `gui-forms` draws its control families from a floor sheet (`gui_forms_floor_sheet()`) of
-`:family()` blocks, read once into its recipes when the theme is first built. A familiar
-theme (`familiar_theme(FamiliarTheme)`) is a theme a window shows
-(`SurfaceRoot::set_theme`, or `ApplicationResources::set_theme` for every window), not a
-base a package compiles onto.
+`:family()` blocks, read once into its recipes when the theme is first built. Use `familiar_theme(FamiliarTheme)` for an explicit window or application override.
+Only the named bases above participate in package compilation.
 
 ## The cascade of an application
 

@@ -23,8 +23,8 @@ namespace gui_forms {
 // the theme language, never the vendors' bitmaps. Literal Windows
 // rendering (raised buttons, sunken cells) lives only in these themes.
 // Each is a floor sheet of `:family()` blocks (as the default theme's),
-// evaluated once into its recipes over a structure-only recipe; none has a
-// parts sheet, so parts the engine paints draw from those recipes. Each
+// evaluated once into its recipes over a structure-only recipe. A parts
+// sheet can then specify individual surfaces, geometry and states. Each
 // follows its visual reference where the engine can express it: 7.css for
 // windows7-style, XP.css for xp-style, Windows 2000's standard scheme and
 // frame controls for classic, Puppertino for macos-style. A reference value an enabled
@@ -64,6 +64,8 @@ enum class FamiliarTheme : std::uint8_t {
     // off-white stock, a glass menu bar in the caption's purple, lilac
     // rows and tabs, light only.
     glossy_messenger,
+    // Compatibility entries keep their original enum values and
+    // builders. The installed theme list omits Lodestone and Candy.
     // `lodestone`: the self-adjusting theme (owner, 2026-11-28 and
     // 2026-11-29), derived from one color by the perceptual depth rules
     // (gui_forms/theme/perception): layers, states, text and accent, light
@@ -77,11 +79,11 @@ enum class FamiliarTheme : std::uint8_t {
     // builds any flavour, and as a program theme it follows the host's
     // accent. Light only.
     candy,
-    // `gui-material`: gui.material, one near-neutral
-    // plane with a faint GOST 397 blue-green bias, shelves sunk into it whose
-    // rims are drawn by the dithered bulge law, and illuminated keys lit by a
-    // soft green lamp; light and dark.
+    // Compatibility builders for the two pre-merger looks.
     gui_material,
+    gui_professional,
+    // The first current package after the retained compatibility IDs.
+    gui_theme,
     count,
 };
 
@@ -89,7 +91,7 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
 // `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
-// `candy`, `gui-material`); empty for `count`.
+// `candy`, `gui-material`, `gui-professional`, `gui-theme`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
@@ -111,8 +113,8 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 struct GUI_FORMS_API FamiliarThemeBuild final {
     std::shared_ptr<const Theme> theme{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
-    // The compiler's work for the floor sheet (ThemeCompileWork::
-    // operations), a count independent of the machine.
+    // Work for the light floor, any dark floor and the parts, counted in
+    // ThemeCompileWork operations independently of the machine.
     std::uint64_t compile_operations{};
     // Wall time of the build, on the first call's thread.
     std::chrono::nanoseconds build_time{};
@@ -158,18 +160,36 @@ struct GUI_FORMS_API CandySeed final {
 // Built when the flavour changes, never per frame.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_candy_theme(const CandySeed& seed);
 
-// gui.material's accent: the color its keys' lamps take the hue of
-// (candidate 1's green the reference). It colors the lamps alone; the
-// materials are candidate 1's neutrals.
+// Depth uses fixed blue and gold. Only Color reads the accent or tracks
+// the host. Its package assigns the lightness of each step in the chart.
+struct GUI_FORMS_API GuiThemeSeed final {
+    Color accent{Color::rgba(0x32, 0x6c, 0xb4)};
+    bool follows_host{true};
+    GuiThemeMode mode{GuiThemeMode::depth};
+};
+
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed);
+
+// Compatibility inputs for the former Material and Professional themes.
 struct GUI_FORMS_API GuiMaterialSeed final {
-    Color accent{Color::rgba(0x48, 0xaa, 0x32)};
-    // As PerceptualSeed::follows_host.
+    Color accent{Color::rgba(0x50, 0x60, 0xb1)};
     bool follows_host{true};
 };
 
-// The `gui-material` theme of `seed`, light and dark: derived, written as
-// sheets, built as the familiar themes are, and checked. Built when the
-// seed changes, never per frame.
+// The frame hue in gui.professional. Paper, blue selections and gold
+// commands keep their own colours under every frame.
+struct GUI_FORMS_API GuiProfessionalSeed final {
+    Color accent{Color::rgba(0x32, 0x6c, 0xb4)};
+    bool follows_host{true};
+};
+
+// The `gui-professional` package in both schemes. Changing the seed
+// rebuilds the frame, ribbon and workspace with independent lightness
+// stops, keeping the colours of selected records and commands.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_professional_theme(const GuiProfessionalSeed& seed);
+
+// The `gui-material` package in both schemes. The accent selects a
+// calibrated hue for interaction states. The window keeps its own light.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed);
 
 // A seed from the host's accent (ApplicationResources::system_colour_hints,
@@ -189,16 +209,10 @@ struct GUI_FORMS_API GuiMaterialSeed final {
 [[nodiscard]] GUI_FORMS_API const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme);
 [[nodiscard]] GUI_FORMS_API std::shared_ptr<const Theme> familiar_theme(FamiliarTheme theme);
 
-// The built-in theme registry (owner, 2026-12-16: the registry accumulates
-// the themes from a directory, so no list is kept by hand). It holds every
-// theme GUI.Forms ships: those written in C++ (FamiliarTheme, without its
-// own package) and every package in assets/themes, which the build collects
-// by folder and embeds (cmake/embed_theme_packages.cmake), each with the id,
-// title and order its manifest gives. Adding or removing a theme folder is
-// the whole change: the registry, and every list a program builds from it,
-// follows. A package that is also a FamiliarTheme (candy, gui-material,
-// whose builds derive from an accent) keeps its FamiliarTheme, so its
-// seeded builders still apply.
+// The registry collects C++ themes and packages under assets/themes.
+// A package supplies its id, title and order in its manifest. A theme
+// with a seeded builder retains that builder. Lookup includes the older
+// names kept for saved settings. The chooser lists current entries only.
 struct GUI_FORMS_API BuiltInTheme final {
     // The theme's id: a FamiliarTheme's, or its package's directory name.
     std::string_view id{};
@@ -212,10 +226,12 @@ struct GUI_FORMS_API BuiltInTheme final {
     bool packaged{};
 };
 
-// Every built-in theme, by order and then id. Static storage, made on the
+// The current choices, by order and then id. Deprecated themes remain
+// available by explicit id to existing programs. Static storage, made on the
 // first call (thread-safe).
 [[nodiscard]] GUI_FORMS_API std::span<const BuiltInTheme> built_in_themes();
-// The built-in theme `id` names, or null.
+// An explicit lookup includes deprecated themes for compatibility.
+// Gui.Prototype retains the gui-forms id and accepts gui-prototype too.
 [[nodiscard]] GUI_FORMS_API const BuiltInTheme* built_in_theme_named(std::string_view id);
 // The theme's build, made on its first call (thread-safe) and kept for the
 // life of the program: a FamiliarTheme's familiar_theme_build, else its

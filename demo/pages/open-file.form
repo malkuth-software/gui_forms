@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.open.document" design-size="1000 660">
+  <flex-panel id="gallery.open.flow" margin="0" padding="8 14" auto-scroll="false"
+      style="flex-direction: column; row-gap: 12px">
+    <flex-panel id="gallery.open.location" margin="0" auto-scroll="false"
+        style="flex-direction: row; align-items: center; column-gap: 5px">
+      <button id="gallery.open.back" classes="navigation-key" accessible-name="Back" item-style="width: 28px; height: 28px"/>
+      <button id="gallery.open.forward" classes="navigation-key" accessible-name="Forward" item-style="width: 28px; height: 28px"/>
+      <combo-box id="gallery.open.path" accessible-name="Location"
+          items="'North Shore' 'North Shore   /   Pictures' 'North Shore   /   Pictures   /   Morning' 'North Shore   /   Pictures   /   Evening' 'North Shore   /   Notes' 'Favourites' 'Recent files'"
+          selected-index="0" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <text-box id="gallery.open.search" accessible-name="Search this folder" placeholder-text="Search by name" item-style="width: 234px"/>
+    </flex-panel>
+    <flex-panel id="gallery.open.options" margin="0" auto-scroll="false"
+        style="flex-direction: row; align-items: center; column-gap: 9px">
+      <label id="gallery.open.count" text="Files" classes="pane-heading" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <label id="gallery.open.order-label" text="Sort by"/>
+      <combo-box id="gallery.open.order" accessible-name="Sort files by" items="'Date modified' Name Size" selected-index="0"
+          item-style="min-width: 148px"/>
+      <check-box id="gallery.open.preview" text="Preview" checked="true"/>
+    </flex-panel>
+    <flex-panel id="gallery.open.browser" margin="0" auto-scroll="false"
+        style="flex-direction: row; column-gap: 12px; align-items: stretch" item-style="height: 382px">
+      <tree-view id="gallery.open.places" accessible-name="Folders" margin="0" item-style="width: 176px"/>
+      <list-view id="gallery.open.files" accessible-name="Files" margin="0" item-style="flex-grow: 1; flex-basis: 0px; min-width: 255px"/>
+      <flex-panel id="gallery.open.inspector" margin="0" padding="8 0" auto-scroll="false"
+          style="flex-direction: column; row-gap: 10px" item-style="width: 248px">
+        <picture-box id="gallery.open.picture" accessible-name="Selected picture" size-mode="zoom" margin="0"
+            item-style="height: 155px"/>
+        <label id="gallery.open.caption" text="Preview" classes="pane-heading" text-wrapping="word"/>
+        <label id="gallery.open.description" text="" text-wrapping="word" vertical-alignment="start"
+            item-style="flex-grow: 1; flex-basis: 0px"/>
+      </flex-panel>
+    </flex-panel>
+    <grid-panel id="gallery.open.fields" margin="0" auto-scroll="false"
+        style="grid-template-columns: auto 1fr 218px; gap: 10px 12px; align-items: center">
+      <label id="gallery.open.filename-label" text="File name"/>
+      <text-box id="gallery.open.filename" accessible-name="File name"/>
+      <combo-box id="gallery.open.kind" accessible-name="Files of type"
+          items="'All supported files' 'Pictures (*.png)' 'Notes (*.txt)'" selected-index="0"/>
+    </grid-panel>
+    <flex-panel id="gallery.open.actions" margin="0" auto-scroll="false"
+        style="flex-direction: row; align-items: center; column-gap: 10px">
+      <label id="gallery.open.message" classes="muted body" text="" text-wrapping="word"
+          item-style="flex-grow: 1; flex-basis: 0px"/>
+      <button id="gallery.open.accept" text="Open" visual-style="accent" item-style="min-width: 112px"/>
+      <button id="gallery.open.cancel" text="Cancel" item-style="min-width: 112px"/>
+    </flex-panel>
+    <flex-panel id="gallery.open.reader" margin="0" auto-scroll="false" visible="false"
+        style="flex-direction: column; align-items: center; row-gap: 14px">
+      <label id="gallery.open.title" text="" classes="title-text"/>
+      <picture-box id="gallery.open.proof" margin="0" size-mode="zoom" accessible-name="Opened picture"
+          item-style="height: 382px; align-self: stretch"/>
+      <label id="gallery.open.note" text="" text-wrapping="word" item-style="width: 560px"/>
+      <button id="gallery.open.close" text="Back to files" item-style="min-width: 138px"/>
+    </flex-panel>
+  </flex-panel>
+</scaled-panel>

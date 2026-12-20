@@ -4,6 +4,7 @@
 
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace gui_forms {
@@ -84,6 +85,19 @@ bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept {
     if (!(effect.blur >= 0.0 && effect.blur <= maximum_paint_group_effect_blur)) {
         return false;
     }
+    const MaterialDropShadow* const shadow = effect.drop_shadow.value();
+    const double spread_limit = shadow != nullptr ? maximum_paint_group_shadow_spread : 0.0;
+    if (!(effect.shadow_spread >= 0.0 && effect.shadow_spread <= spread_limit)) {
+        return false;
+    }
+    if (shadow != nullptr) {
+        const bool placed = std::abs((*shadow).offset.x) <= maximum_paint_group_shadow_offset &&
+                            std::abs((*shadow).offset.y) <= maximum_paint_group_shadow_offset;
+        const bool bounded = (*shadow).blur_radius >= 0.0 && (*shadow).blur_radius <= maximum_paint_group_effect_blur;
+        if (!placed || !bounded) {
+            return false;
+        }
+    }
     if (effect.vector_mask && !valid_paint_group_mask(*effect.vector_mask)) {
         return false;
     }
@@ -112,10 +126,24 @@ bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept {
 }
 
 double paint_group_effect_reach(const PaintGroupEffect& effect) noexcept {
-    if (!(effect.blur > 0.0)) {
-        return 0.0;
+    double reach = effect.blur > 0.0 ? std::ceil(1.5 * effect.blur) + 3.0 : 0.0;
+    const MaterialDropShadow* const shadow = effect.drop_shadow.value();
+    if (shadow != nullptr) {
+        const double blur = (*shadow).blur_radius;
+        if (blur > 0.0) {
+            reach += std::ceil(1.5 * blur) + 3.0;
+        }
+        if (effect.shadow_spread > 0.0) {
+            reach += std::ceil(effect.shadow_spread) + 1.0;
+        }
+        const Point shift = (*shadow).offset;
+        const double moved = std::max(std::abs(shift.x), std::abs(shift.y));
+        // Offsets round to the nearest device pixel. Half a pixel at
+        // the minimum scale is one logical unit.
+        if (moved > 0.0) {
+            reach += std::ceil(moved) + 1.0;
+        }
     }
-    const double reach = std::ceil(1.5 * effect.blur) + 3.0;
     return reach;
 }
 

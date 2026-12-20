@@ -197,6 +197,7 @@ private:
     void report_top_index();
     // Repaints one shown row; nothing for a row outside the shown window.
     void invalidate_row(std::size_t index);
+    void set_hovered_row(stxlib::Optional<std::size_t> next);
     // The index of an authored stable item ID, or none.
     [[nodiscard]] stxlib::Optional<std::size_t> index_of_item_stable_id(std::string_view stable_id);
 

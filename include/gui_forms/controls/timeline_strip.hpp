@@ -108,7 +108,7 @@ private:
     void on_range(std::uint32_t generation, double minimum_value, double maximum_value);
     void on_value(std::uint32_t generation, double value);
     void on_scroll(std::uint32_t generation, const RangeScrollEvent& event);
-    // Places the kept labels in the current size and range.
+    // Places the kept labels in the current size, font and range.
     void lay_out();
     // The thumb label's face and text in local coordinates, at `value`.
     [[nodiscard]] Rect thumb_face() const noexcept;
@@ -128,8 +128,8 @@ private:
     std::vector<TimelineLabel> labels_{};
     std::vector<Placed> placed_{};
     std::vector<std::size_t> shown_{};
-    // The thumb text's size, measured when the section at the value
-    // changes.
+    FontSpec placed_font_{};
+    // Remeasure the thumb text when its section or font changes.
     std::size_t thumb_section_{0U};
     bool thumb_section_present_{false};
     Size thumb_text_size_{};

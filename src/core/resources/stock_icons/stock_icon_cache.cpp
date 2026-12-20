@@ -3,6 +3,8 @@
 #include "stock_icon_cache.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/resources/stock_icons/stock_alert_icon.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -279,6 +281,50 @@ void detail::prebake_stock_icons(double scale) {
     process_cache().prebake(scale);
 }
 
+// Use all layers, including the reach of a stroked outline. The stock
+// grid can have unequal side bearings. At 20 units, for example, the
+// left and right chevrons each have almost a unit of directional bias.
+void detail::paint_stock_glyph(Painter& painter, const Control& control, ImageId symbol, Rect slot, Color ink,
+                               double opacity) {
+    Rect square = centred_square(slot);
+    if (!square.finite() || square.empty() || !(opacity > 0.0)) {
+        return;
+    }
+    const stxlib::Optional<StockIcon> icon = stock_icon_for_image(symbol, square.width);
+    if (icon.absent()) {
+        return;
+    }
+    std::shared_ptr<const StockIconVectors> source = control.effective_theme().stock_icon_replacement(*icon.value());
+    if (!source) {
+        source = stock_icon_vectors(*icon.value());
+    }
+    if (!source) {
+        return;
+    }
+    const StockIconVectors& vectors = *source;
+    Rect bounds{};
+    for (std::size_t index = 0U; index < vectors.layer_count(); ++index) {
+        const StockIconLayer& layer = vectors.layer(index);
+        const PaintPathView path = vectors.layer_path(index);
+        const Rect outline = paint_path_bounds(path);
+        const double stroke = layer.paint == StockIconPaint::stroke ? layer.stroke_width : 0.0;
+        const Rect extent{outline.x - stroke * 0.5, outline.y - stroke * 0.5,
+                          outline.width + stroke, outline.height + stroke};
+        bounds = Rect::united(bounds, extent);
+    }
+    if (bounds.empty()) {
+        return;
+    }
+    const double side = std::max({vectors.grid(), bounds.width, bounds.height});
+    const double factor = square.width / side;
+    const Point centre{slot.x + slot.width * 0.5, slot.y + slot.height * 0.5};
+    square.x = centre.x - (bounds.x + bounds.width * 0.5) * factor;
+    square.y = centre.y - (bounds.y + bounds.height * 0.5) * factor;
+    square.width = vectors.grid() * factor;
+    square.height = square.width;
+    paint_vectors(painter, vectors, square, ink, std::min(opacity, 1.0));
+}
+
 void paint_stock_icon(Painter& painter, const Control& control, ImageId image, Rect destination, Color colour,
                       double opacity) {
     const Rect square = centred_square(destination);
@@ -301,7 +347,10 @@ void paint_stock_icon(Painter& painter, const Control& control, ImageId image, R
         paint_vectors(painter, *vectors, square, colour, std::min(opacity, 1.0));
         return;
     }
-    const double scale = (*window).scale();
+    // A photograph can be recorded at a different scale than the
+    // attached window. Bake the glyph for the destination grid once.
+    const detail::RecordingServices* const services = detail::recording_services_of(control);
+    const double scale = services == nullptr ? (*window).scale() : (*services).recording_surface_scale();
     const double device = std::round(square.width * scale);
     const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);

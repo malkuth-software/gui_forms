@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.print.document" design-size="1000 660">
+  <flex-panel id="gallery.print.flow" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 12px" padding="6 14">
+    <flex-panel id="gallery.print.title" margin="0" auto-scroll="false" padding="6 14" style="flex-direction: row; justify-content: space-between">
+      <label id="gallery.print.file" margin="0" text="Print booklet   /   North Shore" classes="title-text"/>
+      <label id="gallery.print.summary" margin="0" text="12 pages" classes="title-text"/>
+    </flex-panel>
+    <grid-panel id="gallery.print.main" margin="0" auto-scroll="false" style="grid-template-columns: 1fr 398px; gap: 18px">
+      <flex-panel id="gallery.print.board" classes="picture-ground" margin="0" auto-scroll="false" padding="22 14"
+          style="flex-direction: column; row-gap: 17px; align-items: center; justify-content: center">
+        <flex-panel id="gallery.print.sheet" margin="0" auto-scroll="false" classes="print" padding="13" style="flex-direction: column; row-gap: 9px">
+          <picture-box id="gallery.print.picture" margin="0" accessible-name="North Shore proof" size-mode="zoom"
+              item-style="width: 416px; height: 261px"/>
+          <label id="gallery.print.caption" margin="0" text="North Shore     /     Winter collection" classes="print-ink"/>
+        </flex-panel>
+        <flex-panel id="gallery.print.pager" margin="0" auto-scroll="false" style="flex-direction: row; gap: 12px; align-items: center">
+          <button id="gallery.print.previous" accessible-name="Previous page" classes="navigation-key" item-style="width: 28px; height: 28px"/>
+          <label id="gallery.print.page" margin="0" text="Page 1 of 12"/>
+          <button id="gallery.print.next" accessible-name="Next page" classes="navigation-key" item-style="width: 28px; height: 28px"/>
+        </flex-panel>
+      </flex-panel>
+      <flex-panel id="gallery.print.settings" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 10px">
+        <label id="gallery.print.destination" margin="0" text="Destination" classes="pane-heading"/>
+        <combo-box id="gallery.print.device" accessible-name="Destination" items="'Studio colour printer' 'Office laser' 'Proof queue'" selected-index="0"/>
+        <grid-panel id="gallery.print.setup" margin="0" auto-scroll="false" style="grid-template-columns: auto 1fr; gap: 10px; align-items: center">
+          <label id="gallery.print.copies-label" margin="0" text="Copies"/>
+          <numeric-up-down id="gallery.print.copies" accessible-name="Copies"/>
+          <label id="gallery.print.paper-label" margin="0" text="Paper"/>
+          <combo-box id="gallery.print.paper" accessible-name="Paper" items="'A4' 'US Letter' 'A5'" selected-index="0"/>
+          <label id="gallery.print.range-label" margin="0" text="Pages"/>
+          <combo-box id="gallery.print.range" accessible-name="Pages" items="'All pages' 'Current page' 'Odd pages' 'Even pages'" selected-index="0"/>
+        </grid-panel>
+        <group-box id="gallery.print.layout" text="Page layout">
+          <flex-panel id="gallery.print.modes" margin="0" auto-scroll="false" dock="fill" padding="10 16 14 16" style="flex-direction: column; row-gap: 10px">
+            <radio-button id="gallery.print.single" text="One page per side" group-name="print-layout"/>
+            <radio-button id="gallery.print.booklet" text="Booklet" group-name="print-layout" checked="true"/>
+            <check-box id="gallery.print.duplex" text="Print on both sides" checked="true"/>
+            <check-box id="gallery.print.collate" text="Collate copies"/>
+          </flex-panel>
+        </group-box>
+        <label id="gallery.print.job-label" margin="0" text="Job name"/>
+        <text-box id="gallery.print.job" accessible-name="Job name" text="Winter collection"/>
+      </flex-panel>
+    </grid-panel>
+    <flex-panel id="gallery.print.actions" margin="0" auto-scroll="false" padding="10 14"
+        style="flex-direction: row; align-items: center; column-gap: 12px">
+      <label id="gallery.print.result" margin="0" text="Preview only" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <button id="gallery.print.reset" text="Reset" item-style="min-width: 106px"/>
+      <button id="gallery.print.queue" text="Simulate print" visual-style="accent" item-style="min-width: 135px"/>
+    </flex-panel>
+  </flex-panel>
+</scaled-panel>

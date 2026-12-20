@@ -13,14 +13,9 @@
 
 namespace gui_forms {
 
-// The default theme `gui-forms`: Plan
-// Paint's light chrome (malkuth-software/plan-paint at 5e28a5e) as a floor
-// of built-in recipes, which every control painting from its family's
-// recipe draws, and a light sheet in the theme language, compiled onto the
-// floor at first use, which the parts painted through the engine draw.
-// `windows_professional_theme_definition()` stays as a Windows-familiar
-// theme; `default_theme()` returns this one (phase 6, owner decision
-// 2026-11-08).
+// The compatibility base `gui-forms` (Gui.Prototype). Its recipes and
+// parts keep the earlier Plan Paint appearance for programs that request
+// it explicitly. New windows and project sheets start from GUI.Theme.
 
 // The floor: Plan Paint's action plate for push buttons, the gold active
 // tool for selected ones, recessed wells for entry fields and choices,

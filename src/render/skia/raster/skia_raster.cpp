@@ -2200,10 +2200,11 @@ public:
     // framebuffer's life, so only the framebuffer's death ends the views.
     gui_forms::detail::BorrowLender lender;
 #if GUI_FORMS_CHECKED_BORROWS
-    // Allocate the check record during construction, where allocation
-    // failure can reach the factory's caller. The buffer is never resized
-    // after publication. Keep querying the raster for its current address.
-    gui_forms::detail::BorrowStamp pixel_stamp{lender.stamp()};
+    // Allocate the record at construction, where failure reaches
+    // the factory's caller. A sub-surface can then take ownership
+    // of the framebuffer on another thread. Each pixels() call
+    // stamps its own borrow on the thread that holds it now.
+    SkiaFramebuffer() { static_cast<void>(lender.stamp()); }
 #endif
     bool begin(const ImageRegistry& images, Rect damage) override {
         if (!raster.synchronize_images(images)) {
@@ -2218,11 +2219,7 @@ public:
     Painter& painter() noexcept override { return raster; }
     BorrowedMutableSpan<std::byte> pixels() noexcept override {
         std::byte* const bytes = static_cast<std::byte*>(const_cast<void*>(raster.pixels()));
-#if GUI_FORMS_CHECKED_BORROWS
-        BorrowedMutableSpan<std::byte> view(bytes, raster.byte_size(), pixel_stamp);
-#else
         BorrowedMutableSpan<std::byte> view = gui_forms::detail::lend_mutable_view(bytes, raster.byte_size(), lender);
-#endif
         return view;
     }
     std::size_t row_bytes() const noexcept override { return raster.row_bytes(); }

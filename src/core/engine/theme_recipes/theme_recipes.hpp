@@ -10,9 +10,20 @@
 
 namespace gui_forms {
 class Theme;
+class Control;
 }
 
 namespace gui_forms::detail {
+
+// The visible recipe of an actuator. Its measured minimum has no
+// paint operation of its own.
+[[nodiscard]] ResolvedControlRecipe actuator_ink(const Control& control, ControlVisualRole role,
+                                                 ControlVisualContext context, AnatomyStateSet states,
+                                                 std::string_view part, std::string_view control_type);
+
+// The size floor of a named part in the control's current cascade.
+[[nodiscard]] Size minimum_part_size(const Control& control, ControlVisualRole role,
+                                     std::string_view part, ControlVisualContext context);
 
 // The declaration of `field` that `fields` sets, or null where it sets
 // none or declares the field `initial` (the floor's value).

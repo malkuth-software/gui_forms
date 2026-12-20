@@ -63,7 +63,8 @@ static_assert(recipe_names.size() == static_cast<std::size_t>(ControlVisualRole:
               "one choice per recipe role, then the family's");
 
 constexpr PartRole material_roles[] = {PartRole::region, PartRole::face,  PartRole::actuator, PartRole::well,
-                                   PartRole::track,  PartRole::thumb, PartRole::chip, PartRole::plot};
+                                   PartRole::track,  PartRole::thumb, PartRole::chip, PartRole::plot,
+                                      PartRole::selection};
 
 // The states part_visual_context reads to choose the recipe's state. The
 // raster is also redrawn whenever the material lent for the state differs.
@@ -964,6 +965,9 @@ struct MaterialImageLayer final {
 // be stored.
 struct RimDots final {
     bool drawn{};
+    // Coverage of an inner dot is inside; an outer dot uses 1 - inside.
+    double origin_coverage{};
+    double coverage_slope{1.0};
     std::uint32_t side{1U};
     std::int64_t origin_x{};
     std::int64_t origin_y{};
@@ -1252,6 +1256,7 @@ struct RimField final {
     double band{};
     double half_step{};
     bool raised{};
+    double depth_sign{1.0};
 };
 
 // How far inside the outline a point lies: positive inside.
@@ -1265,7 +1270,7 @@ double rim_depth(const RimField& field, double x, double y) noexcept {
 // light (the distance field's slope, reversed), the far side at 0.7; a sunk
 // rim's tone is its negative. 0 outside the band.
 double rim_tone(const RimField& field, double x, double y) noexcept {
-    const double depth = rim_depth(field, x, y);
+    const double depth = field.depth_sign * rim_depth(field, x, y);
     if (!(depth > 0.0) || !(depth < field.band)) {
         return 0.0;
     }
@@ -1357,6 +1362,7 @@ struct RimRowSpans final {
 // The lattice and the reach beyond which a dot is wholly past the band.
 struct RimLattice final {
     RimField field{};
+    Rect samples{};
     std::uint32_t side{1U};
     std::size_t columns{};
     std::size_t rows{};
@@ -1366,7 +1372,7 @@ struct RimLattice final {
 };
 
 RimRowSpans rim_row_spans(const RimLattice& lattice, std::size_t row) noexcept {
-    const Rect& box = lattice.field.box;
+    const Rect& box = lattice.samples;
     const double y = rim_sample(box.y, lattice.side, row);
     const bool near_edge = y - box.y < lattice.reach || box.bottom() - y < lattice.reach;
     if (near_edge) {
@@ -1418,22 +1424,32 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
     RimLattice lattice{};
     lattice.side = rim_dot_side(scale);
     const double cell = 2.0 * static_cast<double>(lattice.side);
-    lattice.columns = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.width / cell)));
-    lattice.rows = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.height / cell)));
+    // The outside lattice extends on both sides by whole cells. Keeping
+    // the phase relative to the original face makes a sliced bake agree
+    // with a full one, including at fractional display scales.
+    static_assert(MaterialRimRelief::maximum_outer_band <= material_outset);
+    const bool outside = relief.outside();
+    const double pad = outside ? std::ceil(relief.band * scale / cell) * cell : 0.0;
+    lattice.samples = Rect{look.box.x - pad, look.box.y - pad, look.box.width + 2.0 * pad,
+                           look.box.height + 2.0 * pad};
+    const Rect& box = lattice.samples;
+    lattice.columns = static_cast<std::size_t>(std::max(0.0, std::floor(box.width / cell)));
+    lattice.rows = static_cast<std::size_t>(std::max(0.0, std::floor(box.height / cell)));
     if (lattice.columns == 0U || lattice.rows == 0U) {
         return;
     }
+    const bool raised = relief.mode == MaterialRimReliefMode::raised ||
+                        relief.mode == MaterialRimReliefMode::outer_raised;
     lattice.field = RimField{look.box_shape, look.box, relief.band * scale, 0.5 * scale,
-                             relief.mode == MaterialRimReliefMode::raised};
+                             raised, outside ? -1.0 : 1.0};
     // A rounded rectangle's outline lies within its largest radius of the
     // box's edges, so a point farther than the band and that radius from
     // every edge is deeper than the band. Any other outline is measured at
     // every dot.
-    const Rect& box = look.box;
-    const PartCornerRadii radii = part_corner_radii(look.box_shape, box);
+    const PartCornerRadii radii = part_corner_radii(look.box_shape, look.box);
     const double largest = std::max({radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left});
     const bool rounded_box = look.box_shape.kind == PartShapeKind::rounded_rectangle;
-    lattice.reach = rounded_box ? lattice.field.band + lattice.field.half_step + largest + 1.0
+    lattice.reach = rounded_box ? pad + lattice.field.band + lattice.field.half_step + largest + 1.0
                                 : std::numeric_limits<double>::infinity();
     while (lattice.near_left < lattice.columns &&
            rim_sample(box.x, lattice.side, lattice.near_left) - box.x < lattice.reach) {
@@ -1505,6 +1521,19 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
         const double share = static_cast<double>(step + 1U) / 3.0;
         rim.lit[step] = rim_mixed(face, light, share);
         rim.shaded[step] = rim_mixed(face, shade, share);
+    }
+    if (outside) {
+        // The tint is resolved against the actual ground at composition.
+        // No sampling of siblings and no cache key tied to window position.
+        rim.origin_coverage = 1.0;
+        rim.coverage_slope = -1.0;
+        for (std::size_t index = 0U; index < rim.lit.size(); ++index) {
+            rim.lit[index] = light;
+            rim.shaded[index] = shade;
+            const unsigned level = static_cast<unsigned>(index) + 1U;
+            rim.lit[index].alpha = static_cast<std::uint8_t>((level * light.alpha + 1U) / 3U);
+            rim.shaded[index].alpha = static_cast<std::uint8_t>((level * shade.alpha + 1U) / 3U);
+        }
     }
     rim.side = lattice.side;
     rim.origin_x = static_cast<std::int64_t>(std::floor(box.x + 0.5));
@@ -2140,15 +2169,17 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
                                                static_cast<std::size_t>(y), centre_x, centre_y, inside));
             }
         }
-        // A rim relief's dot over the fills, under the inset shadows
-        // (MaterialRimRelief): the dot's colour takes the pixel's share of
-        // the box.
-        if (images.rim.drawn) {
-            const Color* const dot = rim_colour_at(images.rim, x, y);
-            if (dot != nullptr) {
-                blend_over(result, premultiply(*dot, inside));
-            }
+    }
+    // Interior and exterior dots share the same lookup. The outline's
+    // fractional coverage lets their respective sides meet the face.
+    if (images.rim.drawn) {
+        const Color* const dot = rim_colour_at(images.rim, x, y);
+        if (dot != nullptr) {
+            const double cover = images.rim.origin_coverage + images.rim.coverage_slope * inside;
+            blend_over(result, premultiply(*dot, cover));
         }
+    }
+    if (inside > 0.0) {
         for (std::size_t index = 0U; index < look.inset_count; ++index) {
             const ResolvedShadow& shadow = look.inset[index];
             const double shaded = shadow.solid ? 1.0 : 1.0 - blurred_coverage(shadow, centre_x, centre_y);
@@ -2204,21 +2235,25 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
 struct PartFilters final {
     bool shadow{};
     std::uint32_t shadow_half{};
+    std::size_t spread_pixels{};
     std::int64_t shadow_x{};
     std::int64_t shadow_y{};
     Color shadow_colour{};
     std::uint32_t blur_half{};
 };
 
+void set_shadow_filter(PartFilters& filters, const MaterialDropShadow& shadow, double scale) noexcept {
+    filters.shadow = true;
+    filters.shadow_half = box_blur_half(shadow.blur_radius, scale);
+    filters.shadow_x = static_cast<std::int64_t>(std::floor(shadow.offset.x * scale + 0.5));
+    filters.shadow_y = static_cast<std::int64_t>(std::floor(shadow.offset.y * scale + 0.5));
+    filters.shadow_colour = shadow.color;
+}
+
 PartFilters part_filters(const SurfaceMaterial& material, double scale) noexcept {
     PartFilters filters{};
     if (material.drop_shadow.present()) {
-        const MaterialDropShadow& shadow = (*material.drop_shadow.value());
-        filters.shadow = true;
-        filters.shadow_half = box_blur_half(shadow.blur_radius, scale);
-        filters.shadow_x = static_cast<std::int64_t>(std::floor(shadow.offset.x * scale + 0.5));
-        filters.shadow_y = static_cast<std::int64_t>(std::floor(shadow.offset.y * scale + 0.5));
-        filters.shadow_colour = shadow.color;
+        set_shadow_filter(filters, *material.drop_shadow.value(), scale);
     }
     filters.blur_half = box_blur_half(material.filter_blur, scale);
     return filters;
@@ -2272,11 +2307,56 @@ bool make_room(const PartRasterView& destination, std::uint32_t half, std::size_
     return true;
 }
 
-// Draws the drop shadow beneath the destination's pixels: their alpha,
-// blurred, moved by the offset, in the shadow's colour.
-void add_drop_shadow(const PartFilters& filters, const PartRasterView& destination, BoxBlurWork& work) noexcept {
+std::uint32_t higher_alpha(std::uint32_t left, std::uint32_t right) noexcept {
+    return std::max(left, right);
+}
+
+// The source and target are disjoint spans of equal length. Take the
+// maximum of the centre and its two neighbours `distance` away. The
+// ends have one neighbour or none. The second transform may overwrite
+// its first input in place, never the source of a later comparison.
+void extend_alpha(std::span<const std::uint32_t> source, std::span<std::uint32_t> target,
+                  std::size_t distance) noexcept {
+    const std::size_t edge = std::min(distance, source.size());
+    const std::size_t overlap = source.size() - edge;
+    const std::span<const std::uint32_t> leading = source.first(overlap);
+    const std::span<const std::uint32_t> shifted = source.last(overlap);
+    const std::span<const std::uint32_t> trailing = source.last(edge);
+    const std::span<std::uint32_t> end = target.last(edge);
+    std::transform(leading.begin(), leading.end(), shifted.begin(), target.begin(), higher_alpha);
+    std::copy(trailing.begin(), trailing.end(), end.begin());
+    const std::span<std::uint32_t> previous = target.last(overlap);
+    std::transform(previous.begin(), previous.end(), leading.begin(), previous.begin(), higher_alpha);
+}
+
+// Square dilation of the single alpha lane, with the blur's own two
+// images. At an edge, a sample may travel only towards the interior.
+// From radius r the next step d must therefore cover every distance
+// by [0, r] and [d, d + r] on each side independently. Taking d at
+// most r + 1 leaves no holes and never needs an intermediate outside
+// the image. Vertical neighbours are whole rows apart, so a single pass
+// suffices across the entire buffer. No padding or edge tests inside.
+void spread_alpha(BoxBlurWork& work, std::size_t columns, std::size_t rows, std::size_t radius) noexcept {
+    const std::span<std::uint32_t> first = work.first;
+    const std::span<std::uint32_t> second = work.second;
+    std::size_t grown = 0U;
+    while (grown < radius) {
+        const std::size_t step = std::min(radius - grown, grown + 1U);
+        for (std::size_t row = 0U; row < rows; ++row) {
+            const std::size_t start = row * columns;
+            extend_alpha(first.subspan(start, columns), second.subspan(start, columns), step);
+        }
+        extend_alpha(second, first, step * columns);
+        grown += step;
+    }
+}
+
+// Draw the drop shadow beneath the destination. Only the alpha grows.
+// The three-box pass needs the centre and its margin, all held in
+// work.first. Beyond that image the original alpha is zero.
+bool add_drop_shadow(const PartFilters& filters, const PartRasterView& destination, BoxBlurWork& work) noexcept {
     if (!make_room(destination, filters.shadow_half, 1U, work)) {
-        return;
+        return false;
     }
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
@@ -2284,6 +2364,7 @@ void add_drop_shadow(const PartFilters& filters, const PartRasterView& destinati
     const std::size_t columns = width + margin * 2U;
     const std::size_t rows = height + margin * 2U;
     load_grown(destination, margin, 1U, work.first);
+    spread_alpha(work, columns, rows, filters.spread_pixels);
     blur_three_boxes(work, columns, rows, 1U, filters.shadow_half);
     // The blurred alpha is width × height pixels at the start of `first`,
     // one lane a pixel.
@@ -2320,6 +2401,7 @@ void add_drop_shadow(const PartFilters& filters, const PartRasterView& destinati
             store(destination, offset, shadowed);
         }
     }
+    return true;
 }
 
 // Blurs the destination's pixels, every channel.
@@ -2359,7 +2441,7 @@ void apply_part_filters(const SurfaceMaterial& material, const PrimitiveTarget& 
     }
     BoxBlurWork work{};
     if (filters.shadow) {
-        add_drop_shadow(filters, destination, work);
+        static_cast<void>(add_drop_shadow(filters, destination, work));
     }
     if (filters.blur_half > 0U) {
         blur_destination(filters, destination, work);
@@ -2676,6 +2758,15 @@ std::uint64_t fill_weight(const MaterialFillLayer& layer, const MaterialEffortWe
 }
 
 } // namespace
+
+bool apply_alpha_shadow(const MaterialDropShadow& shadow, double scale, std::size_t spread_pixels,
+                        const PartRasterView& destination, BoxBlurWork& work) noexcept {
+    PartFilters filters{};
+    set_shadow_filter(filters, shadow, scale);
+    filters.spread_pixels = spread_pixels;
+    const bool drawn = add_drop_shadow(filters, destination, work);
+    return drawn;
+}
 
 double gaussian_integral(double u) noexcept {
     // Φ(u) = 1/2 + v · P(v²), v = u / 3.5, P fitted by least squares to the
@@ -3019,8 +3110,10 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
         reach_at_least(reach, inner, inner, width * 2.0 + 1.0);
     }
     const MaterialBorderEdges& edges = material.border_edges;
-    // Rounded single edges and keylines are rings, reaching in as a border.
-    if (radius > 0.0 && !edges.empty()) {
+    // Rounded single edges and keylines are rings. Even a lone top
+    // keyline reaches in by its full depth on the neighbouring sides
+    // before the straight run begins.
+    if (radius > 0.0 && (!edges.empty() || !material.keylines.empty())) {
         double depth = 0.0;
         if (edges.top.present()) {
             depth = std::max(depth, (*edges.top.value()).width * scale);

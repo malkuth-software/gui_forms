@@ -41,7 +41,7 @@
 // person meets it in a mail window, at its default size, so the owner can
 // judge them case by case in practical use. The window: a Ribbon (small
 // buttons three rows high, and a Quick steps RibbonGallery whose up, down
-// and more buttons stack 16 by 22) over a
+// and more buttons stack at the theme's pitch, 16 by 22 without a rule) over a
 // DockSite whose document area holds eight tabs (its PageStrip overflows and
 // shows its scroll and list buttons); the Inbox document is a ToolStrip too
 // narrow for its buttons (its overflow chevron shows) over a
@@ -631,7 +631,9 @@ private:
             make_control<MasterDetailView>(StableId("gallery.hit-areas.inbox.view"));
         MasterDetailLayout layout;
         layout.orientation = Orientation::horizontal;
-        layout.master_extent = 190.0;
+        // Six 24-unit messages, the 26-unit header, the 17-unit
+        // horizontal scroll bar and two units of inset on each edge.
+        layout.master_extent = 191.0;
         layout.master_minimum = 90.0;
         layout.detail_minimum = 90.0;
         layout.compact_threshold = 200.0;

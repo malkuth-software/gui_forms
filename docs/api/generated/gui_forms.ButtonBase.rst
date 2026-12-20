@@ -776,6 +776,12 @@ gui_forms::ButtonBase
       units at the content's inline start, which ``measure`` and ``content_box``
       reserve.
 
+   .. cpp:function:: Size measure_button(Size available, double inline_space)
+
+      *Protected.*
+
+      The inline space outside the padded label is either the two push-button margins or a choice well and its two insets.
+
    .. cpp:function:: void paint_themed_button(Painter& painter, ControlVisualRole role, bool default_cue, bool command_alignment = false, bool selected = false, stxlib::Optional<AuthoredButtonColours> authored = {}) const
 
       *Protected.*

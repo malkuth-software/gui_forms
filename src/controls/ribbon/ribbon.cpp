@@ -5,6 +5,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "../../core/failure/fail_fast.hpp"
+#include "../../core/surface_root/access/surface_forwarding_access.hpp"
 
 #include "../menu/command_tool_tips.hpp"
 #include "../menu/menu_utilities.hpp"
@@ -910,7 +911,7 @@ void Ribbon::select_tab(std::size_t tab, SelectionCause cause) {
     pressed_launcher_.reset();
     pressed_group_.reset();
     const Stop* const held_stop = stop_.value();
-    if (held_stop != nullptr && (*held_stop).kind != StopKind::tab && (*held_stop).kind != StopKind::application) {
+    if (held_stop != nullptr && !(*held_stop).on_tab_row()) {
         stop_.set(Stop{StopKind::tab, tab, {}});
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -932,8 +933,7 @@ void Ribbon::prepare_write(const decltype(minimized)&, bool& incoming) {
 void Ribbon::written(const decltype(minimized)&) {
     hot_ = Hit{};
     const Stop* const held_stop = stop_.value();
-    if (minimized.read() && held_stop != nullptr && (*held_stop).kind != StopKind::tab &&
-        (*held_stop).kind != StopKind::application) {
+    if (minimized.read() && held_stop != nullptr && !(*held_stop).on_tab_row()) {
         stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
     }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -1235,7 +1235,7 @@ Size Ribbon::measure(Size available) {
             close_menus();
             close_group_overlay();
             const Stop* const held_stop = stop_.value();
-            if (held_stop != nullptr && (*held_stop).kind != StopKind::tab && (*held_stop).kind != StopKind::application) {
+            if (held_stop != nullptr && !(*held_stop).on_tab_row()) {
                 stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
             }
         }
@@ -1413,6 +1413,13 @@ Ribbon::GroupParts Ribbon::group_parts(const Layout& placed, std::size_t group) 
     }
     GroupParts parts;
     parts.group_region = PartGeometry::from_bounds(visible);
+    // The group owns the whole interval for hit testing. Its painted
+    // plate fits between the plane edge and the neighbouring groups.
+    const double gap = std::min(padding, 2.0 * scale);
+    const Rect plate{bounds.x + gap, bounds.y + gap,
+                     std::max(0.0, bounds.width - 2.0 * gap - divider.width),
+                     std::max(0.0, bounds.height - 2.0 * gap)};
+    parts.group_region.drawn.set(Rect::intersection(plate, visible));
     parts.group_divider = PartGeometry::from_bounds(Rect::intersection(divider, visible));
     if (group_collapsed(placed, group)) {
         const double top = plane_top_padding * scale;
@@ -1688,9 +1695,54 @@ Ribbon::Parts Ribbon::control_parts(const Layout& placed) const {
     if (help_pressed_) {
         help.insert(AnatomyState::pressed);
     }
+    if (stop_focus_visible(Stop{StopKind::help, 0U, {}})) {
+        help.insert(AnatomyState::focus_visible);
+    }
     record.help_button.states = help;
     record.help_label.states = help;
-    record.focus = PartGeometry::from_bounds(client_rectangle());
+    // Only the pinned ribbon has a tab row. The two popups each own
+    // focus in their own coordinates. Publish the addressed key to the
+    // window so that just one ring moves with keyboard navigation.
+    const bool popup = placed.overlay || (placed.tab_rail.empty() && !placed.plane.empty());
+    const stxlib::Optional<Stop>& target = popup ? overlay_stop_ : stop_;
+    const bool owns_focus = popup ? overlay_focused_ : focused_;
+    record.focus = PartGeometry::from_bounds(popup ? placed.plane : client_rectangle());
+    if (owns_focus && target.present()) {
+        const Stop current = *target.value();
+        switch (current.kind) {
+        case StopKind::application:
+            record.focus.bounds = placed.application;
+            break;
+        case StopKind::help:
+            record.focus.bounds = placed.help;
+            break;
+        case StopKind::tab:
+            if (current.index < placed.tabs.size()) {
+                record.focus.bounds = placed.tabs[current.index];
+            }
+            break;
+        case StopKind::command: {
+            const CommandAddress address = current.command;
+            if (address.group < placed.commands.size() &&
+                address.command < placed.commands[address.group].size()) {
+                const Rect key = placed.commands[address.group][address.command];
+                record.focus.bounds = Rect::intersection(key, placed.groups_area);
+            }
+            break;
+        }
+        case StopKind::group_button:
+        case StopKind::launcher:
+            if (current.index < placed.groups.size() && selected_group(current.index) != nullptr) {
+                const GroupParts group = group_parts(placed, current.index);
+                record.focus.bounds = current.kind == StopKind::launcher
+                    ? group.group_launcher_focus.bounds : group.group_button_focus.bounds;
+            }
+            break;
+        default:
+            // Keep the whole control as the fallback for an unknown stop.
+            break;
+        }
+    }
     return record;
 }
 
@@ -1813,6 +1865,35 @@ namespace {
 
 } // namespace
 
+// The command plane can cast onto the next surface. Its shadow belongs
+// to the ribbon's damage and clip, never to the control below it.
+Insets Ribbon::visual_outsets() const noexcept {
+    const Rect arranged = committed_arranged_bounds();
+    const Size size{arranged.width, arranged.height};
+    if (size.width <= 0.0 || size.height <= 0.0) {
+        return {};
+    }
+    PartPaint face{};
+    face.family = ControlVisualRole::panel;
+    face.role = PartRole::face;
+    face.bounds = Rect{0.0, 0.0, size.width, size.height};
+    face.key.set(PartKey{"command_plane", {}, {}});
+    try {
+        const ControlVisualContext context = part_visual_context(*this, face.states);
+        const SurfaceMaterial& floor = product::floor_recipe(*this, face.family, context).material;
+        const ThemeEngine::PartPlan plan = product::part_plan(*this, face);
+        if (plan.drawing != ThemeEngine::PartDrawing::primitive || !plan.resolution.materials_authored) {
+            return surface_material_visual_outsets(floor, size);
+        }
+        SurfaceMaterial material{};
+        assemble_material(floor, plan.resolution.materials, size, material);
+        const Insets extent = surface_material_visual_outsets(material, size);
+        return extent;
+    } catch (const std::exception& error) {
+        detail::fail_fast("ribbon.visual_outsets", error.what());
+    }
+}
+
 void Ribbon::on_paint(Painter& painter, Rect) {
     const Layout placed = layout();
     const FontSpec label_font = text_font(font.read());
@@ -1834,7 +1915,9 @@ void Ribbon::on_paint(Painter& painter, Rect) {
     // draws (stage C, 2.10).
     part = ribbon_part(ControlVisualRole::accent_button, PartRole::focus, placed.application,
                        own.application_button.states, label_font, PartKey{"application_focus", {}, {}});
-    paint_part(painter, *this, part);
+    if (!window_draws_focus_ring(*this)) {
+        paint_part(painter, *this, part);
+    }
     for (std::size_t index = tabs_.size(); index > 0U; --index) {
         const std::size_t tab = index - 1U;
         if (!shown(tab) || selected_tab_ == stxlib::Optional<std::size_t>::of(tab)) {
@@ -1843,13 +1926,13 @@ void Ribbon::on_paint(Painter& painter, Rect) {
         PartItemScope scope(painter, *this, PartItemIdentity{tab, 0U}, tab_parts(placed, tab).tab.bounds);
         paint_tab(painter, part, placed, tab);
     }
-    // The help button over the row's right end: a menu-item plate (flat at
-    // rest) with a centred question mark.
+    // Help is a push button on the rail. The key and its legend
+    // resolve the same states, independently of the menu commands.
     if (own.help_button.present) {
-        part = ribbon_part(ControlVisualRole::menu_item, PartRole::actuator, own.help_button.bounds,
+        part = ribbon_part(ControlVisualRole::button, PartRole::actuator, own.help_button.bounds,
                            own.help_button.states, label_font, PartKey{"help_button", {}, {}});
         paint_part(painter, *this, part);
-        part = ribbon_part(ControlVisualRole::menu_item, PartRole::label, own.help_label.bounds, own.help_label.states,
+        part = ribbon_part(ControlVisualRole::button, PartRole::label, own.help_label.bounds, own.help_label.states,
                            label_font, PartKey{"help_label", {}, {}});
         part.text = lend_paint_text(help_mark_text);
         part.alignment = PartTextAlignment::center;
@@ -1909,7 +1992,7 @@ void Ribbon::paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts
 
 // One tab: its face, keyed by the tab, with the shape its state's rules give
 // it (PartProfile: a folder taper, the lip where the selected tab meets the
-// plane, a soft shadow beyond its trailing edge; none in the stock themes),
+// plane, a soft shadow beyond its trailing edge),
 // its label in its state's font (defect 6), and its focus cue. A contextual
 // tab's face carries its set's tint (owner decision 25). Every part is
 // written whole in `part`.
@@ -1946,9 +2029,14 @@ void Ribbon::paint_tab(Painter& painter, PartPaint& part, const Layout& placed, 
     // A tab held under the pointer adds `pressed` to its layer alone, so
     // the rise shows the dithered dent (rendering reference §2) while the
     // face keeps its own states. The declaration gives both (tab_parts).
-    part = ribbon_part(ControlVisualRole::menu_item, PartRole::face, parts.tab_hover.drawn_bounds(),
-                       parts.tab_hover.drawn_state_set(), label_font, PartKey{"tab_hover", id, {}});
-    paint_part(painter, *this, part);
+    // Forced colours give every menu item an opaque face. A second,
+    // unselected face would cover the selected plate and leave its
+    // text the same colour as the ground. The tab itself handles hot.
+    if (!visual_context().high_contrast) {
+        part = ribbon_part(ControlVisualRole::menu_item, PartRole::face, parts.tab_hover.drawn_bounds(),
+                           parts.tab_hover.drawn_state_set(), label_font, PartKey{"tab_hover", id, {}});
+        paint_part(painter, *this, part);
+    }
     const std::string label = parse_mnemonic_text(tabs_[tab].text).display_text;
     part = ribbon_part(ControlVisualRole::menu_item, PartRole::label, parts.tab_label.bounds,
                        parts.tab_label.drawn_state_set(), tab_label_font(states), PartKey{"tab_label", id, {}});
@@ -1957,7 +2045,9 @@ void Ribbon::paint_tab(Painter& painter, PartPaint& part, const Layout& placed, 
     paint_part(painter, *this, part);
     part = ribbon_part(ControlVisualRole::menu_item, PartRole::focus, parts.tab_focus.bounds,
                        parts.tab_focus.drawn_state_set(), label_font, PartKey{"tab_focus", id, {}});
-    paint_part(painter, *this, part);
+    if (!window_draws_focus_ring(*this)) {
+        paint_part(painter, *this, part);
+    }
 }
 
 // Paints the shown groups of `placed` (the plane or the overlay), clipped by
@@ -1981,6 +2071,10 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
         }
         const GroupParts parts = group_parts(placed, group);
         const std::string_view group_id = groups[group].stable_id;
+        // A region is transparent until a theme gives it a material.
+        part = ribbon_part(ControlVisualRole::panel, PartRole::region, parts.group_region.drawn_bounds(),
+                           AnatomyStateSet{}, label_font, PartKey{"group_region", group_id, {}});
+        paint_part(painter, *this, part);
         part = ribbon_part(ControlVisualRole::panel, PartRole::divider, parts.group_divider.bounds, AnatomyStateSet{},
                            label_font, PartKey{"group_divider", group_id, {}});
         paint_part(painter, *this, part);
@@ -2014,7 +2108,9 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
             part = ribbon_part(ControlVisualRole::menu_item, PartRole::focus, parts.group_button_focus.bounds,
                                parts.group_button_focus.drawn_state_set(), label_font,
                                PartKey{"group_button_focus", group_id, {}});
-            paint_part(painter, *this, part);
+            if (!window_draws_focus_ring(*this)) {
+                paint_part(painter, *this, part);
+            }
             continue;
         }
         const RibbonGroupLayout& group_layout = layouts_[*selected_tab_.value()][group][placed.group_layouts[group]];
@@ -2035,7 +2131,9 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
             part = ribbon_part(ControlVisualRole::menu_item, PartRole::focus, parts.group_launcher_focus.bounds,
                                parts.group_launcher_focus.states, label_font,
                                PartKey{"group_launcher_focus", group_id, {}});
-            paint_part(painter, *this, part);
+            if (!window_draws_focus_ring(*this)) {
+                paint_part(painter, *this, part);
+            }
         }
         for (std::size_t command = 0; command < groups[group].commands.size(); ++command) {
             const RibbonCommandSpec& spec = groups[group].commands[command];
@@ -2107,7 +2205,9 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
             part = ribbon_part(ControlVisualRole::menu_item, PartRole::focus, command_part.command_focus.bounds,
                                command_part.command_focus.drawn_state_set(), label_font,
                                PartKey{"command_focus", command_id, {}});
-            paint_part(painter, *this, part);
+            if (!window_draws_focus_ring(*this)) {
+                paint_part(painter, *this, part);
+            }
         }
     }
 }
@@ -2298,6 +2398,9 @@ void Ribbon::repaint_stop(const stxlib::Optional<Stop>& held) {
     case StopKind::application:
         kind = Hit::Kind::application;
         break;
+    case StopKind::help:
+        kind = Hit::Kind::help;
+        break;
     case StopKind::tab:
         kind = Hit::Kind::tab;
         break;
@@ -2317,12 +2420,14 @@ void Ribbon::repaint_stop(const stxlib::Optional<Stop>& held) {
     repaint_part(kind, (*stop).index, (*stop).command);
 }
 
-// Repaints (or otherwise invalidates) the ribbon and, while it is open, the
-// group overlay that shares its interaction state.
+// The ribbon and its open popup share their interaction state.
 void Ribbon::invalidate_views(Dirty dirty) {
     invalidate(dirty);
     if (group_overlay_ && overlay_group_index().present() && (*group_overlay_).is_alive()) {
         (*group_overlay_).invalidate(dirty);
+    }
+    if (plane_popup_ && plane_popup_open() && (*plane_popup_).is_alive()) {
+        (*plane_popup_).invalidate(dirty);
     }
 }
 
@@ -2418,6 +2523,7 @@ void Ribbon::launch(std::size_t group) {
 void Ribbon::press(const Hit& hit, PointerEvent& event) {
     event.handled = true;
     if (hit.kind == Hit::Kind::application) {
+        stop_.set(Stop{StopKind::application, 0U, {}});
         if (application_open_) {
             close_menus();
         } else {
@@ -2427,6 +2533,7 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
         // The held tab's hover layer shows the dithered dent until the
         // release (rendering reference §2, "Pressed is a dent").
         if (selectable(hit.index)) {
+            stop_.set(Stop{StopKind::tab, hit.index, {}});
             held_tab_.set(hit.index);
             repaint_part(Hit::Kind::tab, hit.index, {});
         }
@@ -2447,12 +2554,16 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
             set_hot(hit);
         }
     } else if (hit.kind == Hit::Kind::help) {
+        stop_.set(Stop{StopKind::help, 0U, {}});
         help_pressed_ = true;
         repaint_part(hit.kind, hit.index, hit.command);
     } else if (hit.kind == Hit::Kind::launcher) {
+        stxlib::Optional<Stop>& target = overlay_focused_ ? overlay_stop_ : stop_;
+        target.set(Stop{StopKind::launcher, hit.index, {}});
         pressed_launcher_.set(hit.index);
         repaint_part(hit.kind, hit.index, hit.command);
     } else if (hit.kind == Hit::Kind::group_button) {
+        stop_.set(Stop{StopKind::group_button, hit.index, {}});
         pressed_group_.set(hit.index);
         repaint_part(hit.kind, hit.index, hit.command);
         const RibbonGroupSpec* const group = selected_group(hit.index);
@@ -2478,6 +2589,8 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
             }
             return;
         }
+        stxlib::Optional<Stop>& target = overlay_focused_ ? overlay_stop_ : stop_;
+        target.set(Stop{StopKind::command, 0U, hit.command});
         const bool opens = (*spec).kind == RibbonCommandKind::drop_down ||
                            ((*spec).kind == RibbonCommandKind::split && hit.zone == CommandZone::arrow);
         if (opens) {
@@ -2689,13 +2802,22 @@ void Ribbon::overlay_pointer(PointerEvent& event, Rect panel) {
 // a collapsed group's button.
 std::vector<Ribbon::Stop> Ribbon::stops_for(const Layout& placed) const {
     std::vector<Stop> result;
-    result.push_back(Stop{StopKind::application, 0U, {}});
-    for (std::size_t tab = 0; tab < tabs_.size(); ++tab) {
-        if (selectable(tab)) {
-            result.push_back(Stop{StopKind::tab, tab, {}});
+    const bool popup = placed.tab_rail.empty() && !placed.plane.empty();
+    if (!popup) {
+        result.push_back(Stop{StopKind::application, 0U, {}});
+        for (std::size_t tab = 0; tab < tabs_.size(); ++tab) {
+            if (selectable(tab)) {
+                result.push_back(Stop{StopKind::tab, tab, {}});
+            }
+        }
+        if (!placed.help.empty()) {
+            result.push_back(Stop{StopKind::help, 0U, {}});
+        }
+        if (minimized.read() || plane_hidden_) {
+            return result;
         }
     }
-    if (minimized.read() || plane_hidden_ || selected_tab_.absent() || placed.plane.empty()) {
+    if (selected_tab_.absent() || placed.plane.empty()) {
         return result;
     }
     const std::vector<RibbonGroupSpec>& groups = tabs_[*selected_tab_.value()].groups;
@@ -2709,7 +2831,7 @@ std::vector<Ribbon::Stop> Ribbon::stops_for(const Layout& placed) const {
         }
         for (std::size_t command = 0; command < groups[group].commands.size(); ++command) {
             const RibbonCommandSpec& spec = groups[group].commands[command];
-            if (hosted(spec.kind) || text_only(spec.kind) || !command_visible(spec)) {
+            if (hosted(spec.kind) || text_only(spec.kind) || !command_visible(spec) || !command_enabled(spec)) {
                 continue;
             }
             result.push_back(Stop{StopKind::command, 0U, CommandAddress{group, command}});
@@ -2725,9 +2847,18 @@ std::vector<Ribbon::Stop> Ribbon::stops() const {
     return stops_for(layout());
 }
 
-// The overlay's stops: its group's visible button-family commands, then its
-// launcher.
+// A temporary plane has the pinned plane's commands, without its
+// tab row. A single-group popup has just that group's commands and
+// launcher. The focus scope can open before the first arrange.
 std::vector<Ribbon::Stop> Ribbon::overlay_stops() const {
+    if (plane_popup_ && plane_popup_open()) {
+        Rect panel = (*plane_popup_).panel();
+        if (panel.empty()) {
+            panel = Rect{0.0, 0.0, absolute_bounds().width, plane_height()};
+        }
+        const Layout placed = popup_layout(panel);
+        return stops_for(placed);
+    }
     std::vector<Stop> result;
     if (selected_tab_.absent() || overlay_group_index().absent()) {
         return result;
@@ -2736,7 +2867,7 @@ std::vector<Ribbon::Stop> Ribbon::overlay_stops() const {
     const RibbonGroupSpec& spec = tabs_[*selected_tab_.value()].groups[group];
     for (std::size_t command = 0; command < spec.commands.size(); ++command) {
         const RibbonCommandSpec& item = spec.commands[command];
-        if (hosted(item.kind) || text_only(item.kind) || !command_visible(item)) {
+        if (hosted(item.kind) || text_only(item.kind) || !command_visible(item) || !command_enabled(item)) {
             continue;
         }
         result.push_back(Stop{StopKind::command, 0U, CommandAddress{group, command}});
@@ -2789,7 +2920,7 @@ void Ribbon::set_stop(const Stop& stop) {
         return;
     }
     stop_.set(stop);
-    if (stop.kind != StopKind::application && stop.kind != StopKind::tab) {
+    if (!stop.on_tab_row()) {
         const std::size_t group = stop.kind == StopKind::command ? stop.command.group : stop.index;
         const Layout placed = layout();
         if (placed.scrolling && group < placed.groups.size() && placed.groups[group].empty()) {
@@ -2808,6 +2939,10 @@ void Ribbon::set_stop(const Stop& stop) {
 void Ribbon::activate_stop(const Stop& stop) {
     if (stop.kind == StopKind::application) {
         static_cast<void>(show_application_menu());
+    } else if (stop.kind == StopKind::help) {
+        if (help_button_visible.read()) {
+            request_help();
+        }
     } else if (stop.kind == StopKind::tab) {
         click_tab(stop.index);
     } else if (stop.kind == StopKind::launcher) {
@@ -2839,12 +2974,10 @@ void Ribbon::on_key_down(KeyEventArgs& arguments) {
         }
     }
     const Stop current = all[position];
-    const bool in_row = current.kind == StopKind::application || current.kind == StopKind::tab;
+    const bool in_row = current.on_tab_row();
     std::size_t row_count = 0U;
-    for (const Stop& stop : all) {
-        if (stop.kind == StopKind::application || stop.kind == StopKind::tab) {
-            ++row_count;
-        }
+    while (row_count < all.size() && all[row_count].on_tab_row()) {
+        ++row_count;
     }
     const std::uint32_t key = arguments.physical_key;
     const bool shift = has_modifier(arguments.modifiers, Modifier::shift);
@@ -2867,6 +3000,15 @@ void Ribbon::on_key_down(KeyEventArgs& arguments) {
             select_tab(all[next].index);
         }
     } else if (in_row && key == PhysicalKey::down) {
+        if (minimized.read() && current.kind == StopKind::tab) {
+            arguments.handled = true;
+            if (selected_tab_ == stxlib::Optional<std::size_t>::of(current.index)) {
+                static_cast<void>(show_plane_popup());
+            } else {
+                click_tab(current.index);
+            }
+            return;
+        }
         if (all.size() <= row_count) {
             return;
         }
@@ -2910,7 +3052,8 @@ void Ribbon::on_key_down(KeyEventArgs& arguments) {
 // a split or drop-down command's menu; Enter and Space activate. Escape
 // reaches the overlay's layer, which closes it.
 void Ribbon::overlay_key(KeyEvent& event) {
-    if (event.action != KeyAction::down || !effectively_enabled() || overlay_group_index().absent()) {
+    if (event.action != KeyAction::down || !effectively_enabled() ||
+        (overlay_group_index().absent() && !plane_popup_open())) {
         return;
     }
     const std::vector<Stop> all = overlay_stops();
@@ -2937,7 +3080,9 @@ void Ribbon::overlay_key(KeyEvent& event) {
     const bool shift = has_modifier(event.modifiers, Modifier::shift);
     stxlib::Optional<Stop> next{};
     if (key == PhysicalKey::tab) {
-        if (!shift && position + 1U < all.size()) {
+        if (overlay_current == nullptr) {
+            next.set(shift ? all.back() : all.front());
+        } else if (!shift && position + 1U < all.size()) {
             next.set(all[position + 1U]);
         } else if (shift && position > 0U) {
             next.set(all[position - 1U]);
@@ -2967,7 +3112,20 @@ void Ribbon::overlay_key(KeyEvent& event) {
 
 void Ribbon::on_focus_changed(bool focused) {
     focused_ = focused;
-    if (focused_ && stop_.absent()) {
+    const SurfaceRoot* const root = attached_surface_root();
+    if (focused && root != nullptr) {
+        // On a traversal, enter from the edge that yielded focus. A
+        // menu returning focus by request keeps its invoking stop.
+        using Traversal = detail::SurfaceForwardingAccess::FocusTraversal;
+        const Traversal direction = detail::SurfaceForwardingAccess::last_focus_traversal(*root);
+        if (direction == Traversal::forward || direction == Traversal::backward) {
+            const std::vector<Stop> all = stops();
+            if (!all.empty()) {
+                set_stop(direction == Traversal::forward ? all.front() : all.back());
+            }
+        }
+    }
+    if (focused && stop_.absent()) {
         stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
     }
     invalidate(Dirty::semantics);
@@ -2985,10 +3143,16 @@ Dirty Ribbon::focus_invalidation() const noexcept {
 
 void Ribbon::overlay_focus_changed(bool focused) {
     overlay_focused_ = focused;
-    if (focused && overlay_stop_.absent()) {
-        const std::vector<Stop> all = overlay_stops();
-        if (!all.empty()) {
-            overlay_stop_.set(all[0]);
+    const SurfaceRoot* const root = attached_surface_root();
+    if (focused && root != nullptr) {
+        using Traversal = detail::SurfaceForwardingAccess::FocusTraversal;
+        const Traversal direction = detail::SurfaceForwardingAccess::last_focus_traversal(*root);
+        const bool traversing = direction == Traversal::forward || direction == Traversal::backward;
+        if (traversing || (overlay_stop_.absent() && surface_focus_cue_visible())) {
+            const std::vector<Stop> all = overlay_stops();
+            if (!all.empty()) {
+                overlay_stop_.set(direction == Traversal::backward ? all.back() : all.front());
+            }
         }
     }
     invalidate_views(Dirty::paint | Dirty::semantics);
@@ -3096,21 +3260,23 @@ bool Ribbon::show_application_menu(MenuOpenMode mode) {
     return true;
 }
 
-// A command's bounds in window coordinates, in the plane or in the open
-// group overlay; none where it is not shown.
+// A menu opens at the face on the surface that actually shows it.
+// A folded ribbon's tab row and its popup have different origins.
 stxlib::Optional<Rect> Ribbon::command_window_bounds(CommandAddress address) const {
-    if (holds(overlay_group_index(), address.group) && group_overlay_) {
-        const Layout placed = overlay_layout((*group_overlay_).panel());
-        if (address.group >= placed.commands.size() || address.command >= placed.commands[address.group].size()) {
-            return stxlib::Optional<Rect>::none();
-        }
-        const Rect local = Rect::intersection(placed.commands[address.group][address.command], placed.groups_area);
-        if (local.empty()) {
-            return stxlib::Optional<Rect>::none();
-        }
-        return stxlib::Optional<Rect>::of(to_window((*group_overlay_).absolute_bounds(), local));
+    const bool grouped = group_overlay_ && holds(overlay_group_index(), address.group);
+    const bool folded = plane_popup_ && plane_presentation_.is_shown();
+    Layout raised{};
+    Rect origin{};
+    if (grouped) {
+        raised = overlay_layout((*group_overlay_).panel());
+        origin = (*group_overlay_).absolute_bounds();
+    } else if (folded) {
+        raised = popup_layout((*plane_popup_).panel());
+        origin = (*plane_popup_).absolute_bounds();
+    } else {
+        origin = absolute_bounds();
     }
-    const Layout placed = layout();
+    const Layout& placed = grouped || folded ? raised : layout();
     if (address.group >= placed.commands.size() || address.command >= placed.commands[address.group].size()) {
         return stxlib::Optional<Rect>::none();
     }
@@ -3118,7 +3284,8 @@ stxlib::Optional<Rect> Ribbon::command_window_bounds(CommandAddress address) con
     if (local.empty()) {
         return stxlib::Optional<Rect>::none();
     }
-    return stxlib::Optional<Rect>::of(to_window(absolute_bounds(), local));
+    const Rect bounds = to_window(origin, local);
+    return stxlib::Optional<Rect>::of(bounds);
 }
 
 bool Ribbon::show_drop_down(std::string_view command_id, MenuOpenMode mode) {
@@ -3128,27 +3295,39 @@ bool Ribbon::show_drop_down(std::string_view command_id, MenuOpenMode mode) {
     const std::string opened_id(command_id);
     const stxlib::Optional<CommandAddress> found = find_command(opened_id);
     const CommandAddress* const address = found.value();
-    if (address == nullptr || minimized.read() || plane_hidden_ || attached_window() == nullptr) {
+    if (address == nullptr || (minimized.read() && !plane_presentation_.is_shown()) ||
+        plane_hidden_ || attached_window() == nullptr) {
         return false;
     }
-    const RibbonCommandSpec& spec = *selected_command(*address);
-    if (!has_menu(spec.kind) || !command_enabled(spec)) {
-        return false;
-    }
-    const stxlib::Optional<Rect> placed_bounds = command_window_bounds(*address);
-    const Rect* const bounds = placed_bounds.value();
-    if (bounds == nullptr) {
+    const RibbonCommandSpec* const initial = selected_command(*address);
+    if (initial == nullptr || !has_menu((*initial).kind) || !command_enabled(*initial) ||
+        command_window_bounds(*address).absent()) {
         return false;
     }
     if (holds(open_command_, *address) && (*overlay_).is_open()) {
         return true;
     }
-    close_menus();
-    (*overlay_).set_items(spec.drop_down);
-    // As in show_application_menu: the command is marked open only for a
-    // menu still open, at the address its ID has now (A-gf-controls-11-F2).
+
+    // Closing the previous menu may run handlers that replace the model
+    // or dismiss the temporary plane. Reacquire both before opening.
     const Control::Ptr self = shared_from_this();
-    (*overlay_).show(self, {(*bounds).x, (*bounds).y + (*bounds).height}, mode);
+    close_menus();
+    if (!is_alive() || attached_window() == nullptr || (*overlay_).is_open()) {
+        return false;
+    }
+    const stxlib::Optional<CommandAddress> current = find_command(opened_id);
+    if (current.absent()) {
+        return false;
+    }
+    const RibbonCommandSpec* const spec = selected_command(*current.value());
+    const stxlib::Optional<Rect> position = command_window_bounds(*current.value());
+    if (spec == nullptr || !has_menu((*spec).kind) || !command_enabled(*spec) || position.absent()) {
+        return false;
+    }
+    const Rect box = *position.value();
+    const Control::Ptr owner = plane_presentation_.is_shown() ? plane_popup_ : self;
+    (*overlay_).set_items((*spec).drop_down);
+    (*overlay_).show(owner, {box.x, box.y + box.height}, mode);
     if (!is_alive() || !(*overlay_).is_open()) {
         return false;
     }
@@ -3717,6 +3896,10 @@ void Ribbon::close_plane_popup() noexcept {
     if (!plane_presentation_.begin_closing()) {
         return;
     }
+    // Unwind the nested menu's focus scope before the plane's scope.
+    if (open_command_.present() && overlay_) {
+        (*overlay_).close();
+    }
     OverlayLease& closing = *plane_presentation_.closing_state();
     Window* const window = attached_window();
     if (window != nullptr && closing.scope) {
@@ -3736,6 +3919,8 @@ void Ribbon::close_plane_popup() noexcept {
 // the interaction state it held is cleared.
 void Ribbon::finish_plane_popup() noexcept {
     plane_presentation_.finish_closing();
+    overlay_stop_.reset();
+    overlay_focused_ = false;
     move_hosted_to_ribbon(plane_popup_);
     pressed_command_.reset();
     pressed_zone_ = CommandZone::none;
@@ -3986,7 +4171,10 @@ std::vector<SemanticNode> Ribbon::semantic_virtual_children() const {
         help.role = SemanticRole::button;
         help.name = "Help";
         help.bounds = to_window(absolute, placed.help);
-        help.states = base;
+        help.states = base | SemanticState::focusable;
+        if (focused_ && holds(stop_, Stop{StopKind::help, 0U, {}})) {
+            help.states |= SemanticState::focused;
+        }
         help.actions = {SemanticAction::press};
         nodes.push_back(std::move(help));
     }
@@ -4629,6 +4817,16 @@ void Ribbon::prepare_write(const decltype(help_button_visible)&, bool&) {
 }
 
 void Ribbon::written(const decltype(help_button_visible)&) {
+    if (!help_button_visible.read()) {
+        help_pressed_ = false;
+        if (hot_.kind == Hit::Kind::help) {
+            hot_ = Hit{};
+        }
+        if (holds(stop_, Stop{StopKind::help, 0U, {}})) {
+            const StopKind fallback = selected_tab_.present() ? StopKind::tab : StopKind::application;
+            stop_.set(Stop{fallback, selected_tab_.value_or(0U), {}});
+        }
+    }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 

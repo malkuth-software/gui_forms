@@ -262,6 +262,13 @@ gui_forms::CheckBox
       the box. ``bind(Command&)`` connects the box to a command instead, which
       replaces any value binding.
 
+   .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records

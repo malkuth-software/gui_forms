@@ -320,6 +320,7 @@ struct MachineOrigin final {
     std::uint32_t token{};
 };
 
+// instant_rules lists the sorted rule positions that reset transitions.
 // Groups each curved machine of `sheet` with the static values of the
 // rules that refine its rule (R2-18): rules at the same level and under
 // the same media condition whose selector is the same but for more
@@ -338,6 +339,7 @@ struct MachineOrigin final {
 // machine of `sheet` in rule order; `sheet` is changed in place, and on a
 // problem may be left half grouped (the compiler then refuses it).
 [[nodiscard]] MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const MachineOrigin> origins,
-                                                      MotionLoweringProblem& problem);
+                                                      std::span<const std::size_t> instant_rules,
+                                                     MotionLoweringProblem& problem);
 
 } // namespace gui_forms::theme_language

@@ -147,6 +147,7 @@ RegistrationOutcome check_descriptor(const PrimitiveDescriptor& descriptor) noex
 // that borrows them.
 const engine_primitives::BulgePrimitive bulge_primitive{};
 const engine_primitives::DitheredBulgePrimitive dithered_bulge_primitive{};
+const engine_primitives::DitheredPlatePrimitive dithered_plate_primitive{};
 const engine_primitives::PillPlatePrimitive pill_plate_primitive{};
 const engine_primitives::GoldPlatePrimitive gold_plate_primitive{};
 const engine_primitives::InsetWellPrimitive inset_well_primitive{};
@@ -169,7 +170,7 @@ PrimitiveRegistry make_builtin_registry() {
         &inset_well_primitive,  &etched_divider_primitive, &seam_primitive,       &grip_primitive,
         &material_primitive,    &overlay_shadow_primitive, &sheen_primitive,        &glass_primitive,
         &light_map_primitive,   &lcd_film_primitive,       &lcd_ink_primitive,    &lcd_glass_primitive,
-        &lcd_needle_primitive,
+        &lcd_needle_primitive,  &dithered_plate_primitive,
     };
     PrimitiveRegistry registry{};
     for (const EnginePrimitive* const primitive : first_party) {

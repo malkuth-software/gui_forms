@@ -435,6 +435,12 @@ void SplitterGrip::on_detached_from_window() noexcept {
 }
 
 void SplitterGrip::on_root_pointer(const PointerEvent& event) {
+    // The root also sees moves over other pages. The old seam bounds
+    // on an unshown page must never attract a proximity highlight.
+    if (!effectively_visible()) {
+        pointer_.reset();
+        return;
+    }
     if (event.action == PointerAction::wheel) {
         return;
     }

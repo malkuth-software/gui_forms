@@ -108,6 +108,38 @@ A hint is read when the theme is compiled (`ThemeCompileOptions::system_colours`
 `ApplicationResources::compile_theme_package` passes the hints its windows last
 reported). GUI.Forms' own theme reads neither.
 
+`env(palette-accent, <color>)` uses the same accent hint as
+`env(system-accent, <color>)`. It measures the hint in OKLCH and returns
+one calibrated sRGB sample. An input with chroma below 0.025 uses the
+fallback. The two standard blues `#007AFF` and `#0078D4` both give
+`#326CB4`. Use the sample's hue in relative OKLCH colors to choose
+lightness independently for each surface.
+
+| Hue in degrees | Family | Sample |
+|---|---|---|
+| 327 to 360 or 0 to 12 | Rose | `#B14569` |
+| 12 to 41 | Coral | `#B74B41` |
+| 41 to 72 | Copper | `#B4632D` |
+| 72 to 106 | Ochre | `#AB7F22` |
+| 106 to 135 | Olive | `#738936` |
+| 135 to 164 | Fern | `#318554` |
+| 164 to 201 | Lagoon | `#177F7A` |
+| 201 to 235 | Sky | `#1C7C9D` |
+| 235 to 270 | Cobalt | `#326CB4` |
+| 270 to 294 | Iris | `#5060B1` |
+| 294 to 327 | Plum | `#8553A6` |
+
+Each range includes its lower bound and excludes its upper bound.
+
+```css
+* { --frame: env(palette-accent, #326cb4); }
+.title-band::part(face) {
+  background: linear-gradient(to bottom,
+    oklch(from var(--frame) 0.401 0.117 h),
+    oklch(from var(--frame) 0.520 0.129 h));
+}
+```
+
 ## Expressions
 
 `calc()`, `clamp()`, `min()` and `max()`, and the GUI.Forms additions `mix()`,

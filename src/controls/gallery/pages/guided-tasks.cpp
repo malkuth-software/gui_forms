@@ -7,6 +7,7 @@
 #include "gui_forms/controls/modal_layer.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
 #include "gui_forms/controls/wizard.hpp"
+#include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "guided-tasks_form.hpp"
@@ -34,8 +35,9 @@ public:
 
 private:
     void mount_document(const std::shared_ptr<Surface>& body);
-    void on_agree_changed(bool agreed);
+    void update_gate();
     void on_page_changed(std::uint32_t page);
+    void revisit_step(std::size_t index);
     void on_finished();
     void on_cancelled();
     void on_show_callout(ButtonBase& button);
@@ -76,11 +78,13 @@ GuidedTasksPage::GuidedTasksPage(const std::shared_ptr<Surface>& body) {
                        {"jpy", {"JPY", "Yen", "¥"}},
                        {"nzd", {"NZD", "New Zealand dollar", "$"}},
                        {"usd", {"USD", "US dollar", "$"}}});
-    currency.selected_key = std::string{"eur"};
-    (*document_.gallery_guided_steps).set_steps({"Cart", "Address", "Payment", "Done"});
+    currency.selected_key = std::string{"nzd"};
+    (*document_.gallery_guided_steps).set_steps({"Draft", "Details", "Review", "Done"});
+    on((*document_.gallery_guided_steps).step_clicked(), *this, &GuidedTasksPage::revisit_step);
 
-    (*document_.gallery_guided_wizard_account).can_advance = false;
-    on((*document_.gallery_guided_wizard_agree).checked_changed(), *this, &GuidedTasksPage::on_agree_changed);
+    on((*document_.gallery_guided_wizard_name).text_changed(), *this, &GuidedTasksPage::update_gate);
+    on((*document_.gallery_guided_wizard_agree).checked_changed(), *this, &GuidedTasksPage::update_gate);
+    update_gate();
     Wizard& wizard = *document_.gallery_guided_wizard;
     on(wizard.page_changed(), *this, &GuidedTasksPage::on_page_changed);
     on(wizard.finished(), *this, &GuidedTasksPage::on_finished);
@@ -127,26 +131,61 @@ void GuidedTasksPage::mount_document(const std::shared_ptr<Surface>& body) {
     mount_form_children(root, *body);
 }
 
-void GuidedTasksPage::on_agree_changed(bool agreed) {
-    (*document_.gallery_guided_wizard_account).can_advance = agreed;
+void GuidedTasksPage::update_gate() {
+    const std::string& name = (*document_.gallery_guided_wizard_name).text.read();
+    const bool named = name.find_first_not_of(" \t") != std::string::npos;
+    const bool agreed = (*document_.gallery_guided_wizard_agree).checked.read();
+    (*document_.gallery_guided_wizard_account).can_advance = named && agreed;
+    if (!named) {
+        (*document_.gallery_guided_wizard_outcome).text = "Enter a workspace name.";
+    } else {
+        (*document_.gallery_guided_wizard_outcome).text =
+            agreed ? "Ready to choose the account details." : "Accept the sample terms to continue.";
+    }
 }
 
 void GuidedTasksPage::on_page_changed(std::uint32_t page) {
     StepIndicator& steps = *document_.gallery_guided_steps;
     const std::uint32_t last = static_cast<std::uint32_t>(steps.steps().size() - 1U);
     steps.current_step = page < last ? page : last;
-    (*document_.gallery_guided_wizard_outcome).text = "Not finished yet.";
+    if (page == 0U) {
+        update_gate();
+    } else if (page == 1U) {
+        (*document_.gallery_guided_wizard_outcome).text = "Both lists show the code beside each name.";
+    } else {
+        (*document_.gallery_guided_wizard_summary).text = (*document_.gallery_guided_wizard_name).text.read();
+        const std::string country((*document_.gallery_guided_wizard_country).shown_text());
+        const std::string currency((*document_.gallery_guided_lookup).shown_text());
+        (*document_.gallery_guided_wizard_region).text = country + "    ·    " + currency;
+        (*document_.gallery_guided_wizard_outcome).text = "Use Back to change a setting.";
+    }
+}
+
+// Both indicators can take the user back. Done is the result of
+// Finish, above the last wizard page, so reopening Review from Done
+// only needs to restore the page's status.
+void GuidedTasksPage::revisit_step(std::size_t index) {
+    Wizard& wizard = *document_.gallery_guided_wizard;
+    if (index >= wizard.page_count() || index > wizard.current_page.read()) {
+        return;
+    }
+    const std::uint32_t page = static_cast<std::uint32_t>(index);
+    if (page == wizard.current_page.read()) {
+        on_page_changed(page);
+        return;
+    }
+    static_cast<void>(wizard.go_to(page));
 }
 
 void GuidedTasksPage::on_finished() {
-    (*document_.gallery_guided_wizard_outcome).text = "Finished: the account is created.";
+    (*document_.gallery_guided_wizard_outcome).text = "Sample account created.";
     StepIndicator& steps = *document_.gallery_guided_steps;
     steps.current_step = static_cast<std::uint32_t>(steps.steps().size() - 1U);
 }
 
 void GuidedTasksPage::on_cancelled() {
-    (*document_.gallery_guided_wizard_outcome).text = "Cancelled.";
     (*document_.gallery_guided_wizard).current_page = std::uint32_t{0U};
+    (*document_.gallery_guided_wizard_outcome).text = "Cancelled.";
 }
 
 void GuidedTasksPage::on_show_callout(ButtonBase&) {

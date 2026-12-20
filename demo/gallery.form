@@ -34,25 +34,39 @@
        as tall as its content (auto-size; docked at the top, it takes its
        measured height). Larger text, a longer status or a narrower window
        wrap it instead of scrolling it. -->
-    <flex-panel id="gallery.command-strip"
+    <flex-panel id="gallery.command-strip" classes="command-strip"
         dock="top"
         auto-size="true"
         padding="5 6 4 6"
         style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 4px">
+      <!-- Reserve the accent editor's 28-unit height in every mode.
+           Adding Color to the same row must not move the page below. -->
       <button id="gallery.command.reset"
           text="Reset"
-          item-style="min-width: 72px"/>
+          item-style="min-width: 72px; min-height: 28px"/>
       <button id="gallery.command.diagnostics"
           text="Diagnostics"
-          item-style="min-width: 96px"/>
-      <picture-box id="gallery.command.status-badge" accessible-name="Host status"
-          item-style="width: 16px; height: 16px"/>
+          item-style="min-width: 96px; min-height: 28px"/>
+      <combo-box id="gallery.command.theme" accessible-name="Gallery theme"
+          placeholder-text="Gallery theme" item-style="width: 150px"/>
+      <combo-box id="gallery.command.appearance" accessible-name="Interaction appearance"
+          items="Depth Color" selected-index="0" item-style="width: 96px"/>
+      <combo-box id="gallery.command.scheme" accessible-name="Window colour scheme"
+          items="Light Dark 'High contrast'" selected-index="0" item-style="min-width: 132px"/>
+      <combo-box id="gallery.command.accent" accessible-name="Accent family"
+          items="'Theme colour' 'System accent' Cobalt Iris Plum Rose Coral Copper Ochre Olive Fern Lagoon Sky Custom"
+          selected-index="0" item-style="min-width: 136px"/>
+      <color-value-editor id="gallery.command.colour" accessible-name="Custom accent colour"
+          item-style="width: 142px"/>
+      <button id="gallery.command.status-badge" visual-style="command" accessible-name="Gallery help"
+          accessible-description="Open the business card. Hold D and double-right-click to toggle live invalidation."
+          margin="0" item-style="width: 28px; height: 28px"/>
       <label id="gallery.command.status"
           text="Portable core · drop-ready"
           classes="control-body"
           text-wrapping="word"
           vertical-alignment="start"
-          item-style="flex-grow: 1; flex-basis: 0px"/>
+          item-style="min-width: 212px; flex-grow: 1; flex-basis: 0px"/>
     </flex-panel>
     <!-- The navigation lists every page, more than fit in one column, so it
        scrolls; the program adds the rows above the paper. The shell's
@@ -75,11 +89,11 @@
         landmark="region"
         accessible-name="Status">
       <panel id="gallery.status.rule" classes="rule-line" bounds="0 0 1042 1" dock="top"/>
-      <label id="gallery.status.text" bounds="18 10 800 24" anchor="top left right"/>
+      <label id="gallery.status.text" bounds="18 8 732 28" anchor="top left right"/>
       <check-box id="gallery.status.live"
           text="Live animation"
           indicator-style="toggle"
-          bounds="846 8 180 28"
+          bounds="772 4 254 36"
           anchor="top right">
         <bind property="checked" to="live_motion"/>
       </check-box>
@@ -91,23 +105,28 @@
         dock="right"
         landmark="region">
       <bind property="visible" to="diagnostics_visible" mode="one-way"/>
-      <label id="gallery.diagnostics.about" text="GUI.Forms Gallery" classes="note" bounds="10 22 260 52"/>
-      <label id="gallery.diagnostics.renderer" text="renderer" classes="body" bounds="10 80 260 20"/>
-      <label id="gallery.diagnostics.controls" text="controls" classes="body" bounds="10 106 260 20"/>
-      <label id="gallery.diagnostics.layout" text="measure / arrange" classes="body" bounds="10 132 260 20"/>
-      <label id="gallery.diagnostics.paint" text="paint / damage" classes="body" bounds="10 158 260 20"/>
-      <label id="gallery.diagnostics.input" text="input / focus / activation" classes="body" bounds="10 184 260 20"/>
-      <label id="gallery.diagnostics.flush" text="wake / ticks / active" classes="body" bounds="10 210 260 20"/>
-      <label id="gallery.diagnostics.present" text="present / worst" classes="body" bounds="10 236 260 20"/>
-      <label id="gallery.diagnostics.font"
-          text="Controls: Portsmouth Rapids 1.0; Fields: Carlito body specimen."
-          classes="note"
-          bounds="10 262 260 52"/>
-      <!-- The invalidation overlay (docs/user/debugging.md): outlines what
-         the window presents again, for 300 ms, by cause. -->
-      <check-box id="gallery.diagnostics.invalidation"
-          text="Show invalidation"
-          bounds="10 320 260 28"/>
+      <flex-panel id="gallery.diagnostics.flow" dock="fill" auto-scroll="true" margin="0"
+          padding="9 10" style="flex-direction: column; row-gap: 6px">
+        <label id="gallery.diagnostics.about" text="GUI.Forms Gallery" classes="note"
+            margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.renderer" text="renderer" classes="body"
+            margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.controls" text="controls" classes="body" margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.layout" text="measure / arrange" classes="body" margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.paint" text="paint / damage" classes="body" margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.input" text="input / focus / activation" classes="body" margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.flush" text="wake / ticks / active" classes="body" margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.present" text="present / worst" classes="body" margin="0" text-wrapping="word"/>
+        <label id="gallery.diagnostics.font" classes="note" text-wrapping="word" margin="0"
+            text="Controls use Portsmouth Rapids 1.0. Fields use the Carlito body specimen."/>
+        <!-- Redraws and layout bounds are independent switches. -->
+        <check-box id="gallery.diagnostics.invalidation" text="Show invalidation" margin="0"/>
+        <check-box id="gallery.diagnostics.outlines" text="Show layout outlines" margin="0"/>
+        <button id="gallery.diagnostics.help" text="Gallery help" margin="0"
+            item-style="align-self: flex-start; min-width: 126px"/>
+        <label id="gallery.diagnostics.shortcut" classes="note" text-wrapping="word" margin="0"
+            text="Hold D and right-click the blue check twice to toggle live invalidation."/>
+      </flex-panel>
     </group-box>
     <!-- Each page's viewport goes here, anchored to all four edges. -->
     <panel id="gallery.content"

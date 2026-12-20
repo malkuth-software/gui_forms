@@ -34,7 +34,7 @@
   <part name="label" role="label" present="not(equal(text, ''))"
         box="inset(region, 0) after-inline(track, 8) text-extent(text) align-block(center)"/>
 
-  <focus target="self" tab-stop="yes" visible-cue="part(focus)" mnemonic="property(text)"/>
+  <focus target="self" tab-stop="yes" visible-cue="part(track)" mnemonic="property(text)"/>
   <key gesture="space" phase="key-up"><run command="toggle"/></key>
 
   <semantics role="toggle-switch" name="property(accessible-name) or property(text)"

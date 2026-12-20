@@ -30,7 +30,7 @@
 #include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "style_epoch.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
-#include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/theme/theme_overrides/theme_overrides.hpp"
@@ -370,8 +370,11 @@ BindingValue current_enum_property_value_impl(
 // answer that pass stored is reused instead of measuring the subtree again.
 // An extent the cache cannot key (not finite) is measured uncached.
 // recursion-bound: maximum_control_tree_depth; stack 0 bytes per level (inlined into its caller at -O3)
-[[nodiscard]] Size measure_child_cached(Control& child, Size available) {
-    const LayoutConstraint constraint = layout_constraint_at_most(available);
+[[nodiscard]] Size measure_child_cached(Control& child, Size available, bool spans_width = false) {
+    LayoutConstraint constraint = layout_constraint_at_most(available);
+    if (spans_width) {
+        constraint.width = definite_extent(constraint.width.extent);
+    }
     if (valid_layout_constraint(constraint)) {
         const Size cached = child.measure_for_layout(constraint);
         return cached;
@@ -467,7 +470,7 @@ PropertyDescriptor assignable_descriptor(PropertyDescriptor descriptor, bool ass
 // (the default and fallback themes, the detached key map and locale) runs
 // behind the fail-fast gate, where running out of memory is a defect.
 const Theme* fallback_theme() {
-    const Theme& fallback = *gui_forms_theme_build().theme;
+    const Theme& fallback = *familiar_theme_build(FamiliarTheme::gui_theme).theme;
     return &fallback;
 }
 
@@ -6383,7 +6386,12 @@ void Control::arrange(Rect final_bounds) {
             (*child).dock.read() == DockStyle::none) {
             continue;
         }
-        const Size desired = measure_child_cached(*child, {remaining.width, remaining.height});
+        // An auto-sized top or bottom child will be given the remaining
+        // width. A fit-content width here could make a wrapping child
+        // reserve two rows while the arranged strip needs only one.
+        const DockStyle edge = (*child).dock.read();
+        const bool spans_width = (*child).auto_size.read() && (edge == DockStyle::top || edge == DockStyle::bottom);
+        const Size desired = measure_child_cached(*child, {remaining.width, remaining.height}, spans_width);
         if (!is_alive()) {
             return;
         }

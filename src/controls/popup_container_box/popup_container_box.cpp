@@ -1,3 +1,4 @@
+#include "../disclosure_geometry.hpp"
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/popup_container_box.hpp"
@@ -48,10 +49,8 @@ Event<const std::string&>& PopupContainerBox::text_changed() noexcept {
 
 namespace {
 
-// The field's metrics, in logical units: the drop-down button's width, its
-// arrow's side, the text's inset and the natural size.
+// The field's button width, text inset and natural size, in logical units.
 constexpr double button_width = 22.0;
-constexpr double disclosure_side = 10.0;
 constexpr double text_inset = 6.0;
 constexpr double natural_width = 200.0;
 constexpr double natural_height = 26.0;
@@ -287,8 +286,7 @@ PopupContainerBox::Placement PopupContainerBox::placement() const {
     placed.well = bounds;
     placed.actuator = Rect{std::max(0.0, bounds.width - button), 1.0, std::max(0.0, button - 1.0),
                            std::max(0.0, bounds.height - 2.0)};
-    placed.glyph = Rect{std::floor(placed.actuator.x + (placed.actuator.width - disclosure_side) * 0.5),
-                        std::floor((bounds.height - disclosure_side) * 0.5), disclosure_side, disclosure_side};
+    placed.glyph = detail::field_disclosure(placed.actuator);
     placed.label = Rect{text_inset, 0.0, std::max(0.0, bounds.width - button - text_inset - 3.0), bounds.height};
     if (effective_layout_direction() == LayoutDirection::right_to_left) {
         placed.actuator.x = bounds.width - placed.actuator.x - placed.actuator.width;

@@ -1,3 +1,4 @@
+#include "../disclosure_geometry.hpp"
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/lookup_combo_box.hpp"
@@ -40,7 +41,6 @@ constexpr double text_inset = 7.0;
 constexpr double row_height = 22.0;
 constexpr double header_height = 24.0;
 constexpr double cell_padding = 6.0;
-constexpr double disclosure_side = 8.0;
 
 constexpr stx::Array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
@@ -403,8 +403,7 @@ LookupComboBox::Placement LookupComboBox::placement() const {
     placed.well = bounds;
     placed.actuator = Rect{std::max(0.0, bounds.width - button), 1.0, std::max(0.0, button - 1.0),
                            std::max(0.0, bounds.height - 2.0)};
-    placed.glyph = Rect{std::floor(placed.actuator.x + (placed.actuator.width - disclosure_side) * 0.5),
-                        std::floor((bounds.height - disclosure_side) * 0.5), disclosure_side, disclosure_side};
+    placed.glyph = detail::field_disclosure(placed.actuator);
     placed.label = Rect{text_inset, 0.0, std::max(0.0, bounds.width - button - text_inset - 3.0), bounds.height};
     return placed;
 }

@@ -985,7 +985,12 @@ void CompositeControl::publish_part_geometry(const std::span<PartGeometry> geome
         record.drawn_states.set(drawn_states);
         const bool cue_named = (*definition_).focus.visible_cue.has_value();
         if (index == 1U && cue_named && *(*definition_).focus.visible_cue < geometry_.count) {
-            record.drawn.set(geometry_.published[*(*definition_).focus.visible_cue]);
+            // The window's overlay reads the published box. The local
+            // painter uses the same cue, even when it omits the label.
+            const std::size_t cue = *(*definition_).focus.visible_cue;
+            record.bounds = geometry_.published[cue];
+            record.present = geometry_.present[cue] && !record.bounds.empty();
+            record.drawn.set(record.bounds);
         }
         geometry[index] = record;
     }

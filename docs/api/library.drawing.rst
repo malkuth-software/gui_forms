@@ -39,6 +39,8 @@ Related types
      - BitmapLockView exposes token-bound full-storage pointers, stride, dimensions, and format; writable_data is present only for write-capable modes.
    * - :cpp:class:`Brush <gui_drawing::Brush>`
      - Brush is the disposable renderer-neutral base whose only rendering contract is an immutable BrushSnapshot.
+   * - :cpp:class:`BrushPlacement <gui_forms::graphics::BrushPlacement>`
+     - Maps brush texels into local, drawing, surface or stroke coordinates with an affine transform.
    * - :cpp:class:`BrushSnapshot <gui_drawing::BrushSnapshot>`
      - BrushSnapshot is the complete renderer-neutral union record for solid, hatch, gradient, path-gradient, or texture recipes.
    * - :cpp:class:`BundledFontFace <gui_drawing::BundledFontFace>`
@@ -95,6 +97,8 @@ Related types
      - How replay_drawing_commands draws what needs the painter's device grid.
    * - :cpp:class:`DrawingReplayReport <gui_forms::DrawingReplayReport>`
      - What replay_drawing_commands drew and what it left out (the plot demonstrator's gap G6).
+   * - :cpp:class:`EdgeProfile <gui_forms::graphics::EdgeProfile>`
+     - Device-pixel edge strip.
    * - :cpp:class:`FlattenedFigure <gui_drawing::FlattenedFigure>`
      - One figure of a flattened path (GraphicsPath::flatten): its points are those of the flattened point array from the previous figure's ``end`` (0 for the first) to its own ``end``, exclusive.
    * - :cpp:class:`Font <gui_drawing::Font>`
@@ -123,6 +127,8 @@ Related types
      - How a node is filled, in the node's local space (a gradient moves and turns with its node), as Direct2D's solid, linear and radial brushes.
    * - :cpp:class:`GraphicsPath <gui_drawing::GraphicsPath>`
      - GraphicsPath is a bounded retained vector-geometry state machine with explicit figure boundaries, line/quadratic/cubic/polygon/rectangle/ellipse/arc/pie vocabulary, affine transformation, hit testing, cloning, bounds, and immutable snapshots.
+   * - :cpp:class:`GraphicsPick <gui_forms::graphics::GraphicsPick>`
+     - Identifies the graphical node that was hit and the point in its local coordinates.
    * - :cpp:class:`GraphicsPresented <gui_forms::graphics::GraphicsPresented>`
      -  
    * - :cpp:class:`GraphicsPresenter <gui_forms::graphics::GraphicsPresenter>`
@@ -142,7 +148,7 @@ Related types
    * - :cpp:class:`GraphicsStatistics <gui_forms::graphics::GraphicsStatistics>`
      - What one render did, for the stress exhibit's counter and the integrator's timing: nodes and triangles drawn, rectangles repaired, pixels written.
    * - :cpp:class:`GraphicsStroke <gui_forms::graphics::GraphicsStroke>`
-     - A stroke's outline: width in local units, joins and caps as StrokeStyle's (dashes are not drawn; a dashed line is a path of its own pieces).
+     - A stroke's default outline, in local units.
    * - :cpp:class:`GraphicsTarget <gui_forms::graphics::GraphicsTarget>`
      - Pixels a render writes: ``height`` rows of ``width`` BGRA8 premultiplied sRGB pixels (GUI.Forms' one pixel format), ``row_bytes`` apart.
    * - :cpp:class:`GraphicsTransform <gui_forms::graphics::GraphicsTransform>`
@@ -237,6 +243,8 @@ Related types
      - ImageReference is renderer-neutral stable image identity and dimensions without pixel storage or backend handles.
    * - :cpp:class:`ImageSnapshot <gui_drawing::ImageSnapshot>`
      - ImageSnapshot couples stable identity, dimensions, format, generation, and optional shared immutable pixels.
+   * - :cpp:class:`InkSample <gui_forms::graphics::InkSample>`
+     - A row-major cell.
    * - :cpp:class:`LinearGradientBrush <gui_drawing::LinearGradientBrush>`
      - LinearGradientBrush retains bounded geometry, angle, wrap, and either factor-derived or explicit interpolation stops.
    * - :cpp:class:`LinearSrgb <gui_drawing::LinearSrgb>`
@@ -281,6 +289,10 @@ Related types
      - PathSnapshot couples fill rule and immutable ordered PathElement storage.
    * - :cpp:class:`Pen <gui_drawing::Pen>`
      - Pen is a disposable stroke recipe with bounded positive width and closed or validated custom dash policy.
+   * - :cpp:class:`PenBand <gui_forms::graphics::PenBand>`
+     - A cosmetic pen measures width, phase and intervals in device pixels.
+   * - :cpp:class:`PenPattern <gui_forms::graphics::PenPattern>`
+     - Describes the dashes, phase and colored bands of a stroke.
    * - :cpp:class:`PenSnapshot <gui_drawing::PenSnapshot>`
      - PenSnapshot carries immutable color, width, dash vocabulary, and optional custom dash sequence.
    * - :cpp:class:`PointF <gui_drawing::PointF>`
@@ -543,6 +555,20 @@ Related types
    .. cpp:function:: virtual BrushSnapshot snapshot() const = 0
 
       Requires each subtype to return a complete backend-neutral brush recipe.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: BrushPlacement final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Maps brush texels into local, drawing, surface or stroke coordinates with an affine transform.
+
+   .. cpp:member:: BrushSpace space
+
+      Default: ``{BrushSpace::local}``.
+
+   .. cpp:member:: GraphicsTransform transform
 
 .. cpp:namespace:: gui_drawing
 
@@ -1410,6 +1436,22 @@ Related types
 
       Commands left out because the Painter has no equivalent for their kind, brush or pen (see replay_drawing_commands).
 
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: EdgeProfile final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Device-pixel edge strip. Height is signed. Zero width disables it. Light is a screen-space direction, with an implicit normal component of one.
+
+   .. cpp:member:: double width
+
+   .. cpp:member:: double height
+
+   .. cpp:member:: Point light
+
+      Default: ``{-0.6, -0.8}``.
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:struct:: FlattenedFigure final
@@ -1859,6 +1901,18 @@ Related types
 
 .. cpp:namespace:: gui_forms::graphics
 
+.. cpp:struct:: GraphicsPick final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Identifies the graphical node that was hit and the point in its local coordinates.
+
+   .. cpp:member:: GraphicsNodeId id
+
+   .. cpp:member:: Point local
+
+.. cpp:namespace:: gui_forms::graphics
+
 .. cpp:struct:: GraphicsPresented final
 
    ``#include <gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`)
@@ -2193,6 +2247,16 @@ Related types
 
       A shaded mesh: ``indices`` three per triangle into ``vertices``.
 
+   .. cpp:function:: GraphicsAdded add_instance(GraphicsNodeId source, GraphicsTransform transform)
+
+      Instances of paths share an immutable source. Each has its own placement, clip, paint and hit identity. Later edits detach.
+
+   .. cpp:function:: GraphicsCheck clear_clip(GraphicsNodeId node)
+
+   .. cpp:function:: stxlib::Optional<GraphicsPick> pick(Point device, double tolerance = 0.0) const noexcept
+
+      Geometric, front to back, after settle. Transparent paint does not confer input authority. Hidden and singular nodes are skipped.
+
    .. cpp:function:: GraphicsCheck remove(GraphicsNodeId node)
 
    .. cpp:function:: void clear() noexcept
@@ -2212,6 +2276,20 @@ Related types
    .. cpp:function:: GraphicsCheck render(const GraphicsTarget& target, std::span<const Rect> region, GraphicsStatistics& statistics)
 
       Draws ``region`` (device pixels, clipped to the target) into ``target`` from the settled scene: background first, then the nodes meeting each rectangle in draw order. A rectangle drawn twice gives the same pixels. invalid_target writes nothing; out_of_memory may leave a rectangle part drawn (the caller repairs it whole next frame).
+
+   .. cpp:function:: GraphicsCheck set_clip(GraphicsNodeId node, Rect device_clip)
+
+   .. cpp:function:: GraphicsCheck set_pen_pattern(GraphicsNodeId node, const PenPattern& pattern)
+
+   .. cpp:function:: GraphicsCheck set_brush_placement(GraphicsNodeId node, BrushPlacement placement)
+
+   .. cpp:function:: GraphicsCheck set_texture(GraphicsNodeId node, std::uint32_t width, std::uint32_t height, stxlib::View<InkSample> samples, stxlib::View<Color> palette)
+
+      Samples and palette are copied on success. At most 1024 x 1024, 256 inks. Two zero extents and empty inputs remove the cell.
+
+   .. cpp:function:: GraphicsCheck set_palette(GraphicsNodeId node, stxlib::View<Color> palette)
+
+   .. cpp:function:: GraphicsCheck set_edge_profile(GraphicsNodeId node, EdgeProfile profile)
 
    .. cpp:function:: GraphicsCheck set_transform(GraphicsNodeId node, const GraphicsTransform& transform)
 
@@ -2380,7 +2458,7 @@ Related types
 
    ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
 
-   A stroke's outline: width in local units, joins and caps as StrokeStyle's (dashes are not drawn; a dashed line is a path of its own pieces).
+   A stroke's default outline, in local units. GraphicsScene::set_pen_pattern can switch to device pixels and supply dashes and ordered ink bands.
 
    .. cpp:member:: double width
 
@@ -3454,6 +3532,20 @@ Related types
 
    .. cpp:member:: std::uint64_t generation
 
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: InkSample final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   A row-major cell. With an empty palette the coverage modulates the node's paint. Otherwise the index selects a straight sRGB ink.
+
+   .. cpp:member:: std::uint8_t index
+
+   .. cpp:member:: std::uint8_t coverage
+
+      Default: ``{255U}``.
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:class:: LinearGradientBrush final : public Brush
@@ -4171,6 +4263,42 @@ Related types
 
       Keeps only part of each path and ellipse the pen draws (draw_path, draw_ellipse; owner, 2026-11-16): ``start`` and ``end`` fractions of the figure's whole length, each in [0, 1] and in either order, and ``offset`` (finite) moving the kept part along it, wrapping across its start. The cut is the core's (gui_forms::trim_paint_path at gui_forms::stroke_trim_tolerance), so the raster executor and a Painter replay keep the same sub-path. Start 0 and end 1 keep the whole figure, as before. Rectangles, lines and polylines draw whole. Throws std::invalid_argument, changing nothing, for a value out of range or not finite.
 
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: PenBand final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   A cosmetic pen measures width, phase and intervals in device pixels. Bands are ordered and disjoint, in fractions of the full pen width from the negative to the positive normal. Gaps leave the ground alone.
+
+   .. cpp:member:: double from
+
+   .. cpp:member:: double to
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: Color color
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: PenPattern final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Describes the dashes, phase and colored bands of a stroke. Cosmetic strokes use device pixels.
+
+   .. cpp:member:: bool cosmetic
+
+   .. cpp:member:: std::array<double, maximum_dash_intervals> dashes
+
+   .. cpp:member:: std::size_t dash_count
+
+   .. cpp:member:: double phase
+
+   .. cpp:member:: std::array<PenBand, 8> bands
+
+   .. cpp:member:: std::size_t band_count
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:struct:: PenSnapshot final
@@ -4814,6 +4942,20 @@ Enumerations
    .. cpp:enumerator:: checker
 
    .. cpp:enumerator:: radial_gradient
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:enum-class:: BrushSpace
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   .. cpp:enumerator:: local
+
+   .. cpp:enumerator:: drawing
+
+   .. cpp:enumerator:: surface
+
+   .. cpp:enumerator:: stroke
 
 .. cpp:namespace:: gui_drawing
 
@@ -6246,7 +6388,7 @@ Functions, constants and aliases
 
 .. cpp:function:: DrawingReplayReport replay_drawing_commands(std::span<const gui_drawing::DrawingCommand> commands, Painter& painter, DrawingReplayOptions options)
 
-   As above, with ``options``; texture brushes allocate one raster per fill.
+   As above with ``options``. A replay keeps the last texture bake for contained fills with the same source generation and sampling map.
 
 .. cpp:namespace:: gui_drawing
 

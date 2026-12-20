@@ -11,8 +11,8 @@
 namespace gui_forms::ribbon_detail {
 
 // Ribbon geometry in logical units at text scale 1. The command plane holds
-// three 22-unit rows of compact commands (or one 66-unit large command) over
-// a 17-unit caption row.
+// three compact rows over a caption. A command-face minimum can increase
+// the 22-unit pitch. A large command always occupies the three rows.
 inline constexpr double tab_row_extent = 24.0;
 inline constexpr double tab_padding = 12.0;
 inline constexpr double tab_gap = 2.0;

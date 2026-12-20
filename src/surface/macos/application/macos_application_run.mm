@@ -287,6 +287,7 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         [popupPanel setFloatingPanel:NO];
         [popupPanel setBecomesKeyOnlyIfNeeded:YES];
         [popupPanel setHasShadow:NO];
+        [popupPanel setAcceptsMouseMovedEvents:splash ? NO : YES];
         if (splash) {
             // A Splash takes no input (owner, 2026-11-08): clicks pass to the
             // windows beneath it. A tooltip stands above the program's

@@ -121,8 +121,7 @@ enum class PartMark : std::uint8_t {
     back,
     // Rating's item (gui-study item 35): a five-pointed star, point up,
     // filling the largest square in the box, its inner points at 0.38 of
-    // its outer radius and its height centred. Provisional drawing in glyph
-    // ink; its look is T4's.
+    // its outer radius and its height centred.
     star,
     count,
 };
@@ -268,6 +267,9 @@ struct GUI_FORMS_API PartPaint final {
     AnatomyStateSet states{};
     ControlVisualRole family{ControlVisualRole::panel};
     PartMark mark{PartMark::none};
+    // The empty position in a row of stars or dots. Its outline stays
+    // legible on the same paper as the filled mark, even in forced colours.
+    bool hollow_mark{};
     BorrowedText text{};
     FontSpec font{};
     PartTextAlignment alignment{PartTextAlignment::start};

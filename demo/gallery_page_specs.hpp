@@ -46,7 +46,7 @@ inline constexpr std::array<std::string_view, 4> gallery_bridge_panel_pages{
 
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 65U : 61U> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 68U> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -61,6 +61,27 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 65U : 6
      false, "Drawing"},
     {"control-spectrum", "Control spectrum",
      "Stock button family: default, disabled, visual styles, image list, check and radio indicators.",
+     false, "Commands"},
+    {"snapshot-studio", "Snapshot studio",
+     "Browse an in-memory version history, compare previews and restore a copy with the ribbon.",
+     false, "Commands"},
+    {"playback-desk", "Playback desk",
+     "Select an input and adjust its gain and balance. The meters show the mix without opening an audio device.",
+     false, "Commands"},
+    {"print-workshop", "Print workshop",
+     "Preview a booklet, change page ranges and count sheets. Print jobs stay in memory.",
+     false, "Commands"},
+    {"open-file", "Open file",
+     "Browse a sample library, filter by name or kind and open a document without reading the disk.",
+     false, "Commands"},
+    {"mail-desk", "Mail desk",
+     "Search the inbox, move messages between folders and keep a reply with each conversation. Everything stays in memory.",
+     false, "Commands"},
+    {"picture-properties", "Picture properties",
+     "Inspect a picture, resize a proof and edit its catalog entry. Each picture keeps its own settings.",
+     false, "Commands"},
+    {"editor-preferences", "Editor preferences",
+     "Try editing options on a live document. Apply keeps them for this session and Revert recalls the last settings.",
      false, "Commands"},
     {"ranges-and-progress", "Ranges and progress",
      "Sliders, progress bars and scroll bars sharing one retained value.",

@@ -1,17 +1,23 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
+#include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
 #include "built_in_recipe.hpp"
+#include "../theme_recipes/theme_recipes.hpp"
 #include "record_painting.hpp"
 #include "../../control/control/control_tree_access.hpp"
 #include "../../types/painter/text_turn.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
+#include "../../resources/stock_icons/stock_icon_cache.hpp"
 #include "stxlib/math.hpp"
+#include <stxlib/threads.hpp>
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -28,6 +34,7 @@
 #include <optional>
 #include <span>
 #include <vector>
+#include <type_traits>
 
 namespace gui_forms {
 namespace {
@@ -268,63 +275,72 @@ void paint_focus_ring(Painter& painter, Rect bounds, const ControlVisualRecipe& 
     painter.stroke_rounded_rect(ring, radius, recipe.focus_ring, recipe.focus_width);
 }
 
-// One arrow kernel: `rows` one-unit strips across the arrow's axis, strip
-// `row` at `first + step * row` along it and spanning `row` units either side
-// of `centre` across it. `horizontal_strips` lays the strips along x (an
-// arrow pointing up or down); otherwise along y. Every value is a whole
-// number, so the strips land on whole units on every host.
-void fill_arrow_strips(Painter& painter, bool horizontal_strips, double centre, double first,
-                       double step, std::int32_t rows, Color color) {
-    for (std::int32_t row = 0; row < rows; ++row) {
-        const double extent = static_cast<double>(row);
-        const double position = first + step * static_cast<double>(row);
-        const double length = extent * 2.0 + 1.0;
-        if (horizontal_strips) {
-            painter.fill_rect({centre - extent, position, length, 1.0}, color);
-        } else {
-            painter.fill_rect({position, centre - extent, 1.0, length}, color);
-        }
+// The mark has a centre and two axes. Projecting from these axes keeps
+// opposing glyphs congruent, including at odd or fractional button sizes.
+// The host's rasterizer decides pixel coverage only after placement.
+struct DirectionFrame final {
+    Point centre{};
+    Point forward{};
+    Point across{};
+    double width{};
+    double depth{};
+
+    [[nodiscard]] Point point(double x, double y) const noexcept {
+        const Point placed{centre.x + across.x * x + forward.x * y,
+                           centre.y + across.y * x + forward.y * y};
+        return placed;
+    }
+};
+
+DirectionFrame direction_frame(Rect bounds, PartMark direction) noexcept {
+    const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
+    switch (direction) {
+    case PartMark::arrow_up:
+        return {centre, Point{0.0, -1.0}, Point{1.0, 0.0}, bounds.width, bounds.height};
+    case PartMark::arrow_down:
+    case PartMark::chevron_down:
+        return {centre, Point{0.0, 1.0}, Point{1.0, 0.0}, bounds.width, bounds.height};
+    case PartMark::arrow_left:
+    case PartMark::chevron_left:
+        return {centre, Point{-1.0, 0.0}, Point{0.0, 1.0}, bounds.height, bounds.width};
+    case PartMark::arrow_right:
+    case PartMark::chevron_right:
+        return {centre, Point{1.0, 0.0}, Point{0.0, 1.0}, bounds.height, bounds.width};
+    default: return {};
     }
 }
 
-// The most strips one arrow is filled with: a larger box (a part laid out
-// huge) draws its arrow at this depth, centred, so a paint stays bounded and
-// the depth is converted to int only once it is known to fit (as
-// maximum_dots_per_side bounds a dotted ring).
-constexpr double maximum_arrow_strips = 1024.0;
-
-// A solid triangle pointing `direction`, filled one device-independent strip
-// at a time so every host rasterizes the same spans. The tip is the one-unit
-// strip; each strip after it reaches one unit further on either side. The
-// triangle is `half` strips deep, with its middle strip at the box's centre.
+// A seven by four disclosure slot should contain a seven by four mark.
+// Fitting its two axes separately also keeps it centred in a square slot.
 void fill_arrow(Painter& painter, Rect bounds, PartMark direction, Color color) {
-    const double side = std::min(bounds.width, bounds.height);
-    // Tested so a box that is not a number draws nothing.
+    const DirectionFrame shape = direction_frame(bounds, direction);
+    const double width = std::min(shape.width, shape.depth * 1.75);
+    if (!(width >= 2.0)) {
+        return;
+    }
+    const double half = width * 0.5;
+    const double depth = width / 3.5;
+    const std::array<Point, 3> triangle{shape.point(-half, -depth), shape.point(half, -depth),
+                                        shape.point(0.0, depth)};
+    painter.fill_polygon(triangle, color, PolygonFillRule::nonzero);
+}
+
+// Both arms meet in one filled outline. They scale with the slot, so a
+// small tree expander and a large navigation key keep the same weight.
+void fill_chevron(Painter& painter, Rect bounds, PartMark direction, Color color) {
+    const DirectionFrame shape = direction_frame(bounds, direction);
+    const double side = std::min(shape.width, shape.depth);
     if (!(side >= 2.0)) {
         return;
     }
-    const double half = std::min(std::floor(side * 0.5), maximum_arrow_strips);
-    const double centre_x = std::floor(bounds.x + bounds.width * 0.5);
-    const double centre_y = std::floor(bounds.y + bounds.height * 0.5);
-    const std::int32_t rows = gui_forms::detail::saturating_cast<std::int32_t>(half);
-    const double middle_row = std::floor(half * 0.5);
-    switch (direction) {
-    case PartMark::arrow_down:
-        // Tip at the bottom: strips climb from centre_y + middle_row.
-        fill_arrow_strips(painter, true, centre_x, centre_y + middle_row, -1.0, rows, color);
-        return;
-    case PartMark::arrow_up:
-        // Tip at the top: strips descend from centre_y - middle_row - 1.
-        fill_arrow_strips(painter, true, centre_x, centre_y - middle_row - 1.0, 1.0, rows, color);
-        return;
-    case PartMark::arrow_right:
-        fill_arrow_strips(painter, false, centre_y, centre_x + middle_row, -1.0, rows, color);
-        return;
-    default:
-        // arrow_left, the one direction left.
-        fill_arrow_strips(painter, false, centre_y, centre_x - middle_row - 1.0, 1.0, rows, color);
-        return;
-    }
+    const double half = side * 0.3333333333333333;
+    const double t = half * 0.25;
+    const double tip = (half + t) * 0.5;
+    const std::array<Point, 6> contour{
+        shape.point(-half, -tip + t), shape.point(0.0, tip),
+        shape.point(half, -tip + t), shape.point(half - t, -tip),
+        shape.point(0.0, tip - 2.0 * t), shape.point(-half + t, -tip)};
+    painter.fill_polygon(contour, color, PolygonFillRule::nonzero);
 }
 
 // The largest square that fits `box`, centred, on whole units.
@@ -666,32 +682,37 @@ void paint_back(Painter& painter, Rect box, Color ink) {
 // A five-pointed star, point up: ten corners alternating between the outer
 // radius (half the side) and the inner (0.19 of the side), every 36 degrees
 // from twelve o'clock, moved down so its height is centred.
-void paint_star(Painter& painter, Rect box, Color ink) {
+void paint_star(Painter& painter, Rect box, Color ink, bool hollow) {
     const MarkFrame frame = mark_frame(box);
-    constexpr double outer = 0.5;
-    constexpr double inner = 0.19;
-    // The star reaches 0.5 above its centre and 0.5 cos 36 degrees below.
-    constexpr double drop = (0.5 - 0.5 * 0.80901699437494742) * 0.5;
-    constexpr stx::Array<Point, 10> unit{{{0.0, -1.0},
-                                          {0.58778525229247313, -0.80901699437494742},
-                                          {0.95105651629515357, -0.30901699437494742},
-                                          {0.95105651629515357, 0.30901699437494742},
-                                          {0.58778525229247313, 0.80901699437494742},
-                                          {0.0, 1.0},
-                                          {-0.58778525229247313, 0.80901699437494742},
-                                          {-0.95105651629515357, 0.30901699437494742},
-                                          {-0.95105651629515357, -0.30901699437494742},
-                                          {-0.58778525229247313, -0.80901699437494742}}};
-    stx::Array<Point, 10> corners{};
-    stx::Array<Point, 10>::iterator corner = corners.begin();
-    bool outward = true;
+    // Alternating outer and inner points as fractions of the side.
+    constexpr stx::Array<Point, 10> unit{{{0.0, -0.5},
+                                          {0.11167919793557, -0.15371322893124},
+                                          {0.47552825814758, -0.15450849718747},
+                                          {0.18070073809608, 0.05871322893124},
+                                          {0.29389262614624, 0.40450849718747},
+                                          {0.0, 0.19},
+                                          {-0.29389262614624, 0.40450849718747},
+                                          {-0.18070073809608, 0.05871322893124},
+                                          {-0.47552825814758, -0.15450849718747},
+                                          {-0.11167919793557, -0.15371322893124}}};
+    constexpr double drop = (0.5 - 0.40450849718747) * 0.5;
+    const double stroke = std::min(1.5, frame.side * 0.075);
+    const double side = hollow ? frame.side - stroke : frame.side;
+    const MarkFrame shape{frame.centre, side};
+    stx::Array<Point, 11> corners{};
+    stx::Array<Point, 11>::iterator next = corners.begin();
     for (const Point direction : unit.view()) {
-        const double radius = outward ? outer : inner;
-        *corner = frame.at(direction.x * radius, direction.y * radius + drop);
-        ++corner;
-        outward = !outward;
+        *next = shape.at(direction.x, direction.y + drop);
+        ++next;
     }
-    painter.fill_polygon(corners, ink, PolygonFillRule::nonzero);
+    if (hollow) {
+        *next = corners.at<0U>();
+        const StrokeStyle style{.color = ink, .width = stroke, .join = StrokeJoin::round, .cap = StrokeCap::round};
+        painter.stroke_polyline(corners, style);
+        return;
+    }
+    const std::span<const Point> points(corners.data(), unit.size());
+    painter.fill_polygon(points, ink, PolygonFillRule::nonzero);
 }
 
 // The slash of an `_off` mark, from the lower left to the upper right.
@@ -721,9 +742,18 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
     case PartMark::indeterminate:
         painter.fill_rect(box, ink);
         return;
-    case PartMark::radio_dot:
-        painter.fill_rounded_rect(box, std::min(box.width, box.height) * 0.5, ink);
+    case PartMark::radio_dot: {
+        const double diameter = std::min(box.width, box.height);
+        if (part.hollow_mark) {
+            const double stroke = std::min(1.5, diameter * 0.085);
+            const double inset = stroke * 0.5;
+            const Rect ring{box.x + inset, box.y + inset, box.width - stroke, box.height - stroke};
+            painter.stroke_rounded_rect(ring, (diameter - stroke) * 0.5, ink, stroke);
+        } else {
+            painter.fill_rounded_rect(box, diameter * 0.5, ink);
+        }
         return;
+    }
     case PartMark::toggle_knob:
         painter.fill_rounded_rect(box, std::min(box.width, box.height) * 0.5, recipe.text);
         return;
@@ -733,27 +763,11 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
     case PartMark::arrow_right:
         fill_arrow(painter, box, part.mark, ink);
         return;
-    case PartMark::chevron_down: {
-        const double side = std::min(box.width, box.height) * 0.5;
-        const Point middle{box.x + box.width * 0.5, box.y + box.height * 0.5 + side * 0.25};
-        painter.draw_line({middle.x - side * 0.5, middle.y - side * 0.5}, middle, ink, 1.5);
-        painter.draw_line(middle, {middle.x + side * 0.5, middle.y - side * 0.5}, ink, 1.5);
+    case PartMark::chevron_down:
+    case PartMark::chevron_right:
+    case PartMark::chevron_left:
+        fill_chevron(painter, box, part.mark, ink);
         return;
-    }
-    case PartMark::chevron_right: {
-        const double side = std::min(box.width, box.height) * 0.5;
-        const Point middle{box.x + box.width * 0.5 + side * 0.25, box.y + box.height * 0.5};
-        painter.draw_line({middle.x - side * 0.5, middle.y - side * 0.5}, middle, ink, 1.5);
-        painter.draw_line(middle, {middle.x - side * 0.5, middle.y + side * 0.5}, ink, 1.5);
-        return;
-    }
-    case PartMark::chevron_left: {
-        const double side = std::min(box.width, box.height) * 0.5;
-        const Point middle{box.x + box.width * 0.5 - side * 0.25, box.y + box.height * 0.5};
-        painter.draw_line({middle.x + side * 0.5, middle.y - side * 0.5}, middle, ink, 1.5);
-        painter.draw_line(middle, {middle.x + side * 0.5, middle.y + side * 0.5}, ink, 1.5);
-        return;
-    }
     case PartMark::close: {
         const double side = std::min(box.width, box.height) * 0.6;
         const Point centre{box.x + box.width * 0.5, box.y + box.height * 0.5};
@@ -948,7 +962,7 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         paint_back(painter, box, ink);
         return;
     case PartMark::star:
-        paint_star(painter, box, ink);
+        paint_star(painter, box, ink, part.hollow_mark);
         return;
     case PartMark::underline: {
         // A one-unit rule whose lower edge is the box's bottom edge.
@@ -961,13 +975,107 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
     return;
 }
 
+// A run and its shadow are one group. Its isolated alpha supplies
+// the coverage of the letters, so a contrast reader sees the ink once
+// and never mistakes the blurred light below it for another label.
+// Display lists retain their own references when a slot is reused.
+using TextEffect = std::shared_ptr<const PaintGroupEffect>;
+struct GlyphEffects final {
+    stxlib::Mutex mutex{};
+    std::array<TextEffect, 16> recent{};
+    std::size_t next{};
+};
+
+struct SameGlyphShadow final {
+    const PaintGroupEffect& requested;
+
+    bool operator()(const TextEffect& effect) const noexcept {
+        return effect && *effect == requested;
+    }
+};
+
+using HeldGlyphEffects = detail::ProcessStatic<GlyphEffects>;
+static_assert(std::is_trivially_destructible_v<HeldGlyphEffects>);
+
+TextEffect text_effect(const ControlTextShadow& shadow) {
+    static const HeldGlyphEffects held{};
+    GlyphEffects& cache = held.get();
+    const MaterialDropShadow drop{.offset = shadow.offset, .blur_radius = shadow.blur_radius, .color = shadow.color};
+    PaintGroupEffect effect{};
+    effect.drop_shadow.set(drop);
+    effect.shadow_spread = shadow.spread;
+    {
+        const stxlib::ScopedLock lock(cache.mutex);
+        const std::array<TextEffect, 16>::const_iterator found =
+            std::find_if(cache.recent.cbegin(), cache.recent.cend(), SameGlyphShadow{effect});
+        if (found != cache.recent.cend()) {
+            return *found;
+        }
+    }
+    // Build and retire outside the lock. Two windows may have
+    // independently recorded the same new style, which is harmless.
+    const TextEffect result = detail::make_library_shared<const PaintGroupEffect>(std::move(effect));
+    TextEffect retired{};
+    {
+        const stxlib::ScopedLock lock(cache.mutex);
+        TextEffect& slot = cache.recent[cache.next];
+        retired = std::move(slot);
+        slot = result;
+        cache.next = (cache.next + 1U) % cache.recent.size();
+    }
+    return result;
+}
+
+void draw_glyphs(Painter& painter, const PartPaint& part, Point origin, Color color) {
+    if (part.text_angle != 0.0) {
+        painter.draw_rotated_text_utf8(origin, unchecked_view(part.text), part.font, color, part.text_angle);
+    } else if (part.orientation != TextOrientation::horizontal) {
+        painter.draw_turned_text_utf8(origin, unchecked_view(part.text), part.font, color, part.orientation);
+    } else {
+        painter.draw_text_utf8(origin, unchecked_view(part.text), part.font, color);
+    }
+}
+
+void draw_text_run(Painter& painter, const PartPaint& part, Point origin, Rect clip, Color color,
+                   const ControlTextShadow* shadow) {
+    const bool shadowed = shadow != nullptr && (*shadow).color.alpha != 0U;
+    const bool grouped = shadowed && painter.group_support().effects;
+    const bool spreading = grouped && (*shadow).spread > 0.0;
+    painter.save();
+    // For spread(), clip just the ink to the line. The group's
+    // effect can feather into the surrounding space within the
+    // control's clip. Clipping both would stamp a rectangle at
+    // each end of the line. Unexpanded shadows keep their old clip.
+    if (!spreading) {
+        painter.clip_rect(clip);
+    }
+    if (grouped) {
+        PaintGroup group{};
+        group.bounds = clip;
+        group.effect = text_effect(*shadow);
+        painter.begin_group(group);
+        if (spreading) {
+            painter.clip_rect(clip);
+        }
+    } else if (shadowed && (*shadow).blur_radius <= 0.0 && (*shadow).spread <= 0.0) {
+        // A direct painter can still displace a sharp copy.
+        const Point offset{origin.x + (*shadow).offset.x, origin.y + (*shadow).offset.y};
+        draw_glyphs(painter, part, offset, (*shadow).color);
+    }
+    draw_glyphs(painter, part, origin, color);
+    if (grouped) {
+        painter.end_group();
+    }
+    painter.restore();
+}
+
 // One line of text in the part's bounds, its line box centred across the
 // reading direction and the run aligned along it, clipped to the bounds.
 // The origin is the start of the baseline, as Painter::draw_text_utf8 and
 // draw_turned_text_utf8 take it. A turned run reads along the bounds'
 // height with the glyph tops towards the left (bottom_to_top) or the right
 // (top_to_bottom), so its line box is centred across the width.
-void paint_text(Painter& painter, const PartPaint& part, Color color) {
+void paint_text(Painter& painter, const PartPaint& part, Color color, const ControlTextShadow* shadow) {
     if (part.text.empty()) {
         return;
     }
@@ -995,20 +1103,13 @@ void paint_text(Painter& painter, const PartPaint& part, Color color) {
     } else if (part.orientation == TextOrientation::top_to_bottom) {
         origin = {part.bounds.x + part.bounds.width - line_top - ascent, part.bounds.y + along};
     }
-    painter.save();
-    painter.clip_rect(part.bounds);
-    if (turned) {
-        painter.draw_turned_text_utf8(origin, unchecked_view(part.text), part.font, color, part.orientation);
-    } else {
-        painter.draw_text_utf8(origin, unchecked_view(part.text), part.font, color);
-    }
-    painter.restore();
+    draw_text_run(painter, part, origin, part.bounds, color, shadow);
 }
 
 // A turned text part (PartPaint::text_angle): the line laid out in the
 // bounds as an unturned horizontal line is, then turned about the bounds'
 // centre, clipped to the rectangle bounding the turned bounds.
-void paint_rotated_text(Painter& painter, const PartPaint& part, Color color) {
+void paint_rotated_text(Painter& painter, const PartPaint& part, Color color, const ControlTextShadow* shadow) {
     if (part.text.empty() || !std::isfinite(part.text_angle)) {
         return;
     }
@@ -1040,10 +1141,7 @@ void paint_rotated_text(Painter& painter, const PartPaint& part, Color color) {
     const Point corner{centre.x - part.bounds.width * 0.5 * cosine - part.bounds.height * 0.5 * sine,
                        centre.y + part.bounds.width * 0.5 * sine - part.bounds.height * 0.5 * cosine};
     const Rect clip = rotated_text_bounds(corner, box);
-    painter.save();
-    painter.clip_rect(clip);
-    painter.draw_rotated_text_utf8(origin, unchecked_view(part.text), part.font, color, part.text_angle);
-    painter.restore();
+    draw_text_run(painter, part, origin, clip, color, shadow);
 }
 
 // -- the dial and overlay roles (row 2.5; owner option (a)) ---------------------
@@ -1185,9 +1283,8 @@ void paint_arc(Painter& painter, const PartPaint& part, const ControlVisualRecip
 }
 
 // A needle: from the inscribed circle's centre out to the circle at the
-// arc's start, in the glyph's colour, shaped by `recipe.needle_shape`. A
-// blade is drawn as eight sections narrowing from the stroke width towards
-// one unit.
+// arc's start, in the glyph's colour. A single contour keeps the
+// tapered blade continuous at a fractional angle or scale.
 void paint_needle(Painter& painter, const PartPaint& part, const ControlVisualRecipe& recipe) {
     if (!part.arc.present()) {
         return;
@@ -1214,16 +1311,17 @@ void paint_needle(Painter& painter, const PartPaint& part, const ControlVisualRe
         break;
     }
     case NeedleShape::tapered: {
-        constexpr std::size_t sections = 8U;
-        Point from = circle.centre;
-        for (std::size_t index = 0U; index < sections; ++index) {
-            const double reached = static_cast<double>(index + 1U) / static_cast<double>(sections);
-            const Point to = point_at_angle(circle.centre, circle.radius * reached, angle);
-            const double remaining = 1.0 - (static_cast<double>(index) + 0.5) / static_cast<double>(sections);
-            const double section_width = std::max(1.0, width * remaining);
-            painter.draw_line(from, to, colour, section_width);
-            from = to;
-        }
+        const Point tip = point_at_angle(circle.centre, circle.radius, angle);
+        const double x = (tip.x - circle.centre.x) / circle.radius;
+        const double y = (tip.y - circle.centre.y) / circle.radius;
+        const double half = width * 0.5;
+        const double end = std::min(0.5, half);
+        const std::array<Point, 4> blade{
+            Point{circle.centre.x - y * half, circle.centre.y + x * half},
+            Point{tip.x - y * end, tip.y + x * end},
+            Point{tip.x + y * end, tip.y - x * end},
+            Point{circle.centre.x + y * half, circle.centre.y - x * half}};
+        painter.fill_polygon(blade, colour, PolygonFillRule::nonzero);
         break;
     }
     default:
@@ -1557,9 +1655,7 @@ void paint_pointed_part(Painter& painter, const Control& control, const PartPain
     painter.draw_line(tip, {shoulder, bounds.y + bounds.height - 0.5}, edge, 1.0);
 }
 
-// The strips a shaped part's taper, lip and edge shadow are cut into, each
-// a rectangle, so the shape is a bounded staircase (as the pointed face's
-// nose is).
+// The short concave lip at each foot is independent of the tapered edge.
 constexpr std::size_t part_profile_strips = 12U;
 
 // Whether `part` carries a profile that draws anything.
@@ -1572,69 +1668,50 @@ bool profiled(const PartPaint& part) noexcept {
     return any;
 }
 
-// The rows a profiled part's trailing edge is drawn in: whole logical
-// units, so that at an integer scale no antialiased clip edge is painted
-// twice (a seam). One-unit rows through the top corner, where the outline
-// curves, then about a twelfth of the height each. At most this many rows.
-constexpr std::size_t maximum_profile_rows = part_profile_strips + 2U * static_cast<std::size_t>(maximum_part_shape);
-
-// One row of a profiled part: its top and bottom and where its outline
-// stands, the least x of the outline over the row, so that the face cut
-// at it never runs past the outline and the shadow begins exactly there.
-struct ProfileRow final {
-    double top{};
-    double bottom{};
-    double outline{};
+// One outline for all three operations. The quarter circle is a cubic
+// with tangent handles of 4/3 tan(pi/8) radii. Shear the handles and
+// end point by the same slope as the straight side. A fractional window
+// origin must not split the tab into independently antialiased bands.
+struct TrailingEdge final {
+    Point crown{};
+    Point upper{};
+    Point lower{};
+    Point shoulder{};
+    Point foot{};
 };
 
-// The trailing outline at height `y`: the taper's straight lean, rounded
-// into the top edge by the part's top-right radius as the face's corner
-// would be.
-double profile_outline(Rect bounds, double taper, double radius, double y) noexcept {
-    const double right = bounds.x + bounds.width;
-    const double down = std::clamp(y - bounds.y, 0.0, bounds.height);
-    const double lean = bounds.height > 0.0 ? taper * (1.0 - down / bounds.height) : 0.0;
-    double inset = 0.0;
-    if (radius > 0.0 && down < radius) {
-        const double rise = radius - down;
-        inset = radius - std::sqrt(std::max(0.0, radius * radius - rise * rise));
-    }
-    const double outline = right - lean - inset;
-    return outline;
+TrailingEdge trailing_edge(Rect bounds, double taper, double radius, double inset) noexcept {
+    constexpr double handle = 0.5522847498307936;
+    const double top = bounds.y + inset;
+    const double arc = std::max(0.0, radius - inset);
+    const double right = bounds.right() - inset;
+    const double start = right - taper;
+    const double handle_y = top + (1.0 - handle) * arc;
+    const double shoulder_y = top + arc;
+    TrailingEdge edge{};
+    edge.crown = {start - arc + taper * (inset / bounds.height), top};
+    edge.upper = {edge.crown.x + handle * arc, top};
+    edge.lower = {start + taper * ((handle_y - bounds.y) / bounds.height), handle_y};
+    edge.shoulder = {start + taper * ((shoulder_y - bounds.y) / bounds.height), shoulder_y};
+    edge.foot = {right, bounds.bottom()};
+    return edge;
 }
 
-// Fills `rows` (capacity maximum_profile_rows) and returns the live count.
-std::size_t profile_rows(Rect bounds, double taper, double radius, std::span<ProfileRow> rows) noexcept {
-    std::size_t count = 0U;
-    const double corner = std::min(std::ceil(radius), std::floor(bounds.height));
-    double top = bounds.y;
-    for (std::size_t step = 0U; static_cast<double>(step) < corner && count < rows.size(); ++step) {
-        rows[count] = ProfileRow{top, top + 1.0, profile_outline(bounds, taper, radius, top)};
-        ++count;
-        top += 1.0;
-    }
-    const double rest = bounds.y + bounds.height - top;
-    for (std::size_t strip = 0U; strip < part_profile_strips && count < rows.size(); ++strip) {
-        const double start = top + std::round(rest * static_cast<double>(strip) / static_cast<double>(part_profile_strips));
-        const double end =
-            top + std::round(rest * static_cast<double>(strip + 1U) / static_cast<double>(part_profile_strips));
-        if (end <= start) {
-            continue;
-        }
-        rows[count] = ProfileRow{start, end, profile_outline(bounds, taper, radius, start)};
-        ++count;
-    }
-    return count;
+// The face and the cast shadow close on opposite sides of the same
+// curve. The painter consumes both arrays before returning.
+void clip_to_edge(Painter& painter, const TrailingEdge& edge, double opposite) {
+    constexpr stx::Array<PaintPathVerb, 6> verbs{{
+        PaintPathVerb::move_to, PaintPathVerb::cubic_to, PaintPathVerb::line_to,
+        PaintPathVerb::line_to, PaintPathVerb::line_to, PaintPathVerb::close}};
+    const stx::Array<Point, 7> points{{edge.crown, edge.upper, edge.lower, edge.shoulder, edge.foot,
+                                      Point{opposite, edge.foot.y}, Point{opposite, edge.crown.y}}};
+    const PaintPathView path{verbs, points};
+    painter.clip_path(path, PolygonFillRule::nonzero);
 }
 
-// A profiled part (PartPaint::profile), in order: the edge shadow beyond the
-// trailing outline, the part itself (once clipped to its body and once to
-// each row of the outline), the outline's line, and the lip at its bottom
-// corners. The outline at height y leans from `right - taper` at the top to
-// `right` at the bottom and rounds into the top edge by the part's top-right
-// radius (owner, 2026-11-09): the shadow starts in each row exactly where
-// the face ends, so the face's edge and the shadow's falloff are one
-// continuous edge, the top corner included.
+// Shadow first, then the face in a single pass, its outline and
+// the optional lower lip. The gradient travels along the normal to the
+// leaning side and fades to zero at a horizontal distance of falloff.
 void paint_profiled_part(Painter& painter, const Control& control, const PartPaint& part) {
     const PartProfile& profile = *part.profile.value();
     PartPaint whole = part;
@@ -1646,65 +1723,66 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
     const double flare = std::clamp(profile.flare, 0.0, std::min(bounds.height, maximum_part_shape));
     const double falloff = std::clamp(profile.edge_shadow, 0.0, maximum_part_shape);
     const ControlVisualContext context = part_visual_context(control, part.states);
-    const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
-    const ResolvedControlRecipe resolved =
-        control.effective_theme().resolve(control, part.family, context, part.states, part_name, part.control_type);
-    const SurfaceMaterial& material = resolved.recipe().material;
-    double radius = part.corner_radius.present() ? std::max(0.0, *part.corner_radius.value()) : material.corner_radius;
-    if (!part.corner_radius.present() && material.corner_radii.present()) {
-        radius = (*material.corner_radii.value()).top_right;
+    const Theme& theme = control.effective_theme();
+    const SurfaceMaterial& floor = theme.resolve(part.family, context).material;
+    double radius = floor.corner_radii.present() ? (*floor.corner_radii.value()).top_right : floor.corner_radius;
+    if (part.corner_radius.present()) {
+        radius = *part.corner_radius.value();
+    } else {
+        // The profile and the face must meet at the same corner. A
+        // menu family can be square even when the tab above it rounds.
+        const ThemeEngine::PartPlan plan = theme.engine().plan(control, whole);
+        if (plan.drawing == ThemeEngine::PartDrawing::primitive && plan.resolution.materials_authored) {
+            constexpr std::size_t corner = static_cast<std::size_t>(MaterialField::corner_top_right);
+            const MaterialDeclaration* const field = plan.resolution.materials[corner];
+            if (field != nullptr && !(*field).initial) {
+                radius = (*field).number;
+                if ((*field).relative) {
+                    radius *= std::min(bounds.width, bounds.height);
+                }
+            }
+        }
     }
-    radius = std::clamp(radius, 0.0, std::min(maximum_part_shape, bounds.height));
-    // Without a taper the outline is the straight right edge; its rounded
-    // top corner is the face's own and only the shadow follows it.
-    std::array<ProfileRow, maximum_profile_rows> rows{};
-    const std::size_t row_count = profile_rows(bounds, taper, radius, rows);
+    const double maximum_radius = std::min({maximum_part_shape, bounds.height, bounds.width - taper});
+    radius = std::clamp(radius, 0.0, maximum_radius);
+    const TrailingEdge edge = trailing_edge(bounds, taper, radius, 0.0);
     if (falloff > 0.0) {
         const Color clear = Color::rgba(profile.edge_shadow_colour.red, profile.edge_shadow_colour.green,
                                         profile.edge_shadow_colour.blue, 0);
         const stx::Array<GradientStop, 2> stops{GradientStop{0.0, profile.edge_shadow_colour}, GradientStop{1.0, clear}};
-        for (std::size_t index = 0U; index < row_count; ++index) {
-            const ProfileRow& row = rows[index];
-            const double middle = (row.top + row.bottom) * 0.5;
-            const Rect band{row.outline, row.top, falloff, row.bottom - row.top};
-            painter.fill_linear_gradient(band, {row.outline, middle}, {row.outline + falloff, middle}, stops);
-        }
+        const double length = stxlib::math::hypot(bounds.height, taper);
+        const double normal_x = bounds.height / length;
+        const double normal_y = -taper / length;
+        const double distance = falloff * normal_x;
+        const Point start{right - taper, bounds.y};
+        const Point end{start.x + distance * normal_x, start.y + distance * normal_y};
+        const Rect band{edge.crown.x, bounds.y, right + falloff - edge.crown.x, bounds.height};
+        painter.save();
+        clip_to_edge(painter, edge, right + falloff);
+        painter.fill_linear_gradient(band, start, end, stops);
+        painter.restore();
     }
     if (taper <= 0.0) {
         paint_part(painter, control, whole);
     } else {
-        const double shoulder = std::floor(right - taper - radius);
         painter.save();
-        painter.clip_rect({bounds.x, bounds.y, std::max(0.0, shoulder - bounds.x), bounds.height});
+        clip_to_edge(painter, edge, bounds.x);
         paint_part(painter, control, whole);
         painter.restore();
-        for (std::size_t index = 0U; index < row_count; ++index) {
-            const ProfileRow& row = rows[index];
-            if (row.outline <= shoulder) {
-                continue;
-            }
-            painter.save();
-            painter.clip_rect({shoulder, row.top, row.outline - shoulder, row.bottom - row.top});
-            paint_part(painter, control, whole);
-            painter.restore();
-        }
         const Color* const taper_line = profile.taper_colour.value();
         if (taper_line != nullptr && part.frame != PartFrame::none) {
-            // The line follows the outline: one segment per corner row,
-            // then the straight lean to the foot.
-            Point from{profile_outline(bounds, taper, radius, bounds.y) - 0.5, bounds.y + 0.5};
-            const double corner_end = bounds.y + std::min(std::ceil(radius), std::floor(bounds.height));
-            // An integer row counter (CERT FLP30-C).
-            for (std::size_t row = 1U;; ++row) {
-                const double y = bounds.y + static_cast<double>(row);
-                if (!(y <= corner_end)) {
-                    break;
-                }
-                const Point to{profile_outline(bounds, taper, radius, y) - 0.5, y};
-                painter.draw_line(from, to, *taper_line, 1.0);
-                from = to;
-            }
-            painter.draw_line(from, {right - 0.5, bottom}, *taper_line, 1.0);
+            const double inset = std::min({0.5, bounds.height * 0.5, bounds.width * 0.5});
+            const TrailingEdge line = trailing_edge(bounds, taper, radius, inset);
+            constexpr stx::Array<PaintPathVerb, 3> verbs{{
+                PaintPathVerb::move_to, PaintPathVerb::cubic_to, PaintPathVerb::line_to}};
+            const stx::Array<Point, 5> points{{line.crown, line.upper, line.lower, line.shoulder, line.foot}};
+            const PaintPathView path{verbs, points};
+            StrokeStyle pen{};
+            pen.color = *taper_line;
+            pen.width = 1.0;
+            pen.cap = StrokeCap::butt;
+            pen.join = StrokeJoin::round;
+            painter.stroke_path(path, pen);
         }
     }
     if (flare <= 0.0) {
@@ -2033,15 +2111,20 @@ namespace {
 // is content and drawn as given. False, drawing nothing, for any other part.
 bool paint_stock_icon_part(Painter& painter, const Control& control, const PartPaint& part,
                            const ControlVisualRecipe& recipe, ControlVisualContext context) {
-    if (part.role != PartRole::icon && part.role != PartRole::image) {
-        return false;
-    }
     if (!is_stock_icon_image(part.image)) {
         return false;
     }
     const bool disabled = context.surface == ControlSurfaceState::disabled;
-    const double opacity = part.role == PartRole::icon && disabled ? 0.45 : 1.0;
-    paint_stock_icon(painter, control, part.image, part.bounds, recipe.glyph, opacity);
+    const double opacity = disabled ? 0.45 : 1.0;
+    if (part.role == PartRole::glyph) {
+        detail::paint_stock_glyph(painter, control, part.image, part.bounds, recipe.glyph, opacity);
+        return true;
+    }
+    if (part.role != PartRole::icon && part.role != PartRole::image) {
+        return false;
+    }
+    const double image_opacity = part.role == PartRole::icon ? opacity : 1.0;
+    paint_stock_icon(painter, control, part.image, part.bounds, recipe.glyph, image_opacity);
     return true;
 }
 
@@ -2058,8 +2141,9 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     // part takes the control's text colour, or its own where a rule names
     // the part.
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
-    const ResolvedControlRecipe resolved = theme.resolve(control, part.family, context, part.states, part_name,
-                                                              part.control_type);
+    const ResolvedControlRecipe resolved = part.role == PartRole::actuator
+        ? detail::actuator_ink(control, part.family, context, part.states, part_name, part.control_type)
+        : theme.resolve(control, part.family, context, part.states, part_name, part.control_type);
     const ControlVisualRecipe& recipe = resolved.recipe();
     if (part.role == PartRole::shadow) {
         paint_overlay_shadow(painter, part, recipe, theme.overlay_shadow(context.high_contrast));
@@ -2078,12 +2162,35 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
         window_draws_focus_ring(control)) {
         return;
     }
+    if (part.role == PartRole::focus && context.focused && recipe.focus_width > 0.0) {
+        // The outer cue already identifies the focused list. Mark the
+        // keyboard position at the leading edge of the row. Honour an
+        // explicit outline, dotted focus and forced colours. Whether
+        // a choice retains its background is independent of focus.
+        const bool row = part_name == "row_focus" || part_name == "cell_focus";
+        if (row && !context.high_contrast && !recipe.authored_focus_outline && !recipe.dotted_focus) {
+            const double width = std::min(part.bounds.width, 2.0);
+            const bool mirrored = control.effective_layout_direction() == LayoutDirection::right_to_left;
+            const double x = mirrored ? part.bounds.right() - width : part.bounds.x;
+            const double inset = std::min(4.0, part.bounds.height * 0.25);
+            const Rect mark{x, part.bounds.y + inset, width, part.bounds.height - 2.0 * inset};
+            painter.fill_rect(mark, recipe.focus_ring);
+            return;
+        }
+    }
     // Authored colours (owner decision T4-1) stand in a copy of the recipe,
     // made only for a part that carries them, and never in high contrast;
     // so does the engine's resolved material, made only for a part that has
     // one.
     const bool authored = (part.authored_background.present() || part.authored_foreground.present()) && !context.high_contrast;
     const bool resolved_ground = resolved_material != nullptr;
+    // A region or a caption is normally transparent. Keep the
+    // rule's explicit ground under the text, including on an oversized
+    // region whose material is drawn directly instead of from a bake.
+    const bool named_ground = part.role == PartRole::caption || part.role == PartRole::region;
+    if (resolved_ground && named_ground && !context.high_contrast) {
+        paint_surface_material(painter, part.bounds, *resolved_material);
+    }
     bool opaque_face = false;
     if (authored || resolved_ground) {
         ControlVisualRecipe styled = recipe;
@@ -2227,13 +2334,15 @@ void paint_part_from_recipe(Painter& painter, const PartPaint& part,
         // theme's own disabled text (owner ruling, 2026-11-02).
         // A secondary text is drawn in the muted ink; disabled text of either
         // tone is the disabled recipe's text.
-        if (part.text_angle != 0.0) {
-            paint_rotated_text(painter, part,
-                               part.tone == PartTextTone::secondary && !disabled ? recipe.muted_text : recipe.text);
-            return;
+        {
+            const Color ink = part.tone == PartTextTone::secondary && !disabled ? recipe.muted_text : recipe.text;
+            const ControlTextShadow* const shadow = context.high_contrast ? nullptr : recipe.text_shadow.value();
+            if (part.text_angle != 0.0) {
+                paint_rotated_text(painter, part, ink, shadow);
+            } else {
+                paint_text(painter, part, ink, shadow);
+            }
         }
-        paint_text(painter, part,
-                   part.tone == PartTextTone::secondary && !disabled ? recipe.muted_text : recipe.text);
         return;
     case PartRole::icon:
         if (part.image.value != 0U) {

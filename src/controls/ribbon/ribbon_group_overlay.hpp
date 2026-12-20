@@ -63,6 +63,7 @@ public:
                                   std::string_view value) override;
 
 protected:
+    void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;

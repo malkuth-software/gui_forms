@@ -853,6 +853,10 @@ gui_forms::ListView
       container that places its own children calls ``arrange_self`` and
       ``set_child_layout`` instead.
 
+   .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records

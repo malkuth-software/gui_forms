@@ -180,6 +180,9 @@ struct MotionStorage final {
     std::vector<ExpressionInstruction> program{};
     std::vector<MotionStop> frames{};
     std::vector<MachineOrigin> origins{};
+    // Sorted positions of emitted rules that explicitly switch off
+    // transitions. Kept only until the state refinements are grouped.
+    std::vector<std::size_t> instant_rules{};
     // The machines of the rule being emitted, `rule` unset.
     std::vector<MachineOrigin> rule_machines{};
     MotionLoweringProblem problem{};

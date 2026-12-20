@@ -353,8 +353,7 @@ struct GUI_FORMS_API RibbonTabChange final {
 // a tab opens in a temporary popup over the document.
 //
 // Limits: no right-to-left mirroring and no two-line large labels; the
-// minimized popup has no collapsed groups' overlays, drop-down menus or
-// keyboard stops (the popup's hosted controls take focus as usual).
+// minimized popup has no nested collapsed-group overlays.
 // ic: gui_forms::Ribbon: generated from include/gui_forms/controls/ribbon.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Ribbon final : public Control, public RibbonCapabilities<Ribbon> {
@@ -505,7 +504,10 @@ public:
     // (decision 19). A click outside the popup is consumed and only closes
     // it (a click on a tab still acts); Escape closes it, and so does a
     // command or launcher run from it. The selected tab's hosted controls
-    // move into the popup while it is open. False when not minimized,
+    // move into the popup while it is open. Down from a minimized tab
+    // opens its plane. Tab and Shift+Tab visit the commands and hosted
+    // controls. Escape first dismisses any open command menu.
+    // False when not minimized,
     // without a selected tab, a window, or while disabled.
     bool show_plane_popup();
     void close_plane_popup() noexcept;
@@ -596,6 +598,7 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] Insets visual_outsets() const noexcept override;
     void on_pointer_preview(PointerEvent& event) override;
     void on_focus_changed(bool focused) override;
     // Semantics and accessibility only: on_focus_changed repaints the key
@@ -750,13 +753,18 @@ private:
     };
     // Which part of a command a point or a press is on.
     enum class CommandZone : std::uint8_t { none, main, arrow };
-    // A keyboard stop: the File tab, a tab, a command of the selected tab, a
-    // group's dialog launcher, or a collapsed group's button.
-    enum class StopKind : std::uint8_t { application, tab, command, launcher, group_button };
+    // The pinned row contains File, the tabs and optional Help. A plane
+    // contains commands, group launchers and collapsed group buttons.
+    enum class StopKind : std::uint8_t { application, tab, command, launcher, group_button, help };
     struct Stop final {
         StopKind kind{StopKind::tab};
         std::size_t index{};
         CommandAddress command{};
+
+        [[nodiscard]] constexpr bool on_tab_row() const noexcept {
+            const bool row = kind == StopKind::application || kind == StopKind::tab || kind == StopKind::help;
+            return row;
+        }
 
         friend constexpr bool operator==(const Stop& left, const Stop& right) noexcept {
             return left.kind == right.kind && left.index == right.index && left.command == right.command;
@@ -927,6 +935,9 @@ private:
         double application{};
         std::vector<double> tabs;
         double row_height{};
+        // Each compact command and each row of a hosted field. A large
+        // command spans three. The tab row has its own metric above.
+        double command_height{};
         double plane_height{};
         double padding{};
         double application_padding{};

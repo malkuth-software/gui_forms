@@ -248,6 +248,9 @@ protected:
     static constexpr double leading_mark_column = 16.0;
     static constexpr double leading_mark_side = 11.0;
     [[nodiscard]] virtual FaceLayer face_layer() const noexcept;
+    // The inline space outside the padded label is either the two
+    // push-button margins or a choice well and its two insets.
+    [[nodiscard]] Size measure_button(Size available, double inline_space);
     // The face, cues and content of a themed push-style button whose face
     // is the whole control, at the rectangles and in the states its part
     // declaration gives (declare_themed_drawn, called with the same

@@ -5,6 +5,7 @@
 #include "../source_text/theme_source_text.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/detail/algorithm/binary_search.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1759,6 +1760,7 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
 }
 
 MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const MachineOrigin> origins,
+                                        std::span<const std::size_t> instant_rules,
                                         MotionLoweringProblem& problem) {
     std::vector<bool> absorbed(origins.size(), false);
     std::vector<DeclarationPosition> absorbed_declarations{};
@@ -1836,6 +1838,15 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
         for (Refinement& refinement : refinements.mutable_view()) {
             PresentationState state = std::move(refinement.state);
             state.when = sheet.rules[refinement.rule].selector.states;
+            // A refining rule with transition:none still supplies the
+            // target of the enclosing machine. Enter it at that target,
+            // leaving the base curve available again on exit. A separate
+            // keyframe animation keeps its own entry and intermediate stops.
+            const bool animation = !refinement.declaration && origins[refinement.origin].animated;
+            if (!animation && detail::binary_search_contains(instant_rules, refinement.rule)) {
+                state.enter_from.set(state.target);
+                state.enter_from_em = state.target_em;
+            }
             states.push_back(std::move(state));
             if (refinement.declaration) {
                 absorbed_declarations.push_back(DeclarationPosition{refinement.rule, refinement.position});

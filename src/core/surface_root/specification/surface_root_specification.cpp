@@ -473,7 +473,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         }
         detail::ControlTreeAccess::paint_owned_decorations(control, recorder, logical_bounds,
             OwnerDecorationLayer::after_content);
-        detail::ControlTreeAccess::paint_active_border(control, recorder);
+        detail::ControlTreeAccess::paint_borders(control, recorder);
     }
     // The routines may have changed the geometry reports (stage C, 2.2).
     resample_reports_after_routine(control);
