@@ -358,7 +358,6 @@ src/runtime/automation/attach_protocol.cpp	3
 src/runtime/automation/attach_server.cpp	2
 src/runtime/automation/automation_run.cpp	2
 src/runtime/automation/automation_script.cpp	3
-src/runtime/automation/mcp_transport.cpp	1
 src/surface/linux/accessibility/linux_accessibility.cpp	5
 src/surface/linux/application/linux_host.cpp	9
 src/surface/linux/application/linux_splashscreen.inc	1

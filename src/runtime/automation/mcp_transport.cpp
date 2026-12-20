@@ -415,23 +415,22 @@ void McpTransport::bind_tools(const std::vector<ToolSpec>& specs) {
     }
     // Only what changed: each bind or unbind sends the client list_changed,
     // so tools whose spec is the same are left bound.
-    std::size_t index = 0U;
-    while (index < state.bound.size()) {
-        const ToolSpec& old = state.bound[index];
-        bool kept = false;
+    std::vector<ToolSpec> kept{};
+    for (ToolSpec& old : state.bound) {
+        bool same = false;
         for (const ToolSpec& spec : specs) {
             if (same_spec(old, spec)) {
-                kept = true;
+                same = true;
                 break;
             }
         }
-        if (kept) {
-            ++index;
-            continue;
+        if (same) {
+            kept.push_back(std::move(old));
+        } else {
+            static_cast<void>(state.server.unbind_tool(text_view(old.name)));
         }
-        static_cast<void>(state.server.unbind_tool(text_view(old.name)));
-        state.bound.erase(state.bound.begin() + static_cast<std::ptrdiff_t>(index));
     }
+    state.bound = std::move(kept);
     for (const ToolSpec& spec : specs) {
         bool present = false;
         for (const ToolSpec& old : state.bound) {
@@ -454,23 +453,22 @@ void McpTransport::bind_skills(const std::vector<StaticSkill>& skills) {
     }
     // Whole skills only: a skill's files and digests are immutable while it
     // is bound, so a changed one is unbound and its new content bound.
-    std::size_t index = 0U;
-    while (index < state.skills.size()) {
-        const StaticSkill& old = state.skills[index];
-        bool kept = false;
+    std::vector<StaticSkill> kept{};
+    for (StaticSkill& old : state.skills) {
+        bool same = false;
         for (const StaticSkill& skill : skills) {
             if (same_skill(old, skill)) {
-                kept = true;
+                same = true;
                 break;
             }
         }
-        if (kept) {
-            ++index;
-            continue;
+        if (same) {
+            kept.push_back(std::move(old));
+        } else {
+            static_cast<void>(state.server.unbind_skill(text_view(old.path)));
         }
-        static_cast<void>(state.server.unbind_skill(text_view(old.path)));
-        state.skills.erase(state.skills.begin() + static_cast<std::ptrdiff_t>(index));
     }
+    state.skills = std::move(kept);
     for (const StaticSkill& skill : skills) {
         bool present = false;
         for (const StaticSkill& old : state.skills) {

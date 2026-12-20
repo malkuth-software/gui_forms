@@ -13,6 +13,7 @@
 #include <cstring>
 #include <exception>
 #include <type_traits>
+#include <stxlib/casts.hpp>
 #include <stxlib/text.hpp>
 #include <stxlib/threads.hpp>
 
@@ -465,6 +466,46 @@ std::uint64_t ToolRegistry::generation() const {
     return generation;
 }
 
+ToolRegistration ToolRegistry::add_skill(RegisteredSkill skill) {
+    const stxlib::ScopedLock lock(mutex_);
+    for (const RegisteredSkill& known : skills_) {
+        if (known.name == skill.name) {
+            return ToolRegistration::duplicate;
+        }
+    }
+    if (skills_.size() >= maximum_model_skills) {
+        return ToolRegistration::full;
+    }
+    skills_.push_back(std::move(skill));
+    ++skill_generation_;
+    return ToolRegistration::added;
+}
+
+bool ToolRegistry::remove_skill(const std::string_view name) {
+    const stxlib::ScopedLock lock(mutex_);
+    std::vector<RegisteredSkill>::iterator at = skills_.begin();
+    while (at != skills_.end() && (*at).name != name) {
+        ++at;
+    }
+    if (at == skills_.end()) {
+        return false;
+    }
+    skills_.erase(at);
+    ++skill_generation_;
+    return true;
+}
+
+void ToolRegistry::fill_skills(std::vector<RegisteredSkill>& skills) const {
+    const stxlib::ScopedLock lock(mutex_);
+    skills = skills_;
+}
+
+std::uint64_t ToolRegistry::skill_generation() const {
+    const stxlib::ScopedLock lock(mutex_);
+    const std::uint64_t generation = skill_generation_;
+    return generation;
+}
+
 namespace {
 
 // Built once behind the fail-fast gate: running out of memory for it is a
@@ -735,18 +776,6 @@ std::string call_inspect_section(const InspectSectionEntry& entry, const Inspect
 
 namespace {
 
-// The registered skills, under their own lock; never destroyed.
-struct SkillList final {
-    stxlib::Mutex mutex{};
-    std::vector<RegisteredSkill> skills{};
-    std::uint64_t generation{};
-};
-
-SkillList& skill_list() {
-    static SkillList* const list = new SkillList();
-    return *list;
-}
-
 bool skill_name(const std::string_view name) noexcept {
     if (name.empty() || name.size() > 64U || name.front() == '-' || name.back() == '-') {
         return false;
@@ -796,50 +825,26 @@ ModelToolRegistration register_model_skill(const ModelSkillSpec& spec) {
         RegisteredSkillFile copied{};
         copied.path.assign(path);
         if (file.byte_count > 0U) {
-            copied.bytes.assign(reinterpret_cast<const char*>(file.bytes), file.byte_count);
+            copied.bytes.assign(stxlib::byte_view<const char>(file.bytes), file.byte_count);
         }
         skill.files.push_back(std::move(copied));
     }
-    SkillList& list = skill_list();
-    const stxlib::ScopedLock lock(list.mutex);
-    for (const RegisteredSkill& known : list.skills) {
-        if (known.name == skill.name) {
-            return ModelToolRegistration::duplicate;
-        }
-    }
-    if (list.skills.size() >= maximum_model_skills) {
-        return ModelToolRegistration::full;
-    }
-    list.skills.push_back(std::move(skill));
-    ++list.generation;
-    return ModelToolRegistration::added;
+    const ModelToolRegistration added = model_tool_registry().add_skill(std::move(skill));
+    return added;
 }
 
 bool unregister_model_skill(const char* name) {
-    const std::string_view wanted = view_of(name);
-    SkillList& list = skill_list();
-    const stxlib::ScopedLock lock(list.mutex);
-    for (std::size_t index = 0U; index < list.skills.size(); ++index) {
-        if (list.skills[index].name == wanted) {
-            list.skills.erase(list.skills.begin() + static_cast<std::ptrdiff_t>(index));
-            ++list.generation;
-            return true;
-        }
-    }
-    return false;
+    const bool removed = model_tool_registry().remove_skill(view_of(name));
+    return removed;
 }
 
 std::uint64_t registered_skill_generation() {
-    SkillList& list = skill_list();
-    const stxlib::ScopedLock lock(list.mutex);
-    const std::uint64_t generation = list.generation;
+    const std::uint64_t generation = model_tool_registry().skill_generation();
     return generation;
 }
 
 void fill_registered_skills(std::vector<RegisteredSkill>& skills) {
-    SkillList& list = skill_list();
-    const stxlib::ScopedLock lock(list.mutex);
-    skills = list.skills;
+    model_tool_registry().fill_skills(skills);
 }
 
 ModelToolRegistration register_model_tool(const ModelToolSpec& spec, ModelToolHandler handler, void* context) {
