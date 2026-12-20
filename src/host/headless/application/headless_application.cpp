@@ -797,7 +797,7 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         HeadlessWake wake{};
         gui_forms::detail::call_out_held_relaying("headless.wake_ready", opened.options.wake_ready, wake);
     }
-    (*opened.state).ready = true;
+    (*opened.state).mark_ready();
     detail::register_run_window(opened.state);
     detail::attach_application_window(*opened.model, opened.state);
     const ApplicationWindowHandle handle = detail::ApplicationHandleAccess::make(opened.state);

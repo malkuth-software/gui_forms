@@ -6,10 +6,20 @@
 namespace gui_forms::detail {
 struct ApplicationRunState;
 
+// A run window's life (state-machine audit, the sweep): pending until its
+// host is ready, ready until it closes, closed for ever; never ready and
+// closed together.
+enum class ApplicationWindowPhase : std::uint8_t { pending, ready, closed };
+
 struct ApplicationWindowState final {
     stxlib::ThreadIdentity thread{stxlib::current_thread()};
-    bool ready{};
-    bool closed{};
+    ApplicationWindowPhase phase{ApplicationWindowPhase::pending};
+    [[nodiscard]] bool ready() const noexcept { return phase == ApplicationWindowPhase::ready; }
+    [[nodiscard]] bool closed() const noexcept { return phase == ApplicationWindowPhase::closed; }
+    // pending -> ready; a closed window stays closed.
+    void mark_ready() noexcept {
+        if (phase == ApplicationWindowPhase::pending) phase = ApplicationWindowPhase::ready;
+    }
     bool can_hide{};
     // A passive popup window (a tooltip, a Splash, a menu panel that never
     // takes focus): never a dialog, so the automation does not take one for
