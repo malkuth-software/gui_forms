@@ -381,6 +381,14 @@ void AudioVoiceState::close() noexcept {
         static_cast<void>(owner.voices[slot].compare_exchange_strong(expected, nullptr, std::memory_order_seq_cst));
         owner.wait_for_block();
     }
+    // The mixer no longer reads this voice: its state settles as a stop's
+    // does (paused, at frame zero, no seek pending), so a closed voice
+    // reports neither playing nor a position.
+    wants_playing.store(false, std::memory_order_release);
+    seek_request.store(0, std::memory_order_release);
+    ended.store(false, std::memory_order_release);
+    published_frame.store(0, std::memory_order_release);
+    cursor = 0;
     open = false;
     generator.reset();
     rendition.reset();
@@ -500,7 +508,7 @@ bool AudioVoice::playing() const {
 }
 
 std::chrono::nanoseconds AudioVoice::position() const {
-    if (!state_ || (*state_).generator || !(*state_).engine) { return std::chrono::nanoseconds(0); }
+    if (!state_ || !(*state_).open || (*state_).generator || !(*state_).engine) { return std::chrono::nanoseconds(0); }
     const AudioVoiceState& state = *state_;
     const std::chrono::nanoseconds result =
         time_of(state.published_frame.load(std::memory_order_acquire), (*state.engine).rate);
