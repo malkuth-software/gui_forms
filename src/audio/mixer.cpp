@@ -395,9 +395,10 @@ void AudioVoiceState::close() noexcept {
     clip.reset();
 }
 
-bool AudioVoiceState::usable() const noexcept {
-    const bool available = open && engine && (*engine).status.load() == AudioStatus::ok;
-    return available;
+AudioStatus AudioVoiceState::status() const noexcept {
+    if (!open || !engine) { return AudioStatus::closed; }
+    const AudioStatus result = (*engine).status.load();
+    return result;
 }
 
 #ifdef GUI_FORMS_AUDIO_LOOP_TRANSPORT
@@ -447,13 +448,15 @@ AudioVoice::AudioVoice(AudioVoice&&) noexcept = default;
 AudioVoice& AudioVoice::operator=(AudioVoice&&) noexcept = default;
 
 AudioStatus AudioVoice::play() {
-    if (!state_ || !(*state_).usable()) { return AudioStatus::closed; }
+    if (!state_) { return AudioStatus::closed; }
+    if (const AudioStatus refused = (*state_).status(); refused != AudioStatus::ok) { return refused; }
     (*state_).wants_playing.store(true, std::memory_order_release);
     return AudioStatus::ok;
 }
 
 AudioStatus AudioVoice::pause() {
-    if (!state_ || !(*state_).usable()) { return AudioStatus::closed; }
+    if (!state_) { return AudioStatus::closed; }
+    if (const AudioStatus refused = (*state_).status(); refused != AudioStatus::ok) { return refused; }
     (*state_).wants_playing.store(false, std::memory_order_release);
     return AudioStatus::ok;
 }
@@ -469,7 +472,8 @@ AudioStatus AudioVoice::stop() {
 }
 
 AudioStatus AudioVoice::seek(const std::chrono::nanoseconds position) {
-    if (!state_ || !(*state_).usable()) { return AudioStatus::closed; }
+    if (!state_) { return AudioStatus::closed; }
+    if (const AudioStatus refused = (*state_).status(); refused != AudioStatus::ok) { return refused; }
     AudioVoiceState& state = *state_;
     if (state.generator || position.count() < 0) { return AudioStatus::invalid_value; }
     const std::uint64_t total = (*state.rendition).frames();
@@ -485,14 +489,16 @@ AudioStatus AudioVoice::seek(const std::chrono::nanoseconds position) {
 
 AudioStatus AudioVoice::set_gain(double gain) {
     if (!std::isfinite(gain) || gain < 0 || gain > 1) { return AudioStatus::invalid_value; }
-    if (!state_ || !(*state_).usable()) { return AudioStatus::closed; }
+    if (!state_) { return AudioStatus::closed; }
+    if (const AudioStatus refused = (*state_).status(); refused != AudioStatus::ok) { return refused; }
     (*state_).gain_bits.store(std::bit_cast<std::uint32_t>(static_cast<float>(gain)), std::memory_order_release);
     return AudioStatus::ok;
 }
 
 AudioStatus AudioVoice::set_rate(double rate) {
     if (!std::isfinite(rate) || rate < .25 || rate > 4) { return AudioStatus::invalid_value; }
-    if (!state_ || !(*state_).usable()) { return AudioStatus::closed; }
+    if (!state_) { return AudioStatus::closed; }
+    if (const AudioStatus refused = (*state_).status(); refused != AudioStatus::ok) { return refused; }
     if (!(*state_).pitch_enabled && rate != 1) { return AudioStatus::invalid_value; }
     (*state_).rate_bits.store(std::bit_cast<std::uint64_t>(rate), std::memory_order_release);
     return AudioStatus::ok;
@@ -528,7 +534,12 @@ AudioStatus AudioEngine::open(const bool offline) {
 }
 
 AudioStatus AudioEngine::open(const AudioEngineOptions& options) {
-    if (state_ && (*state_).status.load() != AudioStatus::closed) { return AudioStatus::invalid_value; }
+    // Open is refused only while running. A faulted engine (its device lost,
+    // its mixer failed) opens again: the old one is shut down first, so its
+    // voices close, and a lost device is not sticky (state-machine audit
+    // H11).
+    if (state_ && (*state_).status.load() == AudioStatus::ok) { return AudioStatus::invalid_value; }
+    if (state_) { shutdown(); }
     if (options.rate != 0 && (options.rate < audio_minimum_rate || options.rate > audio_maximum_rate)) {
         return AudioStatus::invalid_value;
     }
@@ -576,7 +587,7 @@ AudioStatus AudioEngine::open(const AudioEngineOptions& options) {
 }
 
 AudioStatus AudioEngine::prepare(const std::shared_ptr<const AudioClip>& clip) {
-    if (!state_ || status() != AudioStatus::ok) { return AudioStatus::closed; }
+    if (const AudioStatus refused = status(); refused != AudioStatus::ok) { return refused; }
     if (!clip || (*clip).frames() == 0) { return AudioStatus::invalid_value; }
     try {
         const AudioClipResult made = engine_rendition(*state_, clip);
@@ -588,7 +599,7 @@ AudioStatus AudioEngine::prepare(const std::shared_ptr<const AudioClip>& clip) {
 
 AudioStatus AudioEngine::voice(std::shared_ptr<const AudioClip> clip, bool loop, AudioVoice& output,
                                bool pitch_enabled) {
-    if (!state_ || status() != AudioStatus::ok) { return AudioStatus::closed; }
+    if (const AudioStatus refused = status(); refused != AudioStatus::ok) { return refused; }
     if (!clip || (*clip).frames() == 0) { return AudioStatus::invalid_value; }
     AudioEngineState& engine = *state_;
     const std::size_t slot = free_slot(engine);
@@ -614,7 +625,7 @@ AudioStatus AudioEngine::voice(std::shared_ptr<const AudioClip> clip, bool loop,
 }
 
 AudioStatus AudioEngine::generator(std::shared_ptr<AudioGenerator> source, AudioVoice& output) {
-    if (!state_ || status() != AudioStatus::ok) { return AudioStatus::closed; }
+    if (const AudioStatus refused = status(); refused != AudioStatus::ok) { return refused; }
     if (!source) { return AudioStatus::invalid_value; }
     AudioEngineState& engine = *state_;
     const std::size_t slot = free_slot(engine);
@@ -635,7 +646,7 @@ AudioStatus AudioEngine::generator(std::shared_ptr<AudioGenerator> source, Audio
 }
 
 AudioStatus AudioEngine::render(std::span<float> stereo) {
-    if (!state_ || status() != AudioStatus::ok) { return AudioStatus::closed; }
+    if (const AudioStatus refused = status(); refused != AudioStatus::ok) { return refused; }
     if (!(*state_).offline || stereo.size() % 2 != 0) { return AudioStatus::invalid_value; }
     (*state_).mix(stereo);
     const AudioStatus result = status();

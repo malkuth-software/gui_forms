@@ -45,14 +45,22 @@ struct AudioLoopTransportState final : public LibraryAllocated {
     std::atomic<bool> closing{};
     std::atomic<AudioLoopStatus> failure{AudioLoopStatus::ok};
     std::atomic<std::uint64_t> rendered_frame{};
-    std::array<LoopPayload, 32> payloads{};
+    std::array<LoopPayload, audio_experiment::LoopScheduler::payload_capacity> payloads{};
     std::array<LoopReceiptCell, 64> receipts{};
     std::array<LoopCommandCell, 16> commands{};
     std::atomic<std::uint64_t> written{}, read{};
     std::uint64_t next_id{1}; // Control thread only; zero means exhausted.
     std::size_t receipt_cursor{};
     audio_experiment::LoopScheduler scheduler; // Callback exclusive until detach.
-    std::array<std::size_t, 32> payload_map{}; // Model index to actual slot.
+    // One slot table (state-machine audit H10): the model plays the
+    // transport's own slot (LoopScheduler::change_in), so a plan's index is
+    // a slot of `payloads`. The payload it names, or null for no_payload or
+    // a slot the model does not hold. Callback only.
+    [[nodiscard]] const LoopPayload* planned(std::size_t index) const noexcept {
+        const bool held = index < payloads.size() &&
+                          scheduler.payload_phase(index) != audio_experiment::PayloadPhase::free;
+        return held ? &payloads[index] : nullptr;
+    }
     std::array<AudioLoopPhase, 64> last_phase{}; // Callback-only publication cache.
     [[nodiscard]] AudioLoopStatus initialize() noexcept;
     [[nodiscard]] AudioLoopStatus status() const noexcept;
