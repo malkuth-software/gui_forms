@@ -71,11 +71,15 @@ std::shared_ptr<gf::FlexPanel> row(const std::string& id) {
     return panel;
 }
 
+// A child the flow gives a fixed width and height (its flex item's CSS
+// width and height), not placed by coordinates.
 void add_sized(gf::FlexPanel& parent, const std::shared_ptr<gf::Control>& child, const double width,
                const double height) {
-    (*child).set_requested_bounds({0.0, 0.0, width, height});
+    gf::FlexItemLayout layout = as_authored();
+    layout.width = gf::SizeValue{gf::SizeKind::length_percentage, pixels(width)};
+    layout.height = gf::SizeValue{gf::SizeKind::length_percentage, pixels(height)};
     parent.add_child(child);
-    parent.set_item_layout(*child, as_authored());
+    parent.set_item_layout(*child, layout);
 }
 
 // The taps counted, shown in the status label.
