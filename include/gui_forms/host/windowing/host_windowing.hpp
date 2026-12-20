@@ -438,9 +438,10 @@ public:
     // The adapter mapped or showed (`shown`), or unmapped or hid, `window`
     // itself: the host state. Called at the adapter's act (X11 map and
     // unmap, the surface manager's layer, Windows' ShowWindow, macOS's
-    // occlusion report, the headless native flag), before creation too. A
-    // minimised window confirmed shown stays minimised. A wish that changed
-    // while an ask was outstanding is settled from here.
+    // order calls, the headless native flag), before creation too. A
+    // minimised window confirmed shown stays minimised. Only the answer to
+    // the outstanding ask settles a wish that changed meanwhile; a change the
+    // host made unasked is recorded and not fought.
     void report_shown(HostWindowId window, bool shown) noexcept;
     // The program showed or hid a non-floating window through the host's own
     // show and hide (the adapter's handles, which do not pass set_visible):

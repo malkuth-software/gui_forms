@@ -838,7 +838,11 @@ HostServiceStatus HostWindowing::settle_visibility(WindowRecord& entry) {
     const bool floating = host_window_kind_traits(entry.kind).floating;
     const bool wanted = policy_visible(window);
     if (wanted == entry.shown()) {
-        entry.asked_host.reset();
+        // An opposite ask still outstanding stays: its answer settles the
+        // wish again (report_shown).
+        if (entry.asked_host == std::optional<bool>(wanted)) {
+            entry.asked_host.reset();
+        }
         return {};
     }
     if (entry.asked_host == std::optional<bool>(wanted)) {
@@ -937,13 +941,16 @@ void HostWindowing::report_shown(HostWindowId window, bool shown) noexcept {
         return;
     }
     (*entry).apply(shown ? WindowRecordEvent::shown : WindowRecordEvent::hidden);
-    if ((*entry).asked_host == std::optional<bool>(shown)) {
-        (*entry).asked_host.reset();
-    }
-    // A wish that changed while the ask was outstanding is asked now.
-    if (snapshot_.shutdown) {
+    // Only the answer to our own ask settles. A change the host made unasked
+    // (the user's close hiding a hide_on_close window before
+    // report_hidden_on_close, a direct native show or hide) is recorded and
+    // not fought: the next change of the wish settles it.
+    const bool answered = (*entry).asked_host == std::optional<bool>(shown);
+    if (!answered || snapshot_.shutdown) {
         return;
     }
+    (*entry).asked_host.reset();
+    // A wish that changed while the ask was outstanding is asked now.
     try {
         static_cast<void>(settle_visibility(*entry));
     } catch (...) {
@@ -965,7 +972,10 @@ void HostWindowing::report_program_visibility(HostWindowId window, bool visible)
     }
     // The handle asks the host now, unless the host is there already.
     if ((*entry).shown() == visible) {
-        (*entry).asked_host.reset();
+        // An opposite ask still outstanding stays (settle_visibility).
+        if ((*entry).asked_host == std::optional<bool>(visible)) {
+            (*entry).asked_host.reset();
+        }
     } else {
         (*entry).asked_host = visible;
     }
