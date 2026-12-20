@@ -1161,6 +1161,10 @@ if(WIN32)
     target_sources(gui_forms_core PRIVATE src/surface/windows/diagnostics/stack_text_windows.cpp)
 else()
     target_sources(gui_forms_core PRIVATE src/surface/posix/diagnostics/stack_text_posix.cpp)
+    # FreeBSD's backtrace and backtrace_symbols are in libexecinfo, not libc.
+    if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+        target_link_libraries(gui_forms_core PRIVATE execinfo)
+    endif()
 endif()
 # stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
 # opens the embedded font pack (cmake/FontPack.cmake); no stx_fontpack type is public.

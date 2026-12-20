@@ -580,11 +580,11 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
     if (checked.error != SplashscreenError::unsupported) {
         return checked;
     }
-    // Valid here: show_on checked the artwork before refusing the null surface.
-    const std::optional<Size> size = detail::splashscreen_size(options);
     std::unique_ptr<detail::SplashscreenSurface> surface{};
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
     defined(GUI_FORMS_APPLICATION_LINUX)
+    // Valid here: show_on checked the artwork before refusing the null surface.
+    const std::optional<Size> size = detail::splashscreen_size(options);
     // A help launch (--mcp-help, --mcp, --help) never starts the native host:
     // no panel, so on macOS no sharedApplication before the help is
     // answered. The splashscreen is refused as unsupported.
