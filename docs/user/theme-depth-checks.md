@@ -113,6 +113,42 @@ The generator behind `build_perceptual_theme` separates text from its ground by 
 Y^0.55 (`perceived_text_distance`,
 {src}`include/gui_forms/theme/perception/perception.hpp`).
 
+## Reading on texture and night grounds
+
+GUI.Theme's reading rules cover what a ratio does not:
+
+- Long passages take subdued inks; the brightest colors go to small signals.
+- Text lightness stays independent of the accent's saturation.
+- Headings, body text and fine detail are checked over the finished surface at reading
+  size, because grain near the scale of the strokes hides letters at a passing ratio.
+- Where text is hard to resolve, size, weight and the display's light output change
+  before color does.
+
+## Specifying a color
+
+A color in a GUI.Theme package does one job, and its record says which. Each family has a
+permanent name and version, and each use records:
+
+- its sRGB reference and OKLCH coordinates;
+- the ground or surround it was measured on;
+- its state and any material stops.
+
+One rendered control at its intended size is the visual reference, so a name such as
+*Fern · night · ink* names a reproducible pairing. The same family's wash has a record
+of its own.
+
+GUI.Theme's chart sets the margins for flat parts:
+
+| Element | Start | Target |
+|---|---|---|
+| Ink | OKLCH lightness 0.50, moved toward the readable pole | 7:1 on the paper, and 4.5:1 on its family's wash, measured on the rounded swatch |
+| Line | | 3:1 |
+
+A gradient or textured face is outside the chart, and its proof is the measurement above
+plus inspection on screen. Where several categories coexist, six series in a chart for
+example, each is chosen for its least pairwise distance across normal and simulated
+color-vision views and carries a second cue, a label or a mark shape.
+
 ## The depth report
 
 `gui_forms_theme_check --depth [<package>...]` prints, for the packages compiled onto the

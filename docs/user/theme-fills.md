@@ -90,48 +90,6 @@ smooth, and a stuccoed part is baked whole, never in slices. `none` (or 0) is th
 default. Only the material primitive draws it, so a rule of the built-in families draws
 it only where it also selects `primitive: material`.
 
-## Rim relief
-
-Rim relief is deprecated: GUI.Theme draws none, and it stays for the
-compatibility packages that use it (`candy`). Other themes take depth
-from [dithered plates](#dithered-plates), seats and shadows.
-
-`rim-relief` takes `none` or a mode, a positive width and a strength from
-0 to 1. A percentage also works for strength.
-
-| Mode | Side of the outline | Top and left | Maximum width |
-|---|---|---|---|
-| `raised` | inside | light | 64px |
-| `sunk` | inside | shade | 64px |
-| `outer-raised` | outside | light | 8px |
-| `outer-sunk` | outside | shade | 8px |
-
-The width of an exterior rim counts toward visual overflow. The part
-keeps its layout and hit bounds. Give it space inside any clipping ancestor.
-
-```css
-button::part(face) {
-  rim-relief: outer-raised 7px 0.83;
-  rim-light: #ffffffee;
-  rim-shade: #2c365c57;
-}
-button:active::part(face) { rim-relief: outer-sunk 7px 0.83; }
-```
-
-One square dot occupies a quarter of each lattice cell. Its side is the
-display scale rounded to a whole device pixel, at least one. The outline
-normal faces light from the upper left. At distance *d* the tone falls
-as `1 - (d / width)^2.2`. The far side receives 0.7 of the light.
-A 4 by 4 Bayer table quantizes each side to three steps after normalizing
-its strongest tone and applying the strength.
-
-An interior rim mixes the first fill color toward `rim-light` and
-`rim-shade`. An exterior rim composites one third, two thirds or all of
-the specified alpha over the local ground. This lets the same cached
-piece shade a different part of the window as the control moves.
-The material primitive draws the rim. Forced colors drop it. An invalid
-band or strength produces E403.
-
 ## Dithered plates
 
 A selected row or latched tool can use `primitive: dithered-plate`.
