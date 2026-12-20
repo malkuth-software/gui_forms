@@ -2,6 +2,7 @@
 
 #include "appkit_printing.hpp"
 #include "appkit_clipboard_image.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -18,7 +19,15 @@ constexpr double print_scale = 300.0 / 96.0;
 @interface GUIFormsPrintSheetsView : NSView
 - (instancetype)initWithRequest:(const gui_forms::HostPrintRequest*)request;
 @property(nonatomic, readonly) BOOL failed;
+- (void)answerDrawRect;
 @end
+
+namespace {
+// The fail-fast boundary's target for drawRect: (call_failing_fast).
+void run_print_sheets_draw(GUIFormsPrintSheetsView* view) {
+    [view answerDrawRect];
+}
+} // namespace
 
 @implementation GUIFormsPrintSheetsView {
     const gui_forms::HostPrintRequest* request_;
@@ -60,6 +69,11 @@ constexpr double print_scale = 300.0 / 96.0;
 
 - (void)drawRect:(NSRect)dirty {
     static_cast<void>(dirty);
+    gui_forms::detail::call_failing_fast("macos.print_sheets_view.drawRect", &run_print_sheets_draw, self);
+}
+
+// Draws the sheet AppKit's print operation is on.
+- (void)answerDrawRect {
     NSPrintOperation* const operation = [NSPrintOperation currentOperation];
     if (operation == nil) {
         return;
