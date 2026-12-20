@@ -354,8 +354,9 @@ void ApplicationResources::note_theme_variant_missing(const Theme& theme, Colour
     theme_language::ThemeDiagnostic warning{};
     warning.code = theme_language::DiagnosticCode::theme_variant_missing;
     warning.file = "theme:" + std::string(theme.id());
-    warning.detail = std::string(colour_scheme_name(scheme)) + "; shown in gui-forms " +
-                     std::string(colour_scheme_name(scheme));
+    // The fallback is the default theme (SurfaceRoot::scheme_theme).
+    warning.detail = std::string(colour_scheme_name(scheme)) + "; shown in " + std::string((*default_theme()).id()) +
+                     " " + std::string(colour_scheme_name(scheme));
     theme_language::ThemeDiagnosticList list{};
     list.add(std::move(warning));
     theme_language::write_theme_diagnostics(list, stderr);

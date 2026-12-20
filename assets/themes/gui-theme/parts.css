@@ -1580,3 +1580,9 @@ lcd-gauge::part(needle) {
 ::part(row-focus), ::part(cell-focus) {
   focus-mark: 2px 4px 25%;
 }
+
+/* A proof's caption is set on the board around the paper, which is dark
+   in the dark scheme: there it takes the dark floor's text colour. */
+@media (prefers-color-scheme: dark) {
+  .print-ink { color: #eaeae8; }
+}
