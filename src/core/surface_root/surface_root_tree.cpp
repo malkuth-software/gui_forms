@@ -6963,7 +6963,7 @@ void SurfaceRoot::settle_dirty() {
         const PendingLocalDamage pending = *next;
         const Control* const control = control_in(segment_.record_at(pending.slot));
         if (control == nullptr) {
-            pending_local_damage_.pop_front();
+            pending_local_damage_.pop_front(next);
             continue;
         }
         const ScaleFrame frame = local_frame_of(*control);
@@ -6975,7 +6975,7 @@ void SurfaceRoot::settle_dirty() {
         const DamageCauseScope cause(*this, InvalidationCause::control, control, "settle_dirty");
         add_damage(window_damage, detail::ControlTreeAccess::placed_plane(*control));
         metrics_.record_requested_damage(window_damage.area());
-        pending_local_damage_.pop_front();
+        pending_local_damage_.pop_front(next);
     }
 }
 
@@ -8981,7 +8981,7 @@ void SurfaceRoot::advance_frame_bits() {
     // Drained (audit H1's class): a rectangle stays listed until placed.
     while (const Rect* const owed = frame_.next_frame_damage.front()) {
         add_damage_all_planes(*owed);
-        frame_.next_frame_damage.pop_front();
+        frame_.next_frame_damage.pop_front(owed);
     }
     if (!segment_.descriptions_pending(detail::tracker::DescribeState::next)) {
         return;
