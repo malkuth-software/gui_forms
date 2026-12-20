@@ -102,11 +102,11 @@
 # 1027fd9 is stx fontpack-tool-name (the tool renamed stx_fontpack_tool) with STXlib 5a11b87 (fontpack-noimplib).
 # 3d2117a moves its STXlib to 0bd2610 (the executable link rule passes no /implib).
 # dba753d moves it to 3d8ce50 (/noimplib in the link rule; the controlfp read cases).
-# 25b9c49 (claude/cascade-2026-12-21) is 84192cf with framebuffer-host 754cb14,
+# 244d2c3 (claude/cascade-2026-12-21) is 84192cf with framebuffer-host 754cb14,
 # stack-protector 419f568 and audio-gf 960f5c4 (stxlib::audio installed and exported,
-# export name `audio`), on STXlib 3b5eadf: the framebuffer display surface, stack
+# export name `audio`), on STXlib 2b4c680: the framebuffer display surface, stack
 # canaries, the stereo SIMD resampler and stxlib::audio's whole-buffer convert_rate,
 # which GUIForms::Audio's mixer converts clips with.
 [stx]
 repository = "malkuth-software/stx"
-commit = "25b9c49b87702b97d91ef21bc34f861c6cdb3406"
+commit = "244d2c3b9a5cb2e4986dcb1b4fadf6f9cf1d3255"
