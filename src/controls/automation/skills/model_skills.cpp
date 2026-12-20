@@ -334,11 +334,11 @@ std::string contents_path(const HelpBookSection& section, std::uint32_t node) {
         ++steps;
     }
     std::string path{};
-    for (std::size_t index = titles.size(); index > 0U; --index) {
+    for (auto title = titles.crbegin(); title != titles.crend(); ++title) {
         if (!path.empty()) {
             path += ", ";
         }
-        path.append(titles[index - 1U]);
+        path.append(*title);
     }
     return path;
 }
