@@ -74,8 +74,10 @@ protected:
     // The scrollable parts, the face, and the edge when a border style is set.
     [[nodiscard]] Parts panel_parts() const;
     // Whether a theme rule selects a primitive for the face (G3): then the
-    // rule, not the recipe, decides what the face draws.
-    [[nodiscard]] bool face_selected_by_rule() const noexcept;
+    // rule, not the recipe, decides what the face draws. Resolves the face's
+    // plan, so it is asked where painting may throw, and records the answer
+    // for paint_depends_on_size.
+    [[nodiscard]] bool face_selected_by_rule() const;
 
 private:
     // The color that replaces the themed material on the panel's face: the
@@ -96,6 +98,11 @@ private:
 
     stxlib::Optional<BasicControlStyle> style_override_;
     stxlib::Optional<Color> background_override_;
+    // face_selected_by_rule's last answer, recorded where the paint decides
+    // the face (paint_panel), so paint_depends_on_size, a paint-time query,
+    // resolves nothing. A rule change marks style, which repaints the whole
+    // panel before its pixels are kept again.
+    mutable bool face_rule_selected_{};
     // Whether the paint plane is the one on_attached_to_window derived (and
     // may derive again at the next attach), not a subclass's own choice.
     bool plane_derived_{};
