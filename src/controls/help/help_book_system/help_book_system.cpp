@@ -362,6 +362,9 @@ const HelpBookCompileResult& HelpBookSystem::compile() {
     if (compile_options.plural_suffixes.empty()) {
         compile_options.plural_suffixes = locale_.plural_suffixes();
     }
+    // The windows attached now are not the program's whole structure (its
+    // dialogs, tabs not built yet); the build pass checks Show me links.
+    compile_options.structure_is_complete = false;
     compiled_ = compile_helpbook_section(catalog_, skeleton, topics, compile_options);
     section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(compiled_.section);
     compiled_revision_ = catalog_.revision();
@@ -374,15 +377,29 @@ const HelpBookCompileResult& HelpBookSystem::compile() {
     counters_.rejections = compiled_.rejections.size();
     if (embedded_viewer_) {
         (*embedded_viewer_).set_section(section_);
+        apply_direction(*embedded_viewer_);
     }
     if (docked_viewer_ && docked_viewer_ != embedded_viewer_) {
         (*docked_viewer_).set_section(section_);
+        apply_direction(*docked_viewer_);
     }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
     if (window_viewer) {
         (*window_viewer).set_section(section_);
+        apply_direction(*window_viewer);
     }
     return compiled_;
+}
+
+void HelpBookSystem::apply_direction(HelpBookViewer& viewer) const {
+    // The language in force: the translation's unless the built-in one is
+    // asked for or none is loaded.
+    const bool translated = !locale_.built_in_only() && !locale_.translation_info().language.empty();
+    const LocaleFileInfo& info = translated ? locale_.translation_info() : locale_.built_in_info();
+    const std::shared_ptr<HelpBook> book = viewer.book();
+    if (book) {
+        (*book).set_right_to_left(info.direction == LocaleDirection::right_to_left);
+    }
 }
 
 void HelpBookSystem::set_section(std::shared_ptr<const HelpBookSection> section) {
@@ -470,10 +487,12 @@ void HelpBookSystem::attach(Window& window, ApplicationWindowHandle handle, std:
     attachment.window = &window;
     attachment.handle = handle;
     attachment.window_id = std::move(window_id);
-    attachment.help_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::none},
-                                                      HelpKeyCallback{this, &window, false});
-    attachment.help_mode_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::shift},
-                                                           HelpKeyCallback{this, &window, true});
+    if (options_.help_keys) {
+        attachment.help_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::none},
+                                                          HelpKeyCallback{this, &window, false});
+        attachment.help_mode_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::shift},
+                                                               HelpKeyCallback{this, &window, true});
+    }
     attachments_.push_back(std::move(attachment));
     // The window's structure joins the contents on the next use.
     compiled_once_ = false;
@@ -537,6 +556,7 @@ void HelpBookSystem::wire_viewer(HelpBookViewer& viewer) {
     viewer.set_home(options_.home);
     viewer.set_presentation_switch_visible(docked_viewer_ != nullptr);
     viewer.set_section(section());
+    apply_direction(viewer);
 }
 
 void HelpBookSystem::on_window_viewer_created(HelpBookViewer& viewer) {
@@ -601,6 +621,11 @@ bool HelpBookSystem::set_presentation(HelpViewerPresentation presentation) {
 
 std::shared_ptr<HelpBookViewer> HelpBookSystem::present() {
     if (embedded_viewer_) {
+        // A page goes to the docked book: the program shows its panel when
+        // it is hidden (F1, a ribbon tooltip's F1, helpbook_open).
+        if (presentation_ == HelpViewerPresentation::docked && embedded_viewer_ == docked_viewer_) {
+            gui_forms::detail::call_out_last(docked_shown_);
+        }
         return embedded_viewer_;
     }
     for (const Attachment& attachment : attachments_) {
@@ -687,6 +712,28 @@ bool HelpBookSystem::show_help_for(const Control& control) {
         return false;
     }
     return show(target.page, target.anchor);
+}
+
+bool HelpBookSystem::show_naming_page(std::string_view stable_id) {
+    const std::shared_ptr<const HelpBookSection> held = section();
+    if (!held) {
+        return false;
+    }
+    const HelpBookSection& book = *held;
+    // In contents order: the first page whose links name the control.
+    for (const HelpContentsNode& node : book.contents.nodes) {
+        const stxlib::Optional<std::size_t> record = book.find(node.stable_id);
+        if (record.absent()) {
+            continue;
+        }
+        for (const HelpLinkEntry& link : book.links) {
+            if (link.record == *record.value() && link.target == stable_id &&
+                (link.kind == HelpLinkKind::show || link.kind == HelpLinkKind::topic)) {
+                return show(node.stable_id, stable_id);
+            }
+        }
+    }
+    return false;
 }
 
 bool HelpBookSystem::show_contents() {
@@ -1091,6 +1138,12 @@ void HelpBookSystem::on_ribbon_help(const RibbonToolTipHelpRequest& request) {
     if (!request.item_id.empty() && show(request.item_id)) {
         return;
     }
+    // A command with no page of its own: the first page that names it, at
+    // the line that does (F1 on Pencil opens the page whose prose says
+    // "Click [Pencil](tool-2)").
+    if (!request.item_id.empty() && show_naming_page(request.item_id)) {
+        return;
+    }
     for (const Attachment& attachment : attachments_) {
         const Control::Ptr target = (*attachment.window).find(request.target_stable_id);
         if (!target) {
@@ -1380,11 +1433,12 @@ HelpBookSystemSnapshot HelpBookSystem::snapshot() const noexcept {
 namespace {
 
 // The events HelpBookSystem adds to those of Component, in declaration order.
-constexpr stx::Array<InteractionDeclaration, 4> help_book_system_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> help_book_system_interactions{{
     {.name = "external_link", .payload = "HelpLinkActivation", .mutable_payload = true},
     {.name = "print_requested", .payload = "HelpPrintRequest", .mutable_payload = true},
     {.name = "presentation_changed", .payload = "", .mutable_payload = false},
     {.name = "docked_close_requested", .payload = "", .mutable_payload = false},
+    {.name = "docked_shown", .payload = "", .mutable_payload = false},
 }};
 
 } // namespace

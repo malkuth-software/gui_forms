@@ -393,6 +393,14 @@ void HelpBook::set_labels(HelpBookLabels labels) {
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
+void HelpBook::set_right_to_left(bool right_to_left) {
+    if (right_to_left_ == right_to_left) {
+        return;
+    }
+    right_to_left_ = right_to_left;
+    relayout();
+}
+
 void HelpBook::set_highlight(std::vector<std::string> folded_words) {
     highlight_ = std::move(folded_words);
     relayout();
@@ -764,6 +772,10 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
         double baseline{};
         double chip_above{};
         double chip_below{};
+        // A right-to-left book: the line's words run from the right edge
+        // leftward (each piece mirrored in the line), so prose reads in
+        // the language's order and ends ragged on the left.
+        bool mirrored{};
 
         void operator()(double& line_top, double& x, std::size_t& first) const {
             const std::size_t end = (*laid).pieces.size();
@@ -780,7 +792,11 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
             }
             for (std::size_t piece = first; piece < end; ++piece) {
                 LaidPiece& laid_piece = (*laid).pieces[piece];
-                laid_piece.bounds.x += shift;
+                if (mirrored) {
+                    laid_piece.bounds.x = left + width - (laid_piece.bounds.x - left) - laid_piece.bounds.width;
+                } else {
+                    laid_piece.bounds.x += shift;
+                }
                 laid_piece.bounds.y = line_top;
                 laid_piece.bounds.height = height;
                 laid_piece.baseline = line_top + baseline;
@@ -830,7 +846,8 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
                                 metrics.height,
                                 metrics.baseline,
                                 above - trim,
-                                std::max(0.0, below - (excess - trim))};
+                                std::max(0.0, below - (excess - trim)),
+                                right_to_left_ && flow.wraps && flow.alignment == MarkdownAlignment::left};
     // The width of joined bytes `from` to `to`, over the runs they cross,
     // a chip run's padding counted at its ends.
     struct SpanWidth final {

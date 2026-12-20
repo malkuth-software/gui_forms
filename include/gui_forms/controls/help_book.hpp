@@ -139,6 +139,11 @@ public:
     [[nodiscard]] bool close_visible() const noexcept { return close_visible_; }
     void set_images(std::vector<HelpBookImage> images);
     void set_labels(HelpBookLabels labels);
+    // The page's language reads right to left (its locale file's
+    // direction="rtl"): prose lines run from the right edge. Code, tables
+    // and centred or right-aligned cells keep their own order.
+    void set_right_to_left(bool right_to_left);
+    [[nodiscard]] bool right_to_left() const noexcept { return right_to_left_; }
     [[nodiscard]] const HelpBookLabels& labels() const noexcept { return labels_; }
     // Words to mark with the search highlight, folded (fold_help_text).
     void set_highlight(std::vector<std::string> folded_words);
@@ -508,6 +513,7 @@ private:
     bool arranging_{};
     std::uint64_t layout_passes_{};
     bool close_visible_{};
+    bool right_to_left_{};
     bool close_hovered_{};
     bool focused_{};
     Event<HelpLinkActivation&> link_activated_;

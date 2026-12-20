@@ -92,6 +92,11 @@ struct GUI_FORMS_API HelpBookSystemOptions final {
     HelpBookCompileOptions compile{};
     // The paper popup's width; its height follows the page.
     double popup_width{360.0};
+    // Whether attach registers F1 and Shift+F1 on the window. False leaves
+    // the keys to a program that binds them itself (Plan Paint's F1 opens
+    // and closes its docked book) and calls on_help_key and
+    // on_help_mode_key from its own handlers.
+    bool help_keys{true};
 };
 
 // Where help for a control is: the page and the anchor on it.
@@ -244,6 +249,11 @@ public:
     // viewer. presentation_changed says when it changed.
     bool set_presentation(HelpViewerPresentation presentation);
     [[nodiscard]] HelpViewerPresentation presentation() const noexcept;
+    // The first page in contents order whose links name `stable_id` (a
+    // command or control with no page of its own), at the line that does;
+    // false when none does. F1 on a ribbon command goes here after its own
+    // page.
+    bool show_naming_page(std::string_view stable_id);
     // Show me: see above. The result says whether the control was found.
     HelpShowResult show_control(std::string_view stable_id);
     // The section in the built-in language, whatever translation is in
@@ -304,6 +314,9 @@ public:
     [[nodiscard]] Event<>& presentation_changed() noexcept { return presentation_changed_; }
     // The docked book's close box: the program hides its help panel.
     [[nodiscard]] Event<>& docked_close_requested() noexcept { return docked_close_requested_; }
+    // A page is going to the docked book (F1, a tooltip's F1, Show me's
+    // page, helpbook_open): the program shows its help panel if hidden.
+    [[nodiscard]] Event<>& docked_shown() noexcept { return docked_shown_; }
 
     // The accelerators' targets in an attached window: F1 shows the focused
     // control's help (ending What's This when it is on), Shift+F1 enters
@@ -322,6 +335,9 @@ private:
     };
 
     void on_pick(Window& window, Point position);
+    // Sets the viewer's book to the reading direction of the language in
+    // force (its locale file's direction).
+    void apply_direction(HelpBookViewer& viewer) const;
     void on_pick_revoked();
     void wire_viewer(HelpBookViewer& viewer);
     void on_window_viewer_created(HelpBookViewer& viewer);
@@ -427,6 +443,7 @@ private:
     Event<HelpPrintRequest&> print_requested_;
     Event<> presentation_changed_;
     Event<> docked_close_requested_;
+    Event<> docked_shown_;
 };
 
 } // namespace gui_forms

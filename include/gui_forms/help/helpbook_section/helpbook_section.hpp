@@ -162,6 +162,13 @@ struct GUI_FORMS_API HelpBookCompileOptions final {
     // The language's plural suffixes (LocaleCatalog::plural_suffixes).
     std::span<const std::string> plural_suffixes{};
     MarkdownLimits markdown{};
+    // Whether the skeleton is the program's whole structure, so a Show me
+    // link naming no node of it is broken: true for the build pass (the
+    // helpbook compiler's --structure file). False for a pass over what a
+    // running program's windows hold now, which lacks its dialogs and the
+    // commands of tabs not built yet: there a Show me link is kept, and
+    // Show me says when its control is not on screen.
+    bool structure_is_complete = true;
 };
 
 struct GUI_FORMS_API HelpBookCompileResult final {

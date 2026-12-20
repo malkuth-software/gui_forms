@@ -357,6 +357,10 @@ int main(int argc, char** argv) {
     catalog.adopt_locale(locale);
     gui_forms::HelpBookCompileOptions compile_options{};
     compile_options.plural_suffixes = locale.plural_suffixes();
+    // The structure files declare the program's whole structure: with them
+    // a Show me link to a control they lack fails the build. Without any,
+    // there is no structure to check against.
+    compile_options.structure_is_complete = !options.structures.empty();
     const gui_forms::HelpBookCompileResult compiled =
         gui_forms::compile_helpbook_section(catalog, skeleton, topics, compile_options);
     for (const gui_forms::HelpEntryRejection& rejection : compiled.rejections) {

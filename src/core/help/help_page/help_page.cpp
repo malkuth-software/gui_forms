@@ -371,6 +371,18 @@ stxlib::Optional<std::size_t> HelpPageModel::find_anchor(std::string_view anchor
             return stxlib::Optional<std::size_t>::of(index);
         }
     }
+    // A control's stable ID with no line of its own: the first block whose
+    // text links to it ("Click [Pencil](tool-2) in Home" is Pencil's line).
+    for (std::size_t index = 0U; index < blocks.size(); ++index) {
+        const HelpPageBlock& block = blocks[index];
+        for (std::size_t run = block.first_run; run < block.first_run + block.run_count && run < runs.size(); ++run) {
+            const std::size_t* const link = runs[run].link.value();
+            if (link != nullptr && *link < links.size() && links[*link].target == anchor &&
+                (links[*link].kind == HelpLinkKind::show || links[*link].kind == HelpLinkKind::topic)) {
+                return stxlib::Optional<std::size_t>::of(index);
+            }
+        }
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 

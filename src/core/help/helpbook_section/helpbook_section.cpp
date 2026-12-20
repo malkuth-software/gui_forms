@@ -72,7 +72,7 @@ struct KeywordOrder final {
 // Appends a rejection for each fault; fills `links` (record index left 0)
 // and `plain` when the body passes. Returns whether it passed.
 bool check_body(std::string_view stable_id, std::string_view body, const std::vector<std::string>& known_ids,
-                const std::vector<std::string>& structure_ids, const std::vector<std::string>& images,
+                const std::vector<std::string>* structure_ids, const std::vector<std::string>& images,
                 const MarkdownLimits& limits, MarkdownDocument& document, std::vector<HelpLinkEntry>& links,
                 std::string& plain, std::vector<HelpEntryRejection>& rejections) {
     links.clear();
@@ -89,9 +89,11 @@ bool check_body(std::string_view stable_id, std::string_view body, const std::ve
     bool passed = true;
     for (const MarkdownLink& link : document.links) {
         const HelpLinkTarget target = classify_help_link(link.target, link.title);
-        // A Show me link names a control of the program's structure; a
-        // topic or popup link any record or node.
-        const bool broken_show = target.kind == HelpLinkKind::show && !sorted_contains(structure_ids, target.target);
+        // A Show me link names a control of the program's structure (when
+        // the pass holds the whole structure); a topic or popup link any
+        // record or node.
+        const bool broken_show = target.kind == HelpLinkKind::show && structure_ids != nullptr &&
+                                 !sorted_contains(*structure_ids, target.target);
         const bool broken_topic = (target.kind == HelpLinkKind::topic || target.kind == HelpLinkKind::popup) &&
                                   !sorted_contains(known_ids, target.target);
         if (broken_show || broken_topic) {
@@ -660,7 +662,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
                           resolved.keywords.fallback;
         const std::uint32_t record_index = static_cast<std::uint32_t>(section.records.size());
         if (!resolved.help.text.empty()) {
-            const bool passed = check_body(stable_id, resolved.help.text, known_ids, structure_ids, images,
+            const std::vector<std::string>* const checked_structure =
+                options.structure_is_complete ? &structure_ids : nullptr;
+            const bool passed = check_body(stable_id, resolved.help.text, known_ids, checked_structure, images,
                                            options.markdown, document, body_links, plain, result.rejections);
             if (passed) {
                 record.help = resolved.help.text;

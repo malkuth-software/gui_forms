@@ -4401,6 +4401,15 @@ inline SubscriptionToken connect_help_book_system_docked_close_requested(Compone
     return token;
 }
 
+inline SubscriptionToken connect_help_book_system_docked_shown(Component& source, const EventSink& sink) {
+    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).docked_shown(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_help_book_viewer_built_in_language_requested(Component& source, const EventSink& sink) {
     HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
     if (typed == nullptr) {
@@ -7898,7 +7907,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 413> event_connectors{{
+inline constexpr std::array<EventConnector, 414> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -8021,6 +8030,7 @@ inline constexpr std::array<EventConnector, 413> event_connectors{{
     {"dismissed", "ToastNotification", &connect_toast_notification_dismissed},
     {"disposed_event", "BindingSource", &connect_binding_source_disposed_event},
     {"docked_close_requested", "HelpBookSystem", &connect_help_book_system_docked_close_requested},
+    {"docked_shown", "HelpBookSystem", &connect_help_book_system_docked_shown},
     {"document_closing", "DockWorkspace", &connect_dock_workspace_document_closing},
     {"double_click", "Control", &connect_control_double_click},
     {"double_click", "NotifyIcon", &connect_notify_icon_double_click},
