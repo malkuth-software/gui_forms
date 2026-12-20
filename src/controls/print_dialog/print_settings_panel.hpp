@@ -45,8 +45,10 @@ public:
     void arrange(Rect final_bounds) override;
     void on_key_preview(KeyEvent& event) override;
 
-    // The first field, focused when the panel opens.
-    [[nodiscard]] std::shared_ptr<NumericUpDown> first_field() const noexcept { return width_; }
+    // Where focus starts when the panel opens: the first field's own
+    // focusable part (a NumericUpDown takes focus in its editor), or null
+    // when nothing there can take focus now.
+    [[nodiscard]] Control::Ptr first_field() const;
 
 private:
     [[nodiscard]] Size panel_size() const noexcept;

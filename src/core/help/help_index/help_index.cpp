@@ -1725,6 +1725,38 @@ void add_help_index_blocks(const HelpPageModel& page, std::size_t page_section, 
     }
 }
 
+namespace {
+
+// Adds record `record`'s page to `source` below the section at
+// `page_section` (already added, at `depth`): each heading of levels 1 to 3
+// with an anchor is a section below the page's, which it opens, and the
+// blocks are read in place. A body the compile kept parses; one that does
+// not gives the title only, which indexes nothing more.
+void add_record_page(const HelpBookSection& section, std::size_t record, std::size_t page_section, std::size_t depth,
+                     HelpPageModel& page, std::vector<std::size_t>& opens, HelpIndexSource& source) {
+    static_cast<void>(build_help_page(section, record, page));
+    opens.assign(page.blocks.size(), help_no_section);
+    for (std::size_t b = 0U; b < page.blocks.size(); ++b) {
+        const HelpPageBlock& block = page.blocks[b];
+        if (block.kind != HelpPageBlockKind::heading || block.level < 1U || block.level > 3U ||
+            block.anchor.empty()) {
+            continue;
+        }
+        HelpIndexSectionRow heading{};
+        heading.depth = depth + (block.level <= 2U ? 1U : 2U);
+        heading.address = page.stable_id + "#" + block.anchor;
+        heading.page = page.stable_id;
+        heading.anchor = block.anchor;
+        heading.kind = "heading";
+        heading.title = runs_text(page, block.first_run, block.run_count);
+        source.sections.push_back(std::move(heading));
+        opens[b] = source.sections.size() - 1U;
+    }
+    add_help_index_blocks(page, page_section, opens, source);
+}
+
+} // namespace
+
 HelpIndexSource help_index_source(const HelpBookSection& section) {
     HelpIndexSource source{};
     source.generation = section.language + "+" + std::to_string(section.catalog_revision) + "+v" +
@@ -1751,29 +1783,25 @@ HelpIndexSource help_index_source(const HelpBookSection& section) {
         if (record.absent()) {
             continue;
         }
-        // A body the compile kept parses; one that does not gives the title
-        // only, which indexes nothing more.
-        static_cast<void>(build_help_page(section, *record.value(), page));
-        // Each heading of levels 1 to 3 with an anchor is a section below
-        // the page's, which it opens.
-        opens.assign(page.blocks.size(), help_no_section);
-        for (std::size_t b = 0U; b < page.blocks.size(); ++b) {
-            const HelpPageBlock& block = page.blocks[b];
-            if (block.kind != HelpPageBlockKind::heading || block.level < 1U || block.level > 3U ||
-                block.anchor.empty()) {
-                continue;
-            }
-            HelpIndexSectionRow heading{};
-            heading.depth = node.depth + (block.level <= 2U ? 1U : 2U);
-            heading.address = page.stable_id + "#" + block.anchor;
-            heading.page = page.stable_id;
-            heading.anchor = block.anchor;
-            heading.kind = "heading";
-            heading.title = runs_text(page, block.first_run, block.run_count);
-            source.sections.push_back(std::move(heading));
-            opens[b] = source.sections.size() - 1U;
+        add_record_page(section, *record.value(), page_section, node.depth, page, opens, source);
+    }
+    // A record with a body outside the contents (the structure the compile
+    // saw did not hold it: a dialog not built yet, or no structure at all)
+    // is still a page the viewer opens, so it is searched: a section of its
+    // own after the contents, in record order.
+    for (std::size_t index = 0U; index < section.records.size(); ++index) {
+        const HelpBookRecord& record = section.records[index];
+        if (record.help.empty() || record.contents_node != help_no_parent) {
+            continue;
         }
-        add_help_index_blocks(page, page_section, opens, source);
+        HelpIndexSectionRow row{};
+        row.depth = 0U;
+        row.address = record.stable_id;
+        row.page = record.stable_id;
+        row.kind = "page";
+        row.title = record.title.empty() ? record.stable_id : record.title;
+        source.sections.push_back(std::move(row));
+        add_record_page(section, index, source.sections.size() - 1U, 0U, page, opens, source);
     }
     for (const HelpKeywordEntry& entry : section.keywords) {
         if (entry.record >= section.records.size()) {

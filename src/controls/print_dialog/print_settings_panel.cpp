@@ -219,6 +219,34 @@ void PrintSettingsPanel::on_swap(ButtonBase&) {
     (*height_).value = width;
 }
 
+namespace {
+
+// The first control in `root`'s subtree, `root` first, that can take focus
+// now: eligible for input and focusable.
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
+Control::Ptr first_focus_candidate(const Control::Ptr& root) {
+    if (!root) {
+        return {};
+    }
+    if ((*root).eligible_for_input() && (*root).focusable.read()) {
+        return root;
+    }
+    for (const Control::Ptr& child : (*root).children()) {
+        Control::Ptr found = first_focus_candidate(child);
+        if (found) {
+            return found;
+        }
+    }
+    return {};
+}
+
+} // namespace
+
+Control::Ptr PrintSettingsPanel::first_field() const {
+    Control::Ptr width = width_;
+    return first_focus_candidate(width);
+}
+
 PrintSettingsLayer::PrintSettingsLayer(StableId stable_id) : Panel(std::move(stable_id)) {
     set_paint_plane(PaintPlane::overlay);
     auto_scroll = false;
