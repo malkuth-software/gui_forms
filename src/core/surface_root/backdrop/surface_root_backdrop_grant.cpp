@@ -149,6 +149,11 @@ bool SurfaceRoot::refresh_backdrop() {
         // part that sampled it is baked again, and the window repaints.
         damage_backplane_readers(nullptr);
         mark_subtree_dirty(*root_, Dirty::paint);
+        // The host presents the raster's alpha only under a non-opaque
+        // grant (an opaque one presents alpha 255), so every pixel is
+        // presented again, though no control describes anything new and
+        // the retained settle finds no damage of its own.
+        add_damage_all_planes(Rect{0.0, 0.0, client_extent_.width(), client_extent_.height()});
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
             if (const Control::Ptr overlay_root = (*overlay).overlay()) {
                 mark_subtree_dirty(*overlay_root, Dirty::paint);

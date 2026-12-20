@@ -5,11 +5,11 @@
 #include "graphics_exhibit.hpp"
 
 #include "stxlib/math.hpp"
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <array>
 #include <cstddef>
 #include <memory>
-#include <stdexcept>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -49,7 +49,7 @@ public:
             if (rail.check != graphics::GraphicsCheck::ok ||
                 scene_.set_transform(rail.id, graphics::GraphicsTransform3D::rotation_x(tilts[i])) !=
                     graphics::GraphicsCheck::ok) {
-                throw std::runtime_error("Gallery orbit creation failed");
+                gui_forms::fail_fast("gallery.graphics.spheres", "orbit creation failed");
             }
         }
         graphics::GraphicsMaterial3D sun{};
@@ -59,7 +59,7 @@ public:
         sun.specular = 0.56;
         sun.shininess = 8.0;
         if (scene_.add_sphere(0.91, 26U, 52U, sun).check != graphics::GraphicsCheck::ok) {
-            throw std::runtime_error("Gallery central sphere creation failed");
+            gui_forms::fail_fast("gallery.graphics.spheres", "central sphere creation failed");
         }
         spheres_.reserve(palette.size());
         for (std::size_t i = 0U; i < palette.size(); ++i) {
@@ -74,7 +74,7 @@ public:
             const std::uint32_t rings = radius < 0.25 ? 12U : 16U;
             const graphics::GraphicsAdded ball = scene_.add_sphere(radius, rings, 2U * rings, material);
             if (ball.check != graphics::GraphicsCheck::ok) {
-                throw std::runtime_error("Gallery sphere creation failed");
+                gui_forms::fail_fast("gallery.graphics.spheres", "sphere creation failed");
             }
             const std::size_t orbit = i / 2U;
             Sphere sphere{};

@@ -1182,6 +1182,11 @@ def read_definition_exports(path: Path) -> list[str]:
     return sorted(names)
 
 
+# Names STXlib's own Windows C library exports from every image it is linked
+# into (command_exports).
+WINDOWS_RUNTIME_EXPORTS: frozenset[str] = frozenset({"stxlib_libc_program_exit"})
+
+
 def command_exports(args: argparse.Namespace) -> int:
     # The allowlist the library was linked with: the generated list (the gf_
     # entry points and GUI.Drawing's gd_get_api_v0) when the build passes it.
@@ -1192,6 +1197,11 @@ def command_exports(args: argparse.Namespace) -> int:
     if args.extra_def is not None:
         library_allowed = sorted(allowed + read_definition_exports(args.extra_def))
     exported: list[str] = library_exports(args.library, args.tool_dir)
+    # A DLL built on STXlib's own C library also exports that library's exit
+    # hand-off from every image (STXlib src/hosted/windows/libc/startup.cpp):
+    # the runtime's, not an entry point; a build on Microsoft's runtime has none.
+    if args.library.suffix.lower() == ".dll":
+        exported = [name for name in exported if name not in WINDOWS_RUNTIME_EXPORTS]
     findings: list[Finding] = []
     if exported != library_allowed:
         findings.append(Finding("exports", f"{args.library.name} exports {exported}; the allowlist is {library_allowed}"))

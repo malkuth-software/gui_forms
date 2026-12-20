@@ -77,7 +77,11 @@ public:
         const std::size_t height = static_cast<std::size_t>(static_cast<std::int64_t>(box.bottom) - box.top);
         columns_ = (width + side - 1U) / side;
         const std::size_t rows = (height + side - 1U) / side;
-        if (columns_ > 1048576U / rows || tiles_.resize(rows * columns_).failed()) {
+        if (columns_ > 1048576U / rows) {
+            return false;
+        }
+        const std::size_t tile_count = rows * columns_;
+        if (tiles_.resize(tile_count).failed()) {
             return false;
         }
         std::fill_n(tiles_.begin(), tiles_.count(), 0U);
@@ -89,6 +93,7 @@ public:
             return nullptr;
         }
         const std::uint32_t base = tiles_[tile(x, y)];
+        // index: a non-zero tile is 1 + the start of its side * side samples, and offset < side * side.
         return base == 0U ? nullptr : &samples_[base - 1U + offset(x, y)];
     }
 
@@ -107,10 +112,14 @@ public:
         const double tx = dx / extent;
         const double ty = dy / extent;
         const double limit = reach + 1.0;
-        const std::int32_t top = static_cast<std::int32_t>(
-            std::clamp(std::floor(std::min(a.y, b.y) - limit), double(bounds_.top), double(bounds_.bottom)));
-        const std::int32_t end = static_cast<std::int32_t>(
-            std::clamp(std::ceil(std::max(a.y, b.y) + limit), double(bounds_.top), double(bounds_.bottom)));
+        const double box_left = static_cast<double>(bounds_.left);
+        const double box_top = static_cast<double>(bounds_.top);
+        const double box_right = static_cast<double>(bounds_.right);
+        const double box_bottom = static_cast<double>(bounds_.bottom);
+        const std::int32_t top =
+            static_cast<std::int32_t>(std::clamp(std::floor(std::min(a.y, b.y) - limit), box_top, box_bottom));
+        const std::int32_t end =
+            static_cast<std::int32_t>(std::clamp(std::ceil(std::max(a.y, b.y) + limit), box_top, box_bottom));
         for (std::int32_t y = top; y < end; ++y) {
             const double py = static_cast<double>(y) + 0.5 - a.y;
             double left = std::min(a.x, b.x) - limit;
@@ -121,21 +130,25 @@ public:
                 left = std::max(left, centre - span);
                 right = std::min(right, centre + span);
             }
-            const std::int32_t first =
-                static_cast<std::int32_t>(std::clamp(std::floor(left), double(bounds_.left), double(bounds_.right)));
-            const std::int32_t last =
-                static_cast<std::int32_t>(std::clamp(std::ceil(right), double(bounds_.left), double(bounds_.right)));
+            const std::int32_t first = static_cast<std::int32_t>(std::clamp(std::floor(left), box_left, box_right));
+            const std::int32_t last = static_cast<std::int32_t>(std::clamp(std::ceil(right), box_left, box_right));
             for (std::int32_t x = first; x < last;) {
                 const std::size_t cell = tile(x, y);
                 if (tiles_[cell] == 0U) {
                     const std::size_t base = samples_.count();
-                    if (base >= maximum_tiles * side * side || samples_.resize(base + side * side).failed()) {
+                    constexpr std::size_t tile_samples = static_cast<std::size_t>(side) * static_cast<std::size_t>(side);
+                    if (base >= maximum_tiles * tile_samples) {
+                        return false;
+                    }
+                    const std::size_t grown = base + tile_samples;
+                    if (samples_.resize(grown).failed()) {
                         return false;
                     }
                     tiles_[cell] = static_cast<std::uint32_t>(base + 1U);
                 }
                 const std::int32_t stop = std::min(last, x + side - (x - bounds_.left) % side);
                 const std::size_t base = tiles_[cell] - 1U + offset(x, y);
+                // index: the tile's side * side samples start at tiles_[cell] - 1U, and offset(x, y) is inside them.
                 EdgeSample* const row = samples_.begin() + base;
                 const std::int32_t origin = x;
                 for (; x < stop; ++x) {
@@ -144,8 +157,9 @@ public:
                     const double rx = px - t * tx;
                     const double ry = py - t * ty;
                     const double d = std::sqrt(rx * rx + ry * ry);
+                    // index: origin <= x < stop, which ends at the tile's right edge, so the row stays in its tile.
                     EdgeSample& sample = row[x - origin];
-                    if (d >= sample.distance || d > limit) {
+                    if (d >= static_cast<double>(sample.distance) || d > limit) {
                         continue;
                     }
                     const double across = py * tx - px * ty;
@@ -191,11 +205,13 @@ class CoverageCache final : public CoverageSink {
     };
     stxlib::Vector<Row> rows_{};
     stxlib::Vector<float> weights_{};
+    bool ready_{};
 
 public:
-    bool ready{};
+    [[nodiscard]] bool ready() const noexcept { return ready_; }
+    void mark_ready() noexcept { ready_ = true; }
     void reset() noexcept {
-        ready = false;
+        ready_ = false;
         rows_.clear();
         weights_.clear();
     }
@@ -230,8 +246,9 @@ public:
             const std::int32_t end = std::min(clip.right, stored.x + static_cast<std::int32_t>(stored.count));
             if (end > first) {
                 const std::size_t start = stored.offset + static_cast<std::size_t>(first - stored.x);
-                sink.row(stored.y, first,
-                         std::span<const float>(weights_.begin() + start, static_cast<std::size_t>(end - first)));
+                // index: stored.x <= first < end <= stored.x + count, inside the row's weights from stored.offset.
+                const std::span<const float> values(weights_.begin() + start, static_cast<std::size_t>(end - first));
+                sink.row(stored.y, first, values);
             }
         }
     }

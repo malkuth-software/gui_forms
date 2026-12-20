@@ -36,6 +36,8 @@ The window completes three things a control does not state itself:
 | name, description | `Name`, `HelpText` | `accName`, `accDescription` | `AXDescription`, `AXHelp` | name, description |
 | `labelled_by`, `label_for` | `LabeledBy` | none | `AXTitleUIElement` | `LABELLED_BY`, `LABEL_FOR` relations |
 | `placeholder` | `HelpText` when no description | `accDescription` | `AXPlaceholderValue` | `placeholder-text` attribute |
+| `validation_message` while `invalid` | `HelpText`, in place of the description | none: `accDescription` stays the description | `AXHelp`, in place of the description | description, in place of the description |
+| editable text: a text box, or an editable combo box's editor | Text pattern on the field's own node | `accValue` | text attributes | `AtkText` |
 | heading `level` | `HeadingLevel` (Windows 10 1809 SDK and later) | none | `AXHeading` role, level as `AXValue` | `ATK_ROLE_HEADING`, `level` attribute |
 | table, row, cell, headers | Grid, Table, GridItem, TableItem patterns | children | `AXColumnHeaderUIElements` | `AtkTable`, `AtkTableCell` |
 | selection containers | Selection pattern | `accSelection` | selected rows or children | `AtkSelection` |
@@ -46,6 +48,20 @@ The window completes three things a control does not state itself:
 | focus | `AutomationFocusChanged` | `EVENT_OBJECT_FOCUS` naming the focused node | `AXFocusedUIElementChanged` | `focused` state change |
 | reveal | ScrollItem pattern | none | none | none |
 | `invalid`, `busy` | `IsDataValidForForm` | none | `AXInvalid`, `AXElementBusy` | `INVALID_ENTRY`, `BUSY` states |
+
+`semantic_help_text` is the help text a host publishes: the validation
+message while the node is invalid and has one, else the description. An
+error a control reports through its provider (`Control::set_provider_error`)
+is also a line of its description, `Error: ` and the message, so MSAA's
+`accDescription` carries the error and the field's help together while UI
+Automation's `HelpText` is the error alone.
+
+An editable combo box publishes its editor through its own node
+(`semantic_node_edits_text`): UI Automation's ComboBox control type gives
+the field the Value pattern for its text, and GUI.Forms adds the Text pattern
+there, with the editor's text and selection, because the editor has no node
+of its own to carry it. A drop-down-list combo box, which has no editor,
+publishes no Text pattern.
 
 The Linux bridge is chosen by the build option `GUI_FORMS_LINUX_ACCESSIBILITY`:
 `atk` (the default) publishes through ATK and atk-bridge; `atspi` publishes

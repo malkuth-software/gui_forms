@@ -204,8 +204,9 @@ void push_action(std::vector<Action>& actions, SemanticAction action, std::strin
 }
 
 // One semantic action in published entries: scroll as one entry per
-// direction an axis scrolls in, custom as one per custom action, every other
-// action as itself.
+// direction an axis scrolls in, forward first (a pane whose default action
+// is its scroll moves on from the start, where backward does nothing),
+// custom as one per custom action, every other action as itself.
 void expand_action(const SemanticNode& node, SemanticAction action, std::vector<Action>& actions) {
     if (action == SemanticAction::scroll) {
         const SemanticScroll* const scroll = node.scroll.value();
@@ -213,12 +214,12 @@ void expand_action(const SemanticNode& node, SemanticAction action, std::vector<
             return;
         }
         if ((*scroll).vertical.scrolls) {
-            push_action(actions, action, "h=none;v=large_decrement", "scroll up", {});
             push_action(actions, action, "h=none;v=large_increment", "scroll down", {});
+            push_action(actions, action, "h=none;v=large_decrement", "scroll up", {});
         }
         if ((*scroll).horizontal.scrolls) {
-            push_action(actions, action, "h=large_decrement;v=none", "scroll left", {});
             push_action(actions, action, "h=large_increment;v=none", "scroll right", {});
+            push_action(actions, action, "h=large_decrement;v=none", "scroll left", {});
         }
         return;
     }
@@ -706,7 +707,7 @@ constexpr MethodSignature called[] = {
     {"org.a11y.Bus", "GetAddress", "", "s"},
     {"org.a11y.atspi.Socket", "Embed", "(so)", "(so)"},
     {"org.a11y.atspi.Registry", "GetRegisteredEvents", "", "a(ss)"},
-    {"org.a11y.atspi.DeviceEventController", "NotifyListenersSync", "(uiuuisb)", "b"},
+    {"org.a11y.atspi.DeviceEventController", "NotifyListenersSync", "(uiiiisb)", "b"},
 };
 
 constexpr SignalSignature signals[] = {

@@ -138,6 +138,9 @@ class ReloadPass(unittest.TestCase):
         self.assertEqual(w('cmp', 'x0, x1'), set())
         self.assertIn('x0', w('bl', '<L0>'))
         self.assertNotIn('x19', w('bl', '<L0>'))
+        # A lane index is not a memory operand: the post-indexed base is.
+        self.assertEqual(w('st1.s', '{ v5 }[0], [x16], #4'), {'x16'})
+        self.assertEqual(w('ld1.s', '{ v5 }[1], [x8]'), set())
 
 
 DEMANGLED = {

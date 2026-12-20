@@ -11,6 +11,7 @@
 // first frames.
 
 #include "gui_forms/graphics/graphics_scene/graphics_scene.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 
 #include "../../core/raster/shaded_triangles/shaded_triangles.hpp"
 #include "../coverage/coverage_raster.hpp"
@@ -325,14 +326,14 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
 // after integration would treat two identical half-pixel edges as a full
 // pixel (even for even-odd). Recognise repetitions at flatten time.
 // Cyclic starts and either winding are permitted for simple closed rings.
-[[nodiscard]] std::span<const Point> open_ring(std::span<const Point> points) noexcept {
+[[nodiscard]] std::span<const Point> open_ring(std::span<const Point> points GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (points.size() > 1U && points.front() == points.back()) {
         return points.first(points.size() - 1U);
     }
     return points;
 }
 
-[[nodiscard]] int direction_of(std::span<const Point> ring, std::span<const Point> next) noexcept {
+[[nodiscard]] std::int32_t direction_of(std::span<const Point> ring, std::span<const Point> next) noexcept {
     if (ring.size() != next.size() || ring.size() < 3U) {
         return 0;
     }
@@ -366,7 +367,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
     std::int64_t winding = 1;
     for (const FlattenedContour& contour : contours.subspan(1U)) {
         const std::span<const Point> next = open_ring(points.subspan(start, contour.end - start));
-        const int direction = direction_of(ring, next);
+        const std::int32_t direction = direction_of(ring, next);
         if (direction == 0) {
             return contours.size();
         }
@@ -544,6 +545,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
                 break;
             }
             const Point a = points[index];
+            // index: index < end, the contour's end in points; the last point wraps to first.
             const Point b = points[index + 1U == end ? first : index + 1U];
             const double length = stxlib::math::hypot(b.x - a.x, b.y - a.y);
             const Point from = map.apply(a);
@@ -679,9 +681,9 @@ void mark(GraphicsSceneState& state, Node& node, std::uint32_t slot) noexcept {
             return false;
         }
         std::size_t start = 0U;
-        for (const std::uint32_t end : node.local.ends) {
-            state.raster.add_polygon(points.subspan(start, end - start));
-            start = end;
+        for (const std::uint32_t contour_end : node.local.ends) {
+            state.raster.add_polygon(points.subspan(start, contour_end - start));
+            start = contour_end;
         }
         state.raster.resolve(rule, sink, clip);
     }
@@ -700,13 +702,13 @@ void mark(GraphicsSceneState& state, Node& node, std::uint32_t slot) noexcept {
         BrushRows ink(*node.brush, node.device_paint, target, node.stroke.width);
         CoverageCache& cache = (*node.brush).coverage;
         const PixelBox visible = intersect_boxes(node.box, extent_box(state));
-        if (!cache.ready && cache.prepare(visible)) {
+        if (!cache.ready() && cache.prepare(visible)) {
             if (!draw_outline(state, node, visible, target, cache)) {
                 return false;
             }
-            cache.ready = true;
+            cache.mark_ready();
         }
-        if (cache.ready) {
+        if (cache.ready()) {
             cache.replay(clip, ink);
             return true;
         }
@@ -823,7 +825,7 @@ void set_inks(detail::BrushSettings& settings, stxlib::View<Color> palette) noex
 GraphicsAdded GraphicsScene::add_instance(GraphicsNodeId source, GraphicsTransform transform) {
     GraphicsSceneState& state = *state_;
     Node* const original = detail::node_at(state, source);
-    if (!original || (*original).kind == NodeKind::mesh || !transform.finite()) {
+    if (original == nullptr || (*original).kind == NodeKind::mesh || !transform.finite()) {
         return {GraphicsCheck::invalid_argument, {}};
     }
     // Promote to shared storage only on the first instance. The source
@@ -849,7 +851,7 @@ GraphicsAdded GraphicsScene::add_instance(GraphicsNodeId source, GraphicsTransfo
     }
     GraphicsNodeId id{};
     Node* const node = detail::new_node(state, id);
-    if (!node) {
+    if (node == nullptr) {
         return {GraphicsCheck::out_of_memory, {}};
     }
     // new_node may relocate the entire array. Fetch the source again.
@@ -870,7 +872,7 @@ GraphicsAdded GraphicsScene::add_instance(GraphicsNodeId source, GraphicsTransfo
 
 GraphicsCheck GraphicsScene::set_clip(GraphicsNodeId id, Rect clip) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || !clip.finite() || clip.width < 0.0 || clip.height < 0.0 || !std::isfinite(clip.right()) ||
+    if (node == nullptr || !clip.finite() || clip.width < 0.0 || clip.height < 0.0 || !std::isfinite(clip.right()) ||
         !std::isfinite(clip.bottom())) {
         return GraphicsCheck::invalid_argument;
     }
@@ -881,7 +883,7 @@ GraphicsCheck GraphicsScene::set_clip(GraphicsNodeId id, Rect clip) {
 
 GraphicsCheck GraphicsScene::clear_clip(GraphicsNodeId id) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node) {
+    if (node == nullptr) {
         return GraphicsCheck::invalid_argument;
     }
     (*node).clip.reset();
@@ -891,11 +893,11 @@ GraphicsCheck GraphicsScene::clear_clip(GraphicsNodeId id) {
 
 GraphicsCheck GraphicsScene::set_pen_pattern(GraphicsNodeId id, const PenPattern& pattern) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind != NodeKind::stroke || !detail::valid_pen(pattern)) {
+    if (node == nullptr || (*node).kind != NodeKind::stroke || !detail::valid_pen(pattern)) {
         return GraphicsCheck::invalid_argument;
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     (*brush).settings.pen = pattern;
@@ -906,12 +908,12 @@ GraphicsCheck GraphicsScene::set_pen_pattern(GraphicsNodeId id, const PenPattern
 
 GraphicsCheck GraphicsScene::set_brush_placement(GraphicsNodeId id, BrushPlacement placement) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind == NodeKind::mesh ||
+    if (node == nullptr || (*node).kind == NodeKind::mesh ||
         !detail::valid_placement(placement, (*node).kind == NodeKind::stroke)) {
         return GraphicsCheck::invalid_argument;
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     const bool followed = (*brush).uses_line();
@@ -927,8 +929,8 @@ GraphicsCheck GraphicsScene::set_brush_placement(GraphicsNodeId id, BrushPlaceme
 GraphicsCheck GraphicsScene::set_texture(GraphicsNodeId id, std::uint32_t width, std::uint32_t height,
                                          stxlib::View<InkSample> samples, stxlib::View<Color> palette) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind == NodeKind::mesh || width > 1024U || height > 1024U || (width == 0U) != (height == 0U) ||
-        samples.count() != width * height || palette.count() > 256U || (width == 0U && !palette.empty())) {
+    if (node == nullptr || (*node).kind == NodeKind::mesh || width > 1024U || height > 1024U ||
+        (width == 0U) != (height == 0U) || samples.count() != width * height || palette.count() > 256U || (width == 0U && !palette.empty())) {
         return GraphicsCheck::invalid_argument;
     }
     std::shared_ptr<detail::InkCell> cell{};
@@ -954,7 +956,7 @@ GraphicsCheck GraphicsScene::set_texture(GraphicsNodeId id, std::uint32_t width,
         }
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     (*brush).settings.cell = std::move(cell);
@@ -966,7 +968,7 @@ GraphicsCheck GraphicsScene::set_texture(GraphicsNodeId id, std::uint32_t width,
 
 GraphicsCheck GraphicsScene::set_palette(GraphicsNodeId id, stxlib::View<Color> palette) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || !(*node).brush || palette.count() > 256U) {
+    if (node == nullptr || !(*node).brush || palette.count() > 256U) {
         return GraphicsCheck::invalid_argument;
     }
     detail::BrushSettings& settings = (*(*node).brush).settings;
@@ -980,14 +982,14 @@ GraphicsCheck GraphicsScene::set_palette(GraphicsNodeId id, stxlib::View<Color> 
 
 GraphicsCheck GraphicsScene::set_edge_profile(GraphicsNodeId id, EdgeProfile profile) {
     Node* const node = detail::node_at(*state_, id);
-    if (!node || (*node).kind == NodeKind::mesh || !detail::finite_point(profile.light) ||
+    if (node == nullptr || (*node).kind == NodeKind::mesh || !detail::finite_point(profile.light) ||
         !(profile.width == 0.0 || (profile.width >= 1.0 / 256.0 && profile.width <= 128.0)) ||
         !(std::abs(profile.height) <= 128.0) || std::abs(profile.light.x) > 1024.0 ||
         std::abs(profile.light.y) > 1024.0) {
         return GraphicsCheck::invalid_argument;
     }
     detail::PreparedBrush* const brush = brush_for(*node);
-    if (!brush) {
+    if (brush == nullptr) {
         return GraphicsCheck::out_of_memory;
     }
     // The cubic profile has a fixed derivative. Height and lighting only
@@ -1168,7 +1170,9 @@ struct Crossing final {
         for (std::size_t i = 0U; i < node.mesh_indices.count(); i += 3U) {
             // index: a mesh admits triples of indices into its own vertex list.
             const Point a = map.apply(node.mesh_vertices[node.mesh_indices[i]].position);
+            // index: as the line above.
             const Point b = map.apply(node.mesh_vertices[node.mesh_indices[i + 1U]].position);
+            // index: as the line above.
             const Point c = map.apply(node.mesh_vertices[node.mesh_indices[i + 2U]].position);
             if ((b.x - a.x) * (c.y - a.y) == (b.y - a.y) * (c.x - a.x)) {
                 continue;
@@ -1187,6 +1191,7 @@ struct Crossing final {
     std::size_t start = 0U;
     for (const std::uint32_t end : node.local.ends) {
         if (end > start) {
+            // index: end > start >= 0, tested above; end is a contour end in device_points.
             Point last = node.device_points[end - 1U];
             for (std::size_t i = start; i < end; ++i) {
                 const Point next = node.device_points[i];
@@ -1215,6 +1220,7 @@ stxlib::Optional<GraphicsPick> GraphicsScene::pick(Point device, double toleranc
         return Result::none();
     }
     for (std::size_t i = state.draw_order.count(); i != 0U; --i) {
+        // index: i != 0, the loop's test, and i <= draw_order.count().
         const std::uint32_t slot = state.draw_order[i - 1U];
         const Node& node = state.nodes[slot];
         if (!node.drawn || node.dirty || node.box.empty() || device.x < node.box.left - tolerance ||

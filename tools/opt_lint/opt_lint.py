@@ -101,7 +101,7 @@ LABEL_RE = re.compile(r'^<(L\d+)>:\s*$')
 INSN_RE = re.compile(r'^\s*([0-9a-f]+):\s+(\S+)\s*(.*)$')
 RELOC_RE = re.compile(r'^\s*([0-9a-f]+):\s+((?:ARM64|X86_64|GENERIC)_RELOC_\w+)\s+(\S+)')
 TARGET_RE = re.compile(r'<(L\d+)>\s*$')
-MEM_RE = re.compile(r'\[([a-z0-9]+)(?:,\s*([^\]]+))?\](!)?(?:,\s*(#-?(?:0x)?[0-9a-f]+|x\d+))?')
+MEM_RE = re.compile(r'\[([a-z][a-z0-9]*)(?:,\s*([^\]]+))?\](!)?(?:,\s*(#-?(?:0x)?[0-9a-f]+|x\d+))?')
 
 
 class Insn:

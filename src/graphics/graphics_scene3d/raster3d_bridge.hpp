@@ -44,7 +44,9 @@ inline void flatten_raster3d_picture(std::span<const std::uint8_t> picture, cons
                                      Color ground) noexcept {
     const std::size_t width = target.width;
     for (std::size_t y = 0U; y < target.height; ++y) {
+        // index: picture is the target's size, height rows of width * 4 bytes; y < height.
         const std::uint8_t* const row = picture.data() + y * width * 4U;
+        // index: target.pixels holds height rows of row_bytes; y < height.
         std::byte* const destination = target.pixels.data() + y * target.row_bytes;
         for (std::size_t x = 0U; x < width; ++x) {
             const std::uint8_t* const p = row + 4U * x;
