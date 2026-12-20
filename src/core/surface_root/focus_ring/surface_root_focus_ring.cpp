@@ -323,7 +323,8 @@ Rect SurfaceRoot::focus_ring_reach() const noexcept {
 
 void SurfaceRoot::point_out(const Control::Ptr& control, FrameInterval duration, std::string_view virtual_item) {
     point_out_wake_.disconnect();
-    const SurfaceRoot* const owner = control ? static_cast<SurfaceRoot*>((*control).surface_root()) : nullptr;
+    const SurfaceRoot* const owner =
+        control ? static_cast<const SurfaceRoot*>((*control).attached_surface_root()) : nullptr;
     if (!control || !(*control).is_alive() || owner != this) {
         clear_pointed_out();
         return;
@@ -397,7 +398,7 @@ void SurfaceRoot::refresh_focus_ring() {
     // ring is focus's, shown only with the focus cue.
     const Control::Ptr pointed = pointed_out_.lock();
     const SurfaceRoot* const pointed_root =
-        pointed ? static_cast<SurfaceRoot*>((*pointed).surface_root()) : nullptr;
+        pointed ? static_cast<const SurfaceRoot*>((*pointed).attached_surface_root()) : nullptr;
     const bool pointing = pointed && (*pointed).is_alive() && pointed_root == this && (*pointed).effectively_visible();
     const Control::Ptr active = pointing ? pointed : active_control();
     const bool candidate = focus_ring_.enabled && (pointing || focus_cue_visible()) && theme_ != nullptr && active &&
