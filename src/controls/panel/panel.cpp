@@ -148,10 +148,11 @@ PartPaint Panel::face_part(Rect bounds) const noexcept {
     return face;
 }
 
-bool Panel::face_selected_by_rule() const noexcept {
+bool Panel::face_selected_by_rule() const {
     const PartPaint face = face_part(local_bounds());
     const ThemeEngine::PartPlan decided = product::part_plan(*this, face);
     const bool selected = decided.drawing == ThemeEngine::PartDrawing::primitive;
+    face_rule_selected_ = selected;
     return selected;
 }
 
@@ -211,6 +212,8 @@ Rect Panel::local_bounds() const noexcept {
 // one the button's face; a line border is four keylines around the face. A
 // background or style override supplies the face's ground (T4-1).
 void Panel::paint_panel(Painter& painter, Rect bounds) const {
+    // Records whether a rule selects the face, for paint_depends_on_size.
+    static_cast<void>(face_selected_by_rule());
     PartPaint face = face_part(bounds);
     // The panel's own colour (face_colour) or a style override supplies the
     // face's ground.
@@ -259,8 +262,9 @@ bool Panel::paint_depends_on_size() const noexcept {
     if (background_override_.present() || style_override_.present()) {
         return false;
     }
-    // A rule's material may read the face's box (relative corners).
-    if (face_selected_by_rule()) {
+    // A rule's material may read the face's box (relative corners), as the
+    // last paint found it.
+    if (face_rule_selected_) {
         return true;
     }
     const bool invariant = surface_material_size_invariant(
