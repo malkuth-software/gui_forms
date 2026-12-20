@@ -1718,6 +1718,21 @@ public:
     }
 
     [[nodiscard]] Control::Ptr find(std::string_view stable_id) const;
+    // Show me (help plan 2.4): lends the focus ring to `control` (a control
+    // of this window) until the next pointer press or key down here, or
+    // until `duration` has passed: the ring is drawn around it whatever has
+    // focus and whether or not the focus cue shows, with the ring's own
+    // pulse. Nothing is focused, invoked or invalidated; the ring is the
+    // overlay plane's, as focus's is. `virtual_item`, when not empty, is the
+    // stable ID of one of the control's virtual semantic children (a ribbon
+    // command) to ring instead of the whole: its bounds are read at each
+    // settle, from the layout just committed, so a tab selected to reveal it
+    // has laid out first. Null, a dead control or another window's clears
+    // it (clear_pointed_out). Root thread.
+    void point_out(const Control::Ptr& control, FrameInterval duration, std::string_view virtual_item = {});
+    void clear_pointed_out();
+    // The control the ring is lent to, or null.
+    [[nodiscard]] Control::Ptr pointing_out() const noexcept;
     [[nodiscard]] Control::Ptr hit_test(Point position);
     // The last primary press's trace (PressTrace): the control it landed on
     // and what the route did with it. Written by every primary press, read
@@ -2483,6 +2498,8 @@ protected:
     // invalidated. Arms the pulse wake while a ring shows and motion runs,
     // and disconnects it otherwise. Root thread.
     void refresh_focus_ring();
+    // Show me's deadline (point_out): the ring goes back to focus.
+    void point_out_due(FrameTime now);
     // The pulse wake: the gold breathes one step, the ring's rectangle is
     // damaged in the overlay plane, and the next wake is armed.
     void focus_ring_due(FrameTime now);
@@ -4555,6 +4572,14 @@ private:
     // The pulse's next wake. Kept beside the record, which refresh_focus_ring
     // copies to compare, because a request token moves and never copies.
     FrameRequestToken focus_ring_pulse_wake_{};
+    // Show me (point_out): the control the ring is lent to, observed, and
+    // the wake that gives the ring back to focus at its deadline.
+    std::weak_ptr<Control> pointed_out_{};
+    std::string pointed_out_item_{};
+    FrameRequestToken point_out_wake_{};
+    // Whether the ring is lent now, so the next input's clear costs nothing
+    // when it is not.
+    bool pointing_out_{};
     double scale_{1.0};
     PresentationSettings presentation_settings_{};
     // The window's own settings (from its application, its host or the
@@ -5562,6 +5587,8 @@ private:
     struct BandFlashWake;
     // The focus ring's pulse wake target (surface_root_focus_ring.cpp).
     struct FocusRingWake;
+    // Show me's deadline target (surface_root_focus_ring.cpp).
+    struct PointOutWake;
     // Draws what the last gather found; gathers nothing (stage C, 2.3: the
     // gather runs in settle_for_presenting, before presenting).
     void paint_model_veil(Painter& candidate, std::span<const Rect> painted);

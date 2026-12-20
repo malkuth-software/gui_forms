@@ -20,28 +20,30 @@ constexpr HelpTopicRecord gallery_topics[] = {
      "**help line** and a help body, and stand-alone topics like this one fill in the rest.\n\n"
      "{callout=tip}\n"
      "Use the *Index* tab to find a topic by keyword, or *Search* to find words anywhere.\n\n"
-     "- [The viewer](gallery.help.viewer) shows contents, index, search and bookmarks.\n"
+     "- [The viewer](gallery.help.viewer) shows the page beside its contents, index and search.\n"
      "- [Popups](gallery.help.popups \"popup\") show a page on paper beside the control.\n"
      "- [Searching](gallery.help.search) explains the query words.\n",
      HelpTopicPlace::top(), "Where help starts.", "help; start; welcome"},
     {StableIdLiteral("gallery.help.viewer"), "The help viewer",
-     "The viewer has three panes: the toolbar, the navigation tabs and the paper.\n\n"
+     "The viewer docks the page beside a navigation pane holding Contents, Index and Search; "
+     "*Hide* folds the pane to the edge.\n\n"
      "## Keys\n\n"
-     "Alt+C, Alt+N, Alt+S and Alt+I choose a tab; F6 moves between the tabs and the paper; "
-     "Alt+Left and Alt+Right go back and forward.\n\n"
+     "Alt+C, Alt+N and Alt+S choose a tab; F6 moves between the pane and the page; Ctrl+F finds "
+     "in the page; Alt+Left and Alt+Right go back and forward.\n\n"
      "{collapsible}\n"
-     "## Bookmarks\n\n"
-     "The *Bookmarks* tab keeps the pages you add, by their stable IDs.\n\n"
+     "## Show me\n\n"
+     "A *Show me* link rings the control it names and shows where it is, "
+     "selecting the tab it is on; it never presses it.\n\n"
      "{callout=note}\n"
      "Printing lays the page out for paper, with every section open.\n",
-     HelpTopicPlace::after("gallery.help.welcome"), "Contents, index, search and bookmarks.",
-     "viewer; keys, keyboard; bookmarks; printing"},
+     HelpTopicPlace::after("gallery.help.welcome"), "Contents, index and search beside the page.",
+     "viewer; keys, keyboard; show me; printing"},
     {StableIdLiteral("gallery.help.search"), "Searching help",
-     "Type words: a page must hold all of them, and the last word may be the start of a word. "
-     "Put words in quotes to find them together.\n\n"
+     "Type words: names list as you type, and Enter shows every hit, grouped by where it was found "
+     "(names, titles, phrases, paragraphs). Put words in quotes to find them together.\n\n"
      "```\nclipboard \"paste special\"\n```\n\n"
      "{callout=caution}\n"
-     "Search compares letters without case; it does not find other forms of a word.\n\n"
+     "Search compares letters without case and finds the plural forms the language lists.\n\n"
      "More at [the GUI.Forms site](https://example.org/gui-forms).\n",
      HelpTopicPlace::under("gallery.help.viewer"), "Words, prefixes and phrases.",
      "search; words; phrases"},
@@ -82,7 +84,6 @@ HelpBookPage::HelpBookPage(const std::shared_ptr<Surface>& body) {
     viewer_ = make_control<HelpBookViewer>(StableId("gallery.help-book.viewer"));
     (*viewer_).dock = DockStyle::fill;
     (*document_.gallery_help_book_viewer_host).add_child(viewer_);
-    (*viewer_).set_navigation_width(220.0);
     help_.set_viewer(viewer_);
     on(help_.external_link(), *this, &HelpBookPage::on_external_link);
     paper_ = make_control<HelpBook>(StableId("gallery.help-book.paper"));

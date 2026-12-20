@@ -2787,6 +2787,10 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     if (routines_running()) {
         return defer_input(DeferredInput{std::move(event)});
     }
+    // A press gives a ring Show me lent back to focus (point_out).
+    if (event.action == PointerAction::down) {
+        clear_pointed_out();
+    }
     metrics_.record_input();
     // A raiser below (a hover crossing, the route, the mouse events) may
     // close and destroy this window; each stops as soon as it has.
@@ -3475,6 +3479,10 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
         return defer_input(DeferredInput{std::move(event)});
     }
     const bool key_down = event.action == KeyAction::down;
+    // A key gives a ring Show me lent back to focus (point_out).
+    if (key_down) {
+        clear_pointed_out();
+    }
     // A raiser below (key_state_changed, the popup's route, the relative
     // pointer's end, the drag, the key route) may close and destroy this
     // window: nothing of it is read once its lifetime says it is gone, and

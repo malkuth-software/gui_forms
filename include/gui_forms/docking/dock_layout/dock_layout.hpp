@@ -182,8 +182,11 @@ public:
     void set_group(const DockGroupDescriptor& group);
     void set_main_site_restrictions(const DockSiteRestrictions& restrictions);
     void set_floating_site_restrictions(const DockSiteRestrictions& restrictions);
-    // While locked, user-origin edits that move panels are refused.
+    // While locked, user-origin edits that move panels are refused, and the
+    // sites offer none: no caption or tab drag, no pin, no keyboard move
+    // and no position menu (a fixed arrangement, as the help viewer's).
     void set_user_docking_locked(bool locked) noexcept;
+    [[nodiscard]] bool user_docking_locked() const noexcept { return user_docking_locked_; }
     // Recorded for saving; not a layout change and publishes nothing.
     void set_main_window_frame(const DockWindowFrame& frame);
     void set_application_version(std::uint32_t version) noexcept;
@@ -219,6 +222,12 @@ public:
     // minimums: a split adds its children along its axis plus seam, and
     // takes the larger across it. An unregistered panel counts as zero.
     [[nodiscard]] Size minimum_size(DockNodeId node, double seam) const;
+    // The largest size of a node's subtree along its splits, from its
+    // panels' descriptor maximums: infinity where nothing bounds it (a
+    // panel whose maximum is zero there, a document stack, the document
+    // area). A stack takes its largest panel's; a split adds its children
+    // along its axis plus seam, and takes the larger across it.
+    [[nodiscard]] Size maximum_size(DockNodeId node, double seam) const;
     // Lays out a subtree inside bounds with solve_dock_split, filling out
     // (cleared first) with every node's rectangle in tree order. A seam of
     // the given thickness separates each split's children.

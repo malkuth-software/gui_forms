@@ -12,5 +12,5 @@
 #include "gui_forms/help/help_contents/help_contents.hpp"
 #include "gui_forms/help/help_page/help_page.hpp"
 #include "gui_forms/help/help_records/help_records.hpp"
-#include "gui_forms/help/help_search/help_search.hpp"
+#include "gui_forms/help/help_index/help_index.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"

@@ -1,11 +1,10 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/event.hpp"
-#include "gui_forms/help/help_search/help_search.hpp"
+#include "gui_forms/help/help_index/help_index.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 
@@ -22,14 +21,13 @@ namespace gui_forms {
 
 class Button;
 class ButtonBase;
-class CheckBox;
+class DockSite;
+class DockWorkspace;
+class Label;
 class ListBox;
-class TabControl;
-class TabPage;
 class TextBox;
 class TreeView;
-struct ListSelectionChange;
-struct TabSelectionChange;
+struct DockPanelCreation;
 struct TreeSelectionChange;
 
 // The words HelpBookViewer shows: the help system's own text, translated
@@ -40,24 +38,33 @@ struct GUI_FORMS_API HelpBookViewerLabels final {
     GUI_FORMS_LOCALIZABLE(text) std::string contents{"Contents"};
     GUI_FORMS_LOCALIZABLE(text) std::string index{"Index"};
     GUI_FORMS_LOCALIZABLE(text) std::string search{"Search"};
-    GUI_FORMS_LOCALIZABLE(text) std::string bookmarks{"Bookmarks"};
     GUI_FORMS_LOCALIZABLE(text) std::string hide{"Hide"};
     GUI_FORMS_LOCALIZABLE(text) std::string show{"Show"};
     GUI_FORMS_LOCALIZABLE(text) std::string back{"Back"};
     GUI_FORMS_LOCALIZABLE(text) std::string forward{"Forward"};
     GUI_FORMS_LOCALIZABLE(text) std::string home{"Home"};
     GUI_FORMS_LOCALIZABLE(text) std::string print{"Print"};
-    GUI_FORMS_LOCALIZABLE(text) std::string locate{"Show in contents"};
-    GUI_FORMS_LOCALIZABLE(text) std::string add{"Add"};
-    GUI_FORMS_LOCALIZABLE(text) std::string remove{"Remove"};
-    GUI_FORMS_LOCALIZABLE(text) std::string titles_only{"Search titles only"};
+    GUI_FORMS_LOCALIZABLE(text) std::string find{"Find"};
+    GUI_FORMS_LOCALIZABLE(text) std::string show_me{"Show me"};
+    GUI_FORMS_LOCALIZABLE(text) std::string dock{"Dock"};
+    GUI_FORMS_LOCALIZABLE(text) std::string window{"Window"};
+    GUI_FORMS_LOCALIZABLE(accessible_name) std::string close{"Close help"};
+    GUI_FORMS_LOCALIZABLE(text) std::string find_previous{"Previous"};
+    GUI_FORMS_LOCALIZABLE(text) std::string find_next{"Next"};
+    GUI_FORMS_LOCALIZABLE(text) std::string results{"Search results"};
+    GUI_FORMS_LOCALIZABLE(text) std::string nothing_found{"Nothing found."};
     GUI_FORMS_LOCALIZABLE(placeholder) std::string index_placeholder{"Type a keyword"};
-    GUI_FORMS_LOCALIZABLE(placeholder) std::string search_placeholder{"Type words to find"};
+    GUI_FORMS_LOCALIZABLE(placeholder) std::string search_placeholder{"Search help"};
+    GUI_FORMS_LOCALIZABLE(placeholder) std::string find_placeholder{"Find in page"};
     std::string built_in_language{};
 };
 
 // The navigation tabs, in CHM's order (help system study, section 2).
-enum class HelpNavigationTab : std::uint8_t { contents, index, search, bookmarks };
+enum class HelpNavigationTab : std::uint8_t { contents, index, search };
+
+// Where the viewer is shown: in the help window, or docked in a panel of
+// the program's window (the docked book shows its own close box).
+enum class HelpViewerPresentation : std::uint8_t { window, docked };
 
 // Printing was asked for: the page shown (`page`), or the contents book
 // under it when `book` is set. The help system's handler prints.
@@ -71,33 +78,51 @@ struct GUI_FORMS_API HelpBookViewerSnapshot final {
     std::size_t history_size{};
     std::size_t history_position{};
     std::size_t navigations{};
+    // Full searches (Enter, show_search) and the names lists made as the
+    // user typed.
     std::size_t searches{};
-    HelpSearchStatus last_search{HelpSearchStatus::empty_query};
+    std::size_t name_lists{};
+    // The last full search's hits; refused when the engine refused it.
     std::size_t last_hit_count{};
+    bool last_search_refused{};
 };
 
-// HelpBookViewer: the three-pane help viewer (help system study, sections 2
-// and 6): a toolbar (Hide/Show, Back, Forward, Home, Print, Show in
-// contents, and the untranslatable way back), the navigation tabs
-// (Contents, Index, Search, Bookmarks) and a HelpBook. It can be placed in
-// any window or dock panel; HelpBookWindow presents it in a window of its
-// own. It shows one compiled language's helpbook section, never opens a
-// file or a network resource, and passes external links on.
+// HelpBookViewer: the help viewer (help plan 2.2, Pocket Reference slimmed),
+// built on GUI.Forms docking as its dogfood: a top bar (Hide/Show
+// navigation, Back, Forward, Home, Print, Find, Show me, Dock or Window, the
+// search field, the untranslatable way back and, docked, the close box)
+// over a DockSite whose locked layout holds one navigation stack (Contents,
+// Index and Search, as tabs) beside the page (a find bar, the HelpBook and a
+// status strip). The navigation stack is held between its minimum and its
+// largest width (DockPanelDescriptor::maximum_size) and collapses to a side
+// strip when the viewer is too narrow, as the docking layout collapses tool
+// stacks; Hide pins it out to that strip. The page has no tab.
 //
-// The navigation pane is set_navigation_width units wide (at most 60% of
-// the viewer); dragging the gap between it and the book resizes it.
+// It shows one compiled language's helpbook section, never opens a file or
+// a network resource, and passes external links, popups and Show me links
+// on. Searching is the section's HelpIndex, the engine Pocket Reference and
+// the help tools a model calls use: typing in the search field lists names
+// (the names groups) in the Search tab; Enter opens the results page, every
+// group with its hits, places, snippets and why.
 //
-// Keyboard: Alt+C, Alt+N, Alt+S and Alt+I select Contents, Index, Search
-// and Bookmarks; F6 moves between the navigation pane and the book;
-// Alt+Left and Alt+Right move in history and Alt+Home goes home; Ctrl+P
-// prints.
+// Retained (help plan 2.5): the contents and index rows are made once per
+// section; a page is laid out when it, the width, the fonts or the text
+// metrics change; hover changes paint and the status text only.
+//
+// Keyboard: Alt+C, Alt+N and Alt+S select Contents, Index and Search; F6
+// moves between the navigation pane and the page; Alt+Left and Alt+Right
+// move in history and Alt+Home goes home; Ctrl+F finds in the page and
+// Escape closes the find bar; Ctrl+P prints.
 class GUI_FORMS_API HelpBookViewer final : public Control {
 public:
     static constexpr bool initialize_tree_after_construction = true;
     // The most pages history keeps; the oldest goes first.
     static constexpr std::size_t maximum_history = 256U;
+    // A history entry that is a results page: the prefix, then the query.
+    static constexpr std::string_view search_page_prefix = "search:";
 
     explicit HelpBookViewer(StableId stable_id);
+    ~HelpBookViewer() override;
     void initialize_control_tree();
 
     // Shows `section` (shared, read-only): fills the contents and the index
@@ -110,40 +135,41 @@ public:
 
     // Opens record `stable_id` at `anchor`, adding it to history and
     // selecting it in the contents (sync). Returns false, changing nothing,
-    // for a record the section does not hold.
+    // for a record the section does not hold as a page.
     bool show(std::string_view stable_id, std::string_view anchor = {});
+    // Opens an index address ("<stable id>" or "<stable id>#<anchor>").
+    bool show_address(std::string_view address);
     void show_contents();
     // Selects the Index tab with `keyword` typed.
     void show_index(std::string_view keyword);
-    // Selects the Search tab and searches for `text`.
+    // Types `text` in the search field and opens its results page.
     void show_search(std::string_view text);
     void select_tab(HelpNavigationTab tab);
-    [[nodiscard]] HelpNavigationTab selected_tab() const noexcept;
+    [[nodiscard]] HelpNavigationTab selected_tab() const;
 
     bool back();
     bool forward();
     bool home();
     [[nodiscard]] bool can_go_back() const noexcept { return history_position_ > 0U; }
     [[nodiscard]] bool can_go_forward() const noexcept { return history_position_ + 1U < history_.size(); }
+    // The history entry shown: a stable ID, or search_page_prefix and a query.
     [[nodiscard]] std::string current_page() const;
     // Selects the shown page in the contents (CHM's Locate).
     void locate();
+    // Takes `other`'s history, its place in it and whether its navigation
+    // shows, and shows its page: Dock and Window carry history over.
+    void adopt_history(const HelpBookViewer& other);
 
     void set_navigation_visible(bool visible);
     [[nodiscard]] bool navigation_visible() const noexcept { return navigation_visible_; }
-    void set_navigation_width(double width);
-    [[nodiscard]] double navigation_width() const noexcept { return navigation_width_; }
     void set_labels(HelpBookViewerLabels labels);
     [[nodiscard]] const HelpBookViewerLabels& labels() const noexcept { return labels_; }
     void set_images(std::vector<HelpBookImage> images);
-
-    // Bookmarks are stable IDs; the application keeps them in its settings
-    // (bookmarks_changed says when).
-    void set_bookmarks(std::vector<std::string> stable_ids);
-    [[nodiscard]] std::span<const std::string> bookmarks() const& noexcept { return bookmarks_; }
-    std::span<const std::string> bookmarks() const&& = delete;
-    bool add_bookmark();
-    bool remove_selected_bookmark();
+    void set_presentation(HelpViewerPresentation presentation);
+    [[nodiscard]] HelpViewerPresentation presentation() const noexcept { return presentation_; }
+    // Whether the Dock or Window button shows (the help system offers it
+    // when the program gave it a docked viewer).
+    void set_presentation_switch_visible(bool visible);
 
     // The index tab's rows: one per keyword and subkeyword, in index order.
     [[nodiscard]] std::size_t index_row_count() const noexcept { return index_rows_.size(); }
@@ -153,28 +179,56 @@ public:
     // The records the chooser offers (stable IDs), empty when it is closed.
     [[nodiscard]] std::vector<std::string> chooser_records() const;
     bool open_chooser_entry(std::size_t entry);
-    // The last search's hits as stable IDs, best first.
+    // The Search tab's list: the addresses of the names as typed, or of the
+    // last full search's hits, in the order shown.
     [[nodiscard]] std::vector<std::string> search_results() const;
     bool open_search_result(std::size_t result);
-    void set_titles_only(bool titles_only);
+
+    // Find in page: shows the find bar with `text` and marks its matches.
+    void show_find(std::string_view text = {});
+    void hide_find();
+    [[nodiscard]] bool find_bar_visible() const noexcept { return find_bar_visible_; }
+    // Show me for the page shown: its own control when it is a control's
+    // page, else the first control its body shows (show_requested). False
+    // when the page names no control.
+    bool show_me();
+    [[nodiscard]] bool page_names_control() const;
+    // The status strip's text: the hovered link's target, else the page.
+    [[nodiscard]] const std::string& status_text() const& noexcept { return status_; }
+    const std::string& status_text() const&& = delete;
 
     [[nodiscard]] std::shared_ptr<HelpBook> book() const noexcept { return book_; }
     [[nodiscard]] std::shared_ptr<TreeView> contents_tree() const noexcept { return contents_tree_; }
     [[nodiscard]] std::shared_ptr<TextBox> index_field() const noexcept { return index_field_; }
     [[nodiscard]] std::shared_ptr<TextBox> search_field() const noexcept { return search_field_; }
+    [[nodiscard]] std::shared_ptr<TextBox> find_field() const noexcept { return find_field_; }
+    [[nodiscard]] std::shared_ptr<DockSite> dock_site() const noexcept { return dock_site_; }
+    // The viewer's docking workspace: its layout is locked to the user.
+    [[nodiscard]] const DockWorkspace& workspace() const noexcept;
     [[nodiscard]] HelpBookViewerSnapshot snapshot() const noexcept;
 
-    // A page was shown (its stable ID).
+    // A page was shown (its history entry).
     [[nodiscard]] Event<const std::string&>& navigated() noexcept { return navigated_; }
     // An external link was followed: the application decides (ruling 6).
     [[nodiscard]] Event<HelpLinkActivation&>& external_link() noexcept { return external_link_; }
     // A popup link was followed: the help system shows the paper popup.
     [[nodiscard]] Event<HelpLinkActivation&>& popup_requested() noexcept { return popup_requested_; }
+    // A Show me link, its mark or the Show me button: the help system
+    // reveals and rings the control `target` names, invoking nothing.
+    [[nodiscard]] Event<HelpLinkActivation&>& show_requested() noexcept { return show_requested_; }
     [[nodiscard]] Event<HelpPrintRequest&>& print_requested() noexcept { return print_requested_; }
-    [[nodiscard]] Event<const std::vector<std::string>&>& bookmarks_changed() noexcept { return bookmarks_changed_; }
+    // The status strip's text changed (hover, a page, Show me's place).
+    [[nodiscard]] Event<const std::string&>& status_changed() noexcept { return status_changed_; }
+    // Dock or Window was pressed: the help system swaps presentation.
+    [[nodiscard]] Event<>& presentation_requested() noexcept { return presentation_requested_; }
+    // The docked book's close box.
+    [[nodiscard]] Event<>& close_requested() noexcept { return close_requested_; }
     // The untranslatable way back was chosen: the help system switches help
     // to the built-in language and gives the viewer the new section.
     [[nodiscard]] Event<>& built_in_language_requested() noexcept { return built_in_language_requested_; }
+
+    // The help system's status for a Show me it carried out.
+    void set_status(std::string text);
 
     void arrange(Rect final_bounds) override;
     [[nodiscard]] Size measure(Size available) override;
@@ -192,27 +246,34 @@ private:
         std::size_t count{};
     };
 
-    void refresh_bookmark_list();
-    [[nodiscard]] bool reassert_navigation_visibility();
     void close_chooser();
     void focus_child(const Control::Ptr& child);
-    [[nodiscard]] bool book_holds_focus() const;
+    [[nodiscard]] bool page_holds_focus() const;
     [[nodiscard]] std::string record_title(std::string_view stable_id) const;
     void refresh_buttons();
     void apply_labels();
-    void navigate_to(std::string_view stable_id, std::string_view anchor, bool record_history);
-    void run_search();
+    void navigate_to(std::string_view entry, std::string_view anchor, bool record_history);
+    void show_results_page(std::string_view query);
+    void list_names(std::string_view text);
+    void fill_search_list(const HelpSearchFound& found, bool names_only);
+    [[nodiscard]] std::string control_of_page() const;
+    void publish_status(std::string text);
+    void create_panel(DockPanelCreation& creation);
     void on_link(HelpLinkActivation& activation);
+    void on_link_hovered(const HelpLinkHover& hover);
+    void on_hide_clicked(ButtonBase& button);
     void on_back_clicked(ButtonBase& button);
     void on_forward_clicked(ButtonBase& button);
     void on_home_clicked(ButtonBase& button);
     void on_print_clicked(ButtonBase& button);
-    void on_hide_clicked(ButtonBase& button);
-    void on_locate_clicked(ButtonBase& button);
+    void on_find_clicked(ButtonBase& button);
+    void on_show_me_clicked(ButtonBase& button);
+    void on_presentation_clicked(ButtonBase& button);
+    void on_close_clicked(ButtonBase& button);
     void on_language_clicked(ButtonBase& button);
-    void on_add_bookmark_clicked(ButtonBase& button);
-    void publish_bookmarks();
-    void on_remove_bookmark_clicked(ButtonBase& button);
+    void on_find_previous_clicked(ButtonBase& button);
+    void on_find_next_clicked(ButtonBase& button);
+    void on_find_close_clicked(ButtonBase& button);
     void on_contents_activated(const std::string& stable_id);
     void on_contents_selected(const TreeSelectionChange& change);
     void on_index_text(const std::string& text);
@@ -221,63 +282,73 @@ private:
     void on_search_text(const std::string& text);
     void on_search_committed(const std::string& text);
     void on_search_activated(std::size_t result);
-    void on_titles_only(bool titles_only);
-    void on_bookmark_activated(std::size_t entry);
+    void on_find_text(const std::string& text);
+    void on_find_committed(const std::string& text);
 
     std::shared_ptr<const HelpBookSection> section_{};
     std::string home_{};
     HelpBookViewerLabels labels_{};
     std::vector<std::string> history_{};
     std::size_t history_position_{};
-    // membrane: the elements are the std::string values bookmarks() lends
-    LibraryVector<std::string> bookmarks_{};
     std::vector<IndexRow> index_rows_{};
     std::vector<std::uint32_t> chooser_{};
-    std::vector<HelpSearchHit> hits_{};
-    HelpSearchQuery query_{};
-    bool titles_only_{};
+    // The Search tab's rows: index addresses, in the order shown.
+    std::vector<std::string> search_addresses_{};
+    std::string status_{};
+    HelpViewerPresentation presentation_{HelpViewerPresentation::window};
+    bool presentation_switch_visible_{};
     bool navigation_visible_{true};
+    bool find_bar_visible_{};
     bool syncing_contents_{};
-    double navigation_width_{260.0};
     std::size_t navigations_{};
     std::size_t searches_{};
-    HelpSearchStatus last_search_{HelpSearchStatus::empty_query};
+    std::size_t name_lists_{};
+    std::size_t last_hit_count_{};
+    bool last_search_refused_{};
 
+    // The top bar.
     std::shared_ptr<Button> hide_button_;
     std::shared_ptr<Button> back_button_;
     std::shared_ptr<Button> forward_button_;
     std::shared_ptr<Button> home_button_;
     std::shared_ptr<Button> print_button_;
-    std::shared_ptr<Button> locate_button_;
+    std::shared_ptr<Button> find_button_;
+    std::shared_ptr<Button> show_me_button_;
+    std::shared_ptr<Button> presentation_button_;
+    std::shared_ptr<TextBox> search_field_;
     std::shared_ptr<Button> language_button_;
-    std::shared_ptr<TabControl> tabs_;
-    // The drag handle in the gap after the navigation pane
-    // (detail::HelpNavigationSplitter).
-    Control::Ptr navigation_splitter_;
-    std::shared_ptr<TabPage> contents_page_;
-    std::shared_ptr<TabPage> index_page_;
-    std::shared_ptr<TabPage> search_page_;
-    std::shared_ptr<TabPage> bookmarks_page_;
+    std::shared_ptr<Button> close_button_;
+    // The panels' content, made in initialize_control_tree and handed to
+    // the workspace by create_panel when each is first shown.
+    Control::Ptr contents_panel_;
+    Control::Ptr index_panel_;
+    Control::Ptr search_panel_;
+    Control::Ptr page_panel_;
     std::shared_ptr<TreeView> contents_tree_;
     std::shared_ptr<TextBox> index_field_;
     std::shared_ptr<ListBox> index_list_;
     std::shared_ptr<ListBox> index_chooser_;
-    // The index tab's column (detail::HelpNavigationColumn), laid out again
-    // when the chooser opens or closes.
-    Control::Ptr index_column_;
-    std::shared_ptr<TextBox> search_field_;
-    std::shared_ptr<CheckBox> titles_only_box_;
     std::shared_ptr<ListBox> search_list_;
-    std::shared_ptr<ListBox> bookmarks_list_;
-    std::shared_ptr<Button> add_bookmark_button_;
-    std::shared_ptr<Button> remove_bookmark_button_;
+    std::shared_ptr<TextBox> find_field_;
+    std::shared_ptr<Button> find_previous_button_;
+    std::shared_ptr<Button> find_next_button_;
+    std::shared_ptr<Label> find_count_;
+    std::shared_ptr<Button> find_close_button_;
     std::shared_ptr<HelpBook> book_;
+    std::shared_ptr<Label> status_label_;
+    std::shared_ptr<DockSite> dock_site_;
+    // After the site, so it is destroyed before it: destroying the
+    // workspace unbinds the site, which the control tree may outlive.
+    std::unique_ptr<DockWorkspace> workspace_;
 
     Event<const std::string&> navigated_;
     Event<HelpLinkActivation&> external_link_;
     Event<HelpLinkActivation&> popup_requested_;
+    Event<HelpLinkActivation&> show_requested_;
     Event<HelpPrintRequest&> print_requested_;
-    Event<const std::vector<std::string>&> bookmarks_changed_;
+    Event<const std::string&> status_changed_;
+    Event<> presentation_requested_;
+    Event<> close_requested_;
     Event<> built_in_language_requested_;
 };
 

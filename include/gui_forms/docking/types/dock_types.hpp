@@ -160,6 +160,13 @@ struct GUI_FORMS_API DockPanelDescriptor final {
     // The panel's smallest content size, in logical units; the split solver
     // keeps each side of a split at least this large where it can.
     Size minimum_size{};
+    // The panel's largest content size along a split, in logical units; zero
+    // in either dimension bounds nothing there (the default). A stack is as
+    // large as its largest panel allows, unbounded when any panel is; the
+    // split solver keeps the stack's side of a split no larger, the other
+    // side taking the rest (a fixed navigation pane beside a page). The
+    // minimum wins where the two disagree.
+    Size maximum_size{};
     DockDefaultPlacement default_placement{};
     // Whether its caption and tab show a close button. Hidden, the panel
     // still closes or hides through its position menu and the program.

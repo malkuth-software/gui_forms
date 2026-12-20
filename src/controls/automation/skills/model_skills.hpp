@@ -74,6 +74,24 @@ struct SkillTopic final {
     std::string body{};
 };
 
+// A control or record a task file's links name, as the built-in section
+// gives it: its title, help line and where it is ("Home tab, Tools").
+struct SkillReference final {
+    std::string stable_id{};
+    std::string title{};
+    std::string help_line{};
+    std::string where{};
+};
+
+// A page of the help book's built-in section with a body: a task file.
+struct SkillPage final {
+    std::string stable_id{};
+    std::string title{};
+    // The body as the task file gives it (skill_task_body).
+    std::string body{};
+    std::vector<SkillReference> references{};
+};
+
 // What the skills are made from.
 struct SkillInputs final {
     // The tool specs the session binds, in their order.
@@ -81,8 +99,11 @@ struct SkillInputs final {
     std::vector<InspectSectionEntry> sections{};
     // By stable ID.
     std::vector<SkillCommand> commands{};
-    // In declaration order.
+    // In declaration order. Empty when the program has a help book: its
+    // pages (which hold the declared topics) are the task files then.
     std::vector<SkillTopic> topics{};
+    // The help book's built-in pages, in contents order.
+    std::vector<SkillPage> pages{};
     std::vector<RegisteredSkill> registered{};
     // The program's MCP identity (automation_identity) and display name.
     std::string identity{};
@@ -111,8 +132,15 @@ void make_model_skills(const SkillInputs& inputs, std::vector<StaticSkill>& skil
 // is left.
 [[nodiscard]] std::string skill_name_of(std::string_view identity);
 
-// Every stable ID a help body's links name ("[Pencil](home.pencil)"), once
-// each, in order of first appearance; links to anything else are skipped.
+// Every stable ID a help body's links name ("[Pencil](home.pencil)",
+// "[Pencil](tool-2 \"show\")", "[Pencil](help.first#pencil)" names
+// help.first), once each, in order of first appearance; links to anything
+// else are skipped.
 [[nodiscard]] std::vector<std::string> help_references(std::string_view body);
+
+// A help body as a task file gives it: the links kept as written,
+// `{collapsible}` lines dropped, and a `{callout=<kind>}` line made the
+// next paragraph's lead ("Tip: ...").
+[[nodiscard]] std::string skill_task_body(std::string_view body);
 
 } // namespace gui_forms::automation

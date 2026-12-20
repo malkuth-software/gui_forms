@@ -64,6 +64,9 @@ struct GUI_FORMS_API HelpBookLabels final {
     GUI_FORMS_LOCALIZABLE(text) std::string note{"Note"};
     GUI_FORMS_LOCALIZABLE(text) std::string tip{"Tip"};
     GUI_FORMS_LOCALIZABLE(text) std::string caution{"Caution"};
+    // The mark after a Show me link (HelpLinkKind::show), which follows the
+    // link as the link does.
+    GUI_FORMS_LOCALIZABLE(text) std::string show_me{"Show me"};
     GUI_FORMS_LOCALIZABLE(accessible_name) std::string close{"Close help"};
 };
 
@@ -101,6 +104,16 @@ struct GUI_FORMS_API HelpBookLabels final {
 // Keyboard: Tab and Shift+Tab move through the links and topic bars (past
 // the last, focus leaves the book), Enter and Space follow or toggle,
 // arrows, Page Up, Page Down, Home and End scroll.
+//
+// Selection (help plan 2.2, Pocket Reference's page): a primary press away
+// from the links, the topic bars and the close box starts a selection, a
+// drag extends it, Shift extends from the old anchor, a double click selects
+// a word and a triple click a line. Ctrl+A (Cmd+A) selects the page and
+// Ctrl+C (Cmd+C) copies it to the host's clipboard. A table copies as rows
+// of tab-separated cells, blocks are separated by a blank line and code
+// keeps its lines. The selection is offsets into the laid text (every
+// piece's text in reading order); it only repaints, and a new page clears
+// it.
 class GUI_FORMS_API HelpBook final : public ScrollableControl {
 public:
     explicit HelpBook(StableId stable_id);
@@ -141,6 +154,14 @@ public:
     [[nodiscard]] std::size_t find_count() const noexcept { return matches_.size(); }
     // The current match, counted from 1, or 0 when there is none.
     [[nodiscard]] std::size_t find_position() const noexcept;
+    // The selection (see above). selected_text is empty when nothing is
+    // selected; copy is false then, or when the book has no window or the
+    // window no host services, or the host refused.
+    void select_all();
+    void clear_selection();
+    [[nodiscard]] bool has_selection() const noexcept { return selection_anchor_ != selection_caret_; }
+    [[nodiscard]] std::string selected_text() const;
+    bool copy();
     // Topic targets shown as visited links.
     void set_visited(std::vector<std::string> targets);
     void mark_visited(std::string_view target);
@@ -285,6 +306,9 @@ private:
         double chip_lead{};
         double chip_trail{};
         bool highlighted{};
+        // A Show me mark's link (an own text after a show link), which a
+        // click on the mark follows; -1 for every other piece.
+        std::size_t mark_link{static_cast<std::size_t>(-1)};
     };
     // A box painted behind a block's text: a code chip, a signature's face
     // and bar, a table cell or a card, in content coordinates. A card's
@@ -429,6 +453,15 @@ private:
     void toggle_section(std::size_t section);
     void activate_stop(const FocusStop& stop);
     void reveal_rect(Rect content_rect);
+    // The selection's bookkeeping, remade with each screen layout: where each
+    // piece's text starts in the laid text, the laid block each piece is in,
+    // and its table cell (no_cell outside a table row).
+    void index_laid_text();
+    [[nodiscard]] std::size_t piece_at(std::size_t offset) const noexcept;
+    [[nodiscard]] std::size_t offset_at(Point content) const;
+    void set_selection(std::size_t anchor, std::size_t caret);
+    void select_word_at(std::size_t offset);
+    void select_line_at(std::size_t offset);
 
     HelpPageModel page_{};
     // One flag per section of the page: 1 open, 0 closed.
@@ -446,6 +479,15 @@ private:
     stxlib::Optional<std::size_t> pressed_link_{};
     stxlib::Optional<std::size_t> pressed_section_{};
     stxlib::Optional<std::size_t> focused_stop_{};
+    std::vector<std::size_t> piece_starts_{};
+    std::vector<std::size_t> piece_blocks_{};
+    std::vector<std::size_t> piece_cells_{};
+    std::size_t laid_text_size_{};
+    // The selection as offsets into the laid text; empty when equal.
+    std::size_t selection_anchor_{};
+    std::size_t selection_caret_{};
+    // A primary press is selecting, until its release.
+    bool selecting_{};
     // Find in page: the matches in run order, the current one, and a reveal
     // asked for before the book had its size, made at the next arrange.
     std::vector<FindMatch> matches_{};

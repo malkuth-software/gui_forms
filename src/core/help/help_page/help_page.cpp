@@ -532,6 +532,21 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
     return parsed;
 }
 
+namespace {
+
+// Whether the help pass made record `record`'s link to `target` a Show me
+// link (a topic link to a control of the structure that has no page).
+[[nodiscard]] bool shows_control(const HelpBookSection& section, std::size_t record, std::string_view target) noexcept {
+    for (const HelpLinkEntry& link : section.links) {
+        if (link.record == record && link.kind == HelpLinkKind::show && link.target == target) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 MarkdownParseResult build_help_page(const HelpBookSection& section, std::size_t record, HelpPageModel& page,
                                     const MarkdownLimits& limits) {
     const HelpBookRecord& source = section.records[record];
@@ -541,7 +556,10 @@ MarkdownParseResult build_help_page(const HelpBookSection& section, std::size_t 
         return parsed;
     }
     for (HelpPageLink& link : page.links) {
-        if (link.kind != HelpLinkKind::topic && link.kind != HelpLinkKind::popup) {
+        if (link.kind == HelpLinkKind::topic && shows_control(section, record, link.target)) {
+            link.kind = HelpLinkKind::show;
+        }
+        if (link.kind != HelpLinkKind::topic && link.kind != HelpLinkKind::popup && link.kind != HelpLinkKind::show) {
             continue;
         }
         const stxlib::Optional<std::size_t> target = section.find(link.target);

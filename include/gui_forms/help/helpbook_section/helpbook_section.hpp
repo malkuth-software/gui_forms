@@ -8,6 +8,7 @@
 #include <stxlib/optional.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -22,9 +23,19 @@ namespace gui_forms {
 // program's text (built in for the built-in language, in the language packs
 // for the others) and is rebuilt in memory for a user's locale file. It
 // holds the records with their help fields, the generated contents, the
-// keyword index, the search term table and the link table.
+// keyword index, the link table, the language's plural suffixes and the
+// search index (HelpIndex) made from them.
+//
+// Format 2 (the search engine of Pocket Reference, help_index.hpp): the
+// search index is not stored. It is made from the records, the contents and
+// the keywords when the section is compiled and again when it is read, so a
+// section's bytes cannot hand the engine tables that disagree with its
+// text. Format 1's term table is gone; a format 1 reader refuses format 2
+// (later_major_version) and compiles from the records.
 
-inline constexpr std::uint16_t helpbook_format_major = 1U;
+class HelpIndex;
+
+inline constexpr std::uint16_t helpbook_format_major = 2U;
 inline constexpr std::uint16_t helpbook_format_minor = 0U;
 
 // One record of the section: its resolved fields, the help body's plain
@@ -62,6 +73,11 @@ enum class HelpLinkKind : std::uint8_t {
     external,
     // An image's source: a PNG resource of the program.
     image,
+    // Show me (help plan 2.4): a stable ID of a control in the program's
+    // structure. A link to a control that has no help page is one; the
+    // title "show" makes one of a link to a control that has a page. The
+    // viewer reveals the control and rings it; it never invokes it.
+    show,
 };
 
 [[nodiscard]] GUI_FORMS_API std::string_view help_link_kind_name(HelpLinkKind kind) noexcept;
@@ -77,23 +93,6 @@ struct GUI_FORMS_API HelpLinkEntry final {
     std::string fragment{};
 };
 
-// One posting of a search term: a record that holds it, how many times,
-// and whether its title does.
-struct GUI_FORMS_API HelpSearchPosting final {
-    std::uint32_t record{};
-    std::uint32_t count{};
-    bool in_title{};
-};
-
-// One search term: folded, with its postings (HelpBookSection::postings from
-// first_posting, posting_count of them, in record order). Terms are sorted
-// by bytes.
-struct GUI_FORMS_API HelpSearchTerm final {
-    std::string term{};
-    std::uint32_t first_posting{};
-    std::uint32_t posting_count{};
-};
-
 struct GUI_FORMS_API HelpBookSection final {
     std::uint16_t format_major{helpbook_format_major};
     std::uint16_t format_minor{helpbook_format_minor};
@@ -105,9 +104,15 @@ struct GUI_FORMS_API HelpBookSection final {
     HelpContentsTree contents{};
     // Sorted by folded keyword, then subkeyword, then record.
     std::vector<HelpKeywordEntry> keywords{};
-    std::vector<HelpSearchTerm> terms{};
-    std::vector<HelpSearchPosting> postings{};
     std::vector<HelpLinkEntry> links{};
+    // The language's plural suffixes, as its locale file gives them
+    // (LocaleFileInfo::plural_suffixes); empty reads every word exactly.
+    std::vector<std::string> plural_suffixes{};
+    // The search index of the records, the contents and the keywords:
+    // made by compile_helpbook_section and read_helpbook_section, shared by
+    // every copy of the section and read from any thread. Null for a
+    // section filled by hand until make_helpbook_index is called on it.
+    std::shared_ptr<const HelpIndex> index{};
 
     // The record holding `stable_id`, or none.
     [[nodiscard]] stxlib::Optional<std::size_t> find(std::string_view stable_id) const noexcept;
@@ -134,9 +139,15 @@ GUI_FORMS_API void fold_help_text(std::string_view text, std::string& folded);
 // `words` is cleared first.
 GUI_FORMS_API void split_help_words(std::string_view text, std::vector<std::string_view>& words);
 
+// Makes `section`'s search index from its records, contents, keywords and
+// plural suffixes (help_index_source), replacing the one it had.
+GUI_FORMS_API void make_helpbook_index(HelpBookSection& section);
+
 // What a link destination is in a help body: a valid
 // stable ID, optionally with '#' and an anchor, is a topic link (a popup
-// when `title` is "popup"); anything else is external.
+// when `title` is "popup", a Show me link when it is "show"); anything else
+// is external. The help pass makes a topic link to a control without a
+// page a Show me link too.
 struct GUI_FORMS_API HelpLinkTarget final {
     HelpLinkKind kind{HelpLinkKind::external};
     std::string target{};
@@ -148,13 +159,16 @@ struct GUI_FORMS_API HelpLinkTarget final {
 struct GUI_FORMS_API HelpBookCompileOptions final {
     // The PNG resources an image may name, by name ("name.png"). Any order.
     std::span<const std::string> image_names{};
+    // The language's plural suffixes (LocaleCatalog::plural_suffixes).
+    std::span<const std::string> plural_suffixes{};
     MarkdownLimits markdown{};
 };
 
 struct GUI_FORMS_API HelpBookCompileResult final {
     HelpBookSection section{};
     // Every field the pass rejected: a body that does not parse, links to
-    // records that do not exist, images that are not resources. A rejected
+    // records that do not exist, Show me links to stable IDs that are not
+    // in the program's structure, images that are not resources. A rejected
     // body is left out of the section; the record's other fields stay.
     std::vector<HelpEntryRejection> rejections{};
 
@@ -166,8 +180,9 @@ struct GUI_FORMS_API HelpBookCompileResult final {
 // The help pass over one language's catalog: validates every help body
 // (markdown, topic links, images), resolves every record, generates the
 // contents from `skeleton` and `topics`, and builds the keyword index, the
-// search term table and the link table. A topic link may name any record in
-// the catalog or any node of the skeleton.
+// link table and the search index. A topic link may name any record in the
+// catalog or any node of the skeleton; a Show me link only a node of the
+// skeleton.
 [[nodiscard]] GUI_FORMS_API HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog,
                                                              std::span<const HelpSkeletonNode> skeleton,
                                                              std::span<const HelpTopicPlacement> topics,

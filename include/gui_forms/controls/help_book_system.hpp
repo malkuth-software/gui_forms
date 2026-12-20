@@ -102,6 +102,18 @@ struct GUI_FORMS_API HelpTarget final {
     bool home{};
 };
 
+// What Show me found (show_control): whether the control is in an attached
+// window, its title, where it is ("Home tab"), the announcement made
+// ("Pencil, Home tab") and the attached window's stable ID.
+struct GUI_FORMS_API HelpShowResult final {
+    bool found{};
+    std::string stable_id{};
+    std::string title{};
+    std::string where{};
+    std::string announcement{};
+    std::string window_id{};
+};
+
 struct GUI_FORMS_API HelpBookSystemSnapshot final {
     std::uint64_t compiles{};
     std::size_t rejections{};
@@ -110,6 +122,7 @@ struct GUI_FORMS_API HelpBookSystemSnapshot final {
     std::uint64_t popups{};
     std::uint64_t help_mode_entries{};
     std::uint64_t external_links{};
+    std::uint64_t controls_shown{};
     std::size_t attached_windows{};
     bool popup_open{};
     bool help_mode{};
@@ -134,7 +147,23 @@ struct GUI_FORMS_API HelpBookSystemSnapshot final {
 // - HelpProvider's requests, routed by the program (on_help_requested).
 //
 // Pages show in an embedded viewer when one is set (set_viewer), else in a
-// HelpBookWindow owned by the first attached window that has a handle.
+// HelpBookWindow owned by the first attached window that has a handle: the
+// window is the library's default; a program opts into a docked book by
+// offering its viewer (offer_docked_viewer), and then the viewers' Dock and
+// Window buttons swap presentation, carrying history over.
+//
+// Show me (help plan 2.4; show_control, the viewers' Show me links and
+// button, the helpbook_show tool): finds a control by stable ID in the
+// attached windows, a control or a control's virtual item (a ribbon
+// command), reveals the path to it (selects the tab page or ribbon tab it
+// is on), never invokes it, rings it with the focus ring until the next
+// input or a few seconds pass (SurfaceRoot::point_out), announces it with
+// where it is and puts that in the viewer's status strip.
+//
+// The model help tools (helpbook_open, helpbook_show, helpbook_search;
+// model_help_tools.hpp) reach the first system made: its built-in-language
+// section and its index answer helpbook_search, the same engine and the
+// same results people get.
 // External links are raised to the program (external_link): the system
 // never opens a browser, a file or a network resource. Printing is raised
 // too (print_requested); help_print.hpp paginates.
@@ -207,6 +236,26 @@ public:
     // help window; null goes back to the window.
     void set_viewer(std::shared_ptr<HelpBookViewer> viewer);
     [[nodiscard]] std::shared_ptr<HelpBookViewer> active_viewer() const;
+    // The program's docked viewer, which Dock moves help into; it is not
+    // shown until then (or set_presentation). Null withdraws it.
+    void offer_docked_viewer(std::shared_ptr<HelpBookViewer> viewer);
+    // Moves help into the docked viewer or back to the window, with the
+    // shown viewer's history; false when docked is asked without a docked
+    // viewer. presentation_changed says when it changed.
+    bool set_presentation(HelpViewerPresentation presentation);
+    [[nodiscard]] HelpViewerPresentation presentation() const noexcept;
+    // Show me: see above. The result says whether the control was found.
+    HelpShowResult show_control(std::string_view stable_id);
+    // The section in the built-in language, whatever translation is in
+    // force: what the model help tools read (byte-stable across languages
+    // and launches). Compiled with section().
+    [[nodiscard]] std::shared_ptr<const HelpBookSection> built_in_section();
+    // Counts the changes of the built-in section's bytes (FNV-1a of
+    // write_helpbook_section): it moves only when the program's
+    // declarations or its built-in text change, never with the language in
+    // force or the user's overrides, so the skills it feeds keep their
+    // digests across languages and launches.
+    [[nodiscard]] std::uint64_t built_in_generation() const noexcept { return built_in_generation_; }
     void attach_ribbon_tool_tip(RibbonToolTip& tool_tip);
     // Answers the ribbon's help button (Ribbon::help_button_clicked) with the
     // window card: the ribbon's window's help line and "More..." to its
@@ -250,10 +299,11 @@ public:
     [[nodiscard]] Event<HelpLinkActivation&>& external_link() noexcept { return external_link_; }
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     [[nodiscard]] Event<HelpPrintRequest&>& print_requested() noexcept { return print_requested_; }
-    [[nodiscard]] Event<const std::vector<std::string>&>& bookmarks_changed() noexcept { return bookmarks_changed_; }
-    void set_bookmarks(std::vector<std::string> stable_ids);
-    [[nodiscard]] std::span<const std::string> bookmarks() const& noexcept { return bookmarks_; }
-    std::span<const std::string> bookmarks() const&& = delete;
+    // Help moved between the window and the docked viewer: the program
+    // shows or hides its help panel (presentation() says which).
+    [[nodiscard]] Event<>& presentation_changed() noexcept { return presentation_changed_; }
+    // The docked book's close box: the program hides its help panel.
+    [[nodiscard]] Event<>& docked_close_requested() noexcept { return docked_close_requested_; }
 
     // The accelerators' targets in an attached window: F1 shows the focused
     // control's help (ending What's This when it is on), Shift+F1 enters
@@ -283,8 +333,33 @@ private:
     void on_viewer_external(HelpLinkActivation& activation);
     void on_viewer_popup(HelpLinkActivation& activation);
     void on_viewer_print(HelpPrintRequest& request);
-    void on_viewer_bookmarks(const std::vector<std::string>& bookmarks);
+    void on_viewer_show(HelpLinkActivation& activation);
+    void on_viewer_presentation();
+    void on_viewer_close();
     void on_viewer_built_in_language();
+    // The control `stable_id` names in an attached window: a control, or a
+    // control publishing it as a virtual item (its bounds in window
+    // coordinates then). Null when no attached window holds it.
+    struct ShownTarget final {
+        Window* window{};
+        std::string window_id{};
+        Control::Ptr control{};
+        // The control's virtual item to ring (a ribbon command's node), or
+        // empty for the whole control.
+        std::string virtual_item{};
+        // For a ribbon item: the tab that holds it and the tab's text.
+        stxlib::Optional<std::size_t> ribbon_tab{};
+        std::string ribbon_tab_text{};
+        std::string title{};
+    };
+    // The built-in section of the last compile's inputs (compile).
+    void compile_built_in();
+    // The skeleton and declared topics a compile reads.
+    void gather_compile_inputs(std::vector<HelpSkeletonNode>& skeleton, std::vector<HelpTopicPlacement>& topics);
+    [[nodiscard]] ShownTarget find_shown_target(std::string_view stable_id) const;
+    // Reveals the path to the target (tab pages, ribbon tabs) and says
+    // where it is ("Home tab"); invokes nothing.
+    [[nodiscard]] std::string reveal_path(const ShownTarget& target, std::string_view stable_id);
     void on_popup_link(HelpLinkActivation& activation);
     void on_popup_close();
     void on_popup_dismissed(OverlayDismissReason reason);
@@ -305,9 +380,20 @@ private:
     bool external_section_{};
     bool compiled_once_{};
     std::vector<Attachment> attachments_{};
-    // membrane: the elements are the std::string values bookmarks() lends
-    LibraryVector<std::string> bookmarks_{};
     std::shared_ptr<HelpBookViewer> embedded_viewer_{};
+    std::shared_ptr<HelpBookViewer> docked_viewer_{};
+    HelpViewerPresentation presentation_{HelpViewerPresentation::window};
+    // The built-in-language section (built_in_section) and the catalog
+    // revision it was compiled from.
+    std::shared_ptr<const HelpBookSection> built_in_section_{};
+    std::uint64_t built_in_revision_{};
+    std::uint64_t built_in_digest_{};
+    // The structure and topic places the last compile read, which the
+    // built-in section is compiled from too.
+    std::vector<HelpSkeletonNode> compiled_skeleton_{};
+    std::vector<HelpTopicPlacement> compiled_topics_{};
+    std::uint64_t built_in_generation_{};
+    bool built_in_compiled_{};
     HelpBookWindow window_;
     // The paper popup while shown: its layer, its book and the overlay
     // token (no focus scope; the window may revoke the token, and then
@@ -339,7 +425,8 @@ private:
 
     Event<HelpLinkActivation&> external_link_;
     Event<HelpPrintRequest&> print_requested_;
-    Event<const std::vector<std::string>&> bookmarks_changed_;
+    Event<> presentation_changed_;
+    Event<> docked_close_requested_;
 };
 
 } // namespace gui_forms

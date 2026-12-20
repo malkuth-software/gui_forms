@@ -21,7 +21,7 @@
         text="HELP BOOK"
         classes="heading page-title"/>
     <label id="gallery.help-book.lead"
-        text="Help written on the program's own records: contents, index, search and bookmarks, with F1 and What's This."
+        text="Help written on the program's own records: contents, index and search, Show me, F1 and What's This."
         classes="muted body"
         text-wrapping="word"/>
 
