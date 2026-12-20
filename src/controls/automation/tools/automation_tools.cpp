@@ -348,16 +348,22 @@ bool ToolRegistry::others_ended(const std::uint64_t serial, const stxlib::Thread
     return true;
 }
 
-bool ToolRegistry::remove(std::string_view name) {
+bool ToolRegistry::remove(std::string_view name) { return remove_matching(name, false, nullptr); }
+
+bool ToolRegistry::remove_with_context(std::string_view name, const void* context) {
+    return remove_matching(name, true, context);
+}
+
+bool ToolRegistry::remove_matching(std::string_view name, bool match_context, const void* context) {
     const stxlib::ThreadIdentity self = stxlib::current_thread();
     stxlib::ScopedLock lock(mutex_);
     std::uint64_t serial = 0U;
-    for (std::size_t index = 0U; index < tools_.size(); ++index) {
-        if (tools_[index].spec.name != name) {
+    for (std::vector<ToolEntry>::iterator entry = tools_.begin(); entry != tools_.end(); ++entry) {
+        if ((*entry).spec.name != name || (match_context && (*entry).context != context)) {
             continue;
         }
-        serial = tools_[index].serial;
-        tools_.erase(tools_.begin() + static_cast<std::ptrdiff_t>(index));
+        serial = (*entry).serial;
+        tools_.erase(entry);
         ++generation_;
         break;
     }

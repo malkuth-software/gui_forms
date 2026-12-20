@@ -76,6 +76,27 @@ constexpr std::array<std::string_view, help_search_group_count> group_labels{
     return folded;
 }
 
+// `text` from byte `from` on; empty when `from` is at or past the end.
+// Unlike substr, it has no failure to report.
+[[nodiscard]] std::string_view bytes_from(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t from) noexcept {
+    if (from >= text.size()) {
+        return {};
+    }
+    text.remove_prefix(from);
+    return text;
+}
+
+// At most `count` bytes of `text` from byte `from`; empty when `from` is at
+// or past the end. Unlike substr, it has no failure to report.
+[[nodiscard]] std::string_view bytes_part(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t from,
+                                          std::size_t count) noexcept {
+    std::string_view part = bytes_from(text, from);
+    if (count < part.size()) {
+        part.remove_suffix(part.size() - count);
+    }
+    return part;
+}
+
 // The byte length of the code point at `at`: 1 for ASCII and for a byte
 // that starts no well-formed sequence (which folding keeps as it is).
 [[nodiscard]] std::size_t point_length(std::string_view text, std::size_t at) noexcept {
@@ -91,8 +112,8 @@ constexpr std::array<std::string_view, help_search_group_count> group_labels{
     if (length == 1U || text.size() - at < length) {
         return 1U;
     }
-    const std::string_view point = text.substr(at, length);
-    for (const char byte : point.substr(1U)) {
+    const std::string_view point = bytes_part(text, at, length);
+    for (const char byte : bytes_from(point, 1U)) {
         if (!is_continuation(byte)) {
             return 1U;
         }
@@ -284,19 +305,19 @@ void tokenize(std::string_view text, TokenScratch& scratch, std::vector<Token>& 
         ++i;
     }
     if (la == lb) {
-        if (a.substr(i + 1U) == b.substr(i + 1U)) {
+        if (bytes_from(a, i + 1U) == bytes_from(b, i + 1U)) {
             return true;
         }
         // Two neighbours swapped: a's pair at i is b's pair reversed.
-        const std::string_view a_pair = a.substr(i, 2U);
-        const std::string_view b_pair = b.substr(i, 2U);
+        const std::string_view a_pair = bytes_part(a, i, 2U);
+        const std::string_view b_pair = bytes_part(b, i, 2U);
         return a_pair.size() == 2U && b_pair.size() == 2U && a_pair.front() == b_pair.back() &&
-               a_pair.back() == b_pair.front() && a.substr(i + 2U) == b.substr(i + 2U);
+               a_pair.back() == b_pair.front() && bytes_from(a, i + 2U) == bytes_from(b, i + 2U);
     }
     if (la > lb) {
-        return a.substr(i + 1U) == b.substr(i);
+        return bytes_from(a, i + 1U) == bytes_from(b, i);
     }
-    return a.substr(i) == b.substr(i + 1U);
+    return bytes_from(a, i) == bytes_from(b, i + 1U);
 }
 
 [[nodiscard]] std::string what_changed(std::string_view typed, std::string_view word) {
@@ -339,8 +360,8 @@ void tokenize(std::string_view text, TokenScratch& scratch, std::vector<Token>& 
 
 [[nodiscard]] std::string_view cut_code_points(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t start, std::size_t count) noexcept {
     const std::size_t begin = byte_of_code_point(text, start);
-    const std::string_view rest = text.substr(begin);
-    return rest.substr(0U, byte_of_code_point(rest, count));
+    const std::string_view rest = bytes_from(text, begin);
+    return bytes_part(rest, 0U, byte_of_code_point(rest, count));
 }
 
 [[nodiscard]] std::string_view trim(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
@@ -350,7 +371,7 @@ void tokenize(std::string_view text, TokenScratch& scratch, std::vector<Token>& 
         return {};
     }
     const std::size_t last = text.find_last_not_of(space);
-    return text.substr(first, last - first + 1U);
+    return bytes_part(text, first, last - first + 1U);
 }
 
 [[nodiscard]] std::string join(const std::vector<std::string>& parts, std::string_view separator) {
