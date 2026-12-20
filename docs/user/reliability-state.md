@@ -1,15 +1,15 @@
 # State and lifecycle
 
 A Win32 `HWND` answers one question badly: after `DestroyWindow`, the
-same value can be handed to a new window, and `IsWindow` cannot tell the
-caller that its handle now names something else. Windows Forms hides the
+same value can be handed to another window, and `IsWindow` cannot tell the
+caller that its handle names something else. Windows Forms hides the
 handle but leaves the second question, what the program may do with a
 window that has finished, to `ObjectDisposedException` at the point of
 use.
 
 GUI.Forms' C interface separates the two questions, so a client can
-answer each one before acting. Does this handle still identify the same
-object? If it does, what can the application do with that object now?
+answer each one before acting: whether the handle still identifies the same
+object, and what the application can do with that object in its present state.
 The first is a lookup that fails with `GF_STATUS_STALE_HANDLE`. The
 second is a lifecycle state with a declared result for every call.
 
@@ -54,7 +54,7 @@ After the transfer the run owns the window. The application can cancel a
 close request from its `closing` callback, and the window continues
 running. A host failure has a different consequence: the run consumes the
 window. A normal return and an exception after the transfer both detach
-the engine and end the run, so a retry requires a new window. The order
+the engine and end the run, so a retry requires another window. The order
 of these operations in {src}`src/abi/stable/tables/abi_windows.cpp`
 determines what a caller still owns.
 
@@ -62,7 +62,7 @@ determines what a caller still owns.
 
 A `gf_object` carries a slot in its low 32 bits and a generation in its
 high 32 bits. After the last reference is released, GUI.Forms' registry
-can reuse the slot, and a new object at that position receives a
+can reuse the slot, and another object at that position receives a
 different generation. This is the property an `HWND` lacks: reuse of the
 storage never makes an old handle valid again. In the figure, the saved
 handle for B still holds slot 12 and generation 7. Follow the two fields
@@ -74,7 +74,7 @@ The caller receives `GF_STATUS_STALE_HANDLE` before the window operation
 begins. That is why `ended` is a lifecycle state and `stale` is a lookup
 failure: an ended window is still B, while a stale handle names nothing.
 The registry in {src}`src/abi/stable/registry/abi_registry.cpp` also
-retires a slot when its generation can no longer advance, so a
+retires a slot when its generation cannot advance further, so a
 generation never wraps back to an old value.
 
 ## One declaration, several uses
@@ -132,9 +132,9 @@ valid but different row.
 ## How the interface specifies a refusal
 
 A client can ask for a count from an ended window and supply a null
-output pointer in the same call. Which error should the binding report?
+output pointer in the same call, which breaks two rules at once.
 Two implementations that agree on every single-error test can still
-disagree here, so GUI.Forms declares the answer. For `mdi_child_count`
+disagree on which error to report, so GUI.Forms declares the order. For `mdi_child_count`
 the output pointer has priority.
 
 | Window | Writable output | Null output |

@@ -1,65 +1,59 @@
 # GUI.Forms update scopes and dirtiness
 
-Group related property writes in an update scope when you want to defer
-layout. The writes take effect immediately. Reading geometry inside the
-scope can return the last arranged bounds. Call `scope.perform_layout()`
-if you need current geometry before the scope closes.
+A GUI.Forms property write takes effect at once and records a mark; it lays
+nothing out. Layout runs at the frame's settle step, or earlier when code
+reads arranged geometry (the layout read barrier). An update scope
+(`UpdateScope`, from `Window::begin_update()`) turns the read barrier off
+for its duration and lays out once when the outermost scope closes. Windows
+Forms lays out at each layout-affecting write unless `SuspendLayout` holds;
+in GUI.Forms writes never lay out, and a scope controls only what a
+geometry read inside it does.
+
+The figure below follows one text write on an auto-sized label; look at
+the marks it records before anything paints.
 
 ![A text write marks an auto-sized label for measurement and arrangement before paint.](diagrams/gf-layout.svg)
 
-
 ## The dirty vocabulary
 
-`Dirty` ({src}`include/gui_forms/dirty.hpp`) is a typed bit set: `measure`, `arrange`,
-`paint`, `hit_test`, `semantics`, `accessibility` and `style`, with
-`Dirty::layout` for `measure | arrange`. The `invalidation` namespace names
-the combinations that property writes use. Each bit, each named set, and
-what the frame's settle step makes of them are on
+`Dirty` ({src}`include/gui_forms/dirty.hpp`) is a typed bit set: `measure`,
+`arrange`, `paint`, `hit_test`, `semantics`, `accessibility` and `style`,
+with `Dirty::layout` for `measure | arrange`. The `invalidation` namespace
+names the combinations that property writes use. Each bit, each named set,
+and what the settle step makes of them are on
 [GUI.Forms marks and frame bits](marks-and-frame-bits.md).
 
 ## Three ways to invalidate
 
-`invalidate(Dirty)`
-: Marks this control and the path to the root. This is what property writes call.
+| Call | What it marks | Use |
+|---|---|---|
+| `invalidate(Dirty)` | this control; `measure` adds `arrange`, `style` adds `paint` | what stock property writes call |
+| `invalidate_subtree(Dirty)` | this control and every descendant | a change on a container that changes how its children measure or paint, such as a font change |
+| `invalidate_declared(Dirty)` | as `invalidate`, for a custom control's own mutation | the call site states the mutation's effects |
 
-`invalidate_subtree(Dirty)`
-: Marks every descendant too. Use it when a change to this control changes
-  how its children must be measured or painted, such as a font change on a
-  container.
+On an attached control a mark touches no ancestor; the settle step marks
+layout ancestors. On a detached control the mark sets each ancestor's
+subtree flags at once and advances their measure generation, so a cached
+measure that read the control is not reused.
 
-`invalidate_declared(Dirty)`
-: For custom controls. Pass the effects of the mutation at the call site.
-  A nonempty mask is forwarded to `invalidate`; there is no separate property
-  declaration against which it is checked. Passing `Dirty::none` increments
-  `MetricsSnapshot::undeclared_mutations` for an attached control and throws
-  without `NDEBUG`; with `NDEBUG`, it invalidates the conservative subtree set.
+`invalidate_declared(Dirty::none)` is an undeclared mutation. It behaves
+the same in every build: it increments
+`MetricsSnapshot::undeclared_mutations` for an attached control and
+invalidates the subtree with `invalidation::conservative_subtree` (every
+kind), so the window stays correct and tests see the missing declaration.
 
-Marks are coalesced per control: marking paint twice stores one entry.
-`MetricsSnapshot::dirty_marks` and `mutations` both count every call that
-marks dirtiness, so they show how much invalidation an interaction caused,
-not how much of it was coalesced.
+Marks coalesce per control: two paint marks before a settle owe one
+description. `MetricsSnapshot::dirty_marks` and `mutations` count every
+marking call, so they show how much invalidation an interaction caused,
+not how much of it coalesced.
 
 ## Update scopes
 
-`Window::begin_update()` increments the update depth and returns a
-move-only token. Close it explicitly or let it go out of scope.
-Closing an inner scope reduces the depth. Closing the outermost scope
-flushes pending layout work. A flush can require several passes.
-
-For example, a helper can open a second scope while an event handler
-updates the window. If neither calls `perform_layout()`, pending layout
-follows this sequence.
-
-| Operation | Depth after the operation | Layout |
-|---|---:|---|
-| Handler opens a scope | 1 | Deferred |
-| Helper opens a scope and changes a label | 2 | Deferred |
-| Helper returns and its token is destroyed | 1 | Still deferred |
-| Handler closes its scope | 0 | Flush pending work |
-
-Obtain the token from `begin_update()`. Constructing an
-`UpdateScope` directly from a `SurfaceRoot&` skips the depth increment.
-Closing that token can consume another scope’s level or cause an underflow.
+`Window::begin_update()` increments the window's update depth and returns
+a move-only `UpdateScope`. `close()` or the destructor leaves the level.
+Inside any scope a geometry read returns the last committed geometry and
+lays nothing out. When the outermost scope closes, the window settles its
+marks and lays out what is pending.
 
 ```cpp
 {
@@ -67,69 +61,108 @@ Closing that token can consume another scope’s level or cause an underflow.
     (*status).text = "Working…";
     (*progress).value = 0.0;
     (*cancel).enabled = true;
-}   // flush pending work if this is the outermost scope
+}   // the outermost scope closes: one settle, one layout
 ```
 
-Inside a scope you may call `scope.perform_layout()` to force layout early
-when you need arranged geometry mid-transaction. Reading arranged or absolute
-bounds outside a scope triggers the layout read barrier, which flushes pending
-layout before returning; `MetricsSnapshot::read_barrier_flushes` counts those
-reads so you can see when a hot loop is accidentally forcing layout.
+Scopes nest. A helper that opens its own scope inside a handler's leaves
+the layout to the handler's scope:
 
-`begin_init()` / `end_init()` on a control is the related per-control
-transaction. During initialization the control's state events coalesce by
-event identity and publish once, in first-event order, after the outer
-`end_init()`. Entering initialization also revokes the control's focus and
-capture and makes it ineligible for routed input until commit. This is the
-mechanism behind designer-style staged construction and behind the
-`loaded()` ordering described in [Lifecycle](lifecycle.md).
+| Operation | Depth after it | Layout |
+|---|---:|---|
+| Handler opens a scope | 1 | none; reads return committed geometry |
+| Helper opens a scope and changes a label | 2 | none |
+| Helper returns and its token is destroyed | 1 | none |
+| Handler closes its scope | 0 | settle and lay out |
+
+- `scope.perform_layout()` settles and lays out at once, inside the scope,
+  for code that needs arranged geometry mid-transaction.
+- Leaving a level the window never entered is a defect. `close()` throws
+  `std::logic_error` ("GUI.Forms update scope underflow"); the destructor
+  and move assignment stop the process through the fail-fast gate. An
+  `UpdateScope` constructed directly from a `SurfaceRoot&` enters no level,
+  so its close consumes another scope's level or underflows. Take every
+  token from `begin_update()`.
+- `abandon()` empties a token without touching the window, for a window
+  that may already be destroyed. A window that lives on stays one level
+  deeper for the rest of its life.
+
+Outside a scope, reading arranged or absolute bounds runs the read barrier:
+the window settles and lays out before it returns.
+`MetricsSnapshot::read_barrier_flushes` counts those reads; a hot loop that
+interleaves writes and geometry reads shows as a climbing count. While the
+frame describes or draws, a read returns committed geometry in or out of a
+scope, and a layout mark waits for the next frame.
+
+## Initialization: `begin_init` and `end_init`
+
+`begin_init()` and `end_init()` on a control are its per-control
+transaction, the counterpart of `ISupportInitialize`. While the depth is
+above zero:
+
+- the control's marks are held and applied once at the outer `end_init()`;
+- each state event is kept once per event identity, the latest
+  publication replacing an earlier one, and all are published in
+  first-event order after the outer `end_init()`;
+- the control loses focus and capture and takes no routed input;
+- a description it owes is deferred and owed again at `end_init()`.
+
+`end_init()` without a matching `begin_init()` throws `std::logic_error`.
+A publication's handler that begins a new transaction keeps the remaining
+publications for that transaction's end. [Lifecycle](lifecycle.md) gives
+the window order this runs inside.
 
 ## Bounded flushes
 
-A flush is not a loop until clean. It settles the marks, then runs at most
-four measure and arrange passes; a layout that keeps dirtying itself hits
-the pass limit, the window keeps the layout it reached, drops the requests
-of the controls still dirty, and `MetricsSnapshot::bounded_pass_limit_hits`
-increments. Callback arbitration has the same bound: a hit test or a
-semantic snapshot whose handlers keep changing the tree is taken again at
-most four times (`callback_arbitration_retries`,
-`callback_arbitration_limit_hits`). GUI.Forms never spins; it stops and
-reports.
+A flush settles the marks, then runs at most four measure and arrange
+passes (`maximum_layout_passes`); a layout still dirty after the fourth
+keeps the geometry it reached and counts `bounded_pass_limit_hits`. A hit
+test or semantic snapshot whose handlers keep changing the tree is taken
+at most four times (`callback_arbitration_retries`,
+`callback_arbitration_limit_hits`). What each limit records and what the
+window shows afterwards is under
+[Retained layout](layout.md#retained-layout).
 
-The flush order is fixed: settle the marks, measure dirty controls (top
-down, preferred sizes flow up), then arrange dirty containers. Paint marks
-become damage in the frame
-([GUI.Forms painting and damage](painting-and-damage.md#the-frame)).
-Hit-test and semantics marks are consumed lazily by the next hit test or
-snapshot. Text is shaped during measure, because shaping determines size.
-A mark recorded while the frame describes or draws is owed to the next
-frame: nothing lays out, and the control shows its last chunk.
-
-`invalidate_states()` and `mark_items_moved()` are paint marks a frame can
-narrow: the first to a remembered specification, the second to the rows
-that moved ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
-`Dirty::style` says what a control's parts are made of changed (its
-classes, inline style, look, theme, fonts or colors); it comes with paint,
-and it is what renews the control's kept look.
+Within a flush the order is fixed: settle the marks, measure dirty controls
+(preferred sizes flow up), arrange dirty containers. Text is shaped during
+measure, because shaping determines size. Paint marks become damage in the
+frame ([GUI.Forms painting and damage](painting-and-damage.md#the-frame)).
+Hit-test and semantics marks are consumed by the next hit test or snapshot.
+`invalidate_states()` and `mark_items_moved()` are paint marks the frame
+can narrow: the first to a remembered specification, the second to the
+rows that moved
+([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
 
 ## Where damage goes
 
-The window holds a `DamageRegion` per paint plane. The host asks for it
-with `take_damage()`, which runs the frame through its damage step, and
-paints its rectangles, each under its own clip ([Painting and damage](painting-and-damage.md#damage-regions)). If
-no native host is attached (tests, headless automation), the damage
-accumulates until something calls `paint`.
+The window holds a `DamageRegion` per paint plane. The host takes it with
+`take_damage()`, which runs the frame through its damage step, and paints
+its rectangles, each under its own clip
+([Painting and damage](painting-and-damage.md#damage-regions)). With no
+native host attached (tests, headless automation), damage accumulates
+until a caller calls `paint`.
 
 ## Reading the counters
 
-`Window::metrics_snapshot()` returns a `MetricsSnapshot` with, among others:
+`Window::metrics_snapshot()` returns a `MetricsSnapshot`; these fields
+cover this page:
 
-- `update_scopes_started`, `update_scope_depth`, `maximum_update_scope_depth`
-- `flush_count`, `read_barrier_flushes`, `bounded_pass_limit_hits`
-- `measure_passes`, `arrange_passes`, `controls_measured`, `controls_arranged`
-- `dirty_marks`, `mutations`, `undeclared_mutations`
+| Fields | Count |
+|---|---|
+| `update_scopes_started`, `update_scope_depth`, `maximum_update_scope_depth` | scopes opened, the current depth, the deepest nesting |
+| `flush_count`, `read_barrier_flushes`, `bounded_pass_limit_hits` | layout flushes, those forced by a geometry read, flushes stopped at the pass limit |
+| `measure_passes`, `arrange_passes`, `controls_measured`, `controls_arranged` | layout work done |
+| `dirty_marks`, `mutations`, `undeclared_mutations` | marking calls, and `invalidate_declared(Dirty::none)` calls |
 
 `to_json()` serializes the whole snapshot. The `print_metrics_on_close`
-window option writes it to the log when the window closes, and the optional
-diagnostics panel shows it live. A claim that a change "is cheaper" is made by comparing these
-numbers for the same workload, not by inspection.
+window option writes it to the log when the window closes, and the
+diagnostics panel shows it live. Compare these counters for one workload
+before and after a change to show it costs less.
+
+## Coming from Windows Forms
+
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Batch layout-affecting writes | `SuspendLayout` / `ResumeLayout` | nothing: writes only mark; `begin_update()` also keeps geometry reads from laying out |
+| Lay out now | `PerformLayout()` | `scope.perform_layout()` or `Window::perform_layout()` |
+| Staged construction | `ISupportInitialize.BeginInit` / `EndInit` | `begin_init()` / `end_init()` |
+| Repaint a control | `Invalidate()` | `invalidate(Dirty::paint)`; property writes mark for you |

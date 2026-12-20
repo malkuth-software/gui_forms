@@ -35,8 +35,8 @@ frame those calls keep their state and send nothing.
 
 ## Opening a document
 
-A `HostedDocument` control is the document: the frame places it, usually
-in a `DockWorkspace` document panel, and starts it.
+A `HostedDocument` control is the document: the frame places it (in a
+`DockWorkspace` document panel, for example) and starts it.
 
 ```cpp
 std::shared_ptr<HostedDocument> document = make_control<HostedDocument>(StableId("frame.doc2"));

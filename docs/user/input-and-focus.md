@@ -331,10 +331,17 @@ channel is this call behind a length-limited, versioned command string.
 
 ## Drag and drop
 
-The portable drag protocol supports text, file lists and media-typed byte
-payloads, negotiated per session with a returned effect. Native inbound drag
-destinations are advertised on macOS and X11, but not on Windows.
-No host starts an outbound drag.
+The portable drag protocol carries text, file lists and media-typed byte
+payloads, negotiated per session with a returned effect. The macOS, Windows
+and Linux X11 hosts accept drops from other programs
+(`typed_drag_destination`) and start drags to them
+(`typed_drag_source`): `HostServices::start_drag` takes a
+`HostDragSourceRequest` while a pointer press or move with a button held is
+being handled, and `drag_source_ended` reports the effect the destination
+took, once per accepted drag. The program removes its own copy only on
+`DragEffect::move`. On Windows (`DoDragDrop`) and X11 the drag runs a modal
+loop and ends before `start_drag` returns; on macOS it ends later, from the
+run loop. A high-integrity build compiles no drag source.
 
 Dragging inside one window (moving a part, a splitter, a slider's value or
 a row among rows) is a separate client, `DragTracker`

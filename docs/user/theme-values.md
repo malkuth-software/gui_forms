@@ -19,7 +19,7 @@ to the part's text size; `dpx`, device pixels; `ms` and `s`; `deg`, `rad` and `t
 Every length is scaled unless it says otherwise: `px` and `em` follow the display
 scale and the text scale. A physical length, `dpx`, stays a whole number of device
 pixels at every scale: at 150% a `1dpx` hairline is one device pixel, where `1px` is
-one and a half and blurs. Use it for hairlines, seams and a focus ring's offset, never
+one and a half and blurs. Use it for hairlines and seams, never
 for a size or a gap.
 
 - A `dpx` length is a whole number from 1 to 64 and stands alone: never in `calc()`,
@@ -70,7 +70,7 @@ A color can be derived from another, so a theme follows its accent by itself:
   ground with it.
 
 All fold when the sheet is compiled, as every color function does, after custom
-properties are substituted and `env()` is read, so a theme compiled again with a new
+properties are substituted and `env()` is read, so a theme compiled again with another
 accent derives again. A color derived from a role keeps the role, as a mix of roles does
 (`oklch(from role(ordinary-line) l c h / 0.5)`, `contrast-hold(role(ink-on-paper), 7, ...)`),
 so a theme can shade its roles and forced high contrast still replaces each by what it
@@ -106,7 +106,51 @@ and text-selection colors as hints, in any color position. The fallback color is
 required; it is read where the host reports none or the theme is compiled without hints.
 A hint is read when the theme is compiled (`ThemeCompileOptions::system_colours`;
 `ApplicationResources::compile_theme_package` passes the hints its windows last
-reported). GUI.Forms' own theme reads neither.
+reported). GUI.Theme reads the accent in Color and neither hint in Depth.
+
+`env(palette-accent, <color>)` uses the same accent hint as
+`env(system-accent, <color>)`. It measures the hint in OKLCH and returns
+one of sixteen authored sRGB samples, opaque, by hue alone: a lookup with no
+interpolation, so equal hints give the same sample on every host, in either
+scheme and after relaunch. A hint with chroma below 0.025 gives the fallback
+as written, alpha included; the hint's alpha chooses nothing. The hint itself
+is not changed: `env(system-accent)` still reads it raw, and a program's own
+color stays its own. The standard blues `#007AFF`, `#0A84FF`, `#0078D4` and
+`#0078D7`, and `#0000FF`, all give `#326CB4`. Use the sample's hue in
+relative OKLCH colors to choose lightness independently for each surface.
+
+| Hue in degrees | Family | Sample |
+|---|---|---|
+| 348.59 to 360 or 0 to 15.15 | Rose | `#B14569` |
+| 15.15 to 39.63 | Coral | `#B74B41` |
+| 39.63 to 66.33 | Warm | `#B4632D` |
+| 66.33 to 89.01 | Ochre | `#AB7F22` |
+| 89.01 to 114.00 | Yellow | `#EBC900` |
+| 114.00 to 138.43 | Olive | `#738936` |
+| 138.43 to 162.25 | Fern | `#318554` |
+| 162.25 to 179.90 | Pine | `#1C5544` |
+| 179.90 to 208.31 | Lagoon | `#177F7A` |
+| 208.31 to 236.67 | Sky | `#1C7C9D` |
+| 236.67 to B | Air | `#70A8DA` |
+| B to 266.00 | Cobalt | `#326CB4` |
+| 266.00 to 277.00 | Iris | `#5060B1` |
+| 277.00 to 296.45 | Violet | `#9C9ED9` |
+| 296.45 to 322.58 | Plum | `#8553A6` |
+| 322.58 to 348.59 | Orchid | `#AC609D` |
+
+Each range includes its lower bound and excludes its upper bound. The Air and
+Cobalt cut B moves with the hint's chroma C: B = 252.50 − 3.50 t, where
+t = clamp((C − 0.100) / 0.040, 0, 1), so B is 252.50 at C ≤ 0.10 and 249.00
+at C ≥ 0.14.
+
+```css
+* { --frame: env(palette-accent, #326cb4); }
+.title-band::part(face) {
+  background: linear-gradient(to bottom,
+    oklch(from var(--frame) 0.401 0.117 h),
+    oklch(from var(--frame) 0.520 0.129 h));
+}
+```
 
 ## Expressions
 

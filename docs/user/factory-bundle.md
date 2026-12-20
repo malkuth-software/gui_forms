@@ -1,162 +1,126 @@
-# The GUI.Forms font collection
+# GUI.Forms factory bundle
 
-You can ship a desktop application with **39 freely redistributable
-font faces in 5.79 MiB**. That includes the type for its controls,
-documents and code, the scripts it needs when a user switches
-languages, and emoji. The 30 principal faces alone take **2.48 MiB**
-of compressed data, about a quarter of their original size. Every
-font comes back byte for byte.
+The factory bundle is the set of typefaces compiled into every GUI.Forms program: 39
+faces in 6,072,618 bytes (5.79 MiB) of packed data. It covers the interface, documents,
+code, the scripts a user reaches by switching language, and monochrome emoji. Stock
+controls, menus, dialogs and tooltips draw only these faces, through
+`FontContext::factory_bundle`; no host font reaches them. Windows Forms takes its default
+font from the system (`Control.DefaultFont`, Segoe UI 9 pt in .NET) and draws any
+installed family by name, so a form's metrics depend on the machine. A GUI.Forms form has
+the same faces, and so the same line widths, on every host. How the faces are grouped,
+compressed and decoded is on [GUI.Forms font pack](font-pack.md); a program's own faces
+are [Application font families](app-fonts.md).
 
-That changes what you can promise someone opening a document on
-another computer. You can supply the familiar widths of Calibri,
-Arial, Times New Roman and Courier New even where Office has never
-been installed. A column heading that just fits on one desktop
-has the same room on another. Your application can also have a
-recognizable face of its own in Portsmouth.
-
-The first label opens just the interface group. Its 15 faces share
-1.05 MiB of packed data. The rest stay compressed until needed.
-A Japanese name can bring in the Japanese fallback without loading
-the Korean face or the document families. The [font pack](font-pack.md)
-explains how to choose these groups for a different application.
-
-Stock controls, menus, dialogs and tooltips use the collection through
-`FontContext::factory_bundle`. Composites and sub-surfaces can also
-load [application fonts](app-fonts.md).
+The figure sets the same text and digits in each principal family, one family a line.
 
 ![The same text and digits in the eight principal families, from Portsmouth Rapids through Tinos. The outlines come directly from the bundled fonts.](diagrams/gf-type.svg)
 
-## Which face fits the job?
+## Families and uses
 
-| Use | Supplied family | Design or compatibility |
-|---|---|---|
-| Controls, captions and menus | Portsmouth Rapids | Compact spacing for the interface |
-| Labels and general lettering | Portsmouth | Proportional with a regular rhythm |
-| Code and instruments | Portsmouth Mono, Cousine | Fixed cells. Cousine is metric-compatible with Courier New. |
-| Forms and editable content | Carlito | Metric-compatible with Calibri |
-| Familiar desktop controls | Selawik | Similar appearance to Segoe UI |
-| Sans serif documents | Arimo | Metric-compatible with Arial |
-| Serif documents | Tinos | Metric-compatible with Times New Roman |
+`FontSpec::family` and a theme's `font-family` name a family from the registry
+({src}`include/gui_forms/typography/font_families/font_families.hpp`). Three families are
+the faces of the three font roles; the others have faces of their own.
 
-Metric compatibility helps preserve line lengths when opening a
-document. The resulting pagination also depends on shaping, the text
-present, fallback and the application's layout rules.
+| Family | Role or use | Faces the family draws | Compatibility |
+|---|---|---|---|
+| Portsmouth Rapids | `FontRole::control`: titles, buttons, labels, menus | regular, bold | GUI.Forms' own interface face |
+| Carlito | `FontRole::content`: editable text, lists, fields | regular, bold, italic, bold italic | metric-compatible with Calibri |
+| Cousine | `FontRole::monospace` | regular, bold, italic, bold italic | metric-compatible with Courier New |
+| Selawik | the family GUI.Theme names for buttons and group boxes | regular, semibold, bold; no italic | nearest to Segoe UI |
+| Selawik Semibold | the substitution table's family for Segoe UI Semibold | Selawik's semibold as regular, its bold as bold | |
+| Arimo | sans-serif documents | four styles | metric-compatible with Arial |
+| Tinos | serif documents; the `serif` generic | four styles | metric-compatible with Times New Roman |
+| Portsmouth Mono | code and instruments | one face for every weight and slant | the substitution table's nearest face to Consolas |
 
-## Portsmouth
-
-Portsmouth was developed under the project founder’s direction with Astra and Claude, principally Astra 6.0. It began with five very different alphabets. Annotation Mono,
-Comic Shanns Mono and Routed Gothic supply common forms. Syne Mono
-contributes to capitals and Bedstead to lowercase letters. A typical
-capital or lowercase letter therefore draws equally on four designs.
-
-The construction brings the sources to a common baseline, x-height and
-cap height while preserving their horizontal proportions. An Eikonal
-distance field describes how far each interior point lies from the edge
-of a stroke. Its medial structure gives the designer a way to reason
-about stroke position, width and junctions. The final outlines use
-corresponding points on matched contours. Averaging outlines permits
-a shoulder on a letter such as *m* to survive where an average of filled
-distance fields can smooth it away.
-
-The result retains much of the rhythm of a fixed-pitch face while
-leaving room for individual letters to vary in width. Rapids tightens
-the fit for controls. Mono gives every character an equal advance.
+Faces are never synthesized: an italic request to Selawik or Portsmouth Rapids draws the
+upright face. Metric compatibility keeps a line's length when a document moves between
+machines; pagination also depends on shaping, fallback and the program's layout rules.
+The pack also carries Portsmouth Rapids light, italic and bold italic and the five
+Portsmouth faces (regular, light, italic, bold, bold italic), which no registry family
+names.
 
 ## What is in it
 
-| Family | Faces | License | Characters |
+| Typeface | Faces in the pack | License | Characters |
 |---|---|---|---|
 | Portsmouth Rapids | regular, light, italic, bold, bold italic | MIT | 349 |
 | Portsmouth | regular, light, italic, bold, bold italic | MIT | 349 |
 | Portsmouth Mono | regular (fixed pitch) | MIT | 349 |
-| Carlito | four styles; metric-compatible with Calibri | SIL OFL 1.1 | 2,117 |
-| Cousine | four styles; metric-compatible with Courier New | SIL OFL 1.1 | 2,282 |
-| Selawik | regular, semibold, bold; nearest to Segoe UI | SIL OFL 1.1 | 348 |
-| Arimo | four styles; metric-compatible with Arial | SIL OFL 1.1 | 3,010 |
-| Tinos | four styles; metric-compatible with Times New Roman | SIL OFL 1.1 | 3,011 |
+| Carlito | four styles | SIL OFL 1.1 | 2,117 |
+| Cousine | four styles | SIL OFL 1.1 | 2,282 |
+| Selawik | regular, semibold, bold | SIL OFL 1.1 | 348 |
+| Arimo | four styles | SIL OFL 1.1 | 3,010 |
+| Tinos | four styles | SIL OFL 1.1 | 3,011 |
 
-Portsmouth Rapids is the interface face: titles, buttons, labels and menus
-(`FontRole::control`). Carlito is the content face (editable text, lists,
-fields) and Cousine the monospace face. Portsmouth, Portsmouth Rapids and
-Portsmouth Mono are GUI.Forms' own typeface, licensed under MIT
-({src}`assets/fonts/LICENSE-PortsmouthRapids.txt`); the other families are
-unmodified upstream files under the SIL Open Font License 1.1, each with its
-license beside it (`assets/fonts/OFL-*.txt`, such as
-{src}`assets/fonts/OFL-Carlito.txt`). The "Characters" column counts
-the Unicode characters the family's regular face maps to a glyph.
+"Characters" counts the Unicode characters the regular face maps to a glyph. The
+Portsmouth typefaces are GUI.Forms' own, under MIT
+({src}`assets/fonts/LICENSE-PortsmouthRapids.txt`). The other families are unmodified
+upstream files under the SIL Open Font License 1.1, each with its license beside it
+(`assets/fonts/OFL-*.txt`, such as {src}`assets/fonts/OFL-Carlito.txt`).
 
-What the text faces cover:
+| Typeface | Coverage |
+|---|---|
+| Portsmouth, Portsmouth Rapids, Portsmouth Mono | Basic Latin, Latin-1 and Latin Extended-A (Western and Central European languages), 12 characters of Latin Extended-B, and the arrows the controls draw |
+| Carlito, Arimo, Tinos, Cousine | the blocks above, Latin Extended-B and Latin Extended Additional (Vietnamese among others), Greek (127 to 135 characters) and Cyrillic (254 to 256); Arimo, Tinos and Cousine also the Hebrew block (87) |
+| Selawik | Basic Latin, Latin-1 and most of Latin Extended-A |
 
-- **Portsmouth** (all three families): Basic Latin, Latin-1 and Latin
-  Extended-A, so Western and Central European languages, plus 12 characters
-  of Latin Extended-B and the arrows the controls draw.
-- **Carlito, Arimo, Tinos, Cousine**: the Latin blocks above, Latin
-  Extended-B and Latin Extended Additional (Vietnamese among others), Greek
-  (127 to 135 characters) and Cyrillic (254 to 256). Arimo, Tinos and
-  Cousine also cover the Hebrew block (87).
-- **Selawik**: Basic Latin, Latin-1 and most of Latin Extended-A.
+## Fallback faces
 
-### Fallback faces
-
-Nine Noto faces draw what the text faces lack. Fallback is chosen per
-grapheme cluster, so a Japanese word in a Latin label takes the CJK face for
-that word only; a Han character both CJK faces hold draws in its Japanese
-form. Their coverage is generated from the faces themselves
+Nine Noto faces draw what the text faces lack. Fallback is chosen per grapheme cluster,
+so a Japanese word in a Latin label takes the CJK face for that word only. A Han
+character both CJK faces hold draws in its Japanese form, unless the text's language
+(`FontSpec::language`) is Korean, which takes it from the Korean face. The coverage
+tables are generated from the faces
 ({src}`src/core/resources/fonts/bundled_font_coverage.inc`).
 
 | Face | Scripts | Characters |
 |---|---|---|
 | Noto Sans CJK JP (subset) | Hiragana, Katakana and the JIS X 0208 kanji (6,356 unified ideographs), Japanese forms | 7,025 |
 | Noto Sans CJK KR (subset) | Hangul (11,172 syllables) and the jamo, the KS X 1001 hanja (4,620), Korean forms | 17,421 |
-| Noto Sans CJK SC (minimal) | The common simplified hanzi the two faces above lack | 1,346 |
+| Noto Sans CJK SC (minimal) | the common simplified hanzi the two faces above lack | 1,346 |
 | Noto Sans Arabic (minimal) | Arabic: basic letters, digits and punctuation, drawn without contextual shaping | 85 |
 | Noto Sans Devanagari (minimal) | Devanagari (Hindi, Marathi, Nepali): basic letters, digits and punctuation | 132 |
 | Noto Sans Bengali (minimal) | Bengali: basic letters, digits and punctuation | 102 |
 | Noto Sans Gurmukhi (minimal) | Gurmukhi (Punjabi): basic letters, digits and punctuation | 86 |
 | Noto Sans Hebrew | Hebrew | 145 |
-| Noto Emoji | Monochrome emoji and symbols | 887 |
+| Noto Emoji | monochrome emoji and symbols | 887 |
 
-Together the regular faces and the fallback faces map 25,206 distinct
-characters. The fallback faces are optional: a build configured with
-`GUI_FORMS_INSTALL_FALLBACK_FONTS=OFF` leaves them out
-([Fallback fonts](../building/index.md#fallback-fonts)). Color emoji are not
-included.
+The regular and fallback faces together map 25,206 distinct characters. A build
+configured with `GUI_FORMS_INSTALL_FALLBACK_FONTS=OFF` leaves the fallback faces out
+([Fallback fonts](../building/index.md#fallback-fonts)). The bundle has no color emoji.
 
-## What it guarantees
+## Guarantees
 
-- **Checked before it ships.** Every face is pinned by SHA-256 in
-  {src}`assets/fonts/bundled-fonts.sha256`, the list the pack is built from, and
-  a development build that reads faces from a directory refuses one that
-  does not match. The packer loads its own output and compares every face
-  with its file before it writes the pack, and
-  `gui_forms_font_pack_round_trip` checks the built pack again. At run time
-  each face is checked against the CRC-32C the pack stores for it.
-- **Never quarantined.** Quarantine is for application fonts that fail to
-  open, shape or rasterize. A factory-bundle face cannot be quarantined, so
-  stock controls never lose their text partway through a session.
-- **The same pixels on every host.** One shaper, one rasterizer and one
-  blending rule draw the same faces on macOS, Windows and Linux
-  ([Text engine](text-engine)). `gui_forms_text_identity_raster_tests`
-  (in gui_forms_tests) compares a fixed corpus against checked-in hashes on
-  every CI platform.
-- **Never host fonts.** Stock controls do not enumerate or load system
-  fonts, so a machine's installed fonts cannot change what they draw.
-- **Application fonts stay out of stock controls.** A family your program
-  loads draws only inside composites and sub-surfaces. Anywhere else it is
-  dropped and counted (`app_font_statistics().refused_uses`).
+| Guarantee | What enforces it |
+|---|---|
+| Every face is the reviewed file | Each face is pinned by SHA-256 in {src}`assets/fonts/bundled-fonts.sha256`, the list the pack is built from; a development build that reads faces from a directory refuses one that does not match |
+| The pack holds those files, byte for byte | The packer loads its output and compares every face before it writes the pack; `gui_forms_font_pack_round_trip` checks the built pack again; at run time each face is checked against its stored CRC-32C |
+| Stock controls never lose their text | A factory-bundle face is never quarantined; quarantine applies only to [application fonts](app-fonts.md) |
+| The same pixels on every host | One shaper, one rasterizer and one blending rule on macOS, Windows and Linux ([GUI.Forms text engine](text-engine.md)); `gui_forms_text_identity_raster_tests` in gui_forms_tests compares a fixed corpus with checked-in hashes on every CI platform |
+| Host fonts never draw a stock control | Stock controls do not enumerate or load system fonts |
+| Application fonts stay out of stock controls | A family a program loads draws only in composites and sub-surfaces; elsewhere it is dropped and counted (`app_font_statistics().refused_uses`) |
 
-## Using it in your own composites and content
+## Using it in composites and content
 
-Stock controls use the factory bundle without being asked. A composite's
-look names factory-bundle families in `font-family`, or a role (`control`,
-`content`, `monospace`), as a theme does
-([Theme properties](theme-properties.md#fonts)); in code, `FontSpec::family` takes a
-bundled family's fixed number, such as `carlito_font_family`
-({src}`include/gui_forms/typography/font_families/font_families.hpp`).
-Controls in a sub-surface draw the factory bundle unless the program gives
-them a font of its own. Text in these faces matches the stock controls
-around it, adds no bytes to the program, is covered by the license files
-the SDK installs in `share/GUIForms/fonts/` ([Install](install)), and draws
-the same on every host. How a family of your own is loaded, where it may
-draw and when it is quarantined is
-[Application font families](app-fonts).
+A composite's look names a registry family in `font-family`, or a role (`control`,
+`content`, `monospace`), as a theme does ([Theme properties](theme-properties.md#fonts)).
+In code, `FontSpec::family` takes a family's fixed number, such as
+`carlito_font_family`. Controls in a sub-surface draw the factory bundle unless the
+program gives them a font of its own. Text in these faces matches the stock controls
+around it and adds no bytes to the program. The SDK installs the license files in
+`share/GUIForms/fonts/` ([Install](install)); a program that ships GUI.Forms ships them
+with it.
+
+```cpp
+gui_forms::FontSpec heading{};
+heading.role = gui_forms::FontRole::content;  // draws what Tinos lacks
+heading.size = 18.0;
+heading.weight = 700;
+heading.family = gui_forms::tinos_font_family;
+```
+
+## See also
+
+- [GUI.Forms font pack](font-pack.md)
+- [GUI.Forms text engine](text-engine.md)
+- [Application font families](app-fonts.md)

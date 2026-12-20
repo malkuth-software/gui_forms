@@ -1,10 +1,8 @@
 # Build from source
 
-```{note}
-This section is for contributors to GUI.Forms. An application does not
-need it: applications build against the prebuilt SDK that the GUI.Forms
-devkit fetches. See [Get started](../user/get-started).
-```
+This section builds GUI.Forms itself. An application builds against the
+prebuilt SDK the GUI.Forms devkit fetches and compiles none of this tree
+([Get started](../user/get-started)).
 
 [Installation](../user/install) gives the shortest route to an installed
 SDK. This page covers the full build of this repository: its options, its
@@ -196,7 +194,7 @@ and documents each character set. The install has two license components:
   not written to standard error, because leaving the faces out is a
   deliberate choice.
 
-## Related pages
+## See also
 
 - [GUI.Forms library layers](../dev/architecture.md): the components, the
   one-module rule and the boundary checks the build runs.

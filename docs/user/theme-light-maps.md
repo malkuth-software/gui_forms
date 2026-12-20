@@ -147,7 +147,7 @@ effect's colors, each one color role (`role(<name>)`, never a literal), so effec
 the palette in each color scheme and under forced high contrast.
 
 - Given the effect registry (`ThemeCompileOptions::effects`,
-  `ApplicationThemeConfig::effects`, normally filled by `built_in_effect_registry()`), a name the
+  `ApplicationThemeConfig::effects`, filled by `built_in_effect_registry()`), a name the
   registry does not hold refuses the theme with E417 at the name.
 - A user theme the process is started with (`--theme`, `GUI_FORMS_THEME_SHEET`) is checked
   against the process's installed registry (`install_built_in_effect_registry()`, which a

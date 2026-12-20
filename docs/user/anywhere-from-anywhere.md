@@ -1,49 +1,139 @@
 (anywhere-from-anywhere)=
 # Anywhere-From-Anywhere C++ compiling Without the Headache
 
-One Mac, PC or Linux machine compiles C++ for Linux, macOS and Windows, on arm64 and x86-64 now and on new architectures as LLVM adds them. One compiler, clang, does all of it. STXlib supplies what each platform's own kit would otherwise supply.
+Any developer machine builds a GUI.Forms program for every target, with one pinned compiler
+and nothing else from the target's vendor. GUI.Forms gets there by owning the part of a
+build that makes cross-compiling hard: the platform's development kit. Clang already
+compiles for every target from every host. STXlib supplies, as its own source, what each
+platform's kit supplies around the compiler. The machine you build on is then a matter of
+cost and convenience, and the platforms you ship to are outputs of one build.
 
-## One compiler, every target
+## The kit is the hard part
 
-Clang is a cross compiler by design: the target is a flag, not a different toolchain. GUI.Forms pins one LLVM release on every host, and its linker, lld, writes ELF, Mach-O and PE alike.
+A compiler has never been the obstacle to cross-compiling. Clang takes the target as a
+flag (`-target x86_64-pc-windows-msvc`, `-target arm64-apple-macos14`), and lld writes ELF,
+Mach-O and PE from any host. What does not travel is the kit around the compiler:
 
-```text
--target x86_64-linux-gnu        -target aarch64-linux-gnu
--target arm64-apple-macos14
--target x86_64-pc-windows-msvc  -target aarch64-pc-windows-msvc
-```
+| Kit part | What it gives a build | What ties it to the vendor's machine |
+|---|---|---|
+| Platform headers | the declarations of every system call, structure and constant | shipped inside the SDK, under its licence |
+| Import descriptions | import libraries (Windows) or text stubs (macOS) that tell the linker where each symbol lives | made by the vendor's tools from the vendor's binaries |
+| C runtime and startup | the caller of `main`, the C library, exception and thread-local support | one install per platform, tied to one compiler |
+| C++ runtime | the standard library and the exception ABI | the vendor's own, at the vendor's version |
+| The vendor's tools | Visual Studio, the Windows SDK, MinGW, Xcode | each installs on its own operating system |
 
-The compiler was never the hard part of cross-compiling. The hard part is everything a platform's development kit puts around it: headers, import descriptions, a C runtime and the startup code. STXlib carries that part for each platform.
+A team that depends on these kits needs a machine of each kind to build at all, and a CI
+farm of each kind to build every change. The kits' versions drift between machines, so two
+builds of one commit differ in ways nobody chose.
 
-## What STXlib supplies per platform
+## One compiler, one platform layer
 
-| Target | Declarations | Runtime | Libraries reached by |
-| --- | --- | --- | --- |
-| Windows | Generated from Microsoft's published API metadata (MIT) | STXlib's own C runtime over kernel32: no MinGW, no Visual C++ tools, no Windows SDK | import libraries generated from the same metadata |
-| macOS | Generated once on a Mac from the platform's facts and committed as STXlib's own source, the way Go builds its darwin port | LLVM's libc++, libc++abi and libunwind; STXlib's own allocator and pure C functions | name: each symbol and its library's install name, written by lld |
-| Linux | The C library's own headers | LLVM's runtimes with STXlib inside the membrane | the system's shared libraries |
+GUI.Forms pins one compiler and owns one platform layer.
 
-Above STXlib, GUI.Forms keeps every platform call under one directory per platform. The rest of the engine is portable C++, so a new target needs a new surface and a new STXlib host family, nothing across the tree.
+- **One compiler.** Every host builds with clang, lld and the LLVM tools of release 23.1.7.
+  The configure refuses any other compiler, any linker but lld of the same release named by
+  its path, and any C++ library but libc++ 23, so a build uses the pinned toolchain or does
+  not start. template_harness pins each download by SHA-256.
+- **One platform layer.** STXlib stands between GUI.Forms and the host. It supplies the
+  kit's parts for each target as its own source and libraries. Above it the engine is
+  portable C++ that includes no platform header, and every call into a platform's API lives
+  in one directory per platform, `src/surface/<platform>/`, which
+  `tools/check_platform_headers.py` enforces.
 
-## The macOS facts, as Go does it
+Together they make a build a function of the commit and the target. The host contributes
+the compiler binary, which is the same everywhere, and nothing else.
 
-Go has built darwin binaries on any host since Go 1.12. Its runtime and syscall package call `libSystem.dylib` by name, its linker writes the Mach-O load and bind commands itself, and its darwin constants and layouts are generated on a Mac and committed as Go source ([x/sys/unix](https://github.com/golang/sys/blob/master/unix/README.md), [Go 1.12](https://go.dev/doc/go1.12)). Apple engineers have advised on that port: Go's linker sets the Mach-O SDK version "On advice from Apple engineers" ([macho.go](https://github.com/golang/go/blob/master/src/cmd/link/internal/ld/macho.go)).
+## How STXlib carries the kit
 
-STXlib does the same for C++ and Objective-C++. Its generator, `tools/macos_api`, observes the values, sizes, offsets, symbol spellings, Objective-C classes and selectors, and install names that STXlib and GUI.Forms use, and writes them as STXlib's own declarations with a record of how they were generated. The SDK stays on the Mac; what travels is our source.
+| Target | Declarations | Import descriptions | Runtimes |
+|---|---|---|---|
+| Windows | STXlib's Windows API headers, generated from Microsoft's Win32 API metadata (MIT) | import libraries made by `llvm-dlltool` from STXlib's export lists | STXlib's own C runtime and startup over `kernel32.dll`; libc++ 23 built against them, static |
+| macOS | STXlib's macOS declarations, generated on a Mac from observed facts and committed | each symbol bound by name to its library's install name | libc++, libc++abi, libunwind and compiler-rt built against the generated headers |
+| Linux, FreeBSD | the C library's own headers, which are the platform's ABI | the system's shared libraries | libc++ 23, static, so every distribution runs the same C++ runtime |
 
-## Where it stands
+No Windows build reads a MinGW, Visual C++ or Windows SDK file. CI proves it on every
+Windows build by checking the include search list, every link input and every image's
+imports against the own runtime ([Windows builds](../building/windows-builds.md)). A
+Windows program imports system DLLs only, so a copied build directory runs as it is.
 
-Five hosts and five targets make twenty-five pairs: Linux on x86-64 and
-arm64, Windows on x86-64 and arm64, and macOS on Apple silicon, each
-compiling for all five. The toolchain is complete when every pair builds
-and its programs behave the same.
+### The membrane
 
-![A grid of five hosts by five targets. Linux x86-64, Linux arm64, Windows x86-64 and macOS arm64 each build and test for themselves in CI on every change, and Windows arm64 does so in the daily run. macOS arm64 compiles the tree for Windows x86-64. Linux x86-64 has a first proof for macOS arm64. The other eighteen pairs are not built yet.](diagrams/build-matrix.svg)
+STXlib's membrane takes the C library and C++ runtime a host has and puts one interface in
+front of them. GUI.Forms calls STXlib, never the host's `std` or libc directly. What the
+host provides becomes STXlib's to manage, behind STXlib's own rules.
 
-The first macOS proof is STXlib's mathematics, compiled and linked on
-Linux for macOS on Apple silicon: 62 functions (`exp`, `log`, `sin` and
-the rest) over 5,144 inputs each, and 46 type layouts. The
-executables import nothing from libSystem, rebuild bit for bit, and give
-the same results on a Mac as the Linux reference build. The pairs are
-listed with their checks in
-[GUI.Forms toolchain and cross builds](../building/compile-anywhere.md#hosts-and-targets).
+A target therefore costs a host layer and nothing across the tree. Haiku shows it. Its C
+library, libroot, is also its kernel interface and cannot be replaced, and its Application
+Kit is built against Haiku's libstdc++, whose classes GUI.Forms' window derives from. Both
+sit under the membrane. STXlib has a Haiku host family, GUI.Forms has a Haiku surface, and
+the engine above them is the same source as on every other target.
+
+### macOS, the way Go builds darwin
+
+Go has built darwin binaries on any host since Go 1.12. Its runtime calls `libSystem.dylib`
+by name, its linker writes the Mach-O load and bind commands itself, and its darwin
+constants and layouts are generated on a Mac and committed as Go source
+([x/sys/unix](https://github.com/golang/sys/blob/master/unix/README.md),
+[Go 1.12](https://go.dev/doc/go1.12)). Apple's engineers have advised on that port: Go's
+linker sets the Mach-O SDK version "On advice from Apple engineers"
+([macho.go](https://github.com/golang/go/blob/master/src/cmd/link/internal/ld/macho.go)).
+
+STXlib applies the same method to C++ and Objective-C++:
+
+- its generator, `tools/macos_api`, runs on a Mac against the installed SDK and records the
+  values, sizes, offsets, symbol spellings, Objective-C classes and selectors, and install
+  names that STXlib and GUI.Forms use;
+- it writes them as STXlib's own headers, with a record of the SDK version, the generator's
+  commit and the hashes of what it read and wrote;
+- each link names only the symbols the program imports, library by library, and lld writes
+  the install names into the program.
+
+The SDK stays on the Mac, and what travels is STXlib's source. A Mac is needed to generate
+the facts and to run a macOS program, not to build one, so a build farm of Linux machines
+produces macOS programs.
+
+## Hosts matter; targets are outputs
+
+A host is where a developer or a build machine is. A target is a file the build writes.
+GUI.Forms measures its toolchain by its hosts: the five kinds of machine developers and CI
+use, each building the same five targets.
+
+![A grid of five hosts by five targets. Linux x86-64, Linux arm64, Windows x86-64 and macOS arm64 each build and test for themselves on every change, and Windows arm64 does so on every push to main. macOS arm64 compiles the tree for Windows x86-64. Linux x86-64 has a first proof for macOS arm64. The other eighteen pairs are not built.](diagrams/build-matrix.svg)
+
+The matrix is complete when three things hold for all twenty-five pairs:
+
+- every host builds every target from one pinned LLVM, with GUI.Forms' own headers and
+  runtimes and no host path or timestamp in the output;
+- each target's builds from different hosts are the same byte for byte;
+- each passes its tests on its target.
+
+Byte-identical output proves that the host adds nothing of its own. A CI runner on any of
+the five hosts is then interchangeable with any other, and where a job runs is a question
+of price and capacity.
+
+| Pair | State |
+|---|---|
+| each host for its own platform | builds and tests in CI; Windows arm64 on every push to `main` and checkpoint pull request |
+| macOS arm64 for Windows x86-64 | the tree compiles |
+| Linux x86-64 for macOS arm64 | STXlib's mathematics builds, runs on a Mac and matches the Linux build bit for bit |
+| the other 18 pairs | not built |
+
+FreeBSD, Haiku and the web are targets, outside the matrix. A target adds a host layer and a
+column of outputs; it adds no build machine.
+
+## What it buys
+
+- **One kind of build machine.** Linux build hosts build every target. macOS and Windows
+  machines run programs, which only they can do.
+- **One toolchain to trust.** One compiler release, one linker and one C++ runtime version,
+  checked by the configure on every host.
+- **Reproducible outputs.** The same commit gives the same program wherever it is built.
+- **No vendor kit on a build machine.** No Visual Studio, Windows SDK or Xcode licence
+  decides where a build may run.
+
+## See also
+
+- [GUI.Forms toolchain and cross builds](../building/compile-anywhere.md): the commands,
+  toolchain files, triples and variables, by the host you build on.
+- [Windows builds](../building/windows-builds.md): the own runtime, its evidence and the API
+  metadata.

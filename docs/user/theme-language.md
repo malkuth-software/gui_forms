@@ -1,10 +1,6 @@
 (theme-language)=
 # GUI.Forms theme language
 
-For visual decisions about materials, attention and motion, see the
-[design language study](design-language.md). For a working package, start
-with [Themes](themes.md).
-
 A GUI.Forms theme is written in a subset of CSS. The same language styles a whole
 program (a theme package) and one control (an inline style). A selector names one part
 of one control, a value is folded when the sheet is compiled unless it reads a per-frame
@@ -129,9 +125,9 @@ does. Inside `:not()` a custom state is read against the argument's own control 
 the selector's when the argument names none. A control's inline style cannot name a
 custom state, because its selectors name no control type.
 
-A control type may not declare a custom state named as a standard one:
+A control type cannot declare a custom state named as a standard one:
 `validate_control_anatomy` refuses it (`custom_state_shadows_standard_state`), and two
-custom states of one type may not share a name.
+custom states of one type cannot share a name (`duplicate_custom_state`).
 
 ### Surfaces
 
@@ -241,6 +237,7 @@ the first error), and the previous theme stays in use.
 - [GUI.Forms themes](themes.md): the task guide.
 - [Theme compilation](theme-compilation.md)
 - [Theme properties](theme-properties.md)
+- [Designing a theme](design-language.md): rules for materials, attention and motion
 
 ```{toctree}
 :caption: Language reference

@@ -1,10 +1,8 @@
 # Build and install GUI.Forms from source
 
-```{note}
-This page builds GUI.Forms itself from source, for contributors. You do not
-need it to build an application: apps build against the prebuilt SDK the
-devkit fetches. See [Get started](get-started.md).
-```
+This page builds GUI.Forms itself. An application builds against the
+prebuilt SDK the devkit fetches and needs none of it
+([Get started](get-started.md)).
 
 A GUI.Forms release (a `v*` tag) carries a source SDK; each green build on
 main also publishes prebuilt SDKs in its `build-<commit>` pre-release, which
@@ -19,7 +17,7 @@ every option, the tests and the demonstration programs.
 | Platform | Minimum | Host | Notes |
 |---|---|---|---|
 | macOS | 14.0, Apple silicon (arm64) only | AppKit | Default build on a Mac |
-| Windows | 10 (x64) | Win32 | x86_64-pc-windows-msvc with STXlib's own runtime (no MinGW, Visual C++ tools or Windows SDK) |
+| Windows | 10 (x64, arm64) | Win32 | `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` with STXlib's own runtime (no MinGW, Visual C++ tools or Windows SDK) |
 | Linux | Ubuntu 24.04 CI targets (x64, arm64) | X11 | Opt-in; needs X11 and ATK development packages |
 
 Intel Macs are not supported. Wayland sessions need XWayland for the X11
@@ -34,19 +32,30 @@ the compiler-cache contract. You also need CMake 3.25 or newer, Ninja, Git,
 Python 3.12 or newer and, optionally, `ccache`.
 
 macOS
-: Install the Xcode command-line tools and `brew install cmake ninja ccache llvm@23 lld@23`.
-  Put `$(brew --prefix llvm@23)/bin` first on `PATH`. GUI.Forms links with
-  `ld64.lld` of the same LLVM release, never Xcode's linker;
-  {src}`cmake/llvm.cmake` finds it in the `lld@23` keg, so it need not be on
-  `PATH`. Homebrew's prebuilt
-  libc++ targets a newer OS than GUI.Forms supports, so build the matching
-  runtimes once and point the toolchain file at them:
+: Install the Command Line Tools or Xcode with a macOS 15 SDK
+  ({src}`cmake/llvm.cmake` takes the newest `MacOSX15.x.sdk`;
+  `HARNESS_MACOS_SDK` names another), and `brew install cmake ninja ccache
+  zstd`. The compiler is GUI.Forms' own LLVM 23.1.7 package
+  (`llvm-23.1.7-gf1-macos-arm64`), pinned by SHA-256 in template_harness's
+  `harness/toolchain.lock`; `pinned_toolchain.py` fetches, checks and
+  unpacks it and prints its prefix. The linker is the patched `ld64.lld`
+  the same lock pins: `cmake/llvm.cmake` fetches and checks it through
+  `harness/pinned_lld.py` at configure time, links with it by path, and
+  stops when `GUI_FORMS_LLD` or `HARNESS_LLD` is set in the environment.
+  Xcode's linker is never used. The C++ runtime is libc++ 23.1.7 built for a
+  macOS 14 minimum:
 
   ```sh
-  python3 tools/build_macos_runtimes.py --work /tmp/llvm-runtimes \
+  prefix=$(python3 ../template_harness/harness/pinned_toolchain.py path --host macos-arm64)
+  export PATH="$prefix/bin:$PATH"
+  python3 tools/build_macos_runtimes.py --work "$PWD/.build/llvm-runtimes" \
       --prefix "$PWD/.build/toolchain/llvm-23.1.7-macos14" --jobs 4
   export GUI_FORMS_LLVM_RUNTIME="$PWD/.build/toolchain/llvm-23.1.7-macos14"
   ```
+
+  The same runtime is published as `llvm-runtimes-23.1.7-rt1`;
+  `restore_local.py runtime --platform macos-arm64` fetches it instead of
+  building ([GUI.Forms toolchain and cross builds](../building/compile-anywhere.md)).
 
 Linux (Ubuntu 24.04)
 : Install `cmake ninja-build ccache generate-ninja pkg-config libx11-dev
@@ -175,7 +184,7 @@ consumer built with different settings is not binary compatible.
 | Path under the prefix | Content |
 |---|---|
 | `include/gui_forms/` | Public portable headers |
-| `${CMAKE_INSTALL_LIBDIR}/` (usually `lib/`) | `GUIForms::Core`, `Controls`, `Drawing`, `Threading`, `GUIForms::Application` (when a native host is enabled) and `GUIForms::Audio` (when enabled), all static archives linked into the program |
+| `${CMAKE_INSTALL_LIBDIR}/` (`GNUInstallDirs`' choice: `lib/` on macOS, Windows and Ubuntu with a prefix outside `/usr`) | `GUIForms::Core`, `Controls`, `Drawing`, `Threading`, `GUIForms::Application` (when a native host is enabled) and `GUIForms::Audio` (when enabled), all static archives linked into the program |
 | `${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/` | `GUIFormsConfig.cmake` and exported target files |
 | C ABI files, when a native host is enabled | `include/gui_forms/c/gf_abi.h` (with the other headers), the one shared library, self-contained (`libgui_forms_abi.1.dylib`, `libgui_forms_abi.so.1`, or `gui_forms_abi1.dll` in `bin/` with its import libraries; on Windows it also carries the Win32 compatibility shim), `lib/pkgconfig/gui_forms_abi.pc`, and `share/GUIForms/abi/` (the audited manifest `gf_abi.json` and the export allowlist) |
 | `share/GUIForms/fonts/` | The bundled faces' licenses and attribution (the faces themselves are compiled into the library), installed with a native host; exported as `GUIForms_FONT_DIR`. The Noto fallback faces' OFL texts are the separate `fallback_fonts` component, present when `GUI_FORMS_INSTALL_FALLBACK_FONTS` was ON (the default; `GUIForms_FALLBACK_FONTS` says which) |
@@ -319,9 +328,10 @@ only in CI's layout, with the same LLVM 23.1.7 toolchain:
   --work <workspace>/.build/native-<platform>`, which compiles in
   `.build/native-<platform>/gui-forms`,
   as CI does;
-- the toolchain's own headers at CI's paths, since they lie outside the
-  workspace and their absolute paths are hashed: Homebrew's `llvm@23` on
-  macOS, `/usr/lib/llvm-23` on Linux; on Windows the pinned LLVM lies inside
+- the toolchain's own headers at CI's paths, because they lie outside the
+  workspace and their absolute paths are hashed: the pinned LLVM package's
+  prefix on macOS (CI's is under `$RUNNER_TEMP/pinned-toolchain`),
+  `/usr/lib/llvm-23` on Linux; on Windows the pinned LLVM lies inside
   the workspace (`.toolchain/windows-<arch>-<digest>/`), where
   `restore_local.py toolchain` puts it as CI does.
 

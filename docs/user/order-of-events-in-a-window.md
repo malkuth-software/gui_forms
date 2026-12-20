@@ -129,4 +129,9 @@ describes.
 
 ## See also
 
-A focus change, a key and one press and release, step by step, with porting notes: [Focus, key and press order](focus-key-and-press-order.md).
+- [Focus, key and press order](focus-key-and-press-order.md): a focus
+  change, a key and one press and release, step by step, with porting notes
+- [GUI.Forms window loop](the-window-loop.md)
+- [Mouse events](mouse-events.md) and [Input and focus](input-and-focus.md):
+  each sequence per gesture
+- [Lifecycle](lifecycle.md)

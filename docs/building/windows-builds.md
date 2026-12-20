@@ -13,8 +13,8 @@ with no MinGW, Visual C++ tools or Windows SDK. Their inputs:
   `llvm-dlltool` makes the import libraries;
 - libc++ built against those headers.
 
-Windows on arm64 builds `aarch64-pc-windows-msvc` on the same runtime, in
-CI's daily run and on demand
+Windows on arm64 builds `aarch64-pc-windows-msvc` on the same runtime, on
+every push to `main`, on checkpoint pull requests and on demand
 ([Hosts and targets](compile-anywhere.md#hosts-and-targets)).
 
 [Installation](../user/install) gives the steps: `tools/own_runtime.py build`

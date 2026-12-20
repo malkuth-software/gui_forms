@@ -1,9 +1,10 @@
 (layout)=
 # GUI.Forms layout
 
-Layout in GUI.Forms is a two-phase retained pass, measure then arrange, that
-runs for dirty controls when layout is flushed, including when an update scope
-closes, a read barrier demands it, or a paint needs current geometry. Three
+Layout in GUI.Forms is a two-phase retained pass, measure then arrange, over
+the controls marked for it. It runs at the frame's settle step, at a
+geometry read outside an update scope, and when the outermost update scope
+closes; a write never runs it. Three
 containers lay their children out by the rules of CSS: `FlexPanel` (Flexbox),
 `GridPanel` (Grid) and `BlockPanel` (block and inline flow). Each one holds a
 subset of the CSS properties and is checked against Chromium. The other
@@ -75,8 +76,8 @@ container writes it:
 it is refused on a CSS container (E823). The docs, the examples, the
 templates and the mockups write it wherever they place by coordinates, and
 the example lint (`tools/check_example_placement.py`) fails on one that
-does not. In C++ the same mark is a `// placement: absolute` comment on or
-just above a `set_bounds` or `set_requested_bounds` with literal
+does not. In C++ the same mark is a `// placement: absolute` comment on
+or on the line above a `set_bounds` or `set_requested_bounds` with literal
 coordinates.
 
 ## Coordinates and units
@@ -95,7 +96,9 @@ Bounds are `Rect{x, y, width, height}` in the parent's client space:
 - `arranged_bounds` is what the last layout produced;
 - `absolute_bounds` is in window client coordinates.
 
-Reading arranged or absolute geometry may trigger the layout read barrier.
+Reading arranged or absolute geometry outside an update scope runs the
+layout read barrier: the window settles and lays out what is marked before
+it returns ([Update scopes and dirtiness](update-scopes-and-dirtiness.md)).
 
 ### Spacing names
 
@@ -362,16 +365,15 @@ sets no lengths, so density follows the theme's root font size through
 with W107, and a `var()` in a gap is refused with E405.
 
 `place-content` sets `align-content` then `justify-content` on a FlexPanel
-or GridPanel. One value supplies both. A later longhand replaces just its
+or GridPanel. One value supplies both. A later longhand replaces only its
 own value. A program can change the same layout with the panel's property
 cells or replace the entire inline style with `set_property_value("style", ...)`.
 
 ### Draft CSS
 
-These features are drafts in CSS, not yet in a browser GUI.Forms is
-checked against. GUI.Forms provides them and may change them with CSS:
-
-- `flex-wrap: balance` (CSS Flexbox Level 2 draft).
+`flex-wrap: balance` comes from the CSS Flexbox Level 2 draft. GUI.Forms
+follows the draft text; no Chromium reference box checks it
+([Verified against Chromium](#verified-against-chromium)).
 
 `flex-wrap: balance` keeps the ordinary number of lines and chooses breaks
 that minimize the sum of squared unused lengths before flex growth. Four
@@ -418,7 +420,7 @@ E824 refuses a geometry element with an authored coordinate (`x`, `y`,
 `left`, `top`, `bounds`, `points`, a fold end written as numbers), a
 placement its kind or its panel does not admit, or a reference to anything
 but a child. A theme declaration of a length on a geometry object is
-refused with W107. The former `row-rule` and `column-rule` properties are
+refused with W107. The `row-rule` and `column-rule` properties are
 refused, in a form's style and in a theme, with a detail naming the
 `<seam gaps="rows|columns">` that replaces them. The inspect tool's
 `geometry` section lists a panel's objects, where its last layout placed
@@ -618,7 +620,7 @@ At 10,000 children:
 
 `FlowLayoutPanelCompat`
 : For Windows Forms migration: an imported `FlowLayoutPanel` becomes it.
-  Use `FlexPanel` for new work.
+  A form written for GUI.Forms uses `FlexPanel`.
   - It orders visible children left to right, right to left, top down or
     bottom up.
   - It honors child margins, container padding, optional wrapping and
@@ -629,7 +631,7 @@ At 10,000 children:
 
 `TableLayoutPanelCompat`
 : For Windows Forms migration: an imported `TableLayoutPanel` becomes it.
-  Use `GridPanel` for new work.
+  A form written for GUI.Forms uses `GridPanel`.
   - Tracks are bounded rows and columns, sized as absolute, auto-size or
     weighted percent.
   - Cells are placed explicitly or by row-major automatic placement, with
@@ -696,7 +698,7 @@ It has two scroll settings:
 | false | either | Windows Forms' `AutoScroll = false`: no automatic bars; `set_hscroll` and `set_vscroll` show them by hand. |
 
 - Windows Forms' `AutoScroll` is false by default; here it is true. A port
-  that relied on the old default writes `auto_scroll = false` where content
+  that relies on Windows Forms' default writes `auto_scroll = false` where content
   must clip instead (see
   [For Windows Forms developers](for-windows-forms-developers.md)).
 - The anchors are fixed at upper and inline start: upper left, and right
@@ -864,7 +866,8 @@ Two patterns point to wasted work:
 - a layout change that visits more nodes than it measures is traversing
   clean subtrees;
 - a change whose arranged count equals the control count is laying out
-  everything again, and is probably invalidating too widely.
+  everything again: a mark wider than the change, such as
+  `invalidate_subtree` where `invalidate` covers it.
 
 ## Verified against Chromium
 

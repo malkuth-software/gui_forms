@@ -13,8 +13,8 @@ receives the widget events with their ARINC 661 meaning, on the UI thread.
 
 The widget definitions are those of Supplements 2 to 7, from the J661
 project's data (its notice: `j661-notice.txt`, installed with the library).
-Supplement 9 widget types are added as their definitions become available;
-until then a DF naming one is refused.
+A DF naming a Supplement 9 widget type that the data does not define is
+refused.
 
 ## Reading a DF
 
@@ -48,8 +48,7 @@ holds none. Expected faults in the input never throw.
 
 The binary DF is not read. The J661 data gives each widget's creation
 structure and the block codes, but not the DF and layer block headers or
-the widget creation command, so a binary reader into the same model waits
-for that text.
+the widget creation command, so GUI.Forms A661 has no binary reader.
 
 ## Translating to a form
 
@@ -68,7 +67,7 @@ bottom-left corner with y upwards; the form places it from the top left
 with y downwards, scaled by `pixels_per_unit`. A widget's `StyleSet`
 becomes the class `a661-style-<n>` and its type the class
 `a661-<type>` (`a661-push-button`), for the theme; the form carries no
-font or colour.
+font or color.
 
 Every object's stable ID is a function of its address alone:
 `a661.ua<application>.layer<layer>` for a layer and
@@ -80,7 +79,7 @@ The address table has one entry per layer and widget, sorted by address:
 its stable ID, ARINC 661 and GUI.Forms types, the parameters an
 application may set (with the property each sets), the events it raises
 (with the interaction each comes from), and the properties the form does
-not express, as written (fonts, colour indices, pictures, focus motion,
+not express, as written (fonts, color indices, pictures, focus motion,
 entry validation).
 
 The translation writes nothing for a definition with refusals, a widget
@@ -192,8 +191,8 @@ supplements that have it, and its status. **translated**: a stock control,
 written by the translation. **composite**: stock controls composed, or one
 with geometry the form must declare. **new control**: a control or painter
 GUI.Forms does not have. **service**: no visual of its own, an in-process
-service of the display. **map**: the map widgets, until a map control
-exists. Every status but translated is refused by the translation.
+service of the display. **map**: the map widgets; GUI.Forms has no map
+control. Every status but translated is refused by the translation.
 
 | ARINC 661 type | Code | Supplements | Status | GUI.Forms basis | Needs |
 |---|---|---|---|---|---|
@@ -287,5 +286,4 @@ them `PagingContainer`, `ScaleContainer`, `LayoutHorizontal`,
 `LayoutVertical`, `SymbolPushButton`, `SymbolToggleButton`,
 `SelectionListButton`, `Tree`, `Selector`, `PointerRestrictionArea`,
 `TouchArea`, `InkArea`, `GpTriangleFan`, `GpTriangleStrip`,
-`GpVertexBuffer` and `GpVertexRender`. They join the map when their
-definitions do.
+`GpVertexBuffer` and `GpVertexRender`; a DF naming one is refused.

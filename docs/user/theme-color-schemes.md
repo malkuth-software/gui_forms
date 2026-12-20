@@ -33,18 +33,37 @@ A theme declares the color schemes it has variants for on `:root`:
 `:root { color-scheme: light dark; }`, or `light` or `dark` alone. A theme that declares
 nothing is light only. The rules for one scheme are written under
 `@media (prefers-color-scheme: dark)` (or `light`); unconditioned rules hold in both, so
-a dark variant writes only what differs.
+a dark variant writes only what differs:
+
+```css
+:root {
+  color-scheme: light dark;
+  ink-on-paper: #182d42 on #ffffff;
+}
+group-box::part(face) { background: #eef1f4; }
+
+@media (prefers-color-scheme: dark) {
+  :root { ink-on-paper: #e2e8ef on #161b22; }
+  group-box::part(face) { background: #1e252d; }
+}
+@media (forced-colors: active) {
+  group-box::part(face) { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button::part(face):hover { transition: none; }
+}
+```
 
 - Any other word (`normal`, `only`) and `color-scheme` under `@media` are errors.
 - `color-scheme` outside `:root` is a warning that drops it.
 - A sheet with dark rules but no dark variant is warned (W402
-  `scheme_rules_without_variant`), since those rules then apply nowhere.
+  `scheme_rules_without_variant`), because those rules then apply nowhere.
 
 A window whose scheme its theme has no variant for shows GUI.Forms' own theme
 (`gui-forms`) in that scheme. `Window::theme_fallback()` says so, the warning W403
 `theme_variant_missing` is written once per theme and scheme, and the colors the
 application set on its controls (`back_color`, `fore_color`, authored surfaces and parts'
-colors) are suspended, since they were chosen against the other theme. Switching back
+colors) are suspended, because they were chosen against the other theme. Switching back
 shows the application's theme and its colors again, and `theme_changed` is raised each
 time. High contrast uses the host's high-contrast palette where the host reports one
 (Windows), else GUI.Forms' own, in either case.
@@ -53,6 +72,10 @@ The window's scheme is the application's choice (`PresentationSettings::colour_s
 unless the application calls `ApplicationResources::set_automatic_colour_scheme(true)`;
 every window then follows the host's light or dark preference (capability
 `presentation_preferences`; light where the host reports none).
+
+```cpp
+(*application.resources()).set_automatic_colour_scheme(true);
+```
 
 ## Colors set in code
 
@@ -67,7 +90,13 @@ keyed by its escaped stable ID, with the light value as written and a dark value
 `gui_forms_dark_colour` filter the build makes), as a starting point to edit. It declares
 `:root { color-scheme: light dark }` when the sheet declares no scheme, removes the
 statements from the document, and leaves alone any other color form and any control the
-sheet already selects. It prints a diff unless given `--write`.
+sheet already selects. It prints a diff unless given `--write`; `--no-dark` writes no
+dark rules.
+
+```sh
+python3 tools/relocate_colours.py --sheet themes/my_app/my_app.theme.css \
+    --dark-tool build/gui_forms_dark_colour forms/main.form forms/settings.form
+```
 
 ## Coming from Windows Forms
 

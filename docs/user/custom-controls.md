@@ -197,8 +197,8 @@ For a value only your control understands (a gauge's sweep, a tank's wall
 thickness, a tick count), register a style property on the type. It is a
 CSS custom property, written with its `--`, registered with a kind, as
 CSS's `@property` registers one; the registration is in the anatomy, never
-in a sheet. The `--` keeps your names apart from any property GUI.Forms
-adds later.
+in a sheet. The `--` keeps your names apart from every property GUI.Forms
+defines.
 
 ```cpp
 constexpr std::array<std::string_view, 3> head_shapes{"flat", "dished", "hemispherical"};
@@ -263,7 +263,7 @@ for that part is your bug and fails fast. Under
 
 `use` says what a change owes. `paint`, the default, repaints. `arrangement`
 measures and arranges again, as a change of your resolved font does; such
-a property may be defined only by a rule naming no state, since a state
+a property may be defined only by a rule naming no state, because a state
 changes without a layout (a definition in a state rule is dropped with
 `W107`). Read an arrangement property in `measure` and `arrange` and keep
 the layout keyed by it, as you key it by the font.

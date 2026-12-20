@@ -92,30 +92,112 @@ it only where it also selects `primitive: material`.
 
 ## Rim relief
 
-`rim-relief: none | <sunk|raised> <length> <strength>` lays a static, dithered relief
-round the inside of a part's outline, as a band. The length is the band's width (logical
-units, above 0 and at most 64px); the strength is a number or percentage from 0 to 1.
+Rim relief is deprecated: GUI.Theme draws none, and it stays for the
+compatibility packages that use it (`candy`). Other themes take depth
+from [dithered plates](#dithered-plates), seats and shadows.
 
-Within the band, each dot of a lattice (one dot a display pixel or two square, in every
-cell twice its size) takes a tone that is strongest at the edge and falls to nothing at
-the band's inner side, as 1 - (depth / band)^2.2, turned by how the edge faces a light
-from the upper left; the edges turned away take 0.7 of it. A `sunk` rim shades its top
-and left edges and lights its bottom and right ones, a well pressed into the face;
-`raised` is the reverse, a bevel. The tones are scaled to the part's own strongest, times
-the strength, and quantized by a 4 x 4 Bayer threshold onto three steps a side.
+`rim-relief` takes `none` or a mode, a positive width and a strength from
+0 to 1. A percentage also works for strength.
 
-`rim-shade: <color>` is the deepest shaded step and `rim-light: <color>` the brightest
-lit one. The steps between are mixed in OKLab from the face's first fill color at a
-third, two thirds and the whole way. Without them, the face's color 12% darker or
-lighter in OKLab lightness is used. For example,
-`rim-relief: sunk 6px 0.8; rim-shade: #8a8172; rim-light: #fffaf0`. A band or strength
-out of range is E403.
+| Mode | Side of the outline | Top and left | Maximum width |
+|---|---|---|---|
+| `raised` | inside | light | 64px |
+| `sunk` | inside | shade | 64px |
+| `outer-raised` | outside | light | 8px |
+| `outer-sunk` | outside | shade | 8px |
 
-The relief is drawn over the fills and under the inset shadows, borders and keylines.
-The dark scheme keeps its shade a shade and its light a highlight; forced high contrast
-draws the face flat. Only the material primitive draws it. However large the part, only
-its band varies: a panel is baked as a nine-patch, its corners and edge bands once and
-the plain middle copied, so the relief never makes a large panel too costly to bake.
+The width of an exterior rim counts toward visual overflow. The part
+keeps its layout and hit bounds. Give it space inside any clipping ancestor.
+
+```css
+button::part(face) {
+  rim-relief: outer-raised 7px 0.83;
+  rim-light: #ffffffee;
+  rim-shade: #2c365c57;
+}
+button:active::part(face) { rim-relief: outer-sunk 7px 0.83; }
+```
+
+One square dot occupies a quarter of each lattice cell. Its side is the
+display scale rounded to a whole device pixel, at least one. The outline
+normal faces light from the upper left. At distance *d* the tone falls
+as `1 - (d / width)^2.2`. The far side receives 0.7 of the light.
+A 4 by 4 Bayer table quantizes each side to three steps after normalizing
+its strongest tone and applying the strength.
+
+An interior rim mixes the first fill color toward `rim-light` and
+`rim-shade`. An exterior rim composites one third, two thirds or all of
+the specified alpha over the local ground. This lets the same cached
+piece shade a different part of the window as the control moves.
+The material primitive draws the rim. Forced colors drop it. An invalid
+band or strength produces E403.
+
+## Dithered plates
+
+A selected row or latched tool can use `primitive: dithered-plate`.
+The plate uses the same three light fields and dot lattice as an active
+dithered bulge. Its amplitude is fixed. The engine caches the result
+and bakes it again on a state, size, scale or theme change. The
+animated bulge retains its separate frame budget.
+
+```css
+ribbon::part(command-face):checked { primitive: dithered-plate; }
+```
+
+A plate has three stops for its lit dots (`lit-1` through `lit-3`),
+three for the body (`body-1` through `body-3`) and three for shade
+(`shaded-1` through `shaded-3`). The gradient uses `plate-top` and
+`plate-bottom`, with a `plate-border` keyline. Pressing reverses the
+normal and uses `plate-pressed-top` and `plate-pressed-bottom`. The
+defaults are gold. Set all fourteen colors together for a different
+palette.
+
+For a stationary field on a list's own paper, set `plate-backing` to `0`.
+The default is `1`. A value below `0.5` omits the plate, border and
+middle set of dots. The six light and shade colors draw the same relief
+as an unbacked bulge at full amplitude, including its pressed orientation.
+This lets a wide row keep the fine field at high display scales. Use a
+bulge when the amplitude itself needs to change over time.
+
+```css
+:family(selection)::part(row):hover {
+  primitive: dithered-plate;
+  plate-backing: 0;
+  lit-1: #cfdef6;
+  lit-2: #e4efff;
+  lit-3: #f8fbff;
+  shaded-1: #8fb7ea;
+  shaded-2: #538ad2;
+  shaded-3: #285da6;
+}
+```
+
+Keep the field on an object's face, row or cell. A character range uses
+a continuous highlight with square ends. The content editor receives
+text already painted by the application, so the highlight has to let
+the ink through. Adjacent selected clusters share one painted band.
+Their individual rectangles are still available to the application.
+
+## Text shadows
+
+`text-shadow: 0 0 2px #ffffffcc` draws a soft copy of the glyphs under
+the sharp run. The CPU painter derives its shadow from the isolated
+glyph coverage. A text inspector sees one run in its actual ink color.
+Use it on a control or on a named part such as
+`list-view::part(text):state(selected)`. The rest of the row stays
+clear. Each offset can range from −16px to 16px and blur from 0 to 8px.
+An optional final `spread()` expands the glyph mask along both axes
+before the blur. It accepts a nonnegative length up to 8px. The painter
+rounds the distance to the nearest device pixel. A painter without
+group effects skips a blurred or expanded shadow. Forced colors omit
+all text shadows.
+
+A halo in the ground's own color softens a textured ground behind each
+word; the glyphs keep their coverage.
+
+```css
+label { text-shadow: 0 0 6px #e7e9f5 spread(3px); }
+```
 
 ## Patterns
 

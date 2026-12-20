@@ -21,7 +21,8 @@ method into your own project. The method works only when it is copied exactly.
 ## The loop: edit, commit, push
 
 A push needs no build step by hand. `.github/workflows/native.yml` runs one job per platform (`macos-15`,
-`ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2022`). Each job:
+`ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2022`, and `windows-11-arm` on a
+push to `main`). Each job:
 
 1. reuses an earlier successful result for the identical tree if one exists;
 2. otherwise restores the closest object cache, compiles only what changed
@@ -45,7 +46,7 @@ cache, packages the C ABI library and the source SDK, and on a push to
 `main` publishes a `v*` release. The demonstration programs are built and
 packaged by gui_forms_devkit against each passing revision. What you get
 back is a result per platform, a published cache per platform, and a
-release. A new push to the same branch cancels the run in progress
+release. A later push to the same branch cancels the run in progress
 (`concurrency: cancel-in-progress`).
 
 The local build uses the same toolchain file and
@@ -100,7 +101,8 @@ layout, so nothing in the job names an absolute directory:
     └── toolchain/llvm-23.1.7-macos14/     macOS runtime prefix
 ```
 
-`<platform>` is `macos-arm64`, `linux-x64`, `linux-arm64` or `windows-x64`.
+`<platform>` is `macos-arm64`, `linux-x64`, `linux-arm64`, `windows-x64` or
+`windows-arm64`.
 `ccache` rewrites absolute paths below `CCACHE_BASEDIR` into paths relative to
 the compiler's working directory. With source and build tree at the same
 relative positions, two checkouts in different places hash identically. Move
@@ -157,7 +159,7 @@ cache_dir="$cache_base/.ccache"
 echo "CCACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
 echo "CCACHE_BASEDIR=$cache_base" >> "$GITHUB_ENV"
 echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
-echo "CCACHE_SLOPPINESS=pch_defines,time_macros" >> "$GITHUB_ENV"
+echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
 echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
 ```
 
@@ -171,9 +173,11 @@ restores that before main's; `cache-prune-pull-request` in `native.yml`
 deletes the generations each save supersedes.
 
 `CCACHE_COMPILERCHECK=content` hashes the compiler binary itself, not its
-path or timestamp. The two sloppiness options are those a precompiled header
-needs. No unit of this tree reads a precompiled header, so the two
-options change no hash. The Objective-C++ launcher
+path or timestamp. `pch_defines` and `time_macros` are the options a
+precompiled header needs; no unit of this tree reads one or reads
+`__DATE__` or `__TIME__`, so they change no hash. `locale` keeps `LANG` and
+`LC_*` out of every key: clang translates no message, so a machine whose
+locale differs from the runner's still hits. The Objective-C++ launcher
 matters on macOS, where the AppKit host is Objective-C++. The CPU renderer and the
 text stack come from the stx package (`cmake/Stx.cmake`), which CI restores from an
 Actions cache keyed by `stx.lock`, the package recipe, the platform and the compiler;

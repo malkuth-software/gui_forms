@@ -86,6 +86,33 @@ The layers are tinted toward the accent's hue, least at the back and more on eac
 in front (atmospheric order, `depth-recede`). A seeded theme does not follow the host's
 accent.
 
+## What the checks measure
+
+A relation measures each layer's and family's resting face as the compiler resolves it,
+never the rendered pixels. The face's fills are composited over the layers behind it at
+17 positions (0, 1/16, ..., 1 along each gradient) and averaged into one color.
+
+| Fill layer | Sampled |
+|---|---|
+| A solid color | at every position |
+| A linear, radial or conic gradient | at the 17 positions along its stops |
+| A stretched bundled image | at 17 points of the decoded image, on an 8 by 8 grid |
+| A pattern, a finish or any other image | not sampled |
+
+Two limits follow from the average. A highlight or reflection that crosses the letters
+lowers the contrast where it lies and barely moves the mean, so the light and dark ends
+of a gradient face are inspected on screen. A face with a layer that is not sampled has
+no measure: its rows have `known` false (`ThemeRelationRow`,
+`ThemeDepthLayerRow::sampled` for a layer), pass, and print as `not measured`. A tool
+that counts passes reads `known` first.
+
+A ratio is a floor, not a test of reading. Grain at the scale of the strokes hides letters
+at a passing ratio, and two inks of one luminance can differ widely in chroma. `near`
+bounds a change of lightness between two states; it says nothing about whether text reads.
+The generator behind `build_perceptual_theme` separates text from its ground by 0.577 in
+Y^0.55 (`perceived_text_distance`,
+{src}`include/gui_forms/theme/perception/perception.hpp`).
+
 ## The depth report
 
 `gui_forms_theme_check --depth [<package>...]` prints, for the packages compiled onto the
@@ -96,7 +123,13 @@ base (or the base alone), or with `--familiar <id>` for a familiar theme:
 - the families and roles the sheet placed;
 - each reserved color with the nearest layer ground.
 
-The Gallery's Perceptual depth page draws the window's theme the same way.
+```sh
+gui_forms_theme_check --depth themes/my_app
+gui_forms_theme_check --depth --familiar gui-theme
+```
+
+A relation's verdict is `ok`, `warn` (W406) or `ERROR` (a broken `contrast` relation,
+E420), followed by its measure and bounds, or by `not measured`. The Gallery's Perceptual depth page draws the window's theme the same way.
 `read_theme_depth` and `theme_depth_report` are the library's functions.
 
 ## Where it lives

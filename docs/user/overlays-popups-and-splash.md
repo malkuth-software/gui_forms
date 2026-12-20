@@ -61,7 +61,7 @@ private:
   text class changes: it is measured and laid out again, as a Windows Forms
   dialog is, so a dialog keeps the user's work. Only an overlay opened with
   `OverlayOptions::transient` true (GUI.Forms' menus, drop-downs, pickers,
-  flyouts, tool tips and toasts) is dismissed, since its anchor and rows
+  flyouts, tool tips and toasts) is dismissed, because its anchor and rows
   were placed at the old metrics, and only when it opened under them; it
   opens again at the new ones. Set `transient` for a popup of your own that
   is placed against an anchor.

@@ -1,13 +1,12 @@
 # Memory and the allocator
 
-A document window can give up thousands of controls in a single call.
-One editor may have to survive because the application is moving it to
-another window. A pending command may still refer to a row that has
-moved. A renderer may be the last thread to release a buffer allocated
-on the UI thread.
+Closing a document window releases thousands of controls in one call.
+An editor the application moves to another window survives the close. A
+pending command refers to a row that has moved. A renderer thread
+releases a buffer the UI thread allocated.
 
 Windows Forms leaves all four cases to the garbage collector and
-`Dispose`; a C++ toolkit usually leaves them to `delete` and `malloc`.
+`Dispose`; Qt leaves them to parent deletion, `delete` and `malloc`.
 Either way one mechanism answers three different questions, and a bug in
 one shows up as a symptom of another. GUI.Forms makes the three decisions
 independently. **Ownership** determines when an object dies.
@@ -33,9 +32,9 @@ was written independently for STXlib.
 
 A general-purpose `malloc` trusts the address it is given. A double
 release or a foreign pointer corrupts its free list, and the damage
-surfaces later, somewhere else. Validating every release, including one
-from another thread, usually costs a lock or a search that grows with the
-heap. `stx_minmallocpp` validates every release in optimized builds at
+surfaces later, somewhere else. In such an allocator, validating every
+release, including one from another thread, costs a lock or a search that
+grows with the heap. `stx_minmallocpp` validates every release in optimized builds at
 a fixed cost, because one representation does both jobs: two bitmaps
 describe the blocks on a page, so the allocator can find space, decide
 whether a release is admissible and reconcile concurrent releases
@@ -190,12 +189,12 @@ For a fixed allocation budget, see [bounded memory](../dev/strict_forms.md).
 A parent owns each attached child through a strong reference. The child
 observes its parent through a weak reference. Keep a strong reference
 when moving a subtree between parents. Use a weak reference when the
-work should disappear with the control. Lock it at the point of use and
+work ends with the control. Lock it at the point of use and
 keep the resulting owner for the duration of the operation.
 
 A successful lock establishes that the object still exists. A disposed
 control can still exist, and a live editor can have changed documents.
-Code returning from an event should acquire the current selection
+Code returning from an event acquires the current selection
 again. Code posting work for a particular attachment can use
 [Control::begin_invoke](threading.md). Disposing or detaching the
 control cancels that post.
@@ -225,7 +224,7 @@ after a reorder the address is still mapped, so AddressSanitizer stays
 silent while the view reads a different row. GUI.Forms' checked borrows
 catch that case.
 
-![After swapping B and C, the old checked borrow stops on the generation change. A plain span can now read C at B’s former index.](diagrams/gf-loan.svg)
+![After swapping B and C, the old checked borrow stops on the generation change. A plain span reads C at B’s former index.](diagrams/gf-loan.svg)
 
 In the ordinary build `BorrowedSpan<T>` is `std::span<const T>`.
 The mutable variant is a writable span. Text and pointer borrows are
@@ -282,7 +281,7 @@ See `snapshot_layout_children` and `is_current_layout_child` in
 {src}`src/core/control/control/control.cpp`.
 
 The [STXC iteration rule](reliability-stxc.md#memory-and-lifetime)
-already rejects a loop that changes the member list it traverses,
+rejects a loop that changes the member list it traverses,
 including changes through calls it follows in the same class. Its
 analysis stops at calls through another object. A view held outside
 the loop can also cross an edit. Neither a read-only slot nor a
@@ -293,21 +292,24 @@ reference to its owner.
 
 ```cpp
 void inspect(BorrowedSpan<Row> rows) {
-    const BorrowedSpan<Row> checked = rows;
-    const std::span<const Row> plain = rows;
-    // Both point at the same rows. Only checked retains the stamp.
+    const BorrowedSpan<Row> checked = rows;                       // keeps the stamp
+    const std::span<const Row> plain = detail::unchecked_view(rows); // validated once, here
 }
 ```
 
-The implicit conversion validates the borrow **once**, at conversion.
-A parameter declared as a plain span can make this conversion invisible
-at the call site. A later read through that parameter cannot diagnose a
-reorder, a return from the lending call or destruction. Borrowed text
-can lose its stamp through a string view in the same way.
+Converting a checked view to `std::span` or `std::string_view` validates
+the borrow once, at the conversion; later reads through the plain view
+cannot diagnose a reorder, a return from the lending call or destruction.
+With checked borrows on, `GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS` (default
+`ON`) makes that conversion explicit: a plain `std::span` local, return
+value or argument initialized from a checked view does not compile, and
+the conversion happens only through `detail::unchecked_view` or a direct
+initialization. In the ordinary build both types are the plain views and
+nothing changes.
 
-Keep the borrowed type through the call chain. For a synchronous routine
-that cannot retain the view or change its owner, `detail::unchecked_view`
-makes the decision visible. Copy data needed beyond the loan.
+Keep the borrowed type through the call chain. Use `detail::unchecked_view`
+only for a synchronous routine that neither retains the view nor changes
+its owner. Copy data needed beyond the loan.
 See {src}`include/gui_forms/borrow/borrowed_view/borrowed_view.hpp` and
 [STXC lifetime rules](reliability-stxc.md#memory-and-lifetime).
 
@@ -330,7 +332,7 @@ storage. The public API still takes and returns standard types.
 | Order-statistic tree | Binding views' slot sequences | Lookup by position in O(log n); nodes are `LibraryAllocated`. |
 
 `stx::Vector` pairs each position with a generation token, as checked
-borrows do, but in every build. A structural edit starts a new
+borrows do, but in every build. A structural edit starts another
 generation even when the storage stays in place, so a position kept
 across the edit returns nothing instead of a different element. A
 refused allocation keeps the old generation, so every position held
@@ -394,20 +396,20 @@ cover Rust, Swift, C#, Oilpan and MiraclePtr.
 ## When to reclaim storage
 
 The last use of a value is often known more precisely than the last
-use of a whole object. GUI.Forms already takes advantage of that
+use of a whole object. GUI.Forms uses that
 difference in several places.
 
-| Resource | When new users stop seeing it | When the old storage can go |
+| Resource | When later users stop seeing it | When the old storage can go |
 |---|---|---|
 | Application font | Unload removes the family from lookup. | As soon as the last engine face releases its bytes. |
-| Live surface wake list | A writer publishes a replacement snapshot. | Once both reader groups have each been observed empty since retirement. |
+| Live surface wake list | A writer publishes a replacement snapshot. | Once both reader groups have each been observed empty after retirement. |
 | C ABI object | The registry retires the last handle identity. | The owning thread can drop a deferred reference. Other owners may remain. |
 | Loop transport clip | The mixer finishes reading the clip. | A command or poll on the control thread reclaims the retired slot. |
 
 A live surface can publish many times between changes to its list of
 listeners. Copying that list on every publication would put the cost
 on the most frequent operation. Instead, connecting or disconnecting
-a listener publishes a new immutable list. Readers register in one
+a listener publishes a replacement immutable list. Readers register in one
 of two groups and verify that the group did not change as they entered.
 The writer can publish immediately. A slow reader delays the freeing of
 an old list until a later collection opportunity. The two groups need
@@ -483,7 +485,7 @@ the root died. Each column summarizes 21 samples after two warm-ups.
 The last two columns time separate operations in the retained case.
 
 Keeping the largest tree alive still left 2.60 ms of work on the
-window's thread. Delaying just the last release cannot remove the
+window's thread. Delaying only the last release cannot remove the
 cost of detaching 4,161 controls. It also keeps at least 12.38 MiB
 of control objects alive, before child lists, strings and resources.
 
@@ -494,31 +496,15 @@ the application. In the CSV, negative run numbers are warm-ups.
 Read rows give plain and checked nanoseconds per element. Close rows
 give the control count, retention flag and two durations in milliseconds.
 
-## Open work
+## Present limits
 
-* **Diagnose use after a structural edit at build time.** Track which
-  collection supplied each local view and where that view is used
-  last. Flag a use reached through a known invalidation, including a
-  second name for the same owner. Allow an edit after the last use.
-  Updating a child's caption need not invalidate a view of its siblings.
-
-* **Preserve the stamp across APIs.** Require an explicit escape to
-  plain spans and string views. Test both conversion operators and
-  construction from a contiguous range. A compile test should reject
-  passing a tracked view to a plain parameter by accident. Raw pointers
-  obtained earlier still require a lifetime rule.
-* **Extend survivor testing.** [Survivor tests](ownership.md#testing-for-unintended-survivors)
-  cover posted work, subscriptions, deliberate retention and release
-  of a complete tree. Apply the same identity checks to other long-lived
-  services and managed callbacks. Verify the exact survivors at each
-  service’s own shutdown boundary.
-* **Limit work in one turn.** Finish thread-affine detachment and
-  cancellation before returning control to the application. A proposed
-  reclamation queue could release disconnected branches within a time
-  budget per turn. Giving the queue one entire root would move the
-  pause to a later turn. To bound a batch, the traversal has to be able
-  to stop *within* a branch. A single expensive destructor can still
-  overrun a time budget. Only resources with thread-independent destructors
-  could move to a worker. Measure peak retained bytes and time to final
-  release as well as the longest UI pause. A queue would trade memory
-  and a longer shutdown interval for shorter pauses.
+- A use of a view after a structural edit of its owner is diagnosed at run
+  time in a checked build only. No compile-time analysis tracks which
+  collection supplied a local view.
+- A raw pointer taken from a borrowed view carries no stamp.
+- Window teardown detaches and cancels the whole tree in one turn on the
+  window's thread; the [release costs](#time-spent-releasing-a-window)
+  above are that turn. A single destructor's own cost has no bound.
+- [Survivor tests](ownership.md#testing-for-unintended-survivors) cover
+  posted work, subscriptions, deliberate retention and release of a
+  complete tree.
