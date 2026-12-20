@@ -66,6 +66,9 @@ struct MarkTable final {
     std::vector<DialogOpener> dialog_openers{};
     std::string identity{};
     std::string app_note{};
+    // Counts the changes a program's MCP skill derives from (the note, the
+    // dialog, hidden and user-step marks): model_marks_generation.
+    std::uint64_t skill_generation{};
     std::vector<PendingMark> pending{};
     // Effects the program reported during the act running now
     // (report_model_effect), and whether an act is collecting them.
@@ -234,11 +237,13 @@ bool set_command_hidden_from_model(const char* stable_id, bool hidden) {
         }
         if (!hidden) {
             table.hidden_commands.erase(table.hidden_commands.begin() + static_cast<std::ptrdiff_t>(index));
+            ++table.skill_generation;
         }
         return true;
     }
     if (hidden) {
         table.hidden_commands.emplace_back(identity);
+        ++table.skill_generation;
     }
     return true;
 }
@@ -274,6 +279,7 @@ bool require_user_step(const char* stable_id, const char* what_user_must_do) {
     }
     if (!known) {
         table.known_steps.push_back(std::string(identity));
+        ++table.skill_generation;
     }
     return true;
 }
@@ -329,11 +335,13 @@ bool set_opens_dialog(const char* stable_id, bool opens, const char* dialog_free
         }
         if (!opens) {
             table.dialog_openers.erase(table.dialog_openers.begin() + static_cast<std::ptrdiff_t>(index));
+            ++table.skill_generation;
         }
         return true;
     }
     if (opens) {
         table.dialog_openers.push_back(DialogOpener{std::string(identity)});
+        ++table.skill_generation;
     }
     return true;
 }
@@ -422,7 +430,10 @@ bool set_model_app_note(const char* utf8_note) {
     }
     MarkTable& table = marks();
     const stxlib::ScopedLock lock(table.mutex);
-    table.app_note = std::string(text);
+    if (table.app_note != text) {
+        table.app_note = std::string(text);
+        ++table.skill_generation;
+    }
     return true;
 }
 
@@ -583,6 +594,13 @@ std::vector<std::string> taken_mcp_arguments() {
     const stxlib::ScopedLock lock(table.mutex);
     std::vector<std::string> taken = table.taken_arguments;
     return taken;
+}
+
+std::uint64_t model_marks_generation() {
+    MarkTable& table = marks();
+    const stxlib::ScopedLock lock(table.mutex);
+    const std::uint64_t generation = table.skill_generation;
+    return generation;
 }
 
 bool user_step_known(std::string_view stable_id) {

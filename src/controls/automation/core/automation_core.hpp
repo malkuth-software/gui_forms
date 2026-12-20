@@ -417,10 +417,6 @@ private:
     // The virtual dialogs the presenter was told of (M4), by number.
     std::vector<std::uint64_t> presented_dialogs_{};
     std::uint64_t presented_generation_{};
-    // Each command tool's spec as first seen, for the launch (round 2:
-    // stable specs, so tools/list_changed goes out only when a command
-    // comes or goes).
-    std::vector<ToolSpec> command_specs_{};
     std::uint64_t next_call_{1U};
     std::vector<RoutedEntry> routed_record_{};
     std::uint64_t next_routed_serial_{1U};

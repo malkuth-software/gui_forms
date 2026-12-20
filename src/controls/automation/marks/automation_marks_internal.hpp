@@ -6,9 +6,10 @@
 
 #include "gui_forms/semantics/types/semantic_types.hpp"
 
+#include <cstdint>
 #include <string>
-#include <vector>
 #include <string_view>
+#include <vector>
 
 namespace gui_forms::automation::detail {
 
@@ -37,5 +38,8 @@ void append_pending_states(std::string& text);
 [[nodiscard]] std::string app_note_copy();
 // Whether `stable_id` is marked as opening a dialog (set_opens_dialog).
 [[nodiscard]] bool opens_dialog_mark(std::string_view stable_id);
+// Counts every change of the marks a program's MCP skill derives from:
+// the note, the dialog, hidden-command and user-step marks. Any thread.
+[[nodiscard]] std::uint64_t model_marks_generation();
 
 } // namespace gui_forms::automation::detail

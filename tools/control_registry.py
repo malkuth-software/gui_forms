@@ -610,15 +610,18 @@ def render_forms_catalog(registry: Registry) -> str:
     """The registry's form type catalog (see src/controls/form_catalog/form_catalog.hpp).
 
     Records keep registry order. Each entry names the type's C++ class and
-    public header for generated code, and instantiates the recipe that adds
-    the type to the form schema when it can be made alone.
+    public header for generated code, instantiates the recipe that adds the
+    type to the form schema when it can be made alone, and carries the
+    record's category and purpose (read by the MCP interface skill, which
+    writes one file per category).
     """
     headers: list[str] = sorted({record.header for record in registry.records})
     lines: list[str] = [
         "// Generated from manifests/controls.json by `python3 tools/control_registry.py emit-forms`.",
         "// Do not edit; `python3 tools/control_registry.py emit-forms --check` fails when stale.",
         "// Included only by form_catalog.cpp: every registry type in registry order, with its",
-        "// C++ class, its public header and the recipe that adds it to the form schema.",
+        "// C++ class, its public header, the recipe that adds it to the form schema, and its",
+        "// by-function category and purpose (the interface skill's control families).",
         "",
         "#pragma once",
         "",
@@ -636,7 +639,8 @@ def render_forms_catalog(registry: Registry) -> str:
     for record in registry.records:
         lines.append(
             f"    {{{_cpp_string(record.id)}, {_cpp_string(record.type)}, {_cpp_string(record.header)}, "
-            f"&add_catalog_type<{record.type}>, {_construction_enumerator(record)}}},"
+            f"&add_catalog_type<{record.type}>, {_construction_enumerator(record)}, "
+            f"{_cpp_string(record.category)}, {_cpp_string(record.purpose)}}},"
         )
     lines.append("}};")
     lines.append("")

@@ -146,7 +146,7 @@ keyboard selects Save, so Enter runs it:
        int saves = 0;
 
        Editor() {
-           (*save).set_shortcut("Ctrl+S");
+           (*save).set_declared_shortcut("Ctrl+S");
            (*wrap).set_checked(true);
            (*menu).set_items({
                {"editor.menu.file", "&File", {

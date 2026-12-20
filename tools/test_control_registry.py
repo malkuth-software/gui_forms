@@ -257,7 +257,7 @@ class ValidatorTests(unittest.TestCase):
         registry: cr.Registry = self._registry(_record(construction="definition"))
         self.assertIn('"definition"}', cr.render_gallery_catalog(registry))
         self.assertIn("CatalogConstruction::definition}", cr.render_abi_catalog(registry))
-        self.assertIn("CatalogConstruction::definition}", cr.render_forms_catalog(registry))
+        self.assertIn("CatalogConstruction::definition, ", cr.render_forms_catalog(registry))
         self.assertIn("CatalogConstruction::stable_id}", cr.render_abi_catalog(self._registry(_record())))
 
     def test_header_must_exist_and_declare_type(self) -> None:

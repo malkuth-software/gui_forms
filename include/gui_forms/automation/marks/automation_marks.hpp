@@ -47,7 +47,7 @@ GUI_FORMS_API void set_window_destructive(Window& window, bool destructive);
 
 // `action` on the node with stable identity `stable_id` (a control's or a
 // virtual child's) is destructive. A Command marks itself with
-// Command::set_destructive. False for an identity that is null, empty or
+// Command::set_declared_destructive. False for an identity that is null, empty or
 // not UTF-8, marking nothing.
 GUI_FORMS_API bool set_action_destructive(const char* stable_id, SemanticAction action, bool destructive);
 [[nodiscard]] GUI_FORMS_API bool action_destructive(const char* stable_id, SemanticAction action) noexcept;

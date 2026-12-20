@@ -26,7 +26,12 @@ void note_command(Command& command);
 void forget_command(const Command& command) noexcept;
 // Replaces `commands` with the live commands, oldest first.
 void fill_live_commands(std::vector<Command*>& commands);
-// Changes whenever a command is noted or forgotten.
+// Changes whenever a command is noted or forgotten, or a live command's
+// declaration changes (note_command_declared): what a model's tool for it
+// and the MCP skill's commands.md are made from.
 [[nodiscard]] std::uint64_t command_directory_generation() noexcept;
+// Records that a command's declaration changed (Command's set_declared_
+// setters). Never for the live state: a live retitle moves nothing.
+void note_command_declared() noexcept;
 
 } // namespace gui_forms::detail

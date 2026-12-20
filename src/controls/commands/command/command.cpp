@@ -20,7 +20,8 @@ Command::Command(std::string stable_id, std::string text)
         !validate_utf8(text).valid()) {
         throw std::invalid_argument("Command identity and text must be valid UTF-8");
     }
-    state_.text = std::move(text);
+    state_.text = text;
+    declaration_.text = std::move(text);
     // Offered to a model as a tool while it lives (command_directory.hpp).
     detail::note_command(*this);
 }
@@ -76,15 +77,6 @@ void Command::set_icon_id(std::string value) {
         return;
     }
     state_.icon_id = std::move(value);
-    publish_state();
-}
-
-void Command::set_shortcut(std::string value) {
-    require_command_text(value, "shortcut");
-    if (state_.shortcut == value) {
-        return;
-    }
-    state_.shortcut = std::move(value);
     publish_state();
 }
 
@@ -168,11 +160,44 @@ void Command::set_default_action(bool is_default) {
     publish_state();
 }
 
-void Command::set_destructive(bool destructive) {
-    if (state_.destructive == destructive) {
+void Command::set_declared_text(std::string text) {
+    set_text(text);
+    if (declaration_.text != text) {
+        declaration_.text = std::move(text);
+        detail::note_command_declared();
+    }
+}
+
+void Command::set_declared_description(std::string description) {
+    set_description(description);
+    if (declaration_.description != description) {
+        declaration_.description = std::move(description);
+        detail::note_command_declared();
+    }
+}
+
+// The shortcut and the destructive mark are declaration only: they never
+// change as the program runs, so the live state's copies follow the
+// declaration and nothing else sets them (a press's question, the model's
+// tool and the skill's commands.md read one value).
+void Command::set_declared_shortcut(std::string shortcut) {
+    require_command_text(shortcut, "shortcut");
+    if (declaration_.shortcut == shortcut) {
+        return;
+    }
+    state_.shortcut = shortcut;
+    declaration_.shortcut = std::move(shortcut);
+    detail::note_command_declared();
+    publish_state();
+}
+
+void Command::set_declared_destructive(bool destructive) {
+    if (declaration_.destructive == destructive) {
         return;
     }
     state_.destructive = destructive;
+    declaration_.destructive = destructive;
+    detail::note_command_declared();
     publish_state();
 }
 

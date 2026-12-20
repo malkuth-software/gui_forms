@@ -32,6 +32,11 @@ void add_registry_types(form_language::FormSchema& schema) {
     }
 }
 
+std::span<const FormCatalogEntry> registry_catalog() noexcept {
+    const std::span<const FormCatalogEntry> entries(form_catalog.data(), form_catalog.size());
+    return entries;
+}
+
 form_language::FormSchema registry_form_schema() {
     form_language::FormSchema schema{};
     add_registry_types(schema);
