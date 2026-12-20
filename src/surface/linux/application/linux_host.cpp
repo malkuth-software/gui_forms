@@ -5,6 +5,7 @@
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
 #include "linux_identity_icon.hpp"
+#include "../services/linux_printing.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -3916,6 +3917,12 @@ HostCapabilities linux_capabilities() {
   if (policy.host_scroll) {
         capabilities.available = capabilities.available | HostCapability::host_scroll;
     }
+  // Printing where the host's print command is (Services::print_sheets_impl,
+  // linux_printing.cpp): `lp` on PATH at startup. Its questions are asked
+  // by PrintDialog's panel, so no print_dialog.
+  if (gui_forms::host::detail::lp_on_path()) {
+    capabilities.available = capabilities.available | HostCapability::printing;
+  }
 #endif
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
   // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).

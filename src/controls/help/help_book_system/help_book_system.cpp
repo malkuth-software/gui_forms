@@ -366,7 +366,10 @@ const HelpBookCompileResult& HelpBookSystem::compile() {
     // dialogs, tabs not built yet); the build pass checks Show me links.
     compile_options.structure_is_complete = false;
     compiled_ = compile_helpbook_section(catalog_, skeleton, topics, compile_options);
-    section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(compiled_.section);
+    // The section moves out of the result (its index reads its text in
+    // place, so it is never copied); the result keeps the rejections.
+    section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(std::move(compiled_.section));
+    compiled_.section = HelpBookSection{};
     compiled_revision_ = catalog_.revision();
     compiled_once_ = true;
     external_section_ = false;

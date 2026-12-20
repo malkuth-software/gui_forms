@@ -27,7 +27,8 @@ reveals the tab it is on, rings it and announces it, never invoking it. The
 help tools a model calls (``helpbook_open``, ``helpbook_show``,
 ``helpbook_search``) reach the first system made. The
 system never opens a browser, a file or a network resource: external links
-and printing are raised to the program. Windows Forms' counterpart is the
+are raised to the program, and so is printing, which the viewer does itself
+through the host's print facility (`PrintDialog`) when no handler does. Windows Forms' counterpart is the
 `Help` class with `HelpProvider` and a compiled HTML Help file; GUI.Forms
 builds its help book from the program's own text instead.
 
@@ -75,7 +76,8 @@ external_link
     Raised when an external link is followed; the program decides what to
     do with it.
 print_requested
-    Raised when printing is asked for, with a `HelpPrintRequest`.
+    Raised when printing is asked for, with a `HelpPrintRequest`; a handler
+    that prints sets ``handled``, else the viewer prints the page.
 presentation_changed
     Raised when help moves between the window and the docked viewer; the
     program shows or hides its help panel.

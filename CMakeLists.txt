@@ -1040,6 +1040,7 @@ add_library(gui_forms_core STATIC
     src/core/host/types/host_services_snapshot/host_services_snapshot.cpp
     src/core/host/types/host_session_snapshot/host_session_snapshot.cpp
     src/core/host/services/host_services.cpp
+    src/core/host/printing/host_printing.cpp
     src/core/host/presentation/presentation_geometry.cpp
     src/core/host/presentation/presentation_trace.cpp
     src/core/host/presentation/presentation_shim.cpp
@@ -1698,6 +1699,8 @@ add_library(gui_forms_controls STATIC
     src/controls/message_box/message_box.cpp
     src/controls/thread_exception_dialog/thread_exception_dialog.cpp
     src/controls/about_dialog/about_dialog.cpp
+    src/controls/print_dialog/print_dialog.cpp
+    src/controls/print_dialog/print_settings_panel.cpp
     src/controls/business_card/business_card.cpp
     src/controls/business_card/card_turn.cpp
     src/controls/callout/callout.cpp
@@ -2371,6 +2374,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/application/application_menu.mm
         src/surface/macos/services/appkit_host_services.mm
         src/surface/macos/services/appkit_clipboard_image.mm
+        src/surface/macos/services/appkit_printing.mm
         src/surface/macos/services/appkit_status_items.mm
         src/surface/macos/compositor/macos_compositor.mm
         src/host/macos/locale/icu_date_pattern.cpp
@@ -2496,6 +2500,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         src/surface/linux/settings/xsettings_watch.cpp
         src/surface/linux/application/linux_event_wait.cpp
         src/surface/linux/services/linux_services.cpp
+        src/surface/linux/services/linux_printing.cpp
         src/surface/linux/services/x11_foreign_window.cpp
         src/surface/linux/services/x11_tray_icons.cpp
         # XDND drops: not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -2761,6 +2766,7 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
         src/surface/windows/services/windows_clipboard_image.cpp
         src/surface/windows/services/windows_notify_icons.cpp
         src/surface/windows/services/windows_drag_drop.cpp
+        src/surface/windows/services/windows_printing.cpp
         # Toast notifications: not compiled in a high-integrity build.
         $<$<NOT:$<BOOL:${GUI_FORMS_HIGH_INTEGRITY}>>:src/surface/windows/services/windows_toast_notifications.cpp>
         src/surface/windows/locale/windows_date_pattern.cpp

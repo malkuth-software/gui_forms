@@ -83,7 +83,10 @@ show_requested
     system reveals and rings the control the link names, invoking nothing.
 print_requested
     Raised when printing is asked for, with a `HelpPrintRequest`: the page
-    shown, or the contents book under it. The help system's handler prints.
+    shown, or the contents book under it. A handler that prints sets
+    ``handled``; otherwise the viewer prints the page through `PrintDialog`,
+    the host's print facility. Print is shown only where the host prints
+    (``HostCapability::printing``).
 status_changed
     Raised when the status strip's text changes.
 presentation_requested

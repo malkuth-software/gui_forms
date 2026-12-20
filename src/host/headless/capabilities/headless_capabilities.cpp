@@ -58,6 +58,10 @@ HostCapabilities headless_capabilities() {
                 // The reference host records each address it is asked to
                 // open (HeadlessHostServices::opened_urls) and opens none.
                 HostCapability::open_url |
+                // The reference host renders and keeps each print job's
+                // sheets (HeadlessHostServices::printed_jobs) and prints
+                // none, as a facility with its own dialog would take them.
+                HostCapability::printing | HostCapability::print_dialog |
                 // The reference host keeps each desktop notification it is
                 // asked to show (HeadlessHostServices::desktop_notification)
                 // and shows none; tests report what the user did.
