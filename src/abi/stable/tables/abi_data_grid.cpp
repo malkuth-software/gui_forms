@@ -7,6 +7,7 @@
 
 #include "../values/abi_values.hpp"
 #include "../ic/abi_data_grid_ic_checks.hpp"
+#include "../../caller_buffer.hpp"
 
 #include "gui_forms/controls/data_grid_view.hpp"
 
@@ -299,23 +300,17 @@ gf_status data_grid_column_at_body(gf_object grid, std::uint64_t index, gf_data_
     if (text_capacity < total) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, column_at_slot, "the text buffer is smaller than the column's text");
     }
-    // The three texts one after another, each view into the buffer.
+    // The three texts one after another, each view into the buffer (they
+    // fit: the total was checked above).
     gf_data_grid_column complete{};
     complete.struct_size = column_size_1_1;
-    std::uint64_t offset = 0U;
-    const std::string_view texts[3] = {held.name, held.header_text, held.data_property_name};
-    gf_utf8_view views[3] = {};
-    for (std::size_t text = 0U; text < 3U; ++text) {
-        if (!texts[text].empty()) {
-            std::memcpy(text_buffer + offset, texts[text].data(), texts[text].size());
-            views[text].data = text_buffer + offset;
-            views[text].size = texts[text].size();
-        }
-        offset += texts[text].size();
-    }
-    complete.name = views[0];
-    complete.header_text = views[1];
-    complete.data_property_name = views[2];
+    CallerBuffer output(text_buffer, text_capacity);
+    const CallerCopy name = output.append(held.name);
+    const CallerCopy header = output.append(held.header_text);
+    const CallerCopy property = output.append(held.data_property_name);
+    complete.name = gf_utf8_view{name.data, name.size};
+    complete.header_text = gf_utf8_view{header.data, header.size};
+    complete.data_property_name = gf_utf8_view{property.data, property.size};
     complete.kind = static_cast<gf_data_grid_column_kind>(held.kind);
     complete.value_kind = static_cast<gf_value_kind>(held.value_kind);
     complete.read_only = held.read_only ? 1U : 0U;
@@ -805,8 +800,10 @@ gf_status data_grid_read_cells_body(gf_object grid, std::uint64_t column, std::u
     if (text_capacity < total) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, read_cells_slot, "the text buffer is smaller than the cells' text");
     }
-    // Second pass: the values, their text one after another.
-    std::uint64_t written = 0U;
+    // Second pass: the values, their text one after another, in a buffer of
+    // the first pass's total: a provider that changed its answer between the
+    // passes is refused at the append, never past the caller's bytes.
+    CallerBuffer output(text_buffer, total);
     for (std::uint64_t offset = 0U; offset < row_count; ++offset) {
         const std::size_t position = static_cast<std::size_t>(first_row + offset);
         const BindingValue& held = cell_reference(*typed, own, in_place, position, index, scratch);
@@ -814,17 +811,12 @@ gf_status data_grid_read_cells_body(gf_object grid, std::uint64_t column, std::u
         complete.struct_size = value_size_1_0;
         std::string_view text;
         static_cast<void>(record_binding_value(held, complete, text));
-        // A provider that changed its answer between the passes cannot
-        // overrun the buffer.
-        if (text.size() > total - written) {
+        const CallerCopy copied = output.append(text);
+        if (copied.refused) {
             return fail(GF_STATUS_INTERNAL, read_cells_slot, "a cell's text changed while the cells were read");
         }
-        if (!text.empty()) {
-            std::memcpy(text_buffer + written, text.data(), text.size());
-            complete.text.data = text_buffer + written;
-            complete.text.size = text.size();
-            written += text.size();
-        }
+        complete.text.data = copied.data;
+        complete.text.size = copied.size;
         write_value_fields(complete, mutable_element_at(values, stride, offset));
     }
     return GF_STATUS_OK;

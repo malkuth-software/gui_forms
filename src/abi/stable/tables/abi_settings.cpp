@@ -17,6 +17,7 @@
 
 #include "../failure/abi_failure.hpp"
 #include "../registry/abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "../windows/abi_window_handle.hpp"
 
 #include "../../../platform/stxlib_bridge.hpp"
@@ -804,11 +805,10 @@ gf_status settings_window_placement_body(gf_object settings, gf_utf8_view name, 
     complete.y = found.bounds.y;
     complete.width = found.bounds.width;
     complete.height = found.bounds.height;
-    if (!monitor.empty()) {
-        std::memcpy(text_buffer, monitor.data(), monitor.size());
-        complete.monitor_id.data = text_buffer;
-        complete.monitor_id.size = monitor.size();
-    }
+    // It fits: the size was checked above.
+    CallerBuffer output(text_buffer, text_capacity);
+    const CallerCopy copied = output.append(monitor);
+    complete.monitor_id = gf_utf8_view{copied.data, copied.size};
     write_record(complete, placement);
     return GF_STATUS_OK;
 }
@@ -1338,11 +1338,10 @@ gf_status settings_diagnostic_at_body(gf_object settings, std::uint64_t index, g
     complete.struct_size = diagnostic_size_1_8;
     complete.issue = static_cast<gf_settings_issue>(found.issue);
     complete.line = found.line;
-    if (!key.empty()) {
-        std::memcpy(text_buffer, key.data(), key.size());
-        complete.key.data = text_buffer;
-        complete.key.size = key.size();
-    }
+    // It fits: the size was checked above.
+    CallerBuffer output(text_buffer, text_capacity);
+    const CallerCopy copied = output.append(key);
+    complete.key = gf_utf8_view{copied.data, copied.size};
     write_record(complete, diagnostic);
     return GF_STATUS_OK;
 }

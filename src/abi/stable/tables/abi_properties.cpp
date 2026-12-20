@@ -4,6 +4,7 @@
 #include "abi_tables.hpp"
 
 #include "../registry/abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "../schema/abi_schema.hpp"
 #include "../values/abi_values.hpp"
 #include "../windows/abi_window_handle.hpp"
@@ -386,20 +387,22 @@ gf_status properties_read_elements_body(gf_object object, gf_utf8_view name, std
         return fail(GF_STATUS_BUFFER_TOO_SMALL, read_elements_slot,
                     "the text buffer is smaller than the elements' text");
     }
-    // Second pass: the values, their text one after another.
-    std::uint64_t written = 0U;
+    // Second pass: the values, their text one after another, in a buffer of
+    // the first pass's total (a value whose text changed between the passes
+    // is refused at the append).
+    CallerBuffer output(text_buffer, total);
     for (offset = 0U; offset < count; ++offset) {
         const BindingValue& held = items[static_cast<std::size_t>(first + offset)];
         gf_value complete{};
         complete.struct_size = value_size_1_0;
         std::string_view text;
         static_cast<void>(record_binding_value(held, complete, text));
-        if (!text.empty()) {
-            std::memcpy(text_buffer + written, text.data(), text.size());
-            complete.text.data = text_buffer + written;
-            complete.text.size = text.size();
-            written += text.size();
+        const CallerCopy copied = output.append(text);
+        if (copied.refused) {
+            return fail(GF_STATUS_INTERNAL, read_elements_slot, "an element's text changed while the elements were read");
         }
+        complete.text.data = copied.data;
+        complete.text.size = copied.size;
         write_value_fields(complete, mutable_element_at(values, stride, offset));
     }
     return GF_STATUS_OK;

@@ -290,14 +290,7 @@ gf_status endpoint_snapshot_body(gf_paint_endpoint token, char* buffer, std::uin
         return fail(GF_STATUS_STALE_HANDLE, snapshot_slot, stale_endpoint);
     }
     const std::string text = (*endpoint).snapshot();
-    *required = text.size();
-    if (capacity < text.size()) {
-        return fail(GF_STATUS_BUFFER_TOO_SMALL, snapshot_slot, "the buffer is smaller than the snapshot");
-    }
-    if (!text.empty()) {
-        std::memcpy(buffer, text.data(), text.size());
-    }
-    return GF_STATUS_OK;
+    return write_text(text, buffer, capacity, required, snapshot_slot);
 }
 
 gf_status GF_CALL endpoint_snapshot(gf_paint_endpoint token, char* buffer, std::uint64_t capacity,

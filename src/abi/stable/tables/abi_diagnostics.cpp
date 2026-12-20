@@ -6,6 +6,7 @@
 
 #include "../failure/abi_failure.hpp"
 #include "../registry/abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "../ic/abi_diagnostics_ic_checks.hpp"
 
 #include "../../../core/failure/failure_snapshot.hpp"
@@ -186,9 +187,9 @@ gf_status GF_CALL diagnostics_failure_snapshot(gf_failure_snapshot* snapshot, gf
     for (std::uint32_t index = 0U; index < source.frame_count; ++index) {
         frames[index] = c_frame(source.frames[index]);
     }
-    if (source.message_size != 0U) {
-        std::memcpy(message_buffer, source.message.data(), source.message_size);
-    }
+    // It fits: the size was checked above.
+    CallerBuffer output(message_buffer, message_capacity);
+    static_cast<void>(output.append(std::string_view(source.message.data(), source.message_size)));
     gf_failure_snapshot complete{};
     complete.struct_size = sizeof(gf_failure_snapshot);
     complete.status = source.status;

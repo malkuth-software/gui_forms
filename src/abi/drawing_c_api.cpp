@@ -7,6 +7,7 @@
 #include "drawing_platform.hpp"
 #include "drawing_raster_service.h"
 #include "font_resolution_record.hpp"
+#include "caller_buffer.hpp"
 
 #include <algorithm>
 #include <array>
@@ -891,13 +892,10 @@ gd_result read_recorder_trace(gui_drawing::GraphicsRecorder& recorder,
                               std::uint64_t* required_size) {
     const std::string trace = recorder.deterministic_trace();
     *required_size = trace.size();
-    if (capacity < trace.size() ||
-        (trace.size() != 0U && buffer == nullptr)) {
+    gui_forms::abi1::CallerBuffer output(buffer, capacity);
+    if (output.append(trace).refused) {
         return fail(GD_ERROR_BUFFER_TOO_SMALL,
                     "trace buffer is smaller than the required byte count");
-    }
-    if (!trace.empty()) {
-        std::memcpy(buffer, trace.data(), trace.size());
     }
     return GD_OK;
 }
