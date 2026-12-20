@@ -17,8 +17,9 @@
 // - skill://<identity>/<name>: the program's own. SKILL.md's frontmatter
 //   from the program's identity (never a caller's string), its body the
 //   program's note (set_model_app_note); commands.md from the live
-//   commands with their marks (destructive, opens a dialog, needs the
-//   user); tools.md the program's registered tools' help; tasks/<id>.md one
+//   commands' declarations (CommandDeclaration, never the live state, so a
+//   live retitle leaves the digests alone) with their marks (destructive,
+//   opens a dialog, needs the user); tools.md the program's registered tools' help; tasks/<id>.md one
 //   per declared help topic, its prose and the commands and controls of the
 //   stable IDs its links name.
 // - each skill the program registered (register_model_skill), under the

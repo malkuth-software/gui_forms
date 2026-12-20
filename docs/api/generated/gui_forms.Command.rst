@@ -154,7 +154,7 @@ gui_forms::Command
 
       void example() {
           Document document;
-          document.save.set_shortcut("Ctrl+S");
+          document.save.set_declared_shortcut("Ctrl+S");
           std::shared_ptr<gf::Button> button =
               gf::make_control<gf::Button>(gf::StableId("toolbar.save"), "Save");
           (*button).bind(document.save);

@@ -101,9 +101,9 @@ private:
         const std::string_view description, const std::string_view shortcut = {}) {
         std::shared_ptr<Command> command =
             gui_forms::detail::make_library_shared<Command>(std::string(id), std::string(text));
-        (*command).set_description(std::string(description));
+        (*command).set_declared_description(std::string(description));
         if (!shortcut.empty()) {
-            (*command).set_shortcut(std::string(shortcut));
+            (*command).set_declared_shortcut(std::string(shortcut));
         }
         return command;
     }
@@ -132,7 +132,7 @@ private:
         save_ = make_command("gallery.commands.save", "Save", "Save the fixture document", "Ctrl+S");
         delete_ = make_command("gallery.commands.delete", "Delete", "Delete the fixture document");
         (*delete_).set_enabled(false);
-        (*delete_).set_destructive(true);
+        (*delete_).set_declared_destructive(true);
         (*delete_).set_availability_reason("Fixture documents are read-only");
         wrap_command_ = make_command("gallery.commands.wrap", "Word wrap", "Wrap long lines");
         (*wrap_command_).set_checked(false);
