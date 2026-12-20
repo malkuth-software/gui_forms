@@ -4,6 +4,7 @@
 
 #include "macos_view.hpp"
 #include "../application/macos_main_work.hpp"
+#include "../application/macos_window_delegates.hpp"
 #include "../application/macos_values.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 
@@ -552,6 +553,8 @@ void perform_forced_first_paint_on_main(void* context) {
         // first-frame-show: the same committed first frame, without taking key.
         [window orderFront:nil];
     }
+    // The host state: on screen now, covered or not.
+    gui_forms::host::mac_confirm_window_shown(window);
     if (_firstShowActivates == YES) {
         [NSApp activateIgnoringOtherApps:YES];
     }

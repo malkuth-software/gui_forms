@@ -216,6 +216,7 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
             [_view cancelFirstShow];
         }
         [window orderOut:nil];
+        gui_forms::host::mac_confirm_window_shown(window);
         gui_forms::host::mac_run_hidden_on_close(_run, _windowId);
         return;
     }
@@ -306,6 +307,7 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
             [_view cancelFirstShow];
         }
         [sender orderOut:nil];
+        gui_forms::host::mac_confirm_window_shown(sender);
         gui_forms::host::mac_run_hidden_on_close(_run, _windowId);
         return NO;
     }
@@ -373,7 +375,13 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 - (void)answerWindowDidChangeOcclusionState:(NSNotification*)notification {
     NSWindow* window = notification.object;
     const BOOL visible = (window.occlusionState & NSWindowOcclusionStateVisible) != 0;
+    // A paint hint only: a window ordered in wholly covered sends no change,
+    // so occlusion never writes the shown state (mac_confirm_window_shown).
     [_view notifyOcclusion:!visible];
+}
+
+- (void)confirmShown:(NSWindow*)window {
+    gui_forms::host::mac_run_report_shown(_run, _windowId, window.isVisible == YES);
 }
 - (void)windowDidMiniaturize:(NSNotification*)notification {
     gui_forms::detail::call_failing_fast(
@@ -636,3 +644,18 @@ BOOL run_popup_panel_can_become_key_window(GUIFormsPopupPanel* object) {
     return NO;
 }
 @end
+
+namespace gui_forms::host {
+
+void mac_confirm_window_shown(NSWindow* window) noexcept {
+    if (window == nil) {
+        return;
+    }
+    const id<NSWindowDelegate> delegate = window.delegate;
+    if (![delegate isKindOfClass:[GUIFormsWindowDelegate class]]) {
+        return;
+    }
+    [(GUIFormsWindowDelegate*)delegate confirmShown:window];
+}
+
+} // namespace gui_forms::host

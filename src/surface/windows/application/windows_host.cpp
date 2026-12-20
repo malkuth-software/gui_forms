@@ -2738,6 +2738,9 @@ public:
         // first-frame-show: the first frame is painted into the raster
         // above and the window cloaked until its first WM_PAINT (paint()).
         ShowWindow(hwnd_, command);
+        // The host state: this adapter showed it (a minimising show is shown
+        // and then reported minimised).
+        shown_to_run(true);
     }
 
     // The start-up work the first frame does not wait for (Windows
@@ -2829,6 +2832,8 @@ public:
     void retire_from_run() noexcept;
     void report_application_active_to_run(bool active);
     void hidden_on_close_to_run() noexcept;
+    // This adapter showed or hid the window (HostWindowing::report_shown).
+    void shown_to_run(bool shown) noexcept;
     // Shows without activating, for the floating policy.
     void show_without_activation() noexcept {
         show_with(SW_SHOWNOACTIVATE);
@@ -3678,6 +3683,7 @@ private:
     void hide_window() noexcept {
         if (hwnd_ != nullptr && !closed()) {
             ShowWindow(hwnd_, SW_HIDE);
+            shown_to_run(false);
         }
     }
 
@@ -6962,7 +6968,6 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         if ((*run).window_created(slot.id, true)) {
             (*slot.state).show_with(SW_SHOWNORMAL);
             UpdateWindow((*slot.state).native_window());
-            (*run).report_first_show(slot.id);
         }
         if (windows[primary_index].options.close_after_launch_for_testing) {
             PostMessageW((*slot.state).native_window(), WM_CLOSE, 0, 0);
@@ -7036,7 +7041,6 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             if (shows && !slot.floating) {
                 (*slot.state).show_with(windows[listed].tool_window ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
                 UpdateWindow(window);
-                (*run).report_first_show(slot.id);
             }
             if (windows[listed].options.close_after_launch_for_testing) {
                 PostMessageW(window, WM_CLOSE, 0, 0);

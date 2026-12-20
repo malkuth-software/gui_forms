@@ -4,6 +4,7 @@
 
 #include "macos_view.hpp"
 #include "../application/macos_values.hpp"
+#include "../application/macos_window_delegates.hpp"
 #include "macos_gesture_phase.hpp"
 #include "macos_scroll_phase.hpp"
 #include "../services/appkit_relative_pointer.hpp"
@@ -907,6 +908,7 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
     if (window.canBecomeKeyWindow && !window.isKeyWindow) {
         // first-frame-show: the window is on screen already, its view took the contact.
         [window makeKeyAndOrderFront:nil];
+        gui_forms::host::mac_confirm_window_shown(window);
     }
     [window makeFirstResponder:self];
 }

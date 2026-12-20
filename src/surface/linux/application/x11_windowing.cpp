@@ -111,11 +111,10 @@ HostWindowAdmission X11Windowing::open(LinuxApplicationWindow entry,
     (*window).ready();
     report_native_frame(*window);
   }
-  // The first show, through the first-frame gate (NativeWindow::action),
-  // and the record shown because it ran.
+  // The first show, through the first-frame gate (NativeWindow::action);
+  // map_for_show confirms it when the window is mapped.
   if (window_created(id, initially_visible) && !floating) {
     (*window).action(ActionKind::show);
-    report_first_show(id);
   }
   return admission;
 }

@@ -830,26 +830,43 @@ bool HostWindowing::policy_visible(HostWindowId window) const noexcept {
     return visible;
 }
 
-void HostWindowing::apply_visibility(WindowRecord& entry) {
-    if (!host_window_kind_traits(entry.kind).floating) {
-        return;
+HostServiceStatus HostWindowing::settle_visibility(WindowRecord& entry) {
+    if (!entry.created()) {
+        return {};
     }
     const HostWindowId window = entry.id;
+    const bool floating = host_window_kind_traits(entry.kind).floating;
     const bool wanted = policy_visible(window);
     if (wanted == entry.shown()) {
-        return;
+        entry.asked_host.reset();
+        return {};
     }
+    if (entry.asked_host == std::optional<bool>(wanted)) {
+        // Asked already; the adapter's confirmation settles it.
+        return {};
+    }
+    // Recorded before the call: an adapter may confirm within it.
+    entry.asked_host = wanted;
     const HostServiceStatus status = wanted ? show_impl(window) : hide_impl(window);
     WindowRecord* current = record(window);
-    if (current == nullptr || !status.accepted()) {
-        return;
+    if (current == nullptr) {
+        return status;
     }
-    (*current).set_shown(wanted);
-    if (wanted) {
+    if (!status.accepted()) {
+        if ((*current).asked_host == std::optional<bool>(wanted)) {
+            (*current).asked_host.reset();
+        }
+        if (!floating) {
+            ++snapshot_.rejected_requests;
+        }
+        return status;
+    }
+    if (floating && wanted) {
         ++snapshot_.policy_shows;
-    } else {
+    } else if (floating) {
         ++snapshot_.policy_hides;
     }
+    return status;
 }
 
 void HostWindowing::apply_floating_visibility() {
@@ -864,7 +881,7 @@ void HostWindowing::apply_floating_visibility() {
     for (const HostWindowId identity : identities) {
         WindowRecord* entry = record(identity);
         if (entry != nullptr) {
-            apply_visibility(*entry);
+            static_cast<void>(settle_visibility(*entry));
         }
     }
 }
@@ -874,22 +891,28 @@ bool HostWindowing::window_created(HostWindowId window, bool initially_visible) 
     if (entry == nullptr || (*entry).created()) {
         return false;
     }
-    // A show or hide the program asked for before creation stands: its
-    // native show or hide ran (set_visible), and the request is the
-    // program's. Otherwise the description's visibility is the request and
-    // nothing has shown the window yet.
-    const bool asked = (*entry).state != WindowRecordState::not_created;
-    if (!asked) {
+    // A wish the program voiced before creation stands; otherwise the
+    // description's visibility is the wish.
+    if (!(*entry).wish_voiced) {
         (*entry).requested_visible = initially_visible;
     }
+    // The host state: shown if the adapter confirmed a show before
+    // creation, else hidden.
     (*entry).apply(WindowRecordEvent::created);
     const HostWindowKindTraits traits = host_window_kind_traits((*entry).kind);
-    const bool adapter_shows = !asked && initially_visible && !traits.floating;
-    try {
-        apply_visibility(*entry);
-    } catch (...) {
-        // The adapter's show failed; the window stays hidden and the next
-        // policy change tries again.
+    // The wish read now, after the window's ready callbacks.
+    const bool adapter_shows = !traits.floating && (*entry).requested_visible && !(*entry).shown() &&
+                               (*entry).asked_host != std::optional<bool>(true);
+    if (adapter_shows) {
+        // Asked of the adapter by this answer; its confirmation settles it.
+        (*entry).asked_host = true;
+    } else {
+        try {
+            static_cast<void>(settle_visibility(*entry));
+        } catch (...) {
+            // The adapter's show or hide failed; the host state stays and the
+            // next change settles again.
+        }
     }
     // The first frame was reported before the window was wired to its
     // model; now it is, an oversized frame can be fitted (stage VA).
@@ -905,13 +928,27 @@ bool HostWindowing::window_created(HostWindowId window, bool initially_visible) 
     return adapter_shows;
 }
 
-void HostWindowing::report_first_show(HostWindowId window) noexcept {
-    WindowRecord* entry = record(window);
-    // Only a created window is shown by its adapter (next() keeps the rest).
-    if (entry == nullptr || !(*entry).created()) {
+void HostWindowing::report_shown(HostWindowId window, bool shown) noexcept {
+    if (stxlib::current_thread() != ui_thread_) {
         return;
     }
-    (*entry).apply(WindowRecordEvent::shown);
+    WindowRecord* entry = record(window);
+    if (entry == nullptr) {
+        return;
+    }
+    (*entry).apply(shown ? WindowRecordEvent::shown : WindowRecordEvent::hidden);
+    if ((*entry).asked_host == std::optional<bool>(shown)) {
+        (*entry).asked_host.reset();
+    }
+    // A wish that changed while the ask was outstanding is asked now.
+    if (snapshot_.shutdown) {
+        return;
+    }
+    try {
+        static_cast<void>(settle_visibility(*entry));
+    } catch (...) {
+        // The adapter's show or hide failed; the next change settles again.
+    }
 }
 
 void HostWindowing::report_program_visibility(HostWindowId window, bool visible) noexcept {
@@ -923,7 +960,15 @@ void HostWindowing::report_program_visibility(HostWindowId window, bool visible)
         return;
     }
     (*entry).requested_visible = visible;
-    (*entry).set_shown(visible);
+    if (!(*entry).created()) {
+        (*entry).wish_voiced = true;
+    }
+    // The handle asks the host now, unless the host is there already.
+    if ((*entry).shown() == visible) {
+        (*entry).asked_host.reset();
+    } else {
+        (*entry).asked_host = visible;
+    }
 }
 
 HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) {
@@ -938,19 +983,14 @@ HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) 
         return reject(HostServiceError::invalid_argument);
     }
     (*entry).requested_visible = visible;
-    if (host_window_kind_traits((*entry).kind).floating) {
-        apply_visibility(*entry);
+    if (!(*entry).created()) {
+        // The wish waits for window_created, which acts on it.
+        (*entry).wish_voiced = true;
         return {};
     }
-    const HostServiceStatus status = visible ? show_impl(window) : hide_impl(window);
-    WindowRecord* current = record(window);
-    if (current != nullptr && status.accepted()) {
-        (*current).set_shown(visible);
-    }
-    if (!status.accepted()) {
-        ++snapshot_.rejected_requests;
-    }
-    return status;
+    const bool floating = host_window_kind_traits((*entry).kind).floating;
+    const HostServiceStatus status = settle_visibility(*entry);
+    return floating ? HostServiceStatus{} : status;
 }
 
 HostServiceStatus HostWindowing::set_shown_while_inactive(HostWindowId window, bool shown) {
@@ -965,7 +1005,7 @@ HostServiceStatus HostWindowing::set_shown_while_inactive(HostWindowId window, b
         return reject(HostServiceError::invalid_argument);
     }
     (*entry).shown_while_inactive = shown;
-    apply_visibility(*entry);
+    static_cast<void>(settle_visibility(*entry));
     return {};
 }
 
@@ -1003,8 +1043,10 @@ void HostWindowing::report_hidden_on_close(HostWindowId window) noexcept {
         return;
     }
     (*entry).requested_visible = false;
-    // Hidden, minimised or not (THROW_INVENTORY W8: minimized stayed set).
+    // The adapter hid it (the host state), minimised or not (THROW_INVENTORY
+    // W8: minimized stayed set); nothing is asked of the host any more.
     (*entry).apply(WindowRecordEvent::hidden);
+    (*entry).asked_host.reset();
 }
 
 void HostWindowing::follow_primary(WindowRecord& primary) {

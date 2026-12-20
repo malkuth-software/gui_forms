@@ -108,10 +108,9 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
         (*window).ready();
         report_native_frame(*window);
     }
-    // The first show, and the record shown because it ran.
+    // The first show; the layer's set_visible confirms it.
     if (window_created(id, initially_visible) && !floating) {
         (*window).set_visible(true);
-        report_first_show(id);
     }
     return admission;
 }
