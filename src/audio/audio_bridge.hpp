@@ -180,9 +180,13 @@ static_assert(static_cast<int>(AudioNoticeKind::server_lost) ==
 }
 
 // The STXlib configuration of `config`, borrowing its text; false (with the
-// field) for text that is not UTF-8.
+// field) for a backend outside the set or text that is not UTF-8.
 [[nodiscard]] inline bool stxlib_config(const AudioStreamConfig& config, stxlib::audio::StreamConfig& result,
                                         std::string_view& refused) noexcept {
+    if (static_cast<std::uint8_t>(config.backend) > static_cast<std::uint8_t>(AudioBackend::haiku)) {
+        refused = "backend";
+        return false;
+    }
     stxlib::audio::StreamConfig made{};
     made.rate = config.rate;
     made.output_channels = config.output_channels;
