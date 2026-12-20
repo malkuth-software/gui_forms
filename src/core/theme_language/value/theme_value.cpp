@@ -11,6 +11,7 @@
 
 #include "../../collections/array.hpp"
 #include "theme_value.hpp"
+#include "accent_families.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "../../failure/proven_calls.hpp"
@@ -1226,43 +1227,6 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
     return true;
 }
 
-// Authored accent chart. Host RGB values choose a colour family only.
-// Adjacent system blues (including different brightness preferences)
-// share one hue and luminance. Achromatic hints take the sheet's default.
-// The sheet assigns a separate OKLCH lightness and chroma to each surface.
-struct AccentStop final {
-    double end_degrees{};
-    Color sample{};
-};
-
-constexpr std::array<AccentStop, 12> accent_chart{{
-    {12.0, Color::rgba(177, 69, 105)},
-    {41.0, Color::rgba(183, 75, 65)},
-    {72.0, Color::rgba(180, 99, 45)},
-    {106.0, Color::rgba(171, 127, 34)},
-    {135.0, Color::rgba(115, 137, 54)},
-    {164.0, Color::rgba(49, 133, 84)},
-    {201.0, Color::rgba(23, 127, 122)},
-    {235.0, Color::rgba(28, 124, 157)},
-    {270.0, Color::rgba(50, 108, 180)},
-    {294.0, Color::rgba(80, 96, 177)},
-    {327.0, Color::rgba(133, 83, 166)},
-    {360.0, Color::rgba(177, 69, 105)},
-}};
-
-Color chart_accent(Color hint, Color fallback) noexcept {
-    const OklchColour sample = oklch_of(hint);
-    if (sample.chroma < 0.025) {
-        return fallback;
-    }
-    for (const AccentStop& stop : accent_chart) {
-        if (sample.hue_degrees < stop.end_degrees) {
-            return stop.sample;
-        }
-    }
-    return fallback;
-}
-
 bool ValuePass::colour_from_env(std::uint32_t function) {
     const std::uint32_t token = value_.components[function].token;
     ChildList children{};
@@ -1302,7 +1266,9 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
         hint = highlight ? (*context_.system_colours).highlight : (*context_.system_colours).accent;
     }
     const Color source = hint.value_or(*fallback);
-    const Color colour = chart ? chart_accent(source, *fallback) : source;
+    // The hint stays as the host or user gave it; only the resolved family
+    // enters the sheet (accent_families.hpp).
+    const Color colour = chart ? palette_accent(source, *fallback) : source;
     replace_with_colour(function, colour);
     return true;
 }

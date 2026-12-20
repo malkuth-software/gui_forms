@@ -110,26 +110,38 @@ reported). GUI.Theme reads the accent in Color and neither hint in Depth.
 
 `env(palette-accent, <color>)` uses the same accent hint as
 `env(system-accent, <color>)`. It measures the hint in OKLCH and returns
-one calibrated sRGB sample. An input with chroma below 0.025 uses the
-fallback. The two standard blues `#007AFF` and `#0078D4` both give
-`#326CB4`. Use the sample's hue in relative OKLCH colors to choose
-lightness independently for each surface.
+one of sixteen authored sRGB samples, opaque, by hue alone: a lookup with no
+interpolation, so equal hints give the same sample on every host, in either
+scheme and after relaunch. A hint with chroma below 0.025 gives the fallback
+as written, alpha included; the hint's alpha chooses nothing. The hint itself
+is not changed: `env(system-accent)` still reads it raw, and a program's own
+colour stays its own. The standard blues `#007AFF`, `#0A84FF`, `#0078D4` and
+`#0078D7`, and `#0000FF`, all give `#326CB4`. Use the sample's hue in
+relative OKLCH colors to choose lightness independently for each surface.
 
 | Hue in degrees | Family | Sample |
 |---|---|---|
-| 327 to 360 or 0 to 12 | Rose | `#B14569` |
-| 12 to 41 | Coral | `#B74B41` |
-| 41 to 72 | Copper | `#B4632D` |
-| 72 to 106 | Ochre | `#AB7F22` |
-| 106 to 135 | Olive | `#738936` |
-| 135 to 164 | Fern | `#318554` |
-| 164 to 201 | Lagoon | `#177F7A` |
-| 201 to 235 | Sky | `#1C7C9D` |
-| 235 to 270 | Cobalt | `#326CB4` |
-| 270 to 294 | Iris | `#5060B1` |
-| 294 to 327 | Plum | `#8553A6` |
+| 348.59 to 360 or 0 to 15.15 | Rose | `#B14569` |
+| 15.15 to 39.63 | Coral | `#B74B41` |
+| 39.63 to 66.33 | Warm | `#B4632D` |
+| 66.33 to 89.01 | Ochre | `#AB7F22` |
+| 89.01 to 114.00 | Yellow | `#EBC900` |
+| 114.00 to 138.43 | Olive | `#738936` |
+| 138.43 to 162.25 | Fern | `#318554` |
+| 162.25 to 179.90 | Pine | `#1C5544` |
+| 179.90 to 208.31 | Lagoon | `#177F7A` |
+| 208.31 to 236.67 | Sky | `#1C7C9D` |
+| 236.67 to B | Air | `#70A8DA` |
+| B to 266.00 | Cobalt | `#326CB4` |
+| 266.00 to 277.00 | Iris | `#5060B1` |
+| 277.00 to 296.45 | Violet | `#9C9ED9` |
+| 296.45 to 322.58 | Plum | `#8553A6` |
+| 322.58 to 348.59 | Orchid | `#AC609D` |
 
-Each range includes its lower bound and excludes its upper bound.
+Each range includes its lower bound and excludes its upper bound. The Air and
+Cobalt cut B moves with the hint's chroma C: B = 252.50 − 3.50 t, where
+t = clamp((C − 0.100) / 0.040, 0, 1), so B is 252.50 at C ≤ 0.10 and 249.00
+at C ≥ 0.14.
 
 ```css
 * { --frame: env(palette-accent, #326cb4); }
