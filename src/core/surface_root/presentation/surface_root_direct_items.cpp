@@ -30,7 +30,7 @@ detail::DirectPaintTarget SurfaceRoot::engine_direct_target(const Control& contr
         return none;
     }
     // A specification keeps commands only; an item would be lost to it.
-    if (specifying_parts_ != nullptr || piece_table_ != nullptr || keep_table_ != nullptr) {
+    if (specifying_parts_ != nullptr || !std::holds_alternative<NoItemScope>(item_scope_)) {
         return none;
     }
     // The backplane image's replay (replay_backplane_subtree) draws every

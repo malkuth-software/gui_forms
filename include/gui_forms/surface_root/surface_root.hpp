@@ -5185,20 +5185,30 @@ private:
     // note_opaque_cover write; null otherwise. Observing: the block is the
     // recording control's, alive for the run.
     detail::tracker::SpecifiedParts* specifying_parts_{};
-    // The item piece open in the specification run: the
-    // control's block that holds the table, the piece and the row's origin
-    // in the recording control's coordinates; null while none is open.
-    detail::tracker::SpecifiedParts* piece_table_{};
-    std::uint32_t open_piece_{};
-    Point open_piece_origin_{};
-    // A keepable scope: the block, the row's piece and its new
-    // origin, and the commands and entries recorded when it opened (keep()
-    // refuses once anything was specified inside); null while none.
-    detail::tracker::SpecifiedParts* keep_table_{};
-    std::uint32_t keep_piece_{};
-    Point keep_origin_{};
-    std::size_t keep_commands_{};
-    std::size_t keep_entries_{};
+    // The specification run's item scope (PartItemScope), one value: none;
+    // an open piece (the control's block that holds the table, the piece and
+    // the row's origin in the recording control's coordinates); or a
+    // keepable scope (the block, the row's piece and its new origin, and the
+    // commands and entries recorded when it opened: keep() refuses once
+    // anything was specified inside). Observing: the block is the recording
+    // control's, alive for the run. A specification run saves the scope it
+    // finds and restores it whole as it ends, so a run inside another
+    // leaves the outer run's open piece as it was.
+    struct NoItemScope final {};
+    struct OpenItemPiece final {
+        detail::tracker::SpecifiedParts* table{};
+        std::uint32_t piece{};
+        Point origin{};
+    };
+    struct KeepableItemPiece final {
+        detail::tracker::SpecifiedParts* table{};
+        std::uint32_t piece{};
+        Point origin{};
+        std::size_t commands{};
+        std::size_t entries{};
+    };
+    using ItemScope = std::variant<NoItemScope, OpenItemPiece, KeepableItemPiece>;
+    ItemScope item_scope_{};
     // Light-plane composites by ordinal (recording_light_raster): a count
     // of the recordings begun (present_from_specification and the immediate
     // path's record_display_chunk advance it), and the recording and

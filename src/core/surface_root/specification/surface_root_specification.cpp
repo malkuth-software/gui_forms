@@ -398,10 +398,12 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
                          detail::tracker::SpecifiedParts& specification_in) noexcept
             : root(root_in), recorder(recorder_in), specification(specification_in),
               previous_control(root_in.recording_control_), previous_painter(root_in.recording_painter_),
-              previous_parts(root_in.specifying_parts_) {
+              previous_parts(root_in.specifying_parts_), previous_scope(root_in.item_scope_) {
             // The checked comparison asks each subject's declaration once
-            // per run (check_part_against_declaration).
+            // per run (check_part_against_declaration). The run opens with
+            // no item scope of its own.
             root.checked_declaration_control_ = nullptr;
+            root.item_scope_ = NoItemScope{};
         }
         SpecificationRun(const SpecificationRun&) = delete;
         SpecificationRun& operator=(const SpecificationRun&) = delete;
@@ -411,9 +413,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
             root.recording_control_ = previous_control;
             root.recording_painter_ = previous_painter;
             root.specifying_parts_ = previous_parts;
-            // A scope left open by a routine that threw is closed with it.
-            root.piece_table_ = nullptr;
-            root.keep_table_ = nullptr;
+            // The run's own scope, one left open by a routine that threw
+            // included, ends with it; the scope it found comes back whole.
+            root.item_scope_ = previous_scope;
             root.checked_declaration_control_ = nullptr;
             if (!commands_taken) {
                 recorder.release_commands(specification.commands());
@@ -426,6 +428,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         const Control* previous_control{};
         detail::RecordingPainter* previous_painter{};
         detail::tracker::SpecifiedParts* previous_parts{};
+        ItemScope previous_scope{};
         bool commands_taken{};
     };
     SpecificationRun run(*this, recorder, specification);
@@ -845,8 +848,8 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
     keepable = false;
     // Only the root's specifying recorder, outside another scope.
     if (specifying_parts_ == nullptr || recording_painter_ == nullptr || recording_control_ == nullptr ||
-        &painter != static_cast<const Painter*>(recording_painter_) || piece_table_ != nullptr ||
-        keep_table_ != nullptr) {
+        &painter != static_cast<const Painter*>(recording_painter_) ||
+        !std::holds_alternative<NoItemScope>(item_scope_)) {
         return false;
     }
     detail::RecordingPainter& recorder = *recording_painter_;
@@ -864,11 +867,7 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
         // Keepable: the routine decides (PartItemScope::keep). Nothing is
         // appended or opened now; what the routine draws instead goes to the
         // control's block, so a row is never both kept and drawn.
-        keep_table_ = &table;
-        keep_piece_ = found;
-        keep_origin_ = placed;
-        keep_commands_ = recorder.command_count();
-        keep_entries_ = table.entry_count();
+        item_scope_ = KeepableItemPiece{&table, found, placed, recorder.command_count(), table.entry_count()};
         keepable = true;
         return false;
     }
@@ -888,16 +887,19 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
     recorder.release_commands(table.commands());
     content.begin();
     recorder.adopt_commands(content.commands());
-    piece_table_ = &table;
-    open_piece_ = piece;
-    open_piece_origin_ = placed;
+    item_scope_ = OpenItemPiece{&table, piece, placed};
     specifying_parts_ = &content;
     return true;
 }
 
 bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept {
-    detail::tracker::SpecifiedParts* const table = keep_table_;
-    keep_table_ = nullptr;
+    const KeepableItemPiece* const keepable = std::get_if<KeepableItemPiece>(&item_scope_);
+    if (keepable == nullptr) {
+        return false;
+    }
+    const KeepableItemPiece scope = *keepable;
+    item_scope_ = NoItemScope{};
+    detail::tracker::SpecifiedParts* const table = scope.table;
     if (table == nullptr || recording_painter_ == nullptr ||
         &painter != static_cast<const Painter*>(recording_painter_) || specifying_parts_ != table) {
         return false;
@@ -906,7 +908,7 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     // Something was specified inside the scope before keep() was asked: the
     // row is drawn, not kept (a routine that asks after drawing is wrong,
     // and fails under checking).
-    if (recorder.command_count() != keep_commands_ || (*table).entry_count() != keep_entries_) {
+    if (recorder.command_count() != scope.commands || (*table).entry_count() != scope.entries) {
         if (detail::published_checking()) {
             detail::fail_fast("surface_root.published_checking",
                               "published checking: PartItemScope::keep asked after the row drew something");
@@ -915,7 +917,7 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     }
     bool appended = false;
     try {
-        appended = (*table).append_piece(keep_piece_, keep_origin_, recorder.command_count());
+        appended = (*table).append_piece(scope.piece, scope.origin, recorder.command_count());
     } catch (const std::exception&) {
         // No room for the piece (std::bad_alloc or std::length_error): the
         // row is drawn, not kept.
@@ -924,22 +926,26 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     if (!appended) {
         return false;
     }
-    (*table).use_piece(keep_piece_);
+    (*table).use_piece(scope.piece);
     return true;
 }
 
 void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcept {
     // A keepable scope whose routine did not keep: nothing to close.
-    keep_table_ = nullptr;
-    detail::tracker::SpecifiedParts* const held = piece_table_;
-    piece_table_ = nullptr;
-    if (held == nullptr || recording_painter_ == nullptr ||
+    const OpenItemPiece* const open = std::get_if<OpenItemPiece>(&item_scope_);
+    if (open == nullptr) {
+        item_scope_ = NoItemScope{};
+        return;
+    }
+    const OpenItemPiece scope = *open;
+    item_scope_ = NoItemScope{};
+    if (scope.table == nullptr || recording_painter_ == nullptr ||
         &painter != static_cast<const Painter*>(recording_painter_)) {
         return;
     }
     detail::RecordingPainter& recorder = *recording_painter_;
-    detail::tracker::SpecifiedParts& table = *held;
-    detail::tracker::SpecifiedParts& content = table.piece_content(open_piece_);
+    detail::tracker::SpecifiedParts& table = *scope.table;
+    detail::tracker::SpecifiedParts& content = table.piece_content(scope.piece);
     recorder.release_commands(content.commands());
     content.finish();
     recorder.resume_commands(table.commands());
@@ -948,7 +954,7 @@ void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcep
         table.note_painted_at_once();
     }
     try {
-        static_cast<void>(table.append_piece(open_piece_, open_piece_origin_, recorder.command_count()));
+        static_cast<void>(table.append_piece(scope.piece, scope.origin, recorder.command_count()));
     } catch (const std::exception&) {
         // No room for the piece (std::bad_alloc or std::length_error). The row is lost to this specification: presenting again from it
         // is refused, so the next paint mark specifies it whole.
