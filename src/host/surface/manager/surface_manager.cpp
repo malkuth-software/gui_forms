@@ -259,8 +259,8 @@ struct WindowTitle final {
     }
 };
 
-// A framed window's client size is changed in the surface; the primary
-// window's is the surface's, decided by the host.
+// A framed window's client size is changed in the surface; an unframed
+// primary window's is the surface's, decided by the host.
 struct WindowClientSize final {
     std::weak_ptr<NativeWindow> owner{};
     const stxlib::ThreadIdentity thread{stxlib::current_thread()};
@@ -1426,6 +1426,7 @@ Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::B
     extent = Size{std::max(1.0, start.extent.width), std::max(1.0, start.extent.height)};
     scale = std::isfinite(start.scale) && start.scale > 0.0 ? start.scale : 1.0;
     desk.set_extent(extent);
+    desk.set_primary_framed(start.primary_framed);
     layers_.reserve(4U * HostWindowing::maximum_windows + 1U);
     device_rects_.reserve(maximum_compose_rects);
     policy_ = host.presentation_policy();
@@ -2742,8 +2743,16 @@ void Runtime::handle_touch(const SurfaceInputRecord& record) {
     if (route.pointer) {
         handle_pointer(touch_as_pointer(record, action));
         if (action == SurfacePointerAction::up || action == SurfacePointerAction::cancel) {
-            // A finger does not hover once lifted.
-            handle_pointer(touch_as_pointer(record, SurfacePointerAction::leave));
+            // A finger does not hover once lifted, except over the window
+            // capsule: its close is a sequence of presses that leaving it
+            // disarms, so a lift there stays until the next press or move.
+            const SurfaceDeskPart lifted = desk.hit(record.position).part;
+            const bool on_capsule = action == SurfacePointerAction::up &&
+                                    (lifted == SurfaceDeskPart::capsule_left || lifted == SurfaceDeskPart::capsule_help ||
+                                     lifted == SurfaceDeskPart::capsule_right);
+            if (!on_capsule) {
+                handle_pointer(touch_as_pointer(record, SurfacePointerAction::leave));
+            }
         }
         return;
     }
@@ -2915,8 +2924,8 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
         if (candidate.closed) {
             continue;
         }
-        // The desk keeps every layer's frame top reachable; the primary
-        // window fills the surface, a maximised one all of it.
+        // The desk keeps every layer's frame top reachable; an unframed
+        // primary window fills the surface, a maximised one all of it.
         const std::optional<Rect> placed = desk.content(candidate.window_id);
         if (placed.has_value() && *placed != candidate.content) {
             candidate.apply_content(*placed);

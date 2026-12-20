@@ -40,6 +40,15 @@ windows, never to an empty frame. Layout follows the retained rules of
 every host: a window lays out when its size or content changes, never per
 input event ([The window loop](the-window-loop.md)).
 
+## Windows
+
+The screen has no chrome of its own around it, so the program's main
+window has a frame like any other window: it opens centred at its
+initial size, with its title bar and window controls. The title bar
+moves it with the mouse or a finger. Closing the main window, by its
+close control or by the program, ends the run as SIGTERM does, and the
+terminal comes back.
+
 ## Input
 
 - **Keyboard.** Keys arrive as USB HID usages, with the modifiers. Text is
@@ -124,14 +133,15 @@ none and keeps the defaults.
 | Variable | Values | Default |
 |---|---|---|
 | `GUI_FORMS_HOST` | `framebuffer` chooses the framebuffer where the X11 host is built too | X11 |
-| `GUI_FORMS_FRAMEBUFFER_ORDER` | `bgrx` or `rgbx`: the 32-bit channel order where the device does not report it (FreeBSD); overrides a reported one | `bgrx` |
+| `GUI_FORMS_FRAMEBUFFER_ORDER` | `bgrx` or `rgbx`: the 32-bit channel order where the device does not report it (FreeBSD); overrides a reported one | `rgbx` |
 | `GUI_FORMS_FRAMEBUFFER_PAGE_FLIP` | `0` presents into the visible page only | two pages where the device pans |
 | `GUI_FORMS_FRAMEBUFFER_SWITCH_KEYS` | `1` lets Ctrl+Alt+Fn switch terminals | off |
 | `GUI_FORMS_FRAMEBUFFER_SCALE` | device pixels per logical unit, 1 to 4 | 1 |
 
 The Raspberry Pi firmware's framebuffer under FreeBSD reports `fbswap: 1`
-in its boot messages: red is in the lowest byte, so it takes
-`GUI_FORMS_FRAMEBUFFER_ORDER=rgbx`.
+in its boot messages: red is in the lowest byte, the default. An x86
+machine's UEFI framebuffer under FreeBSD is BGRX and takes
+`GUI_FORMS_FRAMEBUFFER_ORDER=bgrx`.
 
 ## Permissions
 
@@ -155,4 +165,9 @@ only.
   display from its presents.
 - Keyboard text follows the US layout.
 - A high-integrity build reads no environment, so its channel order is
-  BGRX where the device does not report one.
+  RGBX where the device does not report one.
+- Nothing may read the framebuffer's memory through the kernel. On FreeBSD
+  arm64 a `write(2)` from a mapping of `/dev/fb0` into a file, or of 8 KiB
+  or more into a pipe, panics the kernel, and so does a debugger reading
+  that memory. The host only stores into its mapping, and keeps it out of
+  core dumps and child processes.

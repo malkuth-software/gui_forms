@@ -8,15 +8,18 @@ It shows what a first run on a new board checks:
 - **Channel order.** Three swatches, each named red, green or blue. A
   swatch whose colour does not match its name means the host wrote the
   wrong channel order: set `GUI_FORMS_FRAMEBUFFER_ORDER` to the other of
-  `bgrx` and `rgbx`.
+  `bgrx` and `rgbx` (RGBX where the device does not report it).
+- **Window.** The panel's window has its own title bar: drag it with the
+  mouse or a finger. Its close control ends the program.
 - **Touch.** Three large buttons count taps. The small `s` button is
   pressed by a tap just outside it, because touch targeting grows a small
   target by the fixed finger size; a mouse click at the same point misses
   it ([Touch and control size](../../docs/user/touch-and-control-size.md)).
 - **Keyboard.** A text box.
 
-Close it with the window's close control, or stop it with SIGTERM or
-Ctrl+C. The terminal comes back either way.
+Close it with the window's close control (the capsule's right half: three
+taps), or stop it with SIGTERM or Ctrl+C. The terminal comes back either
+way.
 
 ## Build
 
