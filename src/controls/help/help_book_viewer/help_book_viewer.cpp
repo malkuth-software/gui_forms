@@ -71,7 +71,12 @@ public:
         Control::Ptr status{};
     };
 
-    HelpPageColumn(StableId stable_id, Parts parts) : Control(std::move(stable_id)), parts_(std::move(parts)) {
+    HelpPageColumn(StableId stable_id, Parts parts) : Control(std::move(stable_id)), parts_(std::move(parts)) {}
+
+    // The children join once a shared owner holds the column: add_child needs
+    // one for its cycle checks (make_control calls this after construction).
+    static constexpr bool initialize_tree_after_construction = true;
+    void initialize_control_tree() {
         add_child(parts_.find_field);
         add_child(parts_.find_previous);
         add_child(parts_.find_next);
