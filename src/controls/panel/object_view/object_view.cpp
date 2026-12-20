@@ -2348,10 +2348,10 @@ void ObjectView::paint_details(Painter& painter) {
     band.states = parts().header.drawn_state_set();
     band.key.set(PartKey{"header", {}, {}});
     paint_shown(painter, band);
-    for (const VisibleColumn& shown : visible_columns) {
-        const std::size_t index = shown.index;
+    for (const VisibleColumn& visible : visible_columns) {
+        const std::size_t index = visible.index;
         const ObjectDetailsColumn& column = details_columns_[index];
-        const Rect cell = shown.cell;
+        const Rect cell = visible.cell;
         const ColumnParts declared_column = declared_column_parts(index);
         const std::string column_id = std::string(stable_id().value()) + ".column." + column.id.value;
         const stxlib::Optional<std::size_t> column_key_index = stxlib::Optional<std::size_t>::of(index);
@@ -2437,11 +2437,11 @@ void ObjectView::paint_details(Painter& painter) {
             }
             paint_shown(painter, plate);
         }
-        for (const VisibleColumn& shown : visible_columns) {
-            const std::size_t index = shown.index;
+        for (const VisibleColumn& visible : visible_columns) {
+            const std::size_t index = visible.index;
             const ObjectDetailsColumn& column = details_columns_[index];
             const ObjectDetailsCell& value = item.cells[index];
-            const Rect cell{shown.cell.x, row.y, shown.cell.width, row.height};
+            const Rect cell{visible.cell.x, row.y, visible.cell.width, row.height};
             const double left_padding = index == 0U ? 34.0 : 6.0;
             const double text_width = std::max(0.0, cell.width - left_padding - 6.0);
             const std::size_t text_slot = cache_slot;
