@@ -69,9 +69,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsApplicationIdentity.cmake")
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsAudioTargets.cmake")
     include(CMakeFindDependencyMacro)
     find_dependency(Threads)
-    if("@GUI_FORMS_AUDIO_VORBIS_BACKEND@" STREQUAL "stx")
-        find_dependency(stx_vorbis CONFIG)
-    endif()
+    # GUIForms::Audio links stxlib::audio (from stxlib, found above) and the
+    # stx Ogg decoder.
+    find_dependency(stx_vorbis CONFIG)
     include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsAudioTargets.cmake")
 endif()
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsA661Targets.cmake")

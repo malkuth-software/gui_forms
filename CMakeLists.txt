@@ -160,9 +160,7 @@ if(GUI_FORMS_CHECKED_BORROWS)
     endif()
 endif()
 
-option(GUI_FORMS_BUILD_AUDIO "Build portable PCM audio service" OFF)
-set(GUI_FORMS_AUDIO_VORBIS_BACKEND "stx" CACHE STRING "Ogg decoder: stx (default) or stb")
-set_property(CACHE GUI_FORMS_AUDIO_VORBIS_BACKEND PROPERTY STRINGS stx stb)
+option(GUI_FORMS_BUILD_AUDIO "Build GUIForms::Audio: devices, streams, clips and the mixer over stxlib::audio" OFF)
 option(GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT "Build the development audio loop transport" OFF)
 # gui_forms.a661 (cmake/A661.cmake): ARINC 661 definition files. Not in a
 # high-integrity build.

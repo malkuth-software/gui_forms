@@ -45,7 +45,6 @@ against the installed SDK.
 | `GUI_FORMS_ENABLE_WINDOWS_HOST` | ON on Windows | Build the Win32 DIB host |
 | `GUI_FORMS_ENABLE_LINUX_HOST` | OFF | Build the X11 host; requires Linux and Skia |
 | `GUI_FORMS_BUILD_AUDIO` | OFF | Build `GUIForms::Audio` |
-| `GUI_FORMS_AUDIO_VORBIS_BACKEND` | `stx` | Ogg decoder: `stx` or `stb` |
 | `GUI_FORMS_INSTALL_FALLBACK_FONTS` | ON | Embed the nine Noto fallback faces in the font pack, and install their OFL texts as the `fallback_fonts` component ([Fallback fonts](#fallback-fonts)) |
 | `GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY` | OFF | Development builds only: read the bundled faces from `GUI_FORMS_FONT_DIR`, or else this checkout's `assets/fonts`, before the embedded pack ([Embedded font pack](#embedded-font-pack)) |
 | `GUI_FORMS_HOST_TOOLS_DIR` | empty | The root of a native build of the same commit whose build-time tools a cross build runs; required when cross-compiling ([Cross builds](compile-anywhere.md#cross-builds)) |

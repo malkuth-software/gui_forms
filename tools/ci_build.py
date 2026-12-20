@@ -339,7 +339,7 @@ def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int
     run('cmake', '-S', ROOT / 'gui_forms/tools/subdirectory_consumer', '-B', consumer, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', *toolchain_options(ROOT / 'gui_forms'),
         '-DGUI_FORMS_SOURCE_DIR=' + (ROOT / 'gui_forms').resolve().as_posix(),
-        '-DGUI_FORMS_BUILD_AUDIO=ON', '-DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx',
+        '-DGUI_FORMS_BUILD_AUDIO=ON',
         # The probe needs neither; leaving them out keeps the second
         # configure short.
         '-DGUI_FORMS_LOCALIZABLE_PLUGIN=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=OFF',
