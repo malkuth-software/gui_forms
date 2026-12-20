@@ -132,9 +132,10 @@ Panel make_panel() {
 
     const std::shared_ptr<gf::FlexPanel> buttons = row("panel.buttons");
     const char* const labels[3] = {"One", "Two", "Three"};
+    const char* const label_ids[3] = {"one", "two", "three"};
     for (int index = 0; index < 3; ++index) {
         const std::shared_ptr<gf::Button> button =
-            gf::make_control<gf::Button>(gf::StableId(std::string("panel.button.") + labels[index]), labels[index]);
+            gf::make_control<gf::Button>(gf::StableId(std::string("panel.button.") + label_ids[index]), labels[index]);
         add_sized(*buttons, button, 160.0, 64.0);
         made.tokens.push_back((*button).clicked().subscribe(CountTap{made.counter, labels[index]}));
     }

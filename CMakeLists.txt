@@ -1162,8 +1162,13 @@ if(WIN32)
 else()
     target_sources(gui_forms_core PRIVATE src/surface/posix/diagnostics/stack_text_posix.cpp)
     # FreeBSD's backtrace and backtrace_symbols are in libexecinfo, not libc.
+    # A program takes its archive, so a stripped base without
+    # libexecinfo.so.1 (the Pi appliance) runs it; the archive is not
+    # position independent, so a shared library (the C ABI's) takes the
+    # shared one. It reads symbols with libelf, which the base keeps.
     if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
-        target_link_libraries(gui_forms_core PRIVATE execinfo)
+        target_link_libraries(gui_forms_core PRIVATE
+            "$<IF:$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>,-l:libexecinfo.a,execinfo>" elf)
     endif()
 endif()
 # stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
