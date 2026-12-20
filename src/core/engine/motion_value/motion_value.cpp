@@ -524,8 +524,8 @@ MotionStart MotionValue::begin(const Segment& next, double position, double velo
         stop();
         return MotionStart::detached;
     }
-    MotionClock& clock = (*window).motion_clock();
-    if (clock.suppressed() || (next.seconds <= 0.0 && next.delay <= FrameInterval::zero())) {
+    MotionClock& window_clock = (*window).motion_clock();
+    if (window_clock.suppressed() || (next.seconds <= 0.0 && next.delay <= FrameInterval::zero())) {
         if (MotionClock* const enlisted_on = clock()) {
             (*enlisted_on).release(*this);
         }
@@ -536,7 +536,7 @@ MotionStart MotionValue::begin(const Segment& next, double position, double velo
         return MotionStart::finished;
     }
     // Enlisting may throw; nothing has changed yet.
-    clock.enlist(*this);
+    window_clock.enlist(*this);
     segment_ = next;
     current_ = position;
     velocity_ = velocity;
