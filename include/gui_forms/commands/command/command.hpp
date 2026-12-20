@@ -36,6 +36,15 @@ public:
     }
     std::string_view stable_id() const&& = delete;
     [[nodiscard]] const CommandState& state() const noexcept { return state_; }
+    // The declaration (CommandDeclaration): the constructor's text, then
+    // what the set_declared_ setters give. Each set_declared_ setter also
+    // sets the live state, as the ordinary setter does; the ordinary
+    // setters change the live state only.
+    [[nodiscard]] const CommandDeclaration& declaration() const noexcept { return declaration_; }
+    void set_declared_text(GUI_FORMS_LOCALIZABLE(text) std::string text);
+    void set_declared_description(std::string description);
+    void set_declared_shortcut(std::string shortcut);
+    void set_declared_destructive(bool destructive);
     void set_text(GUI_FORMS_LOCALIZABLE(text) std::string text);
     void set_description(std::string description);
     void set_icon_id(std::string icon_id);
@@ -76,6 +85,7 @@ private:
 
     LibraryString stable_id_;
     CommandState state_;
+    CommandDeclaration declaration_;
     std::uint64_t next_sequence_{1U};
     Event<const CommandState&> state_changed_;
     Event<const CommandInvocation&> invoked_;

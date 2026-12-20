@@ -50,7 +50,7 @@ void fill_live_commands(std::vector<Command*>& commands) {
     commands = table.commands;
 }
 
-void note_command_described() noexcept {
+void note_command_declared() noexcept {
     CommandDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     ++table.generation;

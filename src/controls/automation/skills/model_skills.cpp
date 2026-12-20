@@ -362,15 +362,17 @@ void gather_skill_inputs(SkillInputs& inputs) {
         if (listed) {
             continue;
         }
-        const CommandState& state = (*command).state();
+        // The declaration, never the live state: a live retitle ("Undo
+        // Draw") must not change the skill's digests.
+        const CommandDeclaration& declared = (*command).declaration();
         SkillCommand entry{};
         entry.stable_id = std::string(stable_id);
         entry.tool = detail::model_command_tool_name(stable_id);
-        entry.title = state.text;
-        entry.description = state.description;
-        entry.shortcut = state.shortcut;
-        entry.destructive = state.destructive;
-        const std::string_view text = state.text;
+        entry.title = declared.text;
+        entry.description = declared.description;
+        entry.shortcut = declared.shortcut;
+        entry.destructive = declared.destructive;
+        const std::string_view text = declared.text;
         const bool ellipsis = (text.size() >= 3U && text.substr(text.size() - 3U) == "...") ||
                               (text.size() >= 3U && text.substr(text.size() - 3U) == "\xE2\x80\xA6");
         entry.opens_dialog = detail::opens_dialog_mark(stable_id) || ellipsis;

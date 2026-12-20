@@ -101,6 +101,16 @@ set_default_action
 set_destructive
     Marks the command as destructive, such as Delete; menus draw its item in
     red.
+declaration
+    What the command is declared as: the text it was made with, and the
+    description, shortcut and destructive mark the `set_declared_` setters
+    give. A model's tool for the command and the program's MCP skill are
+    made from it, never from the live state, so a live retitle such as
+    "Undo Draw" changes neither.
+set_declared_text, set_declared_description, set_declared_shortcut, set_declared_destructive
+    Change the declaration, and the live state as the ordinary setter does.
+    Use them for what the command is; use the ordinary setters for what it
+    shows now.
 
 See Also
 --------

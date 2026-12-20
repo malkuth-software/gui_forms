@@ -1684,7 +1684,6 @@ void AutomationCore::fill_tool_specs(std::vector<ToolSpec>& specs) {
         // changed with every state change, and each change rebound the tool
         // and sent tools/list_changed). Whether it is enabled now is the
         // call's answer.
-        const CommandState& state = (*command).state();
         const std::string name = command_tool_name((*command).stable_id());
         // Commands sharing a stable ID (a menu's Save and the Quick Access
         // Toolbar's) are one tool: a second spec of the name failed to bind
@@ -1696,38 +1695,27 @@ void AutomationCore::fill_tool_specs(std::vector<ToolSpec>& specs) {
         if (listed) {
             continue;
         }
-        // A command's text may change as it runs ("Undo Draw"); its first
-        // spec stands for the launch.
-        bool cached = false;
-        for (const ToolSpec& known : command_specs_) {
-            if (known.name != name) {
-                continue;
-            }
-            specs.push_back(known);
-            cached = true;
-            break;
-        }
-        if (cached) {
-            continue;
-        }
+        // From the declaration, never the live state: a command's text may
+        // change as it runs ("Undo Draw"), and the spec stays the same.
+        const CommandDeclaration& declared = (*command).declaration();
         ToolSpec spec{};
         spec.name = name;
-        spec.title = state.text;
-        spec.description = "The program's command \"" + state.text + "\"";
-        if (!state.description.empty()) {
-            spec.description += ": " + state.description;
+        spec.title = declared.text;
+        spec.description = "The program's command \"" + declared.text + "\"";
+        if (!declared.description.empty()) {
+            spec.description += ": " + declared.description;
         }
-        if (!state.shortcut.empty()) {
-            spec.description += " (" + state.shortcut + ")";
+        if (!declared.shortcut.empty()) {
+            spec.description += " (" + declared.shortcut + ")";
         }
         spec.description += ". A question it raises (save changes?) is yours and never shown: with no on_unsaved "
                             "the call stops there and replies with it; save first, or pass on_unsaved. A dialog "
                             "it opens is yours to answer with dialog_answer, or ahead with on_dialog";
         spec.input_schema = object_schema(std::string(on_unsaved_property) + "," + std::string(on_dialog_property));
         spec.access = ToolAccess::acting;
-        spec.destructive = state.destructive;
+        spec.destructive = declared.destructive;
         spec.settles = true;
-        command_specs_.push_back(spec);
+
         specs.push_back(std::move(spec));
     }
 }
