@@ -691,9 +691,11 @@ private:
         // that sampled none), in surface pixels.
         Rect unsampled_damage{};
         // Pairing: the least content tag the next presented frame must
-        // carry, and whether the present tick before already waited for it.
+        // carry, and the required tag a present tick already waited for
+        // (0 for none): a newer requirement (a resize's second epoch) waits
+        // its own tick (state-machine audit E3).
         std::uint64_t required_content_tag{};
-        bool pairing_waited{};
+        std::uint64_t pairing_waited_tag{};
         // Who hears of unpaired presentations, and the newest required tag
         // already told (one notice per required tag).
         std::weak_ptr<LiveSurfacePairingListener> pairing_listener{};

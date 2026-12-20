@@ -550,9 +550,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         // frame on screen, and is presented unpaired at the next.
         const bool content_behind = snapshot.content_tag < registration.required_content_tag;
         if (!content_behind) {
-            registration.pairing_waited = false;
-        } else if (!registration.pairing_waited && registration.placed) {
-            registration.pairing_waited = true;
+            registration.pairing_waited_tag = 0U;
+        } else if (registration.pairing_waited_tag != registration.required_content_tag && registration.placed) {
+            registration.pairing_waited_tag = registration.required_content_tag;
             owned_metrics().record_live_pairing_wait();
             ++iterator;
             continue;
