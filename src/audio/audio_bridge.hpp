@@ -13,8 +13,12 @@
 #include <stxlib/clocks.hpp>
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
+#include <algorithm>
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -158,14 +162,45 @@ static_assert(static_cast<int>(AudioNoticeKind::server_lost) ==
 
 // The record's operation and message, for people ("stxlib.audio.stream.open:
 // rate"). Throws std::bad_alloc as any std::string does.
-[[nodiscard]] inline std::string failure_text(const stxlib::ErrorRecord& record) {
-    std::string text(platform::standard_text(record.operation().name()));
+// A refusal's text, kept in place: fixed capacity, so keeping it never
+// allocates or throws. Text past the capacity is cut at a character
+// boundary. failure_message copies it out, at the public edge.
+class FailureText final {
+public:
+    static constexpr std::size_t capacity = 256;
+
+    void clear() noexcept { length_ = 0; }
+
+    void append(const std::string_view text) noexcept {
+        const std::span<char> free = std::span<char>(bytes_).subspan(length_);
+        std::size_t count = std::min(text.size(), free.size());
+        // Cut before a UTF-8 continuation byte, never inside a character.
+        if (count < text.size()) {
+            while (count > 0 && (static_cast<unsigned char>(text[count]) & 0xC0U) == 0x80U) { --count; }
+        }
+        std::copy_n(text.data(), count, free.data());
+        length_ += count;
+    }
+
+    [[nodiscard]] std::string_view view() const noexcept {
+        const std::string_view result(bytes_.data(), length_);
+        return result;
+    }
+
+private:
+    std::array<char, capacity> bytes_{};
+    std::size_t length_{0};
+};
+
+// The record's text: its operation, then its message.
+inline void keep_failure(const stxlib::ErrorRecord& record, FailureText& text) noexcept {
+    text.clear();
+    text.append(platform::standard_text(record.operation().name()));
     const std::string_view message = platform::standard_text(record.message());
     if (!message.empty()) {
-        text += ": ";
-        text += message;
+        text.append(": ");
+        text.append(message);
     }
-    return text;
 }
 
 // Standard text as STXlib text over the same bytes, or false for text that

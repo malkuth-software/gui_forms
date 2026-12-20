@@ -85,7 +85,7 @@ struct AudioDeviceStreamState final : public LibraryAllocated {
     AudioStreamHandler* handler{nullptr}; // Borrowed from open until close.
     // The failure text of the last refused call, written on the owner's
     // thread only.
-    std::string failure{};
+    audio_bridge::FailureText failure{};
     // Declared after the handler and the text, so it is closed first.
     stxlib::audio::Stream stream{};
 
@@ -110,11 +110,7 @@ struct AudioDeviceStreamState final : public LibraryAllocated {
             return AudioStatus::ok;
         }
         const stxlib::ErrorRecord& record = *status.error();
-        try {
-            failure = audio_bridge::failure_text(record);
-        } catch (const std::bad_alloc&) {
-            failure.clear();
-        }
+        audio_bridge::keep_failure(record, failure);
         const AudioStatus result = audio_bridge::standard_status(record);
         return result;
     }
@@ -122,25 +118,24 @@ struct AudioDeviceStreamState final : public LibraryAllocated {
 
 namespace {
 
-// The text of a configuration field refused before STXlib saw it; a refused
-// copy keeps none.
-void keep_refusal(const std::string_view field, std::string& failure) noexcept {
-    try {
-        failure = "the stream's ";
-        failure += field;
-        failure += " is not UTF-8";
-    } catch (const std::bad_alloc&) {
-        failure.clear();
-    }
+// The text of a configuration field refused before STXlib saw it.
+void keep_refusal(const std::string_view field, audio_bridge::FailureText& failure) noexcept {
+    failure.clear();
+    failure.append("the stream's ");
+    failure.append(field);
+    failure.append(" is refused (outside the set, or not UTF-8)");
 }
 
 // The text a failed stream's record holds, else the last refusal's.
-std::string stream_failure(const stxlib::ErrorRecord* const record, const std::string& refusal) {
+// Copied out at the public edge, failure_message, which may allocate.
+std::string stream_failure(const stxlib::ErrorRecord* const record, const audio_bridge::FailureText& refusal) {
     if (record != nullptr) {
-        std::string text = audio_bridge::failure_text(*record);
+        audio_bridge::FailureText kept{};
+        audio_bridge::keep_failure(*record, kept);
+        std::string text(kept.view());
         return text;
     }
-    std::string text = refusal;
+    std::string text(refusal.view());
     return text;
 }
 
@@ -248,17 +243,13 @@ std::string AudioStream::failure_message() const {
 // ---- layer (b) ----------------------------------------------------------------
 
 struct AudioBlockingStreamState final : public LibraryAllocated {
-    std::string failure{};
+    audio_bridge::FailureText failure{};
     std::uint32_t output_channels{0};
     std::uint32_t input_channels{0};
     stxlib::audio::BlockingStream stream{};
 
     AudioStatus refused(const stxlib::ErrorRecord& record) noexcept {
-        try {
-            failure = audio_bridge::failure_text(record);
-        } catch (const std::bad_alloc&) {
-            failure.clear();
-        }
+        audio_bridge::keep_failure(record, failure);
         const AudioStatus result = audio_bridge::standard_status(record);
         return result;
     }
@@ -403,7 +394,7 @@ AudioStreamCounters AudioBlockingStream::counters() const noexcept {
 
 std::string AudioBlockingStream::failure_message() const {
     if (!state_) { return std::string(); }
-    std::string text = (*state_).failure;
+    std::string text((*state_).failure.view());
     return text;
 }
 
