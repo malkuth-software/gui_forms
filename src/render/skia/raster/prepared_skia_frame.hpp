@@ -7,6 +7,7 @@
 #include "gui_forms/types/extent/extent.hpp"
 #include "include/core/SkSurface.h"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include <cstddef>
 
@@ -60,9 +61,12 @@ private:
     // admitted (within the 16384 side and the pixel limit).
     [[nodiscard]] PreparedTextStatus begin_pixels(int width, int height, Size size, double scale,
                                                   DamageRegion& damage);
+    // The authorities a frame holds: at most maximum_authorities, in session
+    // order; a retain past them refuses (budget_exceeded). The held locks are
+    // sized from the same constant.
+    static constexpr std::size_t maximum_authorities = 64U;
     struct Authorities final {
-        std::array<std::shared_ptr<const detail::PreparedTextStorage>, 64> owners{};
-        std::size_t count{0};
+        stxlib::InlineVector<std::shared_ptr<const detail::PreparedTextStorage>, maximum_authorities> owners{};
         void clear() noexcept;
         [[nodiscard]] PreparedTextStatus retain(const std::shared_ptr<const detail::PreparedTextStorage>& storage);
         [[nodiscard]] bool current() const;

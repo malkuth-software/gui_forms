@@ -251,10 +251,17 @@ constexpr stx::Array<RenamedProperty, 1> renamed_properties{{
 
 // The value tokens of a declaration: its content without trivia, at most
 // maximum_value_tokens of them.
+// A push past them refuses, and the reading marks `overflowed`.
 struct ValueTokens final {
-    std::array<std::uint32_t, maximum_value_tokens> indices{};
-    std::size_t count{};
+    stxlib::InlineVector<std::uint32_t, maximum_value_tokens> indices{};
     bool overflowed{};
+
+    [[nodiscard]] std::size_t count() const noexcept { return indices.count(); }
+    // The token index at `position`; 0 past the count, as the zeroed array
+    // before gave (readers test count() first, and a first token reads 0).
+    [[nodiscard]] std::uint32_t at(const std::size_t position) const noexcept {
+        return position < indices.count() ? indices.view()[position] : 0U;
+    }
 };
 
 // What reading one value found: the value, or the token it stopped at.
@@ -921,10 +928,10 @@ void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& 
             continue;
         }
         const ValueTokens value = value_tokens();
-        const std::size_t offending = value.count == 0U ? value_start(index, attribute) : token_offset(value.indices[0]);
+        const std::size_t offending = value.count() == 0U ? value_start(index, attribute) : token_offset(value.at(0));
         if (member == "anchor") {
-            const std::optional<std::uint32_t> row = value.count == 2U ? span_number(value, 0U, 0U) : std::nullopt;
-            const std::optional<std::uint32_t> column = value.count == 2U ? span_number(value, 1U, 0U) : std::nullopt;
+            const std::optional<std::uint32_t> row = value.count() == 2U ? span_number(value, 0U, 0U) : std::nullopt;
+            const std::optional<std::uint32_t> column = value.count() == 2U ? span_number(value, 1U, 0U) : std::nullopt;
             if (!row || !column || value.overflowed) {
                 report(DiagnosticCode::form_value_invalid, offending, owner_id, member, "two cell numbers, row column");
                 valid = false;
@@ -934,7 +941,7 @@ void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& 
             anchored = true;
             continue;
         }
-        const std::optional<std::uint32_t> extent = value.count == 1U ? span_number(value, 0U, 1U) : std::nullopt;
+        const std::optional<std::uint32_t> extent = value.count() == 1U ? span_number(value, 0U, 1U) : std::nullopt;
         if (!extent) {
             report(DiagnosticCode::form_value_invalid, offending, owner_id, member, "one whole number from 1");
             valid = false;
@@ -1799,12 +1806,10 @@ ValueTokens ModelBuilder::value_tokens() const noexcept {
         if (is_trivia(tokens_[index].kind)) {
             continue;
         }
-        if (value.count == maximum_value_tokens) {
+        if (!value.indices.push(index)) {
             value.overflowed = true;
             return value;
         }
-        value.indices[value.count] = index;
-        ++value.count;
     }
     return value;
 }
@@ -1812,8 +1817,8 @@ ValueTokens ModelBuilder::value_tokens() const noexcept {
 ValueReading ModelBuilder::read_value(const PropertyDescriptor& descriptor) const {
     ValueReading reading{};
     const ValueTokens value = value_tokens();
-    reading.offending = value.count == 0U ? static_cast<std::uint32_t>(tokens_.size()) : value.indices[0];
-    if (value.count == 0U || value.overflowed) {
+    reading.offending = value.count() == 0U ? static_cast<std::uint32_t>(tokens_.size()) : value.at(0);
+    if (value.count() == 0U || value.overflowed) {
         return reading;
     }
     const std::optional<BindingValue> candidate = candidate_value(value, descriptor, reading);
@@ -1828,13 +1833,13 @@ ValueReading ModelBuilder::read_value(const PropertyDescriptor& descriptor) cons
 std::optional<BindingValue> ModelBuilder::candidate_value(const ValueTokens& value,
                                                           const PropertyDescriptor& descriptor,
                                                           ValueReading& reading) const {
-    const std::uint32_t first = value.indices[0];
+    const std::uint32_t first = value.at(0);
     switch (descriptor.kind) {
     case BindingValueKind::boolean: return boolean_value(value);
     case BindingValueKind::signed_integer:
     case BindingValueKind::unsigned_integer: return integer_value(value, descriptor.kind);
     case BindingValueKind::number: {
-        if (value.count != 1U) {
+        if (value.count() != 1U) {
             return std::nullopt;
         }
         const std::optional<double> number = number_at(first);
@@ -1848,7 +1853,7 @@ std::optional<BindingValue> ModelBuilder::candidate_value(const ValueTokens& val
     case BindingValueKind::rectangle:
     case BindingValueKind::insets: return geometry_value(value, descriptor.kind, reading);
     case BindingValueKind::color: {
-        if (value.count != 1U) {
+        if (value.count() != 1U) {
             return std::nullopt;
         }
         const std::optional<Color> color = color_at(first);
@@ -2013,7 +2018,7 @@ void ModelBuilder::report_at(DiagnosticCode code, theme_language::SourcePosition
 
 std::optional<std::uint32_t> ModelBuilder::span_number(const ValueTokens& value, std::size_t position,
                                                        std::uint32_t minimum) const {
-    const std::uint32_t index = value.indices[position];
+    const std::uint32_t index = value.at(position);
     if (tokens_[index].kind != TokenKind::number) {
         return std::nullopt;
     }
@@ -2297,13 +2302,13 @@ std::optional<BindingValue> ModelBuilder::enumeration_from(const ValueTokens& va
                                                            const PropertyDescriptor& descriptor,
                                                            std::uint32_t& offending) const {
     const PropertyEnumDescriptor& enumeration = *descriptor.enumeration;
-    if (value.count > 1U && !enumeration.flags) {
-        offending = value.indices[1];
+    if (value.count() > 1U && !enumeration.flags) {
+        offending = value.at(1);
         return std::nullopt;
     }
     std::int64_t combined{};
-    for (std::size_t position = 0U; position < value.count; ++position) {
-        const std::uint32_t index = value.indices[position];
+    for (std::size_t position = 0U; position < value.count(); ++position) {
+        const std::uint32_t index = value.at(position);
         offending = index;
         if (tokens_[index].kind != TokenKind::ident) {
             return std::nullopt;
@@ -2322,15 +2327,15 @@ std::optional<BindingValue> ModelBuilder::enumeration_from(const ValueTokens& va
         if (found == nullptr) {
             return std::nullopt;
         }
-        combined = value.count == 1U ? (*found).value : (combined | (*found).value);
+        combined = value.count() == 1U ? (*found).value : (combined | (*found).value);
     }
     const std::optional<BindingValue> converted = convert_property_value(BindingValue{combined}, descriptor);
     return converted;
 }
 
 std::optional<BindingValue> ModelBuilder::boolean_value(const ValueTokens& value) const {
-    const std::uint32_t first = value.indices[0];
-    if (value.count != 1U || tokens_[first].kind != TokenKind::ident) {
+    const std::uint32_t first = value.at(0);
+    if (value.count() != 1U || tokens_[first].kind != TokenKind::ident) {
         return std::nullopt;
     }
     const std::string_view word = token_text(first);
@@ -2344,8 +2349,8 @@ std::optional<BindingValue> ModelBuilder::boolean_value(const ValueTokens& value
 }
 
 std::optional<BindingValue> ModelBuilder::integer_value(const ValueTokens& value, BindingValueKind kind) const {
-    const std::uint32_t first = value.indices[0];
-    if (value.count != 1U || tokens_[first].kind != TokenKind::number) {
+    const std::uint32_t first = value.at(0);
+    if (value.count() != 1U || tokens_[first].kind != TokenKind::number) {
         return std::nullopt;
     }
     const ThemeNumber& number = numbers_[tokens_[first].number];
@@ -2371,12 +2376,12 @@ std::optional<BindingValue> ModelBuilder::integer_value(const ValueTokens& value
 // 1000, the letter spacing (FD6.3) a number of logical pixels from minus a
 // quarter of the size to the size (valid_font_spec).
 std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, ValueReading& reading) const {
-    if (value.count < 3U || value.count > 6U) {
-        reading.offending = value.indices[value.count - 1U];
+    if (value.count() < 3U || value.count() > 6U) {
+        reading.offending = value.at(value.count() - 1U);
         return std::nullopt;
     }
     FontSpec font{};
-    const std::uint32_t role = value.indices[0];
+    const std::uint32_t role = value.at(0);
     reading.offending = role;
     if (tokens_[role].kind != TokenKind::ident) {
         return std::nullopt;
@@ -2391,14 +2396,14 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
     } else {
         return std::nullopt;
     }
-    reading.offending = value.indices[1];
-    const std::optional<double> size = number_at(value.indices[1]);
+    reading.offending = value.at(1);
+    const std::optional<double> size = number_at(value.at(1));
     if (!size || !(*size > 0.0) || *size > 4096.0) {
         return std::nullopt;
     }
     font.size = *size;
-    reading.offending = value.indices[2];
-    const Token& weight_token = tokens_[value.indices[2]];
+    reading.offending = value.at(2);
+    const Token& weight_token = tokens_[value.at(2)];
     if (weight_token.kind != TokenKind::number) {
         return std::nullopt;
     }
@@ -2408,8 +2413,8 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
     }
     font.weight = static_cast<std::uint16_t>(weight.value);
     std::size_t next = 3U;
-    if (next < value.count) {
-        const std::uint32_t word = value.indices[next];
+    if (next < value.count()) {
+        const std::uint32_t word = value.at(next);
         reading.offending = word;
         if (tokens_[word].kind != TokenKind::ident) {
             return std::nullopt;
@@ -2419,26 +2424,26 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
             ++next;
         }
     }
-    if (next < value.count) {
-        const std::uint32_t word = value.indices[next];
+    if (next < value.count()) {
+        const std::uint32_t word = value.at(next);
         reading.offending = word;
         if (tokens_[word].kind != TokenKind::ident || token_text(word) != "spacing") {
             return std::nullopt;
         }
-        if (next + 2U != value.count) {
-            reading.offending = value.indices[value.count - 1U];
+        if (next + 2U != value.count()) {
+            reading.offending = value.at(value.count() - 1U);
             return std::nullopt;
         }
-        reading.offending = value.indices[next + 1U];
-        const std::optional<double> spacing = number_at(value.indices[next + 1U]);
+        reading.offending = value.at(next + 1U);
+        const std::optional<double> spacing = number_at(value.at(next + 1U));
         if (!spacing) {
             return std::nullopt;
         }
         font.letter_spacing = *spacing;
         next += 2U;
     }
-    if (next != value.count) {
-        reading.offending = value.indices[next];
+    if (next != value.count()) {
+        reading.offending = value.at(next);
         return std::nullopt;
     }
     if (!valid_font_spec(font)) {
@@ -2453,8 +2458,8 @@ std::optional<BindingValue> ModelBuilder::geometry_value(const ValueTokens& valu
     // Insets and sizes take spacing names (gui-study item 22), each its
     // fixed length in logical pixels.
     const bool spaced = kind == BindingValueKind::insets || kind == BindingValueKind::size;
-    for (std::size_t position = 0U; position < value.count && position < numbers.size(); ++position) {
-        const std::uint32_t word = value.indices[position];
+    for (std::size_t position = 0U; position < value.count() && position < numbers.size(); ++position) {
+        const std::uint32_t word = value.at(position);
         const std::optional<Spacing> spacing = spaced && tokens_[word].kind == TokenKind::ident
             ? spacing_named(token_text(word)) : std::nullopt;
         if (spacing) {
@@ -2463,34 +2468,34 @@ std::optional<BindingValue> ModelBuilder::geometry_value(const ValueTokens& valu
         }
         const std::optional<double> number = number_at(word);
         if (!number) {
-            reading.offending = value.indices[position];
+            reading.offending = value.at(position);
             return std::nullopt;
         }
         numbers[position] = *number;
     }
-    if (kind == BindingValueKind::point && value.count == 2U) {
+    if (kind == BindingValueKind::point && value.count() == 2U) {
         return BindingValue{Point{numbers[0], numbers[1]}};
     }
-    if (kind == BindingValueKind::size && value.count == 2U) {
+    if (kind == BindingValueKind::size && value.count() == 2U) {
         return BindingValue{Size{numbers[0], numbers[1]}};
     }
-    if (kind == BindingValueKind::rectangle && value.count == 4U) {
+    if (kind == BindingValueKind::rectangle && value.count() == 4U) {
         return BindingValue{Rect{numbers[0], numbers[1], numbers[2], numbers[3]}};
     }
     // Insets in CSS order: all; vertical and horizontal; top right bottom
     // left.
-    if (kind == BindingValueKind::insets && value.count == 1U) {
+    if (kind == BindingValueKind::insets && value.count() == 1U) {
         return BindingValue{Insets{numbers[0], numbers[0], numbers[0], numbers[0]}};
     }
-    if (kind == BindingValueKind::insets && value.count == 2U) {
+    if (kind == BindingValueKind::insets && value.count() == 2U) {
         return BindingValue{Insets{numbers[1], numbers[0], numbers[1], numbers[0]}};
     }
-    if (kind == BindingValueKind::insets && value.count == 4U) {
+    if (kind == BindingValueKind::insets && value.count() == 4U) {
         return BindingValue{Insets{numbers[3], numbers[0], numbers[1], numbers[2]}};
     }
     // The wrong count: the last token written is the one too many, or the
     // one before the missing ones.
-    reading.offending = value.indices[value.count - 1U];
+    reading.offending = value.at(value.count() - 1U);
     return std::nullopt;
 }
 

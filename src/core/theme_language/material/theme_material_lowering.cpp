@@ -16,6 +16,7 @@
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -2298,20 +2299,19 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
                 return fail(DiagnosticCode::value_syntax, component.token, "one inset");
             }
             inset = true;
-            lengths_done = length_count > 0U;
+            lengths_done = !lengths.empty();
             continue;
         }
         if (component.kind == ValueComponentKind::number) {
-            if (lengths_done || length_count == lengths.size()) {
+            if (lengths_done || lengths.full()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "two to four adjacent lengths");
             }
             BoxLength length{};
-            const bool negatives = length_count != 2U;
+            const bool negatives = lengths.count() != 2U;
             if (!read_length(index, false, negatives, length)) {
                 return false;
             }
-            lengths[length_count] = length.units;
-            length_count = length_count + 1U;
+            static_cast<void>(lengths.push(length.units));
             continue;
         }
         if (coloured) {
@@ -2330,8 +2330,9 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
     if (!coloured) {
         shadow.color = current_colour();
     }
-    shadow.offset = Point{lengths[0], lengths[1]};
-    shadow.blur_radius = lengths[2];
+    const stxlib::View<double> written_lengths = lengths.view();
+    shadow.offset = Point{written_lengths[0], written_lengths[1]};
+    shadow.blur_radius = written_lengths.count() > 2U ? written_lengths[2] : 0.0;
     shadow.spread = lengths[3];
     shadow.inset = inset;
     return true;
@@ -2494,8 +2495,7 @@ bool MaterialReader::read_blur(std::size_t function, double& deviation) {
 bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& shadow) {
     const ValueComponent& written = value_.components[function];
     const ComponentRange arguments{function + 1U, written.subtree_end};
-    std::array<double, 3> lengths{};
-    std::size_t length_count = 0U;
+    stxlib::InlineVector<double, 3> lengths{};
     bool lengths_done = false;
     bool coloured = false;
     for (std::size_t index = arguments.first; index < arguments.end; index = next(index)) {
@@ -2522,7 +2522,7 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
             return false;
         }
     }
-    if (length_count < 2U) {
+    if (lengths.count() < 2U) {
         return fail(DiagnosticCode::value_syntax, written.token, "two or three lengths");
     }
     if (!coloured) {

@@ -3,6 +3,8 @@
 #include "../kernel/pixel_kernel.hpp"
 #include "../material/material_bake_policy.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <stdexcept>
 #include <algorithm>
 #include <array>
@@ -115,39 +117,46 @@ Octave make_octave(const ProceduralFill& fill, std::uint32_t index, double acros
 // The most octaves a pattern sums.
 constexpr std::size_t maximum_octaves = 4U;
 
-// A pattern's octaves, `count` of them live, and the sum of their weights;
-// where each octave's two lattice rows lie in the scratch, and which cell
+// An octave, where its two lattice rows lie in the scratch, and which cell
 // row they hold now (none before the first pixel row).
+struct OctaveSlot final {
+    Octave octave{};
+    std::size_t row_offset{};
+    std::optional<std::uint32_t> rows_for{};
+};
+
+// A pattern's octaves, at most maximum_octaves (an add past them refuses),
+// and the sum of the added weights.
 struct OctaveSet final {
-    std::array<Octave, maximum_octaves> octaves{};
-    std::size_t count{};
+    stxlib::InlineVector<OctaveSlot, maximum_octaves> octaves{};
     std::uint32_t total_weight{};
-    std::array<std::size_t, maximum_octaves> row_offsets{};
-    std::array<std::optional<std::uint32_t>, maximum_octaves> rows_for{};
 };
 
 void add_octave(OctaveSet& set, const Octave& octave) noexcept {
-    set.octaves[set.count] = octave;
-    set.count = set.count + 1U;
-    set.total_weight = set.total_weight + octave.weight;
+    if (set.octaves.push(OctaveSlot{octave, 0U, std::nullopt})) {
+        set.total_weight = set.total_weight + octave.weight;
+    }
 }
 
 // Fills the scratch's axes for `set` over a `width` × `height` tile,
 // octave-major, and sizes its lattice rows: two rows of `across` values
 // for each octave. Allocates; nothing is written to the destination.
 void prepare_axes(OctaveSet& set, std::uint32_t width, std::uint32_t height, ProceduralScratch& scratch) {
-    scratch.across_cells.resize(set.count * width);
-    scratch.across_weights.resize(set.count * width);
-    scratch.down_cells.resize(set.count * height);
-    scratch.down_weights.resize(set.count * height);
+    const std::size_t count = set.octaves.count();
+    scratch.across_cells.resize(count * width);
+    scratch.across_weights.resize(count * width);
+    scratch.down_cells.resize(count * height);
+    scratch.down_weights.resize(count * height);
     std::size_t lattice_values = 0U;
-    for (std::size_t index = 0U; index < set.count; ++index) {
-        const Octave& octave = set.octaves[index];
+    std::size_t index = 0U;
+    for (OctaveSlot& slot : set.octaves) {
+        const Octave& octave = slot.octave;
         fill_axis(width, octave.across, index * width, scratch.across_cells, scratch.across_weights);
         fill_axis(height, octave.down, index * height, scratch.down_cells, scratch.down_weights);
-        set.row_offsets[index] = lattice_values;
-        set.rows_for[index].reset();
+        slot.row_offset = lattice_values;
+        slot.rows_for.reset();
         lattice_values = lattice_values + 2U * std::size_t{octave.across};
+        index = index + 1U;
     }
     scratch.lattice_rows.resize(lattice_values);
 }
@@ -186,38 +195,40 @@ std::uint32_t next_cell(std::uint32_t cell, std::uint32_t count) noexcept {
 // is left as it is, so each value is hashed once per cell row, not once
 // per pixel.
 void prepare_row(OctaveSet& set, const OctaveTables tables, std::uint32_t height, std::uint32_t y) noexcept {
-    for (std::size_t index = 0U; index < set.count; ++index) {
+    std::size_t index = 0U;
+    for (OctaveSlot& slot : set.octaves) {
         // A copy: the lattice stores are std::uint32_t, as the octave's
         // fields are, so read through the set every cell would load its
         // width and key again.
-        const Octave octave = set.octaves[index];
+        const Octave octave = slot.octave;
         const std::uint32_t top = tables.down_cells[index * height + y];
-        if (set.rows_for[index] && *set.rows_for[index] == top) {
+        index = index + 1U;
+        if (slot.rows_for && *slot.rows_for == top) {
             continue;
         }
         const std::uint32_t bottom = next_cell(top, octave.down);
-        const std::size_t upper = set.row_offsets[index];
+        const std::size_t upper = slot.row_offset;
         const std::size_t lower = upper + octave.across;
         for (std::uint32_t cell = 0U; cell < octave.across; ++cell) {
             tables.lattice_rows[upper + cell] = lattice(octave.key, cell, top);
             tables.lattice_rows[lower + cell] = lattice(octave.key, cell, bottom);
         }
-        set.rows_for[index] = top;
+        slot.rows_for = top;
     }
 }
 
-// Octave `index`'s value at pixel (x, y) of a `width` × `height` tile,
+// The value of `slot`, octave `index` of its set, at pixel (x, y) of a `width` × `height` tile,
 // after prepare_row for row y: the four lattice values around the pixel
 // blended by its smoothed fractions, in [0, 65535].
-std::uint64_t octave_value(const OctaveSet& set, std::size_t index, const OctaveTables tables,
+std::uint64_t octave_value(const OctaveSlot& slot, std::size_t index, const OctaveTables tables,
                            std::uint32_t width, std::uint32_t height, std::uint32_t x, std::uint32_t y) noexcept {
-    const Octave& octave = set.octaves[index];
+    const Octave& octave = slot.octave;
     const std::size_t column = index * width + x;
     const std::uint32_t left = tables.across_cells[column];
     const std::uint32_t right = next_cell(left, octave.across);
     const std::uint64_t sx = tables.across_weights[column];
     const std::uint64_t sy = tables.down_weights[index * height + y];
-    const std::size_t upper = set.row_offsets[index];
+    const std::size_t upper = slot.row_offset;
     const std::size_t lower = upper + octave.across;
     const std::uint64_t above = (std::uint64_t{tables.lattice_rows[upper + left]} * (fixed_one - sx) +
                                  std::uint64_t{tables.lattice_rows[upper + right]} * sx) >> 16U;
@@ -232,9 +243,11 @@ std::uint64_t octave_value(const OctaveSet& set, std::size_t index, const Octave
 std::uint32_t noise_sum(const OctaveSet& set, const OctaveTables tables, std::uint32_t width,
                         std::uint32_t height, std::uint32_t x, std::uint32_t y) noexcept {
     std::uint64_t sum = 0U;
-    for (std::size_t index = 0U; index < set.count; ++index) {
-        const std::uint64_t value = octave_value(set, index, tables, width, height, x, y);
-        sum = sum + value * set.octaves[index].weight;
+    std::size_t index = 0U;
+    for (const OctaveSlot& slot : set.octaves) {
+        const std::uint64_t value = octave_value(slot, index, tables, width, height, x, y);
+        sum = sum + value * slot.octave.weight;
+        index = index + 1U;
     }
     const std::uint32_t mean = static_cast<std::uint32_t>(sum / set.total_weight);
     return mean;

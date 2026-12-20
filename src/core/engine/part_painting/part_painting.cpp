@@ -17,6 +17,7 @@
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "../../resources/stock_icons/stock_icon_cache.hpp"
 #include "stxlib/math.hpp"
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
@@ -1631,18 +1632,19 @@ void paint_pointed_part(Painter& painter, const Control& control, const PartPain
     // the bounds for a leading nose (point_leading).
     const bool leading = part.point_leading;
     const double shoulder = leading ? bounds.x + length : bounds.x + bounds.width - length;
-    std::array<Rect, pointed_face_strips + 1U> clips{};
+    // The body, then one clip per strip: pointed_face_strips + 1 in all.
+    stxlib::InlineVector<Rect, pointed_face_strips + 1U> clips{};
     const Rect body{bounds.x, bounds.y, bounds.width - length, bounds.height};
-    clips[0] = leading ? horizontally_mirrored(body, bounds) : body;
+    static_cast<void>(clips.push(leading ? horizontally_mirrored(body, bounds) : body));
     for (std::size_t strip = 0U; strip < pointed_face_strips; ++strip) {
         const double left = length * static_cast<double>(strip) / static_cast<double>(pointed_face_strips);
         const double right = length * static_cast<double>(strip + 1U) / static_cast<double>(pointed_face_strips);
         const double inset = bounds.height * 0.5 * left / length;
         const double trailing_shoulder = bounds.x + bounds.width - length;
         const Rect strip_rect{trailing_shoulder + left, bounds.y + inset, right - left, bounds.height - inset * 2.0};
-        clips[strip + 1U] = leading ? horizontally_mirrored(strip_rect, bounds) : strip_rect;
+        static_cast<void>(clips.push(leading ? horizontally_mirrored(strip_rect, bounds) : strip_rect));
     }
-    paint_part_clipped(painter, control, whole, clips);
+    paint_part_clipped(painter, control, whole, std::span<const Rect>(clips.begin(), clips.count()));
     const ControlVisualContext context = part_visual_context(control, part.states);
     const ControlVisualRecipe& recipe = control.effective_theme().resolve(part.family, context);
     if (part.frame == PartFrame::none || recipe.material.border.absent()) {

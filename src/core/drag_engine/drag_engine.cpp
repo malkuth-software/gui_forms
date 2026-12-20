@@ -16,6 +16,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cinttypes>
+#include <stxlib/inline_vector.hpp>
+
 #include <cstdio>
 #include <limits>
 #include <memory>
@@ -1060,13 +1062,11 @@ DragNodeIndex DragEngine::find_operator(DragOperatorKind kind) const noexcept {
     // A depth-first walk from the root with a fixed stack: every node is
     // pushed at most once per parent, and there are at most
     // maximum_drag_operators nodes with two children each.
-    std::array<DragNodeIndex, maximum_drag_operators * 2U> pending{};
-    std::size_t depth = 0U;
-    pending[depth] = root_node_;
-    ++depth;
-    while (depth > 0U) {
-        --depth;
-        const DragNodeIndex node = pending[depth];
+    stxlib::InlineVector<DragNodeIndex, maximum_drag_operators * 2U> pending{};
+    static_cast<void>(pending.push(root_node_));
+    while (!pending.empty()) {
+        const DragNodeIndex node = *pending.last();
+        pending.remove_last();
         if (node == no_drag_node || node.value >= operator_count_) {
             continue;
         }
@@ -1074,13 +1074,11 @@ DragNodeIndex DragEngine::find_operator(DragOperatorKind kind) const noexcept {
         if (record.kind == kind) {
             return node;
         }
-        if (!(record.secondary == no_drag_node) && depth < pending.size()) {
-            pending[depth] = record.secondary;
-            ++depth;
+        if (!(record.secondary == no_drag_node)) {
+            static_cast<void>(pending.push(record.secondary));
         }
-        if (!(record.primary == no_drag_node) && depth < pending.size()) {
-            pending[depth] = record.primary;
-            ++depth;
+        if (!(record.primary == no_drag_node)) {
+            static_cast<void>(pending.push(record.primary));
         }
     }
     return no_drag_node;

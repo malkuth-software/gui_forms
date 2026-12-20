@@ -10,6 +10,8 @@
 
 #include "coverage_raster.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -196,29 +198,26 @@ void CoverageRaster::add_line(Point from, Point to) noexcept {
         add_clamped_line(x0, y0, x1, y1);
         return;
     }
-    std::array<double, 4> cuts{0.0, 1.0, 1.0, 1.0};
-    std::size_t cut_count = 1U;
+    // The cuts along the line, 0 and 1 its ends, at most four.
+    stxlib::InlineVector<double, 4> cuts{};
+    static_cast<void>(cuts.push(0.0));
     const double run = x1 - x0;
     if (run != 0.0) {
         const double at_left = (0.0 - x0) / run;
         const double at_right = (width - x0) / run;
         if (at_left > 0.0 && at_left < 1.0) {
-            cuts[cut_count] = at_left;
-            ++cut_count;
+            static_cast<void>(cuts.push(at_left));
         }
         if (at_right > 0.0 && at_right < 1.0) {
-            cuts[cut_count] = at_right;
-            ++cut_count;
+            static_cast<void>(cuts.push(at_right));
         }
     }
-    cuts[cut_count] = 1.0;
-    ++cut_count;
-    // index: cut_count <= 4, counted as cuts were written.
-    std::sort(cuts.begin(), cuts.begin() + static_cast<std::ptrdiff_t>(cut_count));
-    for (std::size_t piece = 0U; piece + 1U < cut_count; ++piece) {
-        const double from_t = cuts[piece];
-        // index: piece + 1 < cut_count, the loop's test.
-        const double to_t = cuts[piece + 1U];
+    static_cast<void>(cuts.push(1.0));
+    std::sort(cuts.begin(), cuts.end());
+    const stxlib::View<double> sorted = cuts.view();
+    for (std::size_t piece = 0U; piece + 1U < sorted.count(); ++piece) {
+        const double from_t = sorted[piece];
+        const double to_t = sorted[piece + 1U];
         if (!(to_t > from_t)) {
             continue;
         }
