@@ -47,7 +47,7 @@ std::size_t join_selection_bands(std::vector<Rect>& boxes) noexcept {
             continue;
         }
         if (count > 0U) {
-            Rect& last = boxes[count - 1U];
+            Rect& last = boxes[count - 1U]; // index: the last box kept, count > 0 checked above
             // One coordinate conversion and an addition can round the
             // shared edge on opposite sides of its layout position.
             constexpr double slack = 8.0 * std::numeric_limits<double>::epsilon();
