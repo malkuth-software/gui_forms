@@ -85,6 +85,10 @@ struct ThemeLibraryAccess final {
 
 namespace {
 
+// The manifest variant a compile asks for: `color` in GuiThemeMode::color,
+// none in Depth.
+constexpr std::string_view color_variant = "color";
+
 using theme_language::DiagnosticCode;
 using theme_language::ThemeDiagnostic;
 using theme_language::VerifiedThemePack;
@@ -1180,10 +1184,6 @@ std::size_t ThemeLibrary::size() const noexcept {
 }
 
 namespace {
-
-// The manifest variant a compile asks for: `color` in GuiThemeMode::color,
-// none in Depth.
-constexpr std::string_view color_variant = "color";
 
 // Layers the variant the compile asks for over the pack's main sheet, once
 // it has passed its integrity checks: the same sheet limits, parser,

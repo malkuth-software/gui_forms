@@ -1206,7 +1206,7 @@ void css_gradient_line(const double angle_degrees, const Rect box, Point& start,
 // The window slot (SurfaceRoot::engine_run_material) each material a part's
 // paint lends in place of its resolved one is written into.
 enum class LentMaterial : std::uint8_t { authored_ground, unreflected, ground, undithered, washless, wash, count };
-static_assert(static_cast<std::size_t>(LentMaterial::count) == SurfaceRoot::engine_run_material_count,
+static_assert(static_cast<std::size_t>(LentMaterial::count) == detail::SurfaceEngineAccess::run_material_count,
               "one window slot per lent material");
 
 // `from` copied into the window's slot for `kind`: the slot's vectors keep
