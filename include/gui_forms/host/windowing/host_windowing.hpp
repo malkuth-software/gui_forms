@@ -440,7 +440,9 @@ public:
     // unmap, the surface manager's layer, Windows' ShowWindow, macOS's
     // occlusion report, the headless native flag), before creation too. A
     // minimised window confirmed shown stays minimised. A wish that changed
-    // while an ask was outstanding is settled from here.
+    // while an ask was outstanding is settled from here; a report with no
+    // ask outstanding is the host's own change, which the host state
+    // follows and nothing asks the host to undo.
     void report_shown(HostWindowId window, bool shown) noexcept;
     // The program showed or hid a non-floating window through the host's own
     // show and hide (the adapter's handles, which do not pass set_visible):

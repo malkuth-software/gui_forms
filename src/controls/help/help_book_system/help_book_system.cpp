@@ -445,12 +445,23 @@ void HelpBookSystem::compile_built_in() {
     compile_options.plural_suffixes = locale_.built_in_info().plural_suffixes;
     HelpBookCompileResult result =
         compile_helpbook_section(built_in, compiled_skeleton_, compiled_topics_, compile_options);
-    built_in_section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(std::move(result.section));
+    // The digest of the built-in text: the generation moves only when it
+    // does. The header's catalog facts are left out of it: the catalog's
+    // revision moves with every compile and every layer loaded, and its
+    // language is the translation's while one is loaded, though neither
+    // reaches the built-in bytes.
+    HelpBookSection& built = result.section;
+    const std::uint64_t catalog_revision = built.catalog_revision;
+    std::string language = std::move(built.language);
+    built.catalog_revision = 0U;
+    built.language.clear();
+    std::vector<std::byte> bytes;
+    write_helpbook_section(built, bytes);
+    built.catalog_revision = catalog_revision;
+    built.language = std::move(language);
+    built_in_section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(std::move(built));
     built_in_revision_ = compiled_revision_;
     built_in_compiled_ = true;
-    // The bytes' digest: the generation moves only when they do.
-    std::vector<std::byte> bytes;
-    write_helpbook_section(*built_in_section_, bytes);
     std::uint64_t digest = 0xCBF29CE484222325ULL;
     for (const std::byte byte : bytes) {
         digest = (digest ^ static_cast<std::uint64_t>(byte)) * 0x100000001B3ULL;
