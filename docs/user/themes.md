@@ -166,11 +166,15 @@ themes/my_app/
 ```
 
 A manifest may also give `title`, the name a program shows for the theme;
-`order`, a whole number below 10^9; and `accent`, the `#rrggbb` colour the
-theme is written in. The themes GUI.Forms ships are the folders in
+`order`, a whole number below 10^9; `accent`, the `#rrggbb` colour the
+theme is written in; and `deprecated`, `true` for a theme kept only for
+saved settings. The themes GUI.Forms ships are the folders in
 `assets/themes` and, for the themes written in C++, one file each in
-`src/core/theme/built_in_themes`. The build registers the packages it finds.
-The chooser lists current registrations by `order` and then by ID.
+`src/core/theme/built_in_themes`, whose registration sets `.deprecated`.
+The build registers what it finds. `built_in_themes()` lists every
+registration not marked deprecated, by `order` and then by ID;
+`built_in_theme_named` resolves every registration. No list of IDs is kept
+in code.
 
 The sheet styles the roles your forms name and adjusts the base:
 

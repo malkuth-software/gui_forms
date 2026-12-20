@@ -37,6 +37,8 @@ struct EmbeddedThemePackage final {
     bool ordered{};
     std::uint32_t accent{};
     bool has_accent{};
+    // The manifest's `deprecated`: resolved by id, not offered.
+    bool deprecated{};
 };
 
 // Every package in assets/themes, by id (cmake/embed_theme_packages.cmake).

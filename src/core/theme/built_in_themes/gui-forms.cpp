@@ -31,6 +31,6 @@ const FamiliarThemeBuild& prototype_build() {
 
 extern const CodeThemeRegistration built_in_theme_registration_gui_forms;
 constexpr CodeThemeRegistration built_in_theme_registration_gui_forms{
-    .id = "gui-forms", .title = "Gui.Prototype", .order = 0U, .build = prototype_build};
+    .id = "gui-forms", .title = "Gui.Prototype", .order = 0U, .build = prototype_build, .deprecated = true};
 
 } // namespace gui_forms::detail

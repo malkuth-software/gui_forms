@@ -15,9 +15,10 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr stx::Array<std::string_view, 16> manifest_keys{
+constexpr stx::Array<std::string_view, 17> manifest_keys{
     "format", "name",  "title",     "order",   "accent",    "version",          "engine",   "author",
     "provenance", "sheet", "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
+    "deprecated",
 };
 
 // Whether `text` is a colour as `#rrggbb`, lowercase.
@@ -258,6 +259,16 @@ bool ManifestReader::read_rest() {
             return invalid("order");
         }
         manifest_.order = value;
+    }
+    // A theme kept for saved settings and existing programs: the built-in
+    // registry resolves it by id and does not offer it (built_in_themes).
+    manifest_.deprecated = false;
+    const JsonValue* const deprecated = root_.find("deprecated");
+    if (deprecated != nullptr) {
+        if ((*deprecated).kind != JsonKind::boolean) {
+            return invalid("deprecated");
+        }
+        manifest_.deprecated = (*deprecated).boolean;
     }
     // The colour the theme is written in, where a build derives palettes
     // from one (the built-in registry's packages).

@@ -16,6 +16,7 @@ const FamiliarThemeBuild& build_windows_professional() {
 
 extern const CodeThemeRegistration built_in_theme_registration_windows_professional;
 constexpr CodeThemeRegistration built_in_theme_registration_windows_professional{
-    .id = "windows-professional", .title = "Windows professional", .order = 10U, .build = build_windows_professional};
+    .id = "windows-professional", .title = "Windows professional", .order = 10U, .build = build_windows_professional,
+    .deprecated = true};
 
 } // namespace gui_forms::detail

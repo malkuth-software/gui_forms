@@ -105,6 +105,9 @@ struct ThemeManifest final {
     // Where the built-in registry lists the theme (built_in_themes), lowest
     // first; none lists it after every ordered theme.
     std::optional<std::uint32_t> order{};
+    // Kept for compatibility: resolved by id, never offered by the
+    // built-in registry (`"deprecated": true`; absent, false).
+    bool deprecated{};
     // The colour the theme is written in, `#rrggbb`; empty for none.
     std::string accent{};
     std::string version{};
@@ -127,7 +130,7 @@ struct ThemeManifest final {
 
     friend bool operator==(const ThemeManifest& left, const ThemeManifest& right) noexcept {
         return left.name == right.name && left.title == right.title && left.order == right.order &&
-               left.accent == right.accent &&
+               left.deprecated == right.deprecated && left.accent == right.accent &&
                left.version == right.version && left.engine == right.engine &&
                left.author == right.author && left.provenance == right.provenance && left.sheet == right.sheet &&
                left.floor == right.floor && left.floor_dark == right.floor_dark &&

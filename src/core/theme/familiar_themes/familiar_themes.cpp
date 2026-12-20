@@ -2580,14 +2580,10 @@ bool listed_before(const std::pair<BuiltInTheme, detail::CodeThemeBuild>& left,
     return before;
 }
 
-// The prototype and familiar ids through gui_professional are compatibility
-// lookups. They keep their explicit builds outside the current list.
-// Registration remains automatic for new packages and new C++ themes.
+// A row the chooser lists: any theme its registration or manifest does
+// not mark deprecated. Deprecated rows stay for explicit lookup.
 bool is_current(const std::pair<BuiltInTheme, detail::CodeThemeBuild>& row) noexcept {
-    const FamiliarTheme* const previous = row.first.familiar.value();
-    const bool current = row.first.id != "gui-forms" &&
-                         (previous == nullptr || *previous > FamiliarTheme::gui_professional);
-    return current;
+    return !row.first.deprecated;
 }
 
 BuiltInRegistry::BuiltInRegistry() {
@@ -2601,6 +2597,7 @@ BuiltInRegistry::BuiltInRegistry() {
         theme.title = (*registration).title.empty() ? (*registration).id : (*registration).title;
         theme.order = (*registration).order;
         theme.familiar = familiar_theme_named((*registration).id);
+        theme.deprecated = (*registration).deprecated;
         rows.emplace_back(theme, (*registration).build);
     }
     for (const detail::EmbeddedThemePackage& package : detail::built_in_theme_packages()) {
@@ -2610,6 +2607,7 @@ BuiltInRegistry::BuiltInRegistry() {
         theme.order = package.ordered ? package.order : unordered;
         theme.familiar = familiar_theme_named(package.id);
         theme.packaged = true;
+        theme.deprecated = package.deprecated;
         rows.emplace_back(theme, nullptr);
     }
     std::stable_sort(rows.begin(), rows.end(), listed_before);

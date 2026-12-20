@@ -14,7 +14,9 @@
 # id, the manifest's `name`, which must be the directory's; its title, the
 # manifest's `title` (the id where absent); and its order, the manifest's
 # `order` (after every ordered theme where absent); and its accent, the
-# manifest's `accent` (#rrggbb; none where absent).
+# manifest's `accent` (#rrggbb; none where absent); and whether it is
+# deprecated, the manifest's `deprecated` (false where absent): the
+# registry resolves a deprecated theme by id and never offers it.
 cmake_minimum_required(VERSION 3.25)
 string(REPLACE "|" ";" THEMES "${THEMES}")
 set(arrays "")
@@ -72,10 +74,21 @@ foreach(directory IN LISTS directories)
         message(FATAL_ERROR "Theme package ${manifest_path} has an accent that is not #rrggbb: ${accent}")
     endif()
     string(SUBSTRING "${accent}" 1 6 accent_hex)
+    string(JSON deprecated ERROR_VARIABLE problem GET "${manifest}" deprecated)
+    if(problem)
+        set(deprecated "false")
+    elseif(deprecated STREQUAL "ON")
+        set(deprecated "true")
+    elseif(deprecated STREQUAL "OFF")
+        set(deprecated "false")
+    endif()
+    if(NOT deprecated STREQUAL "true" AND NOT deprecated STREQUAL "false")
+        message(FATAL_ERROR "Theme package ${manifest_path} has a deprecated value that is not true or false: ${deprecated}")
+    endif()
     # The compatibility files are available only to the legacy API.
     if(NOT directory STREQUAL COMPATIBILITY)
         string(APPEND records
-               "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}, 0x${accent_hex}U, ${has_accent}},\n")
+               "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}, 0x${accent_hex}U, ${has_accent}, ${deprecated}},\n")
         math(EXPR package_count "${package_count} + 1")
     endif()
     foreach(file IN ITEMS theme.json floor.css floor-dark.css parts.css)

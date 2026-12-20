@@ -2,6 +2,7 @@
   "format": "gui-forms-theme/1",
   "name": "gui-professional",
   "title": "GUI.Professional",
+  "deprecated": true,
   "order": 5,
   "version": "1.1.0",
   "engine": ">=0.3",

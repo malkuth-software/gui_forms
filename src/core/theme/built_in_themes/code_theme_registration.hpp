@@ -35,6 +35,9 @@ struct CodeThemeRegistration final {
     // Where the registry lists it, lowest first; ties by id.
     std::uint32_t order{};
     CodeThemeBuild build{};
+    // Kept for compatibility: built_in_theme_named resolves it, and
+    // built_in_themes does not offer it.
+    bool deprecated{};
 };
 
 } // namespace gui_forms::detail

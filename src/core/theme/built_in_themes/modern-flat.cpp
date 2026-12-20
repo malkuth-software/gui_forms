@@ -16,6 +16,6 @@ const FamiliarThemeBuild& build_modern_flat() {
 
 extern const CodeThemeRegistration built_in_theme_registration_modern_flat;
 constexpr CodeThemeRegistration built_in_theme_registration_modern_flat{
-    .id = "modern-flat", .title = "Modern flat", .order = 30U, .build = build_modern_flat};
+    .id = "modern-flat", .title = "Modern flat", .order = 30U, .build = build_modern_flat, .deprecated = true};
 
 } // namespace gui_forms::detail

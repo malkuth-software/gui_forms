@@ -198,8 +198,10 @@ struct GUI_FORMS_API GuiProfessionalSeed final {
 
 // The registry collects C++ themes and packages under assets/themes.
 // A package supplies its id, title and order in its manifest. A theme
-// with a seeded builder retains that builder. Lookup includes the older
-// names kept for saved settings. The chooser lists current entries only.
+// with a seeded builder retains that builder. A theme marks itself
+// deprecated (its registration, or `"deprecated": true` in its manifest):
+// lookup resolves it for saved settings and existing programs, and the
+// chooser list leaves it out. No list of ids is kept in code.
 struct GUI_FORMS_API BuiltInTheme final {
     // The theme's id: a FamiliarTheme's, or its package's directory name.
     std::string_view id{};
@@ -211,6 +213,9 @@ struct GUI_FORMS_API BuiltInTheme final {
     stxlib::Optional<FamiliarTheme> familiar{};
     // Whether it ships as a package in assets/themes.
     bool packaged{};
+    // Kept for compatibility: built_in_theme_named finds it,
+    // built_in_themes does not list it.
+    bool deprecated{};
 };
 
 // The current choices, by order and then id. Deprecated themes remain

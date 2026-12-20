@@ -16,6 +16,7 @@ const FamiliarThemeBuild& build_windows7_style() {
 
 extern const CodeThemeRegistration built_in_theme_registration_windows7_style;
 constexpr CodeThemeRegistration built_in_theme_registration_windows7_style{
-    .id = "windows7-style", .title = "Windows 7 style", .order = 50U, .build = build_windows7_style};
+    .id = "windows7-style", .title = "Windows 7 style", .order = 50U, .build = build_windows7_style,
+    .deprecated = true};
 
 } // namespace gui_forms::detail

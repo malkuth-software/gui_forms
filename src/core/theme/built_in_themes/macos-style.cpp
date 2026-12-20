@@ -16,6 +16,6 @@ const FamiliarThemeBuild& build_macos_style() {
 
 extern const CodeThemeRegistration built_in_theme_registration_macos_style;
 constexpr CodeThemeRegistration built_in_theme_registration_macos_style{
-    .id = "macos-style", .title = "macOS style", .order = 60U, .build = build_macos_style};
+    .id = "macos-style", .title = "macOS style", .order = 60U, .build = build_macos_style, .deprecated = true};
 
 } // namespace gui_forms::detail
