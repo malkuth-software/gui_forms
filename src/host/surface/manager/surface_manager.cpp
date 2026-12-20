@@ -2848,52 +2848,41 @@ void Runtime::handle_key(const SurfaceInputRecord& record) {
     // A layered host's key comes back to it when nothing handled it (the
     // frame program resumes it: the sub-surface input rule); a press the
     // capsule or a window took does not.
-    struct ReturnUnhandled final {
-        SurfaceHost& host;
-        const SurfaceInputRecord& record;
-        bool handled{};
-        ReturnUnhandled(SurfaceHost& returned_to, const SurfaceInputRecord& returned) noexcept
-            : host(returned_to), record(returned) {}
-        ReturnUnhandled(const ReturnUnhandled&) = delete;
-        ReturnUnhandled& operator=(const ReturnUnhandled&) = delete;
-        ReturnUnhandled(ReturnUnhandled&&) = delete;
-        ReturnUnhandled& operator=(ReturnUnhandled&&) = delete;
-        ~ReturnUnhandled() {
-            if (record.sequence != 0U && !handled) {
-                host.key_unhandled(record);
-            }
-        }
-    };
-    ReturnUnhandled unhandled{host, record};
+    const bool handled = route_key(record);
+    if (record.sequence != 0U && !handled) {
+        host.key_unhandled(record);
+    }
+}
+
+// The key to the capsule or the keyboard window; true when one took it.
+bool Runtime::route_key(const SurfaceInputRecord& record) {
     NativeWindow* target = keyboard_window();
     if (target == nullptr) {
-        return;
+        return false;
     }
     // The capsule's keyboard: Alt+Space focuses the active window's capsule;
     // while it has the keyboard it takes each press it knows, and the
     // releases.
     if (capsule.keyboard() && capsule.window() == (*target).window_id) {
         if (!record.down) {
-            return;
+            return false;
         }
         const WindowCapsuleOutcome outcome = capsule.key(record.physical_key, record.modifiers);
         capsule_outcome(outcome);
         if (outcome.handled) {
-            unhandled.handled = true;
-            return;
+            return true;
         }
         target = keyboard_window();
         if (target == nullptr) {
-            return;
+            return false;
         }
     }
     const bool capsule_key = record.down && !record.repeat && record.physical_key == PhysicalKey::space &&
                              record.modifiers == Modifier::alt &&
                              desk.capsule((*target).window_id).width > 0.0;
     if (capsule_key) {
-        unhandled.handled = true;
         capsule_outcome(capsule.focus((*target).window_id));
-        return;
+        return true;
     }
     KeyEvent key;
     key.action = record.down ? KeyAction::down : KeyAction::up;
@@ -2901,16 +2890,16 @@ void Runtime::handle_key(const SurfaceInputRecord& record) {
     key.modifiers = record.modifiers;
     key.repeat = record.repeat;
     const HostDispatchResult result = (*target).dispatch(key);
-    unhandled.handled = result.handled;
     if ((*target).closed) {
-        return;
+        return result.handled;
     }
     const bool context_key = record.down && !result.handled && !key.repeat &&
                              surface_requests_keyboard_context(key.physical_key, key.modifiers);
     if (context_key) {
-        unhandled.handled = true;
         static_cast<void>((*target).dispatch(HostContextRequestEvent{ContextRequestOrigin::keyboard, Point{}}));
+        return true;
     }
+    return result.handled;
 }
 
 void Runtime::handle_text(const SurfaceInputRecord& record, bool composition) {

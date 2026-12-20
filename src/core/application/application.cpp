@@ -418,8 +418,10 @@ void HostVisibility::operator()() const {
     if (run && !(*run).closed && (*run).windowing != nullptr) {
         (*(*run).windowing).report_program_visibility((*target).id, visible);
     }
+    // The adapter's own show or hide reports failure in the host state it
+    // confirms; a throw has nowhere to go, so it fails fast at the gate.
     if (act) {
-        act();
+        call_object_failing_fast("application.host_visibility", act);
     }
 }
 } // namespace detail
