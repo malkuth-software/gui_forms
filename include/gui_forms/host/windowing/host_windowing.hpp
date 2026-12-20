@@ -418,27 +418,34 @@ public:
     // popup also supports_splash_windows() (else unsupported). After mark_started() an admission needs runtime_windows
     // and may not be primary. A refused admission changes nothing.
     [[nodiscard]] HostWindowAdmission admit(const HostWindowDescription& description);
+    // Visibility (window wish against host state). A window record keeps two
+    // facts apart: the wish, what the program (or, for a floating window,
+    // the policy) wants, written when it is asked; and the host's state,
+    // shown or hidden, written only when the adapter confirms its own map,
+    // unmap, show or hide (report_shown). The settle compares them and asks
+    // the host (show_impl, hide_impl) when they differ and no ask of the
+    // same answer is outstanding; nothing reads the wish as done.
+    //
     // The native window exists. Records whether the program wants it
-    // visible: `initially_visible`, unless the program showed or hid the
-    // window before it was created (set_visible), whose request stands and
-    // whose native show or hide already ran. Returns whether the adapter
-    // shows a non-floating window now: true only for a window nothing
-    // showed yet that is initially visible. A floating window is shown by
-    // the policy here, when policy_visible() says so. The record stays
-    // hidden until the adapter shows the window and says so
-    // (report_first_show): it holds what the adapter did, never what it was
-    // told.
+    // visible: `initially_visible`, unless the program voiced a wish before
+    // creation (set_visible, report_program_visibility), which stands.
+    // Returns whether the adapter shows a non-floating window now with its
+    // own first show: true when the wish, read now (after the window's
+    // ready callbacks), is visible, the host has not shown it and no show
+    // is outstanding. A floating window is settled by the policy here. The
+    // host state follows only the adapter's confirmation.
     [[nodiscard]] bool window_created(HostWindowId window, bool initially_visible) noexcept;
-    // The adapter showed `window` itself (its first show, on
-    // window_created's answer): the record is shown, so a minimise report
-    // minimises it and a primary's minimise carries its floating windows.
-    void report_first_show(HostWindowId window) noexcept;
+    // The adapter mapped or showed (`shown`), or unmapped or hid, `window`
+    // itself: the host state. Called at the adapter's act (X11 map and
+    // unmap, the surface manager's layer, Windows' ShowWindow, macOS's
+    // occlusion report, the headless native flag), before creation too. A
+    // minimised window confirmed shown stays minimised. A wish that changed
+    // while an ask was outstanding is settled from here.
+    void report_shown(HostWindowId window, bool shown) noexcept;
     // The program showed or hid a non-floating window through the host's own
     // show and hide (the adapter's handles, which do not pass set_visible):
-    // the record takes the wish and the act, before creation too, so the
-    // first show (window_created, after the window's ready callbacks) reads
-    // what the program wants then. A window hidden by a ready callback is
-    // never shown by its adapter.
+    // the wish, and the ask the handle is about to make of the host. The
+    // host state waits for the adapter's confirmation.
     void report_program_visibility(HostWindowId window, bool visible) noexcept;
     // The initial window set is complete; later admissions open windows
     // during the run.
@@ -493,12 +500,12 @@ protected:
     [[nodiscard]] virtual HostServiceStatus run_modal_impl(HostWindowId window);
 
 private:
-    // Where a window stands (THROW_INVENTORY W8), one value in place of
-    // created, shown and minimized: before window_created, nothing asked
-    // (not_created), or the program showed or hid it (not_created_shown,
-    // not_created_hidden: the native show or hide ran, the record is still
-    // not created); then hidden, shown (the policy or program last put it on
-    // screen), minimized (shown, and the OS reports it minimized). Every
+    // Where a window stands on the host (THROW_INVENTORY W8), one value in
+    // place of created, shown and minimized: before window_created, nothing
+    // confirmed (not_created), or the adapter confirmed a show or hide
+    // (not_created_shown, not_created_hidden: the record is still not
+    // created); then hidden, shown (the adapter confirmed it on screen),
+    // minimized (shown, and the OS reports it minimized). Every
     // write goes through next(), which refuses what cannot be: a show or a
     // hide before creation does not mark the window created, a minimise or
     // restore report touches only a shown window, and only window_created
@@ -559,28 +566,28 @@ private:
         HostWindowKind kind{HostWindowKind::standard};
         // The frame last reported, until the first report.
         stxlib::Optional<HostWindowFrame> frame{};
-        // What the program wants (a request, apart from the state).
+        // The wish: what the program wants (a request, apart from the host
+        // state), and whether it was voiced before window_created.
         bool requested_visible{};
-        // Written only through apply() (next()).
+        bool wish_voiced{};
+        // The show (true) or hide (false) the host was asked for and has not
+        // confirmed; none when nothing is outstanding.
+        std::optional<bool> asked_host{};
+        // The host state: written only through apply() (next()), from the
+        // adapter's confirmations, window_created and the host's reports.
         WindowRecordState state{WindowRecordState::not_created};
         [[nodiscard]] bool created() const noexcept {
             const bool made = state == WindowRecordState::hidden || state == WindowRecordState::shown ||
                               state == WindowRecordState::minimized;
             return made;
         }
-        // On screen as far as the record knows: shown by the policy or the
-        // program, before or after creation.
+        // On screen as the adapter confirmed it, before or after creation.
         [[nodiscard]] bool shown() const noexcept {
             return state == WindowRecordState::shown || state == WindowRecordState::minimized ||
                    state == WindowRecordState::not_created_shown;
         }
         [[nodiscard]] bool minimized() const noexcept { return state == WindowRecordState::minimized; }
         void apply(const WindowRecordEvent event) noexcept { state = next(state, event); }
-        // Shown or hidden by the policy or the program; a minimized window
-        // shown again stays minimized until the OS reports otherwise.
-        void set_shown(const bool visible) noexcept {
-            apply(visible ? WindowRecordEvent::shown : WindowRecordEvent::hidden);
-        }
         // A floating tool window kept shown while the application is
         // inactive (set_shown_while_inactive).
         bool shown_while_inactive{};
@@ -603,7 +610,10 @@ private:
         stxlib::Optional<Rect> size_clamp_request{};
     };
 
-    void apply_visibility(WindowRecord& entry);
+    // The settle: asks the host for the wanted visibility (policy_visible)
+    // when the host state differs and no ask of it is outstanding. Returns
+    // the host's answer to the ask, accepted when none was needed.
+    HostServiceStatus settle_visibility(WindowRecord& entry);
     void apply_floating_visibility();
     // Moves the primary window's followers after it moved (report_frame).
     void follow_primary(WindowRecord& primary);

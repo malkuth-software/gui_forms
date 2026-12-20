@@ -1875,6 +1875,10 @@ void NativeWindow::action(ActionKind kind) {
     first_show_copy_pending = false;
     visible = false;
     XUnmapWindow(runtime.display, xid);
+    // The host state: this adapter unmapped it.
+    if (runtime.windowing) {
+      (*runtime.windowing).report_shown(window_id, false);
+    }
   }
   if (kind == ActionKind::fullscreen) {
     Atom type{};
@@ -1966,6 +1970,11 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   // first-frame-show: the first-frame gate (first_frame_show.hpp) calls
   // this once the first frame is in the SHM raster; Expose copies it.
   XMapRaised(runtime.display, xid);
+  // The host state: this adapter mapped it (a restore or the fallback's
+  // remap of a mapped window is no show and does not pass here).
+  if (runtime.windowing) {
+    (*runtime.windowing).report_shown(window_id, true);
+  }
   // Order of events (first_frame_show.hpp): the map, then the Expose burst
   // (copied from the raster when it holds the first frame), MapNotify
   // (the model learns it is visible), FocusIn from the window manager

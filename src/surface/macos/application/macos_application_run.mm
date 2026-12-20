@@ -479,7 +479,6 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         // ceiling (first_frame_show.hpp), popups included; an owned window
         // or popup is attached to its owner at that show.
         [view requestFirstShowTakingKey:(takesKey ? YES : NO) activating:NO parent:ownerWindow];
-        report_first_show(id);
     }
     if (entry.options.close_after_launch_for_testing) {
         post_perform_close(nativeWindow);
@@ -781,6 +780,8 @@ HostServiceStatus MacApplicationRun::hide_impl(gui_forms::HostWindowId window) {
     // A first show still waiting is cancelled: the window stays off screen.
     [(*found).view cancelFirstShow];
     [(*found).window orderOut:nil];
+    // The host state: ordered out now (the occlusion report may follow).
+    report_shown(window, false);
     return {};
 }
 
@@ -849,6 +850,13 @@ void mac_run_report_minimized(MacApplicationRun* run, gui_forms::HostWindowId wi
         return;
     }
     (*run).report_minimized(window, minimized);
+}
+
+void mac_run_report_shown(MacApplicationRun* run, gui_forms::HostWindowId window, bool shown) noexcept {
+    if (run == nullptr) {
+        return;
+    }
+    (*run).report_shown(window, shown);
 }
 
 void mac_run_hidden_on_close(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept {

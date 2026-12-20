@@ -20,6 +20,9 @@ void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId wind
 void mac_run_report_minimized(MacApplicationRun* run, gui_forms::HostWindowId window,
                               bool minimized);
 void mac_run_hidden_on_close(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept;
+// The window is on screen (ordered in, or miniaturised) or not: the host
+// state (HostWindowing::report_shown).
+void mac_run_report_shown(MacApplicationRun* run, gui_forms::HostWindowId window, bool shown) noexcept;
 void mac_run_report_active(MacApplicationRun* run, bool active);
 } // namespace gui_forms::host
 

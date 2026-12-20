@@ -534,7 +534,6 @@ WindowsApplicationRun::OpenOutcome WindowsApplicationRun::open(WindowsApplicatio
         const bool activates = kind != HostWindowKind::tool && !passive_popup;
         state.show_with(activates ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
         UpdateWindow(window);
-        report_first_show(id);
     }
     if (close_after_launch) PostMessageW(window, WM_CLOSE, 0, 0);
     return outcome;
@@ -896,6 +895,11 @@ void WindowsHostState::report_application_active_to_run(bool active) {
 void WindowsHostState::hidden_on_close_to_run() noexcept {
     if (run_ == nullptr) return;
     (*run_).report_hidden_on_close(window_id_);
+}
+
+void WindowsHostState::shown_to_run(bool shown) noexcept {
+    if (run_ == nullptr) return;
+    (*run_).report_shown(window_id_, shown);
 }
 
 void WindowsHostState::retire_from_run() noexcept {

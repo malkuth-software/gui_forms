@@ -855,6 +855,11 @@ void NativeWindow::set_visible(bool shown) {
     }
     visible = shown;
     runtime.desk.set_visible(window_id, shown);
+    // The host state: this adapter showed or hid the layer (a dialog's
+    // layer has no record, and changes nothing there).
+    if (runtime.windowing) {
+        (*runtime.windowing).report_shown(window_id, shown);
+    }
     static_cast<void>(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
     if (closed) {
         return;

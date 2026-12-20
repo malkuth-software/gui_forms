@@ -374,6 +374,10 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
     NSWindow* window = notification.object;
     const BOOL visible = (window.occlusionState & NSWindowOcclusionStateVisible) != 0;
     [_view notifyOcclusion:!visible];
+    // Ordering a window in or out changes its occlusion: the host state is
+    // whether AppKit has it on screen, a miniaturised window counted shown
+    // (its minimise is reported apart).
+    gui_forms::host::mac_run_report_shown(_run, _windowId, window.isVisible || window.isMiniaturized);
 }
 - (void)windowDidMiniaturize:(NSNotification*)notification {
     gui_forms::detail::call_failing_fast(
