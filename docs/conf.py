@@ -327,6 +327,8 @@ exclude_patterns = [
     # commits and role names the site's writing rules keep out of pages.
     # user/reliability-stxc.md is the site's page on STXC and links to it.
     "integrity/**",
+    # Files copied as they are to the site root (html_extra_path): llms.txt.
+    "_extra/**",
 ]
 
 html_theme = "pydata_sphinx_theme"
@@ -340,6 +342,8 @@ PORTSMOUTH_FACES: tuple[str, ...] = (
 )
 html_static_path = ["_static", *(f"../assets/fonts/{face}" for face in PORTSMOUTH_FACES)]
 html_css_files = ["gui_forms.css"]
+# Copied to the site root as they are: llms.txt, the entry for agents.
+html_extra_path = ["_extra"]
 html_context = {
     "default_mode": "light",
     # docs/_templates/page-source.html: each page's source at GF_COMMIT.

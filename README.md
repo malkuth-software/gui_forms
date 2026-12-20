@@ -61,10 +61,21 @@ to start:
   every Forms type mapped to its counterpart.
 - [Other languages](https://gui-forms.readthedocs.io/en/latest/user/consume-the-sdk.html#other-languages): C, C#
   and Python.
-- [Talk to a running program](https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html): every
-  GUI.Forms program speaks MCP.
 - [Release notes](https://gui-forms.readthedocs.io/en/latest/release/index.html) and the
   [roadmap](https://gui-forms.readthedocs.io/en/latest/dev/roadmap.html).
+
+## Agents and MCP
+
+Launched with `--mcp-shared` or `--mcp-fcfs`, every GUI.Forms program is a Model Context
+Protocol server, on a socket only its user account can reach (a named pipe on Windows).
+`nc -U` on that socket is a complete client. An agent reads the control tree, operates
+controls by stable ID with the user's permission, and verifies each act from its reply.
+
+- [GUI.Forms MCP server](https://gui-forms.readthedocs.io/en/latest/user/mcp.html): what a client gets.
+- [Talk to a running program](https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html): launch, the socket, the console and control.
+- [GUI.Forms MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-tools.html) and
+  [AI mode](https://gui-forms.readthedocs.io/en/latest/user/ai-mode.html).
+- [`llms.txt`](https://gui-forms.readthedocs.io/en/latest/llms.txt): the same pages, for an agent.
 
 ## Platforms
 
