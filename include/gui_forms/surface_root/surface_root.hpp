@@ -4473,20 +4473,21 @@ private:
         Color rest{Color::rgba(0, 0, 0, 0)};
         Color lit{Color::rgba(0, 0, 0, 0)};
         Color drawn{Color::rgba(0, 0, 0, 0)};
-        // Whether a flash runs now (asked for and not stilled), and its
-        // phase: true while it shows the lit color.
-        bool flashing{};
+        // Which motion runs now (state-machine audit E6: one of the flash,
+        // the cycle and the march or sweep, never two). The flash's phase:
+        // true while it shows the lit color.
+        detail::BandMotion motion{detail::BandMotion::still};
+        [[nodiscard]] bool flashing() const noexcept { return motion == detail::BandMotion::flashing; }
+        [[nodiscard]] bool cycling() const noexcept { return motion == detail::BandMotion::cycling; }
+        [[nodiscard]] bool moving() const noexcept { return motion == detail::BandMotion::moving; }
         bool lit_phase{true};
         std::uint64_t flash_changes{};
-        // Whether a cycle runs now, when it started (lit), and the frames
-        // it has damaged the strips for.
-        bool cycling{};
+        // When a cycle started (lit), and the frames it has damaged the
+        // strips for.
         FrameTime cycle_start{};
         std::uint64_t cycle_frames{};
-        // Whether a march or a sweep moves now, when it started, how far
-        // round it is (a fraction of a cycle) and the frames it has damaged
-        // the strips for.
-        bool moving{};
+        // When a march or a sweep started, how far round it is (a fraction
+        // of a cycle) and the frames it has damaged the strips for.
         // What the strips draw: rest or lit (plain), or marching or
         // sweeping (the pattern along the outline), resolved by
         // refresh_band (high contrast, a texture or differing edges draw

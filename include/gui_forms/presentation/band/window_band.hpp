@@ -356,4 +356,10 @@ struct GUI_FORMS_API WindowShapingReport final {
     }
 };
 
+namespace detail {
+// The band's one running motion (SurfaceRoot's band record): none, a
+// flash, a colour cycle, or a march or sweep along the outline.
+enum class BandMotion : std::uint8_t { still, flashing, cycling, moving };
+} // namespace detail
+
 } // namespace gui_forms

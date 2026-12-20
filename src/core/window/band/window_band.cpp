@@ -153,8 +153,8 @@ WindowBandSnapshot Window::band_snapshot() const noexcept {
     snapshot.options = owned_band().options;
     snapshot.appearance = owned_band().appearance;
     snapshot.drawn = owned_band().drawn;
-    snapshot.flashing = owned_band().flashing;
-    snapshot.cycling = owned_band().cycling;
+    snapshot.flashing = owned_band().flashing();
+    snapshot.cycling = owned_band().cycling();
     snapshot.frequency = owned_band().frequency;
     snapshot.textured = owned_band().textured;
     snapshot.corners = owned_band().corners;
