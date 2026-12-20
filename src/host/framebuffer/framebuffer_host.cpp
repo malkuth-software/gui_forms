@@ -139,10 +139,6 @@ surface_detail::SurfacePointerAction pointer_action(const stxlib::SurfacePointer
         return surface_detail::SurfacePointerAction::down;
     case stxlib::SurfacePointerAction::up:
         return surface_detail::SurfacePointerAction::up;
-    case stxlib::SurfacePointerAction::enter:
-        return surface_detail::SurfacePointerAction::enter;
-    case stxlib::SurfacePointerAction::leave:
-        return surface_detail::SurfacePointerAction::leave;
     case stxlib::SurfacePointerAction::cancel:
         return surface_detail::SurfacePointerAction::cancel;
     // move, and a value outside the set.
