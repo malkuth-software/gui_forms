@@ -834,7 +834,7 @@ bool window_class_is(HWND window, std::wstring_view expected) noexcept {
         return false;
     }
     stx::Array<wchar_t, maximum_class_name> name{};
-    const int length = GetClassNameW(window, name.data(), maximum_class_name);
+    const int length = GetClassNameW(window, name.data(), static_cast<int>(name.size()));
     if (length <= 0) {
         return false;
     }

@@ -73,7 +73,8 @@ std::optional<std::string> utf8_from_wide(const std::wstring_view text) {
 // when it cannot be read, is too long, or cannot be converted.
 std::optional<std::string> locale_text(const LocaleSource& source, const LCTYPE type) {
     stx::Array<wchar_t, maximum_locale_value> buffer{};
-    const int written = GetLocaleInfoEx(source.name, type | source.flags, buffer.data(), maximum_locale_value);
+    // The capacity is the buffer's own extent, one spelling for both.
+    const int written = GetLocaleInfoEx(source.name, type | source.flags, buffer.data(), static_cast<int>(buffer.size()));
     // The count includes the terminator.
     if (written <= 0) {
         return std::nullopt;
