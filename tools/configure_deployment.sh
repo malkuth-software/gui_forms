@@ -31,10 +31,6 @@ on_off() {
 }
 
 renderer="-DGUI_FORMS_ENABLE_SKIA=ON"
-miniaudio="$BUILD_DIR/_deps/gui_forms_miniaudio-src"
-if [ -f "$miniaudio/miniaudio.h" ]; then
-  renderer="$renderer -DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_MINIAUDIO=$PWD/$miniaudio"
-fi
 # The host's toolchain (tools/toolkit_configure.py toolchain_options):
 # cmake/llvm.cmake, or on Windows the own-runtime MSVC target.
 toolchain=$(python gui_forms/tools/toolkit_configure.py toolchain)

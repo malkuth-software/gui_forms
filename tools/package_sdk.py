@@ -9,7 +9,6 @@ which a consumer builds GUI.Forms for its own host with tools/build_sdk.py:
     stx/                        the stx repository at stx.lock's commit: the stx packages,
                                 stx_skia and every third-party source (third_party/), which
                                 build_sdk.py hands to the configure (FETCHCONTENT_SOURCE_DIR_GUI_FORMS_STX)
-    third_party/miniaudio/      miniaudio at cmake/Audio.cmake's pin
     SDK_MANIFEST.json           the build entry point, every vendored source with
                                 its pin and tree digest, what a build still
                                 downloads (network_inputs) or needs installed
@@ -92,9 +91,6 @@ VENDORED: tuple[VendoredSource, ...] = (
     VendoredSource("stx", "stx", "https://github.com/malkuth-software/stx.git",
                    "stx.lock", r'^commit = "(' + REVISION_PATTERN + r')"$',
                    "LICENSE", (".github/",)),
-    VendoredSource("miniaudio", "third_party/miniaudio", "https://github.com/mackron/miniaudio.git",
-                   "cmake/Audio.cmake", r"^\s*GIT_TAG (" + REVISION_PATTERN + r")$",
-                   "LICENSE", ()),
 )
 
 
@@ -451,7 +447,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("dist"))
     parser.add_argument("--checkout", action="append", default=[],
                         help="name=path: a Git checkout holding a vendored source's pin, when it is "
-                             "not at its in-tree path (CI passes miniaudio's FetchContent clone)")
+                             "not at its in-tree path (CI passes stx's FetchContent clone)")
     parser.add_argument("--fetch-missing", action="store_true",
                         help="shallow-fetch from its upstream any pin no local checkout holds")
     parser.add_argument("--compiler-cache", action="store_true",

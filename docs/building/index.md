@@ -93,9 +93,9 @@ package holds:
 | `stx_json/` | the JSON reader and writer: the one reader of the toolkit's JSON (theme manifests, MCP and tool arguments), and the reader programs use for their own tools' arguments |
 | STXlib | built by stx at the commit its own `stxlib.lock` names and installed beside the other packages: the text stack (`stxlib::glyphs`, `stxlib::textlayout`, `stxlib::markdown`), the shared state (`stxlib::state`, a static archive) and the algorithms (`stxlib::algorithms`) |
 
-`stx.lock` is the only pin for both stx and STXlib. Audio fetches miniaudio
-through `FetchContent` with digest checks. No package manager is consulted
-at configure time.
+`stx.lock` is the only pin for both stx and STXlib; audio needs nothing
+else (`stxlib::audio` and stx_vorbis are in the stx package). No package
+manager is consulted at configure time.
 
 ## Tests
 

@@ -3744,8 +3744,6 @@ target_link_libraries(gui_forms_core PRIVATE stx_skia::blit)
 # in their own build, and stx_skia on its library, in every build: the stx
 # package is built apart (cmake/stx_package/) and does not read this option;
 # its raster pipeline's explicit fused stages are the FMA log's entries.
-# miniaudio is compiled inside src/audio/audio.cpp and so follows the option
-# with it.
 # One static test runtime for the test programs that use only the toolkit's
 # own libraries, before the options below read their links
 # (cmake/TestRuntime.cmake).

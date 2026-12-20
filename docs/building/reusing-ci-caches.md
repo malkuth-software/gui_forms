@@ -35,7 +35,7 @@ has the claimed tree (`merge_of_head`).
 |---|---|---|
 | Promotion, `ci_promote.py lookup` | on `main`, before any tool is installed | the same tree passed on this platform: publish those bytes and that run's test cache, install nothing, build nothing |
 | Exact reuse, `ci_reuse.py lookup` | after tools and identity | same tree, compiler and environment passed: restore that archive and test cache, skip the build |
-| Actions caches | otherwise | `.ccache` from `gui-objects-v2-<platform>-<compiler>-<tree>`, else the newest for the same compiler, else the same platform; the stx package (stx_skia and the text stack, built once) from a key over `stx.lock`, the package recipe, the platform and the compiler; miniaudio from a key over `cmake/Audio.cmake` |
+| Actions caches | otherwise | `.ccache` from `gui-objects-v2-<platform>-<compiler>-<tree>`, else the newest for the same compiler, else the same platform; the stx package (stx_skia and the text stack, built once) from a key over `stx.lock`, the package recipe, the platform and the compiler |
 | Seed, `ci_promote.py seed` | otherwise | objects from the first acceptable one of at most eight recent validated archives, on any branch, with the same compiler identity; the whole build and its checks run |
 | Build | otherwise | `ci_build.py --test-cache`: the toolkit, the installed SDK and its checks, the installed reference examples, and the test cache; then the present-time measurement |
 
