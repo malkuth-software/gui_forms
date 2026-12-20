@@ -86,10 +86,6 @@ Types
      - One inspect section's request, borrowed for the handler's run: the window, and the node and control a target named (null for none).
    * - :cpp:class:`ModelInspectText <gui_forms::automation::ModelInspectText>`
      - The text an inspect section appends to, borrowed for its run.
-   * - :cpp:class:`ModelSkillFile <gui_forms::automation::ModelSkillFile>`
-     - One supporting file: ``path`` within the skill ("examples/sprites.md"), segments of A-Z, a-z, 0-9, '-', '.', '_', '~', separated by '/'; the bytes are copied.
-   * - :cpp:class:`ModelSkillSpec <gui_forms::automation::ModelSkillSpec>`
-     - ``name``: the skill's name and last path segment, 1 to 64 of a-z, 0-9 and '-' (the Agent Skills rule).
    * - :cpp:class:`ModelToolCall <gui_forms::automation::ModelToolCall>`
      - One call of a tool, borrowed for the handler's run.
    * - :cpp:class:`ModelToolRefusal <gui_forms::automation::ModelToolRefusal>`
@@ -1105,38 +1101,6 @@ Types
    .. cpp:function:: bool append(const char* utf8, std::size_t bytes)
 
       Appends UTF-8 text; false (appending nothing) for text that is not UTF-8. inspect cuts a section at 64 KiB.
-
-.. cpp:namespace:: gui_forms::automation
-
-.. cpp:struct:: ModelSkillFile final
-
-   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
-
-   One supporting file: ``path`` within the skill ("examples/sprites.md"), segments of A-Z, a-z, 0-9, '-', '.', '_', '~', separated by '/'; the bytes are copied.
-
-   .. cpp:member:: const char* path
-
-   .. cpp:member:: const unsigned char* bytes
-
-   .. cpp:member:: std::size_t byte_count
-
-.. cpp:namespace:: gui_forms::automation
-
-.. cpp:struct:: ModelSkillSpec final
-
-   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
-
-   ``name``: the skill's name and last path segment, 1 to 64 of a-z, 0-9 and '-' (the Agent Skills rule). ``description``: 1 to 1024 characters.
-
-   .. cpp:member:: const char* name
-
-   .. cpp:member:: const char* description
-
-   .. cpp:member:: const char* body
-
-   .. cpp:member:: const ModelSkillFile* files
-
-   .. cpp:member:: std::size_t file_count
 
 .. cpp:namespace:: gui_forms::automation
 
@@ -3390,14 +3354,6 @@ Functions, constants and aliases
 
 .. cpp:function:: bool unregister_model_inspect_section(const char* name)
 
-.. cpp:function:: ModelToolRegistration register_model_skill(const ModelSkillSpec& spec)
-
-   Declares a static skill; the spec is copied. invalid_name for a bad name, duplicate for a name registered already, full past maximum_model_skills, invalid_spec for a missing description, text that is not UTF-8 or a file without a path. The skill's paths and limits (512 files, 16 MiB) are checked when it is bound; a refusal there is said on standard error. Any thread.
-
-.. cpp:function:: bool unregister_model_skill(const char* name)
-
-   Withdraws the skill ``name`` from the next session; false when none has it.
-
 .. cpp:type:: ModelToolHandler = void (*)(void* context, const ModelToolCall& call, ModelToolReply& reply)
 
 .. cpp:var:: constexpr std::size_t maximum_model_tool_refusals
@@ -3405,10 +3361,6 @@ Functions, constants and aliases
    Value: ``64U``.
 
 .. cpp:type:: ModelInspectHandler = void (*)(void* context, const ModelInspectRequest& request, ModelInspectText& text)
-
-.. cpp:var:: constexpr std::size_t maximum_model_skills
-
-   The most skills a program registers. Value: ``16U``.
 
 .. cpp:namespace:: gui_forms
 
