@@ -362,7 +362,9 @@ void SurfaceRoot::point_out_due(FrameTime now) {
 namespace {
 
 // The bounds of the virtual node `stable_id` among `nodes` and below,
-// bounded by the virtual depth the window admits.
+// bounded by the virtual depth the window admits. Borrows from `nodes`.
+const SemanticNode* find_virtual_node(std::vector<SemanticNode>&& nodes, std::string_view stable_id,
+                                      std::size_t depth) = delete;
 [[nodiscard]] const SemanticNode* find_virtual_node(const std::vector<SemanticNode>& nodes, std::string_view stable_id,
                                                     std::size_t depth) {
     if (depth > maximum_virtual_semantic_depth) {
