@@ -75,9 +75,6 @@ void client_seen(void* context, const stxlib::mcp::ClientIdentity& client) noexc
         identity.client_name = standard_text(client.name());
         identity.client_version = standard_text(client.version());
         identity.model_name = standard_text(client.model());
-        if (!events.attached) {
-            (*events.run).stdio_client_seen();
-        }
         (*events.run).post_client(identity);
     } catch (...) {
         // Out of memory: the title note keeps the last name.
