@@ -7,6 +7,11 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     endif()
 endif()
 project(GUIForms VERSION 1.0.6 LANGUAGES C CXX)
+# Haiku declares its BSD and GNU extensions only under _DEFAULT_SOURCE,
+# which _GNU_SOURCE implies (bsd/features.h).
+if(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+    add_compile_definitions(_GNU_SOURCE)
+endif()
 # The compilation database: tools/api_reference.py --build compiles the
 # public headers with one unit's flags from it, and the clang-tidy and STXC
 # gates read it. On for a top-level tree unless it is turned off by name
@@ -2633,6 +2638,43 @@ if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
     endif()
 endif()
 
+# The Haiku host (src/host/haiku): the window manager in one Application Kit
+# window, the Application's only host on Haiku. Cross-built on the Linux
+# build host (cmake/llvm-haiku.cmake).
+if(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+    if(NOT GUI_FORMS_ENABLE_SKIA)
+        message(FATAL_ERROR "The Haiku host requires the private CPU Skia adapter")
+    endif()
+    # framebuffer_platform.cpp is the bundled fonts' lookup every host
+    # without a native one carries (GUI_FORMS_FONT_DIR, then the source
+    # tree), shared with the framebuffer host.
+    add_library(gui_forms_host_haiku STATIC src/host/haiku/haiku_host.cpp
+        src/host/framebuffer/framebuffer_platform.cpp $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
+    target_link_libraries(gui_forms_host_haiku PUBLIC gui_forms_host_surface gui_forms_core gui_forms_controls
+        gui_forms_skia PRIVATE stxlib::boundary stxlib::state)
+    set_target_properties(gui_forms_host_haiku PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    add_library(gui_forms_application STATIC src/runtime/application_bundle.cpp
+        src/runtime/application/application.cpp src/runtime/offscreen/offscreen_raster_create.cpp
+        src/runtime/stxlib_state_probe.cpp)
+    add_library(GUIForms::Application ALIAS gui_forms_application)
+    set_target_properties(gui_forms_application PROPERTIES EXPORT_NAME Application OUTPUT_NAME gui_forms_application)
+    target_include_directories(gui_forms_application PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HAIKU=1
+        GUI_FORMS_APPLICATION_SKIA=1)
+    set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
+        gui_forms_host_surface gui_forms_touch_rules gui_forms_host_haiku gui_forms_skia)
+    if(TARGET gui_forms_text_engine)
+        list(APPEND _gf_application_archives gui_forms_text_engine)
+    endif()
+    # libbe: the Application and Interface Kits.
+    set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES be)
+    gui_forms_application_library(gui_forms_application
+        ARCHIVES ${_gf_application_archives} LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
+    gui_forms_install_bundled_fonts()
+endif()
+
 if(GUI_FORMS_ENABLE_WEB_HOST)
     if(NOT EMSCRIPTEN OR NOT GUI_FORMS_ENABLE_SKIA)
         message(FATAL_ERROR "The browser host requires the Emscripten toolchain (cmake/emscripten.cmake) and the private CPU Skia adapter")
@@ -3529,7 +3571,9 @@ endif()
 # The framebuffer panel (examples/framebuffer_panel): the framebuffer host's
 # first-run check on a board (channel order, touch, keyboard). Built with the
 # host; never installed.
-if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST AND TARGET gui_forms_application)
+# On Haiku the same program is the Haiku host's proof: one window on the
+# desktop that paints, takes the mouse and keyboard, and closes.
+if((GUI_FORMS_ENABLE_FRAMEBUFFER_HOST OR CMAKE_SYSTEM_NAME STREQUAL "Haiku") AND TARGET gui_forms_application)
     add_executable(gui_forms_framebuffer_panel examples/framebuffer_panel/main.cpp)
     target_link_libraries(gui_forms_framebuffer_panel PRIVATE gui_forms_application)
 endif()
