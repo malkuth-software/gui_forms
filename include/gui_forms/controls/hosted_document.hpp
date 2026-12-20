@@ -303,7 +303,10 @@ private:
     std::string title_{};
     std::shared_ptr<ContentSurface> surface_{};
     HostedProgramLink link_{};
-    std::vector<LayerSlot> slots_{};
+    // LayerSlot is incomplete here: no brace initializer, which in
+    // libstdc++ (Haiku) instantiates the vector's destructor at the
+    // declaration.
+    std::vector<LayerSlot> slots_;
     std::vector<HostedProgramEvent> events_{};
     std::uint64_t environment_generation_{};
     std::uint64_t pending_close_query_{};
