@@ -595,7 +595,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                 value.dpx = declaration.number_dpx;
             } else if (declaration.kind == RuleValueKind::name) {
                 const PrimitiveParameterDeclaration& declared =
-                    (*compiled.primitive).descriptor().parameters[parameter];
+                    (*compiled.primitive).descriptor().parameters[parameter.value()];
                 value.value.kind = PrimitiveParameterKind::choice;
                 value.value.number = static_cast<double>(find_choice(declared, declaration.name).take());
             } else {
