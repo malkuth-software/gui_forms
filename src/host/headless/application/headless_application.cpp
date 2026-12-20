@@ -812,8 +812,9 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         const bool initially_visible = (*still_open).options.initially_visible;
         // A floating window was created hidden: window_created shows it when
         // the policy lets it be on screen. Any other window is shown here.
-        windowing_.window_created(admission.window, initially_visible);
-        if (!floating && initially_visible) {
+        // A show or hide the ready callback asked for stands.
+        const bool shows = windowing_.window_created(admission.window, initially_visible);
+        if (!floating && shows) {
             show(admission.window, true);
         }
     }
