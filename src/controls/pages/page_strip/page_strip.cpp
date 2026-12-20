@@ -41,6 +41,10 @@ constexpr double tab_padding = 8.0;
 constexpr double image_size = 16.0;
 constexpr double image_text_gap = 4.0;
 constexpr double button_width = 16.0;
+// The end buttons' own extent along the strip, 24 units; `min-width` (or
+// `min-height` on a side strip) on page-strip::part(list-button) replaces
+// it, down to button_width.
+constexpr double stock_button_extent = 24.0;
 constexpr double glyph_size = 7.0;
 constexpr double seam_thickness = 1.0;
 constexpr double focus_inset = 2.0;
@@ -370,7 +374,8 @@ namespace {
 // placing the buttons and bringing the active tab into view.
 double overflow_extent(Size minimum, bool across, double scale) noexcept {
     const double asked = across ? minimum.width : minimum.height;
-    const double extent = std::max(button_width, asked) * scale;
+    const double wanted = asked > 0.0 ? asked : stock_button_extent;
+    const double extent = std::max(button_width, wanted) * scale;
     return extent;
 }
 

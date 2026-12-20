@@ -335,14 +335,16 @@ const Ribbon::RowMetrics& Ribbon::row_metrics() const {
     const ControlPartMetrics chosen = part_metrics("tab", ControlVisualRole::menu_item, selected);
     const ControlPartMetrics divider = part_metrics("group_divider", ControlVisualRole::panel, {});
     const double row = std::max(1.0, rail.block_size.value_or(tab_row_extent)) * scale;
-    // An authored compact-command minimum grows the whole three-row
-    // stack. A hit target and the field hosted beside it keep the same
-    // row pitch, including after the group has collapsed to a popup.
+    // The command face's height (the control's own, or the theme's
+    // `min-height`) grows the whole three-row stack. A hit target and the
+    // field hosted beside it keep the same row pitch, including after the
+    // group has collapsed to a popup.
     const Size command = control_detail::part_minimum(*this, ControlVisualRole::menu_item, "command_face");
-    const double pitch = std::max(row_extent, command.height);
+    const double face = command.height > 0.0 ? command.height : command_face_height;
+    const double pitch = std::max(row_extent, face);
     const double rows = pitch * static_cast<double>(rows_per_column);
     const double natural = plane_top_padding + rows + caption_extent + plane_bottom_padding;
-    const double minimum = command.height > row_extent ? natural : 1.0;
+    const double minimum = face > row_extent ? natural : 1.0;
     row_metrics_.row_height = row;
     row_metrics_.command_height = pitch * scale;
     row_metrics_.plane_height = std::max(minimum, plane.block_size.value_or(natural)) * scale;
@@ -351,17 +353,19 @@ const Ribbon::RowMetrics& Ribbon::row_metrics() const {
     row_metrics_.gap = rest.gap.value_or(tab_gap) * scale;
     // Whole units, so the divider's pixels stay on the device grid at whole
     // scales (an etched divider's two lines would otherwise blend into one).
-    const double divider_wanted = std::round(divider.minimum_inline_size.value_or(divider_width));
+    const double divider_wanted = std::round(divider.minimum_inline_size.value_or(stock_divider_width));
     row_metrics_.divider = std::clamp(divider_wanted, divider_width, maximum_divider_width);
     // A top margin leaves at least one unit of the tab; a bottom margin
     // may be negative, running the tab below the rail into the plane.
     const double highest = std::max(0.0, row - 1.0);
-    row_metrics_.application_margins.top = std::clamp(application.margin_block_start.value_or(0.0) * scale, 0.0, highest);
+    const double application_top = application.margin_block_start.value_or(application_margin_top);
+    row_metrics_.application_margins.top = std::clamp(application_top * scale, 0.0, highest);
     row_metrics_.application_margins.bottom = application.margin_block_end.value_or(0.0) * scale;
-    row_metrics_.rest.top = std::clamp(rest.margin_block_start.value_or(0.0) * scale, 0.0, highest);
+    row_metrics_.rest.top = std::clamp(rest.margin_block_start.value_or(tab_margin_top) * scale, 0.0, highest);
     row_metrics_.rest.bottom = rest.margin_block_end.value_or(0.0) * scale;
-    row_metrics_.selected.top = std::clamp(chosen.margin_block_start.value_or(0.0) * scale, 0.0, highest);
-    row_metrics_.selected.bottom = chosen.margin_block_end.value_or(0.0) * scale;
+    const double chosen_top = chosen.margin_block_start.value_or(selected_tab_margin_top);
+    row_metrics_.selected.top = std::clamp(chosen_top * scale, 0.0, highest);
+    row_metrics_.selected.bottom = chosen.margin_block_end.value_or(selected_tab_margin_bottom) * scale;
     const double application_minimum = application.minimum_inline_size.value_or(application_minimum_width) * scale;
     const double application_width = text_width(parse_mnemonic_text(application_text.read()).display_text);
     row_metrics_.application =

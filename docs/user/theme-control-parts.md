@@ -55,17 +55,23 @@ the panel family or the face role alone paints none.
 A ribbon can give each group an inset surface on
 `ribbon::part(group-region)` and place the caption on a separate band
 with `ribbon::part(group-caption)`. A minimum height on
-`ribbon::part(command-face)` sets the compact row pitch. The default
-is 22 logical units. A 24px minimum gives the three stacked commands
-72 units in total and grows the command plane with them. Hosted fields
-use the same row height.
+`ribbon::part(command-face)` replaces the command face's own height of
+24 logical units, which sets the compact row pitch: three stacked
+commands take 72 units and the command plane grows with them. The pitch
+is never under 22. Hosted fields use the same row height.
 
 The up, down and expansion keys in a ribbon gallery share the
 `min-width` of `ribbon-gallery::part(more-button)`. The three end
 buttons in a scrolling page strip share the `min-width` of
 `page-strip::part(list-button)` on a horizontal strip and its
-`min-height` on a vertical strip. Both strips start at 16 units before
-text scaling. GUI.Theme asks for 24.
+`min-height` on a vertical strip. Each is 24 units before text scaling
+unless the theme asks for less, down to 16.
+
+The controls' layout lengths are their own: a theme states one only to
+change it. The ribbon's tab rail is 27 units, its tabs overlap by 5 and
+rest 3 below the rail's top (a selected tab at the top, running 1 into
+the command plane), and its group divider is 2 wide. A list-view cell
+and a tree-list-view row are at least 28 units.
 Forced colors retain these hit target minima.
 
 ## Indicator lamps and danger keys

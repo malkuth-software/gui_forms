@@ -22,7 +22,10 @@ namespace gui_forms {
 namespace {
 
 // Geometry in logical units at text scale 1.
+// The least width of the scroll column, and its own, 24 units, which
+// `min-width` on ribbon-gallery::part(more-button) replaces.
 constexpr double scroll_column_width = 16.0;
+constexpr double stock_column_width = 24.0;
 constexpr double viewport_inset = 2.0;
 constexpr double label_height = 16.0;
 constexpr double caption_height = 22.0;
@@ -33,7 +36,8 @@ constexpr double glyph_size = 7.0;
 // both the embedded and expanded presentations.
 double column_width(const RibbonGallery& gallery, double scale) noexcept {
     const Size minimum = control_detail::part_minimum(gallery, ControlVisualRole::menu_item, "more_button");
-    const double width = std::max(scroll_column_width, minimum.width) * scale;
+    const double wanted = minimum.width > 0.0 ? minimum.width : stock_column_width;
+    const double width = std::max(scroll_column_width, wanted) * scale;
     return width;
 }
 

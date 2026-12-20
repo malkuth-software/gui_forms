@@ -57,6 +57,9 @@ constexpr double expander_gap = 2.0;
 constexpr double check_size = 13.0;
 constexpr double check_mark_inset = 3.0;
 constexpr double minimum_row_height = 18.0;
+// The row's own least height, in layout units the text scale does not
+// scale; `min-height` on tree-list-view::part(row) replaces it.
+constexpr double stock_row_height = 28.0;
 constexpr double row_text_padding = 6.0;
 constexpr double cell_text_padding = 6.0;
 constexpr double default_icon = 16.0;
@@ -1497,11 +1500,11 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
     const Rect content{client.x + inset, client.y + inset, std::max(0.0, client.width - inset * 2.0),
                        std::max(0.0, client.height - inset * 2.0)};
     const double line = text_line_height();
-    // One text line and its padding, or the theme's least row height
-    // (`min-height` on the row part, a floor in layout units that the text
-    // scale does not scale) where that is taller.
+    // One text line and its padding, or the row's least height (the
+    // control's own or the theme's `min-height` on the row part, a floor in
+    // layout units that the text scale does not scale) where taller.
     double row = std::max(minimum_row_height * scale, line + row_text_padding * scale);
-    row = std::max(row, collection_detail::theme_row_minimum(*this, "row"));
+    row = std::max(row, collection_detail::theme_row_minimum(*this, "row", stock_row_height));
     if (image_list.read()) {
         row = std::max(row, icon_size().height + cell_padding * scale);
     }

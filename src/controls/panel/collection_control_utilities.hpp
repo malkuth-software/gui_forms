@@ -26,9 +26,11 @@ inline constexpr std::chrono::milliseconds type_timeout{850};
 // the row is the larger of it and the text-driven height, and the text
 // scale does not scale it (a larger text grows the row only past the floor).
 // Read when the control lays itself out, never per event.
-inline double theme_row_minimum(const Control& control, std::string_view part) {
+// A row part's least height: the theme's `min-height` on `part` where it
+// authors one, else the control's own `stock`.
+inline double theme_row_minimum(const Control& control, std::string_view part, double stock) {
     const Size minimum = control_detail::part_minimum(control, ControlVisualRole::selection, part);
-    return minimum.height;
+    return minimum.height > 0.0 ? minimum.height : stock;
 }
 
 inline std::string fold_ascii(std::string_view text) {
