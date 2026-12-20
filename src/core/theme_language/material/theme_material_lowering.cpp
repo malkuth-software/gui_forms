@@ -2290,8 +2290,8 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
     shadow.blur_radius = 0.0;
     bool inset = false;
     bool coloured = false;
-    std::array<double, 4> lengths{};
-    std::size_t length_count = 0U;
+    // The offset's x and y, then the blur radius and the spread, as given.
+    stxlib::InlineVector<double, 4> lengths{};
     bool lengths_done = false;
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
@@ -2319,13 +2319,13 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
             return fail(DiagnosticCode::value_syntax, component.token, "one color");
         }
         coloured = true;
-        lengths_done = length_count > 0U;
+        lengths_done = !lengths.empty();
         if (!read_colour(index, shadow.color)) {
             return false;
         }
     }
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (length_count < 2U) {
+    if (lengths.count() < 2U) {
         return fail(DiagnosticCode::value_syntax, token, "two to four lengths");
     }
     if (!coloured) {
@@ -2334,7 +2334,7 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
     const stxlib::View<double> written_lengths = lengths.view();
     shadow.offset = Point{written_lengths[0], written_lengths[1]};
     shadow.blur_radius = written_lengths.count() > 2U ? written_lengths[2] : 0.0;
-    shadow.spread = lengths[3];
+    shadow.spread = written_lengths.count() > 3U ? written_lengths[3] : 0.0;
     shadow.inset = inset;
     return true;
 }
@@ -2502,23 +2502,22 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
     for (std::size_t index = arguments.first; index < arguments.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (component.kind == ValueComponentKind::number) {
-            if (lengths_done || length_count == lengths.size()) {
+            if (lengths_done || lengths.full()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "two or three adjacent lengths");
             }
             BoxLength length{};
-            const bool negatives = length_count != 2U;
+            const bool negatives = lengths.count() != 2U;
             if (!read_length(index, false, negatives, length)) {
                 return false;
             }
-            lengths[length_count] = length.units;
-            length_count = length_count + 1U;
+            static_cast<void>(lengths.push(length.units));
             continue;
         }
         if (coloured) {
             return fail(DiagnosticCode::value_syntax, component.token, "one color");
         }
         coloured = true;
-        lengths_done = length_count > 0U;
+        lengths_done = !lengths.empty();
         if (!read_colour(index, shadow.color)) {
             return false;
         }
@@ -2529,8 +2528,9 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
     if (!coloured) {
         shadow.color = current_colour();
     }
-    shadow.offset = Point{lengths[0], lengths[1]};
-    shadow.blur_radius = lengths[2];
+    const stxlib::View<double> written_lengths = lengths.view();
+    shadow.offset = Point{written_lengths[0], written_lengths[1]};
+    shadow.blur_radius = written_lengths.count() > 2U ? written_lengths[2] : 0.0;
     return true;
 }
 

@@ -553,10 +553,11 @@ bool CompiledThemeRules::index_agrees(const PartFacts& facts) const noexcept {
         if (picked.scan) {
             continue;
         }
+        const stxlib::View<std::uint32_t> picks = picked.picks.view();
         std::size_t next = 0U;
         for (std::size_t position = 0U; position < (*set).rules_.size(); ++position) {
             const bool by_reference = matches((*set).rules_[position], facts, source);
-            const bool by_index = next < picked.count && picked.picks[next] == position;
+            const bool by_index = next < picks.count() && picks[next] == position;
             if (by_reference != by_index) {
                 return false;
             }
@@ -564,7 +565,7 @@ bool CompiledThemeRules::index_agrees(const PartFacts& facts) const noexcept {
                 next = next + 1U;
             }
         }
-        if (next != picked.count) {
+        if (next != picks.count()) {
             return false;
         }
     }

@@ -11,11 +11,12 @@
 #include "../../failure/fail_fast.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 
-#include <stxlib/inline_vector.hpp>
 #include <stxlib/thread_safety.hpp>
 
 #include <atomic>
 #endif
+
+#include <stxlib/inline_vector.hpp>
 
 #include <array>
 #include <cstddef>

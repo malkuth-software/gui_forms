@@ -415,16 +415,19 @@ void generate_wood_grain(const ProceduralFill& fill, const PatternInputs& inputs
     // set itself is lent to prepare_axes and prepare_row, so the byte stores
     // may alias it and every lookup would load its fields again.
     const OctaveSet lookup = set;
+    const stxlib::View<OctaveSlot> lookup_slots = lookup.octaves.view();
     const std::uint64_t rings = cells_across(fill.tile, 4.0);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint64_t along = centre_position(y, inputs.height, 1U);
         prepare_row(set, tables, inputs.height, y);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
-            const std::uint64_t displaced = octave_value(lookup, 0U, tables, inputs.width, inputs.height, x, y);
+            const std::uint64_t displaced =
+                octave_value(lookup_slots[0], 0U, tables, inputs.width, inputs.height, x, y);
             const std::uint64_t phase = (along * rings + displaced * 3U / 2U) & fraction_mask;
             const std::uint64_t squared = (phase * phase) >> 16U;
             const std::uint64_t ring = (squared * squared) >> 16U;
-            const std::uint64_t streak = octave_value(lookup, 1U, tables, inputs.width, inputs.height, x, y);
+            const std::uint64_t streak =
+                octave_value(lookup_slots[1], 1U, tables, inputs.width, inputs.height, x, y);
             const std::int64_t grain = static_cast<std::int64_t>((ring * 3U + streak) / 4U);
             const std::int32_t weight = scaled_weight(grain, inputs.strength);
             store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, weight));

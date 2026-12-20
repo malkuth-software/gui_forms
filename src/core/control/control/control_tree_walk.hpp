@@ -24,6 +24,16 @@
 
 namespace gui_forms::detail {
 
+// One open frame of a SubtreeWalk: a control and its next child to visit.
+// At namespace scope: a class nested in the walk is incomplete inside it,
+// so InlineVector's nothrow-default check would fail there (Clang reads
+// default member initializers of a nested class only after the enclosing
+// class is complete).
+struct SubtreeWalkFrame final {
+    Control* control{nullptr};
+    std::size_t next_child{0U};
+};
+
 class SubtreeWalk final {
 public:
     explicit SubtreeWalk(Control& root) noexcept : root_(&root) {}
@@ -37,10 +47,7 @@ public:
     void skip_children() noexcept { descend_ = false; }
 
 private:
-    struct Frame final {
-        Control* control{nullptr};
-        std::size_t next_child{0U};
-    };
+    using Frame = SubtreeWalkFrame;
 
     // The root, until next() first returns it.
     Control* root_{nullptr};
