@@ -181,7 +181,7 @@ void add_lookups_and_pickers(const std::shared_ptr<Surface>& page, const std::sh
 void add_media_and_motion(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_navigation_patterns(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_dashboard_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
-// lcd-panes: the LCD pane and the LCD needle gauge in gui.material.
+// lcd-panes: the LCD pane and the LCD needle gauge in GUI.Theme.
 void add_lcd_panes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_authoring_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_workspaces_and_themes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);

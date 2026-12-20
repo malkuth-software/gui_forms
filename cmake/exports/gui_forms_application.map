@@ -678,7 +678,6 @@
     _ZGVZN9gui_forms15GeometryReading*;
     _ZGVZN9gui_forms15GraphLoadResult*;
     _ZGVZN9gui_forms15GraphSaveResult*;
-    _ZGVZN9gui_forms15GuiMaterialSeed*;
     _ZGVZN9gui_forms15HelpBookSection*;
     _ZGVZN9gui_forms15HelpFieldLimits*;
     _ZGVZN9gui_forms15HelpPageSection*;
@@ -2711,7 +2710,6 @@
     _ZGVZNK9gui_forms15GeometryReading*;
     _ZGVZNK9gui_forms15GraphLoadResult*;
     _ZGVZNK9gui_forms15GraphSaveResult*;
-    _ZGVZNK9gui_forms15GuiMaterialSeed*;
     _ZGVZNK9gui_forms15HelpBookSection*;
     _ZGVZNK9gui_forms15HelpFieldLimits*;
     _ZGVZNK9gui_forms15HelpPageSection*;
@@ -5112,7 +5110,6 @@
     _ZN9gui_forms15GeometryReading*;
     _ZN9gui_forms15GraphLoadResult*;
     _ZN9gui_forms15GraphSaveResult*;
-    _ZN9gui_forms15GuiMaterialSeed*;
     _ZN9gui_forms15HelpBookSection*;
     _ZN9gui_forms15HelpFieldLimits*;
     _ZN9gui_forms15HelpPageSection*;
@@ -7192,8 +7189,6 @@
     _ZN9gui_forms24admitted_physical_lengthE*;
     _ZN9gui_forms24audit_semantic_contractsB*;
     _ZN9gui_forms24audit_semantic_contractsE*;
-    _ZN9gui_forms24build_gui_material_themeB*;
-    _ZN9gui_forms24build_gui_material_themeE*;
     _ZN9gui_forms24built_in_effect_registryB*;
     _ZN9gui_forms24built_in_effect_registryE*;
     _ZN9gui_forms24bundled_font_diagnosticsB*;
@@ -7228,8 +7223,6 @@
     _ZN9gui_forms24hit_target_meets_minimumE*;
     _ZN9gui_forms24holds_builtin_primitivesB*;
     _ZN9gui_forms24holds_builtin_primitivesE*;
-    _ZN9gui_forms24host_accent_gui_materialB*;
-    _ZN9gui_forms24host_accent_gui_materialE*;
     _ZN9gui_forms24host_dialog_outcome_nameB*;
     _ZN9gui_forms24host_dialog_outcome_nameE*;
     _ZN9gui_forms24host_dispatch_error_nameB*;
@@ -9191,7 +9184,6 @@
     _ZNK[RO]9gui_forms15GeometryReading*;
     _ZNK[RO]9gui_forms15GraphLoadResult*;
     _ZNK[RO]9gui_forms15GraphSaveResult*;
-    _ZNK[RO]9gui_forms15GuiMaterialSeed*;
     _ZNK[RO]9gui_forms15HelpBookSection*;
     _ZNK[RO]9gui_forms15HelpFieldLimits*;
     _ZNK[RO]9gui_forms15HelpPageSection*;
@@ -11224,7 +11216,6 @@
     _ZN[KRO]9gui_forms15GeometryReading*;
     _ZN[KRO]9gui_forms15GraphLoadResult*;
     _ZN[KRO]9gui_forms15GraphSaveResult*;
-    _ZN[KRO]9gui_forms15GuiMaterialSeed*;
     _ZN[KRO]9gui_forms15HelpBookSection*;
     _ZN[KRO]9gui_forms15HelpFieldLimits*;
     _ZN[KRO]9gui_forms15HelpPageSection*;
@@ -13257,7 +13248,6 @@
     _ZT[VIST]N9gui_forms15GeometryReading*E;
     _ZT[VIST]N9gui_forms15GraphLoadResult*E;
     _ZT[VIST]N9gui_forms15GraphSaveResult*E;
-    _ZT[VIST]N9gui_forms15GuiMaterialSeed*E;
     _ZT[VIST]N9gui_forms15HelpBookSection*E;
     _ZT[VIST]N9gui_forms15HelpFieldLimits*E;
     _ZT[VIST]N9gui_forms15HelpPageSection*E;
@@ -15290,7 +15280,6 @@
     _ZT[hvc]*9gui_forms15GeometryReading*;
     _ZT[hvc]*9gui_forms15GraphLoadResult*;
     _ZT[hvc]*9gui_forms15GraphSaveResult*;
-    _ZT[hvc]*9gui_forms15GuiMaterialSeed*;
     _ZT[hvc]*9gui_forms15HelpBookSection*;
     _ZT[hvc]*9gui_forms15HelpFieldLimits*;
     _ZT[hvc]*9gui_forms15HelpPageSection*;
@@ -17323,7 +17312,6 @@
     _ZZN9gui_forms15GeometryReading*;
     _ZZN9gui_forms15GraphLoadResult*;
     _ZZN9gui_forms15GraphSaveResult*;
-    _ZZN9gui_forms15GuiMaterialSeed*;
     _ZZN9gui_forms15HelpBookSection*;
     _ZZN9gui_forms15HelpFieldLimits*;
     _ZZN9gui_forms15HelpPageSection*;
@@ -19356,7 +19344,6 @@
     _ZZNK9gui_forms15GeometryReading*;
     _ZZNK9gui_forms15GraphLoadResult*;
     _ZZNK9gui_forms15GraphSaveResult*;
-    _ZZNK9gui_forms15GuiMaterialSeed*;
     _ZZNK9gui_forms15HelpBookSection*;
     _ZZNK9gui_forms15HelpFieldLimits*;
     _ZZNK9gui_forms15HelpPageSection*;

@@ -1717,11 +1717,10 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
         // mode (MaterialRimRelief).
         const MaterialRimRelief& relief = *material.rim_relief;
         const bool band = std::isfinite(relief.band) && relief.band > 0.0 &&
-                          relief.band <= SurfaceMaterial::maximum_rim_band &&
-                          (!relief.outside() || relief.band <= MaterialRimRelief::maximum_outer_band);
+                          relief.band <= SurfaceMaterial::maximum_rim_band;
         const bool strength = std::isfinite(relief.strength) && relief.strength >= 0.0 && relief.strength <= 1.0;
         const bool mode =
-            static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::outer_sunk);
+            static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::raised);
         if (!band || !strength || !mode) {
             return false;
         }
@@ -1884,13 +1883,6 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
 
 Insets surface_material_visual_outsets(const SurfaceMaterial& material) noexcept {
     Insets result = box_shadow_visual_outsets(material.shadows);
-    if (material.rim_relief && (*material.rim_relief).outside()) {
-        const double reach = (*material.rim_relief).band;
-        result.left = std::max(result.left, reach);
-        result.top = std::max(result.top, reach);
-        result.right = std::max(result.right, reach);
-        result.bottom = std::max(result.bottom, reach);
-    }
     // A reflection (T5 C7) reaches past its one edge.
     if (material.reflection.present()) {
         const MaterialReflection& reflection = (*material.reflection.value());

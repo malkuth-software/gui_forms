@@ -42,8 +42,7 @@
 // theme setting, not a constant"): the four records below hold them, their
 // defaults the accepted values, and a theme sets them as the parameters of
 // the engine primitives lcd_film, lcd_ink, lcd_glass and lcd_needle on the
-// LCD controls' parts (gui.material's base: assets/themes/gui-material/
-// parts.css). read_lcd_*_settings read them from a part's resolution.
+// LCD controls' parts (GUI.Theme's: assets/themes/gui-theme/parts.css). read_lcd_*_settings read them from a part's resolution.
 //
 // Each layer is a texture generator (part_generator.hpp; owner,
 // 2026-11-30): the engine primitives lcd_film, lcd_ink, lcd_needle and

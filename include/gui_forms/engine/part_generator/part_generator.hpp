@@ -17,7 +17,7 @@
 // position, the surface's exact device scale and its parameters, straight
 // into the part's raster, which the compositor then lays down as it lays
 // any part and its shadows. The theme names the generator and sets its
-// parameters (the `primitive:` property on the part's rule, as gui.material
+// parameters (the `primitive:` property on the part's rule, as GUI.Theme
 // does for the LCD controls); the control paints the part with paint_part
 // and supplies only what a theme cannot know, in PartPaint::generator:
 // - a few numbers that move (an LCD's lamp level, a needle's value);

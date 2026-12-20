@@ -323,8 +323,6 @@ bool ApplicationResources::install_host_accent_theme() {
     } else if (seeding.derivation == ThemeAccentDerivation::gui_professional) {
         const GuiProfessionalSeed seed{.accent = *system_colour_hints_.accent.value()};
         rebuilt = build_gui_professional_theme(seed).build.theme;
-    } else if (seeding.derivation == ThemeAccentDerivation::gui_material) {
-        rebuilt = build_gui_material_theme(host_accent_gui_material(system_colour_hints_)).build.theme;
     } else {
         rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
     }

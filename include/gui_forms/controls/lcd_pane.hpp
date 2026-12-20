@@ -52,7 +52,7 @@ namespace gui_forms {
 //
 // Theme: every number is the theme's, the parameters of three generators
 // (`lcd-film` on the `backing` part, `lcd-ink` on `dots`, `lcd-glass` on
-// `glass`; gui.material's base sets them). Under a theme that selects no
+// `glass`; GUI.Theme's package sets them). Under a theme that selects no
 // lcd-film or lcd-ink for it, and in forced high contrast, the pane is
 // drawn plainly: the plot part with the text as a label.
 class GUI_FORMS_API LcdPane final : public Control, public LcdPaneCapabilities<LcdPane> {

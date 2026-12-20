@@ -316,7 +316,7 @@ Related types
    * - :cpp:class:`LcdGaugeCapabilities <gui_forms::LcdGaugeCapabilities>`
      - Every LcdGauge capability, in the order the declaring class takes them.
    * - :cpp:class:`LcdGaugeLampColorCapability <gui_forms::LcdGaugeLampColorCapability>`
-     - The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+     - The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
    * - :cpp:class:`LcdLampTiming <gui_forms::LcdLampTiming>`
      - The lamp's motion, in seconds, as the theme sets it (the lcd_film primitive's blink_period, flash_rate, timed_hold and timed_fade).
    * - :cpp:class:`LcdPane::Parts <gui_forms::LcdPane::Parts>`
@@ -326,7 +326,7 @@ Related types
    * - :cpp:class:`LcdPaneCapabilities <gui_forms::LcdPaneCapabilities>`
      - Every LcdPane capability, in the order the declaring class takes them.
    * - :cpp:class:`LcdPaneLampColorCapability <gui_forms::LcdPaneLampColorCapability>`
-     - The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+     - The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
    * - :cpp:class:`LcdPaneTextCapability <gui_forms::LcdPaneTextCapability>`
      - The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off.
    * - :cpp:class:`LinearGauge::Parts <gui_forms::LinearGauge::Parts>`
@@ -2920,7 +2920,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2928,7 +2928,7 @@ Related types
 
    ``#include <gui_forms/controls/lcd_gauge_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge_capabilities.hpp>`)
 
-   The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+   The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 
    .. rubric:: Methods
@@ -2939,7 +2939,7 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdGaugeLampColorCapability<Declaring>> lamp_color
 
-      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3029,7 +3029,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3037,7 +3037,7 @@ Related types
 
    ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
 
-   The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+   The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 
    .. rubric:: Methods
@@ -3048,7 +3048,7 @@ Related types
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdPaneLampColorCapability<Declaring>> lamp_color
 
-      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 

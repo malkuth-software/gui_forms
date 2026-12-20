@@ -272,8 +272,6 @@ Related types
      - A world-aligned grid (piece C17; the node canvas's blueprint background): lines ``spacing`` units apart through ``origin``, the point where world (0, 0) lies in the painter's current coordinates, so the lines move with a pan; every ``major_every``-th line counted from the origin (1: every line) is a major line in ``major``, the others are minor lines in ``minor``.
    * - :cpp:class:`GuiFormsThemeBuild <gui_forms::GuiFormsThemeBuild>`
      - The built theme and what building it measured.
-   * - :cpp:class:`GuiMaterialSeed <gui_forms::GuiMaterialSeed>`
-     - Compatibility inputs for the former Material and Professional themes.
    * - :cpp:class:`GuiProfessionalSeed <gui_forms::GuiProfessionalSeed>`
      - The frame hue in gui.professional.
    * - :cpp:class:`GuiThemeSeed <gui_forms::GuiThemeSeed>`
@@ -3910,22 +3908,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: GuiMaterialSeed final
-
-   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
-
-   Compatibility inputs for the former Material and Professional themes.
-
-   .. cpp:member:: Color accent
-
-      Default: ``{Color::rgba(0x50, 0x60, 0xb1)}``.
-
-   .. cpp:member:: bool follows_host
-
-      Default: ``{true}``.
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: GuiProfessionalSeed final
 
    ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
@@ -5709,7 +5691,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units of the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill color toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent color is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. Exterior dots composite over the actual ground using the three opacity steps. ``band`` is positive, at most SurfaceMaterial::maximum_rim_band inside or maximum_outer_band outside. ``strength`` lies in [0, 1].
+   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill color toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent color is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1]. GUI.Theme draws no rim relief; it stays for the compatibility packages.
 
 
    .. rubric:: Properties
@@ -5735,10 +5717,6 @@ Related types
    .. cpp:member:: std::optional<Color> face
 
       The face color the steps mix from; absent, the face's first colored fill. The theme engine sets it when it paints a large part's wash apart from the bake (lift_material_wash), so the rim still mixes from the wash it lies on.
-
-   .. cpp:member:: constexpr double maximum_outer_band
-
-      The material primitive grants eight logical units of overflow. An exterior dot interpolates from the surface beneath the part by source-over, so the same bake can stand over different pigments. Default: ``8.0``.
 
 .. cpp:namespace:: gui_forms
 
@@ -10582,8 +10560,6 @@ Enumerations
 
    .. cpp:enumerator:: candy
 
-   .. cpp:enumerator:: gui_material
-
    .. cpp:enumerator:: gui_professional
 
    .. cpp:enumerator:: gui_theme
@@ -11267,10 +11243,6 @@ Enumerations
    .. cpp:enumerator:: sunk
 
    .. cpp:enumerator:: raised
-
-   .. cpp:enumerator:: outer_raised
-
-   .. cpp:enumerator:: outer_sunk
 
 .. cpp:namespace:: gui_forms
 
@@ -12345,8 +12317,6 @@ Enumerations
    .. cpp:enumerator:: lodestone
 
    .. cpp:enumerator:: candy
-
-   .. cpp:enumerator:: gui_material
 
    .. cpp:enumerator:: gui_professional
 
@@ -13745,7 +13715,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``, ``gui-professional``, ``gui-theme``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-professional``, ``gui-theme``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -13773,10 +13743,6 @@ Functions, constants and aliases
 
    The ``gui-professional`` package in both schemes. Changing the seed rebuilds the frame, ribbon and workspace with independent lightness stops, keeping the colours of selected records and commands.
 
-.. cpp:function:: PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed)
-
-   The ``gui-material`` package in both schemes. The accent selects a calibrated hue for interaction states. The window keeps its own light.
-
 .. cpp:function:: PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept
 
    A seed from the host's accent (ApplicationResources::system_colour_hints, which macOS and Windows report; Linux reports none): the accent the user picked in the host's settings, or the default seed's where the host reports none. Rebuild on system_colour_hints_changed.
@@ -13784,10 +13750,6 @@ Functions, constants and aliases
 .. cpp:function:: CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept
 
    A candy flavour from the host's accent, at ``tint_strength``: the host's accent colors candy as Windows' accent colors its chrome.
-
-.. cpp:function:: GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept
-
-   gui.material's accent from the host's.
 
 .. cpp:function:: const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme)
 

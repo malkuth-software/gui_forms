@@ -93,7 +93,7 @@ it only where it also selects `primitive: material`.
 ## Rim relief
 
 Rim relief is deprecated: GUI.Theme draws none, and it stays for the
-compatibility packages that use it (`gui-material`). New themes take depth
+compatibility packages that use it (`candy`). New themes take depth
 from [dithered plates](#dithered-plates), seats and shadows.
 
 `rim-relief` takes `none` or a mode, a positive width and a strength from

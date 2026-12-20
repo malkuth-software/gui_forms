@@ -54,8 +54,8 @@ include_guard(GLOBAL)
 # (theme-perception study, 2026-11-29), in six variants (the same window and
 # walls, their ripples' seeds shifted) so that each well draws its own
 # (tools/extract_window_light.py); colour-splash is candidate 1's sprayed
-# flow, baked stronger in six variants (tools/bake_colour_splash.py),
-# gui.material's shelves' splash. The stores are the dialog keys at 240
+# flow, baked stronger in six variants (tools/bake_colour_splash.py); no
+# stock theme names it. The stores are the dialog keys at 240
 # pixels and the indicator jewels at 112 (the target gui_forms_light_planes
 # makes them again).
 function(_gui_forms_theme_bake_catalogue images_var stores_var)

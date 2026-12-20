@@ -97,7 +97,7 @@ inline constexpr std::size_t maximum_bundled_images = 64U;
 // 2026-11-29), and an image no theme names is never drawn. The first-paint
 // audit (2026-12-05) found every program decoding all twelve shipped images
 // (37 MB, 125 to 150 ms on the M4) at its first frame, though only the candy
-// and gui.material themes name any.
+// theme names any.
 [[nodiscard]] std::vector<ImageId> named_bundled_image_ids();
 
 // How many bundled images have been named: it grows when an image is first

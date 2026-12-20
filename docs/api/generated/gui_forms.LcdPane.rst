@@ -33,7 +33,7 @@ gui_forms::LcdPane
          How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
 
       **lamp_color** : ``stxlib::Optional<Color>``
-         The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+         The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
       **icon_dots** : ``engine_lcd::DotBuffer``
          The dots lit over the text (an icon, a bar, a level meter), from the grid's top-left dot, as :cpp:func:`set_icon_dots <gui_forms::LcdPane::set_icon_dots>` gave them; dots past the grid are not shown. Empty by default.
@@ -94,7 +94,7 @@ gui_forms::LcdPane
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
    .. cpp:function:: const engine_lcd::DotBuffer& icon_dots() const noexcept
 

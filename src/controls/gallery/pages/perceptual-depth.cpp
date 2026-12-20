@@ -125,9 +125,6 @@ void PerceptualDepthPage::show_colours(const Theme& theme) {
     constexpr std::array<Entry, 6> room{{
         {"accent-input", "Input"}, {"accent-family", "Chart colour"}, {"title-start", "Title"},
         {"rail-start", "Ribbon"}, {"worktop-end", "Work area"}, {"selected-body", "Selection"}}};
-    constexpr std::array<Entry, 6> hint{{
-        {"accent-input", "Input"}, {"accent-family", "Chart colour"}, {"selected-ink", "Selected text"},
-        {"selected-edge", "Marker"}, {"selected-body", "Selection"}, {"editor-paper", "Paper"}}};
     const std::array<Slot, 6> slots{{
         {*document_.gallery_depth_accent_input_name, *document_.gallery_depth_accent_input_sample,
          *document_.gallery_depth_accent_input_value},
@@ -144,14 +141,13 @@ void PerceptualDepthPage::show_colours(const Theme& theme) {
     FlexPanel& strip = *document_.gallery_depth_accents;
     const bool current = theme.definition().accent_seeding.derivation == ThemeAccentDerivation::gui_theme;
     const bool frame = theme.id() == "gui-professional" || current;
-    if ((!frame && theme.id() != "gui-material") || facts.forced_colours) {
+    if (!frame || facts.forced_colours) {
         strip.visible = false;
         return;
     }
     const bool color = theme.definition().accent_seeding.mode == GuiThemeMode::color;
     const std::array<Entry, 6>& merged = color ? accent : fixed;
-    const std::array<Entry, 6>& legacy = frame ? room : hint;
-    const std::array<Entry, 6>& entries = current ? merged : legacy;
+    const std::array<Entry, 6>& entries = current ? merged : room;
     std::array<Color, 6> colours{};
     for (std::size_t index = 0U; index < slots.size(); ++index) {
         const stxlib::Optional<ThemeRoleColours> value = theme.application_role(entries[index].role, facts);

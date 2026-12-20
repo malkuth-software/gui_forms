@@ -149,7 +149,7 @@ BundledDecoded decode_bundled_image(const ImageId image) {
 // the first caller's id is every caller's. An image no theme names is never
 // decoded: the first-paint audit (2026-12-05) found the table built in full
 // at every program's first frame, 125 to 150 ms and 37 MB on the M4, for
-// images only the candy and gui.material themes draw.
+// images only the candy theme draws.
 using HeldBundledDecoded = gui_forms::detail::ProcessStatic<const BundledDecoded>;
 static_assert(std::is_trivially_destructible_v<HeldBundledDecoded>);
 

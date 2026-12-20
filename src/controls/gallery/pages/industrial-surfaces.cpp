@@ -51,7 +51,7 @@ constexpr std::string_view lamp_off_class = "lamp-off";
 // The dialog keys' own look, as inline styles (owner 2026-11-29: "the
 // industrial buttons arent supposed to follow the accent"): each names its
 // bake and lamp colour and sets every light-map parameter, so no theme's
-// button rules (gui.material's accent lamp, candy's cap) reach them, and
+// button rules (candy's cap) reach them, and
 // they look alike under every theme. The gallery theme's `.lit-key` rules
 // say the same for its own sheet.
 constexpr std::string_view cancel_key_style =

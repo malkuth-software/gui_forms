@@ -233,7 +233,7 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
      "A widget view, a treemap, a bar gauge and a card view whose cards come from an editable markup template.",
      false, "Information display"},
     {"lcd-panes", "LCD panes",
-     "A reflective dot-matrix pane and a needle gauge on one pearly film, in gui.material: the lamp off and on, each lamp mode, and the gauge at several values.",
+     "A reflective dot-matrix pane and a needle gauge on one pearly film, in GUI.Theme: the lamp off and on, each lamp mode, and the gauge at several values.",
      false, "Information display"},
     {"authoring-pieces", "Authoring pieces",
      "A vector field scrubbed as one, a checkbox sweep, a pie menu, a color ramp, a curve editor and other authoring controls, composed from stock parts.",

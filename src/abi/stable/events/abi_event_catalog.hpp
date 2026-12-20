@@ -866,11 +866,9 @@ struct EnumerationChoices<MaterialReflectionSource> {
 template <>
 struct EnumerationChoices<MaterialRimReliefMode> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 4> choices{{
+    static constexpr std::array<EnumerationChoice, 2> choices{{
         {"sunk", static_cast<std::int64_t>(MaterialRimReliefMode::sunk)},
         {"raised", static_cast<std::int64_t>(MaterialRimReliefMode::raised)},
-        {"outer_raised", static_cast<std::int64_t>(MaterialRimReliefMode::outer_raised)},
-        {"outer_sunk", static_cast<std::int64_t>(MaterialRimReliefMode::outer_sunk)},
     }};
 };
 

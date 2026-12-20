@@ -559,13 +559,7 @@ void append_material(std::ostringstream& output,
     if (material.rim_relief.has_value()) {
         const MaterialRimRelief& relief = *material.rim_relief;
         output << ",\"rim_relief\":{\"mode\":";
-        switch (relief.mode) {
-        case MaterialRimReliefMode::raised: append_json_string(output, "raised"); break;
-        case MaterialRimReliefMode::outer_raised: append_json_string(output, "outer-raised"); break;
-        case MaterialRimReliefMode::outer_sunk: append_json_string(output, "outer-sunk"); break;
-        case MaterialRimReliefMode::sunk:
-        default: append_json_string(output, "sunk"); break;
-        }
+        append_json_string(output, relief.mode == MaterialRimReliefMode::raised ? "raised" : "sunk");
         output << ",\"band\":" << relief.band << ",\"strength\":" << relief.strength;
         if (relief.shade.has_value()) {
             output << ",\"shade\":";

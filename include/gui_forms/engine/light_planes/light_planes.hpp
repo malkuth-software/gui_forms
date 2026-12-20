@@ -416,7 +416,7 @@ inline constexpr LitKeyBake dialog_key_study_bake{
 // (the baker's `lit` family, `lamps <dir> 240 lit`):
 // - key (key_up, key_down): the dialog OK key's body, bezel and
 //   illumination (clear acrylic, one sparse coil over a frosted back),
-//   with no legend; gui.material's illuminated buttons;
+//   with no legend;
 // - bezel (bezel_up; it does not press): edge lighting alone, a ring of
 //   the same clear acrylic round a rounded key's border, lit by a coil
 //   that runs round inside it near the outer edge, so its glow falls off

@@ -2377,7 +2377,7 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
         paint_pointer_overlay(painter, control, part, (*run.placed.value()), placement, run.raster, run.opacity);
         return;
     }
-    // An overlay (candy's screened window light, gui.material's splash) is
+    // An overlay (candy's screened window light) is
     // composited over the face inside a group bounded to its lit rectangle,
     // where the face is drawn too (paint_part_overlay); the face is drawn
     // here everywhere else,

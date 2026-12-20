@@ -30,7 +30,7 @@ gui_forms::LcdGauge
          How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
 
       **lamp_color** : ``stxlib::Optional<Color>``
-         The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+         The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
       **lamp_level** : ``double``, read-only
          The lamp's level now, 0 to 1, before the ceiling.
@@ -80,7 +80,7 @@ gui_forms::LcdGauge
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (GUI.Theme: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
    .. cpp:function:: double lamp_level() const noexcept
 

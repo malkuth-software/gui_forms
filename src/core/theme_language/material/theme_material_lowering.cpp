@@ -2817,7 +2817,7 @@ bool MaterialReader::lower_rim_relief() {
     }
     if (values != 3U) {
         return fail(DiagnosticCode::value_syntax, value_.components[0].token,
-                    "rim-relief: none | <sunk|raised|outer-sunk|outer-raised> <length> <strength>");
+                    "rim-relief: none | <sunk|raised> <length> <strength>");
     }
     MaterialRimRelief relief{};
     const ValueComponent& mode = value_.components[0];
@@ -2825,14 +2825,10 @@ bool MaterialReader::lower_rim_relief() {
         relief.mode = MaterialRimReliefMode::sunk;
     } else if (keyword(0U, "raised")) {
         relief.mode = MaterialRimReliefMode::raised;
-    } else if (keyword(0U, "outer-raised")) {
-        relief.mode = MaterialRimReliefMode::outer_raised;
-    } else if (keyword(0U, "outer-sunk")) {
-        relief.mode = MaterialRimReliefMode::outer_sunk;
     } else if (mode.kind == ValueComponentKind::keyword) {
         return fail(DiagnosticCode::keyword_unknown, mode.token, clipped_theme_detail(mode.text));
     } else {
-        return fail(DiagnosticCode::value_wrong_kind, mode.token, "sunk, raised, outer-sunk or outer-raised");
+        return fail(DiagnosticCode::value_wrong_kind, mode.token, "sunk or raised");
     }
     const std::size_t band_index = next(0U);
     BoxLength band{};
@@ -2842,10 +2838,6 @@ bool MaterialReader::lower_rim_relief() {
     if (!(band.units > 0.0) || band.units > SurfaceMaterial::maximum_rim_band) {
         return fail(DiagnosticCode::value_out_of_range, value_.components[band_index].token,
                     "a band above 0 up to 64px");
-    }
-    if (relief.outside() && band.units > MaterialRimRelief::maximum_outer_band) {
-        return fail(DiagnosticCode::value_out_of_range, value_.components[band_index].token,
-                    "an exterior band above 0 up to 8px");
     }
     relief.band = band.units;
     const std::size_t strength_index = next(band_index);
