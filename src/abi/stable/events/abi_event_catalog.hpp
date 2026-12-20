@@ -3497,6 +3497,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Prese
     append_field(fields, "colour_scheme", value.colour_scheme);
     append_field(fields, "minimum_content_scale", value.minimum_content_scale);
     append_field(fields, "assistive_technology_active", value.assistive_technology_active);
+    append_field(fields, "show_diagnostics", value.show_diagnostics);
     fields.leave(prefix);
 }
 
