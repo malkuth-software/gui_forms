@@ -160,7 +160,7 @@ WindowBandSnapshot Window::band_snapshot() const noexcept {
     snapshot.corners = owned_band().corners;
     snapshot.flash_changes = owned_band().flash_changes;
     snapshot.cycle_frames = owned_band().cycle_frames;
-    snapshot.moving = owned_band().moving;
+    snapshot.moving = owned_band().moving();
     snapshot.motion_phase = owned_band().motion_phase;
     snapshot.motion_frames = owned_band().motion_frames;
     return snapshot;
