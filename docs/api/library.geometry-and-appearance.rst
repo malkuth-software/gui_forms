@@ -272,8 +272,6 @@ Related types
      - A world-aligned grid (piece C17; the node canvas's blueprint background): lines ``spacing`` units apart through ``origin``, the point where world (0, 0) lies in the painter's current coordinates, so the lines move with a pan; every ``major_every``-th line counted from the origin (1: every line) is a major line in ``major``, the others are minor lines in ``minor``.
    * - :cpp:class:`GuiFormsThemeBuild <gui_forms::GuiFormsThemeBuild>`
      - The built theme and what building it measured.
-   * - :cpp:class:`GuiProfessionalSeed <gui_forms::GuiProfessionalSeed>`
-     - The frame hue in gui.professional.
    * - :cpp:class:`GuiThemeSeed <gui_forms::GuiThemeSeed>`
      - Depth uses fixed blue and gold.
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
@@ -3905,22 +3903,6 @@ Related types
    .. cpp:member:: std::chrono::nanoseconds build_time
 
       Wall time from the floor's construction to the theme, on the first call's thread: the startup cost decision T4-3 bounds.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: GuiProfessionalSeed final
-
-   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
-
-   The frame hue in gui.professional. Paper, blue selections and gold commands keep their own colours under every frame.
-
-   .. cpp:member:: Color accent
-
-      Default: ``{Color::rgba(0x32, 0x6c, 0xb4)}``.
-
-   .. cpp:member:: bool follows_host
-
-      Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -10560,8 +10542,6 @@ Enumerations
 
    .. cpp:enumerator:: candy
 
-   .. cpp:enumerator:: gui_professional
-
    .. cpp:enumerator:: gui_theme
 
    .. cpp:enumerator:: count
@@ -12318,8 +12298,6 @@ Enumerations
 
    .. cpp:enumerator:: candy
 
-   .. cpp:enumerator:: gui_professional
-
    .. cpp:enumerator:: gui_theme
 
 .. cpp:namespace:: gui_forms
@@ -13715,7 +13693,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-professional``, ``gui-theme``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-theme``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -13738,10 +13716,6 @@ Functions, constants and aliases
    The ``candy`` theme of ``seed`` (light only): derived, written as sheets, built as the familiar themes are, and checked (``relations``, ``report``; ``light`` holds the accent's perceptual palette, ``dark`` a copy of it). Built when the flavour changes, never per frame.
 
 .. cpp:function:: PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed)
-
-.. cpp:function:: PerceptualThemeBuild build_gui_professional_theme(const GuiProfessionalSeed& seed)
-
-   The ``gui-professional`` package in both schemes. Changing the seed rebuilds the frame, ribbon and workspace with independent lightness stops, keeping the colours of selected records and commands.
 
 .. cpp:function:: PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept
 

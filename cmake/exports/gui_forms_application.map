@@ -1222,7 +1222,6 @@
     _ZGVZN9gui_forms19GeometryDeclaration*;
     _ZGVZN9gui_forms19GridAvailableExtent*;
     _ZGVZN9gui_forms19GridLayoutWorkspace*;
-    _ZGVZN9gui_forms19GuiProfessionalSeed*;
     _ZGVZN9gui_forms19HighContrastPalette*;
     _ZGVZN9gui_forms19HostActivationEvent*;
     _ZGVZN9gui_forms19HostCompositorEvent*;
@@ -3254,7 +3253,6 @@
     _ZGVZNK9gui_forms19GeometryDeclaration*;
     _ZGVZNK9gui_forms19GridAvailableExtent*;
     _ZGVZNK9gui_forms19GridLayoutWorkspace*;
-    _ZGVZNK9gui_forms19GuiProfessionalSeed*;
     _ZGVZNK9gui_forms19HighContrastPalette*;
     _ZGVZNK9gui_forms19HostActivationEvent*;
     _ZGVZNK9gui_forms19HostCompositorEvent*;
@@ -6072,7 +6070,6 @@
     _ZN9gui_forms19GeometryDeclaration*;
     _ZN9gui_forms19GridAvailableExtent*;
     _ZN9gui_forms19GridLayoutWorkspace*;
-    _ZN9gui_forms19GuiProfessionalSeed*;
     _ZN9gui_forms19HighContrastPalette*;
     _ZN9gui_forms19HostActivationEvent*;
     _ZN9gui_forms19HostCompositorEvent*;
@@ -7599,8 +7596,6 @@
     _ZN9gui_forms28WindowChromeRegionValidation*;
     _ZN9gui_forms28begin_surface_material_shapeB*;
     _ZN9gui_forms28begin_surface_material_shapeE*;
-    _ZN9gui_forms28build_gui_professional_themeB*;
-    _ZN9gui_forms28build_gui_professional_themeE*;
     _ZN9gui_forms28derive_high_contrast_recipesB*;
     _ZN9gui_forms28derive_high_contrast_recipesE*;
     _ZN9gui_forms28effect_selection_source_nameB*;
@@ -9728,7 +9723,6 @@
     _ZNK[RO]9gui_forms19GeometryDeclaration*;
     _ZNK[RO]9gui_forms19GridAvailableExtent*;
     _ZNK[RO]9gui_forms19GridLayoutWorkspace*;
-    _ZNK[RO]9gui_forms19GuiProfessionalSeed*;
     _ZNK[RO]9gui_forms19HighContrastPalette*;
     _ZNK[RO]9gui_forms19HostActivationEvent*;
     _ZNK[RO]9gui_forms19HostCompositorEvent*;
@@ -11760,7 +11754,6 @@
     _ZN[KRO]9gui_forms19GeometryDeclaration*;
     _ZN[KRO]9gui_forms19GridAvailableExtent*;
     _ZN[KRO]9gui_forms19GridLayoutWorkspace*;
-    _ZN[KRO]9gui_forms19GuiProfessionalSeed*;
     _ZN[KRO]9gui_forms19HighContrastPalette*;
     _ZN[KRO]9gui_forms19HostActivationEvent*;
     _ZN[KRO]9gui_forms19HostCompositorEvent*;
@@ -13792,7 +13785,6 @@
     _ZT[VIST]N9gui_forms19GeometryDeclaration*E;
     _ZT[VIST]N9gui_forms19GridAvailableExtent*E;
     _ZT[VIST]N9gui_forms19GridLayoutWorkspace*E;
-    _ZT[VIST]N9gui_forms19GuiProfessionalSeed*E;
     _ZT[VIST]N9gui_forms19HighContrastPalette*E;
     _ZT[VIST]N9gui_forms19HostActivationEvent*E;
     _ZT[VIST]N9gui_forms19HostCompositorEvent*E;
@@ -15824,7 +15816,6 @@
     _ZT[hvc]*9gui_forms19GeometryDeclaration*;
     _ZT[hvc]*9gui_forms19GridAvailableExtent*;
     _ZT[hvc]*9gui_forms19GridLayoutWorkspace*;
-    _ZT[hvc]*9gui_forms19GuiProfessionalSeed*;
     _ZT[hvc]*9gui_forms19HighContrastPalette*;
     _ZT[hvc]*9gui_forms19HostActivationEvent*;
     _ZT[hvc]*9gui_forms19HostCompositorEvent*;
@@ -17856,7 +17847,6 @@
     _ZZN9gui_forms19GeometryDeclaration*;
     _ZZN9gui_forms19GridAvailableExtent*;
     _ZZN9gui_forms19GridLayoutWorkspace*;
-    _ZZN9gui_forms19GuiProfessionalSeed*;
     _ZZN9gui_forms19HighContrastPalette*;
     _ZZN9gui_forms19HostActivationEvent*;
     _ZZN9gui_forms19HostCompositorEvent*;
@@ -19888,7 +19878,6 @@
     _ZZNK9gui_forms19GeometryDeclaration*;
     _ZZNK9gui_forms19GridAvailableExtent*;
     _ZZNK9gui_forms19GridLayoutWorkspace*;
-    _ZZNK9gui_forms19GuiProfessionalSeed*;
     _ZZNK9gui_forms19HighContrastPalette*;
     _ZZNK9gui_forms19HostActivationEvent*;
     _ZZNK9gui_forms19HostCompositorEvent*;

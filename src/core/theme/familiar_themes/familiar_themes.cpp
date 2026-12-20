@@ -2007,7 +2007,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // candy (owner, 2026-11-29): written from its flavour when built
     // (build_candy_theme), as lodestone is.
     {.id = "candy"},
-    {.id = "gui-professional"},
     {.id = "gui-theme"},
 }};
 
@@ -2322,8 +2321,7 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     if (!compiled.succeeded()) {
         result.report.append("   ·   package refused, using windows-professional");
     }
-    const bool charted = seeding.derivation == ThemeAccentDerivation::gui_professional ||
-                         seeding.derivation == ThemeAccentDerivation::gui_theme;
+    const bool charted = seeding.derivation == ThemeAccentDerivation::gui_theme;
     if (charted) {
         const Theme& theme = *result.build.theme;
         result.light = package_palette(theme, accent, false);
@@ -2353,11 +2351,6 @@ const PerceptualThemeBuild& gui_theme_build() {
     return build.get();
 }
 
-const PerceptualThemeBuild& gui_professional_build() {
-    static const HeldPerceptualBuild build{build_gui_professional_theme, GuiProfessionalSeed{}};
-    return build.get();
-}
-
 } // namespace
 
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
@@ -2378,13 +2371,6 @@ PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed) {
     const Color input = color ? seed.accent : GuiThemeSeed{}.accent;
     PerceptualThemeBuild built = build_from_package("gui-theme", input, seeding);
     return built;
-}
-
-PerceptualThemeBuild build_gui_professional_theme(const GuiProfessionalSeed& seed) {
-    ThemeAccentSeeding seeding{};
-    seeding.derivation = ThemeAccentDerivation::gui_professional;
-    seeding.follows_host = seed.follows_host;
-    return build_from_package("gui-professional", seed.accent, seeding);
 }
 
 CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept {
@@ -2464,9 +2450,6 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::candy) {
             return candy_build().floor_sheet;
         }
-        if (theme == FamiliarTheme::gui_professional) {
-            return gui_professional_build().floor_sheet;
-        }
         if (theme == FamiliarTheme::gui_theme) {
             return gui_theme_build().floor_sheet;
         }
@@ -2489,9 +2472,6 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::candy) {
             return candy_build().dark_floor_sheet;
         }
-        if (theme == FamiliarTheme::gui_professional) {
-            return gui_professional_build().dark_floor_sheet;
-        }
         if (theme == FamiliarTheme::gui_theme) {
             return gui_theme_build().dark_floor_sheet;
         }
@@ -2511,7 +2491,6 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
     case FamiliarTheme::lodestone: return lodestone_build().build;
     case FamiliarTheme::candy: return candy_build().build;
-    case FamiliarTheme::gui_professional: return gui_professional_build().build;
     case FamiliarTheme::gui_theme: return gui_theme_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:

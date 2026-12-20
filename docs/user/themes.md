@@ -143,7 +143,6 @@ Lodestone for existing clients.
 | `macos-style` | translucent plates with round corners; AppKit's accent default button, checked wells and drop button | Puppertino, AppKit | light and dark |
 | `windows-professional` | the earlier Windows-familiar stock: raised buttons, sunken fields, blue-silver strips, Selawik at 12 px | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
 | `glossy-messenger` | the lavender instant-messenger look of the late 2000s: warm off-white stock, a glass menu bar in the caption's purple, lilac rows and tabs | screenshots of a 2009 desktop messenger, sampled pixel by pixel; no names, logos or icons | light |
-| `gui-professional` | Tinted frame, silver tools, blue selected records and gold active commands | windows-professional, glossy-messenger | light and dark |
 
 ## A theme package
 

@@ -79,8 +79,6 @@ enum class FamiliarTheme : std::uint8_t {
     // builds any flavour, and as a program theme it follows the host's
     // accent. Light only.
     candy,
-    // The compatibility builder for the pre-merger professional look.
-    gui_professional,
     // The first current package after the retained compatibility IDs.
     gui_theme,
     count,
@@ -90,7 +88,7 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
 // `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
-// `candy`, `gui-professional`, `gui-theme`); empty for `count`.
+// `candy`, `gui-theme`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
@@ -168,18 +166,6 @@ struct GUI_FORMS_API GuiThemeSeed final {
 };
 
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed);
-
-// The frame hue in gui.professional. Paper, blue selections and gold
-// commands keep their own colours under every frame.
-struct GUI_FORMS_API GuiProfessionalSeed final {
-    Color accent{Color::rgba(0x32, 0x6c, 0xb4)};
-    bool follows_host{true};
-};
-
-// The `gui-professional` package in both schemes. Changing the seed
-// rebuilds the frame, ribbon and workspace with independent lightness
-// stops, keeping the colours of selected records and commands.
-[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_professional_theme(const GuiProfessionalSeed& seed);
 
 // A seed from the host's accent (ApplicationResources::system_colour_hints,
 // which macOS and Windows report; Linux reports none): the accent the user
