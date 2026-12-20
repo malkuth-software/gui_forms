@@ -182,8 +182,6 @@ struct FillSkillsWork final {
     const std::vector<ToolSpec>* specs{};
     const std::string* note{};
     std::vector<StaticSkill>* skills{};
-    // When set, the help topics the skills were made from.
-    std::vector<SkillTopic>* topics{};
     void operator()() const {
         SkillInputs inputs{};
         inputs.tools = *specs;
@@ -192,9 +190,6 @@ struct FillSkillsWork final {
         inputs.note = *note;
         gather_skill_inputs(inputs);
         make_model_skills(inputs, *skills);
-        if (topics != nullptr) {
-            *topics = std::move(inputs.topics);
-        }
     }
 };
 
@@ -854,7 +849,7 @@ void AutomationRun::serve_when_ready() {
         const stxlib::ScopedLock lock(mutex_);
         skill_generation_ = skill_inputs_generation(tool_generation_);
     }
-    FillSkillsWork{&specs, &note, &skills, &skill_topics_}();
+    FillSkillsWork{&specs, &note, &skills}();
     std::string error{};
     if (!(*transport_).serve(automation_identity(), instructions, note, specs, skills, error)) {
         // Nowhere to report a failed write to standard error.
@@ -903,13 +898,13 @@ void AutomationRun::sync_tools() {
     }
     // Decided here, at the settle that records a change: the tools when
     // their generation moved, the skills when anything they derive from
-    // did (a tool, a section, a command, a mark, the note, a registered
-    // skill, or a help topic, against the topics they were made from). Made again whole and swapped whole; the same
+    // did (a tool, a section, a command, a mark, the note, a help topic, a
+    // registered skill). Made again whole and swapped whole; the same
     // inputs make the same bytes, so an unchanged skill is never rebound.
     const std::uint64_t generation = core_.tool_generation();
     const std::uint64_t skill_generation = skill_inputs_generation(generation);
     const bool tools_moved = generation != tool_generation_;
-    const bool skills_moved = skill_generation != skill_generation_ || !skill_topics_current(skill_topics_);
+    const bool skills_moved = skill_generation != skill_generation_;
     if (!tools_moved && !skills_moved) {
         return;
     }
@@ -920,7 +915,7 @@ void AutomationRun::sync_tools() {
     std::vector<StaticSkill> skills{};
     if (skills_moved) {
         const std::string note = detail::app_note_copy();
-        FillSkillsWork{&specs, &note, &skills, &skill_topics_}();
+        FillSkillsWork{&specs, &note, &skills}();
     }
     if (stdio) {
         if (tools_moved) {

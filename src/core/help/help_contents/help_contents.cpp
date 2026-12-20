@@ -1,6 +1,7 @@
 #include "../../collections/chunked.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/help/help_contents/help_contents.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -12,16 +13,31 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 namespace gui_forms {
 namespace {
 
-// The process's declared topics, in declaration order. Constant-initialized,
-// so a topic declared during another translation unit's static
-// initialization finds the list ready.
-constinit HelpTopic* declared_first = nullptr;
-constinit HelpTopic* declared_last = nullptr;
+// The program's help contents: its declared topics, in declaration order,
+// and a generation every declaration and destruction moves, so a reader
+// (the MCP skills) compares one number at the settle. Held for the process
+// (process_static.hpp), built on the first declaration: a topic declared
+// during another translation unit's static initialization finds it ready,
+// which is before any run or application exists. Written during static
+// initialization or on the UI thread, like the declarations.
+struct DeclaredTopics final {
+    HelpTopic* first{};
+    HelpTopic* last{};
+    std::uint64_t generation{1U};
+};
+using HeldDeclaredTopics = gui_forms::detail::ProcessStatic<DeclaredTopics>;
+static_assert(std::is_trivially_destructible_v<HeldDeclaredTopics>);
+
+DeclaredTopics& declared_topics() noexcept {
+    static HeldDeclaredTopics held{};
+    return held.get();
+}
 
 [[nodiscard]] std::string_view last_segment(std::string_view stable_id GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::size_t dot = stable_id.rfind('.');
@@ -118,30 +134,38 @@ HelpTopic::HelpTopic(StableId stable_id, std::string title, std::string body, He
       place_(std::move(place)),
       help_line_(std::move(help_line)),
       keywords_(std::move(keywords)) {
-    previous_ = declared_last;
-    if (declared_last != nullptr) {
-        (*declared_last).next_ = this;
+    DeclaredTopics& topics = declared_topics();
+    previous_ = topics.last;
+    if (topics.last != nullptr) {
+        (*topics.last).next_ = this;
     } else {
-        declared_first = this;
+        topics.first = this;
     }
-    declared_last = this;
+    topics.last = this;
+    ++topics.generation;
 }
 
 HelpTopic::~HelpTopic() {
+    DeclaredTopics& topics = declared_topics();
     if (previous_ != nullptr) {
         (*previous_).next_ = next_;
     } else {
-        declared_first = next_;
+        topics.first = next_;
     }
     if (next_ != nullptr) {
         (*next_).previous_ = previous_;
     } else {
-        declared_last = previous_;
+        topics.last = previous_;
     }
+    ++topics.generation;
 }
 
 const HelpTopic* HelpTopic::first() noexcept {
-    return declared_first;
+    return declared_topics().first;
+}
+
+std::uint64_t declared_topic_generation() noexcept {
+    return declared_topics().generation;
 }
 
 void collect_declared_topics(std::vector<HelpTopicPlacement>& placements) {
