@@ -47,9 +47,14 @@
 #include "gui_forms/platform/surface_host.hpp"
 #include "../../host/framebuffer/framebuffer_host.hpp"
 #endif
+#if defined(GUI_FORMS_APPLICATION_HAIKU)
+#include "gui_forms/platform/surface_host.hpp"
+#include "../../host/haiku/haiku_host.hpp"
+#endif
 
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
-    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY) || \
+    defined(GUI_FORMS_APPLICATION_HAIKU)
 #include "../../host/offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
 #endif
@@ -71,7 +76,8 @@ bool on_main_thread() noexcept {
 }
 #endif
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
-    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY) || \
+    defined(GUI_FORMS_APPLICATION_HAIKU)
 // The application's bundled font set as its host's run finds it (the
 // host's source, the same set the run then holds), for the core fonts'
 // start at Application::create (core_font_start.hpp).
@@ -361,7 +367,7 @@ void adopt_show_ceiling(host::WindowsHostOptions& options, std::chrono::millisec
 }
 #endif
 #if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB) || \
-    defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
+    defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) || defined(GUI_FORMS_APPLICATION_HAIKU)
 void adopt_show_ceiling(host::SurfaceHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
     static_cast<void>(options);
     static_cast<void>(ceiling);
@@ -610,7 +616,9 @@ HostCapabilities Application::capabilities() {
         return framebuffer;
     }
 #endif
-#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+#if defined(GUI_FORMS_APPLICATION_HAIKU)
+    const HostCapabilities result = host::haiku_capabilities();
+#elif defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
     const HostCapabilities result = host::framebuffer_capabilities();
 #elif defined(GUI_FORMS_APPLICATION_MACOS)
     const HostCapabilities result = host::macos_capabilities();
@@ -731,6 +739,20 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         application.windowing_ended = WindowingEnded{run_state};
         result.native_exit_code =
             host::run_framebuffer_application(std::move(surface_windows), std::move(application));
+        ran_hosted = true;
+    }
+#endif
+#if defined(GUI_FORMS_APPLICATION_HAIKU)
+    // Haiku: the window manager in one Application Kit window, the
+    // Application's only host (src/host/haiku).
+    if (!ran_hosted) {
+        std::vector<host::SurfaceApplicationWindow> surface_windows{};
+        prepare(windows, bridges, failure, run_state, surface_windows);
+        host::SurfaceApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code = host::run_haiku_application(std::move(surface_windows), std::move(application));
         ran_hosted = true;
     }
 #endif
