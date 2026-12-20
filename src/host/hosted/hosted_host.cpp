@@ -1124,7 +1124,10 @@ void HostedSurfaceHost::stop_pump() noexcept {
 void HostedSurfaceHost::post_close() noexcept {
     surface_detail::SurfaceInputRecord record{};
     record.kind = surface_detail::SurfaceInputKind::close;
-    static_cast<void>(queue_.post(std::move(record)));
+    // The queue's append may allocate: behind the fail-fast gate, as a
+    // noexcept caller has nowhere to send bad_alloc.
+    static_cast<void>(gui_forms::detail::call_failing_fast("hosted.post_close", &surface_detail::SurfaceInputQueue::post,
+                                                           queue_, record));
 }
 
 void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {

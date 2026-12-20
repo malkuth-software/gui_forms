@@ -563,6 +563,8 @@ private:
     [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> touch_deadline() const;
     void service_touch_holds();
     void handle_key(const SurfaceInputRecord& record);
+    // handle_key's routing: whether the capsule or a window took the key.
+    [[nodiscard]] bool route_key(const SurfaceInputRecord& record);
     void handle_text(const SurfaceInputRecord& record, bool composition);
     void handle_resize(const SurfaceInputRecord& record);
     void handle_safe_insets(const SurfaceInputRecord& record);
