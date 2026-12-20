@@ -33,6 +33,8 @@ Related types
      - CommandBinding owns deterministic subscriptions between one shared command and one ButtonBase while honoring independent synchronization options.
    * - :cpp:class:`CommandBindingOptions <gui_forms::CommandBindingOptions>`
      - CommandBindingOptions independently controls enabled, text, visibility, and accessible-description synchronization; all remain enabled by default.
+   * - :cpp:class:`CommandDeclaration <gui_forms::CommandDeclaration>`
+     - What a command is declared as, apart from its live state: the text it was made with and the description, shortcut and destructive mark set through Command's set_declared\_ setters (the shortcut and destructive mark have no other setter; CommandState's copies follow these).
    * - :cpp:class:`CommandInvocation <gui_forms::CommandInvocation>`
      - CommandInvocation correlates one admitted execution to command identity, presentation source, and monotonic sequence.
    * - :cpp:class:`CommandRouteResult <gui_forms::CommandRouteResult>`
@@ -125,6 +127,22 @@ Related types
    .. cpp:member:: bool synchronize_enabled
 
       Appended to preserve the established three-boolean aggregate order. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: CommandDeclaration final
+
+   ``#include <gui_forms/commands/types/command_types.hpp>`` (:src:`source <include/gui_forms/commands/types/command_types.hpp>`)
+
+   What a command is declared as, apart from its live state: the text it was made with and the description, shortcut and destructive mark set through Command's set_declared\_ setters (the shortcut and destructive mark have no other setter; CommandState's copies follow these). A model's tool for the command and the MCP skill's commands.md are made from it, never from the live state, so a live retitle ("Undo Draw") changes neither (a host binds its approval of a skill to the skill's digests). The live label is what the snapshot reads.
+
+   .. cpp:member:: std::string text
+
+   .. cpp:member:: std::string description
+
+   .. cpp:member:: std::string shortcut
+
+   .. cpp:member:: bool destructive
 
 .. cpp:namespace:: gui_forms
 

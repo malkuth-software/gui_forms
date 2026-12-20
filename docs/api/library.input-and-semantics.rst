@@ -84,6 +84,12 @@ Types
      - A physical key going down or up, raw: raised once per press and once per release (never for an auto-repeat), before any route can consume the key and whatever control has the focus, so that a game can keep key state without text input or focus in the way.
    * - :cpp:class:`ModelInspectRequest <gui_forms::automation::ModelInspectRequest>`
      - One inspect section's request, borrowed for the handler's run: the window, and the node and control a target named (null for none).
+   * - :cpp:class:`ModelInspectSection <gui_forms::automation::ModelInspectSection>`
+     - A registered inspect section, owned.
+   * - :cpp:class:`ModelInspectSection::Key <gui_forms::automation::ModelInspectSection::Key>`
+     - Made only by the registry.
+   * - :cpp:class:`ModelInspectSectionRegistration <gui_forms::automation::ModelInspectSectionRegistration>`
+     - What register_model_inspect_section did, and the section's handle when it was added.
    * - :cpp:class:`ModelInspectText <gui_forms::automation::ModelInspectText>`
      - The text an inspect section appends to, borrowed for its run.
    * - :cpp:class:`ModelSkillFile <gui_forms::automation::ModelSkillFile>`
@@ -1085,6 +1091,63 @@ Types
    .. cpp:member:: const char* arguments_json
 
    .. cpp:member:: std::size_t arguments_bytes
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:class:: ModelInspectSection final
+
+   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
+
+   A registered inspect section, owned. Only its handle withdraws it, so an owner holding a stale handle cannot remove a later section of the same name (state-machine audit G2). Move-only. Destroying a registered handle withdraws the section as withdraw() does; keep() gives the handle up and leaves the section registered for the process's life.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: ModelInspectSection() noexcept = default
+
+   .. cpp:function:: ModelInspectSection(ModelInspectSection&& other) noexcept
+
+   .. cpp:function:: ModelInspectSection(Key, ToolRegistry& registry, std::uint64_t serial) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool registered() const noexcept
+
+      Whether the handle holds a section (withdraw and keep end it).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool withdraw() noexcept
+
+      Withdraws the section; false when the handle holds none. No call of it starts after this begins, and this waits until its calls on other threads returned, so the owner may free the context afterwards.
+
+   .. cpp:function:: void keep() noexcept
+
+      Leaves the section registered for the process's life.
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:class:: ModelInspectSection::Key final
+
+   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
+
+   Made only by the registry.
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:struct:: ModelInspectSectionRegistration final
+
+   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
+
+   What register_model_inspect_section did, and the section's handle when it was added.
+
+   .. cpp:member:: ModelToolRegistration registration
+
+      Default: ``{ModelToolRegistration::invalid_name}``.
+
+   .. cpp:member:: ModelInspectSection section
 
 .. cpp:namespace:: gui_forms::automation
 
@@ -3270,7 +3333,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool set_action_destructive(const char* stable_id, SemanticAction action, bool destructive)
 
-   ``action`` on the node with stable identity ``stable_id`` (a control's or a virtual child's) is destructive. A Command marks itself with Command::set_destructive. False for an identity that is null, empty or not UTF-8, marking nothing.
+   ``action`` on the node with stable identity ``stable_id`` (a control's or a virtual child's) is destructive. A Command marks itself with Command::set_declared_destructive. False for an identity that is null, empty or not UTF-8, marking nothing.
 
 .. cpp:function:: bool action_destructive(const char* stable_id, SemanticAction action) noexcept
 
@@ -3384,11 +3447,9 @@ Functions, constants and aliases
 
    Withdraws the tool ``name``; false when none has it. No call of it starts after this begins; its running calls see ModelToolReply::cancelled turn true, and this waits until those on other threads returned.
 
-.. cpp:function:: ModelToolRegistration register_model_inspect_section(const char* name, const char* description, ModelInspectHandler handler, void* context)
+.. cpp:function:: ModelInspectSectionRegistration register_model_inspect_section(const char* name, const char* description, ModelInspectHandler handler, void* context)
 
-   Declares an inspect section ``name`` (inspect's ``what``), described for the model. UI thread handlers only: inspect runs on the UI thread. The texts are NUL-terminated and copied.
-
-.. cpp:function:: bool unregister_model_inspect_section(const char* name)
+   Declares an inspect section ``name`` (inspect's ``what``), described for the model. UI thread handlers only: inspect runs on the UI thread. The texts are NUL-terminated and copied. The section stays while the returned handle holds it.
 
 .. cpp:function:: ModelToolRegistration register_model_skill(const ModelSkillSpec& spec)
 
@@ -3396,7 +3457,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool unregister_model_skill(const char* name)
 
-   Withdraws the skill ``name`` from the next session; false when none has it.
+   Withdraws the skill ``name``: unbound from a running session at its next settle, and absent from later ones. False when none has it.
 
 .. cpp:type:: ModelToolHandler = void (*)(void* context, const ModelToolCall& call, ModelToolReply& reply)
 

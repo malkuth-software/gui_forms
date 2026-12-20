@@ -2173,17 +2173,34 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: SubSurfaceStopped final
+.. cpp:class:: SubSurfaceStopped final
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`)
 
-   How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw.
+   How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw. Only those two: a thread that ended is never starting or running, and only a failure names one (state-machine audit E4).
 
-   .. cpp:member:: SubSurfaceState state
 
-      Default: ``{SubSurfaceState::stopped}``.
+   .. rubric:: Construction
 
-   .. cpp:member:: std::string failure
+   .. cpp:function:: SubSurfaceStopped() noexcept = default
+
+      Stopped by the host, with no failure.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: SubSurfaceState state() const noexcept
+
+   .. cpp:function:: const std::string& failure() const noexcept
+
+      Empty unless the state is failed.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static SubSurfaceStopped failed(std::string failure)
+
+      Failed, with what the content threw (or why it built no root).
 
 .. cpp:namespace:: gui_forms
 

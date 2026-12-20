@@ -516,10 +516,18 @@ Related types
      - A primitive's declared upper bound on its work: one rasterization costs at most ``per_device_pixel`` operations for each destination pixel plus ``fixed`` for the whole part, and a preparation at most ``preparation_per_device_pixel`` per device pixel of the part's box; a preparation runs once per part geometry.
    * - :cpp:class:`PrimitiveDescriptor <gui_forms::PrimitiveDescriptor>`
      - What a primitive is.
+   * - :cpp:class:`PrimitiveParameterArray <gui_forms::PrimitiveParameterArray>`
+     - One value per parameter position, indexed only by PrimitiveParameterIndex.
    * - :cpp:class:`PrimitiveParameterBlock <gui_forms::PrimitiveParameterBlock>`
      - The values of one part's parameters: ``count`` live values, one per declared parameter, in declaration order.
    * - :cpp:class:`PrimitiveParameterDeclaration <gui_forms::PrimitiveParameterDeclaration>`
      - One declared parameter.
+   * - :cpp:class:`PrimitiveParameterIndex <gui_forms::PrimitiveParameterIndex>`
+     - The position of a parameter among a primitive's declared parameters.
+   * - :cpp:class:`PrimitiveParameterIndices <gui_forms::PrimitiveParameterIndices>`
+     - The positions [0, min(count, maximum_primitive_parameters)), in order: the walk over a block's or a descriptor's parameters.
+   * - :cpp:class:`PrimitiveParameterIndices::Iterator <gui_forms::PrimitiveParameterIndices::Iterator>`
+     -  
    * - :cpp:class:`PrimitiveParameterValue <gui_forms::PrimitiveParameterValue>`
      - One parameter's value.
    * - :cpp:class:`PrimitivePreparation <gui_forms::PrimitivePreparation>`
@@ -1672,7 +1680,7 @@ Related types
 
       Default: ``{PresentationProperty::parameter}``.
 
-   .. cpp:member:: std::size_t parameter
+   .. cpp:member:: PrimitiveParameterIndex parameter
 
    .. cpp:member:: std::vector<CompiledPresentationState> states
 
@@ -1786,7 +1794,7 @@ Related types
 
    The provenance of every field of the part ``facts`` name: its primitive parameters (by position; ``parameter_count`` are the chosen primitive's, none when no rule selects one), its material fields and its recipe fields (by their positions), as resolve(), resolve_recipe_fields() and the primitive's parameters resolve them.
 
-   .. cpp:member:: std::array<FieldProvenance, maximum_primitive_parameters> parameters
+   .. cpp:member:: PrimitiveParameterArray<FieldProvenance> parameters
 
    .. cpp:member:: std::size_t parameter_count
 
@@ -1840,23 +1848,23 @@ Related types
 
       The level of the declaration that chose the primitive (or built_in); built_in when no rule did. Default: ``{CascadeLevel::built_in}``.
 
-   .. cpp:member:: std::array<const EngineExpression*, maximum_primitive_parameters> expressions
+   .. cpp:member:: PrimitiveParameterArray<const EngineExpression*> expressions
 
       The expression whose value a parameter takes, by the parameter's position, where the winning declaration of the parameter is one; null elsewhere. The expressions belong to the compiled rules.
 
-   .. cpp:member:: std::array<double, maximum_primitive_parameters> parameter_em
+   .. cpp:member:: PrimitiveParameterArray<double> parameter_em
 
       Each number parameter's em coefficient (P8c), by its position: the engine adds the part's em times it to the value, within the parameter's range. :cpp:member:`parameters_read_em <gui_forms::CompiledThemeRules::Resolution::parameters_read_em>` is whether any is not 0.
 
    .. cpp:member:: bool parameters_read_em
 
-   .. cpp:member:: std::array<double, maximum_primitive_parameters> parameter_dpx
+   .. cpp:member:: PrimitiveParameterArray<double> parameter_dpx
 
       Each number parameter's physical length in whole device pixels (gui-study item 25), by its position: the engine takes it at the part's surface scale, within the parameter's range, in place of the value. :cpp:member:`parameters_read_dpx <gui_forms::CompiledThemeRules::Resolution::parameters_read_dpx>` is whether any is not 0.
 
    .. cpp:member:: bool parameters_read_dpx
 
-   .. cpp:member:: std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins
+   .. cpp:member:: PrimitiveParameterArray<ColourOrigin> parameter_origins
 
       Where each color parameter's winning declaration took its color (EC4), by the parameter's position; none for a default.
 
@@ -3409,13 +3417,23 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: ExpressionInputIndex final
+.. cpp:class:: ExpressionInputIndex final
 
    ``#include <gui_forms/theme/engine_expression/engine_expression.hpp>`` (:src:`source <include/gui_forms/theme/engine_expression/engine_expression.hpp>`)
 
-   The position of an input in the inputs an expression is evaluated with. Distinct from a parameter's position and from a state.
+   The position of an input in the inputs an expression is evaluated with. Distinct from a parameter's position and from a state. Made only by engine_input_position and published_value_position; its number is read, never written, so a position is one of those two or the default 0.
 
-   .. cpp:member:: std::uint8_t value
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr ExpressionInputIndex() noexcept = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr std::uint8_t value() const noexcept
+
+      The position as a number, in [0, maximum_expression_inputs) for every index the two makers give.
 
 .. cpp:namespace:: gui_forms
 
@@ -6991,7 +7009,7 @@ Related types
 
       Default: ``{PresentationProperty::parameter}``.
 
-   .. cpp:member:: std::size_t parameter
+   .. cpp:member:: PrimitiveParameterIndex parameter
 
    .. cpp:member:: std::uint64_t rules_serial
 
@@ -7281,6 +7299,14 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: template <class T> PrimitiveParameterArray final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   One value per parameter position, indexed only by PrimitiveParameterIndex.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PrimitiveParameterBlock final
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
@@ -7316,6 +7342,57 @@ Related types
    .. cpp:member:: bool animated
 
    .. cpp:member:: std::span<const std::string_view> choices
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PrimitiveParameterIndex final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   The position of a parameter among a primitive's declared parameters. Made only by find_parameter, parameter_at and a PrimitiveParameterIndices walk, each below maximum_primitive_parameters, so it indexes a PrimitiveParameterArray and a PrimitiveParameterBlock by its type. The default is position 0 (an engine property's transition names none).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr PrimitiveParameterIndex() noexcept = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr std::size_t value() const noexcept
+
+      The position as a number, below maximum_primitive_parameters.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PrimitiveParameterIndices final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   The positions [0, min(count, maximum_primitive_parameters)), in order: the walk over a block's or a descriptor's parameters.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr explicit PrimitiveParameterIndices(std::size_t count) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr Iterator begin() const noexcept
+
+   .. cpp:function:: constexpr Iterator end() const noexcept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PrimitiveParameterIndices::Iterator final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr explicit Iterator(std::uint8_t at) noexcept
 
 .. cpp:namespace:: gui_forms
 
@@ -13370,6 +13447,14 @@ Functions, constants and aliases
 
 ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
+.. cpp:function:: stxlib::Optional<PrimitiveParameterIndex> find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept
+
+   The parameter of ``descriptor`` named ``name``, or none. The only lookup by name that makes a PrimitiveParameterIndex: a parameter past maximum_primitive_parameters is never found.
+
+.. cpp:function:: stxlib::Optional<PrimitiveParameterIndex> parameter_at(const PrimitiveDescriptor& descriptor, std::uint64_t position) noexcept
+
+   The parameter of ``descriptor`` at ``position`` (a caller's number, such as the C ABI's), or none when ``position`` is not below both the declared count and maximum_primitive_parameters.
+
 .. cpp:function:: PrimitiveParameterBlock default_parameters(const PrimitiveDescriptor& descriptor) noexcept
 
    The block of a descriptor's declared defaults.
@@ -13377,8 +13462,6 @@ Functions, constants and aliases
 .. cpp:function:: ParameterValidation validate_parameters(const PrimitiveDescriptor& descriptor, const PrimitiveParameterBlock& block) noexcept
 
    Checks every value against its declaration.
-
-.. cpp:function:: stxlib::Optional<std::size_t> find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept
 
 .. cpp:function:: ParameterAssignment set_number_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor, std::string_view name, double value) noexcept
 

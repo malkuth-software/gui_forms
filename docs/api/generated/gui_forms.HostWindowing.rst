@@ -112,7 +112,11 @@ gui_forms::HostWindowing
       * - :cpp:func:`admit <gui_forms::HostWindowing::admit>`
         - Validates and records a window before its native creation.
       * - :cpp:func:`window_created <gui_forms::HostWindowing::window_created>`
-        - The native window exists, hidden.
+        - The native window exists.
+      * - :cpp:func:`report_first_show <gui_forms::HostWindowing::report_first_show>`
+        - The adapter showed ``window`` itself (its first show, on window_created's answer): the record is shown, so a minimise report minimises it and a primary's minimise carries its floating windows.
+      * - :cpp:func:`report_program_visibility <gui_forms::HostWindowing::report_program_visibility>`
+        - The program showed or hid a non-floating window through the host's own show and hide (the adapter's handles, which do not pass set_visible): the record takes the wish and the act, before creation too, so the first show (window_created, after the window's ready callbacks) reads what the program wants then.
       * - :cpp:func:`mark_started <gui_forms::HostWindowing::mark_started>`
         - The initial window set is complete; later admissions open windows during the run.
       * - :cpp:func:`retire <gui_forms::HostWindowing::retire>`
@@ -289,9 +293,17 @@ gui_forms::HostWindowing
 
       Validates and records a window before its native creation. Rules: the stable id is 1 to 1024 bytes of UTF-8 without NUL and unique among live windows; at most maximum_windows live windows; the owner, when given, is live; exactly one primary, admitted first, without an owner; a standard window has an owner; a floating window is owned by the primary window, and at most maximum_floating_windows are live; a popup has an owner and needs supports_popup_windows(), and a Splash popup also supports_splash_windows() (else unsupported). After mark_started() an admission needs runtime_windows and may not be primary. A refused admission changes nothing.
 
-   .. cpp:function:: void window_created(HostWindowId window, bool initially_visible) noexcept
+   .. cpp:function:: bool window_created(HostWindowId window, bool initially_visible) noexcept
 
-      The native window exists, hidden. Records whether the program wants it visible; the adapter then shows it if policy_visible() says so.
+      The native window exists. Records whether the program wants it visible: ``initially_visible``, unless the program showed or hid the window before it was created (set_visible), whose request stands and whose native show or hide already ran. Returns whether the adapter shows a non-floating window now: true only for a window nothing showed yet that is initially visible. A floating window is shown by the policy here, when policy_visible() says so. The record stays hidden until the adapter shows the window and says so (report_first_show): it holds what the adapter did, never what it was told.
+
+   .. cpp:function:: void report_first_show(HostWindowId window) noexcept
+
+      The adapter showed ``window`` itself (its first show, on window_created's answer): the record is shown, so a minimise report minimises it and a primary's minimise carries its floating windows.
+
+   .. cpp:function:: void report_program_visibility(HostWindowId window, bool visible) noexcept
+
+      The program showed or hid a non-floating window through the host's own show and hide (the adapter's handles, which do not pass set_visible): the record takes the wish and the act, before creation too, so the first show (window_created, after the window's ready callbacks) reads what the program wants then. A window hidden by a ready callback is never shown by its adapter.
 
    .. cpp:function:: void mark_started() noexcept
 

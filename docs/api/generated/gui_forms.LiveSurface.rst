@@ -67,6 +67,8 @@ gui_forms::LiveSurface
         - Used by the window's presenter, not by applications.
       * - :cpp:func:`decline_presentation <gui_forms::LiveSurface::decline_presentation>`
         - Used by the window's presenter, not by applications.
+      * - :cpp:func:`release_presenter <gui_forms::LiveSurface::release_presenter>`
+        - For the window only, when it stops presenting the surface (its registration withdrawn or dropped): no presenter consumes the region any more, so a grant retires the previous latest frame as with no presenter yet, and a producer under inventory pacing is not starved waiting for a tick that will not come (state-machine audit E2).
       * - :cpp:func:`take_window_damage <gui_forms::LiveSurface::take_window_damage>`
         - Used by the window, not by applications.
       * - :cpp:func:`connect_presentation_wake <gui_forms::LiveSurface::connect_presentation_wake>`
@@ -248,6 +250,10 @@ gui_forms::LiveSurface
       Used by the window's presenter, not by applications. Gives back the
       damage of a taken frame the presenter cannot show whole, for its next
       take.
+
+   .. cpp:function:: void release_presenter() noexcept
+
+      For the window only, when it stops presenting the surface (its registration withdrawn or dropped): no presenter consumes the region any more, so a grant retires the previous latest frame as with no presenter yet, and a producer under inventory pacing is not starved waiting for a tick that will not come (state-machine audit E2). A later presenter takes the whole surface first.
 
    .. cpp:function:: Rect take_window_damage() noexcept
 

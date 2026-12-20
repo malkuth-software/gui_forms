@@ -57,6 +57,9 @@ gui_forms::SurfaceRoot
       **root** : ``Control::Ptr``, read-only
          The root control given at construction.
 
+      **serial** : ``std::uint64_t``, read-only
+         A number no other root of the process has had or will have (from 1): what a cache keyed on "this root" keys on, since a new root may take a freed one's address.
+
       **client_size** : ``Size``, read-only
          The logical client size. ``resize`` changes it.
 
@@ -508,9 +511,6 @@ gui_forms::SurfaceRoot
 
       **segment** : ``detail::tracker::Segment``, read-only
          The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-      **frame_holes** : ``std::uint64_t``, read-only
-         How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
 
       **frame_stale_texts** : ``std::uint64_t``, read-only
          How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
@@ -965,6 +965,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: Control::Ptr root() const noexcept
 
       The root control given at construction.
+
+   .. cpp:function:: std::uint64_t serial() const noexcept
+
+      A number no other root of the process has had or will have (from 1): what a cache keyed on "this root" keys on, since a new root may take a freed one's address.
 
    .. cpp:function:: Size client_size() const noexcept
 
@@ -1608,10 +1612,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
       The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-   .. cpp:function:: std::uint64_t frame_holes() const noexcept
-
-      How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
 
    .. cpp:function:: std::uint64_t frame_stale_texts() const noexcept
 

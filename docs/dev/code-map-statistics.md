@@ -10,16 +10,16 @@ included; an include edge is an `#include` resolved to another file of the
 three repositories. [Code statistics](../user/code-statistics.md) splits the
 same code by language, provenance and kind of line.
 
-Scanned: gui_forms `ac26e80ff`, stx `244d2c3b9`, stxlib `2b4c68099`.
+Scanned: gui_forms `6b1f90f4e`, stx `4410262cc`, stxlib `9adbe32d2`.
 
 ## Per repository
 
 | Repository | Files | Lines | Include edges | Across repositories |
 |---|---:|---:|---:|---:|
-| gui_forms | 2,736 | 921,307 | 13,333 | 1,455 |
-| stx | 812 | 226,715 | 4,400 | 47 |
-| stxlib | 1,338 | 519,155 | 4,373 | 0 |
-| All | 4,886 | 1,667,177 | 22,106 | 1,502 |
+| gui_forms | 2,752 | 929,354 | 13,537 | 1,512 |
+| stx | 812 | 226,747 | 4,400 | 47 |
+| stxlib | 1,341 | 519,559 | 4,383 | 0 |
+| All | 4,905 | 1,675,660 | 22,320 | 1,559 |
 
 ## Per area
 
@@ -31,27 +31,27 @@ lines.
 
 | Area | Files | Lines | Include edges |
 |---|---:|---:|---:|
-| `include/gui_forms/controls` | 330 | 54,040 | 1,425 |
-| `src/controls/panel` | 85 | 45,955 | 578 |
-| `src/abi/stable` | 102 | 43,851 | 997 |
-| `src/core/engine` | 77 | 38,497 | 384 |
-| `src/core/surface_root` | 80 | 30,423 | 425 |
-| `src/surface/windows` | 53 | 25,995 | 227 |
-| `src/core/theme_language` | 31 | 25,670 | 145 |
-| `src/controls/gallery` | 71 | 23,410 | 596 |
+| `include/gui_forms/controls` | 330 | 54,102 | 1,425 |
+| `src/controls/panel` | 85 | 46,039 | 588 |
+| `src/abi/stable` | 102 | 43,850 | 1,007 |
+| `src/core/engine` | 77 | 38,864 | 395 |
+| `src/core/surface_root` | 80 | 30,564 | 434 |
+| `src/surface/windows` | 53 | 26,079 | 227 |
+| `src/core/theme_language` | 32 | 25,987 | 155 |
+| `src/controls/gallery` | 79 | 25,526 | 654 |
 | `src/core/text` | 30 | 20,223 | 113 |
-| `src/controls/automation` | 34 | 17,856 | 186 |
+| `src/controls/automation` | 36 | 18,674 | 197 |
 | `include/gui_forms/c` | 5 | 17,661 | 8 |
-| `src/controls/scrollable_control` | 37 | 17,313 | 206 |
-| `src/core/theme` | 42 | 17,080 | 128 |
-| `src/surface/macos` | 50 | 16,672 | 164 |
-| `src/surface/linux` | 34 | 16,452 | 134 |
-| `src/core/resources` | 44 | 16,395 | 244 |
-| `src/abi/conformance` | 38 | 13,342 | 103 |
-| `src/core/display` | 37 | 12,876 | 135 |
-| `src/render/skia` | 26 | 12,574 | 204 |
-| `src/controls/data_grid_view` | 10 | 11,888 | 62 |
-| 296 other areas | 1,520 | 443,134 | 6,869 |
+| `src/core/theme` | 42 | 17,566 | 141 |
+| `src/controls/scrollable_control` | 37 | 17,356 | 207 |
+| `src/surface/macos` | 50 | 16,711 | 164 |
+| `src/core/resources` | 44 | 16,473 | 248 |
+| `src/surface/linux` | 34 | 16,469 | 134 |
+| `src/abi/conformance` | 38 | 13,356 | 103 |
+| `src/core/display` | 37 | 12,895 | 137 |
+| `src/render/skia` | 26 | 12,584 | 205 |
+| `src/controls/data_grid_view` | 10 | 11,886 | 62 |
+| 297 other areas | 1,525 | 446,489 | 6,933 |
 
 ### stx
 
@@ -75,64 +75,64 @@ lines.
 | `stx_vorbis/tests` | 8 | 1,214 | 19 |
 | `stx_json/tests` | 5 | 1,137 | 6 |
 | `stx_fontpack/tests` | 2 | 1,108 | 8 |
+| `stx_svg/include` | 3 | 1,090 | 2 |
 | `stx_zlib/tests` | 6 | 1,089 | 8 |
-| `stx_svg/include` | 3 | 1,074 | 2 |
-| 27 other areas | 71 | 11,361 | 112 |
+| 27 other areas | 71 | 11,377 | 112 |
 
 ### stxlib
 
 | Area | Files | Lines | Include edges |
 |---|---:|---:|---:|
-| `src/hosted/windows` | 286 | 168,507 | 1,040 |
-| `tests` | 143 | 76,443 | 582 |
-| `include/stxlib` | 99 | 25,394 | 547 |
+| `src/hosted/windows` | 285 | 166,442 | 1,035 |
+| `tests` | 143 | 77,088 | 583 |
+| `include/stxlib` | 100 | 25,813 | 551 |
 | `runtime/supervisor` | 74 | 21,497 | 199 |
 | `src/algorithms/glyphs` | 43 | 20,944 | 104 |
 | `tests/ic` | 39 | 20,842 | 166 |
 | `src/algorithms/fft` | 22 | 19,737 | 54 |
-| `src/core` | 66 | 14,597 | 274 |
+| `src/core` | 66 | 14,622 | 274 |
 | `runtime/web` | 23 | 10,323 | 72 |
 | `src/algorithms/stx_btree` | 25 | 10,023 | 89 |
 | `src/algorithms/math` | 33 | 9,756 | 92 |
-| `src/algorithms` | 21 | 8,634 | 78 |
+| `src/algorithms` | 21 | 8,773 | 78 |
 | `src/audio` | 28 | 7,550 | 99 |
 | `src/algorithms/textlayout` | 6 | 7,509 | 16 |
 | `tools/stxc_passes` | 17 | 6,594 | 2 |
 | `src/algorithms/conv` | 20 | 6,282 | 51 |
-| `src/hosted/posix` | 26 | 6,198 | 119 |
+| `src/hosted/posix` | 26 | 6,232 | 120 |
 | `src/algorithms/markdown` | 12 | 5,895 | 17 |
 | `src/zones` | 1 | 5,837 | 0 |
 | `tests/stx_btree` | 11 | 5,517 | 33 |
-| 47 other areas | 343 | 61,076 | 739 |
+| 47 other areas | 346 | 62,283 | 748 |
 
 ## Largest files
 
 | Repository | File | Lines | Include edges |
 |---|---|---:|---:|
-| stxlib | `src/hosted/windows/api/include/stxwin_types.h` | 34,994 | 0 |
-| stxlib | `src/hosted/windows/api/include/stxwin_types_more.h` | 26,402 | 1 |
-| stxlib | `src/hosted/windows/api/check/layout_check.cpp` | 19,655 | 169 |
+| stxlib | `src/hosted/windows/api/include/stxwin_types.h` | 35,427 | 0 |
+| stxlib | `src/hosted/windows/api/include/stxwin_types_more.h` | 25,877 | 1 |
+| stxlib | `src/hosted/windows/api/check/layout_check.cpp` | 19,654 | 168 |
 | stxlib | `tests/zone_vectors.inc` | 10,941 | 0 |
-| gui_forms | `src/core/surface_root/surface_root_tree.cpp` | 10,581 | 39 |
+| gui_forms | `src/core/surface_root/surface_root_tree.cpp` | 10,605 | 40 |
 | gui_forms | `src/core/text/unicode/unicode_search_fold_data.hpp` | 8,594 | 0 |
-| gui_forms | `src/abi/stable/events/abi_event_catalog.hpp` | 8,287 | 179 |
-| gui_forms | `src/core/control/control/control.cpp` | 8,239 | 48 |
+| gui_forms | `src/abi/stable/events/abi_event_catalog.hpp` | 8,288 | 179 |
+| gui_forms | `src/core/control/control/control.cpp` | 8,246 | 49 |
 | gui_forms | `include/gui_forms/c/gf_abi.h` | 7,804 | 3 |
 | stxlib | `src/hosted/windows/api/include/winerror.h` | 7,469 | 2 |
 | stx | `stx_skia/skia/src/opts/SkRasterPipeline_opts.h` | 7,227 | 10 |
-| gui_forms | `src/controls/data_grid_view/data_grid_view.cpp` | 7,069 | 29 |
-| gui_forms | `src/surface/windows/application/windows_host.cpp` | 7,028 | 68 |
-| gui_forms | `src/core/theme_language/compiler/theme_compiler.cpp` | 6,575 | 12 |
+| gui_forms | `src/surface/windows/application/windows_host.cpp` | 7,087 | 68 |
+| gui_forms | `src/controls/data_grid_view/data_grid_view.cpp` | 7,067 | 29 |
+| gui_forms | `src/core/theme_language/compiler/theme_compiler.cpp` | 6,614 | 13 |
 | gui_forms | `src/render/skia/raster/skia_raster.cpp` | 6,472 | 61 |
 | stxlib | `src/zones/zone_data.inc` | 5,837 | 0 |
-| gui_forms | `src/core/theme_language/material/theme_material_lowering.cpp` | 5,641 | 15 |
-| gui_forms | `include/gui_forms/surface_root/surface_root.hpp` | 5,567 | 45 |
+| gui_forms | `src/core/theme_language/material/theme_material_lowering.cpp` | 5,713 | 16 |
+| gui_forms | `include/gui_forms/surface_root/surface_root.hpp` | 5,654 | 46 |
 | stxlib | `src/algorithms/textlayout/textlayout_tables.inc` | 5,295 | 0 |
 | stxlib | `src/algorithms/fft/walk_small_f32.inc` | 5,289 | 0 |
 
 ## Includes not drawn
 
-17,146 include lines name system or toolchain headers, 516 name files not in the
+17,252 include lines name system or toolchain headers, 534 name files not in the
 three trees (generated headers mostly, and the LLVM headers of the clang
 tools), and 3 include a macro; none of them is an edge.
 

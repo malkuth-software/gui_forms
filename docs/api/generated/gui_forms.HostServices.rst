@@ -109,6 +109,8 @@ gui_forms::HostServices
         - Ends an active cursor lease with ``cause`` and restores the cursor.
       * - :cpp:func:`warp_pointer <gui_forms::HostServices::warp_pointer>`
         - Moves the pointer to ``position``, window logical units (capability pointer_warp).
+      * - :cpp:func:`end_composition <gui_forms::HostServices::end_composition>`
+        - Ends the platform input method's open composition, sending nothing more for it (the window calls it when focus leaves the control the composition opened in: that control keeps its marked text as typed, so a commit from the platform would type it twice, into the control that has focus now).
       * - :cpp:func:`open_url <gui_forms::HostServices::open_url>`
         - Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened.
       * - :cpp:func:`read_clipboard_text <gui_forms::HostServices::read_clipboard_text>`
@@ -317,6 +319,10 @@ gui_forms::HostServices
    .. cpp:function:: HostServiceStatus warp_pointer(Point position)
 
       Moves the pointer to ``position``, window logical units (capability pointer_warp). invalid_argument for a position that is not finite.
+
+   .. cpp:function:: void end_composition() noexcept
+
+      Ends the platform input method's open composition, sending nothing more for it (the window calls it when focus leaves the control the composition opened in: that control keeps its marked text as typed, so a commit from the platform would type it twice, into the control that has focus now). No capability: a host with no composition, or none open, does nothing. Window thread.
 
    .. cpp:function:: HostServiceStatus open_url(std::string_view url_utf8)
 
@@ -558,6 +564,12 @@ gui_forms::HostServices
 
       Adapter: moves the pointer to a finite position in window logical
       units. The default refuses as ``unsupported``.
+
+   .. cpp:function:: virtual void end_composition_impl() noexcept
+
+      *Protected.*
+
+      Discards the platform's open composition with no result sent; marked text the host keeps is cleared first, so an end notice the platform sends afterwards finds none. The default does nothing.
 
    .. cpp:function:: virtual HostServiceStatus open_url_impl(std::string_view url_utf8)
 

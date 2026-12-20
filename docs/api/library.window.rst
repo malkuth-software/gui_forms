@@ -209,6 +209,8 @@ Related types
      - A frame around an entry that calls into code another module may hold (an application's handlers and controls, under a window's input, layout and paint).
    * - :cpp:class:`ShadowFrameScope <gui_forms::ShadowFrameScope>`
      - Opens a frame on the calling thread for the scope's lifetime and closes it on every exit, an exception's included.
+   * - :cpp:class:`ShadowFrameText <gui_forms::ShadowFrameText>`
+     - A frame's text: at most Capacity bytes and its size, which only assign sets, so the size never passes the bytes.
    * - :cpp:class:`ShadowStackState <gui_forms::ShadowStackState>`
      - The calling thread's stack beside its frames.
    * - :cpp:class:`ShownPopupWindow <gui_forms::ShownPopupWindow>`
@@ -219,6 +221,8 @@ Related types
      - Where a request's answers go: posted through the requesting root's dispatcher and called on its thread, in the order they were given.
    * - :cpp:class:`SurfaceRequestOutcome <gui_forms::SurfaceRequestOutcome>`
      - An answer to one request; ``id`` is the one the request API returned.
+   * - :cpp:class:`SurfaceRoot::TouchPanRecord::Fling <gui_forms::SurfaceRoot::TouchPanRecord::Fling>`
+     - The fling in progress, present only while one is (state-machine audit C5): its target (the latched control), the pointer and position its wheels carry, its velocity (logical units per second, as wheel deltas: content follows the finger), the time of the last frame (none before the first), and its frames.
    * - :cpp:class:`SystemColourHints <gui_forms::SystemColourHints>`
      - The host's system colors, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent color and the text selection color.
    * - :cpp:class:`TextClassFactors <gui_forms::TextClassFactors>`
@@ -1459,6 +1463,15 @@ Related types
 
    One held physical key (a USB HID usage, PhysicalKey) and when it went down, in the window's input time (InputTimeSource).
 
+
+   .. rubric:: Construction
+
+   .. cpp:function:: HeldKey() noexcept = default
+
+      Declared noexcept: FrameTime's (std::chrono::time_point's) default constructor is not, and a window keeps its held keys in a fixed stxlib::InlineVector, whose elements must be nothrow default constructible.
+
+   .. cpp:function:: HeldKey(std::uint32_t key, FrameTime at) noexcept
+
    .. cpp:member:: std::uint32_t physical_key
 
    .. cpp:member:: FrameTime pressed_at
@@ -2572,7 +2585,7 @@ Related types
 
    ``#include <gui_forms/diagnostics/shadow_frames/shadow_frames.hpp>`` (:src:`source <include/gui_forms/diagnostics/shadow_frames/shadow_frames.hpp>`)
 
-   One frame. Fields a kind does not use are zero and empty. The text arrays hold subject_size and name_size bytes; the bytes past them are zero.
+   One frame. Fields a kind does not use are zero and empty.
 
    .. cpp:member:: ShadowFrameKind kind
 
@@ -2594,17 +2607,9 @@ Related types
 
       Default: ``0U``.
 
-   .. cpp:member:: std::uint32_t subject_size
+   .. cpp:member:: ShadowFrameText<shadow_frame_subject_capacity> subject
 
-      Default: ``0U``.
-
-   .. cpp:member:: std::uint32_t name_size
-
-      Default: ``0U``.
-
-   .. cpp:member:: std::array<char, shadow_frame_subject_capacity> subject
-
-   .. cpp:member:: std::array<char, shadow_frame_name_capacity> name
+   .. cpp:member:: ShadowFrameText<shadow_frame_name_capacity> name
 
 .. cpp:namespace:: gui_forms
 
@@ -2644,6 +2649,41 @@ Related types
    .. cpp:function:: ShadowFrameScope(std::uint32_t interface_id, std::uint32_t function_index) noexcept
 
       A library_call frame.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: template <std::size_t Capacity> ShadowFrameText final
+
+   ``#include <gui_forms/diagnostics/shadow_frames/shadow_frames.hpp>`` (:src:`source <include/gui_forms/diagnostics/shadow_frames/shadow_frames.hpp>`)
+
+   A frame's text: at most Capacity bytes and its size, which only assign sets, so the size never passes the bytes. The bytes past the size are zero.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr ShadowFrameText() noexcept = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr std::string_view view() const noexcept
+
+   .. cpp:function:: constexpr std::size_t size() const noexcept
+
+   .. cpp:function:: constexpr std::span<const char, Capacity> bytes() const noexcept
+
+      All Capacity bytes, the zeros past the size included: the C record's field, whole.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void assign(const std::string_view text) noexcept
+
+      Holds the first min(text.size(), Capacity) bytes of ``text`` (the library cuts a frame's text at a whole UTF-8 sequence before).
+
+   .. cpp:member:: constexpr std::size_t capacity
+
+      Default: ``Capacity``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2725,6 +2765,26 @@ Related types
    .. cpp:member:: HostDialogChoice choice
 
       For a closed alert, the button chosen: cancel (or ok for an OK box) when the user closed it without choosing, none when the host closed a box the user cannot dismiss (Yes/No; Abort, Retry, Ignore). Default: ``{HostDialogChoice::none}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SurfaceRoot::TouchPanRecord::Fling final
+
+   ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+   The fling in progress, present only while one is (state-machine audit C5): its target (the latched control), the pointer and position its wheels carry, its velocity (logical units per second, as wheel deltas: content follows the finger), the time of the last frame (none before the first), and its frames.
+
+   .. cpp:member:: Control::WeakPtr target
+
+   .. cpp:member:: std::uint32_t pointer_id
+
+   .. cpp:member:: Point position
+
+   .. cpp:member:: Point velocity
+
+   .. cpp:member:: std::optional<FrameTime> last_frame
+
+   .. cpp:member:: FrameRequestToken frames
 
 .. cpp:namespace:: gui_forms
 
@@ -4010,8 +4070,6 @@ Enumerations
    .. cpp:enumerator:: ready
 
    .. cpp:enumerator:: occluded_dirty
-
-   .. cpp:enumerator:: retired
 
    .. cpp:enumerator:: rendering_dirty
 
