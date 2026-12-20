@@ -16,7 +16,7 @@ gui_forms::ImageList
    A keyed collection of images that buttons, trees and object views share.
 
    .. gf-preview:: controls/image_list
-      :alt: A ImageList as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ImageList as the stock specimen shows it, in GUI.Theme.
 
    An image list holds a window's icons by key and by index, as a Windows Forms
    ImageList does, and adds variants: each entry may hold an image for several

@@ -16,7 +16,7 @@ gui_forms::DomainUpDown
    A text field with up and down buttons that steps through a list of strings.
 
    .. gf-preview:: controls/domain_up_down
-      :alt: A DomainUpDown as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DomainUpDown as the stock specimen shows it, in GUI.Theme.
 
    A domain up-down shows one of its :cpp:member:`items <gui_forms::DomainUpDown::items>` in an ``editor`` text box beside a
    pair of spin buttons. The items are a list read top to bottom: the upper

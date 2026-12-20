@@ -16,7 +16,7 @@ gui_forms::ThreadExceptionDialog
    The dialog for an exception the application did not handle.
 
    .. gf-preview:: controls/thread_exception_dialog
-      :alt: A ThreadExceptionDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ThreadExceptionDialog as the stock specimen shows it, in GUI.Theme.
 
    A thread exception dialog tells the user that the application hit an
    exception it did not handle, as Windows Forms' ThreadExceptionDialog does: an

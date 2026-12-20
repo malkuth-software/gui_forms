@@ -154,14 +154,14 @@ compile in context. Shell commands carry no `$` prompt.
 
   ````md
   ```{gf-preview} controls/button
-  :alt: A Button in the windows-professional theme.
+  :alt: A Button in GUI.Theme.
   ```
   ````
 
   (`.. gf-preview:: controls/button` with the same option in
   reStructuredText). A preview shows only once `docs/previews.json` lists
   the image. Previews are captured headless by `tools/capture_previews.py`
-  in the windows-professional theme and stored outside this repository;
+  in GUI.Theme (Depth, light) and stored outside this repository;
   never add a screenshot under `docs/`.
 - Control and type documentation belongs in `library/docstrings/`, not in a
   hand-written page; the generator turns it into the reference page.

@@ -16,7 +16,7 @@ gui_forms::ButtonTextBox
    A text field with buttons in its frame, such as a path field with a browse button or a value field with a reset button.
 
    .. gf-preview:: controls/button_text_box
-      :alt: A ButtonTextBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ButtonTextBox as the stock specimen shows it, in GUI.Theme.
 
    The control draws a well holding an inner TextBox (the :cpp:func:`editor <gui_forms::ButtonTextBox::editor>`, which takes
    the focus) and the buttons, at its trailing end, its leading end or both.

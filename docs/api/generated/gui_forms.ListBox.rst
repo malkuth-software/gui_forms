@@ -16,7 +16,7 @@ gui_forms::ListBox
    A scrolling list of text rows from which the user selects one row or several.
 
    .. gf-preview:: controls/list_box
-      :alt: A ListBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ListBox as the stock specimen shows it, in GUI.Theme.
 
    A list box shows every item at once, one row each, and lets the user pick by
    clicking a row or moving through the rows with the arrow keys. In

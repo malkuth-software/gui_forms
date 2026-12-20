@@ -16,7 +16,7 @@ gui_forms::TextBoxBase
    The shared base of the text-editing controls.
 
    .. gf-preview:: controls/text_box_base
-      :alt: A TextBoxBase as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TextBoxBase as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`TextBoxBase <gui_forms::TextBoxBase>` is the base of :cpp:class:`TextBox <gui_forms::TextBox>`, :cpp:class:`MaskedTextBox <gui_forms::MaskedTextBox>` and :cpp:class:`RichTextBox <gui_forms::RichTextBox>`, as
    Windows Forms names it. It cannot be created on its own; create one of those

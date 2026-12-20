@@ -16,7 +16,7 @@ gui_forms::CommandBar
    A toolbar row of command buttons built from a list of items.
 
    .. gf-preview:: controls/command_bar
-      :alt: A CommandBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CommandBar as the stock specimen shows it, in GUI.Theme.
 
    Give the bar a list of :cpp:class:`CommandItem <gui_forms::CommandItem>` records with :cpp:func:`set_items <gui_forms::CommandBar::set_items>`; it creates one
    :cpp:class:`Button <gui_forms::Button>` per item and lays them out in a single row of equal widths. Clicking

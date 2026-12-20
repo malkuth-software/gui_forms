@@ -16,7 +16,7 @@ gui_forms::TableLayoutPanelCompat
    For Windows Forms migration: Windows Forms' TableLayoutPanel, arranging its children in a grid of sized rows and columns.
 
    .. gf-preview:: controls/table_layout_panel_compat
-      :alt: A TableLayoutPanelCompat as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TableLayoutPanelCompat as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`TableLayoutPanelCompat <gui_forms::TableLayoutPanelCompat>` exists so that a Windows Forms design keeps its
    layout: an imported ``TableLayoutPanel`` becomes this container, with its own

@@ -16,7 +16,7 @@ gui_forms::SearchField
    A text field for a query, such as the search box above a list of messages.
 
    .. gf-preview:: controls/search_field
-      :alt: A SearchField as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SearchField as the stock specimen shows it, in GUI.Theme.
 
    The control draws a well holding the search mark, an inner TextBox (the
    :cpp:func:`editor <gui_forms::SearchField::editor>`, which takes the focus), a clear mark while there is text, and an

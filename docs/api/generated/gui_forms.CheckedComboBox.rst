@@ -16,7 +16,7 @@ gui_forms::CheckedComboBox
    A drop-down field whose list has a tick box on each item.
 
    .. gf-preview:: controls/checked_combo_box
-      :alt: A CheckedComboBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CheckedComboBox as the stock specimen shows it, in GUI.Theme.
 
    The field looks like a drop-down-list ComboBox and shows the checked items'
    texts, in item order, joined by :cpp:member:`separator <gui_forms::CheckedComboBox::separator>`; its list is a CheckedListBox

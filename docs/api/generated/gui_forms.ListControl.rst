@@ -16,7 +16,7 @@ gui_forms::ListControl
    The shared base of the list controls.
 
    .. gf-preview:: controls/list_control
-      :alt: A ListControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ListControl as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`ListControl <gui_forms::ListControl>` is the base of :cpp:class:`ListBox <gui_forms::ListBox>` (and so of :cpp:class:`CheckedListBox <gui_forms::CheckedListBox>`) and
    :cpp:class:`ComboBox <gui_forms::ComboBox>`, as Windows Forms names it. It cannot be created on its own;

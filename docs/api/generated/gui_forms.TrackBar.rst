@@ -16,7 +16,7 @@ gui_forms::TrackBar
    A slider the user drags, clicks or steps with the keyboard to pick a value in a range.
 
    .. gf-preview:: controls/track_bar
-      :alt: A TrackBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TrackBar as the stock specimen shows it, in GUI.Theme.
 
    A track bar shows a thumb on a track between ``minimum`` and ``maximum``, with
    optional tick marks. The user drags the thumb, clicks the track to move the

@@ -16,7 +16,7 @@ gui_forms::Ribbon
    A ribbon: the File tab and core tabs over a command plane of groups.
 
    .. gf-preview:: controls/ribbon
-      :alt: A Ribbon as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Ribbon as the stock specimen shows it, in GUI.Theme.
 
    A ribbon shows a tab row that is always visible
    (the File tab, then the core tabs) over the command plane of the selected

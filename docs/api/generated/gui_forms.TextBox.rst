@@ -16,7 +16,7 @@ gui_forms::TextBox
    An editable text field: one line by default, or a plain-text document with :cpp:member:`multiline <gui_forms::TextBox::multiline>`.
 
    .. gf-preview:: controls/text_box
-      :alt: A TextBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TextBox as the stock specimen shows it, in GUI.Theme.
 
    The user clicks to place the caret, drags or uses Shift with the arrow keys
    to select, types to replace the selection, and uses the usual editing and

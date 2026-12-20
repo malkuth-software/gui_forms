@@ -16,7 +16,7 @@ gui_forms::SvgItem
    Displays a retained SVG drawing, or one item of an SVG document at the item's own geometry.
 
    .. gf-preview:: controls/svg_item
-      :alt: A SvgItem as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SvgItem as the stock specimen shows it, in GUI.Theme.
 
    *Status:* provisional.
 

@@ -16,7 +16,7 @@ gui_forms::Panel
    A plain surface that holds and arranges child controls.
 
    .. gf-preview:: controls/panel
-      :alt: A Panel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Panel as the stock specimen shows it, in GUI.Theme.
 
    A panel groups controls on a themed background. Its children are placed by
    their requested bounds, ``dock`` and ``anchor``, and with ``auto_scroll`` on the

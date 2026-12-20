@@ -16,7 +16,7 @@ gui_forms::RadioButton
    A round button with a caption that the user selects from a group of exclusive options.
 
    .. gf-preview:: controls/radio_button
-      :alt: A RadioButton as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RadioButton as the stock specimen shows it, in GUI.Theme.
 
    A radio button presents one option among several that exclude each other,
    such as a page orientation. Clicking it, pressing Space or Enter while it

@@ -16,7 +16,7 @@ gui_forms::GalleryCommand
    The value command of a gallery: a shared Command, the chosen item, and live preview.
 
    .. gf-preview:: controls/gallery_command
-      :alt: A GalleryCommand as the stock specimen shows it, in the windows-professional theme.
+      :alt: A GalleryCommand as the stock specimen shows it, in GUI.Theme.
 
    A gallery command is the first of the ribbon's value commands (owner decision
    RB-13). It holds a shared :cpp:class:`Command <gui_forms::Command>`, so its stable ID, text, description,

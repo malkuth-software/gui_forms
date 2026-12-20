@@ -16,7 +16,7 @@ gui_forms::GridPanel
    A container that lays its children out as a CSS grid container: items placed in rows and columns of sized tracks, by line, by area name or automatically.
 
    .. gf-preview:: controls/grid_panel
-      :alt: A GridPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A GridPanel as the stock specimen shows it, in GUI.Theme.
 
    A grid layout panel places its visible children in a grid of columns and
    rows, as CSS Grid Layout does. The template lists size the explicit tracks:

@@ -16,7 +16,7 @@ gui_forms::DateTimePicker
    A field that shows a date and time and lets the user pick a date from a drop-down calendar.
 
    .. gf-preview:: controls/date_time_picker
-      :alt: A DateTimePicker as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DateTimePicker as the stock specimen shows it, in GUI.Theme.
 
    A date-time picker shows its :cpp:member:`value <gui_forms::DateTimePicker::value>` as text in one of four formats and
    opens a month calendar when the user clicks it or presses F4. The arrow keys

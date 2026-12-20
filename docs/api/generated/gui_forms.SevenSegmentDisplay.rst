@@ -16,7 +16,7 @@ gui_forms::SevenSegmentDisplay
    A segmented numeric readout: a row of cells in which each character of the reading lights the bars of a seven-segment display, as a meter, clock or instrument panel shows a value.
 
    .. gf-preview:: controls/seven_segment_display
-      :alt: A SevenSegmentDisplay as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SevenSegmentDisplay as the stock specimen shows it, in GUI.Theme.
 
    The reading is right-aligned in :cpp:member:`digit_count <gui_forms::SevenSegmentDisplay::digit_count>` cells, or in as many cells as
    it needs when :cpp:member:`digit_count <gui_forms::SevenSegmentDisplay::digit_count>` is zero. Digits, the hexadecimal letters, the

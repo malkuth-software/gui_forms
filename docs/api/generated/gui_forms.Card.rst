@@ -16,7 +16,7 @@ gui_forms::Card
    A themed surface with a header, a body and a footer.
 
    .. gf-preview:: controls/card
-      :alt: A Card as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Card as the stock specimen shows it, in GUI.Theme.
 
    A card arranges up to three section controls that you supply: a header strip
    at the top, a footer strip at the bottom and a body that fills the space

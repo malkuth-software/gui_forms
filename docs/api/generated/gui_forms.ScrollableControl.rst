@@ -16,7 +16,7 @@ gui_forms::ScrollableControl
    The base class for controls whose children scroll inside a viewport.
 
    .. gf-preview:: controls/scrollable_control
-      :alt: A ScrollableControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ScrollableControl as the stock specimen shows it, in GUI.Theme.
 
    ScrollableControl gives :cpp:class:`Panel <gui_forms::Panel>`, :cpp:class:`ContainerControl <gui_forms::ContainerControl>` and the containers built
    on them a two-axis viewport with built-in scroll bars. With :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>` on,

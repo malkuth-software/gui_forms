@@ -16,7 +16,7 @@ gui_forms::RichTextBox
    A rich text field whose document is markdown, shown styled as it is edited.
 
    .. gf-preview:: controls/rich_text_box
-      :alt: A RichTextBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RichTextBox as the stock specimen shows it, in GUI.Theme.
 
    A rich text box holds markdown source, the ``stx_rtf2md`` dialect that
    ``parse_markdown`` reads, and shows it styled in place: headings large and

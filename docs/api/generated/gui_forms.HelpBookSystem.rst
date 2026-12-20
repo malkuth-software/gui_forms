@@ -16,7 +16,7 @@ gui_forms::HelpBookSystem
    A program's help: it holds the help text of the program's language files, compiles the help book from it and the program's windows, and shows it on F1, in What's This mode, on window cards and from the ribbon.
 
    .. gf-preview:: controls/help_book_system
-      :alt: A HelpBookSystem as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HelpBookSystem as the stock specimen shows it, in GUI.Theme.
 
    The system holds the program's language-file catalog (:cpp:class:`LocaleCatalog <gui_forms::LocaleCatalog>`: the
    built-in locale file, the help fields the attached windows' controls hold in

@@ -16,7 +16,7 @@ gui_forms::PopupContainerBox
    A drop-down field whose popup is a control the application gives it.
 
    .. gf-preview:: controls/popup_container_box
-      :alt: A PopupContainerBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PopupContainerBox as the stock specimen shows it, in GUI.Theme.
 
    The field looks like a drop-down-list ComboBox: the text the application
    writes, and a drop-down button. Its popup shows :cpp:func:`popup_content <gui_forms::PopupContainerBox::popup_content>`, any control

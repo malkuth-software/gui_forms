@@ -16,7 +16,7 @@ gui_forms::MenuStrip
    A window's menu bar: a row of top-level menus such as File, Edit and View.
 
    .. gf-preview:: controls/menu_strip
-      :alt: A MenuStrip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A MenuStrip as the stock specimen shows it, in GUI.Theme.
 
    A menu strip shows one item per top-level menu. Clicking an item, pressing
    its mnemonic, or focusing the strip and pressing Down opens that menu below

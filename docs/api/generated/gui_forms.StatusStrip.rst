@@ -16,7 +16,7 @@ gui_forms::StatusStrip
    A status bar laid out as a strip of labels along the bottom of a window.
 
    .. gf-preview:: controls/status_strip
-      :alt: A StatusStrip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A StatusStrip as the stock specimen shows it, in GUI.Theme.
 
    A status strip is a :cpp:class:`ToolStrip <gui_forms::ToolStrip>` laid out for status: its items never overflow,
    labels marked ``spring`` share the width the other items leave, and a sizing

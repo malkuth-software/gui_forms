@@ -20,10 +20,16 @@ says “not measured”, inspect the rendered control at its intended scale.
 An unknown relation can have `passed` set so it does not block compilation.
 Check `known` before counting a pass.
 
-The reference for reading is `#82B361` on `#111111`, about 7.71:1.
-Pure black gives 8.57:1 for the same green. These values describe
-one pair and a comparison. The older generator's 0.577 separation
-and saturation choices remain compatibility parameters.
+Text over texture or a night ground needs more than a ratio. Keep long
+passages in subdued inks and give the brightest colours to small signals.
+Keep the lightness of text independent of the accent's saturation. Grain near
+the scale of the strokes hides letters even at a passing ratio, so check real
+headings, body text and fine detail over the finished surface at reading
+size. Where text is hard to resolve, check size, weight and the display's
+light output before adding colour.
+
+The perceptual generator behind `build_perceptual_theme` keeps its 0.577
+separation and saturation choices as compatibility parameters.
 
 Use `near` to flag a change of lightness for review. Two inks with
 the same luminance can have very different chroma. Compare complete
@@ -31,6 +37,24 @@ controls at the same scale and state, then inspect the reading area,
 a thin outline and a selected value separately. A warning about hover
 distance does not determine whether text is readable. Programs can
 still choose stricter warning handling than the compiler.
+
+## Specifying a colour
+
+A colour in a theme does one job, and its record says which. Give each
+family a permanent name and version, and record per use its sRGB reference,
+its OKLCH coordinates, the ground or surround it was measured on, the state
+and any material stops. Keep one rendered control at its intended size as
+the visual reference: a name such as *Fern · night · ink* then names a
+reproducible pairing, and the same family's wash has a record of its own.
+
+For flat specimens GUI.Theme's chart starts each ink at OKLCH lightness 0.50
+and moves it toward the readable pole until the rounded swatch reaches 7:1 on
+the paper and 4.5:1 on its family's wash; lines target 3:1. These are
+engineering margins for flat parts. A gradient or textured face gets its own
+proof, measured as above. Where several categories must coexist (six series
+in a chart, say), choose them for their least pairwise distance across normal
+and simulated colour-vision views, then give each a second cue such as a
+label or a mark shape.
 
 ## Layers
 

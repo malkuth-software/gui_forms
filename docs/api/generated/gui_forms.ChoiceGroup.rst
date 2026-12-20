@@ -16,7 +16,7 @@ gui_forms::ChoiceGroup
    A row of buttons from which the user picks exactly one choice.
 
    .. gf-preview:: controls/choice_group
-      :alt: A ChoiceGroup as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ChoiceGroup as the stock specimen shows it, in GUI.Theme.
 
    A choice group presents a few mutually exclusive options, such as a view
    mode, as a row of buttons of equal width; the chosen button is drawn

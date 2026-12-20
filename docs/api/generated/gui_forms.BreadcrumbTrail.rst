@@ -16,7 +16,7 @@ gui_forms::BreadcrumbTrail
    A location bar that shows the path to the current place as clickable segments.
 
    .. gf-preview:: controls/breadcrumb_trail
-      :alt: A BreadcrumbTrail as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BreadcrumbTrail as the stock specimen shows it, in GUI.Theme.
 
    A breadcrumb trail shows a path, such as the folders from the root to the
    current folder, as a row of connected segments, the last one in bold.

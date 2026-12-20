@@ -16,7 +16,7 @@ gui_forms::TokenBox
    A text field that turns each accepted entry into a removable token.
 
    .. gf-preview:: controls/token_box
-      :alt: A TokenBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TokenBox as the stock specimen shows it, in GUI.Theme.
 
    A token box shows its tokens first to last, wrapping onto further lines,
    with an :cpp:func:`editor <gui_forms::TokenBox::editor>` text box after the last. The user types an entry and ends

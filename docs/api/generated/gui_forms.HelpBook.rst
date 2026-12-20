@@ -16,7 +16,7 @@ gui_forms::HelpBook
    The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code colored by token, signatures and linked cards, with find in page.
 
    .. gf-preview:: controls/help_book
-      :alt: A HelpBook as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HelpBook as the stock specimen shows it, in GUI.Theme.
 
    The book shows a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>` and scrolls vertically. It never opens a
    link itself: it raises :cpp:func:`link_activated <gui_forms::HelpBook::link_activated>`, and the control or program that

@@ -405,14 +405,14 @@ def include_line(header: str) -> str:
 
 def preview_lines(registry_entry: dict | None) -> list[str]:
     """A registry control's preview (docs/_ext/gf_preview.py): its stock
-    specimen, captured in the windows-professional theme by
+    specimen, captured in GUI.Theme (Depth) by
     tools/capture_previews.py as controls/<id>.png. The page shows it once
     the pinned capture holds it."""
     if not registry_entry or not registry_entry.get("id"):
         return []
     name = registry_entry.get("type", registry_entry["id"])
     return [f".. gf-preview:: controls/{registry_entry['id']}",
-            f"   :alt: A {name} as the stock specimen shows it, in the windows-professional theme.", ""]
+            f"   :alt: A {name} as the stock specimen shows it, in GUI.Theme.", ""]
 
 
 # --- C++ domain declarations ---------------------------------------------------------

@@ -16,7 +16,7 @@ gui_forms::PlotAxisItem
    One axis of a :cpp:class:`PlotView <gui_forms::PlotView>`, declared as a child of the plot: its direction, scale, initial range, title, fitting and following.
 
    .. gf-preview:: controls/plot_axis_item
-      :alt: A PlotAxisItem as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PlotAxisItem as the stock specimen shows it, in GUI.Theme.
 
    The first horizontal axis is drawn below the plot and a second above it;
    the first vertical axis left of the plot and a second right of it; further

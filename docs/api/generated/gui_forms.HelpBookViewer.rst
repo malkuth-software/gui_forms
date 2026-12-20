@@ -16,7 +16,7 @@ gui_forms::HelpBookViewer
    The three-pane help viewer: a toolbar, the navigation tabs (Contents, Index, Search and Bookmarks) and a :cpp:class:`HelpBook <gui_forms::HelpBook>`.
 
    .. gf-preview:: controls/help_book_viewer
-      :alt: A HelpBookViewer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HelpBookViewer as the stock specimen shows it, in GUI.Theme.
 
    The toolbar holds Hide and Show, Back, Forward, Home, Print, Show in
    contents, and the way back to the program's built-in language. The viewer

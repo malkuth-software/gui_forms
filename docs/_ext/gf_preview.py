@@ -1,6 +1,6 @@
 """The preview directive: one captured image of a control or a feature.
 
-Previews are captured headless in the windows-professional theme at scale 2
+Previews are captured headless in GUI.Theme (Depth, light) at scale 2
 (tools/capture_previews.py) and kept outside this repository, in the
 previews repository, one folder per GUI.Forms commit. docs/conf.py reads the
 pinned capture (docs/previews.json) into two settings: ``gf_media``, the
@@ -8,7 +8,7 @@ folder's address (the {{ gf_media }} substitution), and ``gf_previews``,
 each stored image's pixel size. A page names an image and its alt text:
 
     ```{gf-preview} controls/button
-    :alt: A Button in the windows-professional theme.
+    :alt: A Button in GUI.Theme.
     ```
 
 (``.. gf-preview:: controls/button`` with the same option in

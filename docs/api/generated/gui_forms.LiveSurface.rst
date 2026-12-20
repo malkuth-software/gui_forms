@@ -16,7 +16,7 @@ gui_forms::LiveSurface
    A thread-safe exchange that hands the newest frame from a pixel producer to the window.
 
    .. gf-preview:: controls/live_surface
-      :alt: A LiveSurface as the stock specimen shows it, in the windows-professional theme.
+      :alt: A LiveSurface as the stock specimen shows it, in GUI.Theme.
 
    A live surface carries pixels produced continuously outside the retained tree:
    a video decoder, an emulator screen, an audio visualizer. The producer

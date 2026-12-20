@@ -16,7 +16,7 @@ gui_forms::StepIndicator
    A step indicator: a row of numbered steps joined by connectors, each with its name beneath.
 
    .. gf-preview:: controls/step_indicator
-      :alt: A StepIndicator as the stock specimen shows it, in the windows-professional theme.
+      :alt: A StepIndicator as the stock specimen shows it, in GUI.Theme.
 
    The steps before :cpp:member:`current_step <gui_forms::StepIndicator::current_step>` are complete and show a check; the current
    step is highlighted; the steps after it are upcoming. A press on a completed

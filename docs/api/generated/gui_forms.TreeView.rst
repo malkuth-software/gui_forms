@@ -16,7 +16,7 @@ gui_forms::TreeView
    A hierarchy of labeled items that the user expands, collapses and selects.
 
    .. gf-preview:: controls/tree_view
-      :alt: A TreeView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TreeView as the stock specimen shows it, in GUI.Theme.
 
    A tree view shows nested items, such as folders, one row each, indented by
    depth. Expandable rows show an expander arrow; clicking it, or pressing

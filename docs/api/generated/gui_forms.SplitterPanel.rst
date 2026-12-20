@@ -16,7 +16,7 @@ gui_forms::SplitterPanel
    One of the two panes of a :cpp:class:`SplitContainer <gui_forms::SplitContainer>`, which holds that pane's content.
 
    .. gf-preview:: controls/splitter_panel
-      :alt: A SplitterPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SplitterPanel as the stock specimen shows it, in GUI.Theme.
 
    A splitter panel is created by its :cpp:class:`SplitContainer <gui_forms::SplitContainer>` and reached through
    ``first_panel`` or ``second_panel`` on the container; you do not create one

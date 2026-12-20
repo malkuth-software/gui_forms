@@ -16,7 +16,7 @@ gui_forms::SweepScope
    A read-only scope that draws a level as a trace on a graticule.
 
    .. gf-preview:: controls/sweep_scope
-      :alt: A SweepScope as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SweepScope as the stock specimen shows it, in GUI.Theme.
 
    The scope shows its ``value`` between ``minimum`` and ``maximum``, which it
    inherits from :cpp:class:`RangeControl <gui_forms::RangeControl>` (0 to 100 by default): a trace rises from the

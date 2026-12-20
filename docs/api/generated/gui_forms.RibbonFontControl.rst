@@ -16,7 +16,7 @@ gui_forms::RibbonFontControl
    A ribbon font control: a family list and a size list choosing one font.
 
    .. gf-preview:: controls/ribbon_font_control
-      :alt: A RibbonFontControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RibbonFontControl as the stock specimen shows it, in GUI.Theme.
 
    A font control is two real :cpp:class:`ComboBox <gui_forms::ComboBox>` children side by
    side, a family list and a size list, that show and choose one :cpp:class:`FontChoice <gui_forms::FontChoice>`.

@@ -16,7 +16,7 @@ gui_forms::PictureBox
    A box that displays one image from its window's image registry.
 
    .. gf-preview:: controls/picture_box
-      :alt: A PictureBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PictureBox as the stock specimen shows it, in GUI.Theme.
 
    Load an image into the window, for example with ``Window::load_png``, and give
    the returned :cpp:class:`ImageId <gui_forms::ImageId>` to :cpp:member:`image <gui_forms::PictureBox::image>`; :cpp:member:`size_mode <gui_forms::PictureBox::size_mode>` decides whether the image

@@ -16,7 +16,7 @@ gui_forms::HostedDocument
    Document of a frame program that is another GUI.Forms program in its own process: shows its primary window as content and its popups, menus and modal windows as the frame's overlays and sheets; forwards keys in order with unhandled ones returned, answers its requests, stitches its semantic trees and menu, and ends only that program on a crash, hang or breach.
 
    .. gf-preview:: controls/hosted_document
-      :alt: A HostedDocument as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HostedDocument as the stock specimen shows it, in GUI.Theme.
 
    *Status:* provisional.
 

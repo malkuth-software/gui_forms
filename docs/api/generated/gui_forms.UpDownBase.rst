@@ -16,7 +16,7 @@ gui_forms::UpDownBase
    The shared base of the up-down controls: a text field with up and down buttons.
 
    .. gf-preview:: controls/up_down_base
-      :alt: A UpDownBase as the stock specimen shows it, in the windows-professional theme.
+      :alt: A UpDownBase as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`UpDownBase <gui_forms::UpDownBase>` is the base of :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>` and :cpp:class:`DomainUpDown <gui_forms::DomainUpDown>`, as Windows
    Forms names it. It holds the parts both are made of: an :cpp:func:`editor <gui_forms::UpDownBase::editor>` text box

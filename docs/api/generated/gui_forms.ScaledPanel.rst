@@ -16,7 +16,7 @@ gui_forms::ScaledPanel
    A panel that places its children in a fixed design space and scales them with the panel.
 
    .. gf-preview:: controls/scaled_panel
-      :alt: A ScaledPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ScaledPanel as the stock specimen shows it, in GUI.Theme.
 
    You give a scaled panel a design size, such as 100 by 100, and give each
    child a rectangle in that space with :cpp:func:`add_at <gui_forms::ScaledPanel::add_at>`. At every layout the panel

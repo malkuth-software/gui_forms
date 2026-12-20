@@ -16,7 +16,7 @@ gui_forms::BlockPanel
    A container that lays its children out as a CSS block formatting context: blocks stacked with collapsing margins, and runs of inline items broken into lines.
 
    .. gf-preview:: controls/block_panel
-      :alt: A BlockPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BlockPanel as the stock specimen shows it, in GUI.Theme.
 
    A block flow panel lays its visible children out as CSS normal flow does.
    Each child is a block item or an inline item, as its item layout says. A

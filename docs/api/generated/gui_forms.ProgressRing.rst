@@ -16,7 +16,7 @@ gui_forms::ProgressRing
    A circular progress indicator: a ring of forty dots lit in proportion to the progress, or a turning run of dots while the amount is unknown.
 
    .. gf-preview:: controls/progress_ring
-      :alt: A ProgressRing as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ProgressRing as the stock specimen shows it, in GUI.Theme.
 
    Determinate, the dots from twelve o'clock clockwise are lit in proportion to
    :cpp:member:`value <gui_forms::ProgressRing::value>` over :cpp:member:`maximum <gui_forms::ProgressRing::maximum>`, clamped to the ring. Indeterminate, a run of ten lit

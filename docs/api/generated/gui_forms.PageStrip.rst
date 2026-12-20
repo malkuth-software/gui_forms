@@ -16,7 +16,7 @@ gui_forms::PageStrip
    The tab headers of a page set in one row, on the top, bottom, left or right edge of their content.
 
    .. gf-preview:: controls/page_strip
-      :alt: A PageStrip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PageStrip as the stock specimen shows it, in GUI.Theme.
 
    A page strip shows the pages of a :cpp:class:`PageSet <gui_forms::PageSet>` as tabs, in the set's order, and
    shows and changes the set's selection. It has no content area of its own:

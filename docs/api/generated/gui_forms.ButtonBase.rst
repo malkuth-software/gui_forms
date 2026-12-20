@@ -16,7 +16,7 @@ gui_forms::ButtonBase
    The common base of every clickable control: text, image, input and the click.
 
    .. gf-preview:: controls/button_base
-      :alt: A ButtonBase as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ButtonBase as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`ButtonBase <gui_forms::ButtonBase>` supplies what :cpp:class:`Button <gui_forms::Button>`, :cpp:class:`DropDownButton <gui_forms::DropDownButton>`, :cpp:class:`CheckBox <gui_forms::CheckBox>`,
    :cpp:class:`RadioButton <gui_forms::RadioButton>` and :cpp:class:`LinkLabel <gui_forms::LinkLabel>` share: a caption with an optional mnemonic, an

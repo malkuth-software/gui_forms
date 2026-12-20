@@ -16,7 +16,7 @@ gui_forms::FlagsValueEditor
    A drop-down field that edits a flags enumeration as a list of check boxes.
 
    .. gf-preview:: controls/flags_value_editor
-      :alt: A FlagsValueEditor as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FlagsValueEditor as the stock specimen shows it, in GUI.Theme.
 
    A flags value editor shows the names of the flags set in its :cpp:member:`value <gui_forms::FlagsValueEditor::value>`, such
    as "Top, Left", in a field with a drop-down arrow. Opening it shows a list

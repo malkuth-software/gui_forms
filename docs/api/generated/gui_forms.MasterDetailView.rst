@@ -16,7 +16,7 @@ gui_forms::MasterDetailView
    A list-and-details layout that shows both side by side on wide windows and one at a time on narrow ones.
 
    .. gf-preview:: controls/master_detail_view
-      :alt: A MasterDetailView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A MasterDetailView as the stock specimen shows it, in GUI.Theme.
 
    A master/detail view holds two controls that you supply: a master, such as a
    list of items or categories, and a detail that shows the selected item. On a

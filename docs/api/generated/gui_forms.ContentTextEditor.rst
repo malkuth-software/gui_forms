@@ -16,7 +16,7 @@ gui_forms::ContentTextEditor
    Editable text a consumer lays out and renders itself, edited by GUI.Forms.
 
    .. gf-preview:: controls/content_text_editor
-      :alt: A ContentTextEditor as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ContentTextEditor as the stock specimen shows it, in GUI.Theme.
 
    The content editing mode: the consumer shapes and draws the text with its
    own engine and fonts, and GUI.Forms keeps the editing logic. The editor

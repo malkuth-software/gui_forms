@@ -16,7 +16,7 @@ gui_forms::RangeControl
    The shared base of controls that show a number within a bounded range.
 
    .. gf-preview:: controls/range_control
-      :alt: A RangeControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RangeControl as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`RangeControl <gui_forms::RangeControl>` holds a :cpp:member:`value <gui_forms::RangeControl::value>` between :cpp:member:`minimum <gui_forms::RangeControl::minimum>` and :cpp:member:`maximum <gui_forms::RangeControl::maximum>`, with the step
    sizes :cpp:member:`small_change <gui_forms::RangeControl::small_change>` and :cpp:member:`large_change <gui_forms::RangeControl::large_change>` and an :cpp:member:`orientation <gui_forms::RangeControl::orientation>`. It is the base

@@ -1281,8 +1281,10 @@ ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages
 }
 
 std::shared_ptr<const Theme> default_compiled_theme() {
-    // Built once, on the first call's thread (C++ makes the initialization
-    // thread-safe), and never recompiled.
+    // default_theme_base is gui_theme, whose build default_theme() holds:
+    // made once by familiar_theme_build on the first call (thread-safe) and
+    // never recompiled, so every call returns the same theme.
+    static_assert(default_theme_base == ThemeBase::gui_theme);
     const std::shared_ptr<const Theme> theme = default_theme();
     return theme;
 }

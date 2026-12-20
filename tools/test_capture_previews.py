@@ -108,7 +108,7 @@ class RunTests(unittest.TestCase):
         self.assertEqual(commands[0], ("controls", ["/b/cap", "--out", "/o/c/controls", "--scale", "2",
                                                     "--only", "button"]))
         self.assertEqual(commands[1][1], ["/b/gal", "--page", "basics", "--capture", "/o/c/pages/basics.png",
-                                          "--headless", "--theme-base", "windows-professional", "--scheme", "light",
+                                          "--headless", "--theme-base", "gui-theme", "--scheme", "light",
                                           "--scale", "2"])
 
     def run_capture(self, out: Path, sizes: dict[str, int], pin_path: Path) -> tuple[int, list[list[str]]]:
@@ -141,7 +141,7 @@ class RunTests(unittest.TestCase):
             self.assertEqual(ran[0][:3], ["/b/cap", "--out", str(out / COMMIT / "controls")])
             manifest = json.loads((out / COMMIT / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(sorted(manifest["images"]), ["controls/button", "controls/label"])
-            self.assertEqual(manifest["theme"], "windows-professional")
+            self.assertEqual(manifest["theme"], "gui-theme")
             pinned = json.loads(pin_path.read_text(encoding="utf-8"))
             self.assertEqual(pinned["capture"], COMMIT)
             self.assertEqual(pinned["images"]["controls/button"]["width"], 16)

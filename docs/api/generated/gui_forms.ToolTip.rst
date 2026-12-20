@@ -16,7 +16,7 @@ gui_forms::ToolTip
    The Windows Forms way to give controls short help text and to set when it shows.
 
    .. gf-preview:: controls/tool_tip
-      :alt: A ToolTip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ToolTip as the stock specimen shows it, in GUI.Theme.
 
    Tooltips belong to the things they describe: every control has a
    ``tool_tip_text``, and each window has one presenter that shows it when the

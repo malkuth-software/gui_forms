@@ -16,7 +16,7 @@ gui_forms::Splitter
    A bar docked after a docked control that resizes it by dragging.
 
    .. gf-preview:: controls/splitter
-      :alt: A Splitter as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Splitter as the stock specimen shows it, in GUI.Theme.
 
    A splitter is the Windows Forms :cpp:class:`Splitter <gui_forms::Splitter>`, a migration facade over the
    dock layout. Dock a control at an edge, dock the splitter at the same edge

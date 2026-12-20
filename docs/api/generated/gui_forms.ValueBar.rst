@@ -16,7 +16,7 @@ gui_forms::ValueBar
    A value bar: one number shown as a fill (the slider form) or a field (the number form), changed by scrubbing, typing and stepping, as in Blender.
 
    .. gf-preview:: controls/value_bar
-      :alt: A ValueBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ValueBar as the stock specimen shows it, in GUI.Theme.
 
    ``minimum`` and ``maximum`` are the hard limits; :cpp:member:`soft_minimum <gui_forms::ValueBar::soft_minimum>` and
    :cpp:member:`soft_maximum <gui_forms::ValueBar::soft_maximum>` the scrub and fill range (none means the hard limits, and a

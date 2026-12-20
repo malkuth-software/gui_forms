@@ -16,7 +16,7 @@ gui_forms::Toast
    A brief notice shown for a while above the bottom of a window, such as "Message archived." with an Undo button after a deletion.
 
    .. gf-preview:: controls/toast
-      :alt: A Toast as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Toast as the stock specimen shows it, in GUI.Theme.
 
    A toast is the stock content of ``Window::show_toast``, which places it in
    the window's toast overlay, centered 16 units above the bottom of the

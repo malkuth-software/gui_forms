@@ -16,7 +16,7 @@ gui_forms::Rating
    Row of stars or pips over RangeControl: a press, drag or the arrow keys set whole or half items, hovering previews, pressing the reached item clears it; a slider with value, minimum and maximum to assistive technology.
 
    .. gf-preview:: controls/rating
-      :alt: A Rating as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Rating as the stock specimen shows it, in GUI.Theme.
 
    *Status:* provisional.
 

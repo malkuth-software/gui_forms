@@ -16,7 +16,7 @@ gui_forms::Plot3DView
    A 3D plot: surfaces, lines and scatters in a box with back panes, a grid and ticks, turned, zoomed and panned by the user.
 
    .. gf-preview:: controls/plot3d_view
-      :alt: A Plot3DView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Plot3DView as the stock specimen shows it, in GUI.Theme.
 
    The plot shows a ``plots::Plot3DScene``, drawn on the CPU into one picture,
    with its tick labels, axis titles and the hovered point's readout drawn as

@@ -92,6 +92,10 @@ it only where it also selects `primitive: material`.
 
 ## Rim relief
 
+Rim relief is deprecated: GUI.Theme draws none, and it stays for the
+compatibility packages that use it (`gui-material`). New themes take depth
+from [dithered plates](#dithered-plates), seats and shadows.
+
 `rim-relief` takes `none` or a mode, a positive width and a strength from
 0 to 1. A percentage also works for strength.
 
@@ -146,7 +150,7 @@ three for the body (`body-1` through `body-3`) and three for shade
 `plate-bottom`, with a `plate-border` keyline. Pressing reverses the
 normal and uses `plate-pressed-top` and `plate-pressed-bottom`. The
 defaults are gold. Set all fourteen colors together for a different
-palette, as in GUI.Professional's selected rows.
+palette.
 
 For a stationary field on a list's own paper, set `plate-backing` to `0`.
 The default is `1`. A value below `0.5` omits the plate, border and
@@ -188,8 +192,8 @@ rounds the distance to the nearest device pixel. A painter without
 group effects skips a blurred or expanded shadow. Forced colors omit
 all text shadows.
 
-GUI.Material uses the window's pale ground to soften the pattern
-behind each word. The foreground glyphs keep the original coverage.
+A halo in the ground's own colour softens a textured ground behind each
+word; the glyphs keep their coverage.
 
 ```css
 label { text-shadow: 0 0 6px #e7e9f5 spread(3px); }

@@ -16,7 +16,7 @@ gui_forms::ToastNotification
    A desktop notification shown by the platform's own notification service.
 
    .. gf-preview:: controls/toast_notification
-      :alt: A ToastNotification as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ToastNotification as the stock specimen shows it, in GUI.Theme.
 
    A toast notification is a title and text that the desktop shows outside the
    application's windows and keeps in its notification list, as Windows'

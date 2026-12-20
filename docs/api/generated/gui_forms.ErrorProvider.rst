@@ -16,7 +16,7 @@ gui_forms::ErrorProvider
    A component that marks controls with validation errors.
 
    .. gf-preview:: controls/error_provider
-      :alt: A ErrorProvider as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ErrorProvider as the stock specimen shows it, in GUI.Theme.
 
    An error provider shows an error icon beside each control that has an error,
    with the message in a tooltip, and adds the message to the control's

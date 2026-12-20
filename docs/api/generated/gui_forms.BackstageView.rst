@@ -16,7 +16,7 @@ gui_forms::BackstageView
    The File tab's full page: a column of commands and topics beside the topic's page.
 
    .. gf-preview:: controls/backstage_view
-      :alt: A BackstageView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BackstageView as the stock specimen shows it, in GUI.Theme.
 
    A Backstage view, modeled on the Backstage view of Microsoft Office, shows a
    column down its left of fast commands, which run their

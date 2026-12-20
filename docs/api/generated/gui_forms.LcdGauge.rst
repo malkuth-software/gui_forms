@@ -16,7 +16,7 @@ gui_forms::LcdGauge
    Needle gauge on an LCD's pearly film: a smooth liquid-crystal scale with its close shadow and a full pressure-gauge needle casting tight and long shadows, under scattered window glass; its lamp adds light on the film (off, on, timed, slow blink, flash; reduced motion steadies it), all numbers the theme's.
 
    .. gf-preview:: controls/lcd_gauge
-      :alt: A LcdGauge as the stock specimen shows it, in the windows-professional theme.
+      :alt: A LcdGauge as the stock specimen shows it, in GUI.Theme.
 
    *Status:* provisional.
 

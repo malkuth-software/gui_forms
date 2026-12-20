@@ -16,7 +16,7 @@ gui_forms::ColorValueEditor
    A color field: a swatch beside a text box that edits the color as hexadecimal text.
 
    .. gf-preview:: controls/color_value_editor
-      :alt: A ColorValueEditor as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ColorValueEditor as the stock specimen shows it, in GUI.Theme.
 
    A color value editor shows its :cpp:member:`value <gui_forms::ColorValueEditor::value>` as a swatch, drawn over a
    checkerboard so that transparency shows, and as ``#RRGGBBAA`` text in an

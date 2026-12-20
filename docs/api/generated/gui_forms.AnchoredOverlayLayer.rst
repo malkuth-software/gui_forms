@@ -16,7 +16,7 @@ gui_forms::AnchoredOverlayLayer
    A transparent full-window overlay that shows one overlay control next to an anchor control.
 
    .. gf-preview:: controls/anchored_overlay_layer
-      :alt: A AnchoredOverlayLayer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A AnchoredOverlayLayer as the stock specimen shows it, in GUI.Theme.
 
    An anchored overlay layer holds one content control, such as a panel with a
    few fields, and keeps it positioned against an anchor, usually the button

@@ -16,7 +16,7 @@ gui_forms::Command
    An application action, such as Save or Copy, shared by every button, menu item and shortcut that triggers it.
 
    .. gf-preview:: controls/command
-      :alt: A Command as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Command as the stock specimen shows it, in GUI.Theme.
 
    A command holds the state that all of its presentations show, such as
    whether it is enabled or checked, its text and its shortcut label, and one

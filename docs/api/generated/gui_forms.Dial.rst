@@ -16,7 +16,7 @@ gui_forms::Dial
    A rotary knob: a value in a range, set by turning.
 
    .. gf-preview:: controls/dial
-      :alt: A Dial as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Dial as the stock specimen shows it, in GUI.Theme.
 
    The scale runs 270 degrees clockwise from the lower left (the minimum) over
    twelve o'clock to the lower right (the maximum). The knob's pointer faces

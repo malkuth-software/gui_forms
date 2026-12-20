@@ -16,7 +16,7 @@ gui_forms::CheckBox
    A box with a caption that the user checks and unchecks.
 
    .. gf-preview:: controls/check_box
-      :alt: A CheckBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CheckBox as the stock specimen shows it, in GUI.Theme.
 
    A check box presents an independent on/off choice, or with :cpp:member:`three_state <gui_forms::CheckBox::three_state>` a
    third "indeterminate" value for mixed selections. Clicking it, pressing Space

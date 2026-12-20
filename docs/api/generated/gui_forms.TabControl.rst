@@ -16,7 +16,7 @@ gui_forms::TabControl
    A set of pages shown one at a time, chosen from a row of tabs.
 
    .. gf-preview:: controls/tab_control
-      :alt: A TabControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TabControl as the stock specimen shows it, in GUI.Theme.
 
    A tab control holds :cpp:class:`TabPage <gui_forms::TabPage>` controls and shows the selected one in its
    display area, with a tab for every page along one edge. The user selects a

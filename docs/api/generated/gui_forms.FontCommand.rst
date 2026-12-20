@@ -16,7 +16,7 @@ gui_forms::FontCommand
    The value command of a font control: a shared Command and a font choice.
 
    .. gf-preview:: controls/font_command
-      :alt: A FontCommand as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FontCommand as the stock specimen shows it, in GUI.Theme.
 
    A font command is a ribbon value command (owner decision RB-13). It holds a
    shared :cpp:class:`Command <gui_forms::Command>`, so its stable ID, text, description, enabled and visible

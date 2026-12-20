@@ -16,7 +16,7 @@ gui_forms::IndicatorLamp
    An indicator lamp: a round lens in a bezel that shows off, on, error or fault, with an optional legend beside it, such as a coolant or fault lamp on a machine panel.
 
    .. gf-preview:: controls/indicator_lamp
-      :alt: A IndicatorLamp as the stock specimen shows it, in the windows-professional theme.
+      :alt: A IndicatorLamp as the stock specimen shows it, in GUI.Theme.
 
    Every theme can show a lamp. The default theme and the familiar themes
    style its lens through ``indicator-lamp::part(lens):state(on)`` and

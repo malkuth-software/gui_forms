@@ -1,117 +1,30 @@
 # GUI.Forms themes
 
-A program chooses a theme. A form describes the job of each control.
-Put colors, relief, fonts and transitions in the theme so a second program
-can use the same controls without recreating the treatment. See
+A program chooses a theme; a form names what each control is for. Colours,
+relief, fonts and transitions live in the theme, so a second program gets the
+same treatment from the same controls. In WPF terms a theme is a merged
+`ResourceDictionary` of control templates and visual states, except that it
+never names a control class and ships no compiled code. See
 [the theme language](theme-language.md) for the sheet syntax and
 [user themes](user-themes.md) for application policy.
 
-## The built-in themes
+## GUI.Theme
 
-Use `built_in_themes()` to populate a chooser. Display each `title` and save
-the corresponding `id`. A row number can change between releases.
+GUI.Forms ships one current theme, GUI.Theme (`gui-theme`). It is the default
+for a bare window and the base every package compiles onto. It joins the
+stock controls of the earlier Gui.Prototype base with a modern flat
+structure and GUI.Forms' own depth model: lit faces, sunk wells and dithered
+light fields instead of uniform gradients.
 
-| Title | Stable ID | How to use it |
+| | Depth | Color |
 |---|---|---|
-| GUI.Theme | `gui-theme` | The default for bare windows and project sheets. Depth and Color both support Light and Night. |
+| Palette | fixed blue and gold | one accent family from a chart |
+| System accent | ignored | followed when `follows_host` is true |
+| Latched tool | gold plate | accent shade |
+| Pointer over a row | dithered field under the letters | accent outline |
+| Schemes | light and night | light and night |
 
-A project without its own floor inherits `ThemeBase::gui_theme`. The Gallery's
-project sheet keeps the ID `gallery`. A project can use its own name and
-feature roles without giving up the standard controls. The older bases
-`ThemeBase::gui_forms` and `ThemeBase::windows_professional` remain available
-by explicit request.
-
-## Which colour belongs where?
-
-- **Feature.** The application owns colours that convey identity or content.
-  A painting, its palette wells, a game emblem and a warning symbol keep
-  their meaning when you change the accent. Keep the colours of a document
-  literal. For an interactive label on a feature surface, name its foreground
-  and background as a pair and provide a forced-colour fallback.
-- **Accent.** In Color, one input chooses a family. Give a checkmark, a
-  filled meter, a selected row and a default action different lightnesses
-  within that family. The label on the default action still needs to read
-  at the lightest point in its face.
-- **Chrome.** Set the backdrop and the highlights separately. A trough
-  belongs to the backdrop. Its thumb catches light. Only the thumb and the
-  hovered end target rise above the track. A stronger accent never implies
-  a direct tint across the entire window.
-
-## Selection and pointer feedback
-
-A chosen item stays in effect until the user changes it. Give it a
-steady background, even while another row is under the pointer.
-Use `selection-field: persistent` in the floor. The pointer can move
-or leave the control without changing the choice. The keyboard cursor
-has its own cue. In forced colors, retain the system focus treatment.
-
-| Part | Depth | Color |
-|---|---|---|
-| Selected list row | Blue ground and stronger label | Accent shade and a short leading inset |
-| Another row under the pointer | [Dithered field](theme-fills.md#dithered-plates) below the letters | Accent outline |
-| Menu command | The field travels with the pointer | The outline travels with the pointer |
-| Selected characters | Continuous blue band | Continuous band in the chosen accent family |
-
-Menu commands have no selection to leave behind. A check beside a menu
-command can still record a setting. A popup owns its external shadow once.
-
-## Ribbon lighting
-
-The open tab meets the command plane at its light edge. On a closed tab,
-put a shallow shade under the top line and let the sloping side cast the
-shadow. The outline and the shadow use one curve, including when the tab
-starts between device pixels. The commands retain their raised hover
-treatment on the plane.
-
-For contextual help, enable `Ribbon::help_button_visible` and handle
-`help_button_clicked()`. Tab reaches Help after the last visible tab and
-before the commands. Enter or Space requests help for the selected tab.
-Shift+Tab moves back along the same path. The stock key uses `ribbon::part(help-button)`
-and `ribbon::part(help-label)`. A program that already owns a separate
-button in that position can assign the `ribbon-help` class to that button.
-The small key catches a reflection across its middle, which turns inward
-on press. Ordinary dialog actions keep their softer faces.
-
-## Compound controls
-
-A drop-down editor has a well and an arrow key. Its value stays on the
-paper when the key lights up. Match the key by its role in the theme
-so a date field, a lookup and an ordinary combo box can share the same
-response. Set the corners on the named part that owns the edge.
-
-For example, these rules shape the right end of a date editor. The two
-arrow keys meet at a square seam. Only the outer corners take the radius.
-
-```css
-date-time-picker::part(drop-down)       { border-radius: 0 4px 4px 0; }
-date-time-picker::part(increment-arrow) { border-radius: 0 4px 0 0; }
-date-time-picker::part(decrement-arrow) { border-radius: 0 0 4px 0; }
-```
-
-Depth gives the keys a blue reflection in Light. Color keeps the face
-neutral and gives the operating edge the accent. Compare a closed editor,
-an open list, a press and a disabled value. A change in illumination
-should leave the layout and the target size intact.
-
-## Choosing the accent
-
-**Depth** uses a fixed blue and gold palette. The default
-`build_gui_theme({})` ignores the system accent, including later changes.
-Gold identifies a latched tool on the blue ribbon. It stays on that tool
-after release. A stand-alone ribbon gallery uses a blue selection.
-
-At night the buttons, editor arrows, scrollbar thumbs and Help key share
-the PlaySuite capsule's reflection. Light crosses the short axis of each
-scrollbar. The tray stays dark so the thumb's position remains legible.
-
-**Color** takes an accent hint. An outline follows the pointer while
-the chosen row keeps its shaded background. The
-[color chart](theme-values.md#system-colors) maps close inputs to an
-authored hue family. A custom input belongs to the application. Ordinary
-buttons have a flat warm-white face in the light scheme and a charcoal
-face in the dark scheme. The primary action, value fill, checked switch,
-selection and active tool all follow the same chart. Pressing moves the
-label and turns the contact shadow inward.
+Build either treatment with `build_gui_theme`:
 
 ```cpp
 #include <gui_forms/gui_forms.hpp>
@@ -128,52 +41,110 @@ void choose_color(gui_forms::Application& application) {
 }
 ```
 
-To follow system hints in Color, set `follows_host` to true. In the Gallery
-use the command strip or **Theme settings**. Switch treatments on **Playback
-desk** with an input selected to check that the mix survives. On **Perceptual
-depth** inspect the palette roles read from the running theme. The **Show
-layout outlines** switch masks the theme's `show-diagnostics` setting in
-this window. It has no effect on layout or hit testing.
+`build_gui_theme({})` is Depth and ignores the system accent, including later
+changes. In Color, `follows_host` rebuilds the theme on
+`system_colour_hints_changed`; the [colour chart](theme-values.md#system-colors)
+maps a hint to an authored hue family, and each surface takes its own
+lightness within that family.
 
-## Checking the controls together
+A chooser lists `built_in_themes()`: show each `title` and save its `id`,
+never a row number. A project without its own floor inherits
+`ThemeBase::gui_theme`; the Gallery's project sheet keeps the ID `gallery`.
+`ThemeBase::gui_forms` and `ThemeBase::windows_professional` remain
+available by explicit request.
 
-A program supplies the control and its state. The theme chooses how to
-paint it. Keep visual checks on ordinary controls so that the result
-carries to other programs.
+## Which colour belongs where
 
-| Gallery page | What to try |
-|---|---|
-| **Control spectrum** | Compare the ordinary button, default action and accent action. The default casts a deeper shadow. Only the button designated as default handles the dialog's Enter action. |
-| **Open file** | Hover over the ends of the scrollbar. Each arrow gains a face on approach. Filter by type and check that the selection still reaches across the wide list. |
-| **Playback desk** | Select Bass and point to Drums. Bass retains its background while Drums gets the hover treatment. Move out of the list to clear it. |
-| **Snapshot studio** | Press Help on Home and on View. Each tab gives a different hint. Change the selected tool. Tab and Shift+Tab follow the available commands with a single focus ring. Click the active tab to fold the ribbon, then press Down to open its temporary command plane. Escape dismisses an open command menu before the plane. |
-| **Mail desk** | Change folders while editing a reply. Each conversation retains its own draft. Inspect the inner shade of the text fields. |
-| **Picture properties** | Drag the scale marker. Its position changes while its face stays fixed. Toggle Favourite and check that the light cap stays distinct from the blue track. |
-| **Guided tasks** | Compare the wizard with the standalone step indicator. A check marks a completed step, the progress fill marks the current number, and the remaining numbers use the unfilled track. Click a completed step on either indicator to go back. |
-| **Editor preferences** | Try a larger body size, wrap long lines, then revert. The sample retains the text you typed. |
+- **Feature.** The application owns colours that carry identity or content:
+  a painting, its palette wells, a game emblem, a warning symbol. They keep
+  their meaning when the accent changes. For an interactive label on a
+  feature surface, name its foreground and background as a pair and give a
+  forced-colour fallback.
+- **Accent.** In Color one input chooses a family. A check mark, a filled
+  meter, a selected row and a default action each take a different
+  lightness within it. The label on the default action must read at the
+  lightest point of its face.
+- **Chrome.** Set the backdrop and the highlights separately. A trough
+  belongs to the backdrop; its thumb catches light. Only the thumb and the
+  hovered end target rise above the track. A stronger accent never tints
+  the whole window.
 
-The blue check on the Gallery toolbar opens the [business card](business-card.md).
-For [live redraws](debugging.md#the-counters-card), hold **D** and double-click
-the check with the secondary mouse button. Repeat to switch it off.
+## Selection and pointer feedback
+
+A chosen item stays chosen until the user changes it, so it keeps a steady
+background while another row is under the pointer (`selection-field:
+persistent` in the floor, the default). The keyboard position has its own
+cue; forced colours keep the system focus treatment.
+
+| Part | Depth | Color |
+|---|---|---|
+| Selected list row | blue ground and stronger label | accent shade and a short leading inset |
+| Another row under the pointer | [dithered field](theme-fills.md#dithered-plates) below the letters | accent outline |
+| Menu command | the field follows the pointer | the outline follows the pointer |
+| Selected characters | continuous blue band | continuous band in the accent family |
+
+A menu command has no selection to leave behind; a check beside it still
+records a setting. A popup owns its outer shadow once.
+
+## Ribbon
+
+The open tab meets the command plane at its light edge. A closed tab takes a
+shallow shade under its top line, and its sloping side casts the shadow; the
+outline and the shadow share one curve, also when the tab starts between
+device pixels. Commands keep their raised hover on the plane. In Depth a
+latched tool on the blue ribbon is gold and stays gold after release; a
+stand-alone ribbon gallery selects in blue.
+
+For contextual help, set `Ribbon::help_button_visible` and handle
+`help_button_clicked()`. Tab reaches Help after the last visible tab and
+before the commands; Enter or Space requests help for the selected tab, and
+Shift+Tab walks back along the same path. The stock key is
+`ribbon::part(help-button)` with `ribbon::part(help-label)`; a program that
+already has its own button there gives it the `ribbon-help` class.
+
+## Compound controls
+
+A drop-down editor is a well and an arrow key. Its value stays on the paper
+while the key lights. Style the key by its role so a date field, a lookup and
+a combo box respond alike, and set corners on the named part that owns the
+edge. Here the two arrow keys of a date editor meet at a square seam and only
+the outer corners round:
+
+```css
+date-time-picker::part(drop-down)       { border-radius: 0 4px 4px 0; }
+date-time-picker::part(increment-arrow) { border-radius: 0 4px 0 0; }
+date-time-picker::part(decrement-arrow) { border-radius: 0 0 4px 0; }
+```
+
+In Depth the keys take a blue reflection in light. In Color the face stays
+neutral and the operating edge takes the accent. A change of illumination
+never changes layout or target size. In the night scheme the buttons, editor
+arrows, scroll bar thumbs and the Help key share one capsule reflection,
+lit across each thumb's short axis, over a dark tray so the thumb's position
+stays legible.
+
+The devkit's [Gallery theme review](https://github.com/malkuth-software/gui_forms_devkit/blob/main/docs/building-the-programs.md#pages-that-exercise-the-theme)
+lists the Gallery pages that exercise these treatments together.
 
 ## Compatibility themes
 
-The earlier IDs below are deprecated for new pickers. Explicit calls to
-`built_in_theme_named(id)` and `built_in_theme(id)` still resolve them.
-Existing clients can also request the Candy and Lodestone builders directly.
+The IDs below are deprecated and absent from `built_in_themes()`.
+`built_in_theme_named(id)` and `built_in_theme(id)` still resolve them, and
+`build_candy_theme` and `build_perceptual_theme` still build Candy and
+Lodestone for existing clients.
 
 | ID | Look | Reference | Color schemes |
 |---|---|---|---|
-| `gui-forms` | Gui.Prototype, also available as `gui-prototype` | The earlier Plan Paint base | light and derived dark |
+| `gui-forms` | Gui.Prototype, also `gui-prototype` | none | light and derived dark |
 | `classic` | Windows 2000 bevels on #d4d0c8 | Windows 2000's standard scheme and frame controls | light |
 | `modern-flat` | flat, with unmistakable boundaries, hover and focus | none | light |
 | `xp-style` | Luna-like plates with navy frames | XP.css | light |
 | `windows7-style` | Aero-like; opaque (no window glass) | 7.css | light |
 | `macos-style` | translucent plates with round corners; AppKit's accent default button, checked wells and drop button | Puppertino, AppKit | light and dark |
-| `windows-professional` | the stock Windows-familiar theme (above) | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
+| `windows-professional` | the earlier Windows-familiar stock: raised buttons, sunken fields, blue-silver strips, Selawik at 12 px | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
 | `glossy-messenger` | the lavender instant-messenger look of the late 2000s: warm off-white stock, a glass menu bar in the caption's purple, lilac rows and tabs | screenshots of a 2009 desktop messenger, sampled pixel by pixel; no names, logos or icons | light |
-| `gui-professional` | Tinted frame, silver tools, blue selected records and gold active commands | Windows professional, glossy messenger and Pocket Reference | light and dark |
-| `gui-material` | One softly lit window, exterior contact rims and a calibrated selection marker | Modern flat and the Nacre relief studies | light and dark |
+| `gui-professional` | Tinted frame, silver tools, blue selected records and gold active commands | windows-professional, glossy-messenger | light and dark |
+| `gui-material` | One softly lit window, exterior contact rims and a calibrated selection marker | modern-flat | light and dark |
 
 ## A theme package
 

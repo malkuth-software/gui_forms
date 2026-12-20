@@ -77,7 +77,7 @@ a program is described there too. The roles map to faces as follows:
 | `FontRole::content`: editable text, lists, fields | Carlito, metric-compatible with Calibri |
 | `FontRole::monospace` | Cousine |
 | `Portsmouth Mono` (a family) | the substitution table's nearest face to Consolas; one face for every weight and slant |
-| `Selawik` (a family) | the Segoe UI-like face that `windows-professional` names with `font-family: Selawik`; read the first time text asks for it; no italic |
+| `Selawik` (a family) | the Segoe UI-like face that GUI.Theme names with `font-family: Selawik`; read the first time text asks for it; no italic |
 | `Arimo`, `Tinos` (families) | the substitution table's metric-compatible faces for Arial and Times New Roman |
 | fallback | the Noto faces, by script and for emoji |
 

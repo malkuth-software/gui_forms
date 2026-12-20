@@ -16,7 +16,7 @@ gui_forms::BindingContext
    A registry of the binding sources used in one window and their currency managers.
 
    .. gf-preview:: controls/binding_context
-      :alt: A BindingContext as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BindingContext as the stock specimen shows it, in GUI.Theme.
 
    A binding context gives code that works with several sources, such as a
    navigator bar or a form designer, one place to find the :cpp:class:`CurrencyManager <gui_forms::CurrencyManager>` of

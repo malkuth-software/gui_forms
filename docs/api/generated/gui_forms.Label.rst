@@ -16,7 +16,7 @@ gui_forms::Label
    Read-only text that names, describes or reports something.
 
    .. gf-preview:: controls/label
-      :alt: A Label as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Label as the stock specimen shows it, in GUI.Theme.
 
    A label displays text on one line, or wrapped at words to its width, in the
    theme's typography for its :cpp:member:`text_style_role <gui_forms::Label::text_style_role>`. It never takes focus, and

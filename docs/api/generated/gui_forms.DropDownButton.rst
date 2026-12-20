@@ -16,7 +16,7 @@ gui_forms::DropDownButton
    A button with an arrow that asks the application to open a menu.
 
    .. gf-preview:: controls/drop_down_button
-      :alt: A DropDownButton as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DropDownButton as the stock specimen shows it, in GUI.Theme.
 
    In :cpp:enumerator:`DropDownButtonMode::menu <gui_forms::DropDownButtonMode::menu>` the whole button is the disclosure: any
    activation raises :cpp:func:`drop_down_requested <gui_forms::DropDownButton::drop_down_requested>` instead of ``clicked``. In

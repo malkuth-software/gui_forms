@@ -2,11 +2,11 @@
 """Capture the documentation's previews, headless, into a folder by commit.
 
 The owner's rules for every preview (decision 2026-11-21): captured headless,
-never from a screen; the windows-professional theme, light; rendered at
-scale 2 and shown at half size; PNG through GUI.Forms' own encoder, made a
-palette image when it has 256 colours or fewer; at most 40 KiB each, which
-this tool enforces; kept outside this repository, in the previews
-repository, one folder per GUI.Forms commit.
+never from a screen; GUI.Theme in Depth, light (the one current theme, owner
+2026-12-21); rendered at scale 2 and shown at half size; PNG through
+GUI.Forms' own encoder, made a palette image when it has 256 colours or fewer;
+at most 40 KiB each, which this tool enforces; kept outside this repository,
+in the previews repository, one folder per GUI.Forms commit.
 
     python3 tools/capture_previews.py --build-dir <build> --out <previews checkout> [--pin]
 
@@ -15,7 +15,7 @@ It runs two programs of a build of the commit:
 - gui_forms_preview_capture (tools/preview_capture/) for one PNG per stock
   control, written as controls/<control id>.png;
 - the Gallery, ``--page <id> --capture ... --headless --theme-base
-  windows-professional --scheme light --scale 2``, for each page of
+  gui-theme --scheme light --scale 2``, for each page of
   demo/gallery_page_specs.hpp, written as pages/<page id>.png.
 
 Then it re-encodes each image (palette where it fits, deflate level 9; the
@@ -49,7 +49,7 @@ from pathlib import Path
 ROOT: Path = Path(__file__).resolve().parents[1]
 BUDGET_BYTES: int = 40 * 1024
 SCALE: str = "2"
-THEME: str = "windows-professional"
+THEME: str = "gui-theme"
 PAGE_SPECS: Path = ROOT / "demo" / "gallery_page_specs.hpp"
 PIN: Path = ROOT / "docs" / "previews.json"
 SIGNATURE: bytes = b"\x89PNG\r\n\x1a\n"

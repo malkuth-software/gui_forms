@@ -16,7 +16,7 @@ gui_forms::RibbonColorPicker
    A ribbon drop-down color picker: a split button over a palette overlay.
 
    .. gf-preview:: controls/ribbon_color_picker
-      :alt: A RibbonColorPicker as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RibbonColorPicker as the stock specimen shows it, in GUI.Theme.
 
    A color picker is a small split button. Its face shows
    an icon over a bar of the current color and applies that color again; its

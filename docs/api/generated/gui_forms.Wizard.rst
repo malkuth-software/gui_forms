@@ -16,7 +16,7 @@ gui_forms::Wizard
    A wizard: a guided sequence of pages shown one at a time, with a header, an optional step indicator, and Back, Next (Finish on the last page) and Cancel buttons.
 
    .. gf-preview:: controls/wizard
-      :alt: A Wizard as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Wizard as the stock specimen shows it, in GUI.Theme.
 
    The pages are the :cpp:class:`WizardPage <gui_forms::WizardPage>` children in child order; other children are
    ignored. The header shows the current page's title and description, and the

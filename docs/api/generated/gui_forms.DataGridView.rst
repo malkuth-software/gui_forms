@@ -16,7 +16,7 @@ gui_forms::DataGridView
    A grid of typed columns over rows the grid owns, virtual rows or a binding source.
 
    .. gf-preview:: controls/data_grid_view
-      :alt: A DataGridView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DataGridView as the stock specimen shows it, in GUI.Theme.
 
    A data grid view shows rows of cells under a row of column headers, with an
    optional column of row headers at the left. Each :cpp:class:`DataGridViewColumn <gui_forms::DataGridViewColumn>` is a

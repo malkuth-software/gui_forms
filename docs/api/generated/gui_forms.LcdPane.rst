@@ -16,7 +16,7 @@ gui_forms::LcdPane
    Reflective dot-matrix LCD pane, as on a pager: text set onto a dot grid in Portsmouth Mono by the over-half rule, icon and bar dots under it, dots shadowing a pearly film behind glass; its lamp adds light on the film (off, on, timed, slow blink, flash; reduced motion steadies it), all numbers the theme's.
 
    .. gf-preview:: controls/lcd_pane
-      :alt: A LcdPane as the stock specimen shows it, in the windows-professional theme.
+      :alt: A LcdPane as the stock specimen shows it, in GUI.Theme.
 
    *Status:* provisional.
 

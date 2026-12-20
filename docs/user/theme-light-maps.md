@@ -136,8 +136,7 @@ lcd-pane::part(glass) { primitive: lcd-glass; style: window; }
 ```
 
 A theme that selects no `lcd-film` and `lcd-ink` (and, for the gauge, `lcd-needle`)
-leaves the LCD controls drawn plainly. The `gui-material` theme sets every one of their
-numbers.
+leaves the LCD controls drawn plainly.
 
 ## Effects
 

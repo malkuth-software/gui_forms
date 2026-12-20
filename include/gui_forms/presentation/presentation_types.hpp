@@ -24,7 +24,7 @@ class LiveSurface;
 // A window showing GUI.Forms' own theme because its theme has no variant
 // for the window's color scheme (Window::theme_fallback, T4 theme
 // variants): the application's theme, the scheme it lacks, and the theme
-// shown instead (`gui-forms` in that scheme). Colors the application set
+// shown instead (`gui-theme` in that scheme). Colors the application set
 // on its controls are suspended while it holds (Control::
 // application_colours_suspended).
 struct GUI_FORMS_API ThemeFallback final {

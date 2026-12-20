@@ -16,7 +16,7 @@ gui_forms::DrawingSurface
    A control that draws whatever its paint callback draws.
 
    .. gf-preview:: controls/drawing_surface
-      :alt: A DrawingSurface as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DrawingSurface as the stock specimen shows it, in GUI.Theme.
 
    A drawing surface lets an application draw its own visuals, such as a chart, a
    status badge or the frames of a :cpp:class:`LiveSurface <gui_forms::LiveSurface>`, through the renderer-neutral

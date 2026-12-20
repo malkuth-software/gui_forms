@@ -16,7 +16,7 @@ gui_forms::Timer
    A component that raises :cpp:func:`tick <gui_forms::Timer::tick>` at a fixed interval on a window's UI thread.
 
    .. gf-preview:: controls/timer
-      :alt: A Timer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Timer as the stock specimen shows it, in GUI.Theme.
 
    A timer drives periodic UI work, such as refreshing a clock, polling a model or
    stepping a simple animation, without a thread of its own. It belongs to one

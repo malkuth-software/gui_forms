@@ -2732,7 +2732,7 @@ Related types
 
    ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
-   The host's system colors, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent color and the text selection color. Each is empty where the host reports none, and a theme then reads its fallback. They are hints: a theme may use, override or ignore them, and GUI.Forms' own theme reads neither.
+   The host's system colors, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent color and the text selection color. Each is empty where the host reports none, and a theme then reads its fallback. They are hints: a theme may use, override or ignore them. GUI.Theme reads the accent in Color (``env(palette-accent, ...)``) and neither hint in Depth.
 
    .. cpp:member:: stxlib::Optional<Color> accent
 
@@ -2776,7 +2776,7 @@ Related types
 
    ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
-   Presentation preferences are logical UI policy and remain independent from the native/device pixel scale. A window showing GUI.Forms' own theme because its theme has no variant for the window's color scheme (Window::theme_fallback, T4 theme variants): the application's theme, the scheme it lacks, and the theme shown instead (``gui-forms`` in that scheme). Colors the application set on its controls are suspended while it holds (Control:: application_colours_suspended).
+   Presentation preferences are logical UI policy and remain independent from the native/device pixel scale. A window showing GUI.Forms' own theme because its theme has no variant for the window's color scheme (Window::theme_fallback, T4 theme variants): the application's theme, the scheme it lacks, and the theme shown instead (``gui-theme`` in that scheme). Colors the application set on its controls are suspended while it holds (Control:: application_colours_suspended).
 
    .. cpp:member:: std::string theme_id
 

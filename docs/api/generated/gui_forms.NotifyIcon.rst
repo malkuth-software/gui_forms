@@ -16,7 +16,7 @@ gui_forms::NotifyIcon
    An icon in the desktop's notification area, with clicks, a menu and notification text.
 
    .. gf-preview:: controls/notify_icon
-      :alt: A NotifyIcon as the stock specimen shows it, in the windows-professional theme.
+      :alt: A NotifyIcon as the stock specimen shows it, in GUI.Theme.
 
    A notify icon puts an application icon where the desktop keeps them, as
    Windows Forms' NotifyIcon does: the notification area (system tray) on

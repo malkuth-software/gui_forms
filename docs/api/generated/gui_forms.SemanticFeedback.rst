@@ -16,7 +16,7 @@ gui_forms::SemanticFeedback
    A component that turns application events into sound cues and a bounded history.
 
    .. gf-preview:: controls/semantic_feedback
-      :alt: A SemanticFeedback as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SemanticFeedback as the stock specimen shows it, in GUI.Theme.
 
    Semantic feedback is for one-shot moments that matter to the user, such as a
    navigation to a new location, a committed option or a finished or failed

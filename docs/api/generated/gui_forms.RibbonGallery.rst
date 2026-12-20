@@ -16,7 +16,7 @@ gui_forms::RibbonGallery
    A ribbon gallery: a grid of image items in categories, in the ribbon or as a drop-down.
 
    .. gf-preview:: controls/ribbon_gallery
-      :alt: A RibbonGallery as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RibbonGallery as the stock specimen shows it, in GUI.Theme.
 
    A ribbon gallery shows choices as pictures: styles, shapes, colors,
    layouts. It comes in two forms. In the ribbon it shows a fixed number of rows

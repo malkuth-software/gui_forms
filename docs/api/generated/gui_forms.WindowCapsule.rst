@@ -16,7 +16,7 @@ gui_forms::WindowCapsule
    A window's controls as one capsule in three sections, worked by gestures: maximize and minimize on the left, help in the middle, move on the right, and a close that takes three clicks.
 
    .. gf-preview:: controls/window_capsule
-      :alt: A WindowCapsule as the stock specimen shows it, in the windows-professional theme.
+      :alt: A WindowCapsule as the stock specimen shows it, in GUI.Theme.
 
    A program without a title bar places a capsule in a corner of its own
    content. The capsule then runs the gesture on its own pointer and key input

@@ -16,7 +16,7 @@ gui_forms::Callout
    A teaching callout: a card pointing out a target control, with an optional bold title, wrapped text, a close mark and an optional action button.
 
    .. gf-preview:: controls/callout
-      :alt: A Callout as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Callout as the stock specimen shows it, in GUI.Theme.
 
    It opens below its target (above with :cpp:member:`prefers_above <gui_forms::Callout::prefers_above>`), aligned to the
    target's leading edge and moved to the other side when the preferred one has

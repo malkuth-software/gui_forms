@@ -65,7 +65,7 @@ The up, down and expansion keys in a ribbon gallery share the
 buttons in a scrolling page strip share the `min-width` of
 `page-strip::part(list-button)` on a horizontal strip and its
 `min-height` on a vertical strip. Both strips start at 16 units before
-text scaling. The Gallery and the two charted themes ask for 24.
+text scaling. GUI.Theme asks for 24.
 Forced colors retain these hit target minima.
 
 ## Indicator lamps and danger keys

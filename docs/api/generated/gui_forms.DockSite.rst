@@ -16,7 +16,7 @@ gui_forms::DockSite
    The docked part of a docking workspace in one window: tool stacks with captions around the document area, separated by seams.
 
    .. gf-preview:: controls/dock_site
-      :alt: A DockSite as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DockSite as the stock specimen shows it, in GUI.Theme.
 
    A dock site shows the main site of its :cpp:class:`DockWorkspace <gui_forms::DockWorkspace>`'s layout. Each split
    of the layout becomes a seam between its two children; each tool stack

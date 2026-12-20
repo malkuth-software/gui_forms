@@ -16,7 +16,7 @@ gui_forms::ListView
    A list of items shown as details rows, a list, small icons, large icons or tiles.
 
    .. gf-preview:: controls/list_view
-      :alt: A ListView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ListView as the stock specimen shows it, in GUI.Theme.
 
    A list view shows records described by :cpp:class:`ListViewItem <gui_forms::ListViewItem>`: a stable ID, the
    item's text, its sub-items (the further columns of the details view), an

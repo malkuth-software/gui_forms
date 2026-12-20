@@ -16,7 +16,7 @@ gui_forms::NumericUpDown
    A text field for a number, with up and down buttons that step it.
 
    .. gf-preview:: controls/numeric_up_down
-      :alt: A NumericUpDown as the stock specimen shows it, in the windows-professional theme.
+      :alt: A NumericUpDown as the stock specimen shows it, in GUI.Theme.
 
    A numeric up-down shows its :cpp:member:`value <gui_forms::NumericUpDown::value>` in an ``editor`` text box beside a pair of
    spin buttons. The user types a number, clicks the upper or lower button,

@@ -106,7 +106,7 @@ and text-selection colors as hints, in any color position. The fallback color is
 required; it is read where the host reports none or the theme is compiled without hints.
 A hint is read when the theme is compiled (`ThemeCompileOptions::system_colours`;
 `ApplicationResources::compile_theme_package` passes the hints its windows last
-reported). GUI.Forms' own theme reads neither.
+reported). GUI.Theme reads the accent in Color and neither hint in Depth.
 
 `env(palette-accent, <color>)` uses the same accent hint as
 `env(system-accent, <color>)`. It measures the hint in OKLCH and returns

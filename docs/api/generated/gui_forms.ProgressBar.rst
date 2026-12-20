@@ -16,7 +16,7 @@ gui_forms::ProgressBar
    A bar that shows how far an operation has progressed.
 
    .. gf-preview:: controls/progress_bar
-      :alt: A ProgressBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ProgressBar as the stock specimen shows it, in GUI.Theme.
 
    The bar fills in proportion to its ``value`` between ``minimum`` and ``maximum``,
    which it inherits from :cpp:class:`RangeControl <gui_forms::RangeControl>` (0 to 100 by default). Update it with

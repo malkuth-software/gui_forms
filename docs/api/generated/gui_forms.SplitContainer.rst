@@ -16,7 +16,7 @@ gui_forms::SplitContainer
    Two panels separated by a seam that the user drags to share the space between them.
 
    .. gf-preview:: controls/split_container
-      :alt: A SplitContainer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SplitContainer as the stock specimen shows it, in GUI.Theme.
 
    A split container owns two :cpp:class:`SplitterPanel <gui_forms::SplitterPanel>` children and the seam between
    them. With the default vertical orientation the panels sit side by side;

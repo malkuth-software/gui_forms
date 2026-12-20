@@ -16,7 +16,7 @@ gui_forms::ObjectView
    A view of many items, shown as a grid of icons or as rows with details columns.
 
    .. gf-preview:: controls/object_view
-      :alt: A ObjectView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ObjectView as the stock specimen shows it, in GUI.Theme.
 
    An object view presents a collection such as the contents of a folder or a
    set of search results. Each item is an :cpp:class:`ObjectViewItem <gui_forms::ObjectViewItem>` with a string ID, a

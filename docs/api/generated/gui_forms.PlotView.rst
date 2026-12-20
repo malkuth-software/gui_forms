@@ -16,7 +16,7 @@ gui_forms::PlotView
    A retained, declarative plot: axes, series and annotations declared as item children, with panning, zooming, picking and a legend.
 
    .. gf-preview:: controls/plot_view
-      :alt: A PlotView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PlotView as the stock specimen shows it, in GUI.Theme.
 
    A plot is declared, in a form or in C++, as a :cpp:class:`PlotView <gui_forms::PlotView>` whose children are
    items: :cpp:class:`PlotAxisItem <gui_forms::PlotAxisItem>` (its axes), :cpp:class:`PlotSeriesItem <gui_forms::PlotSeriesItem>` (what it draws) and

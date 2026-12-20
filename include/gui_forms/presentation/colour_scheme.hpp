@@ -102,7 +102,8 @@ struct GUI_FORMS_API HighContrastPalette final {
 // (T4 theme variants, owner 2026-11-04): the accent color and the text
 // selection color. Each is empty where the host reports none, and a
 // theme then reads its fallback. They are hints: a theme may use,
-// override or ignore them, and GUI.Forms' own theme reads neither.
+// override or ignore them. GUI.Theme reads the accent in Color
+// (`env(palette-accent, ...)`) and neither hint in Depth.
 struct GUI_FORMS_API SystemColourHints final {
     stxlib::Optional<Color> accent{};
     stxlib::Optional<Color> highlight{};

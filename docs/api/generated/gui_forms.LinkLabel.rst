@@ -16,7 +16,7 @@ gui_forms::LinkLabel
    Underlined text that the user clicks like a hyperlink.
 
    .. gf-preview:: controls/link_label
-      :alt: A LinkLabel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A LinkLabel as the stock specimen shows it, in GUI.Theme.
 
    A link label shows its caption in the theme's link color with an underline.
    Clicking it, pressing Space or Enter while it has focus, or pressing its

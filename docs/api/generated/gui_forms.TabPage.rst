@@ -16,7 +16,7 @@ gui_forms::TabPage
    One page of a tab control, with the caption shown on its tab.
 
    .. gf-preview:: controls/tab_page
-      :alt: A TabPage as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TabPage as the stock specimen shows it, in GUI.Theme.
 
    A tab page is a :cpp:class:`Panel <gui_forms::Panel>` that a :cpp:class:`TabControl <gui_forms::TabControl>` shows in its display area while
    the page's tab is selected. Add the page's controls to it with ``add_child``;

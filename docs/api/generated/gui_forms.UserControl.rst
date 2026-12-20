@@ -16,7 +16,7 @@ gui_forms::UserControl
    A container for building your own reusable composite control.
 
    .. gf-preview:: controls/user_control
-      :alt: A UserControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A UserControl as the stock specimen shows it, in GUI.Theme.
 
    Derive from UserControl to package a group of controls, such as an address
    editor or a search bar, as one control that the rest of the application

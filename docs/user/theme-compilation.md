@@ -18,7 +18,7 @@ package, compiles its sheet with the sheets it imports (imported sheets first, a
 CSS) and returns either a `Theme` with any warnings or a refusal with its diagnostics.
 
 ```json
-{"format": "gui-forms-theme/1", "name": "gui-material", "version": "1.1.0", "engine": ">=0.3",
+{"format": "gui-forms-theme/1", "name": "gui-theme", "version": "1.0.0", "engine": ">=0.3",
  "floor": {"path": "floor.css", "sha256": "..."},
  "floor-dark": {"path": "floor-dark.css", "sha256": "..."},
  "sheet": {"path": "parts.css", "sha256": "..."}}
@@ -31,8 +31,8 @@ names its floor sheet, checked by its hash as `sheet` is. The floor is evaluated
 base recipes per control family, over `windows-professional`'s structural definition,
 with the floor's `@structure` (below). A dark floor that compiles makes the theme light
 and dark, its records the authored dark ones. The package's `sheet`, and the content
-parts' rules, then compile over that floor. The familiar themes are packages of this
-kind ([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)).
+parts' rules, then compile over that floor. GUI.Theme is a package of this
+kind ([GUI.Forms themes: GUI.Theme](themes.md#gui-theme)).
 
 `@structure { ... }` declares what a floor's recipes cannot say:
 

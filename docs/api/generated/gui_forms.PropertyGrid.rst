@@ -16,7 +16,7 @@ gui_forms::PropertyGrid
    An inspector that lists and edits the registered properties of the selected controls.
 
    .. gf-preview:: controls/property_grid
-      :alt: A PropertyGrid as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PropertyGrid as the stock specimen shows it, in GUI.Theme.
 
    A property grid reads the property descriptors of its :cpp:func:`selected_object <gui_forms::PropertyGrid::selected_object>`, or
    of every control in :cpp:func:`selected_objects <gui_forms::PropertyGrid::selected_objects>`, and shows them as rows grouped by

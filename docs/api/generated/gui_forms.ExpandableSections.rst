@@ -16,7 +16,7 @@ gui_forms::ExpandableSections
    A vertical stack of sections that the user expands and collapses.
 
    .. gf-preview:: controls/expandable_sections
-      :alt: A ExpandableSections as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ExpandableSections as the stock specimen shows it, in GUI.Theme.
 
    Each section has a header button showing its label and a content control
    that is shown below the header while the section is expanded. Clicking a

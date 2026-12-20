@@ -16,7 +16,7 @@ gui_forms::FontDialog
    A dialog for choosing one of GUI.Forms' bundled fonts.
 
    .. gf-preview:: controls/font_dialog
-      :alt: A FontDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FontDialog as the stock specimen shows it, in GUI.Theme.
 
    A font dialog lists the bundled faces by the role they serve (Portsmouth
    Rapids for controls, Carlito for content, Cousine for monospace), the styles

@@ -16,7 +16,7 @@ gui_forms::ComboBox
    A field that shows one selected item and drops down a list of the others.
 
    .. gf-preview:: controls/combo_box
-      :alt: A ComboBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ComboBox as the stock specimen shows it, in GUI.Theme.
 
    A combo box takes the space of one line and opens an overlay list when the
    user clicks it or presses F4, Alt+Down or Space. Choosing a row in the
