@@ -906,9 +906,17 @@ std::vector<std::string> HelpIndex::near(std::string_view typed, bool names) con
         if (length + 1U < n || length > n + 1U) {
             continue;
         }
-        if (one_edit(typed, entry.key)) {
-            found.push_back(entry.key);
+        if (!one_edit(typed, entry.key)) {
+            continue;
         }
+        // A word is never read with a letter added or dropped at its end:
+        // that is a reading of its ending, which only the language's plural
+        // suffixes give (plural_readings), so an empty list reads exact
+        // words on every path.
+        if (!names && (entry.key.starts_with(typed) || typed.starts_with(entry.key))) {
+            continue;
+        }
+        found.push_back(entry.key);
     }
     return found;
 }
@@ -1416,7 +1424,9 @@ void HelpIndex::find_phrasing(const std::vector<std::string>& words, HelpSearchF
 // it (and is longer), else the word with it. English's list is "s": the
 // rule Pocket Reference's engine always had.
 void HelpIndex::plural_readings(const std::string& word, Term& term, HelpSearchFound& found) const {
-    term.alternatives.push_back(word);
+    if (words_for(word) != nullptr) {
+        term.alternatives.push_back(word);
+    }
     if (word.size() < shortest_reading) {
         return;
     }
@@ -1505,9 +1515,11 @@ HelpSearchOutcome HelpIndex::find(const HelpSearchRequest& request) const {
     for (const std::string& word : words) {
         Term term{};
         term.word = word;
-        if (words_for(word) != nullptr) {
-            plural_readings(word, term, found);
-        } else {
+        // The word and the plural readings its language's list gives, the
+        // one reading of endings; only a word with none of them in the text
+        // is offered its spelling neighbours.
+        plural_readings(word, term, found);
+        if (term.alternatives.empty()) {
             term.missing = true;
             if (word.size() >= shortest_reading) {
                 term.alternatives = near(word, false);

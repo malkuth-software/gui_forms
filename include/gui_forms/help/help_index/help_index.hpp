@@ -38,7 +38,8 @@ namespace gui_forms {
 // reading those sections' own text. A word and its plural are read as one
 // word, by the source's plural suffixes (a short list per language, empty
 // by default: nothing guesses); a word the text never uses is offered its
-// one-letter neighbours. One-letter slips are a scan of the sorted names
+// one-letter neighbours, except those that add or drop a letter at its end
+// (a reading of its ending, the plural list's alone). One-letter slips are a scan of the sorted names
 // or words with a length filter and a linear check, no index. The phrasing
 // table leads from the words people bring to where the book speaks of
 // them. Results come in labelled groups in document order, each hit saying
@@ -346,7 +347,8 @@ private:
     void find_names(const std::vector<std::string>& words, std::string_view raw, HelpSearchFound& found) const;
     void find_words(const std::vector<Term>& terms, std::size_t word_count, HelpSearchFound& found) const;
     void find_phrasing(const std::vector<std::string>& words, HelpSearchFound& found) const;
-    // `word` and its plural readings that the text holds, `word` first.
+    // `word` and its plural readings that the text holds, `word` first when
+    // the text holds it; none when the text holds neither.
     void plural_readings(const std::string& word, Term& term, HelpSearchFound& found) const;
     [[nodiscard]] HelpReply done(std::string_view call, std::vector<HelpReplyRow> rows) const;
     [[nodiscard]] HelpReply fail(std::string message, const std::vector<std::string>& suggestions) const;
