@@ -55,6 +55,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include <type_traits>
 #include <unordered_set>
@@ -291,7 +292,8 @@ struct VirtualNodeFrame final {
     std::size_t next{0U};
 };
 
-using VirtualNodeFrames = std::array<VirtualNodeFrame, maximum_virtual_semantic_depth>;
+// Open frames, innermost last; a push past the depth refuses.
+using VirtualNodeFrames = stxlib::InlineVector<VirtualNodeFrame, maximum_virtual_semantic_depth>;
 
 // Checks a control's virtual children before they join the snapshot, in
 // fixed storage of one frame per level (HOUSE_STYLE section 1): every
@@ -306,12 +308,12 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
     VirtualNodeFrames frames{};
     for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
-        frames[0] = VirtualNodeFrame{&roots, 0U};
-        std::size_t depth = 1U;
-        while (depth > 0U) {
-            VirtualNodeFrame& frame = frames[depth - 1U];
+        frames.clear();
+        static_cast<void>(frames.push(VirtualNodeFrame{&roots, 0U}));
+        for (VirtualNodeFrame* top = frames.last(); top != nullptr; top = frames.last()) {
+            VirtualNodeFrame& frame = *top;
             if (frame.next == (*frame.nodes).size()) {
-                --depth;
+                frames.remove_last();
                 continue;
             }
             SemanticNode& node = (*frame.nodes)[frame.next];
@@ -332,7 +334,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                                                 "\" that is not '.'-separated segments of lowercase ASCII letters "
                                                 "and digits joined by single '-'");
                 }
-                if (!node.children.empty() && depth == frames.size()) {
+                if (!node.children.empty() && frames.full()) {
                     throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
                                                 "\" published semantic nodes nested deeper than " +
                                                 std::to_string(maximum_virtual_semantic_depth) + " levels");
@@ -341,8 +343,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
             if (node.children.empty()) {
                 continue;
             }
-            frames[depth] = VirtualNodeFrame{&node.children, 0U};
-            ++depth;
+            static_cast<void>(frames.push(VirtualNodeFrame{&node.children, 0U}));
         }
     }
 }
@@ -3687,14 +3688,13 @@ void SurfaceRoot::release_held_keys() {
     if (!interaction_) {
         return;
     }
-    std::array<HeldKey, maximum_held_keys> released{};
-    const std::size_t count = (*interaction_).copy_held_keys(released);
+    const detail::InteractionState::HeldKeys released = (*interaction_).copy_held_keys();
     (*interaction_).deactivated();
     suppress_key_text_ = false;
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
-    for (std::size_t index = 0U; index < count; ++index) {
-        const std::uint32_t physical_key = released[index].physical_key;
+    for (const HeldKey& held : released) {
+        const std::uint32_t physical_key = held.physical_key;
         KeyStateChange change;
         change.key_code = key_code_from_physical_key(physical_key);
         change.physical_key = physical_key;
@@ -9812,9 +9812,29 @@ namespace {
 // The draw's region stack inside nested groups: the region each open
 // group's entries are tested against (the damage grown by every open
 // group's reach). Bounded by the tree's depth.
-struct DrawRegions final {
-    std::array<Rect, maximum_control_tree_depth + 2U> regions{};
-    std::size_t depth{};
+class DrawRegions final {
+public:
+    DrawRegions() noexcept { static_cast<void>(open_.push(Rect{})); }
+
+    // One region open: `base`.
+    void reset(const Rect base) noexcept {
+        open_.clear();
+        static_cast<void>(open_.push(base));
+    }
+    // The innermost open region (at least the base is open).
+    [[nodiscard]] Rect current() const noexcept { return *open_.last(); }
+    // Whether another group can open; a full stack passes the group whole.
+    [[nodiscard]] bool full() const noexcept { return open_.full(); }
+    void open(const Rect grown) noexcept { static_cast<void>(open_.push(grown)); }
+    // A group's end: back to the enclosing region; the base stays open.
+    void close() noexcept {
+        if (open_.count() > 1U) {
+            open_.remove_last();
+        }
+    }
+
+private:
+    stxlib::InlineVector<Rect, maximum_control_tree_depth + 2U> open_{};
 };
 
 } // namespace
@@ -9879,18 +9899,15 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
     // that rectangle.
     DrawRegions regions{};
     for (std::size_t rectangle = 0U; rectangle < rectangles.size(); ++rectangle) {
-        regions.depth = 0U;
-        regions.regions[0] = rectangles[rectangle];
+        regions.reset(rectangles[rectangle]);
         std::size_t index = std::max(static_cast<std::size_t>(starts[rectangle]), begin);
         while (index < end) {
             const detail::DrawHot& row = hot[index];
             ++scanned;
-            const Rect region = regions.regions[regions.depth];
+            const Rect region = regions.current();
             if (row.kind == detail::DrawEntryKind::group_end) {
                 batch_group_end();
-                if (regions.depth > 0U) {
-                    --regions.depth;
-                }
+                regions.close();
                 ++index;
                 continue;
             }
@@ -9907,7 +9924,7 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
                     owner != nullptr ? painted_content_effect(*owner) : std::shared_ptr<const PaintGroupEffect>{};
                 if (owner == nullptr || !effect ||
                     Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
-                    regions.depth + 1U >= regions.regions.size()) {
+                    regions.full()) {
                     index = row.skip;
                     continue;
                 }
@@ -9915,8 +9932,7 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
                 group.bounds = entry.group_bounds;
                 group.effect = effect;
                 batch_group_begin(region, group, true);
-                ++regions.depth;
-                regions.regions[regions.depth] = grown;
+                regions.open(grown);
                 ++index;
                 continue;
             }
@@ -10099,7 +10115,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     frame_.frame_hidden_area += counts.hidden_area;
     const std::vector<std::uint32_t>& selected = frame_plan.selected;
     DrawRegions regions{};
-    regions.regions[0] = rectangles[0];
+    regions.reset(rectangles[0]);
     std::size_t at = 0U;
     while (at < selected.size()) {
         const detail::PlanItem& item = plan.item(selected[at]);
@@ -10118,13 +10134,11 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
         if (item.window_group()) {
             if (item.kind == detail::PaintItemKind::end_group) {
                 batch_group_end();
-                if (regions.depth > 0U) {
-                    --regions.depth;
-                }
+                regions.close();
                 ++at;
                 continue;
             }
-            const Rect region = regions.regions[regions.depth];
+            const Rect region = regions.current();
             const Rect grown{region.x - entry.reach, region.y - entry.reach, region.width + 2.0 * entry.reach,
                              region.height + 2.0 * entry.reach};
             Control* const owner = draw_entry_control(entry);
@@ -10133,7 +10147,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
             const bool refused = owner == nullptr || !effect ||
                                  Rect::intersection(item.box, device_rect(region, scale_)).empty() ||
                                  Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
-                                 regions.depth + 1U >= regions.regions.size();
+                                 regions.full();
             if (refused) {
                 // The group passed whole, to its end.
                 const std::uint32_t end = item.partner;
@@ -10147,8 +10161,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
             group.bounds = entry.group_bounds;
             group.effect = effect;
             batch_group_begin(region, group, true);
-            ++regions.depth;
-            regions.regions[regions.depth] = grown;
+            regions.open(grown);
             ++at;
             continue;
         }
@@ -10163,7 +10176,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
         if (control != nullptr) {
             if (grouped) {
                 const Rect drawn =
-                    Rect::intersection(Rect::intersection(regions.regions[regions.depth], entry.clip), entry.visual);
+                    Rect::intersection(Rect::intersection(regions.current(), entry.clip), entry.visual);
                 if (!drawn.empty()) {
                     draw_planned(entry, *control, drawn, plane_index, run, painted_controls);
                 }

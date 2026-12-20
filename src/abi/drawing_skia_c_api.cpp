@@ -5,6 +5,7 @@
 #include "drawing_raster_state.hpp"
 #include "drawing_skia.hpp"
 #include "font_resolution_record.hpp"
+#include "caller_buffer.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -91,11 +92,9 @@ gd_result encode_png(const void* bitmap, void* buffer, std::uint64_t capacity,
             return translate_error(error);
         }
         *required_size = png.size();
-        if (capacity < png.size() || (!png.empty() && buffer == nullptr)) {
+        gui_forms::abi1::CallerBuffer output(static_cast<std::byte*>(buffer), capacity);
+        if (output.append(std::span<const std::byte>(png.data(), png.size())).refused) {
             return GD_ERROR_BUFFER_TOO_SMALL;
-        }
-        if (!png.empty()) {
-            std::memcpy(buffer, png.data(), png.size());
         }
         return GD_OK;
     } catch (const RasterRecordUnavailable& refusal) {

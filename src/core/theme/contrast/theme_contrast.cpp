@@ -5,6 +5,7 @@
 #include "../../image/resource_pixels.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include <type_traits>
 #include <new>
@@ -272,41 +273,34 @@ bool sample_material(const SurfaceMaterial& material, const FaceSamples& ground,
 // The material's edge colours: its border, else each drawn single edge
 // and the keylines of a bevel (the inner ring of edges that differ: a
 // sunken well's dark inner line is its boundary as much as its outer
-// one), else none (the face is the boundary). `colours` holds at most
-// 4 + SurfaceMaterial::maximum_keylines entries. Returns the count.
-using EdgeColours = std::array<Color, 4U + SurfaceMaterial::maximum_keylines>;
+// one), else none (the face is the boundary). `colours` (empty on entry)
+// holds at most 4 + SurfaceMaterial::maximum_keylines entries; a push past
+// them refuses.
+using EdgeColours = stxlib::InlineVector<Color, 4U + SurfaceMaterial::maximum_keylines>;
 
-std::size_t edge_colours(const SurfaceMaterial& material, EdgeColours& colours) noexcept {
+void edge_colours(const SurfaceMaterial& material, EdgeColours& colours) noexcept {
     if (material.border.present() && (*material.border.value()).width > 0.0) {
-        colours[0] = (*material.border.value()).color;
-        return 1U;
+        static_cast<void>(colours.push((*material.border.value()).color));
+        return;
     }
     const stx::Array<const stxlib::Optional<MaterialBorder>*, 4> edges{
         &material.border_edges.top, &material.border_edges.right,
         &material.border_edges.bottom, &material.border_edges.left,
     };
-    std::size_t count = 0U;
     for (const stxlib::Optional<MaterialBorder>* edge : edges.view()) {
         const MaterialBorder* const border = (*edge).value();
         if (border != nullptr && (*border).width > 0.0) {
-            colours[count] = (*border).color;
-            ++count;
+            static_cast<void>(colours.push((*border).color));
         }
     }
-    if (count == 0U) {
-        return count;
+    if (colours.empty()) {
+        return;
     }
     for (const MaterialKeyline& keyline : material.keylines) {
-        if (count == colours.size()) {
+        if (keyline.width > 0.0 && !colours.push(keyline.color)) {
             break;
         }
-        if (keyline.width <= 0.0) {
-            continue;
-        }
-        colours[count] = keyline.color;
-        ++count;
     }
-    return count;
 }
 
 // The worst pair of `foreground` composited over each of `backgrounds`.
@@ -504,13 +498,15 @@ void measure_recipe(const ControlVisualRecipe& recipe, const ContrastRow& key, b
         // strongest line, its shadow side: the boundary is the best of the
         // lines' worst pairs.
         EdgeColours edges{};
-        const std::size_t edge_count = edge_colours(recipe.material, edges);
+        edge_colours(recipe.material, edges);
+        const stxlib::View<Color> edge_list = edges.view();
+        const std::size_t edge_count = edge_list.count();
         WorstPair worst{};
         if (edge_count == 0U) {
             worst = worst_between(face, surround);
         }
         for (std::size_t index = 0U; index < edge_count; ++index) {
-            const WorstPair pair = worst_over(edges[index], surround);
+            const WorstPair pair = worst_over(edge_list[index], surround);
             if (index == 0U || pair.ratio > worst.ratio) {
                 worst = pair;
             }

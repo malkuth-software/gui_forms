@@ -261,21 +261,18 @@ void FramePlanList::settle() {
 }
 
 void FramePlanList::link_groups() {
-    std::size_t depth = 0U;
+    open_.clear();
     std::size_t overflow = 0U;
     window_groups_ = false;
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         PlanItem& item = items_[index];
         item.partner = no_plan_index;
-        item.group = depth > 0U ? open_[depth - 1U] : no_plan_index;
+        item.group = open_.empty() ? no_plan_index : *open_.last();
         if (item.window_group()) {
             window_groups_ = true;
         }
         if (plan_scope_begin(item.kind)) {
-            if (depth < open_.size() && overflow == 0U) {
-                open_[depth] = static_cast<std::uint32_t>(index);
-                ++depth;
-            } else {
+            if (overflow != 0U || !open_.push(static_cast<std::uint32_t>(index))) {
                 ++overflow;
             }
             continue;
@@ -287,11 +284,11 @@ void FramePlanList::link_groups() {
             --overflow;
             continue;
         }
-        if (depth == 0U) {
+        if (open_.empty()) {
             continue;
         }
-        --depth;
-        const std::uint32_t begin = open_[depth];
+        const std::uint32_t begin = *open_.last();
+        open_.remove_last();
         item.partner = begin;
         items_[begin].partner = static_cast<std::uint32_t>(index);
         // An end lies where its begin lies, over the begin's box.

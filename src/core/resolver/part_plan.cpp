@@ -237,8 +237,10 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             }
             const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                const double coefficient = result.resolution.parameter_em[index];
+            const PrimitiveParameterIndices positions(result.resolution.parameters.count);
+            for (const PrimitiveParameterIndex position : positions) {
+                const std::size_t index = position.value();
+                const double coefficient = result.resolution.parameter_em[position];
                 if (coefficient == 0.0 || index >= described.parameters.size()) {
                     continue;
                 }
@@ -253,8 +255,10 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             // the surface's scale, within the parameter's range.
             const double device_pixel = device_pixel_size(control);
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                const double count = result.resolution.parameter_dpx[index];
+            const PrimitiveParameterIndices positions(result.resolution.parameters.count);
+            for (const PrimitiveParameterIndex position : positions) {
+                const std::size_t index = position.value();
+                const double count = result.resolution.parameter_dpx[position];
                 if (count == 0.0 || index >= described.parameters.size()) {
                     continue;
                 }
@@ -269,7 +273,9 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             // parameter takes the high-contrast colour of its origin, drawn as
             // a fill.
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+            const PrimitiveParameterIndices positions(result.resolution.parameters.count);
+            for (const PrimitiveParameterIndex position : positions) {
+                const std::size_t index = position.value();
                 if (index >= described.parameters.size()) {
                     break;
                 }
@@ -277,14 +283,16 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
                     continue;
                 }
                 result.resolution.parameters.values[index].colour =
-                    high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
+                    high_contrast_colour(result.resolution.parameter_origins[position], ColourPosition::fill,
                                          context.surface, context.selected, high_contrast_palette_of(context));
             }
         } else if (context.dark && detail::derives_dark(control.effective_theme())) {
             // The dark variant (T4 phase 5): a theme that derives it writes its
             // rules in light terms, and each colour parameter darkens by rule.
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+            const PrimitiveParameterIndices positions(result.resolution.parameters.count);
+            for (const PrimitiveParameterIndex position : positions) {
+                const std::size_t index = position.value();
                 if (index >= described.parameters.size()) {
                     break;
                 }
@@ -293,7 +301,8 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
                 }
                 PrimitiveParameterValue& value = result.resolution.parameters.values[index];
                 value.colour =
-                    detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);
+                    detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[position],
+                                                  part.family);
             }
         }
         const double scale = (*window).scale();

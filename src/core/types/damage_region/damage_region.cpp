@@ -1,6 +1,7 @@
 #include "gui_forms/types.hpp"
 
 #include "../../failure/fail_fast.hpp"
+#include <stxlib/inline_vector.hpp>
 
 #include <algorithm>
 #include <array>
@@ -83,21 +84,20 @@ double DamageRegion::area() const noexcept {
                                                            all_edges.begin()));
 
     double result = 0.0;
-    std::array<std::pair<double, double>, maximum_rectangles> interval_storage{};
+    stxlib::InlineVector<std::pair<double, double>, maximum_rectangles> interval_storage{};
     for (std::size_t index = 1; index < edges.size(); ++index) {
         const double x0 = edges[index - 1U];
         const double x1 = edges[index];
         if (x1 <= x0) {
             continue;
         }
-        std::size_t interval_count = 0U;
+        interval_storage.clear();
         for (const Rect rect : rectangles_) {
             if (!rect.empty() && rect.x < x1 && rect.x + rect.width > x0) {
-                interval_storage[interval_count] = {rect.y, rect.y + rect.height};
-                ++interval_count;
+                static_cast<void>(interval_storage.push(std::pair<double, double>{rect.y, rect.y + rect.height}));
             }
         }
-        const std::span<std::pair<double, double>> intervals(interval_storage.data(), interval_count);
+        const std::span<std::pair<double, double>> intervals(interval_storage.begin(), interval_storage.count());
         std::sort(intervals.begin(), intervals.end());
         double covered = 0.0;
         if (!intervals.empty()) {

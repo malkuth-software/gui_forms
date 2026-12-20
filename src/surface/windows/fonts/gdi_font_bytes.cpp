@@ -12,6 +12,7 @@
 #include <climits>
 #include <cstdint>
 #include <filesystem>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <stxlib/buffer.hpp>
@@ -164,7 +165,7 @@ GdiFontBytes gdi_font_bytes(std::string_view family, std::uint32_t style, std::s
     HGDIOBJ previous = font == nullptr ? nullptr : SelectObject(device, font);
     if (previous != nullptr && previous != HGDI_ERROR) {
         wchar_t selected_name[LF_FACESIZE]{};
-        const int selected_count = GetTextFaceW(device, LF_FACESIZE, selected_name);
+        const int selected_count = GetTextFaceW(device, static_cast<int>(std::size(selected_name)), selected_name);
         const bool named = selected_count > 1 &&
             CompareStringOrdinal(selected_name, -1, requested.c_str(),
                                  static_cast<int>(requested.size()), TRUE) == CSTR_EQUAL;

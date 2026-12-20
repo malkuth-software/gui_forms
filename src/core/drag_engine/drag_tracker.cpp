@@ -9,6 +9,8 @@
 #include "drag_engine.hpp"
 #include "../surface_root/access/surface_schedule_access.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -285,9 +287,8 @@ private:
     // maximum_drag_targets, reserved at the first start, never grown.
     std::vector<DragLanding> landings_{};
     // The ids withdrawn in this session: capacity
-    // maximum_withdrawn_drag_targets, live count withdrawn_count_.
-    std::array<std::uint32_t, maximum_withdrawn_drag_targets> withdrawn_{};
-    std::size_t withdrawn_count_{};
+    // maximum_withdrawn_drag_targets (a push past them refuses).
+    stxlib::InlineVector<std::uint32_t, maximum_withdrawn_drag_targets> withdrawn_{};
     // Auto-scroll's repeat: a UI timer on the owner's window
     // (SurfaceRoot::schedule_ui_timer, Timer's path), not an animation:
     // auto-scroll is input behaviour, so it runs where motion is not
@@ -324,7 +325,7 @@ DragEngine* DragTrackerSession::running_engine() const {
 }
 
 bool DragTrackerSession::withdrawn(std::uint32_t id) const noexcept {
-    const std::span<const std::uint32_t> live(withdrawn_.data(), withdrawn_count_);
+    const std::span<const std::uint32_t> live(withdrawn_.begin(), withdrawn_.count());
     const bool found = std::find(live.begin(), live.end(), id) != live.end();
     return found;
 }
@@ -746,7 +747,7 @@ DragStartResult DragTrackerSession::start(const DragStart& start, DragInputMode 
     planned_ = false;
     replan_pending_ = false;
     announce_withdrawal_ = false;
-    withdrawn_count_ = 0U;
+    withdrawn_.clear();
     fault = DragPlanFault::none;
     ++statistics.sessions;
     bool begun = false;
@@ -833,12 +834,10 @@ bool DragTrackerSession::withdraw(std::uint32_t id) {
     if (engine == nullptr || (*engine).phase() != DragPhase::dragging || withdrawn(id)) {
         return false;
     }
-    if (withdrawn_count_ >= withdrawn_.size()) {
+    if (!withdrawn_.push(id)) {
         (*engine).cancel(DragEnd::model_changed);
         return false;
     }
-    withdrawn_[withdrawn_count_] = id;
-    ++withdrawn_count_;
     ++statistics.withdrawn;
     // A keyboard session is never planned again (its stops would move): the
     // target stops being a stop, and the owner announces it.

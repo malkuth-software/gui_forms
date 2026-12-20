@@ -170,17 +170,24 @@ struct PartInputSources final {
     std::optional<double> time_in_state{};
 };
 
-std::size_t input_slot(EngineInput input) noexcept {
-    const std::size_t slot = engine_input_position(input).value;
-    return slot;
+// The inputs an expression is evaluated with, by position: a slot is below
+// maximum_expression_inputs by type.
+using InputSlot = stx::Index<maximum_expression_inputs>;
+using ExpressionInputs = stx::Array<double, maximum_expression_inputs>;
+
+InputSlot input_slot(const ExpressionInputIndex position) noexcept {
+    return InputSlot::wrapped(position.value());
+}
+InputSlot input_slot(EngineInput input) noexcept {
+    return input_slot(engine_input_position(input));
 }
 
 // Fills `inputs`, by expression input position, with every input published
 // for the part, and NaN elsewhere. The published values are looked up only
-// where `read` names them. `inputs` holds maximum_expression_inputs values.
+// where `read` names them.
 void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const PartInputSources& sources,
-                   std::span<double> inputs) {
-    std::fill(inputs.begin(), inputs.end(), not_published);
+                   ExpressionInputs& inputs) {
+    inputs.fill(not_published);
     const SurfaceRoot& window = *sources.window;
     inputs[input_slot(EngineInput::display_scale)] = window.scale();
     inputs[input_slot(EngineInput::text_scale)] = window.presentation_settings().text_scale;
@@ -206,7 +213,7 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
         }
         const stxlib::Optional<double> published = window.published_value(names[value]);
         if (published.present()) {
-            inputs[position.value] = *published.value();
+            inputs[input_slot(position)] = *published.value();
         }
     }
 }
@@ -218,9 +225,10 @@ void evaluate_expressions(const CompiledThemeRules::Resolution& resolution, std:
                           AnatomyStateSet states, PrimitiveParameterBlock& parameters) noexcept {
     bool any = false;
     std::array<double, maximum_primitive_parameters> numbers{};
-    for (std::size_t index = 0; index < parameters.count; ++index) {
+    for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(parameters.count)) {
+        const std::size_t index = position.value();
         numbers[index] = parameters.values[index].number;
-        if (resolution.expressions[index] != nullptr) {
+        if (resolution.expressions[position] != nullptr) {
             any = true;
         }
     }
@@ -232,8 +240,9 @@ void evaluate_expressions(const CompiledThemeRules::Resolution& resolution, std:
     environment.inputs = inputs;
     environment.states = states;
     environment.parameters = std::span<const double>(numbers.data(), parameters.count);
-    for (std::size_t index = 0; index < parameters.count; ++index) {
-        const EngineExpression* const expression = resolution.expressions[index];
+    for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(parameters.count)) {
+        const std::size_t index = position.value();
+        const EngineExpression* const expression = resolution.expressions[position];
         if (expression == nullptr) {
             continue;
         }
@@ -317,7 +326,7 @@ PropertyRange property_range(const CompiledTransition& transition, const Primiti
         descriptor == nullptr) {
         return range;
     }
-    const PrimitiveParameterDeclaration& declared = (*descriptor).parameters[transition.parameter];
+    const PrimitiveParameterDeclaration& declared = (*descriptor).parameters[transition.parameter.value()];
     range.minimum = declared.minimum;
     range.maximum = declared.maximum;
     return range;
@@ -333,7 +342,7 @@ double rest_value(const CompiledTransition& transition, const PrimitiveParameter
     if (transition.property != PresentationProperty::parameter) {
         return 1.0;
     }
-    const double value = parameters.values[transition.parameter].number;
+    const double value = parameters[transition.parameter].number;
     return value;
 }
 
@@ -381,7 +390,7 @@ void show_value(const CompiledTransition& transition, double value, PropertyRang
         presented.translation.y = shown;
         return;
     }
-    parameters.values[transition.parameter].number = shown;
+    parameters[transition.parameter].number = shown;
 }
 
 // The logical extent the settled condition measures a property's value
@@ -467,7 +476,7 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
             // Settled at 1 until the paint finds a new face.
             if (!channel.value) {
                 channel.property = transition.property;
-                channel.parameter = 0U;
+                channel.parameter = PrimitiveParameterIndex{};
                 channel.state.reset();
                 channel.value.emplace(*sources.owner, transition.curve, 1.0);
                 MotionValue& made = *channel.value;
@@ -541,7 +550,7 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
             presented.scale_moving = true;
         }
         if (transition.property == PresentationProperty::parameter) {
-            const std::uint32_t bit = parameter_bit(transition.parameter);
+            const std::uint32_t bit = parameter_bit(transition.parameter.value());
             presented.transitioned_parameters = presented.transitioned_parameters | bit;
             if (!value.settled()) {
                 presented.moving_parameters = presented.moving_parameters | bit;
@@ -646,8 +655,9 @@ constexpr std::uint64_t pointer_inputs() noexcept {
 std::uint32_t pointer_driven(const CompiledThemeRules::Resolution& resolution,
                              const PrimitiveDescriptor& descriptor) noexcept {
     std::uint32_t driven = 0U;
-    for (std::size_t index = 0; index < resolution.parameters.count; ++index) {
-        const EngineExpression* const expression = resolution.expressions[index];
+    for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(resolution.parameters.count)) {
+        const std::size_t index = position.value();
+        const EngineExpression* const expression = resolution.expressions[position];
         if (!descriptor.parameters[index].animated || expression == nullptr) {
             continue;
         }
@@ -1603,7 +1613,7 @@ struct ThemeEngine::PartPaintRun final {
     PartTransitionSources transitions{};
     PartRasterRequest request{};
     std::optional<double> ambient_time{};
-    std::array<double, maximum_expression_inputs> inputs{};
+    ExpressionInputs inputs{};
     PresentedProperties presented{};
     std::uint32_t movable{};
     double opacity{1.0};
@@ -1970,10 +1980,14 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     sources.record = run.kept;
     sources.time_in_state = run.ambient_time;
     gather_inputs(rules_, resolution.inputs_read, sources, run.inputs);
-    for (std::size_t index = 0; index < engine_input_count; ++index) {
-        request.target.inputs[index] = run.inputs[index];
+    for (const InputSlot index : stx::indices<maximum_expression_inputs>()) {
+        if (index.value() >= engine_input_count) {
+            break;
+        }
+        request.target.inputs[index.value()] = run.inputs[index];
     }
-    evaluate_expressions(resolution, run.inputs, part.states, request.parameters);
+    evaluate_expressions(resolution, std::span<const double>(run.inputs.data(), run.inputs.size()), part.states,
+                         request.parameters);
     const PrimitiveDescriptor& descriptor = (*request.primitive).descriptor();
     run.presented = run_transitions(resolution, run.transitions, &descriptor, request.parameters);
     const PresentedProperties& presented = run.presented;

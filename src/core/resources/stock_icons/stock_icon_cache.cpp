@@ -53,14 +53,16 @@ struct RasterEntry final {
 // An entry retains its vectors, so their address is stable until eviction.
 // Fold the pointer above its alignment bits and mix all four channels.
 // Equality still uses the whole key, including the exact scale.
-std::size_t icon_bucket(const StockIconVectors* vectors, std::uint32_t side, Color colour = {}) noexcept {
+using IconBucket = stx::Index<512>;
+
+IconBucket icon_bucket(const StockIconVectors* vectors, std::uint32_t side, Color colour = {}) noexcept {
     const std::uint64_t rgba = (static_cast<std::uint64_t>(colour.red) << 24U) |
         (static_cast<std::uint64_t>(colour.green) << 16U) |
         (static_cast<std::uint64_t>(colour.blue) << 8U) | colour.alpha;
     const std::uint64_t address = stxlib::address_value(vectors);
     const std::uint64_t key = (address >> 4U) ^ (address >> 19U) ^ rgba ^ (rgba >> 8U) ^
                               (rgba >> 16U) ^ (rgba >> 24U) ^ side;
-    return static_cast<std::size_t>(key & 511U);
+    return IconBucket::wrapped(static_cast<std::size_t>(key));
 }
 
 // Fixed index, lazy payload storage. Links are slot + 1, zero terminates
@@ -70,36 +72,41 @@ template<class Entry, std::size_t Capacity>
 class IconTable final {
 public:
     [[nodiscard]] std::size_t size() const noexcept { return entries_.count(); }
-    [[nodiscard]] std::uint16_t first(std::size_t bucket) const noexcept { return heads_.elements[bucket]; }
-    [[nodiscard]] std::uint16_t next(std::uint16_t link) const noexcept { return links_.elements[link - 1U]; }
+    [[nodiscard]] std::uint16_t first(const IconBucket bucket) const noexcept { return heads_[bucket]; }
+    [[nodiscard]] std::uint16_t next(std::uint16_t link) const noexcept { return links_[slot_of(link)]; }
     [[nodiscard]] const Entry& at(std::uint16_t link) const noexcept { return entries_[link - 1U]; }
 
-    const Entry& insert(std::size_t bucket, Entry entry) {
-        std::size_t index = entries_.count();
-        if (index < Capacity) {
+    const Entry& insert(const IconBucket bucket, Entry entry) {
+        Slot index = Slot::wrapped(entries_.count());
+        if (entries_.count() < Capacity) {
             if (entries_.push(std::move(entry)).failed()) { throw std::bad_alloc(); }
         } else {
             index = oldest_;
-            std::uint16_t* edge = &heads_.elements[buckets_.elements[index]];
-            while (*edge != index + 1U) {
-                edge = &links_.elements[*edge - 1U];
+            std::uint16_t* edge = &heads_[buckets_[index]];
+            while (*edge != index.value() + 1U) {
+                edge = &links_[slot_of(*edge)];
             }
-            *edge = links_.elements[index];
-            entries_[index] = std::move(entry);
-            oldest_ = (index + 1U) % Capacity;
+            *edge = links_[index];
+            entries_[index.value()] = std::move(entry);
+            oldest_ = index.following();
         }
-        buckets_.elements[index] = static_cast<std::uint16_t>(bucket);
-        links_.elements[index] = heads_.elements[bucket];
-        heads_.elements[bucket] = static_cast<std::uint16_t>(index + 1U);
-        return entries_[index];
+        buckets_[index] = bucket;
+        links_[index] = heads_[bucket];
+        heads_[bucket] = static_cast<std::uint16_t>(index.value() + 1U);
+        return entries_[index.value()];
     }
 private:
     static_assert(Capacity > 0 && Capacity <= UINT16_MAX);
     stxlib::Vector<Entry> entries_{};
+    // A link is slot + 1 (zero ends a chain, and is never followed).
+    using Slot = stx::Index<Capacity>;
+    [[nodiscard]] static Slot slot_of(const std::uint16_t link) noexcept {
+        return Slot::wrapped(static_cast<std::size_t>(link) - 1U);
+    }
     stx::Array<std::uint16_t, 512> heads_{};
     stx::Array<std::uint16_t, Capacity> links_{};
-    stx::Array<std::uint16_t, Capacity> buckets_{};
-    std::size_t oldest_{};
+    stx::Array<IconBucket, Capacity> buckets_{};
+    Slot oldest_{};
 };
 
 class StockIconCache final {
@@ -107,7 +114,7 @@ public:
     std::shared_ptr<const PartRaster> raster(const std::shared_ptr<const StockIconVectors>& vectors,
                                              std::uint32_t side, DeviceScale scale, Color colour) {
         const stxlib::ScopedLock lock(mutex_);
-        const std::size_t bucket = icon_bucket(vectors.get(), side, colour);
+        const IconBucket bucket = icon_bucket(vectors.get(), side, colour);
         for (std::uint16_t link = rasters_.first(bucket); link != 0U; link = rasters_.next(link)) {
             const RasterEntry& entry = rasters_.at(link);
             if (entry.vectors == vectors && entry.side == side && entry.scale == scale.value &&
@@ -172,7 +179,7 @@ private:
         if (!vectors) {
             return nullptr;
         }
-        const std::size_t bucket = icon_bucket(vectors.get(), side);
+        const IconBucket bucket = icon_bucket(vectors.get(), side);
         for (std::uint16_t link = coverage_.first(bucket); link != 0U; link = coverage_.next(link)) {
             const CoverageEntry& entry = coverage_.at(link);
             if (entry.vectors == vectors && entry.side == side) {

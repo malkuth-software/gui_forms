@@ -3934,6 +3934,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
                     $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=unreachable-code
                         -Werror=unreachable-code-return>>)
+                # A variable-length array is a stack object whose extent no type
+                # holds (the canary-free design, notes integrity
+                # GUI_FORMS_CANARY_FREE.md, fix 9): none is written today, and
+                # -Werror=vla keeps it so. alloca is banned by
+                # tools/check_std_rules.py.
+                target_compile_options(${gui_forms_first_party_target} PRIVATE
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=vla>>)
                 # A [[nodiscard]] result dropped is a check skipped: a
                 # delegate's call returns whether its caller survived the
                 # target (event/delegate/delegate.hpp), and the call-out

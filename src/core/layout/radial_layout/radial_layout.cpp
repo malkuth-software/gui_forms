@@ -2,6 +2,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
+#include "stxlib/inline_vector.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
 #include <algorithm>
@@ -149,16 +150,18 @@ void paint_direction_ring(Painter& painter, const RadialLayout& layout, const Ra
     const double first = layout.start_degrees + sweep * static_cast<double>(pick.index) - sweep * 0.5;
     const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(sweep / ring_step_degrees));
     const double step = sweep / static_cast<double>(steps);
-    std::array<Point, 2U * (maximum_ring_arc_steps + 1U)> outline{};
+    // A push past the outline's capacity refuses.
+    stxlib::InlineVector<Point, 2U * (maximum_ring_arc_steps + 1U)> outline{};
     for (std::size_t index = 0U; index <= steps; ++index) {
-        outline[index] = on_circle(layout.center, style.outer_radius, first + step * static_cast<double>(index));
+        static_cast<void>(
+            outline.push(on_circle(layout.center, style.outer_radius, first + step * static_cast<double>(index))));
     }
     for (std::size_t index = 0U; index <= steps; ++index) {
         const double degrees = first + sweep - step * static_cast<double>(index);
-        outline[steps + 1U + index] = on_circle(layout.center, style.inner_radius, degrees);
+        static_cast<void>(outline.push(on_circle(layout.center, style.inner_radius, degrees)));
     }
-    const std::size_t point_count = 2U * (steps + 1U);
-    painter.fill_polygon(std::span<const Point>(outline.data(), point_count), style.pick, PolygonFillRule::nonzero);
+    painter.fill_polygon(std::span<const Point>(outline.begin(), outline.count()), style.pick,
+                         PolygonFillRule::nonzero);
 }
 
 } // namespace gui_forms

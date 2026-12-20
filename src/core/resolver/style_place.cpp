@@ -8,6 +8,8 @@
 #include "gui_forms/theme.hpp"
 #include "kept_resolutions.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <exception>
 #include <memory>
@@ -84,10 +86,14 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
 
     // The stale places from this control up to its nearest current
     // ancestor, or to the top.
-    std::array<Control::Ptr, maximum_place_depth> held{};
-    std::array<const Control*, maximum_place_depth> path{};
-    std::size_t count = 1U;
-    path[0] = &control;
+    // Each stale place's control, the ancestors held alive; a push past
+    // maximum_place_depth refuses.
+    struct StalePlace final {
+        const Control* control{};
+        Control::Ptr held{};
+    };
+    stxlib::InlineVector<StalePlace, maximum_place_depth> path{};
+    static_cast<void>(path.push(StalePlace{&control, nullptr}));
     Control::Ptr above = control.parent();
     while (above != nullptr) {
         // A place is of one root's rows.
@@ -97,19 +103,17 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
         if (current(stored(*above), *above, (*above).effective_theme(), *root, generation)) {
             break;
         }
-        if (count == maximum_place_depth) {
+        if (!path.push(StalePlace{above.get(), above})) {
             return nullptr;
         }
-        path[count] = above.get();
-        held[count] = above;
-        count = count + 1U;
         above = (*above).parent();
     }
     // Made again from the top down, each from the one above it.
     const CompiledThemeRules* const user = (*root).user_theme_rules();
     const Control* parent = above.get();
-    for (std::size_t index = count; index > 0U; --index) {
-        const Control& here = *path[index - 1U];
+    const stxlib::View<StalePlace> stale = path.view();
+    for (std::size_t index = stale.count(); index > 0U; --index) {
+        const Control& here = *stale[index - 1U].control;
         StylePlace& place = stored(here);
         const CompiledThemeRules& rules = here.effective_theme().engine().rules();
         StyleRows::Context over{};

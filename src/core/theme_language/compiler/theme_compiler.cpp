@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <string>
 #include <utility>
@@ -654,7 +655,7 @@ private:
     [[nodiscard]] bool lower_declaration(const SyntaxNode& node, PropertyClass kind,
                                          const PrimitiveSelection& selection);
     [[nodiscard]] bool lower_parameter(const SyntaxNode& node, const PrimitiveDescriptor& descriptor,
-                                       std::size_t parameter);
+                                       PrimitiveParameterIndex parameter);
     [[nodiscard]] bool lower_opacity_or_scale(const SyntaxNode& node, PropertyClass kind);
     [[nodiscard]] bool lower_translate(const SyntaxNode& node);
     [[nodiscard]] bool lower_keyword_property(const SyntaxNode& node, PropertyClass kind);
@@ -3121,8 +3122,10 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
     if (selection.primitive != nullptr) {
         const PrimitiveDescriptor& descriptor = (*selection.primitive).descriptor();
         const std::string registered = registered_name_from_kebab(folded_);
-        const stxlib::Optional<std::size_t> parameter =
-            registered.empty() ? stxlib::Optional<std::size_t>::none() : find_parameter(descriptor, registered);
+        stxlib::Optional<PrimitiveParameterIndex> parameter = stxlib::Optional<PrimitiveParameterIndex>::none();
+        if (!registered.empty()) {
+            parameter = find_parameter(descriptor, registered);
+        }
         if (parameter.present()) {
             return lower_parameter(node, descriptor, (*parameter.value()));
         }
@@ -3141,7 +3144,7 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
 }
 
 bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescriptor& descriptor,
-                                  std::size_t parameter) {
+                                  PrimitiveParameterIndex parameter) {
     parameter_names_.clear();
     for (const PrimitiveParameterDeclaration& declared : descriptor.parameters) {
         parameter_names_.push_back(declared.name);
@@ -3149,7 +3152,7 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
     if (!read_value(node)) {
         return false;
     }
-    const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter];
+    const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter.value()];
     LoweredDeclaration lowered{};
     lowered.kind = LoweredKind::parameter;
     lowered.parameter = parameter;
@@ -3761,17 +3764,16 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
     const ValueComponent& written = value_.components[function];
     // The function's arguments: its children, each a component or a
     // function with its own; at most three (a colour, a slash, an alpha).
-    std::array<std::size_t, 3> arguments{};
-    std::size_t argument_count = 0U;
+    stxlib::InlineVector<std::size_t, 3> argument_slots{};
     for (std::size_t index = function + 1U; index < written.subtree_end;
          index = value_.components[index].subtree_end) {
-        if (argument_count == arguments.size()) {
+        if (!argument_slots.push(index)) {
             report(DiagnosticCode::value_syntax, value_.components[index].token, clipped_theme_detail(written.text));
             return false;
         }
-        arguments[argument_count] = index;
-        argument_count = argument_count + 1U;
     }
+    const stxlib::View<std::size_t> arguments = argument_slots.view();
+    const std::size_t argument_count = arguments.count();
     for (std::size_t argument = 0U; argument < argument_count; ++argument) {
         const ValueComponent& component = value_.components[arguments[argument]];
         if (component.kind == ValueComponentKind::expression) {
@@ -4892,8 +4894,7 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
     }
     // role(<role> [foreground | background]): the role as each scheme's
     // palette gives it.
-    std::array<std::uint32_t, 2> words{};
-    std::size_t count = 0U;
+    stxlib::InlineVector<std::uint32_t, 2> word_slots{};
     for (std::uint32_t index = rest + 1U; index < node.content.end.value; ++index) {
         const TokenKind kind = tokens_.tokens[index].kind;
         if (skipped_token(kind)) {
@@ -4902,13 +4903,13 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
         if (kind == TokenKind::right_paren) {
             break;
         }
-        if (kind != TokenKind::ident || count == words.size()) {
+        if (kind != TokenKind::ident || !word_slots.push(index)) {
             report(DiagnosticCode::value_wrong_kind, index, "role(<role> [foreground | background])");
             return false;
         }
-        words[count] = index;
-        count = count + 1U;
     }
+    const stxlib::View<std::uint32_t> words = word_slots.view();
+    const std::size_t count = words.count();
     if (count == 0U) {
         report(DiagnosticCode::value_wrong_kind, rest, "role(<role> [foreground | background])");
         return false;

@@ -13,6 +13,7 @@
 
 #include <stxlib/capabilities.hpp>
 #include <stxlib/error.hpp>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/numeric_text.hpp>
 
@@ -166,29 +167,25 @@ constexpr std::string_view conflict_action = "Use mine";
 }
 
 // A key: the kind's prefix and the item's name (at most 10 + 40 bytes).
-struct KeyText final {
-    std::array<char, stxlib::settings::maximum_key_bytes> bytes{};
-    std::size_t count{0};
-};
+// A push past maximum_key_bytes refuses.
+using KeyText = stxlib::InlineVector<char, stxlib::settings::maximum_key_bytes>;
 
 // Requirement: valid_name(name).
 [[nodiscard]] KeyText key_of(const Kind kind, const std::string_view name) noexcept {
     KeyText key{};
     const std::string_view prefix = prefix_of(kind);
     for (const char c : prefix) {
-        key.bytes[key.count] = c;
-        ++key.count;
+        static_cast<void>(key.push(c));
     }
     for (const char c : name) {
-        key.bytes[key.count] = c;
-        ++key.count;
+        static_cast<void>(key.push(c));
     }
     return key;
 }
 
 [[nodiscard]] stxlib::TextView key_view(const KeyText& key) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked =
-        platform::validated_text(std::string_view(key.bytes.data(), key.count));
+        platform::validated_text(std::string_view(key.begin(), key.count()));
     const stxlib::TextView result = *checked.value();
     return result;
 }

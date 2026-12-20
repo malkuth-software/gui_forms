@@ -13,6 +13,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "object_view_ic_checks.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <vector>
 #include <string>
@@ -2310,20 +2311,22 @@ void ObjectView::paint_details(Painter& painter) {
     const double viewport_right = std::max(4.0, bounds.width - 4.0);
     const std::size_t first = std::min(top_row_, items_.size());
     const std::size_t end = std::min(items_.size(), first + visible_row_count() + 1U);
-    std::array<Rect, 64U> geometry{};
-    std::array<std::size_t, 64U> visible_columns{};
-    std::size_t visible_count = 0U;
+    // The columns in view, each with its header cell; at most the 64 columns
+    // a view holds (set_details_columns), a push past them refuses.
+    struct VisibleColumn final {
+        std::size_t index{};
+        Rect cell{};
+    };
+    stxlib::InlineVector<VisibleColumn, 64U> visible_columns{};
     double x = 4.0 - horizontal_offset_ * effective_text_scale();
     for (std::size_t index = 0U; index < details_columns_.size(); ++index) {
         const double width = details_columns_[index].width * effective_text_scale();
-        geometry[index] = {x, 2.0, width, header};
         if (x < viewport_right && x + width > 4.0) {
-            visible_columns[visible_count] = index;
-            ++visible_count;
+            static_cast<void>(visible_columns.push(VisibleColumn{index, Rect{x, 2.0, width, header}}));
         }
         x += width;
     }
-    const std::size_t required = (end - first + 1U) * visible_count;
+    const std::size_t required = (end - first + 1U) * visible_columns.count();
     if (details_cache_.size() < required) {
         details_cache_.resize(required);
     }
@@ -2345,10 +2348,10 @@ void ObjectView::paint_details(Painter& painter) {
     band.states = parts().header.drawn_state_set();
     band.key.set(PartKey{"header", {}, {}});
     paint_shown(painter, band);
-    for (std::size_t visible = 0U; visible < visible_count; ++visible) {
-        const std::size_t index = visible_columns[visible];
+    for (const VisibleColumn& shown : visible_columns) {
+        const std::size_t index = shown.index;
         const ObjectDetailsColumn& column = details_columns_[index];
-        const Rect cell = geometry[index];
+        const Rect cell = shown.cell;
         const ColumnParts declared_column = declared_column_parts(index);
         const std::string column_id = std::string(stable_id().value()) + ".column." + column.id.value;
         const stxlib::Optional<std::size_t> column_key_index = stxlib::Optional<std::size_t>::of(index);
@@ -2434,11 +2437,11 @@ void ObjectView::paint_details(Painter& painter) {
             }
             paint_shown(painter, plate);
         }
-        for (std::size_t visible = 0U; visible < visible_count; ++visible) {
-            const std::size_t index = visible_columns[visible];
+        for (const VisibleColumn& shown : visible_columns) {
+            const std::size_t index = shown.index;
             const ObjectDetailsColumn& column = details_columns_[index];
             const ObjectDetailsCell& value = item.cells[index];
-            const Rect cell{geometry[index].x, row.y, geometry[index].width, row.height};
+            const Rect cell{shown.cell.x, row.y, shown.cell.width, row.height};
             const double left_padding = index == 0U ? 34.0 : 6.0;
             const double text_width = std::max(0.0, cell.width - left_padding - 6.0);
             const std::size_t text_slot = cache_slot;

@@ -28,14 +28,15 @@ void release_mask_image(const void* const, void* const context) {
     (*(*retained)).released.store(true, std::memory_order_release);
     delete retained;
 }
-// Holds up to 64 authorities' mutexes, taken in order and released in the
-// reverse order when it goes, as an array of held locks would be.
+// Holds up to PreparedSkiaFrame::maximum_authorities mutexes, taken in order
+// and released in the reverse order when it goes.
 class HeldAuthorityLocks final {
 public:
     HeldAuthorityLocks() noexcept = default;
     ~HeldAuthorityLocks() {
-        for (std::size_t index = count_; index > 0U; --index) {
-            (*held_[index - 1U]).unlock();
+        for (stxlib::Mutex* const* top = held_.last(); top != nullptr; top = held_.last()) {
+            (**top).unlock();
+            held_.remove_last();
         }
     }
     HeldAuthorityLocks(const HeldAuthorityLocks&) = delete;
@@ -43,15 +44,18 @@ public:
     HeldAuthorityLocks(HeldAuthorityLocks&&) = delete;
     HeldAuthorityLocks& operator=(HeldAuthorityLocks&&) = delete;
 
-    void take(stxlib::Mutex& mutex) noexcept {
+    // Takes `mutex`; false, not taken, past the capacity (which no frame's
+    // authorities reach: they share it).
+    [[nodiscard]] bool take(stxlib::Mutex& mutex) noexcept {
+        if (!held_.push(&mutex)) {
+            return false;
+        }
         mutex.lock();
-        held_[count_] = &mutex;
-        ++count_;
+        return true;
     }
 
 private:
-    std::array<stxlib::Mutex*, 64> held_{};
-    std::size_t count_{};
+    stxlib::InlineVector<stxlib::Mutex*, PreparedSkiaFrame::maximum_authorities> held_{};
 };
 }
 sk_sp<SkImage> PreparedSkiaFrame::make_mask_image(GrayTextMask& mask) {
@@ -93,36 +97,34 @@ bool full_damage(const DamageRegion& damage, const Size size) {
 }
 
 void PreparedSkiaFrame::Authorities::clear() noexcept {
-    for (std::size_t index = 0; index < count; ++index) {
-        owners[index].reset();
-    }
-    count = 0;
+    owners.clear();
 }
 PreparedTextStatus PreparedSkiaFrame::Authorities::retain(const std::shared_ptr<const detail::PreparedTextStorage>& storage) {
     const LayoutAuthority authority = (*storage).authority;
+    const stxlib::View<std::shared_ptr<const detail::PreparedTextStorage>> held = owners.view();
     std::size_t position = 0;
-    while (position < count && (*owners[position]).authority.session < authority.session) {
+    while (position < held.count() && (*held[position]).authority.session < authority.session) {
         ++position;
     }
-    if (position < count && (*owners[position]).authority.session == authority.session) {
-        if (!same_layout_authority((*owners[position]).authority, authority)) {
+    if (position < held.count() && (*held[position]).authority.session == authority.session) {
+        if (!same_layout_authority((*held[position]).authority, authority)) {
             return PreparedTextStatus::stale;
         }
         return PreparedTextStatus::success;
     }
-    if (count == owners.size()) {
+    if (!owners.push(storage)) {
         return PreparedTextStatus::budget_exceeded;
     }
-    for (std::size_t index = count; index > position; --index) {
-        owners[index] = std::move(owners[index - 1U]);
+    // Into session order: the new last owner moves down to `position`.
+    const stxlib::MutableView<std::shared_ptr<const detail::PreparedTextStorage>> ordered = owners.mutable_view();
+    for (std::size_t index = ordered.count() - 1U; index > position; --index) {
+        ordered[index].swap(ordered[index - 1U]);
     }
-    owners[position] = storage;
-    ++count;
     return PreparedTextStatus::success;
 }
 bool PreparedSkiaFrame::Authorities::current() const {
-    for (std::size_t index = 0; index < count; ++index) {
-        if (!detail::prepared_authority_current(*owners[index], (*owners[index]).authority)) {
+    for (const std::shared_ptr<const detail::PreparedTextStorage>& owner : owners) {
+        if (!detail::prepared_authority_current(*owner, (*owner).authority)) {
             return false;
         }
     }
@@ -277,10 +279,13 @@ PreparedTextStatus PreparedSkiaFrame::commit(const PaintReceipt receipt) {
     // Owners precede guards, including on abort, so guarded mutexes survive.
     const Authorities retained = candidate_authorities_;
     HeldAuthorityLocks locks{};
-    for (std::size_t index = 0; index < retained.count; ++index) {
-        detail::PreparedAuthorityState& authority = *(*retained.owners[index]).authority_state;
-        locks.take(authority.mutex);
-        if (!detail::prepared_authority_current_locked(*retained.owners[index], (*retained.owners[index]).authority)) {
+    for (const std::shared_ptr<const detail::PreparedTextStorage>& owner : retained.owners) {
+        detail::PreparedAuthorityState& authority = *(*owner).authority_state;
+        if (!locks.take(authority.mutex)) {
+            abort();
+            return PreparedTextStatus::budget_exceeded;
+        }
+        if (!detail::prepared_authority_current_locked(*owner, (*owner).authority)) {
             abort();
             return PreparedTextStatus::stale;
         }

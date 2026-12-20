@@ -16,6 +16,8 @@
 #include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -60,9 +62,10 @@ public:
     // The window lost its activation: keys and buttons are no longer known
     // to be down.
     void deactivated() noexcept;
-    // Copies the held keys into `released`, in press order, and returns
-    // their count; deactivated then forgets them.
-    std::size_t copy_held_keys(std::array<HeldKey, maximum_held_keys>& released) const noexcept;
+    // The keys held, in press order; a push past maximum_held_keys refuses.
+    using HeldKeys = stxlib::InlineVector<HeldKey, maximum_held_keys>;
+    // A copy of the held keys, in press order; deactivated then forgets them.
+    [[nodiscard]] HeldKeys copy_held_keys() const noexcept { return held_keys_; }
 
     // The click count the host reported for the last press: a release's
     // MouseEventArgs carries the count of the press it ends.
@@ -80,8 +83,7 @@ public:
     void fill_snapshot(InteractionSnapshot& snapshot) const;
 
 private:
-    std::array<HeldKey, maximum_held_keys> held_keys_{};
-    std::size_t held_key_count_{};
+    HeldKeys held_keys_{};
     std::uint32_t untracked_key_presses_{};
     Modifier modifiers_{Modifier::none};
     Point pointer_position_{};

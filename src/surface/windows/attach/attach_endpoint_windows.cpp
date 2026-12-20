@@ -71,6 +71,7 @@
 #include <cstdint>
 #include <cstring>
 #include <deque>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -521,8 +522,11 @@ std::string fresh_door_id() {
 // empty when it cannot be read.
 std::string temporary_folder() {
     wchar_t buffer[MAX_PATH + 2] = {};
-    const DWORD length = GetTempPathW(MAX_PATH + 1, buffer);
-    if (length == 0U || length > MAX_PATH + 1) {
+    // The call's capacity from the buffer's own extent, one below it so a
+    // full answer still ends inside.
+    const DWORD capacity = static_cast<DWORD>(std::size(buffer) - 1U);
+    const DWORD length = GetTempPathW(capacity, buffer);
+    if (length == 0U || length > capacity) {
         return std::string{};
     }
     std::string folder = narrow(std::wstring_view(buffer, length));

@@ -331,8 +331,8 @@ std::optional<PresentReport> PresentationShim::present_direct(const PresentFrame
             ++counters_.scrolls_moved;
             counters_.pixels_moved += plan.destination.area();
             record(PresentTraceEvent::scroll, PresentPath::direct, 0U, 1U, plan.destination.area());
-            for (std::size_t band = 0U; band < plan.exposed_count; ++band) {
-                needed.add(plan.exposed[band]);
+            for (const presentation::PresentRect& band : plan.exposed) {
+                needed.add(band);
             }
         } else {
             ++counters_.scrolls_refused;
@@ -444,8 +444,8 @@ PresentReport PresentationShim::present_copy(const PresentFrame& frame, bool who
             ++counters_.scrolls_moved;
             counters_.pixels_moved += plan.destination.area();
             record(PresentTraceEvent::scroll, PresentPath::copy, 0U, 1U, plan.destination.area());
-            for (std::size_t band = 0U; band < plan.exposed_count; ++band) {
-                copied.add(plan.exposed[band]);
+            for (const presentation::PresentRect& band : plan.exposed) {
+                copied.add(band);
             }
         } else {
             ++counters_.scrolls_refused;

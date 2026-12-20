@@ -20,6 +20,7 @@
 #include "../theme_compiler/theme_source_record.hpp"
 #include "../../failure/fail_fast.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <atomic>
@@ -1019,11 +1020,13 @@ void paint_image_fill(Painter& painter, Rect bounds, const MaterialFillLayer& fi
 // after the first starting a millionth of a turn past its boundary so the
 // offsets stay strictly increasing (the hard edge between two periods then
 // spans that millionth), and the last period cut at the turn's end by the
-// colour it reaches there. Writes the stops into `expanded` and returns
+// colour it reaches there. Appends the stops to `expanded` and returns
 // their count, or 0 when the turn needs more than maximum_gradient_stops
-// stops or a period's second stop lies within that millionth.
+// stops (the push refuses) or a period's second stop lies within that millionth.
+using ConicStops = stxlib::InlineVector<GradientStop, maximum_gradient_stops>;
+
 std::size_t expanded_conic_stops(std::span<const GradientStop> period, double periods_per_turn,
-                                 std::array<GradientStop, maximum_gradient_stops>& expanded) noexcept {
+                                 ConicStops& expanded) noexcept {
     constexpr double boundary_gap = 1.0e-6;
     constexpr double end_tolerance = 1.0e-9;
     if (!(periods_per_turn > 0.0) || !std::isfinite(periods_per_turn) || period.size() < 2U) {
@@ -1033,13 +1036,9 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
     if (period[1].offset * period_width <= boundary_gap) {
         return 0U;
     }
-    std::size_t count = 0U;
     for (std::size_t repeat = 0U; repeat < maximum_gradient_stops; ++repeat) {
         const double start = static_cast<double>(repeat) * period_width;
         for (std::size_t index = 0U; index < period.size(); ++index) {
-            if (count == expanded.size()) {
-                return 0U;
-            }
             double offset = start + period[index].offset * period_width;
             if (repeat != 0U && index == 0U) {
                 offset = offset + boundary_gap;
@@ -1053,12 +1052,14 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
                     const double reached = (1.0 - start) / period_width;
                     last = detail::sample_gradient(period, reached);
                 }
-                expanded[count] = GradientStop{1.0, last};
-                count = count + 1U;
-                return count;
+                if (!expanded.push(GradientStop{1.0, last})) {
+                    return 0U;
+                }
+                return expanded.count();
             }
-            expanded[count] = GradientStop{offset, period[index].color};
-            count = count + 1U;
+            if (!expanded.push(GradientStop{offset, period[index].color})) {
+                return 0U;
+            }
         }
     }
     return 0U;
@@ -1078,7 +1079,7 @@ void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& f
         painter.fill_conic_gradient(bounds, centre, start_degrees, stops);
         return;
     }
-    std::array<GradientStop, maximum_gradient_stops> expanded{};
+    ConicStops expanded{};
     const std::size_t count = expanded_conic_stops(stops, 360.0 / fill.period_degrees, expanded);
     if (count == 0U) {
         const Color middle = detail::sample_gradient(stops, 0.5);
@@ -1086,7 +1087,7 @@ void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& f
         return;
     }
     painter.fill_conic_gradient(bounds, centre, start_degrees,
-                                std::span<const GradientStop>(expanded.data(), count));
+                                std::span<const GradientStop>(expanded.begin(), expanded.count()));
 }
 
 // `ground` moved `weight` (in [0, 1]) of the way to `figure`, each straight

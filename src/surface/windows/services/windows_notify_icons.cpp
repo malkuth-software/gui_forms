@@ -29,10 +29,12 @@ std::wstring wide_text(std::string_view text) {
     return wide;
 }
 
-// Copies `text` into a fixed shell field of `capacity` characters, cut to
-// fit and terminated.
-void copy_field(wchar_t* field, std::size_t capacity, const std::wstring& text) noexcept {
-    const std::size_t count = std::min(text.size(), capacity - 1U);
+// Copies `text` into a fixed shell field, cut to fit its own extent and
+// terminated.
+template <std::size_t Capacity>
+void copy_field(wchar_t (&field)[Capacity], const std::wstring& text) noexcept {
+    static_assert(Capacity > 0U);
+    const std::size_t count = std::min(text.size(), Capacity - 1U);
     if (count > 0U) {
         std::memcpy(field, text.data(), count * sizeof(wchar_t));
     }
@@ -246,7 +248,7 @@ bool WindowsNotifyIcons::show(const Icon& icon) noexcept {
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.uCallbackMessage = callback_message;
     data.hIcon = icon.handle;
-    copy_field(data.szTip, sizeof(data.szTip) / sizeof(data.szTip[0]), icon.tooltip);
+    copy_field(data.szTip, icon.tooltip);
     // A shell that still has the icon refuses NIM_ADD; then it is modified.
     BOOL shown = Shell_NotifyIconW(NIM_ADD, &data);
     if (!shown) {
@@ -296,7 +298,7 @@ HostServiceStatus WindowsNotifyIcons::update(HostTrayIconId icon_id, const HostT
     NOTIFYICONDATAW data = base_data(window_, (*icon).shell_id);
     data.uFlags = NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.hIcon = replacement;
-    copy_field(data.szTip, sizeof(data.szTip) / sizeof(data.szTip[0]), tooltip);
+    copy_field(data.szTip, tooltip);
     if (!Shell_NotifyIconW(NIM_MODIFY, &data)) {
         DestroyIcon(replacement);
         return {HostServiceError::backend_failure};
@@ -330,8 +332,8 @@ HostServiceStatus WindowsNotifyIcons::notify(HostTrayIconId icon_id, const HostT
     }
     NOTIFYICONDATAW data = base_data(window_, (*icon).shell_id);
     data.uFlags = NIF_INFO;
-    copy_field(data.szInfoTitle, sizeof(data.szInfoTitle) / sizeof(data.szInfoTitle[0]), wide_text(request.title));
-    copy_field(data.szInfo, sizeof(data.szInfo) / sizeof(data.szInfo[0]), wide_text(request.text));
+    copy_field(data.szInfoTitle, wide_text(request.title));
+    copy_field(data.szInfo, wide_text(request.text));
     data.uTimeout = request.timeout_milliseconds;
     if (request.icon == HostTrayNotificationIcon::information) {
         data.dwInfoFlags = NIIF_INFO;

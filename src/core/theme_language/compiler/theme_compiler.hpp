@@ -159,7 +159,7 @@ struct LoweredDeclaration final {
     LoweredKind kind{LoweredKind::parameter};
     // The parameter's position in the primitive's declarations (parameters
     // only).
-    std::size_t parameter{};
+    PrimitiveParameterIndex parameter{};
     RuleDeclaration declaration{};
     std::array<PropertyTransition, 2> transitions{};
     std::size_t transition_count{};

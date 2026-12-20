@@ -3,6 +3,7 @@
 #include "gui_forms/engine/effect_canvas/effect_canvas.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
 #include "stxlib/math.hpp"
+#include "stxlib/inline_vector.hpp"
 
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -326,14 +327,16 @@ void EffectCanvas::stroke_segments(const EffectSegments& segments, const StrokeS
         return;
     }
     // The bounds of every end, and the length the strokes cover.
-    std::array<Point, 2U * maximum_effect_batch> ends{};
+    // live_batch keeps at most maximum_effect_batch segments; a push past
+    // the ends' capacity refuses.
+    stxlib::InlineVector<Point, 2U * maximum_effect_batch> ends{};
     double length = 0.0;
-    for (std::size_t index = 0U; index < live.size(); ++index) {
-        ends[2U * index] = live[index].from;
-        ends[2U * index + 1U] = live[index].to;
-        length = length + stxlib::math::hypot(live[index].to.x - live[index].from.x, live[index].to.y - live[index].from.y);
+    for (const PaintSegment& segment : live) {
+        static_cast<void>(ends.push(segment.from));
+        static_cast<void>(ends.push(segment.to));
+        length = length + stxlib::math::hypot(segment.to.x - segment.from.x, segment.to.y - segment.from.y);
     }
-    const std::span<const Point> points(ends.data(), 2U * live.size());
+    const std::span<const Point> points(ends.begin(), ends.count());
     const double coverage = (length + style.width * static_cast<double>(live.size())) * style.width;
     if (!charge(grown(points_bounds(points), style.width), coverage, 2U)) {
         return;

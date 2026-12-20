@@ -5,6 +5,7 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/types/same_representation/same_representation.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include <stxlib/thread_safety.hpp>
 #include <stxlib/unique.hpp>
@@ -118,19 +119,19 @@ public:
         if ((static_cast<std::size_t>(count_) + 1U) * 2U > slots_.count() && !grow_slots()) {
             return LengthExpressionHandle{};
         }
-        const std::size_t chunk = count_ / chunk_entries;
-        if (owned_.elements[chunk].empty()) {
+        const ChunkIndex chunk = chunk_of(count_);
+        if (owned_[chunk].empty()) {
             stxlib::OperationResult<stxlib::Unique<ExpressionChunk>> made = stxlib::Unique<ExpressionChunk>::make();
             if (made.failed()) {
                 return LengthExpressionHandle{};
             }
-            owned_.elements[chunk] = std::move(made).take_value();
+            owned_[chunk] = std::move(made).take_value();
         }
-        ExpressionChunk& home = *owned_.elements[chunk];
-        home.entries.elements[count_ % chunk_entries] = expression;
+        ExpressionChunk& home = *owned_[chunk];
+        home.entries[EntryIndex::wrapped(count_)] = expression;
         // The entry is written before its chunk is published (release), and
         // a reader loads the chunk with acquire before reading it.
-        published_.elements[chunk].store(&home, std::memory_order_release);
+        published_[chunk].store(&home, std::memory_order_release);
         ++count_;
         const LengthExpressionHandle handle{count_};
         place(handle, hash);
@@ -143,11 +144,11 @@ public:
         }
         const std::size_t position = static_cast<std::size_t>(handle.index) - 1U;
         const ExpressionChunk* const chunk =
-            published_.elements[position / chunk_entries].load(std::memory_order_acquire);
+            published_[chunk_of(position)].load(std::memory_order_acquire);
         if (chunk == nullptr) {
             return nullptr;
         }
-        return &(*chunk).entries.elements[position % chunk_entries];
+        return &(*chunk).entries[EntryIndex::wrapped(position)];
     }
 
     [[nodiscard]] std::size_t size() noexcept {
@@ -156,6 +157,15 @@ public:
     }
 
 private:
+    // A position below length_expression_capacity (every caller checks it
+    // against count_ or the capacity first) has its chunk below chunk_count;
+    // the wrap keeps any position inside the chunk table by type.
+    using ChunkIndex = stx::Index<chunk_count>;
+    using EntryIndex = stx::Index<chunk_entries>;
+    [[nodiscard]] static ChunkIndex chunk_of(const std::size_t position) noexcept {
+        return ChunkIndex::wrapped(position / chunk_entries);
+    }
+
     stxlib::Mutex mutex_{};
     stx::Array<std::atomic<const ExpressionChunk*>, chunk_count> published_{};
     stx::Array<stxlib::Unique<ExpressionChunk>, chunk_count> owned_ STXLIB_GUARDED_BY(mutex_){};
@@ -174,7 +184,7 @@ private:
     [[nodiscard]] const LengthExpression& entry(const LengthExpressionHandle handle) const noexcept
         STXLIB_REQUIRES(mutex_) {
         const std::size_t position = static_cast<std::size_t>(handle.index) - 1U;
-        return (*owned_.elements[position / chunk_entries]).entries.elements[position % chunk_entries];
+        return (*owned_[chunk_of(position)]).entries[EntryIndex::wrapped(position)];
     }
 
     void place(const LengthExpressionHandle handle, const std::uint64_t hash) noexcept STXLIB_REQUIRES(mutex_) {
@@ -389,64 +399,66 @@ double resolve_length(const LengthPercentage& value, double percent_basis, const
         return linear;
     }
     // Postfix evaluation on a fixed stack: an expression of n nodes never
-    // holds more than n values.
-    std::array<double, maximum_length_expression_nodes> stack{};
-    std::size_t depth = 0U;
+    // holds more than n values. Operands are read as the stack's tail, which
+    // is empty when fewer are held: an operation short of operands is skipped.
+    stxlib::InlineVector<double, maximum_length_expression_nodes> stack{};
     const std::size_t count = std::min<std::size_t>((*expression).count, maximum_length_expression_nodes);
     for (std::size_t index = 0U; index < count; ++index) {
         const LengthExpressionNode& node = (*expression).nodes[index];
         switch (node.operation) {
         case LengthExpressionOperation::term:
-            if (depth < stack.size()) {
-                stack[depth] = resolve_linear(node.term, percent_basis, font);
-                ++depth;
-            }
+            static_cast<void>(stack.push(resolve_linear(node.term, percent_basis, font)));
             break;
-        case LengthExpressionOperation::sum:
-            if (depth >= 2U) {
-                stack[depth - 2U] += stack[depth - 1U];
-                --depth;
+        case LengthExpressionOperation::sum: {
+            const stxlib::MutableView<double> pair = stack.tail(2U);
+            if (!pair.empty()) {
+                pair[0] += pair[1];
+                stack.remove_last();
             }
-            break;
-        case LengthExpressionOperation::scale:
-            if (depth >= 1U) {
-                stack[depth - 1U] *= node.factor;
-            }
-            break;
-        case LengthExpressionOperation::minimum:
-        case LengthExpressionOperation::maximum: {
-            const std::size_t operands = node.operands;
-            if (operands == 0U || operands > depth) {
-                break;
-            }
-            const std::size_t first = depth - operands;
-            double chosen = stack[first];
-            for (std::size_t operand = first + 1U; operand < depth; ++operand) {
-                chosen = node.operation == LengthExpressionOperation::minimum ? std::min(chosen, stack[operand])
-                                                                                : std::max(chosen, stack[operand]);
-            }
-            stack[first] = chosen;
-            depth = first + 1U;
             break;
         }
-        case LengthExpressionOperation::clamp:
-            if (depth >= 3U) {
-                // CSS Values 4 10.2: max(MIN, min(VAL, MAX)); a lower bound
-                // above the upper one wins.
-                const double lower = stack[depth - 3U];
-                const double preferred = stack[depth - 2U];
-                const double upper = stack[depth - 1U];
-                stack[depth - 3U] = std::max(lower, std::min(preferred, upper));
-                depth -= 2U;
+        case LengthExpressionOperation::scale: {
+            double* const top = stack.last();
+            if (top != nullptr) {
+                *top *= node.factor;
             }
             break;
+        }
+        case LengthExpressionOperation::minimum:
+        case LengthExpressionOperation::maximum: {
+            const stxlib::MutableView<double> operands = stack.tail(node.operands);
+            if (operands.empty()) {
+                break;
+            }
+            double chosen = operands[0];
+            for (stxlib::usize operand = 1U; operand < operands.count(); ++operand) {
+                chosen = node.operation == LengthExpressionOperation::minimum ? std::min(chosen, operands[operand])
+                                                                                : std::max(chosen, operands[operand]);
+            }
+            operands[0] = chosen;
+            stack.truncate(stack.count() - operands.count() + 1U);
+            break;
+        }
+        case LengthExpressionOperation::clamp: {
+            const stxlib::MutableView<double> bounds = stack.tail(3U);
+            if (!bounds.empty()) {
+                // CSS Values 4 10.2: max(MIN, min(VAL, MAX)); a lower bound
+                // above the upper one wins.
+                const double lower = bounds[0];
+                const double preferred = bounds[1];
+                const double upper = bounds[2];
+                bounds[0] = std::max(lower, std::min(preferred, upper));
+                stack.truncate(stack.count() - 2U);
+            }
+            break;
+        }
         default:
             // An operation outside the enumeration is skipped: the stack
             // stays as it was.
             break;
         }
     }
-    const double bounded = depth == 0U ? 0.0 : stack[0];
+    const double bounded = stack.empty() ? 0.0 : *stack.begin();
     return linear + bounded;
 }
 

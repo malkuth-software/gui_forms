@@ -89,6 +89,7 @@
 #include <span>
 #include <string_view>
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/math.hpp>
 #include <stxlib/require.hpp>
 #include <stxlib/rounding.hpp>
@@ -157,24 +158,16 @@ FrameTime next_focus_ring_step(const FrameTime start, const FrameTime now) noexc
 // `radius` (0 keeps it square), clockwise from the end of the top-left
 // corner, closed: a move, four corners, a close.
 struct RingOutline final {
-    stx::Array<PaintPathVerb, 6> verbs{};
-    stx::Array<Point, 13> points{};
-    std::size_t verb_count{};
-    std::size_t point_count{};
+    // The outline is a move, four corners and a close: at most six verbs and
+    // thirteen points, which the capacities hold; a push past them refuses.
+    stxlib::InlineVector<PaintPathVerb, 6> verbs{};
+    stxlib::InlineVector<Point, 13> points{};
 
-    void append(PaintPathVerb verb) {
-        STXLIB_REQUIRE(verb_count < verbs.size(), "focus ring verb capacity");
-        verbs.data()[verb_count] = verb;
-        ++verb_count;
-    }
-    void append(Point point) {
-        STXLIB_REQUIRE(point_count < points.size(), "focus ring point capacity");
-        points.data()[point_count] = point;
-        ++point_count;
-    }
+    void append(PaintPathVerb verb) { static_cast<void>(verbs.push(verb)); }
+    void append(Point point) { static_cast<void>(points.push(point)); }
     [[nodiscard]] PaintPathView view() const& noexcept {
-        const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verb_count),
-                                 std::span<const Point>(points.data(), point_count)};
+        const PaintPathView path{std::span<const PaintPathVerb>(verbs.begin(), verbs.count()),
+                                 std::span<const Point>(points.begin(), points.count())};
         return path;
     }
     PaintPathView view() const&& = delete;

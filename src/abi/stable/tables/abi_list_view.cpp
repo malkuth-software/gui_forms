@@ -7,6 +7,7 @@
 
 #include "gui_forms/controls/list_view.hpp"
 #include "../ic/abi_list_view_ic_checks.hpp"
+#include "../../caller_buffer.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -208,29 +209,27 @@ gf_status check_output(const Record* record, std::uint32_t minimum, const char* 
     return GF_STATUS_OK;
 }
 
-// Copies count texts into text_buffer one after another and points views
-// there (an empty text keeps a null view). text_required receives their
-// total size; a short buffer gives GF_STATUS_BUFFER_TOO_SMALL, writing no
-// text and no view.
-gf_status copy_texts(const std::string_view* texts, gf_utf8_view* views, std::size_t count, char* text_buffer,
+// Copies the texts into text_buffer one after another and points the views
+// there (an empty text keeps a null view); one view per text, by type.
+// text_required receives their total size; a short buffer gives
+// GF_STATUS_BUFFER_TOO_SMALL, writing no text and no view.
+template <std::size_t Count>
+gf_status copy_texts(const std::string_view (&texts)[Count], gf_utf8_view (&views)[Count], char* text_buffer,
                      std::uint64_t text_capacity, std::uint64_t* text_required, SlotIdentity slot) {
     std::uint64_t total = 0U;
-    for (std::size_t text = 0U; text < count; ++text) {
-        total += texts[text].size();
+    for (const std::string_view text : texts) {
+        total += text.size();
     }
     *text_required = total;
     if (text_capacity < total) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, slot, "the text buffer is smaller than the record's text");
     }
-    std::uint64_t offset = 0U;
-    for (std::size_t text = 0U; text < count; ++text) {
-        views[text] = gf_utf8_view{};
-        if (!texts[text].empty()) {
-            std::memcpy(text_buffer + offset, texts[text].data(), texts[text].size());
-            views[text].data = text_buffer + offset;
-            views[text].size = texts[text].size();
-        }
-        offset += texts[text].size();
+    CallerBuffer output(text_buffer, text_capacity);
+    gf_utf8_view* view = views;
+    for (const std::string_view text : texts) {
+        const CallerCopy copied = output.append(text);
+        *view = gf_utf8_view{copied.data, copied.size};
+        ++view;
     }
     return GF_STATUS_OK;
 }
@@ -306,7 +305,7 @@ gf_status list_view_column_at_body(gf_object view, std::uint64_t index, gf_list_
     const ListViewColumn& held = (*typed).columns()[static_cast<std::size_t>(index)];
     const std::string_view texts[2] = {held.stable_id, held.text};
     gf_utf8_view views[2] = {};
-    const gf_status copied = copy_texts(texts, views, 2U, text_buffer, text_capacity, text_required,
+    const gf_status copied = copy_texts(texts, views, text_buffer, text_capacity, text_required,
                                         column_at_slot);
     if (copied != GF_STATUS_OK) {
         return copied;
@@ -414,7 +413,7 @@ gf_status list_view_item_at_body(gf_object view, std::uint64_t index, gf_list_vi
     const ListViewItem& held = items[static_cast<std::size_t>(index)];
     const std::string_view texts[4] = {held.stable_id, held.text, held.image_key, held.group};
     gf_utf8_view views[4] = {};
-    const gf_status copied = copy_texts(texts, views, 4U, text_buffer, text_capacity, text_required,
+    const gf_status copied = copy_texts(texts, views, text_buffer, text_capacity, text_required,
                                         item_at_slot);
     if (copied != GF_STATUS_OK) {
         return copied;
@@ -577,7 +576,7 @@ gf_status list_view_group_at_body(gf_object view, std::uint64_t index, gf_list_v
     const ListViewGroup& held = (*typed).groups()[static_cast<std::size_t>(index)];
     const std::string_view texts[2] = {held.stable_id, held.header};
     gf_utf8_view views[2] = {};
-    const gf_status copied = copy_texts(texts, views, 2U, text_buffer, text_capacity, text_required,
+    const gf_status copied = copy_texts(texts, views, text_buffer, text_capacity, text_required,
                                         group_at_slot);
     if (copied != GF_STATUS_OK) {
         return copied;

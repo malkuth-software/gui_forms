@@ -10,6 +10,7 @@
 
 #include "../failure/abi_failure.hpp"
 #include "../registry/abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "../windows/abi_window_handle.hpp"
 
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
@@ -139,7 +140,8 @@ gf_status windows_overflow_records_body(gf_object window_or_root, gf_overflow_re
     if (count > capacity || text_size > text_capacity) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, slot, "the record array or the text buffer is too small");
     }
-    std::uint64_t offset = 0U;
+    // The owners' texts one after another (they fit: the total was checked).
+    CallerBuffer output(text_buffer, text_capacity);
     for (std::size_t index = 0U; index < kept.size(); ++index) {
         const OverflowRecord& record = kept[index];
         const std::string& identity = owners[index];
@@ -151,14 +153,8 @@ gf_status windows_overflow_records_body(gf_object window_or_root, gf_overflow_re
         complete.content_extent = gf_logical_size{record.content_extent.width, record.content_extent.height};
         complete.viewport_extent = gf_logical_size{record.viewport_extent.width, record.viewport_extent.height};
         complete.effective_scale = record.effective_scale;
-        if (identity.empty()) {
-            complete.owner = gf_utf8_view{nullptr, 0U};
-        } else {
-            char* const destination = text_buffer + offset;
-            std::memcpy(destination, identity.data(), identity.size());
-            complete.owner = gf_utf8_view{destination, static_cast<std::uint64_t>(identity.size())};
-            offset += static_cast<std::uint64_t>(identity.size());
-        }
+        const CallerCopy copied = output.append(identity);
+        complete.owner = gf_utf8_view{copied.data, copied.size};
         // Leaves the caller's struct_size and any later bytes (A-gf-abi-03-F9).
         write_record(complete, &mutable_element_at(records, stride, index));
     }

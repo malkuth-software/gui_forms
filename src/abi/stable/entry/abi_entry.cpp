@@ -6,12 +6,14 @@
 #include "../failure/abi_failure.hpp"
 #include "../tables/abi_tables.hpp"
 #include "../ic/abi_runtime_ic_checks.hpp"
+#include "../../caller_buffer.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <string_view>
 
 #if !defined(GF_ABI_LIBRARY_VERSION_MAJOR) || !defined(GF_ABI_LIBRARY_VERSION_MINOR) || \
     !defined(GF_ABI_LIBRARY_VERSION_PATCH)
@@ -90,9 +92,10 @@ gf_status GF_CALL runtime_error_detail(gf_error_detail* detail,
     complete.slot_index = record.slot.slot_index;
     complete.message_size = message_size;
     write_output_record(complete, detail);
-    if (message_size != 0U) {
-        std::memcpy(message_buffer, record.message.data(), static_cast<std::size_t>(message_size));
-    }
+    // It fits: the size was checked above.
+    gui_forms::abi1::CallerBuffer output(message_buffer, message_capacity);
+    const std::string_view message(record.message.data(), static_cast<std::size_t>(message_size));
+    static_cast<void>(output.append(message));
     *message_required = message_size;
     return GF_STATUS_OK;
 }

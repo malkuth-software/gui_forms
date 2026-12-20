@@ -14,7 +14,7 @@
 # gui_forms_tests' gui_forms_module_export_options):
 # - the warning level and every -Werror, which made CMake's own flags fatal
 #   in the consumer's BMI compile;
-# - the hardening (-fstack-protector-strong, _FORTIFY_SOURCE,
+# - the hardening (-fstack-protector-strong,
 #   -fcf-protection, -mbranch-protection, Control Flow Guard) and
 #   -ffp-contract=off. Clang records the stack protector and control-flow
 #   protection in the BMI and refuses an importing unit compiled otherwise

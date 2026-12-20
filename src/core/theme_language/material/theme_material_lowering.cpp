@@ -16,6 +16,7 @@
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -1193,8 +1194,7 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
     configured = true;
     bool shape = false;
     bool sized = false;
-    std::array<std::size_t, 2> lengths{};
-    std::size_t length_count = 0U;
+    stxlib::InlineVector<std::size_t, 2> lengths{};
     std::size_t index = range.first;
     for (; index < range.end && !keyword(index, "at") && !keyword(index, "focus"); index = next(index)) {
         const ValueComponent& component = value_.components[index];
@@ -1227,30 +1227,29 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
             gradient.extent = *extent;
             continue;
         }
-        if (component.kind != ValueComponentKind::number || length_count == lengths.size() ||
-            (sized && length_count == 0U)) {
+        if (component.kind != ValueComponentKind::number || lengths.full() ||
+            (sized && lengths.count() == 0U)) {
             return fail(DiagnosticCode::value_syntax, component.token, "a shape, a size or `at`");
         }
-        lengths[length_count] = index;
-        length_count = length_count + 1U;
+        static_cast<void>(lengths.push(index));
     }
-    if (length_count > 0U) {
+    if (lengths.count() > 0U) {
         if (sized) {
-            return fail(DiagnosticCode::value_syntax, value_.components[lengths[0]].token, "one size");
+            return fail(DiagnosticCode::value_syntax, value_.components[lengths.view()[0]].token, "one size");
         }
         gradient.extent = RadialExtent::lengths;
         if (!shape) {
-            gradient.circle = length_count == 1U;
+            gradient.circle = lengths.count() == 1U;
         }
-        const bool one_for_circle = gradient.circle == (length_count == 1U);
+        const bool one_for_circle = gradient.circle == (lengths.count() == 1U);
         if (!one_for_circle) {
             const char* const expected = gradient.circle ? "one length for a circle" : "two radii for an ellipse";
-            return fail(DiagnosticCode::value_syntax, value_.components[lengths[0]].token, expected);
+            return fail(DiagnosticCode::value_syntax, value_.components[lengths.view()[0]].token, expected);
         }
-        if (!read_length(lengths[0], !gradient.circle, false, gradient.radius_x)) {
+        if (!read_length(lengths.view()[0], !gradient.circle, false, gradient.radius_x)) {
             return false;
         }
-        if (length_count == 2U && !read_length(lengths[1], true, false, gradient.radius_y)) {
+        if (lengths.count() == 2U && !read_length(lengths.view()[1], true, false, gradient.radius_y)) {
             return false;
         }
     }
@@ -2163,9 +2162,13 @@ bool MaterialReader::lower_border_image() {
     // The slices in source pixels and the widths in logical units, in CSS's
     // order: top, right, bottom, left.
     std::array<double, 4> slice_pixels{};
-    std::array<double, 4> read_slices{};
-    std::array<bool, 4> slice_percent{};
-    std::size_t written = 0U;
+    // As written (slice_count and width_count of them; a push past four
+    // refuses).
+    struct ReadSlice final {
+        double value{};
+        bool percent{};
+    };
+    stxlib::InlineVector<ReadSlice, 4> read_slices{};
     for (std::size_t at = slices.first; at < slices.end; at = next(at)) {
         if (keyword(at, "fill")) {
             continue;
@@ -2179,14 +2182,12 @@ bool MaterialReader::lower_border_image() {
         if (component.number < 0.0) {
             return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
         }
-        read_slices[written] = percent ? component.number / 100.0 : component.number;
-        slice_percent[written] = percent;
-        written = written + 1U;
+        static_cast<void>(read_slices.push(ReadSlice{percent ? component.number / 100.0 : component.number, percent}));
     }
-    std::array<std::optional<double>, 4> read_widths{};
-    written = 0U;
+    stxlib::InlineVector<std::optional<double>, 4> read_widths{};
     for (std::size_t at = widths.first; at < widths.end; at = next(at)) {
         const ValueComponent& component = value_.components[at];
+        std::optional<double> written{};
         if (!keyword(at, "auto")) {
             if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::none &&
                 component.number != 0.0) {
@@ -2197,20 +2198,21 @@ bool MaterialReader::lower_border_image() {
             if (!read_length(at, false, false, length)) {
                 return false;
             }
-            read_widths[written] = length.units;
+            written = length.units;
         }
-        written = written + 1U;
+        static_cast<void>(read_widths.push(written));
     }
     const std::array<std::size_t, 4>& slice_sides = four_sides[slice_count - 1U];
     const std::array<std::size_t, 4>& width_sides = four_sides[width_count - 1U];
     std::optional<double> scale{};
     for (std::size_t side = 0U; side < 4U; ++side) {
-        const double slice = read_slices[slice_sides[side]];
+        const ReadSlice read = read_slices.view()[slice_sides[side]];
+        const double slice = read.value;
         // A percentage is of the image's height for the top and bottom,
         // its width for the sides.
         const double across = side % 2U == 0U ? image.image_pixel_size.height : image.image_pixel_size.width;
-        slice_pixels[side] = slice_percent[slice_sides[side]] ? slice * across : slice;
-        const std::optional<double> width = read_widths[width_sides[side]];
+        slice_pixels[side] = read.percent ? slice * across : slice;
+        const std::optional<double> width = read_widths.view()[width_sides[side]];
         const double logical = width ? *width : slice_pixels[side] / density;
         if (slice_pixels[side] == 0.0 && logical == 0.0) {
             continue;
@@ -2298,20 +2300,19 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
                 return fail(DiagnosticCode::value_syntax, component.token, "one inset");
             }
             inset = true;
-            lengths_done = length_count > 0U;
+            lengths_done = !lengths.empty();
             continue;
         }
         if (component.kind == ValueComponentKind::number) {
-            if (lengths_done || length_count == lengths.size()) {
+            if (lengths_done || lengths.full()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "two to four adjacent lengths");
             }
             BoxLength length{};
-            const bool negatives = length_count != 2U;
+            const bool negatives = lengths.count() != 2U;
             if (!read_length(index, false, negatives, length)) {
                 return false;
             }
-            lengths[length_count] = length.units;
-            length_count = length_count + 1U;
+            static_cast<void>(lengths.push(length.units));
             continue;
         }
         if (coloured) {
@@ -2330,8 +2331,9 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
     if (!coloured) {
         shadow.color = current_colour();
     }
-    shadow.offset = Point{lengths[0], lengths[1]};
-    shadow.blur_radius = lengths[2];
+    const stxlib::View<double> written_lengths = lengths.view();
+    shadow.offset = Point{written_lengths[0], written_lengths[1]};
+    shadow.blur_radius = written_lengths.count() > 2U ? written_lengths[2] : 0.0;
     shadow.spread = lengths[3];
     shadow.inset = inset;
     return true;
@@ -2494,8 +2496,7 @@ bool MaterialReader::read_blur(std::size_t function, double& deviation) {
 bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& shadow) {
     const ValueComponent& written = value_.components[function];
     const ComponentRange arguments{function + 1U, written.subtree_end};
-    std::array<double, 3> lengths{};
-    std::size_t length_count = 0U;
+    stxlib::InlineVector<double, 3> lengths{};
     bool lengths_done = false;
     bool coloured = false;
     for (std::size_t index = arguments.first; index < arguments.end; index = next(index)) {
@@ -2522,7 +2523,7 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
             return false;
         }
     }
-    if (length_count < 2U) {
+    if (lengths.count() < 2U) {
         return fail(DiagnosticCode::value_syntax, written.token, "two or three lengths");
     }
     if (!coloured) {
@@ -3224,42 +3225,40 @@ bool MaterialReader::lower_clip_path() {
 bool MaterialReader::read_glow(ComponentRange range, MaterialGlow& glow) {
     glow = MaterialGlow{};
     glow.blur_radius = 0.0;
-    std::array<double, 2> lengths{};
-    std::size_t length_count = 0U;
+    stxlib::InlineVector<double, 2> lengths{};
     bool lengths_done = false;
     bool coloured = false;
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (component.kind == ValueComponentKind::number) {
-            if (lengths_done || length_count == lengths.size()) {
+            if (lengths_done || lengths.full()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "one or two adjacent lengths");
             }
             BoxLength length{};
             if (!read_length(index, false, false, length)) {
                 return false;
             }
-            lengths[length_count] = length.units;
-            length_count = length_count + 1U;
+            static_cast<void>(lengths.push(length.units));
             continue;
         }
         if (coloured) {
             return fail(DiagnosticCode::value_syntax, component.token, "one color");
         }
         coloured = true;
-        lengths_done = length_count > 0U;
+        lengths_done = lengths.count() > 0U;
         if (!read_colour(index, glow.color)) {
             return false;
         }
     }
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (length_count == 0U) {
+    if (lengths.count() == 0U) {
         return fail(DiagnosticCode::value_syntax, token, "one or two lengths");
     }
     if (!coloured) {
         glow.color = current_colour();
     }
-    glow.blur_radius = lengths[0];
-    glow.spread = lengths[1];
+    glow.blur_radius = lengths.view()[0];
+    glow.spread = lengths.count() > 1U ? lengths.view()[1] : 0.0;
     return true;
 }
 
@@ -3552,10 +3551,8 @@ bool MaterialReader::lower_reflection() {
         }
         return fail(DiagnosticCode::value_wrong_kind, first.token, "none, above, below, left or right");
     }
-    std::array<double, 2> lengths{};
-    std::size_t length_count = 0U;
-    std::array<double, 2> opacities{};
-    std::size_t opacity_count = 0U;
+    stxlib::InlineVector<double, 2> lengths{};
+    stxlib::InlineVector<double, 2> opacities{};
     for (std::size_t index = next(0U); index < whole.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
         // The source keyword, last: the backplane under the box.
@@ -3574,17 +3571,16 @@ bool MaterialReader::lower_reflection() {
         }
         const bool zero = component.unit == ValueUnit::none && component.number == 0.0;
         const bool length_unit = component.unit == ValueUnit::px || component.unit == ValueUnit::em;
-        const bool is_length = length_unit || (zero && opacity_count == 0U && length_count < lengths.size());
+        const bool is_length = length_unit || (zero && opacities.count() == 0U && !lengths.full());
         if (is_length) {
-            if (opacity_count > 0U || length_count == lengths.size()) {
+            if (opacities.count() > 0U || lengths.full()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "two lengths, then two opacities");
             }
             BoxLength length{};
             if (!read_length(index, false, false, length)) {
                 return false;
             }
-            lengths[length_count] = length.units;
-            length_count = length_count + 1U;
+            static_cast<void>(lengths.push(length.units));
             continue;
         }
         const bool plain = component.unit == ValueUnit::none;
@@ -3592,21 +3588,21 @@ bool MaterialReader::lower_reflection() {
         if (!plain && !percent) {
             return fail(DiagnosticCode::value_wrong_kind, component.token, "a length or an opacity");
         }
-        if (opacity_count == opacities.size()) {
+        if (opacities.full()) {
             return fail(DiagnosticCode::value_syntax, component.token, "at most two opacities");
         }
-        opacities[opacity_count] = percent ? component.number / 100.0 : component.number;
-        opacity_count = opacity_count + 1U;
+        static_cast<void>(opacities.push(percent ? component.number / 100.0 : component.number));
     }
-    if (length_count > 0U) {
-        reflection.gap = lengths[0];
+    if (lengths.count() > 0U) {
+        reflection.gap = lengths.view()[0];
     }
-    reflection.reach = length_count > 1U ? lengths[1] : SurfaceMaterial::maximum_reflection_reach - reflection.gap;
-    if (opacity_count > 0U) {
-        reflection.start_opacity = opacities[0];
+    reflection.reach =
+        lengths.count() > 1U ? lengths.view()[1] : SurfaceMaterial::maximum_reflection_reach - reflection.gap;
+    if (opacities.count() > 0U) {
+        reflection.start_opacity = opacities.view()[0];
     }
-    if (opacity_count > 1U) {
-        reflection.end_opacity = opacities[1];
+    if (opacities.count() > 1U) {
+        reflection.end_opacity = opacities.view()[1];
     }
     SurfaceMaterial checked{};
     checked.reflection.set(reflection);
@@ -4677,8 +4673,7 @@ bool MaterialReader::lower_font_family() {
     split(ComponentRange{0U, value_.components.size()}, entries);
     // Every family named, then the ones the registry has, in order, each once.
     constexpr std::size_t maximum_named = 1U + maximum_font_stack_families;
-    std::array<FontFamilyId, maximum_named> available{};
-    std::size_t available_count = 0U;
+    stxlib::InlineVector<FontFamilyId, maximum_named> available{};
     std::size_t named_count = 0U;
     std::optional<FontRole> written_role{};
     std::uint32_t first_unavailable_token = start_;
@@ -4756,18 +4751,17 @@ bool MaterialReader::lower_font_family() {
             continue;
         }
         bool listed = false;
-        for (std::size_t index = 0U; index < available_count; ++index) {
-            if (available[index] == family) {
+        for (std::size_t index = 0U; index < available.count(); ++index) {
+            if (available.view()[index] == family) {
                 listed = true;
             }
         }
         if (listed) {
             continue;
         }
-        available[available_count] = family;
-        available_count = available_count + 1U;
+        static_cast<void>(available.push(family));
     }
-    if (available_count == 0U) {
+    if (available.count() == 0U) {
         // Only `emoji`: nothing to set, and nothing to warn about.
         if (!written_role && first_unavailable.empty()) {
             return true;
@@ -4780,7 +4774,7 @@ bool MaterialReader::lower_font_family() {
         return true;
     }
     // Null for an application family, which has no role.
-    const FontFamilyRecord* const first_family = font_family_record(available[0]);
+    const FontFamilyRecord* const first_family = font_family_record(available.view()[0]);
     stxlib::Optional<FontRole> first_role{};
     if (first_family != nullptr) {
         first_role = (*first_family).role;
@@ -4792,12 +4786,12 @@ bool MaterialReader::lower_font_family() {
         role = (*first_role.value());
     }
     declaration.font_role = role;
-    const bool role_alone = available_count == 1U && first_role.present() && (*first_role.value()) == role;
+    const bool role_alone = available.count() == 1U && first_role.present() && (*first_role.value()) == role;
     if (!role_alone) {
-        declaration.font_family = available[0];
+        declaration.font_family = available.view()[0];
     }
-    if (available_count > 1U) {
-        const std::span<const FontFamilyId> rest(available.data() + 1U, available_count - 1U);
+    if (available.count() > 1U) {
+        const std::span<const FontFamilyId> rest(available.begin() + 1U, available.count() - 1U);
         // A full stack registry leaves the font its first family and its role.
         declaration.font_stack = register_font_family_stack(rest);
     }
@@ -4930,8 +4924,7 @@ bool MaterialReader::lower_text_shadow() {
     if (shadows.size() > 1U) {
         return fail(DiagnosticCode::too_many_layers, start_, "1 text shadow");
     }
-    std::array<double, 3> lengths{};
-    std::size_t length_count = 0U;
+    stxlib::InlineVector<double, 3> lengths{};
     bool lengths_done = false;
     bool coloured = false;
     for (std::size_t index = 0U; index < value_.components.size(); index = next(index)) {
@@ -4949,35 +4942,34 @@ bool MaterialReader::lower_text_shadow() {
             continue;
         }
         if (component.kind == ValueComponentKind::number) {
-            if (lengths_done || length_count == lengths.size()) {
+            if (lengths_done || lengths.full()) {
                 return fail(DiagnosticCode::value_syntax, component.token, "two or three adjacent lengths");
             }
             BoxLength length{};
-            if (!read_length(index, false, length_count != 2U, length)) {
+            if (!read_length(index, false, lengths.count() != 2U, length)) {
                 return false;
             }
-            lengths[length_count] = length.units;
-            length_count = length_count + 1U;
+            static_cast<void>(lengths.push(length.units));
             continue;
         }
         if (coloured) {
             return fail(DiagnosticCode::value_syntax, component.token, "one color");
         }
         coloured = true;
-        lengths_done = length_count > 0U;
+        lengths_done = lengths.count() > 0U;
         if (!read_colour(index, declaration.colour)) {
             return false;
         }
     }
-    if (length_count < 2U) {
+    if (lengths.count() < 2U) {
         return fail(DiagnosticCode::value_syntax, start_, "two or three lengths");
     }
     if (!coloured) {
         declaration.colour = current_colour();
     }
     declaration.shadowed = true;
-    declaration.shadow_offset = Point{lengths[0], lengths[1]};
-    declaration.shadow_blur = lengths[2];
+    declaration.shadow_offset = Point{lengths.view()[0], lengths.view()[1]};
+    declaration.shadow_blur = lengths.count() > 2U ? lengths.view()[2] : 0.0;
     if (!recipe_declaration_admitted(declaration)) {
         return fail(DiagnosticCode::value_out_of_range, start_, "a text shadow");
     }

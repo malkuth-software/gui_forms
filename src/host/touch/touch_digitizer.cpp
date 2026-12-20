@@ -25,11 +25,7 @@ TouchDigitizerContact *free_slot(TouchDigitizerContacts &contacts) noexcept {
 }
 
 void push(TouchDigitizerSamples &samples, const TouchDigitizerSample &sample) noexcept {
-  if (samples.count >= samples.samples.size()) {
-    return;
-  }
-  samples.samples[samples.count] = sample;
-  ++samples.count;
+  static_cast<void>(samples.samples.push(sample));
 }
 
 void push_contact(TouchDigitizerSamples &samples, TouchSampleAction action,

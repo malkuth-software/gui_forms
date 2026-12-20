@@ -8,6 +8,8 @@
 #include "theme_syntax_tree.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -164,8 +166,8 @@ private:
     // token's index, or the token count.
     std::uint32_t limit_{};
     std::uint32_t next_{};
-    std::array<OpenGroup, maximum_nesting_depth> open_{};
-    std::size_t depth_{};
+    // The open groups, innermost last; a push past maximum_nesting_depth refuses.
+    stxlib::InlineVector<OpenGroup, maximum_nesting_depth> open_{};
     std::size_t rules_{};
     std::size_t imports_{};
     // Whether an item other than @import has been read.
@@ -564,7 +566,7 @@ void SheetParser::parse_rule_list_block(SyntaxNodeKind child_kind) {
     while (!stopped()) {
         skip_trivia();
         if (at_end()) {
-            fail_at_end(DiagnosticCode::unbalanced_block, open_[depth_ - 1U].opener, "not closed");
+            fail_at_end(DiagnosticCode::unbalanced_block, (*open_.last()).opener, "not closed");
             return;
         }
         const TokenKind kind = tokens_[next_].kind;
@@ -590,7 +592,7 @@ void SheetParser::parse_declaration_block(bool in_keyframes) {
     while (!stopped()) {
         skip_trivia();
         if (at_end()) {
-            fail_at_end(DiagnosticCode::unbalanced_block, open_[depth_ - 1U].opener, "not closed");
+            fail_at_end(DiagnosticCode::unbalanced_block, (*open_.last()).opener, "not closed");
             return;
         }
         const TokenKind kind = tokens_[next_].kind;
@@ -634,7 +636,7 @@ void SheetParser::parse_declaration(bool in_keyframes) {
         if (inline_declarations_) {
             fail_at_end_of_sheet();
         } else {
-            fail_at_end(DiagnosticCode::unbalanced_block, open_[depth_ - 1U].opener, "not closed");
+            fail_at_end(DiagnosticCode::unbalanced_block, (*open_.last()).opener, "not closed");
         }
         close_node(node, next_);
         return;
@@ -659,7 +661,7 @@ void SheetParser::parse_declaration(bool in_keyframes) {
         return;
     }
     if (end == ItemEnd::end_of_sheet && !inline_declarations_) {
-        fail_at_end(DiagnosticCode::unbalanced_block, open_[depth_ - 1U].opener, "not closed");
+        fail_at_end(DiagnosticCode::unbalanced_block, (*open_.last()).opener, "not closed");
         close_node(node, next_);
         return;
     }
@@ -740,14 +742,14 @@ ItemEnd SheetParser::scan_to_item_end() {
 // Consumes the group opened at next_ through its closer. Returns false
 // after reporting an error.
 bool SheetParser::skip_group(GroupScan scan) {
-    const std::size_t base = depth_;
+    const std::size_t base = open_.count();
     if (!push(next_)) {
         return false;
     }
     ++next_;
-    while (depth_ > base) {
+    while (open_.count() > base) {
         if (at_end()) {
-            fail_at_end(DiagnosticCode::unbalanced_block, open_[depth_ - 1U].opener, "not closed");
+            fail_at_end(DiagnosticCode::unbalanced_block, (*open_.last()).opener, "not closed");
             return false;
         }
         const TokenKind kind = tokens_[next_].kind;
@@ -755,7 +757,7 @@ bool SheetParser::skip_group(GroupScan scan) {
             kind == TokenKind::left_brace || kind == TokenKind::right_brace || kind == TokenKind::semicolon;
         if (scan == GroupScan::component_values && block_token) {
             // A group inside a prelude or a value ends before the item does.
-            fail_at_token(DiagnosticCode::unbalanced_block, open_[depth_ - 1U].opener, "not closed");
+            fail_at_token(DiagnosticCode::unbalanced_block, (*open_.last()).opener, "not closed");
             return false;
         }
         if (opens_group(kind) || kind == TokenKind::left_brace) {
@@ -766,7 +768,7 @@ bool SheetParser::skip_group(GroupScan scan) {
             continue;
         }
         if (closes_group(kind) || kind == TokenKind::right_brace) {
-            const TokenKind expected = open_[depth_ - 1U].closer;
+            const TokenKind expected = (*open_.last()).closer;
             if (kind != expected) {
                 fail_at_token(DiagnosticCode::unbalanced_block, next_,
                               std::string("expected ") + std::string(token_kind_name(expected)));
@@ -848,20 +850,19 @@ std::string_view SheetParser::token_text(std::uint32_t index) const noexcept {
 }
 
 bool SheetParser::push(std::uint32_t opener) {
-    if (depth_ == maximum_nesting_depth) {
+    if (open_.full()) {
         fail_at_token(DiagnosticCode::nesting_too_deep, opener, std::to_string(maximum_nesting_depth));
         return false;
     }
     OpenGroup group{};
     group.closer = closer_for(tokens_[opener].kind);
     group.opener = opener;
-    open_[depth_] = group;
-    ++depth_;
+    static_cast<void>(open_.push(group));
     return true;
 }
 
 void SheetParser::pop() noexcept {
-    --depth_;
+    open_.remove_last();
 }
 
 std::uint32_t SheetParser::open_node(SyntaxNodeKind kind, std::uint32_t first) {

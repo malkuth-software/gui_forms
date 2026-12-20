@@ -47,13 +47,28 @@ inline constexpr std::size_t maximum_expression_inputs = 64;
 inline constexpr std::size_t maximum_expression_parameters = 32;
 
 // The position of an input in the inputs an expression is evaluated with.
-// Distinct from a parameter's position and from a state.
-struct GUI_FORMS_API ExpressionInputIndex final {
-    std::uint8_t value{};
+// Distinct from a parameter's position and from a state. Made only by
+// engine_input_position and published_value_position; its number is read,
+// never written, so a position is one of those two or the default 0.
+class GUI_FORMS_API ExpressionInputIndex final {
+public:
+    constexpr ExpressionInputIndex() noexcept = default;
+
+    // The position as a number, in [0, maximum_expression_inputs) for every
+    // index the two makers give.
+    [[nodiscard]] constexpr std::uint8_t value() const noexcept { return value_; }
 
     friend constexpr bool operator==(ExpressionInputIndex left, ExpressionInputIndex right) noexcept {
-        return left.value == right.value;
+        return left.value_ == right.value_;
     }
+
+private:
+    constexpr explicit ExpressionInputIndex(std::uint8_t value) noexcept : value_(value) {}
+
+    friend constexpr ExpressionInputIndex engine_input_position(EngineInput input) noexcept;
+    friend constexpr ExpressionInputIndex published_value_position(std::size_t value) noexcept;
+
+    std::uint8_t value_{};
 };
 
 // Where the engine puts its inputs (E6): first the engine inputs, in
@@ -80,10 +95,10 @@ static_assert(engine_input_count + maximum_published_values <= maximum_expressio
 
 // One input's bit in a set of inputs read (ExpressionDependencies::inputs).
 [[nodiscard]] constexpr std::uint64_t expression_input_bit(ExpressionInputIndex input) noexcept {
-    if (input.value >= maximum_expression_inputs) {
+    if (input.value() >= maximum_expression_inputs) {
         return 0U;
     }
-    const std::uint64_t bit = std::uint64_t{1} << input.value;
+    const std::uint64_t bit = std::uint64_t{1} << input.value();
     return bit;
 }
 
@@ -162,7 +177,7 @@ struct GUI_FORMS_API ExpressionInstruction final {
     [[nodiscard]] static constexpr ExpressionInstruction input(ExpressionInputIndex input) noexcept {
         ExpressionInstruction result{};
         result.operation = ExpressionOperation::input;
-        result.index = input.value;
+        result.index = input.value();
         return result;
     }
     [[nodiscard]] static constexpr ExpressionInstruction state(AnatomyState state) noexcept {
@@ -198,10 +213,10 @@ struct GUI_FORMS_API ExpressionDependencies final {
     AnatomyStateSet states{};
 
     [[nodiscard]] constexpr bool reads_input(ExpressionInputIndex input) const noexcept {
-        if (input.value >= maximum_expression_inputs) {
+        if (input.value() >= maximum_expression_inputs) {
             return false;
         }
-        const std::uint64_t bit = std::uint64_t{1} << input.value;
+        const std::uint64_t bit = std::uint64_t{1} << input.value();
         return (inputs & bit) != 0U;
     }
     [[nodiscard]] constexpr bool reads_parameter(ExpressionParameterIndex parameter) const noexcept {

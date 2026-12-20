@@ -5,9 +5,6 @@
 # GUI_FORMS_HARDENING (default ON) compiles every first-party target with
 #   - -fstack-protector-strong: a canary in every function with a local
 #     array or an address-taken local;
-#   - -D_FORTIFY_SOURCE=2 outside Debug (the checks need optimization) and
-#     outside sanitized builds (whose interceptors replace the checked
-#     functions): bounds-checked copies where the size is known;
 #   - on x86-64, -fcf-protection=full (CET shadow stack and indirect-branch
 #     markers); on Linux arm64, -mbranch-protection=standard (PAC and BTI);
 #   - on Windows (MinGW), -mguard=cf: Control Flow Guard checks on indirect
@@ -70,12 +67,10 @@ set(GUI_FORMS_HARDENING_COMPILE_OPTIONS "")
 set(GUI_FORMS_HARDENING_LINK_OPTIONS "")
 if(GUI_FORMS_HARDENING AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     list(APPEND GUI_FORMS_HARDENING_COMPILE_OPTIONS -fstack-protector-strong)
-    if(NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize=")
-        # A compiler that defines _FORTIFY_SOURCE itself (some Linux
-        # distributions' GCC) would see a redefinition.
-        list(APPEND GUI_FORMS_HARDENING_COMPILE_OPTIONS
-            $<$<NOT:$<CONFIG:Debug>>:-U_FORTIFY_SOURCE> $<$<NOT:$<CONFIG:Debug>>:-D_FORTIFY_SOURCE=2>)
-    endif()
+    # No _FORTIFY_SOURCE (owner, 2026-12-20): its run-time checks on libc
+    # copies are a bounds check, and our stack writes are bounded by type
+    # (notes integrity GUI_FORMS_CANARY_FREE.md). The canary stays, a
+    # tripwire for the writers no type of ours covers.
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
         list(APPEND GUI_FORMS_HARDENING_COMPILE_OPTIONS -fcf-protection=full)
     elseif(CMAKE_SYSTEM_NAME MATCHES "^(Linux|FreeBSD)$" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")

@@ -5,6 +5,8 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -177,9 +179,9 @@ private:
     std::string_view text_;
     const UnitFormat* format_;
     Token current_{};
-    // The program: capacity maximum_expression_operations, live count_.
-    std::array<ExpressionInstruction, maximum_expression_operations> program_{};
-    std::size_t count_{};
+    // The program, at most maximum_expression_operations instructions: an
+    // emit past them refuses (over_budget).
+    stxlib::InlineVector<ExpressionInstruction, maximum_expression_operations> program_{};
     std::size_t depth_{};
     // Whether any number had a suffix (the text names a unit), and whether
     // the last primary was such a number (for "1m 50cm").
@@ -299,11 +301,9 @@ bool Parser::fail(ValueTextDefect defect, std::size_t position) noexcept {
 }
 
 bool Parser::emit(ExpressionInstruction instruction) noexcept {
-    if (count_ >= program_.size()) {
+    if (!program_.push(instruction)) {
         return fail(ValueTextDefect::over_budget, current_.position);
     }
-    program_[count_] = instruction;
-    ++count_;
     return true;
 }
 
@@ -316,7 +316,10 @@ bool Parser::enter() noexcept {
 }
 
 bool Parser::fold(std::size_t start, double& value) noexcept {
-    const std::span<const ExpressionInstruction> code(program_.data() + start, count_ - start);
+    // The instructions from `start` on (none when start is past the count).
+    const stxlib::MutableView<ExpressionInstruction> folded =
+        start <= program_.count() ? program_.tail(program_.count() - start) : stxlib::MutableView<ExpressionInstruction>{};
+    const std::span<const ExpressionInstruction> code(folded.data(), folded.count());
     EngineExpression program{};
     const ExpressionCompilation compiled = program.compile(code, 0.0, ExpressionLimits{});
     if (compiled.defect == ExpressionDefect::over_budget) {
@@ -330,7 +333,7 @@ bool Parser::fold(std::size_t start, double& value) noexcept {
     if (result.fallback != ExpressionFallback::none) {
         return fail(ValueTextDefect::not_finite, current_.position);
     }
-    count_ = start;
+    program_.truncate(start);
     value = result.value;
     return true;
 }
@@ -419,7 +422,7 @@ bool Parser::signed_value() noexcept {
 
 // recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::power() noexcept {
-    const std::size_t base_start = count_;
+    const std::size_t base_start = program_.count();
     if (!primary()) {
         return false;
     }
@@ -428,7 +431,7 @@ bool Parser::power() noexcept {
     }
     const std::size_t caret_position = current_.position;
     advance();
-    const std::size_t exponent_start = count_;
+    const std::size_t exponent_start = program_.count();
     if (!enter()) {
         return false;
     }
@@ -544,7 +547,7 @@ bool Parser::function(std::string_view name, std::size_t position) noexcept {
     if (!enter()) {
         return false;
     }
-    const std::size_t start = count_;
+    const std::size_t start = program_.count();
     bool read = expression();
     if (read && root) {
         double operand{};

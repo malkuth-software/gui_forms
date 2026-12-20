@@ -46,6 +46,7 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <atomic>
@@ -3938,12 +3939,13 @@ std::size_t Control::measure_subtree_height(Control& root) noexcept {
         // The frame's subtree height found so far, in levels.
         std::size_t height{1U};
     };
-    std::array<HeightFrame, maximum_control_tree_depth> frames{};
-    frames[0] = HeightFrame{&root, 0U, 1U};
-    std::size_t depth = 1U;
+    // A push past the depth limit refuses: deeper than any tree attach_child
+    // builds, and the caller refuses on the height returned then.
+    stxlib::InlineVector<HeightFrame, maximum_control_tree_depth> frames{};
+    static_cast<void>(frames.push(HeightFrame{&root, 0U, 1U}));
     std::size_t result = 1U;
-    while (depth > 0U) {
-        HeightFrame& frame = frames[depth - 1U];
+    while (!frames.empty()) {
+        HeightFrame& frame = *frames.last();
         const ChildList& children = (*frame.control).children_;
         if (frame.next_child < children.size()) {
             Control* const child = children[frame.next_child].get();
@@ -3956,21 +3958,18 @@ std::size_t Control::measure_subtree_height(Control& root) noexcept {
                 frame.height = std::max(frame.height, std::size_t{2U});
                 continue;
             }
-            if (depth == frames.size()) {
-                // Deeper than any tree attach_child builds: the caller
-                // refuses on this height.
+            if (!frames.push(HeightFrame{child, 0U, 1U})) {
                 return maximum_control_tree_depth + 1U;
             }
-            frames[depth] = HeightFrame{child, 0U, 1U};
-            ++depth;
             continue;
         }
-        (*frame.control).subtree_height_bound_ = frame.height;
-        result = frame.height;
-        --depth;
-        if (depth > 0U) {
-            HeightFrame& below = frames[depth - 1U];
-            below.height = std::max(below.height, frame.height + 1U);
+        const HeightFrame done = frame;
+        (*done.control).subtree_height_bound_ = done.height;
+        result = done.height;
+        frames.remove_last();
+        HeightFrame* const below = frames.last();
+        if (below != nullptr) {
+            (*below).height = std::max((*below).height, done.height + 1U);
         }
     }
     return result;

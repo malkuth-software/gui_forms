@@ -67,16 +67,14 @@ void note_name(std::vector<std::string>& names, const std::string& name) {
 // do not fit.
 template <std::size_t Capacity>
 [[nodiscard]] bool take_filed(const std::vector<std::uint32_t>& filed_begin, const std::vector<std::uint32_t>& filed,
-                              const std::uint32_t number, std::array<std::uint32_t, Capacity>& candidates,
-                              std::size_t& count) noexcept {
+                              const std::uint32_t number,
+                              stxlib::InlineVector<std::uint32_t, Capacity>& candidates) noexcept {
     const std::size_t first = filed_begin[number];
     const std::size_t end = filed_begin[static_cast<std::size_t>(number) + 1U];
-    if (end - first > Capacity - count) {
-        return false;
-    }
     for (std::size_t position = first; position < end; ++position) {
-        candidates[count] = filed[position];
-        count = count + 1U;
+        if (!candidates.push(filed[position])) {
+            return false;
+        }
     }
     return true;
 }
@@ -273,29 +271,19 @@ bool CompiledThemeRules::index_facts(const PartFacts& facts, IndexedFacts& index
     indexed.part = name_number(facts.part);
     indexed.family = name_number(facts.family);
     indexed.item_id = name_number(facts.item_id);
-    indexed.class_count = 0U;
+    indexed.classes.clear();
     for (const std::string& name : facts.classes) {
         const NameNumber number = name_number(name);
-        if (number == 0U) {
-            continue;
-        }
-        if (indexed.class_count == IndexedFacts::maximum_classes) {
+        if (number != 0U && !indexed.classes.push(number)) {
             return false;
         }
-        indexed.classes[indexed.class_count] = number;
-        indexed.class_count = indexed.class_count + 1U;
     }
-    indexed.item_class_count = 0U;
+    indexed.item_classes.clear();
     for (const std::string& name : facts.item_classes) {
         const NameNumber number = name_number(name);
-        if (number == 0U) {
-            continue;
-        }
-        if (indexed.item_class_count == IndexedFacts::maximum_classes) {
+        if (number != 0U && !indexed.item_classes.push(number)) {
             return false;
         }
-        indexed.item_classes[indexed.item_class_count] = number;
-        indexed.item_class_count = indexed.item_class_count + 1U;
     }
     return true;
 }
@@ -320,7 +308,7 @@ bool CompiledThemeRules::indexed_exclusion_matches(const IndexedExclusion& exclu
     if ((facts.states.custom_bits() & exclusion.custom_states) != exclusion.custom_states) {
         return false;
     }
-    const std::span<const NameNumber> held(indexed.classes.data(), indexed.class_count);
+    const std::span<const NameNumber> held(indexed.classes.begin(), indexed.classes.count());
     for (std::size_t offset = 0U; offset < exclusion.class_count; ++offset) {
         const NameNumber wanted = index_classes_[static_cast<std::size_t>(exclusion.classes_begin) + offset];
         // A class with no number is one no rule writes; an exclusion's
@@ -369,7 +357,7 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
             return false;
         }
     }
-    const std::span<const NameNumber> held(indexed.classes.data(), indexed.class_count);
+    const std::span<const NameNumber> held(indexed.classes.begin(), indexed.classes.count());
     for (std::size_t offset = 0U; offset < numbers.class_count; ++offset) {
         const NameNumber wanted = index_classes_[static_cast<std::size_t>(numbers.classes_begin) + offset];
         if (!holds_number(held, wanted)) {
@@ -382,7 +370,7 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
     if (numbers.item_id != 0U && numbers.item_id != indexed.item_id) {
         return false;
     }
-    const std::span<const NameNumber> item_held(indexed.item_classes.data(), indexed.item_class_count);
+    const std::span<const NameNumber> item_held(indexed.item_classes.begin(), indexed.item_classes.count());
     const std::size_t item_classes_begin = static_cast<std::size_t>(numbers.classes_begin) + numbers.class_count;
     for (std::size_t offset = 0U; offset < numbers.item_class_count; ++offset) {
         if (!holds_number(item_held, index_classes_[item_classes_begin + offset])) {
@@ -410,11 +398,9 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
 // part holds. A rule is filed once, but two of the part's names may be one
 // number (a part named as its control type is), so the sorted candidates
 // may repeat a position.
-bool CompiledThemeRules::gather_candidates(const IndexedFacts& indexed,
-                                           std::array<std::uint32_t, candidate_capacity>& candidates,
-                                           std::size_t& count) const noexcept {
-    count = 0U;
-    if (!take_filed(index_filed_begin_, index_filed_, 0U, candidates, count)) {
+bool CompiledThemeRules::gather_candidates(const IndexedFacts& indexed, Candidates& candidates) const noexcept {
+    candidates.clear();
+    if (!take_filed(index_filed_begin_, index_filed_, 0U, candidates)) {
         return false;
     }
     const stx::Array<NameNumber, 5> single{indexed.stable_id, indexed.control_type, indexed.part, indexed.family,
@@ -423,21 +409,21 @@ bool CompiledThemeRules::gather_candidates(const IndexedFacts& indexed,
         if (number == 0U) {
             continue;
         }
-        if (!take_filed(index_filed_begin_, index_filed_, number, candidates, count)) {
+        if (!take_filed(index_filed_begin_, index_filed_, number, candidates)) {
             return false;
         }
     }
-    for (std::size_t index = 0U; index < indexed.class_count; ++index) {
-        if (!take_filed(index_filed_begin_, index_filed_, indexed.classes[index], candidates, count)) {
+    for (const NameNumber number : indexed.classes) {
+        if (!take_filed(index_filed_begin_, index_filed_, number, candidates)) {
             return false;
         }
     }
-    for (std::size_t index = 0U; index < indexed.item_class_count; ++index) {
-        if (!take_filed(index_filed_begin_, index_filed_, indexed.item_classes[index], candidates, count)) {
+    for (const NameNumber number : indexed.item_classes) {
+        if (!take_filed(index_filed_begin_, index_filed_, number, candidates)) {
             return false;
         }
     }
-    std::sort(candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(count));
+    std::sort(candidates.begin(), candidates.end());
     return true;
 }
 
@@ -451,15 +437,13 @@ void CompiledThemeRules::add_tested_states(const PartFacts& facts, TestedStates&
         return;
     }
     IndexedFacts indexed{};
-    std::array<std::uint32_t, candidate_capacity> candidates{};
-    std::size_t count = 0U;
-    if (!index_facts(facts, indexed) || !gather_candidates(indexed, candidates, count)) {
+    Candidates candidates{};
+    if (!index_facts(facts, indexed) || !gather_candidates(indexed, candidates)) {
         tested.complete = false;
         return;
     }
     // A repeated position adds the same bits twice.
-    for (std::size_t index = 0U; index < count; ++index) {
-        const std::size_t position = candidates[index];
+    for (const std::size_t position : candidates) {
         if (!indexed_match(position, indexed, facts, false, source)) {
             continue;
         }
@@ -492,7 +476,7 @@ CompiledThemeRules::TestedStates CompiledThemeRules::tested_states(const PartFac
 
 void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked,
                                       const RuleSource source) const noexcept {
-    picked.count = 0U;
+    picked.picks.clear();
     picked.scan = true;
     // Unindexed (index_rules gave up): the reference.
     if (index_selectors_.size() != rules_.size()) {
@@ -507,16 +491,14 @@ void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked
         return;
     }
 
-    std::array<std::uint32_t, candidate_capacity> candidates{};
-    std::size_t count = 0U;
-    if (!gather_candidates(indexed, candidates, count)) {
+    Candidates candidates{};
+    if (!gather_candidates(indexed, candidates)) {
         return;
     }
 
     std::uint32_t previous = 0U;
     bool first = true;
-    for (std::size_t index = 0U; index < count; ++index) {
-        const std::uint32_t position = candidates[index];
+    for (const std::uint32_t position : candidates) {
         if (!first && position == previous) {
             continue;
         }
@@ -525,19 +507,17 @@ void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked
         if (!indexed_match(position, indexed, facts, true, source)) {
             continue;
         }
-        if (picked.count == SetMatches::capacity) {
-            picked.count = 0U;
+        if (!picked.picks.push(position)) {
+            picked.picks.clear();
             return;
         }
-        picked.picks[picked.count] = position;
-        picked.count = picked.count + 1U;
     }
     picked.scan = false;
 }
 
 void CompiledThemeRules::match(const PartFacts& facts, Matches& found) const noexcept {
     for (SetMatches& set : found.sets) {
-        set.count = 0U;
+        set.picks.clear();
         set.scan = true;
     }
     if (reference_matching.load(std::memory_order_relaxed)) {

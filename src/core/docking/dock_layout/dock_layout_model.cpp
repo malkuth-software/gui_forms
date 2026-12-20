@@ -2,6 +2,8 @@
 #include "../../collections/vector.hpp"
 #include "dock_layout_internal.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -185,14 +187,13 @@ DockNodePlace dock_place_of(const DockLayoutState& state, DockNodeId node) noexc
 // Depth first over the subtree with a fixed stack; each step visits one
 // node, and the walk stops after as many steps as the layout has nodes.
 bool dock_subtree_holds_document_area(const DockLayoutState& state, DockNodeId node) noexcept {
-    std::array<DockNodeId, 64> pending{};
-    std::size_t count = 0U;
-    pending[count] = node;
-    ++count;
+    stxlib::InlineVector<DockNodeId, 64> pending{};
+    static_cast<void>(pending.push(node));
     std::size_t visited = 0U;
-    while (count > 0U && visited <= state.nodes.size()) {
-        --count;
-        const DockNode* const current = find_dock_node(state, pending[count]);
+    while (!pending.empty() && visited <= state.nodes.size()) {
+        const DockNodeId next = *pending.last();
+        pending.remove_last();
+        const DockNode* const current = find_dock_node(state, next);
         ++visited;
         if (current == nullptr) {
             continue;
@@ -205,13 +206,9 @@ bool dock_subtree_holds_document_area(const DockLayoutState& state, DockNodeId n
         }
         // A tree deeper than the stack is read as not holding it: the side
         // is then unknown and no side restriction applies.
-        if (count + 2U > pending.size()) {
+        if (!pending.push((*current).first) || !pending.push((*current).second)) {
             return false;
         }
-        pending[count] = (*current).first;
-        ++count;
-        pending[count] = (*current).second;
-        ++count;
     }
     return false;
 }

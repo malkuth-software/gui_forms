@@ -17,6 +17,7 @@
 #include "stxlib/pages.hpp"
 #include "stxlib/text.hpp"
 #include "stxlib/textlayout.hpp"
+#include "stxlib/inline_vector.hpp"
 #include "../fonts/codepoint_coverage.hpp"
 #include <array>
 #include <cstring>
@@ -358,15 +359,15 @@ private:
             {"mk", {'M', 'K', 'D', ' '}}, {"bg", {'B', 'G', 'R', ' '}}, {"vi", {'V', 'I', 'T', ' '}},
             {"th", {'T', 'H', 'A', ' '}}, {"ca", {'C', 'A', 'T', ' '}}, {"sv", {'S', 'V', 'E', ' '}},
         }};
-        std::array<char, 16> lower{};
-        std::size_t used = 0;
+        // The first 16 bytes of the tag, folded; a push past them refuses.
+        stxlib::InlineVector<char, 16> lower{};
         for (const char character : tag) {
-            if (used == lower.size()) { break; }
             const bool upper = character >= 'A' && character <= 'Z';
-            lower[used] = upper ? static_cast<char>(character - 'A' + 'a') : (character == '_' ? '-' : character);
-            ++used;
+            const char folded_character =
+                upper ? static_cast<char>(character - 'A' + 'a') : (character == '_' ? '-' : character);
+            if (!lower.push(folded_character)) { break; }
         }
-        const std::string_view folded(lower.data(), used);
+        const std::string_view folded(lower.begin(), lower.count());
         const std::string_view subtag = text_slice(folded, 0U, folded.find('-'));
         if (subtag == "zh") {
             const bool hong_kong = folded.find("-hk") != std::string_view::npos ||
@@ -481,15 +482,12 @@ private:
         }
         // Explicit per-character positions suppress optional ligatures;
         // kerning: a length turns the face's kerning off.
-        std::array<stxlib::glyphs::TextFeature, 2> features{};
-        std::size_t feature_count = 0;
+        stxlib::InlineVector<stxlib::glyphs::TextFeature, 2> features{};
         if (!style.positions.empty()) {
-            features[feature_count] = stxlib::glyphs::TextFeature{stxlib::glyphs::text_tag('l','i','g','a'), 0};
-            ++feature_count;
+            static_cast<void>(features.push(stxlib::glyphs::TextFeature{stxlib::glyphs::text_tag('l','i','g','a'), 0}));
         }
         if (!style.kerning) {
-            features[feature_count] = stxlib::glyphs::TextFeature{stxlib::glyphs::text_tag('k','e','r','n'), 0};
-            ++feature_count;
+            static_cast<void>(features.push(stxlib::glyphs::TextFeature{stxlib::glyphs::text_tag('k','e','r','n'), 0}));
         }
         const stxlib::View<stxlib::textlayout::BidiRun> runs =
             style.ordered ? stxlib::View<stxlib::textlayout::BidiRun>(&single, 1) : line_.runs();
@@ -523,8 +521,8 @@ private:
                 shaped.direction = rtl ? stxlib::glyphs::TextDirection::right_to_left :
                                          stxlib::glyphs::TextDirection::left_to_right;
                 shaped.language = language;
-                if (feature_count != 0U) {
-                    shaped.features = stxlib::View<stxlib::glyphs::TextFeature>(features.data(), feature_count);
+                if (!features.empty()) {
+                    shaped.features = features.view();
                 }
                 if (slots_[face].shaper.shape(shaped, glyphs_).failed()) { return false; }
                 for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
