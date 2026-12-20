@@ -9,53 +9,6 @@ theme, and any other broken relation is a warning. A sheet that uses none of thi
 compiles without these checks. No Windows Forms or WPF mechanism checks a theme's colors;
 contrast there is checked by tools such as Accessibility Insights after the fact.
 
-## Reading a contrast result
-
-Measure the ink against the material where it appears. A mean face
-colour can hide a reflection crossing the letters. Inspect both the
-light and the dark ends of a gradient, and composite translucent ink
-before computing contrast. The current sampler uses 17 positions on
-gradients. A narrow highlight can fall between them. Where the report
-says “not measured”, inspect the rendered control at its intended scale.
-An unknown relation can have `passed` set so it does not block compilation.
-Check `known` before counting a pass.
-
-Text over texture or a night ground needs more than a ratio. Keep long
-passages in subdued inks and give the brightest colours to small signals.
-Keep the lightness of text independent of the accent's saturation. Grain near
-the scale of the strokes hides letters even at a passing ratio, so check real
-headings, body text and fine detail over the finished surface at reading
-size. Where text is hard to resolve, check size, weight and the display's
-light output before adding colour.
-
-The perceptual generator behind `build_perceptual_theme` keeps its 0.577
-separation and saturation choices as compatibility parameters.
-
-Use `near` to flag a change of lightness for review. Two inks with
-the same luminance can have very different chroma. Compare complete
-controls at the same scale and state, then inspect the reading area,
-a thin outline and a selected value separately. A warning about hover
-distance does not determine whether text is readable. Programs can
-still choose stricter warning handling than the compiler.
-
-## Specifying a colour
-
-A colour in a theme does one job, and its record says which. Give each
-family a permanent name and version, and record per use its sRGB reference,
-its OKLCH coordinates, the ground or surround it was measured on, the state
-and any material stops. Keep one rendered control at its intended size as
-the visual reference: a name such as *Fern · night · ink* then names a
-reproducible pairing, and the same family's wash has a record of its own.
-
-For flat specimens GUI.Theme's chart starts each ink at OKLCH lightness 0.50
-and moves it toward the readable pole until the rounded swatch reaches 7:1 on
-the paper and 4.5:1 on its family's wash; lines target 3:1. These are
-engineering margins for flat parts. A gradient or textured face gets its own
-proof, measured as above. Where several categories must coexist (six series
-in a chart, say), choose them for their least pairwise distance across normal
-and simulated colour-vision views, then give each a second cue such as a
-label or a mark shape.
-
 ## Layers
 
 The layers are, back to front, `back`, `surface`, `raised` and `overlay`, with two marks
@@ -133,6 +86,33 @@ The layers are tinted toward the accent's hue, least at the back and more on eac
 in front (atmospheric order, `depth-recede`). A seeded theme does not follow the host's
 accent.
 
+## What the checks measure
+
+A relation measures each layer's and family's resting face as the compiler resolves it,
+never the rendered pixels. The face's fills are composited over the layers behind it at
+17 positions (0, 1/16, ..., 1 along each gradient) and averaged into one color.
+
+| Fill layer | Sampled |
+|---|---|
+| A solid color | at every position |
+| A linear, radial or conic gradient | at the 17 positions along its stops |
+| A stretched bundled image | at 17 points of the decoded image, on an 8 by 8 grid |
+| A pattern, a finish or any other image | not sampled |
+
+Two limits follow from the average. A highlight or reflection that crosses the letters
+lowers the contrast where it lies and barely moves the mean, so the light and dark ends
+of a gradient face are inspected on screen. A face with a layer that is not sampled has
+no measure: its rows have `known` false (`ThemeRelationRow`,
+`ThemeDepthLayerRow::sampled` for a layer), pass, and print as `not measured`. A tool
+that counts passes reads `known` first.
+
+A ratio is a floor, not a test of reading. Grain at the scale of the strokes hides letters
+at a passing ratio, and two inks of one luminance can differ widely in chroma. `near`
+bounds a change of lightness between two states; it says nothing about whether text reads.
+The generator behind `build_perceptual_theme` separates text from its ground by 0.577 in
+Y^0.55 (`perceived_text_distance`,
+{src}`include/gui_forms/theme/perception/perception.hpp`).
+
 ## The depth report
 
 `gui_forms_theme_check --depth [<package>...]` prints, for the packages compiled onto the
@@ -143,7 +123,13 @@ base (or the base alone), or with `--familiar <id>` for a familiar theme:
 - the families and roles the sheet placed;
 - each reserved color with the nearest layer ground.
 
-The Gallery's Perceptual depth page draws the window's theme the same way.
+```sh
+gui_forms_theme_check --depth themes/my_app
+gui_forms_theme_check --depth --familiar gui-theme
+```
+
+A relation's verdict is `ok`, `warn` (W406) or `ERROR` (a broken `contrast` relation,
+E420), followed by its measure and bounds, or by `not measured`. The Gallery's Perceptual depth page draws the window's theme the same way.
 `read_theme_depth` and `theme_depth_report` are the library's functions.
 
 ## Where it lives

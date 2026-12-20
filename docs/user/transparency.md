@@ -27,12 +27,12 @@ PaintPlane::backplane)`). Glass and backplane reflections sample it.
 
 Over `opaque`, the backplane starts from the window recipe's material, as
 always. Over a granted non-opaque backdrop it starts from the theme's base
-for that backdrop (`ThemeDefinition::window_backdrop.bases`), typically a
-partly clear tint over a material and clear over `transparent`. A theme
+for that backdrop (`ThemeDefinition::window_backdrop.bases`): for example a
+partly clear tint over a material, and clear over `transparent`. A theme
 with no base for a backdrop draws the window recipe's material there,
-which hides the backdrop wherever that material is opaque. The theme may
-also make the window's request (`window_backdrop.request`) until the
-application makes one.
+which hides the backdrop wherever that material is opaque. A theme can
+also make the window's backdrop request (`window_backdrop.request`); a
+request the application makes replaces it.
 
 ## Glass
 
@@ -80,8 +80,8 @@ GUI.Forms never reads or blurs what lies outside a window's own surface:
 it cannot know whether the window beneath is its own or another
 application's. The window system supplies the blur.
 
-- `Window::set_backdrop_chain` sets a window's chain. Until the
-  application sets one, the window takes its theme's: the winning
+- `Window::set_backdrop_chain` sets a window's chain. A window whose
+  application set none takes its theme's: the winning
   `window { backdrop: ... }` rule, lowered again when the theme, the
   presentation settings or the scale change. A chain with a blur asks for
   the system material (`window_material`, falling back to `transparent`)

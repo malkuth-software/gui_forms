@@ -12,14 +12,13 @@ first writing out a complex spectrum. The plan fixes the work and
 storage in advance. A program can repeat the calculation with the
 same rounding decisions on another processor.
 
-That combination is competitive with a transform chosen by timing
-many alternatives on the target machine. In the
+In the
 [PSFT paper](https://github.com/malkuth-software/papers/blob/main/progressively-self-sorting-fourier-transforms.pdf),
 the forward transform took 82% of FFTW’s time and the inverse 73%
 across powers of two from 256 through 8,192. Those are geometric
 means for double precision on an M4 with fused arithmetic and
-FFTW’s patient planner. The advantage to look for in the algorithm
-is the work that disappears on every call.
+FFTW’s patient planner, which times many alternatives on the target
+machine. The saving is the reordering work the PSFT never does.
 
 ## Where the sort goes
 
@@ -54,7 +53,7 @@ pairs of stages into radix-4 passes. A plain pass can write in place.
 A crossed pass uses another buffer because neighboring cells can still
 need the values about to be overwritten.
 
-## How much data moves?
+## Data movement
 
 For real input, one half of the complex spectrum determines the other
 by conjugation. The PSFT stores a row's real part in one run and its

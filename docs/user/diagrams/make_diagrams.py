@@ -2629,7 +2629,7 @@ def build_matrix():
     names = ['Linux x86-64', 'Linux arm64', 'Windows x86-64', 'Windows arm64', 'macOS arm64']
     states = {
         'works': ('works', '#eafaee', GRN, None),
-        'daily': ('daily', '#eef4ff', BLU, None),
+        'daily': ('on main', '#eef4ff', BLU, None),
         'compiles': ('compiles', '#fff8e6', AMB, None),
         'proof': ('first proof', '#f6f0ff', PUR, None),
         'next': ('next', BAND, LINE, '4 3'),
@@ -2666,7 +2666,7 @@ def build_matrix():
     y += 14
     legend = [
         ('works', 'built and tested in CI on every change'),
-        ('daily', 'built and tested in CI by the daily run'),
+        ('on main', 'built and tested on every push to main'),
         ('compiles', 'the tree builds; running needs the target'),
         ('first proof', 'STXlib\'s mathematics built, run and matched'),
         ('next', 'not built yet'),

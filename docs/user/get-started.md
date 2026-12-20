@@ -102,8 +102,8 @@ published one fits. To do that Windows step on its own, run
 in the app after a first build: it prints the runtime settings and the
 `CMAKE_TOOLCHAIN_FILE` to configure with.
 
-Later builds stay on the same GUI.Forms build until you move them with
-`python3 build.py --resolve`; `--floor` builds against the floor itself.
+Later builds stay on the same GUI.Forms build; `python3 build.py --resolve`
+moves them to the newest green build in the pin's range; `--floor` builds against the floor itself.
 `--configure-only` stops after configuring, `--no-tests` builds without
 running the tests, and `--dry-run` prints each step and changes nothing.
 `python3 build.py check` runs the checks for house style, lifetime rules and
@@ -126,8 +126,8 @@ The usual causes:
 - the SDK is missing or is not the resolved build: run
   `python3 build.py --resolve`;
 - the compiler, the ccache settings or the locale differ from the ones the
-  SDK was built with, usually because a build ran outside `build.py` without
-  the build environment: load `.ci/local-build-env.sh` (or `.ps1`) first;
+  SDK was built with, as in a build run outside `build.py` without the
+  build environment: load `.ci/local-build-env.sh` (or `.ps1`) first;
 - ccache is not installed, or is not the compiler launcher;
 - a GUI.Forms source tree is on the build's path, so its sources would be
   compiled.

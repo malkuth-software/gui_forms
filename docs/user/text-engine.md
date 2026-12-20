@@ -67,9 +67,10 @@ pixel on one platform fails that test.
 ## Bundled fonts
 
 The bundled fonts are the factory bundle. Its faces, their licenses, what
-it covers, what it guarantees, its size and its measured unpacking times are
-on [GUI.Forms factory bundle](factory-bundle.md); shipping the licenses with
-a program is described there too. The roles map to faces as follows:
+it covers, what it guarantees and shipping the licenses with a program are
+on [GUI.Forms factory bundle](factory-bundle.md); its groups, size and
+decoding are on [GUI.Forms font pack](font-pack.md). The roles map to faces
+as follows:
 
 | Role or family | Face |
 |---|---|

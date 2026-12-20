@@ -27,7 +27,7 @@ locale and every program starts from `portable_host_locale()`.
 
 ## Reading it
 
-- `Application::host_locale()`: the host's record now, before `create` and
+- `Application::host_locale()`: the host's record at the moment of the call, before `create` and
   before any window. Use it to choose a language at start-up.
 - `ApplicationResources::host_locale()`: the record as the host last
   reported it, kept by the resources every window shares.
@@ -85,7 +85,7 @@ translation was meant is unknown.
 
 One locale file per language, `locales-<tag>.xml`, in a folder the program
 names (Plan Paint: `languages/` beside the executable, `Resources/languages`
-in a macOS bundle). It is the translation design's locale XML: the `<terms>`
+in a macOS bundle). It is GUI.Forms' locale XML: the `<terms>`
 section is the program's messages, and `<controls>` (stable-ID records,
 `locale_file.hpp`) may share the file.
 
@@ -115,7 +115,7 @@ whole when the XML reader refuses it, when its root is not `<locale>`, its
 identity is missing or wrong, it holds two terms with one name or more than
 8,192 terms, or it passes 1 MiB. One term is refused on its own, and its
 built-in text shown, when its name is not a message name, it is empty, it
-uses a CSL form or plural not read yet, its `{placeholders}` are not the
+uses a CSL form or a plural, which the reader does not read, its `{placeholders}` are not the
 message's (renamed, missing, added or repeated a different number of times),
 it holds a control character other than tab and line feed, its bidirectional
 controls are unbalanced, or it passes 64 KiB. A declared message's term is

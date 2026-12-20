@@ -1,214 +1,127 @@
 # Reliability in a windowing toolkit
 
-A field that shows one value while the program acts on another is a
-defect that no test of either half finds alone. The text on screen, the
-position of a slider and the value the program reads must describe the
-same thing at every moment the user can act.
+The text on screen, the position of a slider and the value the program
+reads describe the same thing at every moment the user can act, because
+GUI.Forms stores each of them once. A desktop interface also changes while
+it runs: a panel is built from a document, a branch is replaced during an
+event, an agent operates the window, and a handler removes the control
+that called it. GUI.Forms keeps that freedom by limiting what its own code
+can express: one owner per value, mutually exclusive states as
+alternatives of one type, and a defined answer to "did the caller survive"
+after every call into application code. Windows Forms keeps a control's
+`Text` in the control and copies it to and from the native window, and a
+handler that disposes its sender leaves the caller to discover
+`ObjectDisposedException`.
 
-GUI.Forms applies programming standards developed for avionics, where
-that agreement is the first requirement of a display. A desktop toolkit
-adds a difficulty flight software rarely has: the interface itself
-changes while someone is using it.
+## One value, one owner
 
-An application can build a panel from a document,
-replace part of it while the program runs, or let an agent inspect
-and operate it. Even the code that responds to a change can remove
-the control that sent the notification.
-
-GUI.Forms preserves that freedom by limiting the states its own code
-can express. **When several parts of the interface must agree, store
-the value once. When two states exclude each other, make it impossible
-to represent both at once.**
-
-This principle extends from the properties an application sees to the
-dialect of C++ in which the toolkit is written and the library that
-manages its memory, threads and arithmetic.
-
-## One value, many uses
-
-A text box already has an editing engine that owns its text. Keeping
-another string on the control would introduce a second version of
-the document. A keystroke, an undo operation, a change through a
-binding and an assignment in application code would all have to keep
-the two versions in agreement.
-
-In GUI.Forms the text property is a view of the editing engine. An
-ordinary label owns its text in a property cell. The application uses
-the same expression in either case.
+A [property](properties.md) belongs to the object that maintains its
+meaning. `TextBox::text` is a view of the text box's editing engine, not a
+second string: a keystroke, an undo, a binding and an assignment all change
+the engine, and reading `text` reads it. A `Label` keeps its text in a
+property cell. The application writes both the same way:
 
 ```cpp
 (*name_box).text = "Ada";
 (*name_label).text = "Ada";
 ```
 
-A [property](properties.md) belongs to the object that can maintain
-its meaning. The application, the form loader and a binding can reach
-it in different ways. Each uses the owner's operation to change it.
+The [retained tree](retained-tree.md) applies the rule to space. Layout
+decides where a control is; painting and pointer hit testing use the
+geometry the control keeps, so a control cannot be drawn in one place and
+hit in another.
 
-The [retained tree](retained-tree.md) applies the same idea to space.
-Layout determines where a control is. Painting and pointer input use
-the geometry the control kept. A button drawn in one place and
-sensitive in another would be the spatial equivalent of the dial
-with two readings.
+## Conversions split by validity
 
-## A language for describing valid states
-
-GUI.Forms and its supporting libraries use **Standard Technical
-eXtended C++ (STXC)**. This dialect of C++20 combines library types,
-rules for writing C++ and tools that enforce those rules across a
-project. Its [sources](reliability-stxc-standards.md) include the
-Joint Strike Fighter air vehicle C++ standards, AUTOSAR, MISRA and
-SEI CERT. Its own [rules](reliability-stxc.md) address the lifetimes
-and interactions of objects in a dynamic program.
-
-Consider the result of opening a file. If a record holds a success
-flag, a file and an error, it can describe a success with no file
-or a failure with a file still open. Every caller has to know which
-fields to trust.
-
-STXlib's `OperationResult<T>` holds either a value or an error. Named
-factories construct each alternative in the same storage. Producing the
-value settles the question of success. No second field can contradict
-it.
-
-Sometimes even the possibility of failure can be removed. A program
-can request the value of a property in another type.
+`as_type` has two forms. Given a target type the compiler knows, it
+returns a value and accepts only conversions that cannot fail:
 
 ```cpp
 const std::string caption = (*button).visible.as_type(gui_forms::types::string);
 ```
 
-Every Boolean has a string representation. The compiler selects the
-conversion and the caller receives a string. A conversion that can
-fail is unavailable in this form. A property editor that discovers
-the target type at run time uses the other form of `as_type`. Its
-result can be empty, which leaves an empty string free to mean exactly
-what the user typed.
+A Boolean always has a string form, so the result is a `std::string`. A
+property editor that learns the target type at run time uses the other
+form, whose result is empty when the data has no conversion; an empty
+string stays free to mean what the user typed. A form loaded from a file,
+a binding and C++ code use the same conversion rules
+([Properties](properties.md#types-and-conversions-as_type)).
 
-## How a change becomes visible
+## A range change is one transition
 
-Some relationships depend on the running application. The type
-`double` alone cannot express *between this slider's current minimum
-and maximum*. The slider can.
+`RangeControl` (track bar, scroll bar, progress bar and the other
+[range controls](../api/generated/gui_forms.RangeControl.rst)) keeps its
+value inside `minimum` and `maximum` at every notification.
+`set_range(minimum, maximum)` runs in this order:
 
-Suppose it reads 80 on a scale of 0 to 100. The program changes the
-scale to run from 0 to 60.
+1. Clamp the current value into the requested range.
+2. Ask a bound `Value` to accept the clamped value; a refusal throws with
+   the old value and limits still in place.
+3. Store the minimum, maximum and value together, and invalidate paint and
+   semantics.
+4. Raise the range notification, then `value_changed` if the value moved.
 
-```cpp
-(*slider).set_range(0.0, 60.0);
-```
+A slider at 80 on a 0 to 100 scale that receives `set_range(0.0, 60.0)`
+reads 60 when the first notification arrives; no handler ever sees a
+maximum of 60 with a value of 80. The property description places `value`
+between the properties named `minimum` and `maximum`, so a test can read
+the limits and exercise both ends.
 
-By the time the first range notification reaches the application,
-the reading is already 60. If a binding refuses the proposed value,
-it has its opportunity to do so while the old reading and both old
-limits are still in place. The application never receives a range
-notification with a maximum of 60 and a reading of 80.
+## Calls into application code
 
-Track bars, scroll bars and progress bars inherit this behavior from
-[RangeControl](../api/generated/gui_forms.RangeControl.rst). The relationship
-also has a form a tool can read. The property description places the
-value between the properties named `minimum` and `maximum`. A test
-can discover those limits and exercise the control at either end.
+Every call into application code goes through the GUI.Forms call-out
+primitive in {src}`include/gui_forms/event/call_out/call_out.hpp`: event
+handlers, overridable control methods, paint routines, layout callbacks
+and C ABI callbacks. The caller names itself (a component, a window or
+both), and the call returns whether the caller's storage survived. A
+component's lifetime cell and a window's `WindowLifetime` live apart from
+the object, so the answer needs no read of the object's former storage.
 
-This is one reason a control can be both inexpensive to use and
-difficult to misuse. The owner establishes the relationship when the
-range changes. The code that draws the scale, positions the thumb or
-reports the value to accessibility software can use the result.
+| Form | Use | What the caller may do afterwards |
+|---|---|---|
+| `call_out`, `call_out_to`, `call_out_for` | the caller continues after the call | read its own state only when the result is `true` |
+| `call_out_delivering` | the handler's `std::exception` belongs to the caller | rethrown to the caller, which survived |
+| `call_out_last`, `call_out_last_to` | the call is the caller's last act | nothing of itself; the next statement ends the function |
 
-## An event can outlive its sender
+{src}`tools/check_call_outs.py` fails a raw invocation of application code
+anywhere else, and checks that the statement after a tail form uses
+nothing the caller owns. A caller that survived can still be disposed: an
+operation that needs an active component also checks `is_alive()`.
 
-An application should be able to close a document from its own Close
-button. In C++ that perfectly ordinary action can destroy the object
-whose member function is still on the stack.
+A control commits the state an event describes before it notifies
+([State and lifecycle](reliability-state.md#entry-and-reentry)). After the call, code
+that needs the current selection reads it again: keeping a control alive
+does not keep its rows in place.
 
-GUI.Forms treats every call into application code as a point at which
-ownership may change. Events, overridable control methods, layout,
-painting and C callbacks share a [callback mechanism](reliability-state.md).
-When the caller needs to continue afterwards, it can observe its own
-lifetime through a small record that survives independently. It can
-learn that it was destroyed without reading any of its former storage.
+## Failure inside a handler
 
-There is a useful simpler case. When the call is the last thing the
-sender does, the sender can dispense with the lifetime record for
-that call. The source distinguishes these two forms. The build examines
-what follows a final call as well as how the call was made.
+A handler that throws after other observers have acted on a change leaves
+no state to roll back to: restoring the old value would contradict what
+those observers did. Where a handler's contract gives the exception no
+channel, GUI.Forms reports the defect with its logical stack and stops the
+process ([GUI.Forms error handling](reliability-errors.md)).
 
-A control that survives may still have left its parent. A list that
-survives may have lost its selected row. Code that needs the current
-selection reads it again. Keeping an object alive and keeping its
-contents unchanged are separate promises.
+## Coming from Windows Forms
 
-## The library beneath the controls
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Text of an edit control | `TextBox.Text`, synchronized with the native control | `TextBox::text`, a view of the editing engine |
+| Convert a property value | `TypeConverter`, failure by exception | `as_type`: compile-time form returns a value, run-time form an empty result |
+| Change a scroll range | `Minimum`, `Maximum`, `Value` set one by one; `Value` throws outside the range | `set_range` clamps, validates and stores in one transition |
+| Close the form from its own button | the form is disposed under the handler; later access throws `ObjectDisposedException` | the call-out reports that the caller did not survive |
+| Exception in a handler | `Application.ThreadException`, Continue offered | reported, process stops, unless the contract gives a channel |
 
-The controls rely on the [common runtime](reliability.md#the-stxlib-membrane)
-for the behavior of their storage, threads and calculations.
+## Where it lives
 
-### Memory that describes itself separately
+- Call-out primitive: {src}`include/gui_forms/event/call_out/call_out.hpp`,
+  checked by {src}`tools/check_call_outs.py`.
+- Range transition: {src}`src/controls/range_control/range_control.cpp`.
+- Text views: `TextBox::read_view` in
+  {src}`src/controls/panel/text_box/text_box.cpp`.
 
-STXlib retains the thread heaps and size classes of mimalloc's design.
-Its [allocator](reliability-memory.md) records the availability of a
-block in two bits outside the page. The allocator can find free space
-a word at a time. It can establish whether an address begins a live
-block without reading through the address.
+## See also
 
-That arrangement also eliminates a familiar source of corruption.
-A stray write to a released object can still damage application data.
-It cannot change a link in a free list inside that object. There is
-no such link.
-
-### Work with a definite lifetime
-
-Each root has a thread on which its controls change. Work reaches it
-through a [dispatcher](threading.md). Below the dispatcher, STXlib
-sets the stack policy, supplies locks and waits, and manages the
-lifetime of work in a [parallel batch](reliability-threads.md).
-
-The same attention to ownership makes a busy interface predictable
-when another program stops responding. The [I/O loop](bounded-io.md)
-reserves the storage for a stream in advance. An agent that stops
-reading can fill those buffers. At that point the producer can defer
-the next message. The reader's delay need never become a growing
-allocation in the application.
-
-### A drawing that travels with the application
-
-GUI.Forms shapes and draws its own [text](text-engine.md) and
-supplies the [arithmetic](reliability-math.md) behind rotations,
-plots, curves and gradients. An application can take its fonts,
-layout rules and numerical behavior with it from one desktop to
-another. The native host supplies the window, input and accessibility
-services.
-
-## When an operation cannot continue
-
-A file may be unavailable. A user can cancel a dialog. An application
-can reject a proposed edit. These outcomes belong to the operations
-that produce them. Each needs a way to tell its caller what happened
-and what it still owns.
-
-Consider instead a handler that throws after other observers have
-acted on a change. Simply restoring the old value would leave those
-observers acting on a history the control now denies. Where there
-is no defined recovery, GUI.Forms records the defect and stops the
-process. A logical stack preserves the context of the failure through
-exception unwinding. [Error handling](reliability-errors.md) describes
-the recovery available to each kind of caller.
-
-## From a desktop application to a dedicated instrument
-
-The property system, ownership rules, callback discipline and common
-runtime are part of the ordinary toolkit. A deployment can go further
-by deciding which services its program is allowed to acquire.
-
-A desktop application may welcome a theme chosen through its launch
-environment. An instrument panel may need the same presentation
-regardless of how it was launched. In a
-[high-integrity build](reliability-evidence.md) the automatic theme
-request is absent from the program. A separate
-[memory policy](../dev/strict_forms.md) can give the application a
-fixed region in which to allocate.
-
-The last question belongs to the people responsible for the instrument.
-How can they establish that the program they ship has the properties
-they depend on? [Why trust GUI.Forms?](why-trust-gui-forms.md) follows
-that question from the design of a control to the delivered binary.
+- [Reliability by design](reliability.md)
+- [Ownership, borrowing and reclamation](ownership.md)
+- [Memory and the allocator](reliability-memory.md)
+- [Check a build](reliability-evidence.md)

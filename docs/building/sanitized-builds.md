@@ -40,7 +40,7 @@ On macOS the sanitizer flags reach CMake through `CFLAGS`, `CXXFLAGS`,
 `OBJCXXFLAGS` and `LDFLAGS`, not `-DCMAKE_<LANG>_FLAGS`. `cmake/llvm.cmake`
 puts the pinned libc++ headers and runtime link flags in
 `CMAKE_<LANG>_FLAGS_INIT`, which a command-line `-DCMAKE_<LANG>_FLAGS`
-replaces. The tree would then compile against Homebrew's libc++ headers,
+replaces. The tree would then compile against the compiler's own libc++ headers,
 which lack declarations the pinned SDK uses, and leave the Objective-C++
 host uninstrumented. CMake reads those variables only when it first
 configures a tree, so a macOS tree configured with `-DCMAKE_<LANG>_FLAGS`

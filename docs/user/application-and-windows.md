@@ -2,8 +2,8 @@
 
 A GUI.Forms program has one **application** and one or more **windows**.
 The application is made first and owns what every window shares; a window
-is made next, usually from a form document; then the program attaches its
-behavior and runs the window:
+is made next, from a form document's generated class or in code; then the
+program attaches its behavior and runs the window:
 
 ```text
 load        configure              construct                       set up                  run
@@ -56,9 +56,9 @@ instrumentation).
 `create` connects to the native host before it compiles the theme: on
 macOS, `NSApplication`, the application menu and a first window made
 ahead and kept hidden; on Windows, COM, DPI awareness and the window
-class; on Linux, the X display. Those are waits on the operating system
-(tens of milliseconds warm on macOS), and they overlap the theme compile,
-the window's construction and whatever the program loads meanwhile. The
+class; on Linux, the X display. Those are waits on the operating system,
+and they overlap the theme compile, the window's construction and whatever
+the program loads meanwhile. The
 first `run` takes what `create` connected; `close` and the application's
 destructor release what no run took.
 

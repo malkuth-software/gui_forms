@@ -248,7 +248,7 @@ The layout is validated against the text: its ranges must be ordered, lie
 on grapheme boundaries and cover each line, and its boxes must be finite.
 A layout for an older revision is refused as stale.
 
-Until a current layout arrives, editing still works, but the caret and
+While no current layout has arrived, editing works and the caret and
 selection are not drawn. The editor draws the selection and caret over
 your frame, unless `set_draws_selection(false)` leaves them to you
 (`caret_rectangle`, `selection_rectangles`).

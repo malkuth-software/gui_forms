@@ -65,7 +65,7 @@ Its themed parts, motion values and ambient effects run on its own thread,
 and ambient frames tick on the display time its pacer names. An effect
 reading the backdrop samples the sub-surface's own backplane, never the
 window's. Overlays opened with `SurfaceRoot::open_overlay` inside it stay
-within its region; it opens no Popup or Splash window, since only a window
+within its region; it opens no Popup or Splash window, because only a window
 does.
 
 ## Talking to it

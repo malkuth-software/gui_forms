@@ -1,81 +1,119 @@
 # Designing a theme
 
-> Tactile, haptic imagery with diegetic verisimilitude that makes a peripersonal space equally appealing to young and
-> old: a bit professional, a bit quirky, a bit polished. A sense of object presence grounds the interface, subtle and
-> complementing the interface's purpose without distracting from it: something that can sit in the corner of the eye
-> without demanding attention, and still be pleasing to look at.
+A GUI.Forms theme changes how controls are drawn and nothing about what they do.
+Layout, target sizes, tab order and states belong to the control and the form:
+layout properties in a sheet are warnings that drop the declaration, and a change of
+illumination never changes a control's size. Every design decision is therefore a
+property value on a part in a state. Windows Forms gives a designer owner draw and
+WPF a replaceable `ControlTemplate`; a GUI.Forms theme has neither, and works only
+through the parts, roles and states the control types publish. This page gives the
+rules a theme is designed to and the GUI.Forms mechanism behind each. The syntax is
+in [GUI.Forms theme language](theme-language.md); a package's files and build are in
+[GUI.Forms themes](themes.md).
 
-The design brief for the Skeudoindustrial theme asks for two qualities
-that are easy to lose in each other's company. A window should have
-a personality you recognize out of the corner of your eye. While you
-work, your attention should go almost entirely to the information.
+## Contrast belongs to information
 
-GUI.Forms is still developing its own design language. This article
-explores one direction. The [theme language](theme-language.md)
-describes the operators and properties a sheet can use today.
+The highest contrast in a window goes to what the user reads and operates: values,
+scales, legends, the position of a thumb or fader, a lamp that reports a fault. The
+material behind them recedes.
 
-## Where the eye finds information
+- **Texture stays low in contrast.** A finish or pattern behind data keeps its
+  lightest and darkest points close; the ink over it carries the contrast. A finish's
+  `grain` (0.5 to 4) scales its features and its `seed` picks the noise
+  ([Surface finishes](theme-fills.md#surface-finishes)). The node canvas enforces the
+  rule for its own textures: each layer is at most 3% contrast
+  ([Background textures](theme-control-parts.md#background-textures)).
+- **Saturated light reports state.** A lit lens, a danger key, a latched tool: color
+  at full chroma marks what changed, so the stock body and chrome stay neutral.
+- **Finishes go on small parts.** A finish is evaluated for every device pixel when
+  the part bakes. A bake costs at most `maximum_bake_operations` (2^30 declared
+  operations, {src}`include/gui_forms/engine/primitive_registry/primitive_registry.hpp`);
+  a part past it draws the built-in recipe instead of the theme's. A large face takes
+  a plain paint or a gradient. A glint costs about eight times a finish.
+- **Text is checked over the face it sits on.** A `contrast` relation measures ink
+  against a part's resting face, averaged over 17 positions along its gradients
+  ([What the checks measure](theme-depth-checks.md#what-the-checks-measure)). A face
+  drawn from a pattern or a finish is not measured, and a highlight crossing the
+  letters barely moves the average, so both are inspected on screen.
 
-Imagine a heat map of local visual entropy over a mixer. Every letter,
-tick, gleam, seam and change of texture contributes some variation.
-Where would you want the heat? Along the scale, in the changing
-values, at the position of the faders and in the one channel that
-has begun to clip. The expanse of material behind them should register
-faintly, even when it has a recognizable finish.
+The industrial demo theme ({src}`demo/themes/industrial/industrial.theme.css`) follows
+these rules: a plain gray-green body, a satin powder coat on the keys only, a
+hammered finish in the wells, and the indicator lamp's lens as the only saturated
+light on the panel.
 
-Try putting a fine brushed texture on the panel. At arm's length
-the grain may be nearly invisible. Repeat it at full contrast behind
-twelve channels and the panel begins to compete with the scales.
-Reduce the difference between its lightest and darkest strokes.
-Bring the grain out where the light catches a bevel. The material
-remains legible to someone who looks for it.
+```css
+group-box::part(face) { background: var(--industrial-body); seat: 1px; }
+button::part(face) {
+  background: finish(orange-peel, var(--industrial-key), var(--industrial-key-shade), 7);
+  seat: 6%;
+}
+check-box::part(well), radio-button::part(well) {
+  background: finish(hammertone, var(--industrial-well), var(--industrial-flake), 3);
+  seat: -10%;
+}
+```
 
-A map measures variation. A single solid lamp can carry the most
-important information in the window. Check the design by asking
-someone to find the overloaded channel while adjusting another one.
+## A part shows how it is operated
 
-## The pleasure of a physical object
+- **One light, from the upper left.** Seats, surface finishes and rim relief are lit
+  from the upper left. A theme's own gradients and
+  `box-shadow` agree with that light, or the window shows two light sources.
+- **Height by role.** `seat` raises a key above its panel with a contact shadow and
+  sinks a well below it ([Seats](theme-fills.md#seats)). Give each role one height:
+  keys a share of their shorter side, wells negative, panels a small fixed length.
+- **Pressing moves the face, not the layout.** `pressed-offset` in `@structure` moves
+  pressed content up to 8 units ([Floors](theme-compilation.md#floors)); a light-map
+  key's `press` and `travel` sink it in its box
+  ([Light maps](theme-light-maps.md#light-maps)). The legend stays readable in both
+  positions.
+- **Latched differs from momentary.** A latched control keeps its state after release,
+  so it takes a treatment `:active` does not: GUI.Theme draws a latched ribbon tool as
+  a gold [dithered plate](theme-fills.md#dithered-plates) in Depth.
+- **Lamps report, faces carry.** An indicator lamp lights its lens in `:state(on)`
+  and `:state(error)`; a danger key glows over its own face, inside its edge, so no
+  light falls on its neighbors
+  ([Indicator lamps and danger keys](theme-control-parts.md#indicator-lamps-and-danger-keys)).
 
-Contrast alone can distinguish the active button from its neighbours.
-It has little to say about what pressing it might feel like. A key
-seated in a narrow recess, with a bright lip and a contact shadow,
-suggests travel before anyone touches it. Press the key and the lip
-sinks below the rim. The letter stays legible. A lamp behind the key
-can stay lit after the finger has left it.
+```css
+ribbon::part(command-face):checked { primitive: dithered-plate; }
+button::part(face):state(danger) { glow: #ff6a4a 4px; glow-placement: over; }
+```
 
-The animated icons of Windows 98, the glass and edge lighting of Vista
-and the turning ring of Windows 7 gave small actions recognizable
-character. Windows Media Player skins and the work published on
-WinCustomize went further. A designer could give an entire player the
-appearance and manners of a particular instrument. Recreating that
-freedom in a reusable theme means deciding which details belong to
-the material, which belong to a movable part and which report state.
+## What a treatment costs
 
-Give the whole instrument one light source. Set legends on keys and
-readings in displays. Let a small mechanical movement distinguish a
-latched control from a momentary one. A theme can be playful in the
-way a switch settles and thoroughly conventional about tab order.
+A still treatment is drawn once and reused; a moving one asks for frames for as long
+as it moves.
 
-## What the finish costs
+| Treatment | When GUI.Forms draws it again |
+|---|---|
+| Fills, finishes, seats, borders, dithered plates | On a change of state, size, display scale or theme; the bake is cached between |
+| Texture generator (`lcd-film`, `lcd-ink`) | When a parameter, the size, the scale or the control's inputs change, never per frame |
+| `transition` | Each frame of the transition, at most 400 ms |
+| `animation` played once on entering a state | Each frame of the keyframes |
+| `animation-iteration-count: infinite` | Up to 30 frames a second (`animation-frame-rate`) for as long as it runs |
+| A value reading an engine input (`--pointer-x`, `--time-in-state`) | Evaluated per frame; every other value is folded when the sheet compiles |
 
-A carefully drawn stationary bezel can be cheaper over a minute of
-use than a faint reflection that sweeps continuously across the panel.
-The first can live in a retained picture. The second keeps asking for
-new frames. Spend the work where a change has meaning. Test a moving
-needle with the dial held still, then with the entire dial redrawn.
-Compare the affected area and the time to return to idle.
+Reduced motion is applied by the GUI.Forms theme engine; a theme cannot opt out. A
+danger key's pulse holds steady and progress stripes hold still
+(`stripe-reduced-motion`). Spend frames where a change carries meaning: a still bezel
+drawn into a material costs one bake, a reflection that sweeps continuously costs a
+frame for as long as it runs.
 
-## Test one decision at a time
+## Checking a decision
 
-| Question | Study | Keep the treatment when… |
+| Question | How to check it in GUI.Forms | Keep the treatment when |
 |---|---|---|
-| Where does the eye land? | Compare an idle window with one changed value at thumbnail size. | You can locate the change and still read the surrounding data at full size. |
-| What can I press? | Compare a label, a button, its pressed state and keyboard focus in grayscale. | Shape and focus remain legible without hue. |
-| What moved? | Compare the first and last frame with motion disabled. | The final frame communicates the outcome on its own. |
-| What did it cost? | Repeat the interaction at the same scale and window size. Compare damaged area, frame time and idle redraws. | Extra work stays near the changed control and ends with the transition. |
+| Where does the eye land? | An idle window beside one with a single changed value, at thumbnail size | The change is found at once and the data around it reads at full size |
+| Is every text readable? | `gui_forms_theme_check --depth`, and `@relations` with `contrast(ink, every-layer, 4.5)` | Every relation reads `ok`; rows marked `not measured` are inspected on screen |
+| What can be pressed? | The window in `@media (forced-colors: active)`, and in grayscale | Shape and focus stay legible without hue |
+| What moved? | The first and last frame with reduced motion on | The last frame states the outcome alone |
+| What did it cost? | The invalidation overlay (`GUI_FORMS_DEBUG_INVALIDATION=1`, [Debugging](debugging.md)) and `MetricsSnapshot::engine_dither_degradations` | Repainted areas stay on the changed control and end with the transition |
 
-Begin with the [control parts](theme-control-parts.md) and
-[fill operators](theme-fills.md). Check the result in light, dark and
-forced contrast where available. Declare [depth relations](theme-depth-checks.md)
-to catch regressions. A successful compile checks declared relationships.
-The final decision still depends on the task and the rendered window.
+Check light, night and forced colors, at display scales 1 and 2. Declared relations
+catch a regression at compile time; they do not decide whether a look serves its task.
+
+## See also
+
+- [Control-specific theme properties](theme-control-parts.md)
+- [Theme fills and gradients](theme-fills.md)
+- [Perceptual depth checks](theme-depth-checks.md)

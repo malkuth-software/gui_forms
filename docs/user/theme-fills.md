@@ -93,7 +93,7 @@ it only where it also selects `primitive: material`.
 ## Rim relief
 
 Rim relief is deprecated: GUI.Theme draws none, and it stays for the
-compatibility packages that use it (`candy`). New themes take depth
+compatibility packages that use it (`candy`). Other themes take depth
 from [dithered plates](#dithered-plates), seats and shadows.
 
 `rim-relief` takes `none` or a mode, a positive width and a strength from
@@ -192,7 +192,7 @@ rounds the distance to the nearest device pixel. A painter without
 group effects skips a blurred or expanded shadow. Forced colors omit
 all text shadows.
 
-A halo in the ground's own colour softens a textured ground behind each
+A halo in the ground's own color softens a textured ground behind each
 word; the glyphs keep their coverage.
 
 ```css

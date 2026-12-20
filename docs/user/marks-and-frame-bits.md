@@ -104,8 +104,8 @@ The order is fixed:
      written under these very states, nothing (a press and its release, a
      hover on and off, inside one frame); if these states were described
      before, that remembered specification is presented, no routine runs
-     and the region is only where its picture differs from the one shown; if new,
-     one description, remembered in turn. Up to eight specifications are
+     and the region is only where its picture differs from the one shown;
+     otherwise one description, remembered in turn. Up to eight specifications are
      remembered per control; any other mark on it drops them. For every
      other type a state mark is a paint mark.
    - **Escalation**: a container type may take a child's kinds as its own
@@ -157,17 +157,17 @@ out-of-view control owes its description but does not run until shown. The
 engines' shown test reads `hidden` from its inputs along the ancestor chain;
 the kept bit only detects a change.
 
-## What a port should expect
+## Coming from Windows Forms
 
-| Windows Forms | GUI.Forms |
-|---|---|
-| `Invalidate()` | `invalidate(Dirty::paint)`; most code never calls it, property writes mark |
-| `Invalidate(Rectangle)` | `invalidate(Rect)`: a localized mark |
-| `Invalidate(true)` (children) | `invalidate_subtree(Dirty)` |
-| `PerformLayout` after a batch | not needed; the settle step merges marks. `perform_layout()` exists for an explicit early flush |
-| handler toggles state repeatedly in one event | one decision at the settle step, from the final state |
-| owner-draw control repaints on hover | state mark; a remembered picture is reused if one exists for that state |
-| theme or font change invalidates everything | style mark on what changed; kept resolutions cleared for those controls only |
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Repaint a control | `Invalidate()` | `invalidate(Dirty::paint)`; property writes mark, so most code never calls it |
+| Repaint part of a control | `Invalidate(Rectangle)` | `invalidate(Rect)`: a localized mark |
+| Repaint the children too | `Invalidate(true)` | `invalidate_subtree(Dirty)` |
+| Lay out after a batch of writes | `PerformLayout` | nothing: the settle step merges marks; `perform_layout()` lays out early on request |
+| A handler toggles a state several times in one event | each toggle adds to the update region; one `WM_PAINT` paints the result | one decision at the settle step, from the final state |
+| An owner-drawn control repaints on hover | `OnPaint` runs after each hover invalidation | a state mark; a remembered picture for that state is presented without running the routine |
+| A theme or font change | system events, often handle recreation | a style mark on what changed; kept resolutions cleared for those controls only |
 
 ## Where it lives
 

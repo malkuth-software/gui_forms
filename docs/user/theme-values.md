@@ -70,7 +70,7 @@ A color can be derived from another, so a theme follows its accent by itself:
   ground with it.
 
 All fold when the sheet is compiled, as every color function does, after custom
-properties are substituted and `env()` is read, so a theme compiled again with a new
+properties are substituted and `env()` is read, so a theme compiled again with another
 accent derives again. A color derived from a role keeps the role, as a mix of roles does
 (`oklch(from role(ordinary-line) l c h / 0.5)`, `contrast-hold(role(ink-on-paper), 7, ...)`),
 so a theme can shade its roles and forced high contrast still replaces each by what it
@@ -115,7 +115,7 @@ interpolation, so equal hints give the same sample on every host, in either
 scheme and after relaunch. A hint with chroma below 0.025 gives the fallback
 as written, alpha included; the hint's alpha chooses nothing. The hint itself
 is not changed: `env(system-accent)` still reads it raw, and a program's own
-colour stays its own. The standard blues `#007AFF`, `#0A84FF`, `#0078D4` and
+color stays its own. The standard blues `#007AFF`, `#0A84FF`, `#0078D4` and
 `#0078D7`, and `#0000FF`, all give `#326CB4`. Use the sample's hue in
 relative OKLCH colors to choose lightness independently for each surface.
 

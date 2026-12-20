@@ -80,8 +80,8 @@ The overlay never draws into the window's raster. The host composites it at
 present time onto a copy of the presented frame and presents only the areas
 it draws on, so the overlay causes no damage of its own and its fading
 repaints are never reported. When an outline fades, the host presents that
-area again from the raster, so nothing is left behind. The fade is driven at
-about 30 frames a second (a timer on Windows and macOS, the event loop's wait
+area again from the raster, so nothing is left behind. The fade steps every
+33 ms (a timer on Windows and macOS, the event loop's wait
 on Linux) and stops with the last outline. On macOS a fade step asks AppKit
 to draw the outlined areas; with nothing owed that draw copies the raster and
 paints nothing.
@@ -113,7 +113,7 @@ has letters (shown upper case), digits and the punctuation
 ## The invalidation trace
 
 The same marks as text: set `GUI_FORMS_TRACE_INVALIDATION=1` before the
-program starts (the older `GUI_FORMS_TRACE_LAYOUT_INVALIDATION` turns on the
+program starts (`GUI_FORMS_TRACE_LAYOUT_INVALIDATION` is an alias that turns on the
 same trace). Every mark the overlay would draw then writes one line to
 standard error, whether or not the overlay is on:
 
@@ -244,7 +244,7 @@ std::uint64_t chunk_allocations_during(gf::Window& window) {
   `counted()` is read; scopes nest. `counted()` on another thread throws
   `std::logic_error`.
 - `allocation_statistics()` reads the process-wide counters (every thread,
-  since the process started) and `thread_allocation_statistics()` the
+  from process start) and `thread_allocation_statistics()` the
   calling thread's. Neither is ever reset.
 - `AllocationCounts` holds allocations, releases, allocated bytes and
   released bytes. `AllocationStatistics::to_json()` names every subsystem,
@@ -284,8 +284,8 @@ a shared library or plugin cannot replace `operator new`.
 
 When the C ABI library is unloaded, or the process ends, its static
 destructors never see `std::bad_alloc`. On Windows they run at the DLL's
-detach, where STXlib's allocator may refuse a new block once the process's
-other threads have stopped; from then on such a block comes from a small
+detach, where STXlib's allocator can refuse a new block once the process's
+other threads have stopped; a refused block then comes from a 256 KiB
 reserve inside the library, and a destructor that needs more than the
 reserve holds ends the process with an `out_of_memory` record named
 `gf.allocation.teardown_reserve`, which is a defect to report. Releasing

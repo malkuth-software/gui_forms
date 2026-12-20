@@ -58,8 +58,8 @@ accept and cancel buttons go to the host's window, or a control.
 ### Hot reload
 
 Load again whenever a file changes. A load that succeeds replaces the
-shown tree with the new one in one step: the old tree is removed and the
-new one added inside one layout suspension, so no frame shows half of
+shown tree with the loaded one in one step: the shown tree is removed and the
+loaded one added inside one layout suspension, so no frame shows half of
 each. A load that is refused leaves the shown tree as it was, and
 `check()` says why. The program shows the refusal and keeps the last good
 interface on screen; it never has to stop.

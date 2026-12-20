@@ -1,15 +1,15 @@
 # Reproducible floating point
 
-GUI.Forms can replay a drawing on another processor and get the same
-answer down to the last bit. STXlib delivers that consistency at
-speeds competitive with native math libraries, without `-ffast-math`.
-For double-precision sine and cosine it also comes within a hair of
-the half-unit limit imposed by rounding itself.
+GUI.Forms replays a drawing on another processor and gets the same
+result to the last bit. The core, the controls and the renderer compute
+trigonometry with STXlib's own functions, compiled without `-ffast-math`
+and without floating-point contraction, instead of the host's `libm`.
+Double-precision sine and cosine are bounded to 0.51 ulp, against the
+0.5 ulp that rounding alone imposes.
 
-A circle should be the same circle on every machine. For most of its
-circumference a difference in the last bit of a coordinate would be
-invisible. At an edge that falls precisely between two pixels, that
-last bit can decide which pixel belongs to the circle.
+For most of a circle's circumference a difference in the last bit of a
+coordinate is invisible. At an edge that falls exactly between two
+pixels, that bit decides which pixel belongs to the circle.
 
 The same decision occurs in an animated transition, a gradient and
 the choice of the last tick on a plot. Such differences are especially
@@ -45,21 +45,21 @@ keeping the value of the expression fixed.
 
 ## How two machines can draw different circles
 
-Ordinarily a call to `sin` leaves the approximation to the host's
+In most C++ programs a call to `sin` leaves the approximation to the host's
 mathematical library. Two libraries can both meet a demanding accuracy
 target and return different answers. Even two builds of the same
 source can disagree if the compiler is free to choose where to round.
 
-Take two numbers just to either side of one. Multiply them and
+Take two numbers immediately to either side of one. Multiply them and
 subtract one.
 
 <div style="font-size:1.22em;overflow-x:auto;padding:.45em 0"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="One plus two to the minus 27 times one minus two to the minus 27, less one."><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>27</mn></mrow></msup><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>27</mn></mrow></msup><mo stretchy="false">)</mo><mo>−</mo><mn>1</mn></math></div>
 
 On paper the answer is −2⁻⁵⁴. In double precision the product falls
 exactly halfway between one and the preceding number. Rounded to the
-nearest even result, the product becomes one. Subtracting one now
-gives zero. A fused multiply and add keeps the entire product until
-after the subtraction and gives −2⁻⁵⁴.
+nearest even result, the product becomes one. Subtracting one then
+gives zero. A fused multiply and add keeps the entire product through
+the subtraction and gives −2⁻⁵⁴.
 
 Both answers follow from ordinary floating-point arithmetic. To
 reproduce a calculation, the place where it rounds is part of the
@@ -104,7 +104,7 @@ into zero.
 
 ## How an angle becomes a table index
 
-Imagine drawing a circle by marking the ends of a diameter. Bisect
+Draw a circle by marking the ends of a diameter. Bisect
 the two arcs and the four points make a square. Bisect them again and
 the square becomes an octagon. At every step one decision identifies
 which half of an arc contains the point we want.
@@ -181,12 +181,12 @@ separates the answer into three parts.
 The inward correction begins with −*r*²/2 before projection onto
 the vertical axis. The correction along the tangent begins with
 −*r*³/6. Travelling a distance *r* along
-the tangent takes us a little too far along it. Halve the angle and
+the tangent goes a little too far along it. Halve the angle and
 that overshoot falls to about an eighth of its former size.
 
 ### An exact multiply and add
 
-Ordinarily the rounding of the large leading terms would matter more
+Without care the rounding of the large leading terms would matter more
 than either small correction. STXlib chooses the spacing of those
 terms so the processor can represent the leading calculation exactly.
 
@@ -207,7 +207,7 @@ curvature and overshoot, then combines the two parts of the answer.
 The nearest of 256 points is at most π/256 radians away. Bisect
 each arc once more and the eighth power of the remaining angle
 falls by a factor of 256. A single extra bit of index can save eight
-bits of error in that term. The useful question is where a larger
+bits of error in that term. The design question is where a larger
 table stops paying for itself. With 256 points the half-turn kernel
 needs terms only through degree eight. For ordinary power-of-two
 Fourier transforms through 256 points every rotation is already
