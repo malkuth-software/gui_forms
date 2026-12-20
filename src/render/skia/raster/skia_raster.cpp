@@ -3205,7 +3205,10 @@ void SkiaRaster::stroke_rounded_rect(Rect rect, double radius, Color color,
         SkPaint paint = make_paint(color);
         // The stroke is centred on the edges. Snapped, it is the ring between
         // its snapped outer and inner bounds, in device space as a rounded
-        // fill snaps its bounds; the corners keep their antialiasing.
+        // fill snaps its bounds; the corners keep their antialiasing. A
+        // square corner stays square outside too, as
+        // stroke_rounded_rect_corners draws it: a paint list draws this call
+        // through that one, so both give the same pixels.
         const double half = width * 0.5;
         const SnapTransform transform = (*impl_).snap_transform_of(*canvas);
         SkRect outer{};
@@ -3215,7 +3218,7 @@ void SkiaRaster::stroke_rounded_rect(Rect rect, double radius, Color color,
             snapped_device_rect(transform, outset_rect(rect, -half), inner);
         if (snapped) {
             const double bounded = std::clamp(radius, 0.0, std::max(0.0, std::min(rect.width, rect.height) * 0.5));
-            const SkVector outer_radii = device_radii(transform, bounded + half, outer);
+            const SkVector outer_radii = device_radii(transform, bounded > 0.0 ? bounded + half : 0.0, outer);
             const SkRRect outer_shape = SkRRect::MakeRectXY(outer, outer_radii.x(), outer_radii.y());
             (*canvas).save();
             (*canvas).resetMatrix();

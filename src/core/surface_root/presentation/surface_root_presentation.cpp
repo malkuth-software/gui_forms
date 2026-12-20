@@ -721,8 +721,16 @@ PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& req
 void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect rectangle,
                                        const SurfaceMaterial& backplane, const bool starts_clear) {
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    candidate.save();
-    candidate.clip_rect(rectangle);
+    // The material is painted over the window's bounds, so a rectangle
+    // that holds them clips nothing: no state calls are issued for it. The
+    // transaction issues the same calls as the batch, whose list item for
+    // the backplane carries no scope of its own.
+    const bool clips = !(rectangle.x <= window_bounds.x && rectangle.y <= window_bounds.y &&
+                         rectangle.right() >= window_bounds.right() && rectangle.bottom() >= window_bounds.bottom());
+    if (clips) {
+        candidate.save();
+        candidate.clip_rect(rectangle);
+    }
     if (starts_clear) {
         PaintGroup cleared{};
         cleared.bounds = rectangle;
@@ -734,7 +742,9 @@ void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect recta
     } else {
         paint_backplane_material(candidate, window_bounds, backplane);
     }
-    candidate.restore();
+    if (clips) {
+        candidate.restore();
+    }
 }
 
 bool SurfaceRoot::bake_backplane(const Rect window_bounds, const SurfaceMaterial& backplane) {
