@@ -1942,7 +1942,9 @@ public:
     // relative_pointer_ended once (not for an owner already disposed);
     // false, raising nothing, without a mode.
     bool end_relative_pointer(RelativePointerEnd reason = RelativePointerEnd::released);
-    [[nodiscard]] Control::Ptr relative_pointer_owner() const noexcept { return relative_pointer_.owner.lock(); }
+    [[nodiscard]] Control::Ptr relative_pointer_owner() const noexcept {
+        return relative_pointer_.hold ? (*relative_pointer_.hold).owner.lock() : Control::Ptr{};
+    }
     // What this window's host can do; a window with no host derives deltas
     // from positions and can do nothing else.
     [[nodiscard]] RelativePointerSupport relative_pointer_support() const;
@@ -4747,24 +4749,29 @@ private:
     std::uint64_t captured_pointer_id_{};
     // The pointer whose primary press came last (capture_pointer's default).
     std::uint64_t pressed_pointer_id_{1U};
-    // Relative pointer mode (begin_relative_pointer). owner: observed, the
-    // mode ends with it. virtual_position: a locked pointer's position in
+    // Relative pointer mode (begin_relative_pointer). The mode in force is
+    // `hold`, present only while one is (state-machine audit C3: suspended
+    // and the mode's fields cannot outlive it). owner: observed, the mode
+    // ends with it. virtual_position: a locked pointer's position in
     // window units, moved by deltas and clamped to the window (the release
-    // regions read it). last_position: the last absolute pointer position,
-    // for deltas derived from positions (no host deltas). press_button: an
-    // until_release mode's button. escape_taken: the Escape that ended a
-    // mode, whose release is taken too. regions: the shell's release
-    // regions (shape maximum_pointer_release_regions; region_count live).
-    struct RelativePointerRecord final {
+    // regions read it). press_button: an until_release mode's button.
+    // Across modes: last_position, the last absolute pointer position, for
+    // deltas derived from positions (no host deltas); escape_taken, the
+    // Escape that ended a mode, whose release is taken too; regions, the
+    // shell's release regions (shape maximum_pointer_release_regions;
+    // region_count live); the counters.
+    struct RelativePointerHold final {
         Control::WeakPtr owner{};
         RelativePointerRequest request{};
         RelativePointerGrant grant{};
-        bool active{};
         bool suspended{};
-        bool escape_taken{};
         Point virtual_position{};
-        stxlib::Optional<Point> last_position{};
         PointerButton press_button{PointerButton::none};
+    };
+    struct RelativePointerRecord final {
+        std::optional<RelativePointerHold> hold{};
+        bool escape_taken{};
+        stxlib::Optional<Point> last_position{};
         std::array<Rect, maximum_pointer_release_regions> regions{};
         std::size_t region_count{};
         std::uint64_t grants{};
@@ -4844,18 +4851,20 @@ private:
         std::array<TouchPanSample, touch_pan_sample_capacity> samples{};
         std::size_t sample_count{};
         std::size_t next_sample{};
-        // The fling: its target (the latched control), the pointer and
+        // The fling in progress, present only while one is (state-machine
+        // audit C5): its target (the latched control), the pointer and
         // position its wheels carry, its velocity (logical units per second,
-        // as wheel deltas: content follows the finger), the target's pan
-        // position before the last step, and the time of the last frame.
-        bool flinging{};
-        Control::WeakPtr fling_target{};
-        std::uint32_t fling_pointer_id{};
-        Point fling_position{};
-        Point velocity{};
-        bool ticked{};
-        FrameTime last_frame{};
-        FrameRequestToken frames{};
+        // as wheel deltas: content follows the finger), the time of the
+        // last frame (none before the first), and its frames.
+        struct Fling final {
+            Control::WeakPtr target{};
+            std::uint32_t pointer_id{};
+            Point position{};
+            Point velocity{};
+            std::optional<FrameTime> last_frame{};
+            FrameRequestToken frames{};
+        };
+        std::optional<Fling> fling{};
         // Set while the fling dispatches its own wheel, so that wheel does
         // not interrupt it.
         bool dispatching{};
@@ -4872,17 +4881,21 @@ private:
     // snaps (observed), the pointer and position its wheels carry, the
     // travel still to go (wheel-signed), the earliest frame it may start
     // (a touchpad's momentum may follow its ended), and its frames.
-    struct ScrollSnapRecord final {
-        bool waiting{};
-        bool gliding{};
+    // The snap is present only while one runs (state-machine audit C5): it
+    // waits for not_before, then glides.
+    enum class SnapPhase : std::uint8_t { waiting, gliding };
+    struct ScrollSnap final {
+        SnapPhase phase{SnapPhase::waiting};
         Control::WeakPtr target{};
         std::uint32_t pointer_id{};
         Point position{};
         Point remaining{};
         FrameTime not_before{};
-        bool ticked{};
-        FrameTime last_frame{};
+        std::optional<FrameTime> last_frame{};
         FrameRequestToken frames{};
+    };
+    struct ScrollSnapRecord final {
+        std::optional<ScrollSnap> snap{};
         // Set while the snap dispatches its own wheel, so that wheel does
         // not interrupt it or start another snap.
         bool dispatching{};

@@ -2800,15 +2800,15 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     }
     // A press or a wheel that is not the fling's own ends a running touch
     // fling before it is routed (window_touch_pan.cpp).
-    if (touch_pan_.flinging && !touch_pan_.dispatching) {
+    if (touch_pan_.fling && !touch_pan_.dispatching) {
         interrupt_touch_fling(event);
     }
-    if ((scroll_snap_.waiting || scroll_snap_.gliding) && !scroll_snap_.dispatching) {
+    if (scroll_snap_.snap && !scroll_snap_.dispatching) {
         interrupt_scroll_snap(event);
     }
     // A confined or locked relative pointer takes buttons and the wheel as
     // its samples (no routing, no derived clicks); free mode routes on.
-    if (relative_pointer_.active && relative_pointer_takes_pointer(event)) {
+    if (relative_pointer_.hold && relative_pointer_takes_pointer(event)) {
         return true;
     }
     // The input state sees the event before any control does.
