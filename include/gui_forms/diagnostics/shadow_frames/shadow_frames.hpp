@@ -22,6 +22,7 @@
 // ShadowFrameCall; ShadowFrameScope stays for the C++ API before 1.0.
 
 #include "gui_forms/export/application_export.hpp"
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -73,18 +74,44 @@ inline constexpr std::size_t shadow_frame_name_capacity = 32U;
 // The frames a thread records. Deeper frames are counted, not recorded.
 inline constexpr std::size_t shadow_stack_capacity = 64U;
 
-// One frame. Fields a kind does not use are zero and empty. The text arrays
-// hold subject_size and name_size bytes; the bytes past them are zero.
+// A frame's text: at most Capacity bytes and its size, which only assign
+// sets, so the size never passes the bytes. The bytes past the size are zero.
+template <std::size_t Capacity>
+class ShadowFrameText final {
+public:
+    static constexpr std::size_t capacity = Capacity;
+
+    constexpr ShadowFrameText() noexcept = default;
+
+    // Holds the first min(text.size(), Capacity) bytes of `text` (the
+    // library cuts a frame's text at a whole UTF-8 sequence before).
+    void assign(const std::string_view text) noexcept {
+        const std::size_t kept = std::min(text.size(), Capacity);
+        bytes_.fill('\0');
+        std::copy_n(text.data(), kept, bytes_.data());
+        size_ = static_cast<std::uint32_t>(kept);
+    }
+
+    [[nodiscard]] constexpr std::string_view view() const noexcept { return std::string_view(bytes_.data(), size_); }
+    [[nodiscard]] constexpr std::size_t size() const noexcept { return size_; }
+    // All Capacity bytes, the zeros past the size included: the C record's
+    // field, whole.
+    [[nodiscard]] constexpr std::span<const char, Capacity> bytes() const noexcept { return bytes_; }
+
+private:
+    std::array<char, Capacity> bytes_{};
+    std::uint32_t size_ = 0U;
+};
+
+// One frame. Fields a kind does not use are zero and empty.
 struct GUI_FORMS_API ShadowFrame final {
     ShadowFrameKind kind = ShadowFrameKind::library_call;
     std::uint32_t flags = 0U;
     std::uint32_t interface_id = 0U;
     std::uint32_t function_index = 0U;
     std::uint64_t sequence = 0U;
-    std::uint32_t subject_size = 0U;
-    std::uint32_t name_size = 0U;
-    std::array<char, shadow_frame_subject_capacity> subject{};
-    std::array<char, shadow_frame_name_capacity> name{};
+    ShadowFrameText<shadow_frame_subject_capacity> subject{};
+    ShadowFrameText<shadow_frame_name_capacity> name{};
 };
 
 // The calling thread's stack beside its frames. depth counts every frame

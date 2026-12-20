@@ -83,10 +83,11 @@ gf_shadow_frame c_frame(const ShadowFrame& frame) noexcept {
     record.table_id = frame.interface_id;
     record.slot_index = frame.function_index;
     record.sequence = frame.sequence;
-    record.subject_size = frame.subject_size;
-    record.name_size = frame.name_size;
-    std::memcpy(record.subject, frame.subject.data(), sizeof(record.subject));
-    std::memcpy(record.name, frame.name.data(), sizeof(record.name));
+    record.subject_size = static_cast<std::uint32_t>(frame.subject.size());
+    record.name_size = static_cast<std::uint32_t>(frame.name.size());
+    // Whole fields: their sizes are the texts' capacities (static_asserts above).
+    std::memcpy(record.subject, frame.subject.bytes().data(), sizeof(record.subject));
+    std::memcpy(record.name, frame.name.bytes().data(), sizeof(record.name));
     return record;
 }
 

@@ -16,7 +16,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <span>
 #include <string_view>
 
@@ -68,22 +67,10 @@ ShadowFrame frame_of_record(const stxlib::ShadowFrameRecord& record) noexcept {
     frame.interface_id = static_cast<std::uint32_t>(record.first);
     frame.function_index = static_cast<std::uint32_t>(record.second);
     frame.sequence = record.sequence;
-    // STXlib's capacities are the library's (static_asserts below); min()
-    // keeps a record from another layout from overrunning the fields.
-    const std::size_t subject_size = std::min<std::size_t>(record.subject_count, shadow_frame_subject_capacity);
-    const std::size_t name_size = std::min<std::size_t>(record.name_count, shadow_frame_name_capacity);
-    frame.subject_size = static_cast<std::uint32_t>(subject_size);
-    frame.name_size = static_cast<std::uint32_t>(name_size);
-    // The record's own views carry its arrays' bytes; min() above keeps the
-    // copy inside both.
-    if (subject_size != 0U) {
-        const stxlib::TextView subject = record.subject_text();
-        std::memcpy(frame.subject.data(), subject.data(), subject_size);
-    }
-    if (name_size != 0U) {
-        const stxlib::TextView name = record.name_text();
-        std::memcpy(frame.name.data(), name.data(), name_size);
-    }
+    // STXlib's capacities are the library's (static_asserts below); the
+    // texts hold at most their capacity whatever a record carries.
+    frame.subject.assign(platform::standard_text(record.subject_text()));
+    frame.name.assign(platform::standard_text(record.name_text()));
     return frame;
 }
 

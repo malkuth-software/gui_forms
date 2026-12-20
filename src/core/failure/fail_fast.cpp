@@ -284,9 +284,9 @@ void write_shadow_frames(const FailureSnapshot& snapshot) noexcept {
             line.append_number(frame.function_index);
         }
         line.append(" ");
-        line.append(std::string_view(frame.subject.data(), frame.subject_size));
+        line.append(frame.subject.view());
         line.append(" ");
-        line.append(std::string_view(frame.name.data(), frame.name_size));
+        line.append(frame.name.view());
         line.append(" ");
         line.append_number(frame.sequence);
         line.write();

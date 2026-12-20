@@ -176,7 +176,7 @@ using InputSlot = stx::Index<maximum_expression_inputs>;
 using ExpressionInputs = stx::Array<double, maximum_expression_inputs>;
 
 InputSlot input_slot(const ExpressionInputIndex position) noexcept {
-    return InputSlot::wrapped(position.value);
+    return InputSlot::wrapped(position.value());
 }
 InputSlot input_slot(EngineInput input) noexcept {
     return input_slot(engine_input_position(input));
