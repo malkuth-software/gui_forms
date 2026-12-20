@@ -4760,7 +4760,7 @@ void SurfaceRoot::revoke_focus_scopes_for_subtree(
 }
 
 void SurfaceRoot::plan_focus_succession(const Control::Ptr& removed, const Control::Ptr& focused) {
-    focus_succession_ = PendingSuccession{};
+    focus_succession_.reset();
     // The window's own root withdrawn is restore_focus's: no successor.
     if (!removed || !focused || removed == root_) {
         return;
@@ -4770,7 +4770,6 @@ void SurfaceRoot::plan_focus_succession(const Control::Ptr& removed, const Contr
     SuccessionWalk walk{};
     collect_succession_candidates(traversal_root, removed, walk);
     PendingSuccession pending{};
-    pending.owed = true;
     pending.removed_id = (*focused).runtime_id();
     pending.removed_stable_id = std::string((*focused).stable_id().value());
     if (walk.removed_seen) {
@@ -4830,12 +4829,13 @@ bool SurfaceRoot::succession_target(const Control::Ptr& control) const {
 
 bool SurfaceRoot::settle_focus_succession() {
     // Taken first: a removal the handlers make plans its own succession.
-    PendingSuccession pending = std::move(focus_succession_);
-    focus_succession_ = PendingSuccession{};
+    std::optional<PendingSuccession> owed = std::move(focus_succession_);
+    focus_succession_.reset();
     // Focus given elsewhere since the removal has settled it.
-    if (!pending.owed || focused_.lock()) {
+    if (!owed || focused_.lock()) {
         return true;
     }
+    const PendingSuccession& pending = *owed;
     FocusSuccession succession{};
     succession.removed_id = pending.removed_id;
     succession.removed_stable_id = pending.removed_stable_id;
@@ -4853,7 +4853,7 @@ bool SurfaceRoot::settle_focus_succession() {
         return false;
     }
     // A handler that gave focus itself, or removed more, has decided.
-    if (focused_.lock() || focus_succession_.owed) {
+    if (focused_.lock() || focus_succession_.has_value()) {
         return true;
     }
     const Control::Ptr chosen = succession.successor;
@@ -7043,7 +7043,7 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
     // layout; its handlers may change the tree, which settles again. Not
     // inside a semantic snapshot's own settle, where a handler could not
     // read semantics: the next settle moves focus.
-    if (focus_succession_.owed && !laying_out() && !frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
+    if (focus_succession_.has_value() && !laying_out() && !frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
         if (!settle_focus_succession()) {
             return;
         }

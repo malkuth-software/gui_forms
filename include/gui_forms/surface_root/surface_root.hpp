@@ -4666,13 +4666,14 @@ private:
     // the control focus left and, observed weakly, the Tab stops to try in
     // order: those after it, nearest first, then those before it, nearest
     // first. `owed` false holds no candidates.
+    // Present while a succession is owed (the sweep: no owed bool beside
+    // the fields it governs).
     struct PendingSuccession final {
-        bool owed{};
         RuntimeId removed_id{};
         std::string removed_stable_id{};
         std::vector<Control::WeakPtr> candidates{};
     };
-    PendingSuccession focus_succession_{};
+    std::optional<PendingSuccession> focus_succession_{};
     // The role-contract defects report_contract_defects wrote: rule, runtime
     // and stable ID. Bounded by maximum_reported_contract_defects; past it
     // nothing more is written.
