@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 
 #if !defined(GF_ABI_LIBRARY_VERSION_MAJOR) || !defined(GF_ABI_LIBRARY_VERSION_MINOR) || \
     !defined(GF_ABI_LIBRARY_VERSION_PATCH)
@@ -29,6 +30,11 @@ constexpr std::uint32_t version_info_size_1_0 = 24U;
 constexpr std::uint32_t error_detail_size_1_0 = 24U;
 static_assert(sizeof(gf_abi_version_info) == version_info_size_1_0);
 static_assert(sizeof(gf_error_detail) == error_detail_size_1_0);
+
+// `float` crosses the ABI as IEEE 754 binary32 (the audio table's samples;
+// tools/abi_audit.py admits it as a 4-byte scalar on that ground).
+static_assert(sizeof(float) == 4U && std::numeric_limits<float>::is_iec559,
+              "the C ABI passes float as IEEE 754 binary32");
 
 // A table starts with struct_size and abi_minor.
 constexpr std::uint64_t table_header_size = 8U;
