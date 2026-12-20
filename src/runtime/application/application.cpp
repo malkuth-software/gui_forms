@@ -178,8 +178,8 @@ void route_to_floating_policy(const std::shared_ptr<detail::ApplicationWindowSta
 // moving them in can only run out of memory).
 void adopt_host_visibility(const std::shared_ptr<detail::ApplicationWindowState>& state,
                            std::function<void()>& show, std::function<void()>& hide) {
-    (*state).show = std::move(show);
-    (*state).hide = std::move(hide);
+    (*state).show = detail::HostVisibility{state, true, std::move(show)};
+    (*state).hide = detail::HostVisibility{state, false, std::move(hide)};
 }
 
 struct WindowBridge final {

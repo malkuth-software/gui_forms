@@ -479,6 +479,7 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         // ceiling (first_frame_show.hpp), popups included; an owned window
         // or popup is attached to its owner at that show.
         [view requestFirstShowTakingKey:(takesKey ? YES : NO) activating:NO parent:ownerWindow];
+        report_first_show(id);
     }
     if (entry.options.close_after_launch_for_testing) {
         post_perform_close(nativeWindow);

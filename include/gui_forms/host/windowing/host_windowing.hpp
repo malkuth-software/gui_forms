@@ -424,8 +424,22 @@ public:
     // whose native show or hide already ran. Returns whether the adapter
     // shows a non-floating window now: true only for a window nothing
     // showed yet that is initially visible. A floating window is shown by
-    // the policy here, when policy_visible() says so.
-    bool window_created(HostWindowId window, bool initially_visible) noexcept;
+    // the policy here, when policy_visible() says so. The record stays
+    // hidden until the adapter shows the window and says so
+    // (report_first_show): it holds what the adapter did, never what it was
+    // told.
+    [[nodiscard]] bool window_created(HostWindowId window, bool initially_visible) noexcept;
+    // The adapter showed `window` itself (its first show, on
+    // window_created's answer): the record is shown, so a minimise report
+    // minimises it and a primary's minimise carries its floating windows.
+    void report_first_show(HostWindowId window) noexcept;
+    // The program showed or hid a non-floating window through the host's own
+    // show and hide (the adapter's handles, which do not pass set_visible):
+    // the record takes the wish and the act, before creation too, so the
+    // first show (window_created, after the window's ready callbacks) reads
+    // what the program wants then. A window hidden by a ready callback is
+    // never shown by its adapter.
+    void report_program_visibility(HostWindowId window, bool visible) noexcept;
     // The initial window set is complete; later admissions open windows
     // during the run.
     void mark_started() noexcept;
