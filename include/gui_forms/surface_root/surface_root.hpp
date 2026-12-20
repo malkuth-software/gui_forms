@@ -3720,6 +3720,11 @@ private:
     // a focus scope rooted at `scope_root` opens without the owner (modal).
     void end_relative_pointer_for_subtree(const Control::Ptr& control);
     void end_relative_pointer_for_focus(const Control::Ptr& focused);
+    // Focus moving to `focused`, outside the open composition's control:
+    // the composition ends here (its control keeps the marked text as
+    // typed, TextEditingEngine::end_composition) and the host is told to
+    // end its own, sending nothing more (HostServices::end_composition).
+    void end_composition_for_focus(const Control::Ptr& focused) noexcept;
     void end_relative_pointer_for_scope(const Control::Ptr& scope_root);
     // False when a handler destroyed the window (call_out.hpp).
     [[nodiscard]] bool raise_relative_sample(const Control::Ptr& owner, RelativePointerEventArgs& arguments,
@@ -4904,10 +4909,17 @@ private:
     // with them; raise_mouse_events compares the count with the one its
     // dispatch began with.
     std::uint64_t input_sequence_breaks_{};
-    // Whether an input method's composition is open (the last text was
-    // marked text): a handled KeyDown then keeps the commit's text
-    // (rule 3 applies to keys outside a composition).
-    bool composition_open_{};
+    // The input method's open composition, one per window (state-machine
+    // audit C7): present from the first marked text until the commit or
+    // cancel that ends it, or until focus leaves its control. Its control
+    // receives every marked text, the commit and the cancel, whichever
+    // control has focus when they arrive. While present a handled KeyDown
+    // keeps the commit's text (rule 3 applies to keys outside a
+    // composition).
+    struct Composition final {
+        Control::WeakPtr owner;
+    };
+    stxlib::Optional<Composition> composition_{};
     Control::WeakPtr drag_target_;
     std::uint64_t drag_session_id_{};
     DragEffect drag_last_accepted_effect_{DragEffect::none};

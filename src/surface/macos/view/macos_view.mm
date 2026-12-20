@@ -307,6 +307,15 @@ void run_view_do_command_by_selector(GUIFormsView* object, SEL selector) {
 }
 } // namespace
 
+namespace gui_forms::host::detail {
+void abandon_macos_marked_text(NSView* view) noexcept {
+    if (![view isKindOfClass:[GUIFormsView class]]) {
+        return;
+    }
+    [(GUIFormsView*)view answerAbandonMarkedText];
+}
+} // namespace gui_forms::host::detail
+
 namespace gui_forms::host::macos {
 // Pulls in the category units' archive members (see the link anchors in
 // macos_view.hpp): without these references a program that links the host

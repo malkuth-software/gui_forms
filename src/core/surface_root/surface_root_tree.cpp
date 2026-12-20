@@ -1630,6 +1630,9 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
     // read once its lifetime record no longer names the window.
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
+    // Before the previous control hears it loses focus, so the host sends
+    // nothing more for the composition it ends.
+    end_composition_for_focus(control);
     if (previous) {
         focused_.reset();
         note_focused_record(nullptr);
@@ -3648,7 +3651,7 @@ bool SurfaceRoot::raise_window_key(const KeyEvent& event, bool& closed) {
     // suppress_key_press cancels the key's KeyPress and text (input order
     // rule 3; handled only ends the route), except inside a composition,
     // whose commit is the input method's.
-    if (arguments.suppress_key_press && !composition_open_) {
+    if (arguments.suppress_key_press && !composition_.present()) {
         suppress_key_text_ = true;
     }
     const bool handled = arguments.handled || arguments.suppress_key_press;
@@ -3676,7 +3679,7 @@ bool SurfaceRoot::raise_control_key(Control& control, const KeyEvent& event, boo
     // suppress_key_press cancels the key's KeyPress and text (input order
     // rule 3; handled only ends the route), except inside a composition,
     // whose commit is the input method's.
-    if (arguments.suppress_key_press && !composition_open_) {
+    if (arguments.suppress_key_press && !composition_.present()) {
         suppress_key_text_ = true;
     }
     const bool handled = arguments.handled || arguments.suppress_key_press;
@@ -3802,9 +3805,28 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
         return true;
     }
     // An input method's marked text passes to the control untouched: no
-    // KeyPress, no suppression, until the composition commits.
-    // Open while marked text shows; committed or cancelled text closes it.
-    composition_open_ = event.composing && !event.text_utf8.empty();
+    // KeyPress, no suppression, until the composition commits. Marked text
+    // opens the composition in the focused control; the commit (text, not
+    // composing) or the cancel (composing, empty) ends it. While it is open
+    // its control receives all three, whichever control has focus.
+    const bool marked = event.composing && !event.text_utf8.empty();
+    const bool cancel = event.composing && event.text_utf8.empty();
+    const bool was_open = composition_.present();
+    Control::Ptr composer{};
+    if (const Composition* const open = composition_.value(); open != nullptr) {
+        composer = (*open).owner.lock();
+    }
+    if (marked && !was_open) {
+        composition_.set(Composition{focused_});
+        composer = focused_.lock();
+    } else if (!marked && was_open) {
+        composition_.reset();
+    }
+    // A cancel with no composition open has nothing to cancel (the host's
+    // end notice after end_composition_for_focus ended it here).
+    if (cancel && !was_open) {
+        return false;
+    }
     if (!event.composing && !event.text_utf8.empty()) {
         if (suppress_key_text_) {
             suppress_key_text_ = false;
@@ -3819,7 +3841,7 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
             press.handled) {
             return true;
         }
-        const Control::Ptr pressed_target = focused_.lock();
+        const Control::Ptr pressed_target = was_open ? composer : focused_.lock();
         if (pressed_target && eligible(pressed_target)) {
             // Counted where the event has subscribers, as before the raiser.
             if (detail::ControlTreeAccess::key_events_(*pressed_target)) {
@@ -3832,7 +3854,7 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
             }
         }
     }
-    Control::Ptr target = focused_.lock();
+    Control::Ptr target = composer ? composer : (was_open ? Control::Ptr{} : focused_.lock());
     if (!target || !eligible(target)) {
         return false;
     }
@@ -3841,6 +3863,21 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
         return event.handled;
     }
     return event.handled;
+}
+
+void SurfaceRoot::end_composition_for_focus(const Control::Ptr& focused) noexcept {
+    const Composition* const open = composition_.value();
+    if (open == nullptr) {
+        return;
+    }
+    const Control::Ptr owner = (*open).owner.lock();
+    if (owner && owner == focused) {
+        return;
+    }
+    composition_.reset();
+    if (host_services_ != nullptr) {
+        (*host_services_).end_composition();
+    }
 }
 
 DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {

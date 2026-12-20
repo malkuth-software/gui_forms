@@ -643,6 +643,17 @@ void Services::release_relative_pointer() noexcept {
   XFlush(display);
 }
 
+void Services::end_composition_impl() noexcept {
+  XIC const input = window_.input;
+  if (input == nullptr) {
+    return;
+  }
+  char *const pending = Xutf8ResetIC(input);
+  if (pending != nullptr) {
+    XFree(pending);
+  }
+}
+
 HostServiceStatus Services::warp_pointer_impl(Point position) {
   Display *const display = window_.runtime.display;
   const double scale = window_.scale();
