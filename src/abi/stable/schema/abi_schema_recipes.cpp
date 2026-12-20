@@ -143,6 +143,18 @@ Component::Ptr create_type<AboutDialog>(StableId stable_id) {
 }
 
 template <>
+void describe_type<PrintDialog>(SchemaSample& sample) {
+    const std::shared_ptr<PrintDialog> dialog = gui_forms::detail::make_library_shared<PrintDialog>(sample_id());
+    record_component(*dialog, sample);
+}
+
+template <>
+Component::Ptr create_type<PrintDialog>(StableId stable_id) {
+    const std::shared_ptr<PrintDialog> dialog = gui_forms::detail::make_library_shared<PrintDialog>(std::move(stable_id));
+    return dialog;
+}
+
+template <>
 void describe_type<GaugeBase>(SchemaSample& sample) {
     const Control::Ptr control = make_control<SampleGauge>(sample_id());
     record_control(*control, sample);

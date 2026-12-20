@@ -39,6 +39,7 @@
 #include "gui_forms/components/notify_icon/notify_icon.hpp"
 #include "gui_forms/components/toast_notification/toast_notification.hpp"
 #include "gui_forms/components/open_file_dialog/open_file_dialog.hpp"
+#include "gui_forms/components/print_dialog/print_dialog.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
 #include "gui_forms/components/save_file_dialog/save_file_dialog.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
@@ -123,6 +124,9 @@ Component::Ptr create_type<ThreadExceptionDialog>(StableId stable_id);
 // An About dialog made with empty information.
 template <>
 Component::Ptr create_type<AboutDialog>(StableId stable_id);
+// A print dialog, made from its stable id.
+template <>
+Component::Ptr create_type<PrintDialog>(StableId stable_id);
 
 // Whether object is exactly a Type (not a subclass).
 template <typename Type>
@@ -177,6 +181,7 @@ template <> void describe_type<NotifyIcon>(SchemaSample& sample);
 template <> void describe_type<OpenFileDialog>(SchemaSample& sample);
 // A link group over the x axis with the unit ranges; it has no members.
 template <> void describe_type<PlotLinkGroup>(SchemaSample& sample);
+template <> void describe_type<PrintDialog>(SchemaSample& sample);
 template <> void describe_type<RibbonToolTip>(SchemaSample& sample);
 template <> void describe_type<SaveFileDialog>(SchemaSample& sample);
 template <> void describe_type<SemanticFeedback>(SchemaSample& sample);
