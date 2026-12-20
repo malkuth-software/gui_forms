@@ -39,7 +39,8 @@ public:
         }
     }
     ~TemporaryPrintFile() {
-        close_file();
+        // Nothing can act on a failed close in a destructor.
+        static_cast<void>(close_file());
         if (!path_.empty()) {
             unlink(path_.c_str());
         }
