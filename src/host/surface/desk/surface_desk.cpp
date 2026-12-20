@@ -49,7 +49,7 @@ const SurfaceDesk::Layer* SurfaceDesk::layer(HostWindowId window) const noexcept
 }
 
 bool SurfaceDesk::is_framed(const Layer& entry) noexcept {
-    const bool framed = entry.kind != HostWindowKind::primary && entry.kind != HostWindowKind::popup;
+    const bool framed = entry.framed;
     return framed;
 }
 
@@ -253,7 +253,7 @@ std::size_t SurfaceDesk::band_end(std::int32_t band_index) const noexcept {
 }
 
 Rect SurfaceDesk::clamped(const Layer& entry, Rect content) const noexcept {
-    if (entry.kind == HostWindowKind::primary) {
+    if (entry.kind == HostWindowKind::primary && !entry.framed) {
         const Rect whole{0.0, 0.0, extent_.width, extent_.height};
         return whole;
     }
@@ -333,6 +333,7 @@ bool SurfaceDesk::add(const SurfaceDeskLayerInit& init) {
     entry.minimizable = init.minimizable;
     entry.title_bar = init.title_bar;
     entry.outside_modality = init.outside_modality;
+    entry.framed = init.kind == HostWindowKind::primary ? primary_framed_ : init.kind != HostWindowKind::popup;
     entry.content = clamped(entry, init.content);
     const std::size_t at = band_end(band(entry));
     layers_.push_back(entry);

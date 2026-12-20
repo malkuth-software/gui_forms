@@ -67,7 +67,7 @@ std::string_view environment_text(const char* const name) {
 }
 
 // GUI_FORMS_FRAMEBUFFER_ORDER (bgrx or rgbx: the channel order where the
-// device does not report it, FreeBSD's fbd), GUI_FORMS_FRAMEBUFFER_PAGE_FLIP
+// device does not report it, FreeBSD's fbd; RGBX unset), GUI_FORMS_FRAMEBUFFER_PAGE_FLIP
 // (0: present into the visible page only) and
 // GUI_FORMS_FRAMEBUFFER_SWITCH_KEYS (1: Ctrl+Alt+Fn switches terminals).
 stxlib::SurfaceOptions read_surface_options() {
@@ -298,6 +298,10 @@ surface_detail::SurfaceHostStart FramebufferSurfaceHost::start() {
     surface_detail::SurfaceHostStart started{};
     started.scale = scale_;
     started.extent = Size{static_cast<double>(width_) / scale_, static_cast<double>(height_) / scale_};
+    // The screen is the whole display: no chrome around it, so the primary
+    // window has its own title bar and window controls, and closing it ends
+    // the run as SIGTERM does.
+    started.primary_framed = true;
     return started;
 }
 
