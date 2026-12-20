@@ -408,6 +408,20 @@ void PolicyVisibility::operator()() const {
     }
     static_cast<void>((*(*run).windowing).set_visible((*target).id, visible));
 }
+
+void HostVisibility::operator()() const {
+    const std::shared_ptr<ApplicationWindowState> target = state.lock();
+    if (!target || (*target).closed()) {
+        return;
+    }
+    const std::shared_ptr<ApplicationRunState> run = (*target).run.lock();
+    if (run && !(*run).closed && (*run).windowing != nullptr) {
+        (*(*run).windowing).report_program_visibility((*target).id, visible);
+    }
+    if (act) {
+        act();
+    }
+}
 } // namespace detail
 
 ApplicationWindowHandle::ApplicationWindowHandle(

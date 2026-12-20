@@ -433,6 +433,13 @@ public:
     // window_created's answer): the record is shown, so a minimise report
     // minimises it and a primary's minimise carries its floating windows.
     void report_first_show(HostWindowId window) noexcept;
+    // The program showed or hid a non-floating window through the host's own
+    // show and hide (the adapter's handles, which do not pass set_visible):
+    // the record takes the wish and the act, before creation too, so the
+    // first show (window_created, after the window's ready callbacks) reads
+    // what the program wants then. A window hidden by a ready callback is
+    // never shown by its adapter.
+    void report_program_visibility(HostWindowId window, bool visible) noexcept;
     // The initial window set is complete; later admissions open windows
     // during the run.
     void mark_started() noexcept;

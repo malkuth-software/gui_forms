@@ -915,6 +915,18 @@ void HostWindowing::report_first_show(HostWindowId window) noexcept {
     (*entry).apply(WindowRecordEvent::shown);
 }
 
+void HostWindowing::report_program_visibility(HostWindowId window, bool visible) noexcept {
+    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) {
+        return;
+    }
+    WindowRecord* entry = record(window);
+    if (entry == nullptr || host_window_kind_traits((*entry).kind).floating) {
+        return;
+    }
+    (*entry).requested_visible = visible;
+    (*entry).set_shown(visible);
+}
+
 HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) {
     if (stxlib::current_thread() != ui_thread_) {
         return reject(HostServiceError::wrong_thread);

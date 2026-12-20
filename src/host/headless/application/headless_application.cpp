@@ -780,8 +780,8 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         state.show = detail::PolicyVisibility{window.state, true};
         state.hide = detail::PolicyVisibility{window.state, false};
     } else {
-        state.show = HeadlessShow{this, window.id, true};
-        state.hide = HeadlessShow{this, window.id, false};
+        state.show = detail::HostVisibility{window.state, true, HeadlessShow{this, window.id, true}};
+        state.hide = detail::HostVisibility{window.state, false, HeadlessShow{this, window.id, false}};
     }
     state.set_title = HeadlessTitle{&windowing_, window.id};
     state.request_client_size = HeadlessClientSize{this, window.id};

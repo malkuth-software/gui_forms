@@ -3,6 +3,8 @@
 
 #include <stxlib/threads.hpp>
 
+#include <functional>
+
 namespace gui_forms::detail {
 struct ApplicationRunState;
 
@@ -113,6 +115,17 @@ GUI_FORMS_API void attach_application_window(SurfaceRoot& model, const std::shar
 struct PolicyVisibility final {
     std::weak_ptr<ApplicationWindowState> state{};
     bool visible{};
+    void operator()() const;
+};
+
+// A non-floating window's show or hide: the host's own act (`act`), told
+// to the run's windowing first (HostWindowing::report_program_visibility),
+// so the window record holds the program's wish from the moment it is
+// voiced, a ready callback's included.
+struct HostVisibility final {
+    std::weak_ptr<ApplicationWindowState> state{};
+    bool visible{};
+    std::function<void()> act{};
     void operator()() const;
 };
 
