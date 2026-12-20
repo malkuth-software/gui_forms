@@ -194,12 +194,13 @@ std::optional<RuleDiagnosticKind> primitive_defect(const EnginePrimitive& primit
 // Why a parameter declaration cannot be used, or none; `index` is set to the
 // parameter's position when it can.
 std::optional<RuleDiagnosticKind> parameter_defect(const PrimitiveDescriptor& descriptor,
-                                                   const RuleDeclaration& declaration, std::size_t& index) noexcept {
-    const stxlib::Optional<std::size_t> found = find_parameter(descriptor, declaration.property);
+                                                   const RuleDeclaration& declaration,
+                                                   PrimitiveParameterIndex& index) noexcept {
+    const stxlib::Optional<PrimitiveParameterIndex> found = find_parameter(descriptor, declaration.property);
     if (found.absent()) {
         return RuleDiagnosticKind::unknown_parameter;
     }
-    const PrimitiveParameterDeclaration& parameter = descriptor.parameters[(*found.value())];
+    const PrimitiveParameterDeclaration& parameter = descriptor.parameters[(*found.value()).value()];
     // A choice is named, and only a choice is.
     const bool choice = parameter.kind == PrimitiveParameterKind::choice;
     if ((declaration.kind == RuleValueKind::name) != choice) {
@@ -545,7 +546,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                     diagnostic(RuleDiagnosticKind::parameter_without_primitive, index, rule, declaration.property));
                 continue;
             }
-            std::size_t parameter = 0U;
+            PrimitiveParameterIndex parameter{};
             const std::optional<RuleDiagnosticKind> defect =
                 parameter_defect((*compiled.primitive).descriptor(), declaration, parameter);
             if (defect) {
@@ -1496,13 +1497,13 @@ void CompiledThemeRules::add_transitions(LibraryVector<RuleDiagnostic>& diagnost
                 continue;
             }
             const PrimitiveDescriptor& descriptor = (*compiled.primitive).descriptor();
-            const stxlib::Optional<std::size_t> found = find_parameter(descriptor, transition.property);
+            const stxlib::Optional<PrimitiveParameterIndex> found = find_parameter(descriptor, transition.property);
             if (found.absent()) {
                 diagnostics.push_back(
                     diagnostic(RuleDiagnosticKind::transition_property_unknown, index, rule, transition.property));
                 continue;
             }
-            const PrimitiveParameterDeclaration& declared = descriptor.parameters[(*found.value())];
+            const PrimitiveParameterDeclaration& declared = descriptor.parameters[(*found.value()).value()];
             if (declared.kind != PrimitiveParameterKind::number || !declared.animated) {
                 diagnostics.push_back(diagnostic(RuleDiagnosticKind::transition_property_not_animated, index, rule,
                                                  transition.property));
@@ -2742,7 +2743,7 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
             continue;
         }
         for (const CompiledDeclaration& declaration : rule.parameters) {
-            result.parameters.values[declaration.parameter] = declaration.value;
+            result.parameters[declaration.parameter] = declaration.value;
             result.expressions[declaration.parameter] = declaration.expression ? &declaration.program : nullptr;
             result.parameter_em[declaration.parameter] = declaration.em;
             result.parameter_dpx[declaration.parameter] = declaration.dpx;
@@ -2750,7 +2751,7 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
         }
     }
     result.inputs_read = declared_input_bits(descriptor);
-    for (std::size_t index = 0; index < result.parameters.count; ++index) {
+    for (const PrimitiveParameterIndex index : PrimitiveParameterIndices(result.parameters.count)) {
         if (result.parameter_em[index] != 0.0) {
             result.parameters_read_em = true;
         }
@@ -2776,10 +2777,8 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
     const CompiledTransition* face = nullptr;
     const CompiledTransition* across = nullptr;
     const CompiledTransition* down = nullptr;
-    // By parameter: a compiled transition's parameter is below the
-    // descriptor's count (compile), and the slot wraps inside the array by type.
-    using ParameterSlot = stx::Index<maximum_primitive_parameters>;
-    stx::Array<const CompiledTransition*, maximum_primitive_parameters> parameters{};
+    // By parameter: a compiled transition's parameter is a found index.
+    PrimitiveParameterArray<const CompiledTransition*> parameters{};
     const bool primitive = result.outcome == Outcome::primitive;
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
@@ -2822,7 +2821,7 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
             } else if (transition.property == PresentationProperty::translate_y) {
                 down = &transition;
             } else if (same_primitive) {
-                parameters[ParameterSlot::wrapped(transition.parameter)] = &transition;
+                parameters[transition.parameter] = &transition;
             }
         }
     }
@@ -2847,10 +2846,7 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
         result.transitions[result.transition_count] = down;
         result.transition_count = result.transition_count + 1U;
     }
-    for (const ParameterSlot index : stx::indices<maximum_primitive_parameters>()) {
-        if (index.value() >= result.parameters.count) {
-            break;
-        }
+    for (const PrimitiveParameterIndex index : PrimitiveParameterIndices(result.parameters.count)) {
         if (parameters[index] == nullptr || result.transition_count >= maximum_part_transitions) {
             continue;
         }

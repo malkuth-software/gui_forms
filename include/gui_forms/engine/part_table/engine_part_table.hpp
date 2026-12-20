@@ -223,7 +223,7 @@ class SurfaceRoot;
 // (a theme replaced) is compared by state alone.
 struct GUI_FORMS_API PartTransitionChannel final {
     PresentationProperty property{PresentationProperty::parameter};
-    std::size_t parameter{};
+    PrimitiveParameterIndex parameter{};
     std::uint64_t rules_serial{};
     std::size_t machine{};
     stxlib::Optional<std::size_t> state{};

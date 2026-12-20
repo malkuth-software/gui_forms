@@ -655,7 +655,7 @@ private:
     [[nodiscard]] bool lower_declaration(const SyntaxNode& node, PropertyClass kind,
                                          const PrimitiveSelection& selection);
     [[nodiscard]] bool lower_parameter(const SyntaxNode& node, const PrimitiveDescriptor& descriptor,
-                                       std::size_t parameter);
+                                       PrimitiveParameterIndex parameter);
     [[nodiscard]] bool lower_opacity_or_scale(const SyntaxNode& node, PropertyClass kind);
     [[nodiscard]] bool lower_translate(const SyntaxNode& node);
     [[nodiscard]] bool lower_keyword_property(const SyntaxNode& node, PropertyClass kind);
@@ -3122,8 +3122,10 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
     if (selection.primitive != nullptr) {
         const PrimitiveDescriptor& descriptor = (*selection.primitive).descriptor();
         const std::string registered = registered_name_from_kebab(folded_);
-        const stxlib::Optional<std::size_t> parameter =
-            registered.empty() ? stxlib::Optional<std::size_t>::none() : find_parameter(descriptor, registered);
+        stxlib::Optional<PrimitiveParameterIndex> parameter = stxlib::Optional<PrimitiveParameterIndex>::none();
+        if (!registered.empty()) {
+            parameter = find_parameter(descriptor, registered);
+        }
         if (parameter.present()) {
             return lower_parameter(node, descriptor, (*parameter.value()));
         }
@@ -3142,7 +3144,7 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
 }
 
 bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescriptor& descriptor,
-                                  std::size_t parameter) {
+                                  PrimitiveParameterIndex parameter) {
     parameter_names_.clear();
     for (const PrimitiveParameterDeclaration& declared : descriptor.parameters) {
         parameter_names_.push_back(declared.name);
@@ -3150,7 +3152,7 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
     if (!read_value(node)) {
         return false;
     }
-    const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter];
+    const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter.value()];
     LoweredDeclaration lowered{};
     lowered.kind = LoweredKind::parameter;
     lowered.parameter = parameter;

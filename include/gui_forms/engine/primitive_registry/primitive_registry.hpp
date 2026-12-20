@@ -116,6 +116,97 @@ struct GUI_FORMS_API PrimitiveDescriptor final {
 inline constexpr std::size_t maximum_primitive_parameters = 24;
 inline constexpr std::size_t maximum_prepared_values = 4;
 
+class PrimitiveParameterIndex;
+class PrimitiveParameterIndices;
+
+// The parameter of `descriptor` named `name`, or none. The only lookup by name
+// that makes a PrimitiveParameterIndex: a parameter past
+// maximum_primitive_parameters is never found.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<PrimitiveParameterIndex>
+find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept;
+// The parameter of `descriptor` at `position` (a caller's number, such as
+// the C ABI's), or none when `position` is not below both the declared
+// count and maximum_primitive_parameters.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<PrimitiveParameterIndex>
+parameter_at(const PrimitiveDescriptor& descriptor, std::uint64_t position) noexcept;
+
+// The position of a parameter among a primitive's declared parameters.
+// Made only by find_parameter, parameter_at and a PrimitiveParameterIndices
+// walk, each below maximum_primitive_parameters, so it indexes a
+// PrimitiveParameterArray and a PrimitiveParameterBlock by its type. The
+// default is position 0 (an engine property's transition names none).
+class GUI_FORMS_API PrimitiveParameterIndex final {
+public:
+    constexpr PrimitiveParameterIndex() noexcept = default;
+
+    // The position as a number, below maximum_primitive_parameters.
+    [[nodiscard]] constexpr std::size_t value() const noexcept { return value_; }
+
+    friend constexpr bool operator==(PrimitiveParameterIndex left, PrimitiveParameterIndex right) noexcept {
+        return left.value_ == right.value_;
+    }
+
+private:
+    constexpr explicit PrimitiveParameterIndex(std::uint8_t value) noexcept : value_(value) {}
+
+    friend class PrimitiveParameterIndices;
+    friend stxlib::Optional<PrimitiveParameterIndex> find_parameter(const PrimitiveDescriptor& descriptor,
+                                                                    std::string_view name) noexcept;
+    friend stxlib::Optional<PrimitiveParameterIndex> parameter_at(const PrimitiveDescriptor& descriptor,
+                                                                  std::uint64_t position) noexcept;
+
+    std::uint8_t value_{};
+};
+
+// The positions [0, min(count, maximum_primitive_parameters)), in order: the
+// walk over a block's or a descriptor's parameters.
+class PrimitiveParameterIndices final {
+public:
+    class Iterator final {
+    public:
+        constexpr explicit Iterator(std::uint8_t at) noexcept : at_(at) {}
+        [[nodiscard]] constexpr PrimitiveParameterIndex operator*() const noexcept {
+            return PrimitiveParameterIndex(at_);
+        }
+        constexpr Iterator& operator++() noexcept {
+            ++at_;
+            return *this;
+        }
+        friend constexpr bool operator==(Iterator left, Iterator right) noexcept { return left.at_ == right.at_; }
+
+    private:
+        std::uint8_t at_{};
+    };
+
+    constexpr explicit PrimitiveParameterIndices(std::size_t count) noexcept
+        : end_(static_cast<std::uint8_t>(count < maximum_primitive_parameters ? count
+                                                                              : maximum_primitive_parameters)) {}
+
+    [[nodiscard]] constexpr Iterator begin() const noexcept { return Iterator(0U); }
+    [[nodiscard]] constexpr Iterator end() const noexcept { return Iterator(end_); }
+
+private:
+    std::uint8_t end_{};
+};
+
+// One value per parameter position, indexed only by PrimitiveParameterIndex.
+template <class T>
+class PrimitiveParameterArray final {
+public:
+    [[nodiscard]] constexpr T& operator[](PrimitiveParameterIndex index) noexcept { return items_[index.value()]; }
+    [[nodiscard]] constexpr const T& operator[](PrimitiveParameterIndex index) const noexcept {
+        return items_[index.value()];
+    }
+
+    friend constexpr bool operator==(const PrimitiveParameterArray& left,
+                                     const PrimitiveParameterArray& right) noexcept {
+        return left.items_ == right.items_;
+    }
+
+private:
+    std::array<T, maximum_primitive_parameters> items_{};
+};
+
 // One parameter's value. `number` is read for a number parameter and
 // `colour` for a color parameter.
 struct GUI_FORMS_API PrimitiveParameterValue final {
@@ -134,6 +225,14 @@ struct GUI_FORMS_API PrimitiveParameterValue final {
 struct GUI_FORMS_API PrimitiveParameterBlock final {
     std::array<PrimitiveParameterValue, maximum_primitive_parameters> values{};
     std::size_t count{};
+
+    // The value at a parameter's position.
+    [[nodiscard]] constexpr PrimitiveParameterValue& operator[](PrimitiveParameterIndex index) noexcept {
+        return values[index.value()];
+    }
+    [[nodiscard]] constexpr const PrimitiveParameterValue& operator[](PrimitiveParameterIndex index) const noexcept {
+        return values[index.value()];
+    }
 };
 
 enum class ParameterDefect : std::uint8_t {
@@ -156,9 +255,6 @@ struct GUI_FORMS_API ParameterValidation final {
 // Checks every value against its declaration.
 [[nodiscard]] GUI_FORMS_API ParameterValidation validate_parameters(const PrimitiveDescriptor& descriptor,
                                                       const PrimitiveParameterBlock& block) noexcept;
-
-[[nodiscard]] GUI_FORMS_API stxlib::Optional<std::size_t> find_parameter(const PrimitiveDescriptor& descriptor,
-                                                        std::string_view name) noexcept;
 
 enum class ParameterAssignment : std::uint8_t {
     assigned,

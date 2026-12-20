@@ -235,7 +235,7 @@ public:
     // a state of another machine is another state).
     struct GUI_FORMS_API CompiledTransition final {
         PresentationProperty property{PresentationProperty::parameter};
-        std::size_t parameter{};
+        PrimitiveParameterIndex parameter{};
         std::vector<CompiledPresentationState> states{};
         MotionCurve curve{};
         std::size_t machine{};
@@ -253,21 +253,21 @@ public:
         // The expression whose value a parameter takes, by the parameter's
         // position, where the winning declaration of the parameter is one;
         // null elsewhere. The expressions belong to the compiled rules.
-        std::array<const EngineExpression*, maximum_primitive_parameters> expressions{};
+        PrimitiveParameterArray<const EngineExpression*> expressions{};
         // Each number parameter's em coefficient (P8c), by its position:
         // the engine adds the part's em times it to the value, within the
         // parameter's range. `parameters_read_em` is whether any is not 0.
-        std::array<double, maximum_primitive_parameters> parameter_em{};
+        PrimitiveParameterArray<double> parameter_em{};
         bool parameters_read_em{};
         // Each number parameter's physical length in whole device pixels
         // (gui-study item 25), by its position: the engine takes it at the
         // part's surface scale, within the parameter's range, in place of
         // the value. `parameters_read_dpx` is whether any is not 0.
-        std::array<double, maximum_primitive_parameters> parameter_dpx{};
+        PrimitiveParameterArray<double> parameter_dpx{};
         bool parameters_read_dpx{};
         // Where each color parameter's winning declaration took its color
         // (EC4), by the parameter's position; none for a default.
-        std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins{};
+        PrimitiveParameterArray<ColourOrigin> parameter_origins{};
         // The inputs the part reads (E6): the primitive's declared inputs
         // and every input its expressions read, as expression input bits.
         std::uint64_t inputs_read{};
@@ -399,7 +399,7 @@ public:
     // its recipe fields (by their positions), as resolve(),
     // resolve_recipe_fields() and the primitive's parameters resolve them.
     struct GUI_FORMS_API PartProvenance final {
-        std::array<FieldProvenance, maximum_primitive_parameters> parameters{};
+        PrimitiveParameterArray<FieldProvenance> parameters{};
         std::size_t parameter_count{};
         std::array<FieldProvenance, material_field_count> materials{};
         std::array<FieldProvenance, recipe_field_count> recipe_fields{};
@@ -498,7 +498,7 @@ private:
     struct CompiledDeclaration final {
         bool selects_primitive{};
         const EnginePrimitive* primitive{};
-        std::size_t parameter{};
+        PrimitiveParameterIndex parameter{};
         PrimitiveParameterValue value{};
         // An expression declaration: `program` gives the value.
         bool expression{};

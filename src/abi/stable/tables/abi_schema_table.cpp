@@ -14,7 +14,9 @@
 
 #include "gui_forms/engine/effect/effect.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -100,6 +102,12 @@ private:
 gf_utf8_view view_of(std::string_view text) noexcept {
     const gf_utf8_view view{text.data(), text.size()};
     return view;
+}
+
+// The parameters a PrimitiveParameterIndex can name: the declared ones, at
+// most maximum_primitive_parameters.
+std::size_t indexable_parameters(const PrimitiveDescriptor& descriptor) noexcept {
+    return std::min(descriptor.parameters.size(), maximum_primitive_parameters);
 }
 
 gf_status check_index(std::uint64_t index, std::size_t count, SlotIdentity slot) {
@@ -791,12 +799,13 @@ gf_status schema_parameter_at_body(std::uint64_t primitive, std::uint64_t parame
     if (located != GF_STATUS_OK) {
         return located;
     }
-    const gf_status checked = check_index(parameter, (*descriptor).parameters.size(), parameter_at_slot);
-    if (checked != GF_STATUS_OK) {
-        return checked;
+    // Only a found index reads a declaration; past the declared count (or
+    // the index's bound) the call fails as out of range.
+    const stxlib::Optional<PrimitiveParameterIndex> found = parameter_at(*descriptor, parameter);
+    if (found.absent()) {
+        return check_index(parameter, indexable_parameters(*descriptor), parameter_at_slot);
     }
-    const PrimitiveParameterDeclaration& declaration =
-        (*descriptor).parameters[static_cast<std::size_t>(parameter)];
+    const PrimitiveParameterDeclaration& declaration = (*descriptor).parameters[(*found.value()).value()];
     gf_schema_parameter complete{};
     complete.struct_size = sizeof(gf_schema_parameter);
     complete.kind = parameter_kind_of(declaration.kind);
@@ -832,13 +841,11 @@ gf_status schema_parameter_choice_at_body(std::uint64_t primitive, std::uint64_t
     if (located != GF_STATUS_OK) {
         return located;
     }
-    const gf_status parameter_checked =
-        check_index(parameter, (*descriptor).parameters.size(), parameter_choice_at_slot);
-    if (parameter_checked != GF_STATUS_OK) {
-        return parameter_checked;
+    const stxlib::Optional<PrimitiveParameterIndex> found = parameter_at(*descriptor, parameter);
+    if (found.absent()) {
+        return check_index(parameter, indexable_parameters(*descriptor), parameter_choice_at_slot);
     }
-    const PrimitiveParameterDeclaration& declaration =
-        (*descriptor).parameters[static_cast<std::size_t>(parameter)];
+    const PrimitiveParameterDeclaration& declaration = (*descriptor).parameters[(*found.value()).value()];
     const gf_status checked = check_index(choice, declaration.choices.size(), parameter_choice_at_slot);
     if (checked != GF_STATUS_OK) {
         return checked;
