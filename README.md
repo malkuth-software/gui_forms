@@ -75,6 +75,7 @@ controls by stable ID with the user's permission, and verifies each act from its
 - [Talk to a running program](https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html): launch, the socket, the console and control.
 - [GUI.Forms MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-tools.html) and
   [AI mode](https://gui-forms.readthedocs.io/en/latest/user/ai-mode.html).
+- [MCP skills](https://gui-forms.readthedocs.io/en/latest/user/mcp-skills.html): what a program teaches a model about itself.
 - [`llms.txt`](https://gui-forms.readthedocs.io/en/latest/llms.txt): the same pages, for an agent.
 
 ## Platforms

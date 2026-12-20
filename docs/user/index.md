@@ -36,6 +36,7 @@ mcp-reading-state
 mcp-tools
 mcp-limits-and-failures
 mcp-program-tools
+mcp-skills
 ai-mode
 ```
 
