@@ -38,7 +38,8 @@
       neutral-edge from dark-line,
       frame-edge from ordinary-line,
       success-edge from dark-line,
-      folder-shadow from shadow, error-edge from dark-line;
+      folder-shadow from shadow, error-edge from dark-line,
+      print-ink from ink-on-paper;
   group-line: #c0c9d5;
   choice-down-line: #12336f;
   rating-mark: #265ba6;
@@ -1582,7 +1583,9 @@ lcd-gauge::part(needle) {
 }
 
 /* A proof's caption is set on the board around the paper, which is dark
-   in the dark scheme: there it takes the dark floor's text colour. */
+   in the dark scheme: there it takes the dark floor's text colour, named
+   print-ink (on the board's ground) so forced colours remap it as text. */
 @media (prefers-color-scheme: dark) {
-  .print-ink { color: #eaeae8; }
+  :root { print-ink: #eaeae8 on #1b2c43; }
+  .print-ink { color: role(print-ink foreground); }
 }

@@ -318,7 +318,7 @@ enum class ColourRoleSide : std::uint8_t { foreground, background };
 // Control::theme_role_colours. Names are 1 to 64 characters of lowercase
 // ASCII letters, digits and '-', the first a letter, none a built-in
 // role's; at most maximum_application_colour_roles per origin (base and program).
-inline constexpr std::size_t maximum_application_colour_roles = 32U;
+inline constexpr std::size_t maximum_application_colour_roles = 48U;
 inline constexpr std::size_t maximum_application_colour_role_name = 64U;
 
 // One declaration of an application role's colors: its foreground and,
