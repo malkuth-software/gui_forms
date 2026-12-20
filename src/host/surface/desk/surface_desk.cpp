@@ -122,7 +122,12 @@ bool SurfaceDesk::shows_maximize(const Layer& entry) noexcept {
 }
 
 bool SurfaceDesk::is_shown(const Layer& entry) const noexcept {
-    if (!entry.visible) {
+    const bool result = entry.show == LayerShow::shown && is_open(entry);
+    return result;
+}
+
+bool SurfaceDesk::is_open(const Layer& entry) const noexcept {
+    if (entry.show == LayerShow::hidden) {
         return false;
     }
     // No layer of the ownership chain is minimised; chains are at most
@@ -378,10 +383,27 @@ void SurfaceDesk::set_visible(HostWindowId window, bool visible) noexcept {
     if (entry == nullptr) {
         return;
     }
-    (*entry).visible = visible;
     if (!visible) {
+        (*entry).show = LayerShow::hidden;
         keyboard_left(window);
+    } else if ((*entry).show == LayerShow::hidden) {
+        (*entry).show = LayerShow::first_frame_pending;
     }
+}
+
+bool SurfaceDesk::frame_painted(HostWindowId window) noexcept {
+    Layer* entry = layer(window);
+    if (entry == nullptr || (*entry).show != LayerShow::first_frame_pending) {
+        return false;
+    }
+    (*entry).show = LayerShow::shown;
+    return true;
+}
+
+bool SurfaceDesk::paints(HostWindowId window) const noexcept {
+    const Layer* entry = layer(window);
+    const bool result = entry != nullptr && is_open(*entry);
+    return result;
 }
 
 bool SurfaceDesk::shown(HostWindowId window) const noexcept {
@@ -494,7 +516,7 @@ SurfaceWindowState SurfaceDesk::state(HostWindowId window) const noexcept {
 
 bool SurfaceDesk::visible(HostWindowId window) const noexcept {
     const Layer* entry = layer(window);
-    const bool shown = entry != nullptr && (*entry).visible;
+    const bool shown = entry != nullptr && (*entry).show != LayerShow::hidden;
     return shown;
 }
 
@@ -621,7 +643,7 @@ void SurfaceDesk::tabs(std::vector<SurfaceDeskTab>& tabs) const {
     const double top = extent_.height - theme_.tab_height - theme_.tab_gap;
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) {
+        if (entry == nullptr || (*entry).show == LayerShow::hidden || (*entry).state != SurfaceWindowState::minimized) {
             continue;
         }
         SurfaceDeskTab tab{};
@@ -815,7 +837,7 @@ SurfaceDeskHit SurfaceDesk::tab_hit(Point point) const noexcept {
     const double top = extent_.height - theme_.tab_height - theme_.tab_gap;
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) {
+        if (entry == nullptr || (*entry).show == LayerShow::hidden || (*entry).state != SurfaceWindowState::minimized) {
             continue;
         }
         const Rect bounds{left, top, theme_.tab_width, theme_.tab_height};

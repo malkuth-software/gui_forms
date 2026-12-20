@@ -282,6 +282,9 @@ public:
     // never more than the client extent. Sent when it changes.
     void report_safe_insets();
     void set_visible(bool shown);
+    // The desk shows the window: its first frame since it was asked to
+    // show is painted. Composes it, activates it and reports its frame.
+    void first_frame_shown();
     void set_active(bool active);
     // The title strip's boxes follow the desk's state.
     void refresh_chrome();
