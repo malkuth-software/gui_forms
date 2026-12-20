@@ -13,6 +13,7 @@
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/typography/types/typography_types.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/host/services/host_services.hpp"
 
 #include <stxlib/optional.hpp>
 #include <stxlib/syntax.hpp>
