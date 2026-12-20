@@ -13,6 +13,7 @@
 #include "../../controls/automation/control/automation_control.hpp"
 #include "../../controls/automation/core/automation_core.hpp"
 #include "../../controls/automation/presenter/stock_presenter.hpp"
+#include "../../controls/automation/skills/model_skills.hpp"
 
 #include "gui_forms/application/application.hpp"
 #include "gui_forms/content/hosted/hosted_program_wire.hpp"
@@ -324,10 +325,13 @@ public:
     [[nodiscard]] static std::unique_ptr<McpTransport> over(AutomationRun& run, const McpStream& stream);
     // Serves MCP as `identity` with `instructions`, the program's note as a
     // resource (none for empty) and `specs` bound before the first message
-    // is read, so a client sees them at once and no list_changed for them.
-    // Once; false, with `error` set, when the server cannot start.
+    // is read, so a client sees them at once and no list_changed for them,
+    // and `skills` (model_skills.hpp) bound for the session: static, never
+    // rebound while it lasts. Once; false, with `error` set, when the
+    // server cannot start.
     [[nodiscard]] bool serve(const std::string& identity, const std::string& instructions,
-                             const std::string& app_note, const std::vector<ToolSpec>& specs, std::string& error);
+                             const std::string& app_note, const std::vector<ToolSpec>& specs,
+                             const std::vector<StaticSkill>& skills, std::string& error);
     [[nodiscard]] bool serving() const noexcept;
     ~McpTransport();
     McpTransport(const McpTransport&) = delete;

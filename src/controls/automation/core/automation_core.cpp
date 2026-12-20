@@ -4670,4 +4670,16 @@ ToolReply AutomationCore::run(std::string_view tool, std::string arguments_json,
     return reply;
 }
 
+namespace detail {
+
+std::string model_command_tool_name(std::string_view stable_id) {
+    return command_tool_name(stable_id);
+}
+
+bool model_built_in_tool(std::string_view name) noexcept {
+    return built_in_name(name);
+}
+
+} // namespace detail
+
 } // namespace gui_forms::automation

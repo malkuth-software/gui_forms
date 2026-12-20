@@ -1,5 +1,6 @@
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
+#include "../../controls/automation/skills/model_skills.hpp"
 
 #include "../../core/application/application_state.hpp"
 #include "../../core/content/hosted/hosted_automation_hook.hpp"
@@ -174,6 +175,22 @@ struct BeginAttachWork final {
 struct IdleAttachWork final {
     AutomationRun* run{};
     void operator()() const noexcept { (*run).core().drop_model_work(); }
+};
+
+// The skills of a session, made on the UI thread from the specs it binds.
+struct FillSkillsWork final {
+    const std::vector<ToolSpec>* specs{};
+    const std::string* note{};
+    std::vector<StaticSkill>* skills{};
+    void operator()() const {
+        SkillInputs inputs{};
+        inputs.tools = *specs;
+        inputs.identity = automation_identity();
+        inputs.product = program_identity().product;
+        inputs.note = *note;
+        gather_skill_inputs(inputs);
+        make_model_skills(inputs, *skills);
+    }
 };
 
 struct FillSpecsWork final {
@@ -827,8 +844,10 @@ void AutomationRun::serve_when_ready() {
     context.note = note;
     context.access = access_line();
     const std::string instructions = session_instructions(base_instructions, context);
+    std::vector<StaticSkill> skills{};
+    FillSkillsWork{&specs, &note, &skills}();
     std::string error{};
-    if (!(*transport_).serve(automation_identity(), instructions, note, specs, error)) {
+    if (!(*transport_).serve(automation_identity(), instructions, note, specs, skills, error)) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: MCP is not available: %s\n", error.c_str()));
     }
@@ -1045,7 +1064,12 @@ bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) 
     context.note = detail::app_note_copy();
     context.access = access_line();
     const std::string instructions = session_instructions(base_instructions, context);
-    if (!transport.serve(automation_identity(), instructions, context.note, specs, error)) {
+    std::vector<StaticSkill> skills{};
+    if (dispatcher.invoke(FillSkillsWork{&specs, &context.note, &skills}) != DispatchInvokeResult::completed) {
+        error = "the program's windows are closing";
+        return false;
+    }
+    if (!transport.serve(automation_identity(), instructions, context.note, specs, skills, error)) {
         return false;
     }
     const stxlib::ScopedLock lock(mutex_);

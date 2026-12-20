@@ -216,6 +216,37 @@ bool bind_one(McpTransport::State& state, const ToolSpec& spec) {
     return true;
 }
 
+// Binds one skill (the server copies it, writes SKILL.md and computes the
+// digests); false (said on stderr) when the server refuses it.
+bool bind_skill(McpTransport::State& state, const StaticSkill& skill) {
+    std::vector<stxlib::mcp::SkillMetadata> metadata{};
+    for (const SkillMetadataText& member : skill.metadata) {
+        metadata.push_back(stxlib::mcp::SkillMetadata{text_view(member.key), text_view(member.value)});
+    }
+    std::vector<stxlib::mcp::SkillFile> files{};
+    for (const SkillFileText& file : skill.files) {
+        const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(file.bytes.data()),
+                                               file.bytes.size());
+        files.push_back(stxlib::mcp::SkillFile{text_view(file.path), bytes, stxlib::TextView{}});
+    }
+    stxlib::mcp::SkillSpec spec{};
+    spec.path = text_view(skill.path);
+    spec.frontmatter.name = text_view(skill.name);
+    spec.frontmatter.description = text_view(skill.description);
+    spec.frontmatter.metadata = stxlib::View<stxlib::mcp::SkillMetadata>(metadata.data(), metadata.size());
+    spec.body = text_view(skill.body);
+    spec.files = stxlib::View<stxlib::mcp::SkillFile>(files.data(), files.size());
+    const stxlib::OperationStatus status = state.server.bind_skill(spec);
+    if (status.failed()) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the skill %s could not be bound: %.*s\n",
+                                       skill.path.c_str(), static_cast<int>((*status.error()).message().count()),
+                                       (*status.error()).message().data()));
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 std::unique_ptr<McpTransport> McpTransport::claim(AutomationRun& run, std::string& error) {
@@ -257,7 +288,8 @@ void McpTransport::wait() noexcept {
 }
 
 bool McpTransport::serve(const std::string& identity, const std::string& instructions, const std::string& app_note,
-                         const std::vector<ToolSpec>& specs, std::string& error) {
+                         const std::vector<ToolSpec>& specs, const std::vector<StaticSkill>& skills,
+                         std::string& error) {
     State& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     if (state.serving) {
@@ -295,6 +327,10 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
         if (bind_one(state, spec)) {
             state.bound.push_back(spec);
         }
+    }
+    // The session's skills (SEP-2640): static content, bound once.
+    for (const StaticSkill& skill : skills) {
+        static_cast<void>(bind_skill(state, skill));
     }
     if (!state.app_note.empty()) {
         stxlib::mcp::ResourceSpec note{};
@@ -404,7 +440,7 @@ void McpTransport::request_stop() noexcept {}
 void McpTransport::wait() noexcept {}
 
 bool McpTransport::serve(const std::string&, const std::string&, const std::string&, const std::vector<ToolSpec>&,
-                         std::string& error) {
+                         const std::vector<StaticSkill>&, std::string& error) {
     error = "this build has no MCP transport";
     return false;
 }

@@ -312,6 +312,22 @@ private:
     stxlib::ConditionVariable call_ended_{};
 };
 
+// A skill a program registered (register_model_skill), copied.
+struct RegisteredSkillFile final {
+    std::string path{};
+    std::string bytes{};
+};
+
+struct RegisteredSkill final {
+    std::string name{};
+    std::string description{};
+    std::string body{};
+    std::vector<RegisteredSkillFile> files{};
+};
+
+// The skills registered now, in registration order. Any thread.
+void fill_registered_skills(std::vector<RegisteredSkill>& skills);
+
 // The process-wide registry: every program's tools and sections and the
 // library's own, registered through model_tools.hpp or here. Never
 // destroyed.

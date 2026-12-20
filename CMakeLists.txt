@@ -2745,7 +2745,8 @@ if(GUI_FORMS_MCP)
         src/controls/automation/console/console_overlay.cpp
         src/controls/automation/console/console_screen.cpp
         src/controls/automation/presenter/stock_presenter.cpp
-        src/controls/automation/help/automation_help.cpp)
+        src/controls/automation/help/automation_help.cpp
+        src/controls/automation/skills/model_skills.cpp)
     # The help's topics (automation_help.hpp): GUI.Forms' own pages on
     # talking to a program and the user guide's contents, embedded at build
     # time so every program answers `help mcp` with the documentation itself.
