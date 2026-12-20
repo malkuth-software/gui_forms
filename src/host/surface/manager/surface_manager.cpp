@@ -2715,14 +2715,16 @@ touch_detail::TouchSampleAction touch_sample_action(const SurfacePointerAction a
 
 void Runtime::handle_touch(const SurfaceInputRecord& record) {
     const SurfacePointerAction action = record.action;
-    std::size_t found = touch_routes.size();
-    for (std::size_t index = 0U; index < touch_routes.size(); ++index) {
-        if (touch_routes[index].contact == record.contact) {
-            found = index;
+    // The contact's route; a down below may change the routes, and returns
+    // before `found` is read again.
+    std::vector<TouchRoute>::iterator found = touch_routes.end();
+    for (std::vector<TouchRoute>::iterator at = touch_routes.begin(); at != touch_routes.end(); ++at) {
+        if ((*at).contact == record.contact) {
+            found = at;
         }
     }
     if (action == SurfacePointerAction::down) {
-        if (found != touch_routes.size()) {
+        if (found != touch_routes.end()) {
             // A down for a contact still followed: the one before ended
             // unreported, so it ends here as cancelled.
             SurfaceInputRecord ended = record;
@@ -2762,12 +2764,12 @@ void Runtime::handle_touch(const SurfaceInputRecord& record) {
         (*target).touch(touch_detail::TouchSampleAction::down, record.contact, hit.local, record.modifiers, now_ns());
         return;
     }
-    if (found == touch_routes.size()) {
+    if (found == touch_routes.end()) {
         return;
     }
-    const TouchRoute route = touch_routes[found];
+    const TouchRoute route = *found;
     if (action == SurfacePointerAction::up || action == SurfacePointerAction::cancel) {
-        touch_routes.erase(touch_routes.begin() + static_cast<std::ptrdiff_t>(found));
+        touch_routes.erase(found);
     }
     if (route.pointer) {
         handle_pointer(touch_as_pointer(record, action));

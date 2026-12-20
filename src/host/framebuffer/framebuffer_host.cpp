@@ -7,20 +7,22 @@
 #include "../../render/skia/executor/sealed_pages.hpp"
 #include "../offscreen_font_lookup.hpp"
 #include "../surface/manager/surface_host.hpp"
+#include "../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/clocks.hpp>
+#include <stxlib/console.hpp>
 #include <stxlib/error.hpp>
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/surface.hpp>
 #include <stxlib/threads.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <exception>
 #include <filesystem>
-#include <iostream>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -99,15 +101,11 @@ double read_scale() {
     return value;
 }
 
-std::string_view text_of(const stxlib::TextView text) noexcept {
-    return std::string_view(text.data(), text.count());
-}
-
 // The named reason the surface did not open: what (from STXlib's operation
-// name), the operation, the kind, and the system's error where there is
-// one.
+// name), the operation, the kind, and the system's error number and the
+// record's message where there are.
 std::string open_failure_text(const stxlib::ErrorRecord& record) {
-    const std::string_view operation = text_of(record.operation().name());
+    const std::string_view operation = platform::standard_text(record.operation().name());
     std::string_view what = "the display surface";
     if (operation == "stxlib.surface.open.framebuffer") {
         what = "the framebuffer (/dev/fb0)";
@@ -121,16 +119,35 @@ std::string open_failure_text(const stxlib::ErrorRecord& record) {
     text += " (";
     text += operation;
     text += ", ";
-    text += text_of(stxlib::error_kind_name(record.kind()));
+    text += platform::standard_text(stxlib::error_kind_name(record.kind()));
     const stxlib::ForeignCode foreign = record.foreign();
     if (foreign.family() == stxlib::ForeignFamily::posix_errno) {
-        text += ", errno ";
-        text += std::to_string(foreign.value());
+        std::array<char, 32> digits{};
+        const stxlib::text::Formatted number =
+            stxlib::text::format_signed(stxlib::MutableView<char>(digits.data(), digits.size()), foreign.value());
+        const stxlib::TextView* const written = number.text();
+        if (written != nullptr) {
+            text += ", errno ";
+            text += platform::standard_text(*written);
+        }
+    }
+    const std::string_view message = platform::standard_text(record.message());
+    if (!message.empty()) {
         text += ": ";
-        text += std::strerror(static_cast<int>(foreign.value()));
+        text += message;
     }
     text += ")";
     return text;
+}
+
+// `text` and a line end on standard error; a console that cannot take it
+// loses the line, which only reports.
+void report_line(const std::string& text) noexcept {
+    const stxlib::OperationResult<stxlib::TextView> valid = platform::validated_text(text);
+    if (valid.failed()) {
+        return;
+    }
+    static_cast<void>(stxlib::write_console_line(stxlib::ConsoleStream::error, *valid.value()));
 }
 
 surface_detail::SurfacePointerAction pointer_action(const stxlib::SurfacePointerAction action) noexcept {
@@ -362,8 +379,12 @@ surface_detail::SurfacePresentResult FramebufferSurfaceHost::present(
         if (!present_failure_reported_) {
             present_failure_reported_ = true;
             const stxlib::ErrorRecord& record = *shown.error();
-            std::cerr << "GUI.Forms framebuffer host: present failed (" << text_of(record.operation().name()) << ", "
-                      << text_of(stxlib::error_kind_name(record.kind())) << ")\n";
+            std::string line = "GUI.Forms framebuffer host: present failed (";
+            line += platform::standard_text(record.operation().name());
+            line += ", ";
+            line += platform::standard_text(stxlib::error_kind_name(record.kind()));
+            line += ")";
+            report_line(line);
         }
         return surface_detail::SurfacePresentResult::failed;
     }
@@ -591,7 +612,7 @@ std::int32_t run_framebuffer_application(std::vector<SurfaceApplicationWindow> w
     const stxlib::SurfaceOptions options = framebuffer_detail::read_surface_options();
     stxlib::OperationResult<stxlib::Surface> opened = stxlib::open_surface(options);
     if (opened.failed()) {
-        std::cerr << framebuffer_detail::open_failure_text(*opened.error()) << '\n';
+        framebuffer_detail::report_line(framebuffer_detail::open_failure_text(*opened.error()));
         return framebuffer_detail::open_failed_code;
     }
     framebuffer_detail::FramebufferSurfaceHost host(
