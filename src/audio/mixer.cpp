@@ -42,6 +42,7 @@
 #include <utility>
 #include <stxlib/audio.hpp>
 #include <stxlib/clocks.hpp>
+#include <stxlib/rounding.hpp>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms {
@@ -105,7 +106,7 @@ void render_clip(AudioVoiceState& voice, float* const output, const std::uint32_
     const std::uint64_t total = clip.frames();
     const bool pitched = voice.pitch_enabled;
     const double rate = pitched ? rate_of(voice) : 1.0;
-    const std::uint64_t step = pitched ? static_cast<std::uint64_t>(std::llround(rate * static_cast<double>(one_frame))) : one_frame;
+    const std::uint64_t step = pitched ? static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(rate * static_cast<double>(one_frame))) : one_frame;
     std::uint64_t cursor = voice.cursor;
     for (std::uint32_t frame = 0; frame < frames; ++frame) {
         std::uint64_t index = cursor >> 32U;
@@ -313,6 +314,7 @@ AudioStatus start_mixing(AudioEngineState& engine) noexcept {
 // Joins the mixer thread, then closes the stream at once.
 void stop_mixing(AudioEngineState& engine) noexcept {
     engine.mixer_thread.request_stop();
+    // stxc-wait: join stopped above: request_stop, which pump reads before every block; its only waits are a half-block sleep and a write that never waits (timeout zero)
     static_cast<void>(engine.mixer_thread.join());
     engine.stream = stxlib::audio::BlockingStream{};
 }
