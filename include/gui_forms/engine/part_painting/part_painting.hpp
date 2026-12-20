@@ -259,7 +259,7 @@ public:
 // border's width, its corners less the same. A part whose leading corners
 // are square is drawn unclipped. An InfoBanner's severity keyline runs to
 // the frame this way, each end meeting the face's arc.
-struct PartInside final {
+struct GUI_FORMS_API PartInside final {
     Rect bounds{};
     AnatomyStateSet states{};
     std::string_view part{};

@@ -1684,6 +1684,7 @@ using gui_forms::ParagraphWhiteSpace;
 using gui_forms::PartArc;
 using gui_forms::PartBlend;
 using gui_forms::PartFrame;
+using gui_forms::PartInside;
 using gui_forms::PartItemIdentity;
 using gui_forms::PartItemScope;
 using gui_forms::PartKey;

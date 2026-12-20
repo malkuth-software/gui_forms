@@ -119,6 +119,7 @@
     _ZGVZN9gui_forms10PageRecord*;
     _ZGVZN9gui_forms10PageStatus*;
     _ZGVZN9gui_forms10PaintGroup*;
+    _ZGVZN9gui_forms10PartInside*;
     _ZGVZN9gui_forms10PartMotion*;
     _ZGVZN9gui_forms10PartRaster*;
     _ZGVZN9gui_forms10PictureBox*;
@@ -2150,6 +2151,7 @@
     _ZGVZNK9gui_forms10PageRecord*;
     _ZGVZNK9gui_forms10PageStatus*;
     _ZGVZNK9gui_forms10PaintGroup*;
+    _ZGVZNK9gui_forms10PartInside*;
     _ZGVZNK9gui_forms10PartMotion*;
     _ZGVZNK9gui_forms10PartRaster*;
     _ZGVZNK9gui_forms10PictureBox*;
@@ -4235,6 +4237,7 @@
     _ZN9gui_forms10PageRecord*;
     _ZN9gui_forms10PageStatus*;
     _ZN9gui_forms10PaintGroup*;
+    _ZN9gui_forms10PartInside*;
     _ZN9gui_forms10PartMotion*;
     _ZN9gui_forms10PartRaster*;
     _ZN9gui_forms10PictureBox*;
@@ -8620,6 +8623,7 @@
     _ZNK[RO]9gui_forms10PageRecord*;
     _ZNK[RO]9gui_forms10PageStatus*;
     _ZNK[RO]9gui_forms10PaintGroup*;
+    _ZNK[RO]9gui_forms10PartInside*;
     _ZNK[RO]9gui_forms10PartMotion*;
     _ZNK[RO]9gui_forms10PartRaster*;
     _ZNK[RO]9gui_forms10PictureBox*;
@@ -10651,6 +10655,7 @@
     _ZN[KRO]9gui_forms10PageRecord*;
     _ZN[KRO]9gui_forms10PageStatus*;
     _ZN[KRO]9gui_forms10PaintGroup*;
+    _ZN[KRO]9gui_forms10PartInside*;
     _ZN[KRO]9gui_forms10PartMotion*;
     _ZN[KRO]9gui_forms10PartRaster*;
     _ZN[KRO]9gui_forms10PictureBox*;
@@ -12682,6 +12687,7 @@
     _ZT[VIST]N9gui_forms10PageRecord*E;
     _ZT[VIST]N9gui_forms10PageStatus*E;
     _ZT[VIST]N9gui_forms10PaintGroup*E;
+    _ZT[VIST]N9gui_forms10PartInside*E;
     _ZT[VIST]N9gui_forms10PartMotion*E;
     _ZT[VIST]N9gui_forms10PartRaster*E;
     _ZT[VIST]N9gui_forms10PictureBox*E;
@@ -14713,6 +14719,7 @@
     _ZT[hvc]*9gui_forms10PageRecord*;
     _ZT[hvc]*9gui_forms10PageStatus*;
     _ZT[hvc]*9gui_forms10PaintGroup*;
+    _ZT[hvc]*9gui_forms10PartInside*;
     _ZT[hvc]*9gui_forms10PartMotion*;
     _ZT[hvc]*9gui_forms10PartRaster*;
     _ZT[hvc]*9gui_forms10PictureBox*;
@@ -16744,6 +16751,7 @@
     _ZZN9gui_forms10PageRecord*;
     _ZZN9gui_forms10PageStatus*;
     _ZZN9gui_forms10PaintGroup*;
+    _ZZN9gui_forms10PartInside*;
     _ZZN9gui_forms10PartMotion*;
     _ZZN9gui_forms10PartRaster*;
     _ZZN9gui_forms10PictureBox*;
@@ -18775,6 +18783,7 @@
     _ZZNK9gui_forms10PageRecord*;
     _ZZNK9gui_forms10PageStatus*;
     _ZZNK9gui_forms10PaintGroup*;
+    _ZZNK9gui_forms10PartInside*;
     _ZZNK9gui_forms10PartMotion*;
     _ZZNK9gui_forms10PartRaster*;
     _ZZNK9gui_forms10PictureBox*;

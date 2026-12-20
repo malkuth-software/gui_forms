@@ -458,6 +458,8 @@ Related types
      - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
      - A part's click region (T1's hand-off) as the only target in its room: its box, corners included, and nothing beyond it (a click hits what is drawn).
+   * - :cpp:class:`PartInside <gui_forms::PartInside>`
+     - The part a part is drawn inside (PartPaint::inside): its bounds, its drawn states and its anatomy name.
    * - :cpp:class:`PartItemIdentity <gui_forms::PartItemIdentity>`
      - One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
    * - :cpp:class:`PartItemScope <gui_forms::PartItemScope>`
@@ -6531,6 +6533,20 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PartInside final
+
+   ``#include <gui_forms/engine/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/engine/part_painting/part_painting.hpp>`)
+
+   The part a part is drawn inside (PartPaint::inside): its bounds, its drawn states and its anatomy name. Where that part's material, in the drawn part's family, rounds a leading corner (top left or bottom left), the drawn part is clipped to its inner contour: its bounds less its border's width, its corners less the same. A part whose leading corners are square is drawn unclipped. An InfoBanner's severity keyline runs to the frame this way, each end meeting the face's arc.
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: AnatomyStateSet states
+
+   .. cpp:member:: std::string_view part
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PartItemIdentity final
 
    ``#include <gui_forms/engine/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/engine/part_painting/part_painting.hpp>`)
@@ -6744,6 +6760,10 @@ Related types
    .. cpp:member:: stxlib::Optional<PartArc> arc
 
       The arc and needle roles' angles (PartArc), or none, when neither draws. Every other role ignores them.
+
+   .. cpp:member:: stxlib::Optional<PartInside> inside
+
+      The part this one is drawn inside, clipped to its inner contour (PartInside), or none.
 
    .. cpp:member:: stxlib::Optional<PartLightPlanes> light_planes
 
