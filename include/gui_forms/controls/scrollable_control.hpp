@@ -437,6 +437,11 @@ private:
     // a new gesture, an event outside one and the gesture's end.
     bool wheel_gesture_owner_{};
     bool arranging_scroll_{};
+    // Whether the last paint drew the ground (a theme rule names it), as
+    // on_paint decided it: paint_depends_on_size reads this, so the
+    // paint-time query resolves nothing. A rule change marks style, which
+    // repaints the whole control before its pixels are kept again.
+    bool ground_painted_{};
     // The scroll copy (SurfaceRoot::request_scroll_copy). Children are placed
     // at the scroll position rounded to whole device pixels, so that a
     // scroll moves their pixels exactly; the position itself stays exact.

@@ -92,11 +92,17 @@ std::shared_ptr<detail::BundledFontSet> application_font_set() {
     return set;
 }
 
+// The source, taken in a constant initializer: installing it passes a
+// pointer and calls nothing, so what the source throws stays with its call
+// in CoreFontStart::start (Application::create), never with this noexcept
+// install.
+constexpr detail::CoreFontSource application_font_source = &application_font_set;
+
 // Installs application_font_set before main, so Application::create finds
 // it: this unit is linked wherever the program calls Application::run.
 // Const, written once at static initialisation.
 [[nodiscard]] bool install_application_font_source() noexcept {
-    detail::install_core_font_source(&application_font_set);
+    detail::install_core_font_source(application_font_source);
     return true;
 }
 [[maybe_unused]] const bool core_font_source_installed = install_application_font_source();
