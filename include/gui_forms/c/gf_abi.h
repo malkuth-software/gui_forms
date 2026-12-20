@@ -7633,11 +7633,11 @@ typedef struct gf_audio_table {
     /* Opens a callback stream, stopped, over config and callbacks; the
      * callbacks' context is borrowed until release runs. */
     // ic: Requires not_null(config) and not_null(callbacks) and not_null(stream), else returns
-    // ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a
-    // ic: configuration outside the limits, the error detail naming the field.), unchanged; not_found
-    // ic: (GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound server at all.), unchanged;
-    // ic: limit_exceeded (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.), unchanged. Returns
-    // ic: gf_audio_stream, owned by the caller.
+    // ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a configuration
+    // ic: outside the limits, the error detail naming the field.), unchanged; not_found (GF_STATUS_NOT_FOUND for a
+    // ic: device id no device has, or no device or sound server at all.), unchanged; limit_exceeded
+    // ic: (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.), unchanged. Returns gf_audio_stream, owned by
+    // ic: the caller.
     gf_status (GF_CALL* open_stream)(const gf_audio_stream_config* config, const gf_audio_stream_callbacks* callbacks,
                                      gf_audio_stream* stream);
     /* Opens a blocking stream, stopped: the library's own handler moves
@@ -7645,8 +7645,8 @@ typedef struct gf_audio_table {
     // ic: Requires not_null(config) and not_null(stream), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails
     // ic: invalid_argument (GF_STATUS_INVALID_ARGUMENT for a configuration outside the limits, the error detail naming
     // ic: the field.), unchanged; not_found (GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound
-    // ic: server at all.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED for a device another program
-    // ic: holds.), unchanged. Returns gf_audio_stream, owned by the caller.
+    // ic: server at all.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.),
+    // ic: unchanged. Returns gf_audio_stream, owned by the caller.
     gf_status (GF_CALL* open_blocking_stream)(const gf_audio_stream_config* config, gf_audio_stream* stream);
     /* STOPPED to RUNNING. GF_STATUS_REMOVED once LOST or FAILED. */
     // ic: Fails removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.
@@ -7678,9 +7678,9 @@ typedef struct gf_audio_table {
                                int64_t timeout_nanoseconds, uint64_t* written);
     /* A blocking stream only: reads up to frame_count interleaved frames,
      * waiting until all are read or the timeout passes. */
-    // ic: Requires not_null(read) and (not_null(frames) or frame_count == 0), else returns
-    // ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: read takes a blocking stream),
-    // ic: unchanged; removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.
+    // ic: Requires not_null(read) and (not_null(frames) or frame_count == 0), else returns GF_STATUS_INVALID_ARGUMENT,
+    // ic: unchanged. Fails wrong_handle_kind (code: read takes a blocking stream), unchanged; removed
+    // ic: (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.
     gf_status (GF_CALL* read)(gf_audio_stream stream, float* frames, uint64_t frame_count, int64_t timeout_nanoseconds,
                               uint64_t* read);
     /* A blocking stream only: the frames that move now without waiting. */
