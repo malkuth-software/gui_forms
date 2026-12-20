@@ -747,42 +747,43 @@ void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect recta
     }
 }
 
-bool SurfaceRoot::bake_backplane(const Rect window_bounds, const SurfaceMaterial& backplane) {
+const SurfaceRoot::BakedBackplane* SurfaceRoot::bake_backplane(const Rect window_bounds,
+                                                               const SurfaceMaterial& backplane) {
     const bool bakes = !window_bounds.empty() && valid_surface_material(backplane) && backplane.finish == 0.0 &&
                        detail::material_painting(backplane) == detail::MaterialPainting::kernel;
     if (!bakes) {
-        return false;
+        return nullptr;
     }
     const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(backplane);
     const SurfaceMaterial& material = stripped ? *stripped : backplane;
     const Size size{window_bounds.width, window_bounds.height};
-    const bool kept = backplane_baked_raster_ && *backplane_baked_material_ == material &&
-                      backplane_baked_size_ == size && (*backplane_baked_raster_).scale() == DeviceScale{scale_};
-    if (kept) {
-        return true;
+    if (backplane_baked_) {
+        const BakedBackplane& held = *backplane_baked_;
+        const bool kept = *held.material == material && held.size == size &&
+                          (*held.raster).scale() == DeviceScale{scale_};
+        if (kept) {
+            return &held;
+        }
     }
-    backplane_baked_raster_.reset();
-    backplane_baked_material_.reset();
+    backplane_baked_.reset();
     const double outset = detail::material_raster_outset(material);
     std::shared_ptr<const PartRaster> raster = detail::bake_material_raster(material, size, DeviceScale{scale_}, outset);
     if (!raster) {
-        return false;
+        return nullptr;
     }
-    backplane_baked_raster_ = std::move(raster);
-    backplane_baked_material_ = gui_forms::detail::make_library_shared<const SurfaceMaterial>(material);
-    backplane_baked_size_ = size;
-    backplane_baked_outset_ = outset;
-    return true;
+    backplane_baked_ = BakedBackplane{gui_forms::detail::make_library_shared<const SurfaceMaterial>(material),
+                                      std::move(raster), size, outset};
+    return &*backplane_baked_;
 }
 
 void SurfaceRoot::paint_backplane_material(Painter& candidate, const Rect window_bounds,
                                            const SurfaceMaterial& backplane) {
-    if (!bake_backplane(window_bounds, backplane)) {
+    const BakedBackplane* const baked = bake_backplane(window_bounds, backplane);
+    if (baked == nullptr) {
         paint_surface_material(candidate, window_bounds, backplane);
         return;
     }
-    candidate.draw_baked_surface_material(window_bounds, backplane_baked_material_, backplane_baked_raster_,
-                                          backplane_baked_outset_);
+    candidate.draw_baked_surface_material(window_bounds, (*baked).material, (*baked).raster, (*baked).outset);
 }
 
 std::size_t SurfaceRoot::covering_plane(const Rect rectangle, const bool explicit_request,

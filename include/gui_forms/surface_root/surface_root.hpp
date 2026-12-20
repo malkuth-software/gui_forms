@@ -3810,10 +3810,11 @@ private:
     void paint_backplane_material(Painter& candidate, Rect window_bounds,
                                   const SurfaceMaterial& backplane);
     // Bakes the backplane material over the window (or keeps the bake held
-    // for the same material, size and scale): true when
-    // backplane_baked_raster_ then holds it, false for a material that does
-    // not bake (painted as layers).
-    [[nodiscard]] bool bake_backplane(Rect window_bounds, const SurfaceMaterial& backplane);
+    // for the same material, size and scale): the bake, or null for a
+    // material that does not bake (painted as layers). Valid until the next
+    // bake.
+    struct BakedBackplane;
+    [[nodiscard]] const BakedBackplane* bake_backplane(Rect window_bounds, const SurfaceMaterial& backplane);
     // The last plane in which a control covers the whole of `rectangle`
     // (find_paint_cover, `path` its scratch), or paint_plane_count.
     [[nodiscard]] std::size_t covering_plane(Rect rectangle, bool explicit_request,
@@ -4634,11 +4635,15 @@ private:
     // kept from paint to paint: the window bakes it once for its material,
     // client size and scale, and every painted rectangle composites it
     // under its clip. Null until a backplane is baked, and while the
-    // material is drawn as layers (material_raster.hpp).
-    std::shared_ptr<const SurfaceMaterial> backplane_baked_material_{};
-    std::shared_ptr<const PartRaster> backplane_baked_raster_{};
-    Size backplane_baked_size_{};
-    double backplane_baked_outset_{};
+    // material is drawn as layers (material_raster.hpp). One value, so a
+    // raster never stands without its material, size and outset.
+    struct BakedBackplane final {
+        std::shared_ptr<const SurfaceMaterial> material{};
+        std::shared_ptr<const PartRaster> raster{};
+        Size size{};
+        double outset{};
+    };
+    std::optional<BakedBackplane> backplane_baked_{};
     Event<const PresentationSettings&> presentation_changed_;
     std::shared_ptr<const Theme> theme_;
     // Set while theme_ is GUI.Forms' own in place of the application's.
