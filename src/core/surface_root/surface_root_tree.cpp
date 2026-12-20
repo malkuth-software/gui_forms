@@ -3886,7 +3886,7 @@ DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {
             deferred_input_moves_coalesced_,
             deferred_drag_overs_coalesced_, deferred_inputs_rejected_,
             deferred_inputs_abandoned_, deferred_input_faults_,
-            deferred_input_drains_, deferred_input_drain_queued_,
+            deferred_input_drains_, deferred_input_drain_queued(),
             draining_deferred_input_};
 }
 
@@ -3927,17 +3927,16 @@ bool SurfaceRoot::defer_input(DeferredInput input) {
 }
 
 void SurfaceRoot::schedule_deferred_input_drain() noexcept {
-    if (deferred_inputs_.empty() || deferred_input_drain_queued_ ||
+    if (deferred_inputs_.empty() || deferred_input_drain_queued() ||
         draining_deferred_input_ || routines_running()) {
         return;
     }
-    deferred_input_drain_queued_ = true;
     try {
         const detail::BoundMemberFunction<void (SurfaceRoot::*)()> drain(
             *this, &SurfaceRoot::drain_deferred_input);
         deferred_input_drain_operation_ = begin_invoke(drain);
     } catch (...) {
-        deferred_input_drain_queued_ = false;
+        deferred_input_drain_operation_ = {};
         ++deferred_input_faults_;
         deferred_inputs_abandoned_ += deferred_inputs_.size();
         deferred_inputs_.clear();
@@ -3947,7 +3946,6 @@ void SurfaceRoot::schedule_deferred_input_drain() noexcept {
 void SurfaceRoot::drain_deferred_input() {
     require_root_thread("deferred input drain");
     deferred_input_drain_operation_ = {};
-    deferred_input_drain_queued_ = false;
     if (routines_running()) {
         schedule_deferred_input_drain();
         return;
@@ -4002,7 +4000,6 @@ void SurfaceRoot::abandon_deferred_input() noexcept {
     deferred_input_drain_operation_ = {};
     deferred_inputs_abandoned_ += deferred_inputs_.size();
     deferred_inputs_.clear();
-    deferred_input_drain_queued_ = false;
 }
 
 void SurfaceRoot::abandon_deferred_drag() noexcept {
@@ -4016,10 +4013,9 @@ void SurfaceRoot::abandon_deferred_drag() noexcept {
         }
     }
     deferred_inputs_abandoned_ += before - deferred_inputs_.size();
-    if (deferred_inputs_.empty() && deferred_input_drain_queued_) {
+    if (deferred_inputs_.empty() && deferred_input_drain_queued()) {
         static_cast<void>(deferred_input_drain_operation_.cancel());
         deferred_input_drain_operation_ = {};
-        deferred_input_drain_queued_ = false;
     }
 }
 

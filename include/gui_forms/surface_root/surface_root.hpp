@@ -5389,8 +5389,13 @@ private:
     std::uint64_t deferred_inputs_abandoned_{};
     std::uint64_t deferred_input_faults_{};
     std::uint64_t deferred_input_drains_{};
+    // The posted drain: queued exactly while its operation is pending, so
+    // a post the dispatcher refused (in teardown) reads as not queued and
+    // the next deferral posts again (state-machine audit A5).
     DispatchOperation deferred_input_drain_operation_;
-    bool deferred_input_drain_queued_{};
+    [[nodiscard]] bool deferred_input_drain_queued() const noexcept {
+        return deferred_input_drain_operation_.pending();
+    }
     bool draining_deferred_input_{};
     // close_overlay calls under way: the overlays it closes inside the one
     // it closes nest at most maximum_overlay_depth deep.
