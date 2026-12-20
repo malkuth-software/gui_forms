@@ -816,6 +816,7 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         const bool shows = windowing_.window_created(admission.window, initially_visible);
         if (!floating && shows) {
             show(admission.window, true);
+            windowing_.report_first_show(admission.window);
         }
     }
     result.window = handle;

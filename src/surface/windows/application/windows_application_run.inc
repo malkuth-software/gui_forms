@@ -534,6 +534,7 @@ WindowsApplicationRun::OpenOutcome WindowsApplicationRun::open(WindowsApplicatio
         const bool activates = kind != HostWindowKind::tool && !passive_popup;
         state.show_with(activates ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
         UpdateWindow(window);
+        report_first_show(id);
     }
     if (close_after_launch) PostMessageW(window, WM_CLOSE, 0, 0);
     return outcome;

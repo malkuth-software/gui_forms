@@ -886,12 +886,6 @@ bool HostWindowing::window_created(HostWindowId window, bool initially_visible) 
     (*entry).apply(WindowRecordEvent::created);
     const HostWindowKindTraits traits = host_window_kind_traits((*entry).kind);
     const bool adapter_shows = !asked && initially_visible && !traits.floating;
-    // The adapter shows it on this answer, so the record holds it shown: a
-    // minimise report then minimises it, and the primary's minimise carries
-    // its floating windows (policy_visible) from the state alone.
-    if (adapter_shows) {
-        (*entry).apply(WindowRecordEvent::shown);
-    }
     try {
         apply_visibility(*entry);
     } catch (...) {
@@ -910,6 +904,15 @@ bool HostWindowing::window_created(HostWindowId window, bool initially_visible) 
         // its next report tries again.
     }
     return adapter_shows;
+}
+
+void HostWindowing::report_first_show(HostWindowId window) noexcept {
+    WindowRecord* entry = record(window);
+    // Only a created window is shown by its adapter (next() keeps the rest).
+    if (entry == nullptr || !(*entry).created()) {
+        return;
+    }
+    (*entry).apply(WindowRecordEvent::shown);
 }
 
 HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) {

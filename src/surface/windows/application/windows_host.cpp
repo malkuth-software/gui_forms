@@ -6957,11 +6957,13 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             failure = 5;
             break;
         }
-        // The primary is always initially visible (checked above) and never
-        // floating.
-        static_cast<void>((*run).window_created(slot.id, true));
-        (*slot.state).show_with(SW_SHOWNORMAL);
-        UpdateWindow((*slot.state).native_window());
+        // The primary is always initially visible (checked above), never
+        // floating, and created first, so nothing showed it yet.
+        if ((*run).window_created(slot.id, true)) {
+            (*slot.state).show_with(SW_SHOWNORMAL);
+            UpdateWindow((*slot.state).native_window());
+            (*run).report_first_show(slot.id);
+        }
         if (windows[primary_index].options.close_after_launch_for_testing) {
             PostMessageW((*slot.state).native_window(), WM_CLOSE, 0, 0);
         }
@@ -7034,6 +7036,7 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             if (shows && !slot.floating) {
                 (*slot.state).show_with(windows[listed].tool_window ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
                 UpdateWindow(window);
+                (*run).report_first_show(slot.id);
             }
             if (windows[listed].options.close_after_launch_for_testing) {
                 PostMessageW(window, WM_CLOSE, 0, 0);
