@@ -257,6 +257,19 @@ using ToolRegistration = ModelToolRegistration;
 // Whether `name` is a tool name the registry accepts.
 [[nodiscard]] bool valid_tool_name(std::string_view name) noexcept;
 
+// A skill a program registered (register_model_skill), copied.
+struct RegisteredSkillFile final {
+    std::string path{};
+    std::string bytes{};
+};
+
+struct RegisteredSkill final {
+    std::string name{};
+    std::string description{};
+    std::string body{};
+    std::vector<RegisteredSkillFile> files{};
+};
+
 class ToolRegistry final {
 public:
     ToolRegistry() = default;
@@ -303,6 +316,17 @@ public:
     // the client its tool list changed.
     [[nodiscard]] std::uint64_t generation() const;
 
+    // The skills programs registered (register_model_skill), held with the
+    // tools they describe. add_skill refuses a second skill of a name and
+    // one past maximum_model_skills. Any thread.
+    [[nodiscard]] ToolRegistration add_skill(RegisteredSkill skill);
+    bool remove_skill(std::string_view name);
+    // Replaces `skills` with the registered skills, in registration order.
+    void fill_skills(std::vector<RegisteredSkill>& skills) const;
+    // Changes whenever a skill is added or removed (apart from generation(),
+    // so a skill change never re-lists the tools).
+    [[nodiscard]] std::uint64_t skill_generation() const;
+
 private:
     // add and add_inspect_section without recording a refusal.
     [[nodiscard]] ToolRegistration add_unrecorded(ToolSpec spec, ToolHandler handler, void* context);
@@ -321,7 +345,9 @@ private:
     mutable stxlib::Mutex mutex_{};
     std::vector<ToolEntry> tools_{};
     std::vector<InspectSectionEntry> sections_{};
+    std::vector<RegisteredSkill> skills_{};
     std::uint64_t generation_{1U};
+    std::uint64_t skill_generation_{1U};
     std::uint64_t next_serial_{1U};
     // The calls running now (each on its own thread's stack), and the
     // condition a remove waits on until those of its tool ended.
@@ -329,23 +355,11 @@ private:
     stxlib::ConditionVariable call_ended_{};
 };
 
-// A skill a program registered (register_model_skill), copied.
-struct RegisteredSkillFile final {
-    std::string path{};
-    std::string bytes{};
-};
-
-struct RegisteredSkill final {
-    std::string name{};
-    std::string description{};
-    std::string body{};
-    std::vector<RegisteredSkillFile> files{};
-};
-
-// The skills registered now, in registration order. Any thread.
+// model_tool_registry()'s skills, in registration order. Any thread.
 void fill_registered_skills(std::vector<RegisteredSkill>& skills);
-// Counts every register_model_skill and unregister_model_skill that
-// changed the list. Any thread.
+// model_tool_registry()'s skill_generation: counts every
+// register_model_skill and unregister_model_skill that changed the list.
+// Any thread.
 [[nodiscard]] std::uint64_t registered_skill_generation();
 
 // The process-wide registry: every program's tools and sections and the

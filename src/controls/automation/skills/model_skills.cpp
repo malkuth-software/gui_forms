@@ -15,6 +15,7 @@
 #include "gui_forms/help/help_contents/help_contents.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -475,10 +476,69 @@ std::uint64_t skill_inputs_generation(const std::uint64_t tool_generation) {
     // built_in_generation); the language in force never reaches it.
     const HelpBookSystem* const help = model_help_system(model_tool_registry());
     const std::uint64_t help_generation = help != nullptr ? (*help).built_in_generation() : 0U;
-    const std::uint64_t generation = tool_generation + detail::model_marks_generation() +
-                                     declared_topic_generation() + registered_skill_generation() + help_generation;
+    const std::uint64_t generation =
+        tool_generation + detail::model_marks_generation() + registered_skill_generation() + help_generation;
     return generation;
 }
+
+void gather_skill_topics(std::vector<SkillTopic>& topics) {
+    topics.clear();
+    for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
+        const std::string_view stable_id = (*topic).stable_id().value();
+        bool listed = false;
+        for (const SkillTopic& known : topics) {
+            listed = listed || known.stable_id == stable_id;
+        }
+        if (listed || stable_id.empty()) {
+            continue;
+        }
+        SkillTopic entry{};
+        entry.stable_id = std::string(stable_id);
+        entry.title = std::string((*topic).title());
+        entry.body = std::string((*topic).body());
+        topics.push_back(std::move(entry));
+    }
+}
+
+bool skill_topics_current(const std::vector<SkillTopic>& known) {
+    // The walk gather_skill_topics makes, compared in place: `matched`
+    // topics of `known` met so far, a stable ID met before is skipped.
+    std::size_t matched = 0U;
+    for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
+        const std::string_view stable_id = (*topic).stable_id().value();
+        bool listed = false;
+        std::size_t seen = 0U;
+        for (const SkillTopic& entry : known) {
+            if (seen == matched) {
+                break;
+            }
+            listed = listed || entry.stable_id == stable_id;
+            ++seen;
+        }
+        if (listed || stable_id.empty()) {
+            continue;
+        }
+        if (matched == known.size()) {
+            return false;
+        }
+        const SkillTopic& entry = known[matched];
+        if (entry.stable_id != stable_id || entry.title != (*topic).title() || entry.body != (*topic).body()) {
+            return false;
+        }
+        ++matched;
+    }
+    return matched == known.size();
+}
+
+namespace {
+
+struct CommandIdOrder final {
+    [[nodiscard]] bool operator()(const SkillCommand& left, const SkillCommand& right) const noexcept {
+        return left.stable_id < right.stable_id;
+    }
+};
+
+} // namespace
 
 void gather_skill_inputs(SkillInputs& inputs) {
     inputs.sections.clear();
@@ -519,14 +579,11 @@ void gather_skill_inputs(SkillInputs& inputs) {
                               (text.size() >= 3U && text.substr(text.size() - 3U) == "\xE2\x80\xA6");
         entry.opens_dialog = detail::opens_dialog_mark(stable_id) || ellipsis;
         entry.needs_user = detail::user_step_known(stable_id);
-        // By stable ID: the live list's order is the order commands were
-        // made, which the skill's bytes must not depend on.
-        std::size_t position = inputs.commands.size();
-        while (position > 0U && inputs.commands[position - 1U].stable_id > entry.stable_id) {
-            --position;
-        }
-        inputs.commands.insert(inputs.commands.begin() + static_cast<std::ptrdiff_t>(position), std::move(entry));
+        inputs.commands.push_back(std::move(entry));
     }
+    // By stable ID: the live list's order is the order commands were made,
+    // which the skill's bytes must not depend on. The IDs are distinct.
+    std::sort(inputs.commands.begin(), inputs.commands.end(), CommandIdOrder{});
 
     inputs.topics.clear();
     inputs.pages.clear();
@@ -537,21 +594,7 @@ void gather_skill_inputs(SkillInputs& inputs) {
         gather_help_pages(*book, inputs.pages);
         return;
     }
-    for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
-        const std::string_view stable_id = (*topic).stable_id().value();
-        bool listed = false;
-        for (const SkillTopic& known : inputs.topics) {
-            listed = listed || known.stable_id == stable_id;
-        }
-        if (listed || stable_id.empty()) {
-            continue;
-        }
-        SkillTopic entry{};
-        entry.stable_id = std::string(stable_id);
-        entry.title = std::string((*topic).title());
-        entry.body = std::string((*topic).body());
-        inputs.topics.push_back(std::move(entry));
-    }
+    gather_skill_topics(inputs.topics);
 }
 
 void make_model_skills(const SkillInputs& inputs, std::vector<StaticSkill>& skills) {

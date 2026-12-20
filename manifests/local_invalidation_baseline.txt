@@ -9,4 +9,3 @@ src/core/display/paint_list/paint_list_recording.cpp	level	levels_
 src/core/layout/grid_solver/grid_solver.cpp	group	workspace.span_order_
 src/core/resolver/theme_resolution.cpp	darkened	scaled
 src/core/theme_language/custom_properties/theme_custom_properties.cpp	frame	frames_
-src/runtime/automation/mcp_transport.cpp	old	state.bound
