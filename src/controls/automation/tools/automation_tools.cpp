@@ -739,6 +739,7 @@ namespace {
 struct SkillList final {
     stxlib::Mutex mutex{};
     std::vector<RegisteredSkill> skills{};
+    std::uint64_t generation{};
 };
 
 SkillList& skill_list() {
@@ -810,6 +811,7 @@ ModelToolRegistration register_model_skill(const ModelSkillSpec& spec) {
         return ModelToolRegistration::full;
     }
     list.skills.push_back(std::move(skill));
+    ++list.generation;
     return ModelToolRegistration::added;
 }
 
@@ -820,10 +822,18 @@ bool unregister_model_skill(const char* name) {
     for (std::size_t index = 0U; index < list.skills.size(); ++index) {
         if (list.skills[index].name == wanted) {
             list.skills.erase(list.skills.begin() + static_cast<std::ptrdiff_t>(index));
+            ++list.generation;
             return true;
         }
     }
     return false;
+}
+
+std::uint64_t registered_skill_generation() {
+    SkillList& list = skill_list();
+    const stxlib::ScopedLock lock(list.mutex);
+    const std::uint64_t generation = list.generation;
+    return generation;
 }
 
 void fill_registered_skills(std::vector<RegisteredSkill>& skills) {

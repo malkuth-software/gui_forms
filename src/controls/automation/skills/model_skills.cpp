@@ -13,6 +13,7 @@
 #include "gui_forms/help/help_contents/help_contents.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
@@ -329,6 +330,12 @@ std::vector<std::string> help_references(const std::string_view body) {
         at = body.find("](", end);
     }
     return references;
+}
+
+std::uint64_t skill_inputs_generation(const std::uint64_t tool_generation) {
+    const std::uint64_t generation = tool_generation + detail::model_marks_generation() +
+                                     declared_topic_generation() + registered_skill_generation();
+    return generation;
 }
 
 void gather_skill_inputs(SkillInputs& inputs) {

@@ -180,6 +180,8 @@ struct McpTransport::State final {
     bool serving{};
     // The specs bound now, by name; a sync binds only what changed.
     std::vector<ToolSpec> bound{};
+    // The skills bound now; a sync swaps only the ones that changed.
+    std::vector<StaticSkill> skills{};
 };
 
 namespace {
@@ -212,6 +214,26 @@ bool bind_one(McpTransport::State& state, const ToolSpec& spec) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: the tool %s could not be bound\n", spec.name.c_str()));
         return false;
+    }
+    return true;
+}
+
+bool same_skill(const StaticSkill& left, const StaticSkill& right) {
+    if (left.path != right.path || left.name != right.name || left.description != right.description ||
+        left.body != right.body || left.metadata.size() != right.metadata.size() ||
+        left.files.size() != right.files.size()) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < left.metadata.size(); ++index) {
+        if (left.metadata[index].key != right.metadata[index].key ||
+            left.metadata[index].value != right.metadata[index].value) {
+            return false;
+        }
+    }
+    for (std::size_t index = 0U; index < left.files.size(); ++index) {
+        if (left.files[index].path != right.files[index].path || left.files[index].bytes != right.files[index].bytes) {
+            return false;
+        }
     }
     return true;
 }
@@ -330,7 +352,9 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
     }
     // The session's skills (SEP-2640): static content, bound once.
     for (const StaticSkill& skill : skills) {
-        static_cast<void>(bind_skill(state, skill));
+        if (bind_skill(state, skill)) {
+            state.skills.push_back(skill);
+        }
     }
     if (!state.app_note.empty()) {
         stxlib::mcp::ResourceSpec note{};
@@ -422,6 +446,45 @@ void McpTransport::bind_tools(const std::vector<ToolSpec>& specs) {
     }
 }
 
+void McpTransport::bind_skills(const std::vector<StaticSkill>& skills) {
+    State& state = *state_;
+    const stxlib::ScopedLock lock(state.mutex);
+    if (!state.serving) {
+        return;
+    }
+    // Whole skills only: a skill's files and digests are immutable while it
+    // is bound, so a changed one is unbound and its new content bound.
+    std::size_t index = 0U;
+    while (index < state.skills.size()) {
+        const StaticSkill& old = state.skills[index];
+        bool kept = false;
+        for (const StaticSkill& skill : skills) {
+            if (same_skill(old, skill)) {
+                kept = true;
+                break;
+            }
+        }
+        if (kept) {
+            ++index;
+            continue;
+        }
+        static_cast<void>(state.server.unbind_skill(text_view(old.path)));
+        state.skills.erase(state.skills.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+    for (const StaticSkill& skill : skills) {
+        bool present = false;
+        for (const StaticSkill& old : state.skills) {
+            if (old.path == skill.path) {
+                present = true;
+                break;
+            }
+        }
+        if (!present && bind_skill(state, skill)) {
+            state.skills.push_back(skill);
+        }
+    }
+}
+
 #else
 
 struct McpTransport::State final {};
@@ -456,6 +519,8 @@ McpTransport::~McpTransport() = default;
 void McpTransport::stop() noexcept {}
 
 void McpTransport::bind_tools(const std::vector<ToolSpec>&) {}
+
+void McpTransport::bind_skills(const std::vector<StaticSkill>&) {}
 
 #endif
 

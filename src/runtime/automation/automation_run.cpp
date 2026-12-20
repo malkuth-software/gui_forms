@@ -845,6 +845,10 @@ void AutomationRun::serve_when_ready() {
     context.access = access_line();
     const std::string instructions = session_instructions(base_instructions, context);
     std::vector<StaticSkill> skills{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        skill_generation_ = skill_inputs_generation(tool_generation_);
+    }
     FillSkillsWork{&specs, &note, &skills}();
     std::string error{};
     if (!(*transport_).serve(automation_identity(), instructions, note, specs, skills, error)) {
@@ -892,18 +896,42 @@ void AutomationRun::sync_tools() {
     if (!stdio && !attached) {
         return;
     }
+    // Decided here, at the settle that records a change: the tools when
+    // their generation moved, the skills when anything they derive from
+    // did (a tool, a section, a command, a mark, the note, a help topic, a
+    // registered skill). Made again whole and swapped whole; the same
+    // inputs make the same bytes, so an unchanged skill is never rebound.
     const std::uint64_t generation = core_.tool_generation();
-    if (generation == tool_generation_) {
+    const std::uint64_t skill_generation = skill_inputs_generation(generation);
+    const bool tools_moved = generation != tool_generation_;
+    const bool skills_moved = skill_generation != skill_generation_;
+    if (!tools_moved && !skills_moved) {
         return;
     }
     tool_generation_ = generation;
+    skill_generation_ = skill_generation;
     std::vector<ToolSpec> specs{};
     core_.fill_tool_specs(specs);
+    std::vector<StaticSkill> skills{};
+    if (skills_moved) {
+        const std::string note = detail::app_note_copy();
+        FillSkillsWork{&specs, &note, &skills}();
+    }
     if (stdio) {
-        (*transport_).bind_tools(specs);
+        if (tools_moved) {
+            (*transport_).bind_tools(specs);
+        }
+        if (skills_moved) {
+            (*transport_).bind_skills(skills);
+        }
     }
     for (McpTransport* const attached_transport : attached_transports_) {
-        (*attached_transport).bind_tools(specs);
+        if (tools_moved) {
+            (*attached_transport).bind_tools(specs);
+        }
+        if (skills_moved) {
+            (*attached_transport).bind_skills(skills);
+        }
     }
 }
 

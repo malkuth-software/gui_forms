@@ -26,6 +26,7 @@
 
 #include "../tools/automation_tools.hpp"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -87,6 +88,13 @@ struct SkillInputs final {
     std::string product{};
     std::string note{};
 };
+
+// Counts every change the skills derive from: `tool_generation`
+// (AutomationCore::tool_generation: tools, sections and commands), the
+// marks and note, the declared help topics and the registered skills. Each
+// part only grows, so an unchanged sum means unchanged inputs, and a
+// session regenerates its skills only when it moved. UI thread.
+[[nodiscard]] std::uint64_t skill_inputs_generation(std::uint64_t tool_generation);
 
 // Gathers the commands, topics, sections and registered skills into
 // `inputs` (tools, identity, product and note are the caller's). UI thread.
