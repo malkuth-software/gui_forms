@@ -55,7 +55,8 @@ public:
     }
     [[nodiscard]] SubSurfaceState state() const noexcept { return state_; }
     // Empty unless the state is failed.
-    [[nodiscard]] const std::string& failure() const noexcept { return failure_; }
+    [[nodiscard]] const std::string& failure() const& noexcept { return failure_; }
+    const std::string& failure() const&& = delete;
 
 private:
     SubSurfaceState state_{SubSurfaceState::stopped};

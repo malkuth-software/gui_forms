@@ -312,13 +312,13 @@ MotionClock::Record* MotionClock::find(MotionRecordHandle handle) noexcept {
 }
 
 void MotionClock::enlist(MotionValue& value) {
-    if (value.clock() == this) {
+    if (value.enlisted_clock() == this) {
         (*window_).metrics().record_motion_started();
         return;
     }
     // A value enlisted on another clock (its owner moved windows without
     // leaving through release_owner) leaves that clock first.
-    if (MotionClock* const other = value.clock()) {
+    if (MotionClock* const other = value.enlisted_clock()) {
         (*other).release(value);
     }
     std::weak_ptr<Control> owner = (*value.owner_).weak_from_this();
@@ -367,7 +367,7 @@ void MotionClock::enlist(MotionValue& value) {
 }
 
 void MotionClock::release(MotionValue& value) noexcept {
-    if (value.clock() != this) {
+    if (value.enlisted_clock() != this) {
         return;
     }
     const MotionRecordHandle handle = (*value.enlistment_).record;
