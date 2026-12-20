@@ -366,16 +366,16 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 16 s
      - Status
    * - property
      - GUI.Forms-only
+     - ``declaration``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``stable_id``
      - supported
    * - property
      - GUI.Forms-only
      - ``state``
      - supported
-   * - property
-     - GUI.Forms-only
-     - ``declaration``
-     - unclassified (untested)
    * - event
      - GUI.Forms-only
      - ``invoked``

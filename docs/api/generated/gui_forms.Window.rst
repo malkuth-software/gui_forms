@@ -934,7 +934,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 327 supported, 27 deferred, 52 excluded, 55 unclassified; 321 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 329 supported, 27 deferred, 52 excluded, 54 unclassified; 322 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1716,7 +1716,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 327 support
    * - property
      - GUI.Forms-only
      - ``invalidation_overlay_setting``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``invalidation_trace``
@@ -1896,6 +1896,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 327 support
    * - property
      - GUI.Forms-only
      - ``semantic_generation``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``serial``
      - supported
    * - property
      - GUI.Forms-only

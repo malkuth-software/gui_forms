@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3821 | 694 | 1590 | 1005 | 2716 |
+| 3822 | 694 | 1590 | 1008 | 2720 |
 
 ## GUI.Forms types
 
@@ -123,7 +123,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Ribbon` | GUI.Forms-only | 50 | 0 | 0 | 5 | 55 |
 | `ContextMenu` | `ContextMenuStrip` | 10 | 0 | 0 | 0 | 5 |
 | `DockWorkspace` | GUI.Forms-only | 67 | 0 | 0 | 19 | 86 |
-| `Command` | GUI.Forms-only | 15 | 0 | 0 | 4 | 19 |
+| `Command` | GUI.Forms-only | 16 | 0 | 0 | 6 | 22 |
 | `FontCommand` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
 | `ColorCommand` | GUI.Forms-only | 8 | 0 | 0 | 0 | 8 |
 | `GalleryCommand` | GUI.Forms-only | 12 | 0 | 0 | 0 | 12 |
@@ -154,7 +154,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `DrawingSurface` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `RasterCanvas` | GUI.Forms-only | 8 | 0 | 0 | 2 | 10 |
 | `NodeCanvas` | GUI.Forms-only | 55 | 0 | 0 | 14 | 69 |
-| `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
+| `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 2 | 14 |
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
 | `HostedDocument` | GUI.Forms-only | 20 | 0 | 0 | 11 | 31 |
@@ -181,7 +181,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 328 | 27 | 52 | 55 | 322 |
+| `Window` | `Form` | 329 | 27 | 52 | 54 | 322 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -211,7 +211,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ToolStripTextBox` | supported | `ToolStripItemSpec` with `ToolStripItemKind::text_box`; its `TextBox` from `ToolStrip::text_box` | 30 | 14 | 6 | 3 | 0 |
 | `ToolStripProgressBar` | supported | `ToolStripItemSpec` with `ToolStripItemKind::progress_bar`; its `ProgressBar` from `ToolStrip::progress_bar` | 15 | 2 | 3 | 1 | 0 |
 | `ToolStripStatusLabel` | supported | `ToolStripItemSpec` with `ToolStripItemKind::label` on a `StatusStrip` | 2 | 1 | 2 | 1 | 0 |
-| `ToolStripMenuItem` | supported | `MenuItemSpec` (struct in context_menu.hpp); a menu strip's top level is `MenuStripItemSpec` | 4 | 3 | 3 | 3 | 0 |
+| `ToolStripMenuItem` | supported | `MenuItemSpec` (struct in context_menu.hpp); a menu strip's top level is `MenuStripItemSpec` | 3 | 3 | 3 | 4 | 0 |
 | `ToolStripOverflow` | supported | the strip's overflow menu (`ToolStrip::show_overflow`, `ToolStrip::overflow_item_ids`) | 0 | 0 | 1 | 0 | 0 |
 | `CommonDialog` | supported | The dialog components (`ColorDialog`, `FolderBrowserDialog`, `FontDialog`, `OpenFileDialog`, `SaveFileDialog`), with no shared base | 0 | 3 | 3 | 3 | 0 |
 | `FileDialog` | supported | `OpenFileDialog` and `SaveFileDialog`, which each declare the file dialog members, with no shared base | 7 | 1 | 8 | 7 | 0 |
@@ -321,8 +321,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 753 |
-| `untested-mapped` | 108 |
+| `untested` | 755 |
+| `untested-mapped` | 109 |
 | `w-open` | 5 |
 
 Every Windows Forms type and member GUI.Forms does not provide is listed, with its reason, in [Windows Forms types and members not in GUI.Forms](not-covered.md).

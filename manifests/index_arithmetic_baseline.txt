@@ -343,7 +343,7 @@ src/render/skia/executor/drawing_raster_state.cpp	1
 src/render/skia/executor/skia_executor.cpp	16
 src/render/skia/raster/paint_group_generation.cpp	1
 src/render/skia/raster/paint_product_maker_skia.cpp	2
-src/render/skia/raster/prepared_skia_frame.cpp	2
+src/render/skia/raster/prepared_skia_frame.cpp	1
 src/render/skia/raster/skia_raster.cpp	18
 src/render/skia/raster/skia_splash_bake.cpp	1
 src/render/text/glyph_run/glyph_run_raster.cpp	4
