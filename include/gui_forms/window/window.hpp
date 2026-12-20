@@ -666,7 +666,10 @@ private:
     struct LiveFrameId final {
         std::uint64_t epoch{};
         std::uint64_t generation{};
-        friend bool operator==(const LiveFrameId&, const LiveFrameId&) noexcept = default;
+        friend bool operator==(const LiveFrameId& left, const LiveFrameId& right) noexcept {
+            const bool same = left.epoch == right.epoch && left.generation == right.generation;
+            return same;
+        }
     };
     // Placement of the last presentation: destination, visible clip before
     // overlay subtraction, and the overlays crossing that clip.
