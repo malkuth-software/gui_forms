@@ -579,6 +579,7 @@ HostServiceStatus MacApplicationRun::run_modal_impl(gui_forms::HostWindowId wind
     if (owner_slot != nullptr && (*owner_slot).window.visible) {
         // first-frame-show: the owner is visible already.
         [(*owner_slot).window makeKeyAndOrderFront:nil];
+        mac_confirm_window_shown((*owner_slot).window);
         [(*owner_slot).window makeFirstResponder:(*owner_slot).view];
     }
     // Releases that waited for the nested loop to end (reclaim).
@@ -740,6 +741,8 @@ HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId
     // AppKit keeps child windows above their parents.
     // first-frame-show: an ordering among windows shown already.
     [target orderWindow:NSWindowAbove relativeTo:topmost.windowNumber];
+    // An ordering may order a hidden window in.
+    mac_confirm_window_shown(target);
     return {};
 }
 
@@ -780,8 +783,7 @@ HostServiceStatus MacApplicationRun::hide_impl(gui_forms::HostWindowId window) {
     // A first show still waiting is cancelled: the window stays off screen.
     [(*found).view cancelFirstShow];
     [(*found).window orderOut:nil];
-    // The host state: ordered out now (the occlusion report may follow).
-    report_shown(window, false);
+    mac_confirm_window_shown((*found).window);
     return {};
 }
 

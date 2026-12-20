@@ -20,9 +20,15 @@ void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId wind
 void mac_run_report_minimized(MacApplicationRun* run, gui_forms::HostWindowId window,
                               bool minimized);
 void mac_run_hidden_on_close(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept;
-// The window is on screen (ordered in, or miniaturised) or not: the host
-// state (HostWindowing::report_shown).
+// The window is on screen or not: the host state (HostWindowing::report_shown).
 void mac_run_report_shown(MacApplicationRun* run, gui_forms::HostWindowId window, bool shown) noexcept;
+// Called on the main thread right after an order-in or order-out call
+// (orderFront:, makeKeyAndOrderFront:, orderWindow:relativeTo:, orderOut:)
+// returns: reports window.isVisible for a run window (its delegate is a
+// GUIFormsWindowDelegate), nothing for another. The only writer of a macOS
+// window's shown state; occlusion is a paint hint only, and minimise and
+// restore come from windowDidMiniaturize and windowDidDeminiaturize.
+void mac_confirm_window_shown(NSWindow* window) noexcept;
 void mac_run_report_active(MacApplicationRun* run, bool active);
 } // namespace gui_forms::host
 
@@ -95,6 +101,8 @@ void finish_run(MacRunEnd& end);
                   hideOnClose:(BOOL)hideOnClose
                  closedHandler:(std::function<void()>)closedHandler;
 - (void)prepareForApplicationShutdown;
+// Reports the window's isVisible to the run (mac_confirm_window_shown).
+- (void)confirmShown:(NSWindow*)window;
 - (void)attachRun:(gui_forms::host::MacApplicationRun*)run
            window:(gui_forms::HostWindowId)window;
 // Closes without asking the closing handler (HostWindowing::destroy_window).
