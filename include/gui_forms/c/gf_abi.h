@@ -110,11 +110,12 @@ extern "C" {
  * settings store (GF_TABLE_SETTINGS and its records), additions only; 1.9
  * adds preview availability to the custom controls table
  * (open_publication to close_publication and gf_publication_spec),
- * appended. The
+ * appended; 1.10 adds device audio (GF_TABLE_AUDIO and its records),
+ * additions only. The
  * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 9u
+#define GF_ABI_MINOR 10u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -178,6 +179,9 @@ typedef uint32_t gf_table_id;
 #define GF_TABLE_AUTOMATION 27u
 /* Since 1.8: a program's settings between runs. */
 #define GF_TABLE_SETTINGS 28u
+/* Since 1.10: device audio, on any thread. A library built without
+ * GUIForms::Audio gives GF_STATUS_NOT_FOUND for it. */
+#define GF_TABLE_AUDIO 29u
 /* Platform extension tables have ids from 0x100. A library has one only on
  * its platform, and reports it as a host capability; elsewhere
  * gf_abi_get_table gives GF_STATUS_NOT_FOUND. */
@@ -7411,6 +7415,280 @@ typedef struct gf_settings_table {
     gf_status (GF_CALL* follow_activation)(gf_object settings, gf_object window);
     gf_status (GF_CALL* stop_following)(gf_object settings);
 } gf_settings_table;
+
+/*
+ * GF_TABLE_AUDIO (since 1.10): device audio over the C++ GUIForms::Audio
+ * (gui_forms/audio/audio.hpp) and STXlib's stxlib::audio: the device list,
+ * callback streams and blocking streams, playback, capture or full duplex.
+ * It needs no window and no application, and every function runs on any
+ * thread, so a service or a P/Invoke caller with no UI loop uses it as is.
+ * Programs moving from PortAudio: docs/user/audio-portaudio.md maps each
+ * Pa_* call to a slot here.
+ *
+ * Shared mode always. The program works in interleaved 32-bit float at its
+ * own rate (GF_AUDIO_MINIMUM_RATE to GF_AUDIO_MAXIMUM_RATE) with one or two
+ * channels each way; the device's format, channels and rate are the
+ * library's to convert. buffering is the inventory a stream may hold (5 ms
+ * to 2 s; zero means the default, 100 ms).
+ *
+ * A stream is a token, nonzero and never reused; one closed, or never
+ * opened, gives GF_STATUS_STALE_HANDLE, and a blocking stream's token given
+ * to a callback stream's slot (or the reverse) gives
+ * GF_STATUS_WRONG_HANDLE_KIND. One thread at a time drives a stream (start,
+ * stop, abort, close); state, facts and counters may be read from any
+ * thread meanwhile, and a blocking stream has one writer and one reader.
+ *
+ * Statuses: GF_STATUS_INVALID_ARGUMENT for a configuration outside the
+ * limits, the error detail naming the field; GF_STATUS_UNSUPPORTED_CAPABILITY
+ * for a backend this build lacks, or one the host refuses (permission);
+ * GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound
+ * server at all; GF_STATUS_LIMIT_EXCEEDED for a device another program
+ * holds; GF_STATUS_REMOVED once the stream's device or server is gone (its
+ * state LOST or FAILED); GF_STATUS_INTERNAL for the host's own failure.
+ *
+ * Text outputs follow the ABI's buffer rule: required receives the size, a
+ * short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.
+ */
+typedef uint64_t gf_audio_stream;
+
+typedef uint32_t gf_audio_backend;
+#define GF_AUDIO_BACKEND_AUTOMATIC 0u /* the host's order: Linux tries Pulse, then ALSA */
+#define GF_AUDIO_BACKEND_NULL 1u      /* paced on the clock, no device; every host */
+#define GF_AUDIO_BACKEND_PULSE 2u
+#define GF_AUDIO_BACKEND_ALSA 3u
+#define GF_AUDIO_BACKEND_WASAPI 4u
+#define GF_AUDIO_BACKEND_CORE_AUDIO 5u
+#define GF_AUDIO_BACKEND_WEB_AUDIO 6u
+#define GF_AUDIO_BACKEND_OSS 7u
+#define GF_AUDIO_BACKEND_HAIKU 8u
+
+typedef uint32_t gf_audio_direction;
+#define GF_AUDIO_DIRECTION_PLAYBACK 0u
+#define GF_AUDIO_DIRECTION_CAPTURE 1u
+
+typedef uint32_t gf_audio_sample_format;
+#define GF_AUDIO_FORMAT_S16 0u
+#define GF_AUDIO_FORMAT_S24_PACKED 1u
+#define GF_AUDIO_FORMAT_S24_IN_32 2u
+#define GF_AUDIO_FORMAT_S32 3u
+#define GF_AUDIO_FORMAT_F32 4u
+
+typedef uint32_t gf_audio_stream_state;
+#define GF_AUDIO_STREAM_STOPPED 0u
+#define GF_AUDIO_STREAM_RUNNING 1u
+#define GF_AUDIO_STREAM_DRAINING 2u
+#define GF_AUDIO_STREAM_LOST 3u
+#define GF_AUDIO_STREAM_FAILED 4u
+
+typedef uint32_t gf_audio_notice_kind;
+#define GF_AUDIO_NOTICE_STATE_CHANGED 0u
+#define GF_AUDIO_NOTICE_DEVICE_LOST 1u
+#define GF_AUDIO_NOTICE_DEVICE_CHANGED 2u
+#define GF_AUDIO_NOTICE_SERVER_LOST 3u
+
+/* What a callback stream's process returns: go on, play what is queued
+ * and stop (drain), or stop now. Any other value stops now. */
+typedef uint32_t gf_audio_block_answer;
+#define GF_AUDIO_CARRY_ON 0u
+#define GF_AUDIO_DRAIN 1u
+#define GF_AUDIO_ABORT 2u
+
+#define GF_AUDIO_MINIMUM_RATE 44100u
+#define GF_AUDIO_MAXIMUM_RATE 192000u
+#define GF_AUDIO_MAXIMUM_CHANNELS 2u
+#define GF_AUDIO_MAXIMUM_BLOCK_FRAMES 8192u
+
+/* One device (an output record): id and name point into the caller's text
+ * buffer. id is stable while the device exists (the Pulse sink or source
+ * name, ALSA "hw:<card>,<device>", the WASAPI endpoint id, the CoreAudio
+ * device UID, the OSS device path): store it, not the name or a position.
+ * channels is at most GF_AUDIO_MAXIMUM_CHANNELS; rate is 0 where the host
+ * does not say. */
+typedef struct gf_audio_device {
+    uint32_t struct_size;
+    gf_audio_backend backend;
+    gf_audio_direction direction;
+    uint32_t is_default;
+    uint32_t channels;
+    uint32_t rate;
+    gf_utf8_view id;
+    gf_utf8_view name;
+} gf_audio_device;
+
+/* How a stream opens. rate 0 means 48000; 0 output channels opens a
+ * capture-only stream, 0 input channels a playback-only one; block_frames 0
+ * lets the device choose each block (at most GF_AUDIO_MAXIMUM_BLOCK_FRAMES),
+ * otherwise every block has exactly that many; buffering_nanoseconds 0
+ * means 100 ms. An empty device is the default device, followed when it
+ * changes. application_name is what sound servers that list clients show. */
+typedef struct gf_audio_stream_config {
+    uint32_t struct_size;
+    uint32_t rate;
+    uint32_t output_channels;
+    uint32_t input_channels;
+    uint32_t block_frames;
+    gf_audio_backend backend;
+    int64_t buffering_nanoseconds;
+    gf_utf8_view output_device;
+    gf_utf8_view input_device;
+    gf_utf8_view application_name;
+} gf_audio_stream_config;
+
+/* One block of a callback stream. Times are nanoseconds on one monotonic
+ * clock: when the block was asked for, and estimates of when its first
+ * output frame is heard and its first input frame was captured (equal to
+ * now where the backend cannot say). The flags cover the blocks since the
+ * last one. */
+typedef struct gf_audio_block {
+    uint32_t struct_size;
+    uint32_t frames;
+    uint64_t position;
+    int64_t now_nanoseconds;
+    int64_t output_time_nanoseconds;
+    int64_t input_time_nanoseconds;
+    uint32_t output_underflow;
+    uint32_t input_overflow;
+    uint32_t input_underflow;
+    uint32_t reserved;
+} gf_audio_block;
+
+typedef struct gf_audio_notice {
+    uint32_t struct_size;
+    gf_audio_notice_kind kind;
+    gf_audio_stream_state state;
+    gf_audio_direction direction;
+} gf_audio_notice;
+
+/* A callback stream's program side. process runs on the stream's audio
+ * thread for each block, with input holding frames * input_channels samples
+ * (null without input) and output frames * output_channels samples, zeroed
+ * (null without output); changed (may be null) runs there between blocks.
+ * Neither may block, allocate, take a lock held long, or unwind out.
+ * release (may be null) runs once, after the last call, when the stream
+ * closes or its open fails. */
+typedef struct gf_audio_stream_callbacks {
+    uint32_t struct_size;
+    uint32_t reserved;
+    void* context;
+    gf_audio_block_answer (GF_CALL* process)(void* context, const gf_audio_block* block, const float* input,
+                                             float* output);
+    void (GF_CALL* changed)(void* context, const gf_audio_notice* notice);
+    void (GF_CALL* release)(void* context);
+} gf_audio_stream_callbacks;
+
+/* What the device granted (an output record), fixed while the stream stays
+ * on its device. Latencies are the device's plus the library's buffering. */
+typedef struct gf_audio_stream_facts {
+    uint32_t struct_size;
+    gf_audio_backend backend;
+    uint32_t output_rate;
+    uint32_t input_rate;
+    gf_audio_sample_format output_format;
+    gf_audio_sample_format input_format;
+    uint32_t output_channels;
+    uint32_t input_channels;
+    int64_t output_latency_nanoseconds;
+    int64_t input_latency_nanoseconds;
+} gf_audio_stream_facts;
+
+/* A stream's counters (an output record); they only grow. */
+typedef struct gf_audio_stream_counters {
+    uint32_t struct_size;
+    uint32_t reserved;
+    uint64_t blocks;
+    uint64_t frames;
+    uint64_t output_underflows;
+    uint64_t input_overflows;
+    uint64_t input_underflows;
+    uint64_t device_losses;
+    uint64_t device_changes;
+} gf_audio_stream_counters;
+
+// ic: gf_abi::audio: generated from include/gui_forms/c/gf_abi_audio.ic.toml by tools/ic_declarations.py; edit the
+// ic: declaration, not these lines. Thread: any, unless a call says otherwise. Identity: generational; a stale one:
+// ic: returns GF_STATUS_STALE_HANDLE, unchanged.
+typedef struct gf_audio_table {
+    uint32_t struct_size;
+    uint32_t abi_minor;
+    /* Whether this build has the backend's code (it may still find no
+     * server or device). AUTOMATIC and NULL are always built. */
+    // ic: Requires not_null(built), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* backend_built)(gf_audio_backend backend, uint32_t* built);
+    /* The backend's name ("pulse", "wasapi", ...; "unknown" outside the set). */
+    // ic: Fails buffer_too_small (code: the buffer is smaller than the name), unchanged.
+    gf_status (GF_CALL* backend_name)(gf_audio_backend backend, char* buffer, uint64_t capacity, uint64_t* required);
+    /* One snapshot of the backend's devices, playback and capture
+     * (AUTOMATIC: the backend a stream would open). devices receives up to
+     * device_capacity output records of at least the 1.10 size, their text
+     * in text_buffer; device_count receives the number of devices and
+     * text_required the text's size; when either buffer is short, the call
+     * gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else. truncated
+     * receives 1 when the backend had more devices than it lists (64). */
+    // ic: Requires not_null(device_count) and not_null(text_required) and not_null(truncated), else returns
+    // ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (code: a buffer is smaller than the snapshot),
+    // ic: unchanged; not_found (GF_STATUS_NOT_FOUND when no server or device answers.), unchanged.
+    gf_status (GF_CALL* list_devices)(gf_audio_backend backend, gf_audio_device* devices, uint64_t device_capacity,
+                                      uint64_t* device_count, char* text_buffer, uint64_t text_capacity,
+                                      uint64_t* text_required, uint32_t* truncated);
+    /* Opens a callback stream, stopped, over config and callbacks; the
+     * callbacks' context is borrowed until release runs. */
+    // ic: Requires not_null(config) and not_null(callbacks) and not_null(stream), else returns
+    // ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a configuration
+    // ic: outside the limits, the error detail naming the field.), unchanged; not_found (GF_STATUS_NOT_FOUND for a
+    // ic: device id no device has, or no device or sound server at all.), unchanged; limit_exceeded
+    // ic: (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.), unchanged. Returns gf_audio_stream, owned by
+    // ic: the caller.
+    gf_status (GF_CALL* open_stream)(const gf_audio_stream_config* config, const gf_audio_stream_callbacks* callbacks,
+                                     gf_audio_stream* stream);
+    /* Opens a blocking stream, stopped: the library's own handler moves
+     * frames between the device and two rings of buffering each. */
+    // ic: Requires not_null(config) and not_null(stream), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails
+    // ic: invalid_argument (GF_STATUS_INVALID_ARGUMENT for a configuration outside the limits, the error detail naming
+    // ic: the field.), unchanged; not_found (GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound
+    // ic: server at all.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.),
+    // ic: unchanged. Returns gf_audio_stream, owned by the caller.
+    gf_status (GF_CALL* open_blocking_stream)(const gf_audio_stream_config* config, gf_audio_stream* stream);
+    /* STOPPED to RUNNING. GF_STATUS_REMOVED once LOST or FAILED. */
+    // ic: Fails removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.
+    gf_status (GF_CALL* start)(gf_audio_stream stream);
+    /* Plays what is queued, then stops; returns once stopped. */
+    gf_status (GF_CALL* stop)(gf_audio_stream stream);
+    /* A callback stream only: stops at once, dropping queued output;
+     * returns once process is no longer called. */
+    // ic: Fails wrong_handle_kind (code: abort takes a callback stream), unchanged.
+    gf_status (GF_CALL* abort)(gf_audio_stream stream);
+    /* Stops at once and ends the token; a callback stream's release runs
+     * before it returns. */
+    gf_status (GF_CALL* close)(gf_audio_stream stream);
+    // ic: Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* state)(gf_audio_stream stream, gf_audio_stream_state* state);
+    /* facts: an output record of at least the 1.10 size. */
+    // ic: Requires not_null(facts), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* facts)(gf_audio_stream stream, gf_audio_stream_facts* facts);
+    // ic: Requires not_null(counters), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* counters)(gf_audio_stream stream, gf_audio_stream_counters* counters);
+    /* A blocking stream only: queues frame_count interleaved frames,
+     * waiting while the ring is full until all are queued or the timeout
+     * passes (a negative one is no wait); written receives the frames
+     * queued, also when the call fails part way. */
+    // ic: Requires not_null(written) and (not_null(frames) or frame_count == 0), else returns
+    // ic: GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: write takes a blocking stream),
+    // ic: unchanged; removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.
+    gf_status (GF_CALL* write)(gf_audio_stream stream, const float* frames, uint64_t frame_count,
+                               int64_t timeout_nanoseconds, uint64_t* written);
+    /* A blocking stream only: reads up to frame_count interleaved frames,
+     * waiting until all are read or the timeout passes. */
+    // ic: Requires not_null(read) and (not_null(frames) or frame_count == 0), else returns GF_STATUS_INVALID_ARGUMENT,
+    // ic: unchanged. Fails wrong_handle_kind (code: read takes a blocking stream), unchanged; removed
+    // ic: (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.
+    gf_status (GF_CALL* read)(gf_audio_stream stream, float* frames, uint64_t frame_count, int64_t timeout_nanoseconds,
+                              uint64_t* read);
+    /* A blocking stream only: the frames that move now without waiting. */
+    // ic: Requires not_null(frames), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* writable_frames)(gf_audio_stream stream, uint64_t* frames);
+    // ic: Requires not_null(frames), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+    gf_status (GF_CALL* readable_frames)(gf_audio_stream stream, uint64_t* frames);
+} gf_audio_table;
 
 /*
  * GF_TABLE_WINDOWS_PAINT_ENDPOINT (Windows only; host capability

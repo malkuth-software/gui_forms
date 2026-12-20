@@ -43,8 +43,13 @@
 #include "../../host/hosted/hosted_host.hpp"
 #endif
 
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
+#include "gui_forms/platform/surface_host.hpp"
+#include "../../host/framebuffer/framebuffer_host.hpp"
+#endif
+
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
-    defined(GUI_FORMS_APPLICATION_LINUX)
+    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
 #include "../../host/offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
 #endif
@@ -65,7 +70,8 @@ bool on_main_thread() noexcept {
     return result;
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || defined(GUI_FORMS_APPLICATION_LINUX)
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
+    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
 // The application's bundled font set as its host's run finds it (the
 // host's source, the same set the run then holds), for the core fonts'
 // start at Application::create (core_font_start.hpp).
@@ -354,7 +360,8 @@ void adopt_show_ceiling(host::WindowsHostOptions& options, std::chrono::millisec
     static_cast<void>(ceiling);
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB)
+#if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB) || \
+    defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
 void adopt_show_ceiling(host::SurfaceHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
     static_cast<void>(options);
     static_cast<void>(ceiling);
@@ -573,11 +580,11 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
     if (checked.error != SplashscreenError::unsupported) {
         return checked;
     }
-    // Valid here: show_on checked the artwork before refusing the null surface.
-    const std::optional<Size> size = detail::splashscreen_size(options);
     std::unique_ptr<detail::SplashscreenSurface> surface{};
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
     defined(GUI_FORMS_APPLICATION_LINUX)
+    // Valid here: show_on checked the artwork before refusing the null surface.
+    const std::optional<Size> size = detail::splashscreen_size(options);
     // A help launch (--mcp-help, --mcp, --help) never starts the native host:
     // no panel, so on macOS no sharedApplication before the help is
     // answered. The splashscreen is refused as unsupported.
@@ -596,7 +603,16 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
 }
 
 HostCapabilities Application::capabilities() {
-#if defined(GUI_FORMS_APPLICATION_MACOS)
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) && !defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    // A run on the framebuffer offers the framebuffer's, not X11's.
+    if (host::framebuffer_requested()) {
+        const HostCapabilities framebuffer = host::framebuffer_capabilities();
+        return framebuffer;
+    }
+#endif
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    const HostCapabilities result = host::framebuffer_capabilities();
+#elif defined(GUI_FORMS_APPLICATION_MACOS)
     const HostCapabilities result = host::macos_capabilities();
 #elif defined(GUI_FORMS_APPLICATION_WINDOWS)
     const HostCapabilities result = host::windows_capabilities();
@@ -695,6 +711,26 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
             WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
         application.windowing_ended = WindowingEnded{run_state};
         result.native_exit_code = host::run_hosted_application(std::move(hosted), std::move(application));
+        ran_hosted = true;
+    }
+#endif
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
+    // The framebuffer, the Application's only host or asked for
+    // (GUI_FORMS_HOST=framebuffer) where the X11 host is built beside it.
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    const bool framebuffer_run = !ran_hosted;
+#else
+    const bool framebuffer_run = !ran_hosted && host::framebuffer_requested();
+#endif
+    if (framebuffer_run) {
+        std::vector<host::SurfaceApplicationWindow> surface_windows{};
+        prepare(windows, bridges, failure, run_state, surface_windows);
+        host::SurfaceApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code =
+            host::run_framebuffer_application(std::move(surface_windows), std::move(application));
         ran_hosted = true;
     }
 #endif

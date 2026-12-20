@@ -337,8 +337,7 @@ class ConfigureDeploymentTests(unittest.TestCase):
         for expected in ('-DGUI_FORMS_REFERENCE_ARITHMETIC=OFF', '-DGUI_FORMS_TEST_CACHE=ON',
                          '-DCMAKE_POSITION_INDEPENDENT_CODE=ON', '-DGUI_FORMS_ENABLE_SKIA=ON',
                          '-DGUI_FORMS_ENABLE_MACOS_HOST=ON', '-DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF',
-                         '-DGUI_FORMS_ENABLE_LINUX_HOST=OFF', '-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake',
-                         '-DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx'):
+                         '-DGUI_FORMS_ENABLE_LINUX_HOST=OFF', '-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake'):
             self.assertIn(expected, lines)
         self.assertEqual(lines[lines.index('-B') + 1], 'tree')
         status, arguments = self.configure('LINUX')

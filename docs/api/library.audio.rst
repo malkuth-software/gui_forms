@@ -5,7 +5,7 @@
 Audio
 =====
 
-PCM clips, Ogg decoding and the audio engine in ``GUIForms::Audio``.
+Devices, callback and blocking streams, PCM clips, Ogg decoding and the mixer in ``GUIForms::Audio``.
 
 .. list-table::
    :class: autosummary longtable
@@ -26,60 +26,181 @@ Related types
    :class: autosummary longtable
    :widths: 35 65
 
+   * - :cpp:class:`AudioBlock <gui_forms::AudioBlock>`
+     - What the handler is asked to do in one call.
+   * - :cpp:class:`AudioBlockingStream <gui_forms::AudioBlockingStream>`
+     - A blocking stream, layer (b): the stream's own handler moves frames between the device and two rings of ``config.buffering`` each; block_frames is the device side's block.
    * - :cpp:class:`AudioClip <gui_forms::AudioClip>`
-     - Immutable interleaved L,R samples, 48 kHz.
+     - Immutable interleaved L,R samples at one rate (44.1 to 192 kHz).
    * - :cpp:class:`AudioClipResult <gui_forms::AudioClipResult>`
      - What ``AudioClip::copy``, ``AudioClip::load_wav`` and ``AudioClip::load_ogg`` return: the immutable clip, shared, and an :cpp:enum:`AudioStatus <gui_forms::AudioStatus>` that is ``ok`` when the clip was made.
+   * - :cpp:class:`AudioDevice <gui_forms::AudioDevice>`
+     -  
+   * - :cpp:class:`AudioDeviceList <gui_forms::AudioDeviceList>`
+     - A snapshot of one backend's devices, playback and capture.
    * - :cpp:class:`AudioEngine <gui_forms::AudioEngine>`
-     - All public engine/voice operations belong to one control thread.
+     - All public engine and voice operations belong to one control thread.
+   * - :cpp:class:`AudioEngineOptions <gui_forms::AudioEngineOptions>`
+     - How an engine opens.
    * - :cpp:class:`AudioGenerator <gui_forms::AudioGenerator>`
      - A live audio source that the mixer pulls instead of reading a clip.
    * - :cpp:class:`AudioLoopChange <gui_forms::AudioLoopChange>`
-     - The timing of an ``AudioLoopTransport::change``, in 48 kHz frames: ``bar_frames``, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; ``lead_frames``, the least time from admission to the switch (0 to 480,000; 3840 by default); and ``fade_frames``, the fade-out of the old clip over the switch (0 to 48,000; 2400 by default, 0 or 1 cuts at once).
+     - The timing of an ``AudioLoopTransport::change``, in the incoming clip's own frames: ``bar_frames``, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; ``lead_frames``, the least time from admission to the switch (up to ten seconds; 3840 by default); and ``fade_frames``, the fade-out of the old clip over the switch (up to one second; 2400 by default, 0 or 1 cuts at once).
    * - :cpp:class:`AudioLoopCommand <gui_forms::AudioLoopCommand>`
      - What an :cpp:class:`AudioLoopTransport <gui_forms::AudioLoopTransport>` command returns: whether it was queued (``status`` is ``ok``) and the ``id`` to pass to ``poll`` or ``cancel``.
    * - :cpp:class:`AudioLoopReceipt <gui_forms::AudioLoopReceipt>`
      - What ``AudioLoopTransport::poll`` reports for a command: its ``status`` and ``reason``, the ``phase`` it reached (queued, admitted, applied, cancelled, replaced, too late, expired, rejected, closed), its ``id``, the transport's ``epoch``, and the transport frames at which it was admitted and applied.
+   * - :cpp:class:`AudioStream <gui_forms::AudioStream>`
+     - A device stream, layer (a).
+   * - :cpp:class:`AudioStreamConfig <gui_forms::AudioStreamConfig>`
+     -  
+   * - :cpp:class:`AudioStreamCounters <gui_forms::AudioStreamCounters>`
+     - Counters only grow.
+   * - :cpp:class:`AudioStreamFacts <gui_forms::AudioStreamFacts>`
+     - What the device granted, fixed while the stream stays on its device.
+   * - :cpp:class:`AudioStreamHandler <gui_forms::AudioStreamHandler>`
+     - The program's side of a stream.
+   * - :cpp:class:`AudioStreamNotice <gui_forms::AudioStreamNotice>`
+     -  
+   * - :cpp:class:`AudioTransfer <gui_forms::AudioTransfer>`
+     - What a blocking write or read moved: the whole frames transferred, and ok, or the failure that stopped it (frames moved before it are counted).
    * - :cpp:class:`AudioVoice <gui_forms::AudioVoice>`
      - A handle to one playing source of an :cpp:class:`AudioEngine <gui_forms::AudioEngine>`: a clip (``AudioEngine::voice``) or a generator (``AudioEngine::generator``).
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: AudioClip final
+.. cpp:struct:: AudioBlock final
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
 
-   Immutable interleaved L,R samples, 48 kHz. Up to 600 seconds per clip; aggregate live clip payload is limited to 512 MiB, including external owners.
+   What the handler is asked to do in one call. Times are nanoseconds on one monotonic clock, comparable with each other across the stream's blocks.
+
+   .. cpp:member:: std::uint32_t frames
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t position
+
+      Program-rate frames handed out before this block. Default: ``{0}``.
+
+   .. cpp:member:: std::chrono::nanoseconds now
+
+      When the block was asked for.
+
+   .. cpp:member:: std::chrono::nanoseconds output_time
+
+      Estimates: when this block's first output frame will be heard, and when its first input frame was captured. Equal to :cpp:member:`now <gui_forms::AudioBlock::now>` where the backend cannot say.
+
+   .. cpp:member:: std::chrono::nanoseconds input_time
+
+   .. cpp:member:: bool output_underflow
+
+      Since the previous block: the device played silence for lack of output; input frames were dropped (the inventory was full); input was missing and silence stands in for it. Default: ``{false}``.
+
+   .. cpp:member:: bool input_overflow
+
+      Default: ``{false}``.
+
+   .. cpp:member:: bool input_underflow
+
+      Default: ``{false}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: AudioBlockingStream final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   A blocking stream, layer (b): the stream's own handler moves frames between the device and two rings of ``config.buffering`` each; block_frames is the device side's block. One thread writes and one reads (the owner may be either); the rest is as AudioStream.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: AudioBlockingStream() noexcept
+
+   .. cpp:function:: AudioBlockingStream(AudioBlockingStream&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool is_open() const noexcept
+
+   .. cpp:function:: std::size_t writable_frames() const noexcept
+
+      Frames that can be written or read now without waiting.
+
+   .. cpp:function:: std::size_t readable_frames() const noexcept
+
+   .. cpp:function:: AudioStreamState state() const noexcept
+
+   .. cpp:function:: AudioStreamFacts facts() const noexcept
+
+   .. cpp:function:: AudioStreamCounters counters() const noexcept
+
+   .. cpp:function:: std::string failure_message() const
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: AudioStatus open(const AudioStreamConfig& config)
+
+      As AudioStream::open.
+
+   .. cpp:function:: AudioStatus start()
+
+   .. cpp:function:: AudioStatus stop()
+
+   .. cpp:function:: void close() noexcept
+
+   .. cpp:function:: AudioTransfer write(std::span<const float> frames, std::chrono::nanoseconds timeout)
+
+      Queues interleaved frames (frames.size() / output_channels of them), waiting while the ring is full until all are queued or ``timeout`` passes. invalid_value for a span that is not whole frames; closed when not open; device_unavailable once lost or failed.
+
+   .. cpp:function:: AudioTransfer read(std::span<float> frames, std::chrono::nanoseconds timeout)
+
+      Reads interleaved frames into ``frames``, waiting until it is full or ``timeout`` passes.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: AudioClip final : public LibraryAllocated
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   Immutable interleaved L,R samples at one rate (44.1 to 192 kHz). Up to 600 seconds per clip; the live clip payload, with the mixer's converted copies, is limited to 512 MiB in all, including external owners.
 
 
    .. rubric:: Properties
 
    .. cpp:function:: std::span<const float> samples() const noexcept
 
-      The clip's interleaved left/right samples at 48 kHz, two per frame, each in -1 to 1. The span stays valid while the clip lives.
+      The clip's interleaved left/right samples at ``rate()``, two per frame, each in -1 to 1. The span stays valid while the clip lives.
 
    .. cpp:function:: std::uint64_t frames() const noexcept
 
       The number of stereo frames: half the sample count.
 
+   .. cpp:function:: std::uint32_t rate() const noexcept
+
+      The clip's sample rate in hertz, 44.1 to 192 kHz. An engine at another rate plays a copy converted once to its own rate.
+
 
    .. rubric:: Methods
 
-   .. cpp:function:: static AudioClipResult copy(std::span<const float> stereo)
+   .. cpp:function:: static AudioClipResult copy(std::span<const float> stereo, std::uint32_t rate = 48000)
 
-      Makes a clip from interleaved left/right 48 kHz samples. Returns ``invalid_format`` for an empty span, an odd sample count or more than 600 seconds; ``invalid_value`` for a sample that is not finite or outside -1 to 1; ``quota_exceeded`` when the live-clip budget of 512 MiB would be passed; ``allocation_failed`` when memory is refused.
+      Makes a clip from interleaved left/right samples at :cpp:func:`rate <gui_forms::AudioClip::rate>` (44.1 to 192 kHz; 48 kHz by default). Returns ``invalid_format`` for a rate outside that range, an empty span, an odd sample count or more than 600 seconds; ``invalid_value`` for a sample that is not finite or outside -1 to 1; ``quota_exceeded`` when the live-clip budget of 512 MiB would be passed; ``allocation_failed`` when memory is refused.
 
-   .. cpp:function:: static AudioClipResult load_wav(const FilePath& path, std::uint64_t trim_frames = 0)
+   .. cpp:function:: static AudioClipResult load_wav(const std::filesystem::path& path, std::uint64_t trim_frames = 0)
 
-      Synchronous bounded file I/O: never call on the device callback or a UI latency-sensitive path. Little-endian RIFF PCM16/float32 stereo 48 kHz only.
+      Synchronous bounded file I/O: never call on an audio thread or a UI latency-sensitive path. Little-endian RIFF PCM16/float32 stereo, 44.1 to 192 kHz.
 
-   .. cpp:function:: static AudioClipResult load_ogg(const FilePath& path, stxlib::StopToken cancellation = {})
+   .. cpp:function:: static AudioClipResult load_ogg(const std::filesystem::path& path)
 
-      Single-stream Ogg Vorbis, stereo 48 kHz, <=64 MiB encoded input and <=600 seconds decoded. Owns input plus a 16 MiB codec arena until close. Output is charged to the live-clip budget before allocation. Vorbis overshoot is saturated to [-1,1]. Failure publishes no partial clip. Synchronous: use a background executor. Cancellation is observed between reads, pages and <=4096-frame decode calls and before publication; foreign codec open/decode calls and the serialized open wait cannot be interrupted.
+      Single-stream Ogg Vorbis, stereo, 44.1 to 192 kHz, <=64 MiB encoded input and <=600 seconds decoded. Owns input plus a 16 MiB codec arena until close. Output is charged to the live-clip budget before allocation. Vorbis overshoot is saturated to [-1,1]. Failure publishes no partial clip. Synchronous: use a background executor.
 
-   .. cpp:function:: static AudioClipResult load_ogg(const FilePath& path, const CancellationFlag& cancellation)
+   .. cpp:function:: static AudioClipResult load_ogg(const std::filesystem::path& path, const CancellationFlag& cancellation)
 
-      Preferred cancellation form; borrows the flag until this call returns.
+      As load_ogg, cancellable: the flag is observed between reads, pages and <=4096-frame decode calls and before publication, and borrowed until this call returns. Codec open and decode calls cannot be interrupted.
 
 .. cpp:namespace:: gui_forms
 
@@ -97,11 +218,63 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: AudioDevice final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:member:: std::string id
+
+      Stable while the device exists, for the backend: the Pulse sink or source name, ALSA "hw:<card>,<device>", the WASAPI endpoint id, the CoreAudio device UID, the OSS device path. Store this, not the name.
+
+   .. cpp:member:: std::string name
+
+      For people: the description the host gives.
+
+   .. cpp:member:: AudioBackend backend
+
+      Default: ``{AudioBackend::null}``.
+
+   .. cpp:member:: AudioDirection direction
+
+      Default: ``{AudioDirection::playback}``.
+
+   .. cpp:member:: bool is_default
+
+      Default: ``{false}``.
+
+   .. cpp:member:: std::uint32_t channels
+
+      At most audio_maximum_channels: a device with more is offered as stereo. Default: ``{0}``.
+
+   .. cpp:member:: std::uint32_t rate
+
+      The device's own rate where the host says, else 0. Default: ``{0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioDeviceList final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   A snapshot of one backend's devices, playback and capture.
+
+   .. cpp:member:: std::vector<AudioDevice> devices
+
+   .. cpp:member:: bool truncated
+
+      More devices existed than the backend lists (64); the rest were left out. Default: ``{false}``.
+
+   .. cpp:member:: AudioStatus status
+
+      ok, unsupported (the backend is not built), not_found (no server or device answers), backend_error (the host's failure) or allocation_failed. Default: ``{AudioStatus::ok}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: AudioEngine final
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
 
-   All public engine/voice operations belong to one control thread. The device callback is private. Offline render is exclusive with controls and device use. At most 64 live voice objects, including paused/stopped voices. Files are not streamed; a generator voice synthesizes as it plays.
+   All public engine and voice operations belong to one control thread. The mix runs on the engine's own mixer thread, which writes it to an AudioBlockingStream (layer b), or on the control thread in offline render, which is exclusive with device use. At most 64 live voice objects, including paused and stopped voices. Files are not streamed; a generator voice synthesizes as it plays. Clips play at the mixer's rate: a clip at another rate is converted once, when it first meets the engine (voice, or prepare beforehand), and again when the engine's rate changes; never per block. The converted copy is kept while the clip lives and counts against the clip budget.
 
 
    .. rubric:: Construction
@@ -111,20 +284,38 @@ Related types
 
    .. rubric:: Properties
 
+   .. cpp:function:: std::uint32_t rate() const noexcept
+
+      The mixer's rate (0 when closed).
+
    .. cpp:function:: AudioStatus status() const noexcept
 
       The engine's state: ``ok`` while open and healthy; ``closed`` before :cpp:func:`open <gui_forms::AudioEngine::open>` and after :cpp:func:`shutdown <gui_forms::AudioEngine::shutdown>`; ``device_unavailable`` or ``backend_error`` after the device or the mixer failed.
+
+   .. cpp:function:: AudioStreamFacts facts() const noexcept
+
+      The device stream's facts and counters (empty offline or closed).
+
+   .. cpp:function:: AudioStreamCounters counters() const noexcept
 
 
    .. rubric:: Methods
 
    .. cpp:function:: AudioStatus open(bool offline = false)
 
-      Starts the mixer at 48 kHz stereo. With ``offline`` false it also opens and starts the default playback device, which pulls fixed 256-frame blocks; with ``offline`` true there is no device and the program pulls the mix with :cpp:func:`render <gui_forms::AudioEngine::render>`. Returns ``invalid_value`` when the engine is already open, ``device_unavailable`` when the device cannot be opened or started, ``backend_error`` when the mixer cannot start, and ``allocation_failed`` when memory is refused. Control thread only.
+      Opens the mixer. With ``offline`` false it opens the default playback device through stxlib::audio and runs the mix at the device's own rate on the engine's mixer thread; with ``offline`` true there is no device, the mixer runs at 48 kHz and the program pulls the mix with :cpp:func:`render <gui_forms::AudioEngine::render>`. The :cpp:class:`AudioEngineOptions <gui_forms::AudioEngineOptions>` form chooses the rate, backend, device and buffering. Returns ``invalid_value`` when the engine is already open or an option is out of range, ``device_unavailable``, ``not_found``, ``permission_denied``, ``device_busy`` or ``backend_error`` when the device cannot be opened or started, and ``allocation_failed`` when memory is refused. Control thread only.
+
+   .. cpp:function:: AudioStatus open(const AudioEngineOptions& options)
+
+      Opens the mixer. With ``offline`` false it opens the default playback device through stxlib::audio and runs the mix at the device's own rate on the engine's mixer thread; with ``offline`` true there is no device, the mixer runs at 48 kHz and the program pulls the mix with :cpp:func:`render <gui_forms::AudioEngine::render>`. The :cpp:class:`AudioEngineOptions <gui_forms::AudioEngineOptions>` form chooses the rate, backend, device and buffering. Returns ``invalid_value`` when the engine is already open or an option is out of range, ``device_unavailable``, ``not_found``, ``permission_denied``, ``device_busy`` or ``backend_error`` when the device cannot be opened or started, and ``allocation_failed`` when memory is refused. Control thread only.
+
+   .. cpp:function:: AudioStatus prepare(const std::shared_ptr<const AudioClip>& clip)
+
+      Converts ``clip`` to the engine's rate now, so the first voice of it does not. ``ok`` at once when the rates agree; ``quota_exceeded`` past the clip budget; ``allocation_failed`` when memory is refused.
 
    .. cpp:function:: AudioStatus voice(std::shared_ptr<const AudioClip> clip, bool loop, AudioVoice& output, bool pitch_enabled = false)
 
-      Pitch-enabled voices use a linear interpolator with one input-frame latency. Fixed-rate voices bypass it, preserving exact PCM sample positions.
+      Pitch-enabled voices read between frames by linear interpolation. Fixed-rate voices bypass it, preserving exact PCM sample positions.
 
    .. cpp:function:: AudioStatus generator(std::shared_ptr<AudioGenerator> source, AudioVoice& output)
 
@@ -136,11 +327,45 @@ Related types
 
    .. cpp:function:: AudioStatus render(std::span<float> stereo)
 
-      Mixes the next frames into ``stereo`` (interleaved left/right, 48 kHz) for an engine opened offline; the mix is clamped to -1 to 1. Returns ``closed`` when the engine is not open and ``invalid_value`` for an engine with a device or an odd sample count. Exclusive with every other engine and voice call.
+      Mixes the next frames into ``stereo`` (interleaved left/right, at ``rate()``) for an engine opened offline; the mix is clamped to -1 to 1. Returns ``closed`` when the engine is not open and ``invalid_value`` for an engine with a device or an odd sample count. Exclusive with every other engine and voice call.
+
+   .. cpp:function:: AudioStatus poll()
+
+      Control-thread upkeep: when the device moved to one at another rate, converts the clips again, reopens the stream at that rate and keeps every voice at its position. Until then the stream converts each block. Returns ``ok`` when there is nothing to adopt, the engine's failure status otherwise.
 
    .. cpp:function:: void shutdown()
 
-      Immediately stop output, quiesce device callback, then release backend voices. Held voice handles become closed. No audible drain or auto-reopen.
+      Immediately stop output, stop the mixer thread, then release the voices. Held voice handles become closed. No audible drain or auto-reopen.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioEngineOptions final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   How an engine opens. Independent options, each with a valid default.
+
+   .. cpp:member:: bool offline
+
+      An offline engine has no device: AudioEngine::render produces its mix. Default: ``{false}``.
+
+   .. cpp:member:: std::uint32_t rate
+
+      The mixer's rate. 0: offline, 48 kHz; on a device, the device's own rate, so the mix reaches it unconverted. Otherwise 44.1 to 192 kHz, and a device at another rate converts each block. Default: ``{0}``.
+
+   .. cpp:member:: AudioBackend backend
+
+      Default: ``{AudioBackend::automatic}``.
+
+   .. cpp:member:: std::string_view device
+
+      Empty: the default device, followed when it changes. Borrowed for open.
+
+   .. cpp:member:: std::chrono::nanoseconds buffering
+
+      The device stream's inventory ceiling. The mixer itself keeps a smaller inventory queued, grown towards this on an underflow and given back when the device has kept up for a while. Default: ``{audio_default_buffering}``.
+
+   .. cpp:member:: std::string_view application_name
 
 .. cpp:namespace:: gui_forms
 
@@ -155,7 +380,11 @@ Related types
 
    .. cpp:function:: virtual void render(std::span<float> stereo) noexcept = 0
 
-      Fills the whole span with interleaved left/right 48 kHz frames of finite samples. Runs on the device callback, or inside offline ``AudioEngine::render``, never on the control thread: it must not block, allocate, lock or throw. The mix it joins is clamped to -1 to 1.
+      Fills the whole span with interleaved left/right frames of finite samples at the engine's rate (the last ``prepare``). Runs on the engine's mixer thread, or inside offline ``AudioEngine::render``, never on the control thread: it must not block, allocate, lock or throw. The mix it joins is clamped to -1 to 1.
+
+   .. cpp:function:: virtual void prepare(std::uint32_t rate) noexcept
+
+      Called on the mixing thread before the first ``render`` at a rate and again when the engine's rate changes. The default ignores it.
 
 .. cpp:namespace:: gui_forms
 
@@ -163,7 +392,7 @@ Related types
 
    ``#include <gui_forms/audio/loop_transport/loop_transport.hpp>`` (:src:`source <include/gui_forms/audio/loop_transport/loop_transport.hpp>`)
 
-   The timing of an ``AudioLoopTransport::change``, in 48 kHz frames: ``bar_frames``, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; ``lead_frames``, the least time from admission to the switch (0 to 480,000; 3840 by default); and ``fade_frames``, the fade-out of the old clip over the switch (0 to 48,000; 2400 by default, 0 or 1 cuts at once).
+   The timing of an ``AudioLoopTransport::change``, in the incoming clip's own frames: ``bar_frames``, the incoming clip's bar length (1 to the clip's length), which sets the grid the change aligns to; ``lead_frames``, the least time from admission to the switch (up to ten seconds; 3840 by default); and ``fade_frames``, the fade-out of the old clip over the switch (up to one second; 2400 by default, 0 or 1 cuts at once). They are converted to the engine's frames with the clip.
 
    .. cpp:member:: std::uint64_t bar_frames
 
@@ -215,11 +444,233 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: AudioStream final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   A device stream, layer (a). One owner thread opens, starts, stops and closes it; state, facts, counters and failure_message may be read from any thread while the owner keeps it open.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: AudioStream() noexcept
+
+   .. cpp:function:: AudioStream(AudioStream&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool is_open() const noexcept
+
+   .. cpp:function:: AudioStreamState state() const noexcept
+
+   .. cpp:function:: AudioStreamFacts facts() const noexcept
+
+   .. cpp:function:: AudioStreamCounters counters() const noexcept
+
+   .. cpp:function:: std::string failure_message() const
+
+      For people: why the last open, start or stop failed, or why the stream failed; empty otherwise.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: AudioStatus open(const AudioStreamConfig& config, AudioStreamHandler& handler)
+
+      Opens the devices and negotiates formats; the stream is stopped. The handler is borrowed until close: it must outlive the stream's open life. A stream already open is closed first. Failures: invalid_value for a config outside the limits (failure_message names the field), unsupported, not_found, permission_denied, device_busy, allocation_failed, backend_error.
+
+   .. cpp:function:: AudioStatus start()
+
+      stopped -> running. closed when not open; device_unavailable once lost or failed.
+
+   .. cpp:function:: AudioStatus stop()
+
+      Plays what is queued, then stops; returns once stopped.
+
+   .. cpp:function:: AudioStatus abort()
+
+      Stops at once, dropping queued output; returns once the handler is no longer called.
+
+   .. cpp:function:: void close() noexcept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioStreamConfig final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:member:: std::uint32_t rate
+
+      The program's rate and channel counts. 0 output channels opens a capture-only stream; 0 input channels a playback-only one. Default: ``{48000}``.
+
+   .. cpp:member:: std::uint32_t output_channels
+
+      Default: ``{2}``.
+
+   .. cpp:member:: std::uint32_t input_channels
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint32_t block_frames
+
+      Frames per call: 0 lets the device choose per call (at most audio_maximum_block_frames); otherwise every call has exactly this many. Default: ``{0}``.
+
+   .. cpp:member:: std::chrono::nanoseconds buffering
+
+      The inventory ceiling (audio_minimum_buffering to audio_maximum_buffering). Default: ``{audio_default_buffering}``.
+
+   .. cpp:member:: std::string_view output_device
+
+      Empty: the default device, followed when it changes. Otherwise an AudioDevice::id. Borrowed for the call to open, which copies it.
+
+   .. cpp:member:: std::string_view input_device
+
+   .. cpp:member:: AudioBackend backend
+
+      Default: ``{AudioBackend::automatic}``.
+
+   .. cpp:member:: std::string_view application_name
+
+      Shown by sound servers that list clients (Pulse's application.name).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioStreamCounters final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   Counters only grow.
+
+   .. cpp:member:: std::uint64_t blocks
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t frames
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t output_underflows
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t input_overflows
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t input_underflows
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t device_losses
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t device_changes
+
+      Default: ``{0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioStreamFacts final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   What the device granted, fixed while the stream stays on its device.
+
+   .. cpp:member:: AudioBackend backend
+
+      Default: ``{AudioBackend::null}``.
+
+   .. cpp:member:: std::uint32_t output_rate
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint32_t input_rate
+
+      Default: ``{0}``.
+
+   .. cpp:member:: AudioSampleFormat output_format
+
+      Default: ``{AudioSampleFormat::f32}``.
+
+   .. cpp:member:: AudioSampleFormat input_format
+
+      Default: ``{AudioSampleFormat::f32}``.
+
+   .. cpp:member:: std::uint32_t output_channels
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::uint32_t input_channels
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::chrono::nanoseconds output_latency
+
+      Device latency plus the library's own buffering, each way.
+
+   .. cpp:member:: std::chrono::nanoseconds input_latency
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: AudioStreamHandler
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   The program's side of a stream. Both functions run on the audio thread, one call at a time, never on a UI thread: process for each block, changed between blocks. Neither may block, allocate, take a lock another thread holds for long, or throw. Where the host lets the library (Pulse, ALSA, WASAPI, OSS, Web, null) that thread is the stream's own, raised to the host's audio priority; on CoreAudio it is the HAL's.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual AudioBlockAnswer process(const AudioBlock& block, std::span<const float> input, std::span<float> output) noexcept = 0
+
+      ``input`` holds frames \* input_channels interleaved samples (empty without input); ``output`` holds frames \* output_channels, zeroed before the call. Both are valid only during the call.
+
+   .. cpp:function:: virtual void changed(const AudioStreamNotice& notice) noexcept
+
+      The default ignores the notice.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioStreamNotice final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:member:: AudioNoticeKind kind
+
+      Default: ``{AudioNoticeKind::state_changed}``.
+
+   .. cpp:member:: AudioStreamState state
+
+      Default: ``{AudioStreamState::stopped}``.
+
+   .. cpp:member:: AudioDirection direction
+
+      Default: ``{AudioDirection::playback}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AudioTransfer final
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   What a blocking write or read moved: the whole frames transferred, and ok, or the failure that stopped it (frames moved before it are counted).
+
+   .. cpp:member:: std::size_t frames
+
+      Default: ``{0}``.
+
+   .. cpp:member:: AudioStatus status
+
+      Default: ``{AudioStatus::ok}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: AudioVoice final
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
 
-   A handle to one playing source of an :cpp:class:`AudioEngine <gui_forms::AudioEngine>`: a clip (``AudioEngine::voice``) or a generator (``AudioEngine::generator``). :cpp:func:`play <gui_forms::AudioVoice::play>` resumes (a clip at its end restarts from frame zero), :cpp:func:`pause <gui_forms::AudioVoice::pause>` keeps the position, :cpp:func:`stop <gui_forms::AudioVoice::stop>` pauses and rewinds (a generator only pauses); :cpp:func:`set_gain <gui_forms::AudioVoice::set_gain>` takes 0 to 1 and :cpp:func:`set_rate <gui_forms::AudioVoice::set_rate>` 0.25 to 4 on pitch-enabled clip voices. Movable, not copyable. The engine holds at most 64 voices, paused and stopped ones included; after ``AudioEngine::shutdown`` the handle is closed.
+   A handle to one playing source of an :cpp:class:`AudioEngine <gui_forms::AudioEngine>`: a clip (``AudioEngine::voice``) or a generator (``AudioEngine::generator``). Each call records an intent the mixer adopts at its next block. :cpp:func:`play <gui_forms::AudioVoice::play>` resumes (a clip at its end stays ended until :cpp:func:`seek <gui_forms::AudioVoice::seek>` or :cpp:func:`stop <gui_forms::AudioVoice::stop>`), :cpp:func:`pause <gui_forms::AudioVoice::pause>` keeps the position, :cpp:func:`stop <gui_forms::AudioVoice::stop>` pauses and rewinds (a generator only pauses), :cpp:func:`seek <gui_forms::AudioVoice::seek>` moves a clip's position; :cpp:func:`set_gain <gui_forms::AudioVoice::set_gain>` takes 0 to 1 and :cpp:func:`set_rate <gui_forms::AudioVoice::set_rate>` 0.25 to 4 on pitch-enabled clip voices. Movable, not copyable. The engine holds at most 64 voices, paused and stopped ones included; after ``AudioEngine::shutdown`` the handle is closed.
 
 
    .. rubric:: Construction
@@ -235,20 +686,28 @@ Related types
 
       Whether the voice is producing sound now: false for an empty or closed handle, a paused or stopped voice, and a non-looping clip that reached its end.
 
+   .. cpp:function:: std::chrono::nanoseconds position() const
+
+      The clip's play position as the mixer last published it, a block behind at most; zero for a generator.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: AudioStatus play()
 
-      Resume; at EOF seek to zero before replaying.
+      Resume; at the end of a clip, seek to zero before replaying.
 
    .. cpp:function:: AudioStatus pause()
 
-      Retain cursor.
+      Retain the position.
 
    .. cpp:function:: AudioStatus stop()
 
-      Pause and rewind to frame zero. A generator only pauses.
+      Pause and rewind to zero. A generator only pauses.
+
+   .. cpp:function:: AudioStatus seek(std::chrono::nanoseconds position)
+
+      Moves a clip voice's position to :cpp:func:`position <gui_forms::AudioVoice::position>` from the clip's start: a looping clip takes it modulo its length, a one-shot clip past its end ends. Returns ``invalid_value`` for a negative position or a generator voice, ``closed`` for a closed handle.
 
    .. cpp:function:: AudioStatus set_gain(double gain)
 
@@ -260,6 +719,52 @@ Related types
 
 Enumerations
 ------------
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: AudioBackend
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:enumerator:: automatic
+
+   .. cpp:enumerator:: null
+
+   .. cpp:enumerator:: pulse
+
+   .. cpp:enumerator:: alsa
+
+   .. cpp:enumerator:: wasapi
+
+   .. cpp:enumerator:: core_audio
+
+   .. cpp:enumerator:: web_audio
+
+   .. cpp:enumerator:: oss
+
+   .. cpp:enumerator:: haiku
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: AudioBlockAnswer
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:enumerator:: carry_on
+
+   .. cpp:enumerator:: drain
+
+   .. cpp:enumerator:: abort
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: AudioDirection
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:enumerator:: playback
+
+   .. cpp:enumerator:: capture
 
 .. cpp:namespace:: gui_forms
 
@@ -313,6 +818,36 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: AudioNoticeKind
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:enumerator:: state_changed
+
+   .. cpp:enumerator:: device_lost
+
+   .. cpp:enumerator:: device_changed
+
+   .. cpp:enumerator:: server_lost
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: AudioSampleFormat
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:enumerator:: s16
+
+   .. cpp:enumerator:: s24_packed
+
+   .. cpp:enumerator:: s24_in_32
+
+   .. cpp:enumerator:: s32
+
+   .. cpp:enumerator:: f32
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: AudioStatus
 
    ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
@@ -336,3 +871,76 @@ Enumerations
    .. cpp:enumerator:: closed
 
    .. cpp:enumerator:: cancelled
+
+   .. cpp:enumerator:: unsupported
+
+   .. cpp:enumerator:: not_found
+
+   .. cpp:enumerator:: permission_denied
+
+   .. cpp:enumerator:: device_busy
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: AudioStreamState
+
+   ``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+   .. cpp:enumerator:: stopped
+
+   .. cpp:enumerator:: running
+
+   .. cpp:enumerator:: draining
+
+   .. cpp:enumerator:: lost
+
+   .. cpp:enumerator:: failed
+
+   .. cpp:enumerator:: closed
+
+Functions, constants and aliases
+--------------------------------
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/audio/audio.hpp>`` (:src:`source <include/gui_forms/audio/audio.hpp>`)
+
+.. cpp:function:: std::string_view audio_backend_name(AudioBackend backend) noexcept
+
+   "pulse", "wasapi", ...; "unknown" for a value outside the set.
+
+.. cpp:function:: bool audio_backend_built(AudioBackend backend) noexcept
+
+   Whether this build has the backend's code (it may still find no server or device when it runs). automatic and null are always built.
+
+.. cpp:function:: AudioDeviceList list_audio_devices(AudioBackend backend = AudioBackend::automatic)
+
+   The devices of ``backend`` (automatic: the backend a stream would open). Any thread. A hot-plugged device shows in the next call.
+
+.. cpp:var:: constexpr std::uint32_t audio_minimum_rate
+
+   Value: ``44100``.
+
+.. cpp:var:: constexpr std::uint32_t audio_maximum_rate
+
+   Value: ``192000``.
+
+.. cpp:var:: constexpr std::uint32_t audio_maximum_channels
+
+   Value: ``2``.
+
+.. cpp:var:: constexpr std::uint32_t audio_maximum_block_frames
+
+   The largest block a handler is given, and the largest fixed block a stream may ask for. Value: ``8192``.
+
+.. cpp:var:: constexpr std::chrono::milliseconds audio_default_buffering
+
+   Value: ``{100}``.
+
+.. cpp:var:: constexpr std::chrono::milliseconds audio_minimum_buffering
+
+   Value: ``{5}``.
+
+.. cpp:var:: constexpr std::chrono::milliseconds audio_maximum_buffering
+
+   Value: ``{2000}``.

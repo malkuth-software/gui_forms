@@ -4549,6 +4549,175 @@ private:
     gf_settings_table table_;
 };
 
+// gf_audio_table, negotiated as GF_TABLE_AUDIO.
+class AudioTable {
+public:
+    AudioTable() noexcept : table_{} {}
+
+    // Negotiates the table at the header's version into output; a refusal
+    // leaves output serving nothing.
+    [[nodiscard]] static gf_status negotiate(AudioTable& output) noexcept {
+        gf_audio_table negotiated_table{};
+        const gf_status negotiated = gf_abi_get_table(GF_TABLE_AUDIO, GF_ABI_MAJOR, GF_ABI_MINOR,
+                                                      &negotiated_table, sizeof(negotiated_table));
+        if (negotiated != GF_STATUS_OK) {
+            output = AudioTable{};
+            return negotiated;
+        }
+        output.table_ = negotiated_table;
+        return GF_STATUS_OK;
+    }
+
+    // A table the caller negotiated through gf_abi_get_table.
+    [[nodiscard]] static AudioTable adopt(const gf_audio_table& adopted_table) noexcept {
+        AudioTable adopted;
+        adopted.table_ = adopted_table;
+        return adopted;
+    }
+
+    [[nodiscard]] const gf_audio_table& c_table() const noexcept { return table_; }
+
+    [[nodiscard]] gf_status backend_built(gf_audio_backend backend, uint32_t* built) const noexcept {
+        if (table_.struct_size < 16u || table_.backend_built == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.backend_built(backend, built);
+        return called;
+    }
+
+    [[nodiscard]] gf_status backend_name(gf_audio_backend backend, char* buffer, uint64_t capacity,
+                                         uint64_t* required) const noexcept {
+        if (table_.struct_size < 24u || table_.backend_name == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.backend_name(backend, buffer, capacity, required);
+        return called;
+    }
+
+    [[nodiscard]] gf_status list_devices(gf_audio_backend backend, gf_audio_device* devices, uint64_t device_capacity,
+                                         uint64_t* device_count, char* text_buffer, uint64_t text_capacity,
+                                         uint64_t* text_required, uint32_t* truncated) const noexcept {
+        if (table_.struct_size < 32u || table_.list_devices == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.list_devices(backend, devices, device_capacity, device_count, text_buffer,
+                                                     text_capacity, text_required, truncated);
+        return called;
+    }
+
+    [[nodiscard]] gf_status open_stream(const gf_audio_stream_config* config,
+                                        const gf_audio_stream_callbacks* callbacks,
+                                        gf_audio_stream* stream) const noexcept {
+        if (table_.struct_size < 40u || table_.open_stream == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.open_stream(config, callbacks, stream);
+        return called;
+    }
+
+    [[nodiscard]] gf_status open_blocking_stream(const gf_audio_stream_config* config,
+                                                 gf_audio_stream* stream) const noexcept {
+        if (table_.struct_size < 48u || table_.open_blocking_stream == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.open_blocking_stream(config, stream);
+        return called;
+    }
+
+    [[nodiscard]] gf_status start(gf_audio_stream stream) const noexcept {
+        if (table_.struct_size < 56u || table_.start == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.start(stream);
+        return called;
+    }
+
+    [[nodiscard]] gf_status stop(gf_audio_stream stream) const noexcept {
+        if (table_.struct_size < 64u || table_.stop == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.stop(stream);
+        return called;
+    }
+
+    [[nodiscard]] gf_status abort(gf_audio_stream stream) const noexcept {
+        if (table_.struct_size < 72u || table_.abort == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.abort(stream);
+        return called;
+    }
+
+    [[nodiscard]] gf_status close(gf_audio_stream stream) const noexcept {
+        if (table_.struct_size < 80u || table_.close == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.close(stream);
+        return called;
+    }
+
+    [[nodiscard]] gf_status state(gf_audio_stream stream, gf_audio_stream_state* state) const noexcept {
+        if (table_.struct_size < 88u || table_.state == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.state(stream, state);
+        return called;
+    }
+
+    [[nodiscard]] gf_status facts(gf_audio_stream stream, gf_audio_stream_facts* facts) const noexcept {
+        if (table_.struct_size < 96u || table_.facts == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.facts(stream, facts);
+        return called;
+    }
+
+    [[nodiscard]] gf_status counters(gf_audio_stream stream, gf_audio_stream_counters* counters) const noexcept {
+        if (table_.struct_size < 104u || table_.counters == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.counters(stream, counters);
+        return called;
+    }
+
+    [[nodiscard]] gf_status write(gf_audio_stream stream, const float* frames, uint64_t frame_count,
+                                  int64_t timeout_nanoseconds, uint64_t* written) const noexcept {
+        if (table_.struct_size < 112u || table_.write == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.write(stream, frames, frame_count, timeout_nanoseconds, written);
+        return called;
+    }
+
+    [[nodiscard]] gf_status read(gf_audio_stream stream, float* frames, uint64_t frame_count,
+                                 int64_t timeout_nanoseconds, uint64_t* read) const noexcept {
+        if (table_.struct_size < 120u || table_.read == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.read(stream, frames, frame_count, timeout_nanoseconds, read);
+        return called;
+    }
+
+    [[nodiscard]] gf_status writable_frames(gf_audio_stream stream, uint64_t* frames) const noexcept {
+        if (table_.struct_size < 128u || table_.writable_frames == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.writable_frames(stream, frames);
+        return called;
+    }
+
+    [[nodiscard]] gf_status readable_frames(gf_audio_stream stream, uint64_t* frames) const noexcept {
+        if (table_.struct_size < 136u || table_.readable_frames == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.readable_frames(stream, frames);
+        return called;
+    }
+
+private:
+    gf_audio_table table_;
+};
+
 // gf_windows_paint_endpoint_table, negotiated as GF_TABLE_WINDOWS_PAINT_ENDPOINT.
 class WindowsPaintEndpointTable {
 public:
