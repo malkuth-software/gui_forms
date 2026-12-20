@@ -47,7 +47,7 @@ base recipes per control family, over `windows-professional`'s structural defini
 with the floor's `@structure` (below). A dark floor that compiles makes the theme light
 and dark, its records the authored dark ones. The package's `sheet`, and the content
 parts' rules, then compile over that floor. GUI.Theme is a package of this
-kind ([GUI.Forms themes: GUI.Theme](themes.md#gui-theme)).
+kind ([GUI.Forms themes: GUI.Theme](themes.md#guitheme)).
 
 `@structure { ... }` declares what a floor's recipes cannot say:
 
