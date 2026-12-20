@@ -906,17 +906,9 @@ std::vector<std::string> HelpIndex::near(std::string_view typed, bool names) con
         if (length + 1U < n || length > n + 1U) {
             continue;
         }
-        if (!one_edit(typed, entry.key)) {
-            continue;
+        if (one_edit(typed, entry.key)) {
+            found.push_back(entry.key);
         }
-        // A word is never read with a letter added or dropped at its end:
-        // that is a reading of its ending, which only the language's plural
-        // suffixes give (plural_readings), so an empty list reads exact
-        // words on every path.
-        if (!names && (entry.key.starts_with(typed) || typed.starts_with(entry.key))) {
-            continue;
-        }
-        found.push_back(entry.key);
     }
     return found;
 }
@@ -1271,7 +1263,8 @@ void HelpIndex::find_names(const std::vector<std::string>& words, std::string_vi
                     }
                     near_hits.push_back(HelpSearchHit{section, help_title_block, 0U,
                                                       typed + std::string(arrow) + word + ": " +
-                                                          what_changed(typed, word)});
+                                                          what_changed(typed, word),
+                                                      true});
                 }
             }
         }
@@ -1292,6 +1285,9 @@ void HelpIndex::find_words(const std::vector<Term>& terms, std::size_t word_coun
         }
     }
     const std::string why_near = near_used.empty() ? std::string() : " (near spelling: " + join(near_used, "; ") + ")";
+    // Hits that read a missing word as its spelling neighbour are
+    // corrections, never exact hits (HelpSearchHit::corrected).
+    const bool corrected = !near_used.empty();
     // The sections that hold every word: the word index, then the text.
     std::vector<std::uint32_t> candidates;
     for (std::size_t k = 0U; k < terms.size(); ++k) {
@@ -1373,22 +1369,25 @@ void HelpIndex::find_words(const std::vector<Term>& terms, std::size_t word_coun
             if (b == help_title_block) {
                 titled = true;
                 title_hits.push_back(HelpSearchHit{
-                    section, b, lowest, std::string(phrase ? "the phrase" : "all words") + " in the title" + why_near});
+                    section, b, lowest, std::string(phrase ? "the phrase" : "all words") + " in the title" + why_near,
+                    corrected});
             } else if (phrase) {
                 blocked = true;
                 const IndexedBlock& block = blocks_[held.first_block + static_cast<std::size_t>(b)];
                 phrase_hits.push_back(HelpSearchHit{
-                    section, b, phrase_at, "the phrase, in a " + std::string(kind_name(block.kind)) + why_near});
+                    section, b, phrase_at, "the phrase, in a " + std::string(kind_name(block.kind)) + why_near,
+                    corrected});
             } else {
                 blocked = true;
                 const IndexedBlock& block = blocks_[held.first_block + static_cast<std::size_t>(b)];
                 paragraph_hits.push_back(HelpSearchHit{
-                    section, b, lowest, "all words in one " + std::string(kind_name(block.kind)) + why_near});
+                    section, b, lowest, "all words in one " + std::string(kind_name(block.kind)) + why_near,
+                    corrected});
             }
         }
         if (!titled && !blocked && first_seen) {
-            section_hits.push_back(
-                HelpSearchHit{section, first_block, first_position, "all words in this section, apart" + why_near});
+            section_hits.push_back(HelpSearchHit{section, first_block, first_position,
+                                                 "all words in this section, apart" + why_near, corrected});
         }
     }
 }

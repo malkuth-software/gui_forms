@@ -38,8 +38,8 @@ namespace gui_forms {
 // reading those sections' own text. A word and its plural are read as one
 // word, by the source's plural suffixes (a short list per language, empty
 // by default: nothing guesses); a word the text never uses is offered its
-// one-letter neighbours, except those that add or drop a letter at its end
-// (a reading of its ending, the plural list's alone). One-letter slips are a scan of the sorted names
+// one-letter neighbours, as corrections marked apart from exact hits
+// (HelpSearchHit::corrected). One-letter slips are a scan of the sorted names
 // or words with a length filter and a linear check, no index. The phrasing
 // table leads from the words people bring to where the book speaks of
 // them. Results come in labelled groups in document order, each hit saying
@@ -102,6 +102,10 @@ struct GUI_FORMS_API HelpSearchHit final {
     std::ptrdiff_t block{help_title_block};
     std::size_t position{};
     std::string why{};
+    // A correction: the hit reads a query word the text does not hold as
+    // its spelling neighbour (`why` ends "(near spelling: typed → word)"),
+    // or is a name one letter away. Never an exact hit.
+    bool corrected{};
 };
 
 inline constexpr std::size_t help_default_search_limit = 5U;
