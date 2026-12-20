@@ -261,9 +261,7 @@ void SubSurfaceHost::notice_thread_ended() {
         return;
     }
     end_noticed_ = true;
-    SubSurfaceStopped ended;
-    ended.state = SubSurfaceState::failed;
-    ended.failure = (*thread_).failure();
+    const SubSurfaceStopped ended = SubSurfaceStopped::failed((*thread_).failure());
     gui_forms::detail::call_out_last(stopped_, ended);
 }
 
@@ -1238,9 +1236,9 @@ void SubSurfaceHost::stop_thread() noexcept {
     if (!end_noticed_) {
         end_noticed_ = true;
         try {
-            SubSurfaceStopped ended;
-            ended.state = (*thread_).state();
-            ended.failure = (*thread_).failure();
+            SubSurfaceStopped ended = (*thread_).state() == SubSurfaceState::failed
+                                          ? SubSurfaceStopped::failed((*thread_).failure())
+                                          : SubSurfaceStopped{};
             static_cast<void>(notice_dispatcher_.begin_invoke(PostedStop(notices_, std::move(ended))));
         } catch (const std::exception&) {
             // Dropped, as the comment above says.
@@ -1248,6 +1246,12 @@ void SubSurfaceHost::stop_thread() noexcept {
     }
     notice_dispatcher_ = WindowDispatcher{};
     thread_.reset();
+    // The surface goes with its thread (state-machine audit E4): the host
+    // paints nothing and the window no longer places the last frame over
+    // it, as "null content stops it and leaves the region empty" says.
+    const std::shared_ptr<LiveSurface> surface = std::move(surface_);
+    surface_.reset();
+    withdraw_from_window(surface);
     pixel_width_ = 0U;
     pixel_height_ = 0U;
     configured_scale_ = 0.0;

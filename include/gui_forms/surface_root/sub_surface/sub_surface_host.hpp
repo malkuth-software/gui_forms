@@ -38,10 +38,27 @@ struct GUI_FORMS_API SubSurfaceRequestStatistics final {
 
 // How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped
 // when the host stopped it (new content, leaving the window), failed when
-// the content threw or built no root, with what it threw.
-struct GUI_FORMS_API SubSurfaceStopped final {
-    SubSurfaceState state{SubSurfaceState::stopped};
-    std::string failure{};
+// the content threw or built no root, with what it threw. Only those two:
+// a thread that ended is never starting or running, and only a failure
+// names one (state-machine audit E4).
+class GUI_FORMS_API SubSurfaceStopped final {
+public:
+    // Stopped by the host, with no failure.
+    SubSurfaceStopped() noexcept = default;
+    // Failed, with what the content threw (or why it built no root).
+    [[nodiscard]] static SubSurfaceStopped failed(std::string failure) {
+        SubSurfaceStopped ended;
+        ended.state_ = SubSurfaceState::failed;
+        ended.failure_ = std::move(failure);
+        return ended;
+    }
+    [[nodiscard]] SubSurfaceState state() const noexcept { return state_; }
+    // Empty unless the state is failed.
+    [[nodiscard]] const std::string& failure() const noexcept { return failure_; }
+
+private:
+    SubSurfaceState state_{SubSurfaceState::stopped};
+    std::string failure_{};
 };
 
 // The parent's control for one threaded sub-surface (stage S2, design note
@@ -277,6 +294,9 @@ private:
     // its presentation, requires the content epoch and sets the pairing
     // listener (sub_surface_host_pairing.cpp, in the window area).
     void pair_with_window(Window& window);
+    // Withdraws the window's registration of the surface (the window stops
+    // placing it over the host and lets it go); nothing without one.
+    void withdraw_from_window(const std::shared_ptr<LiveSurface>& surface) noexcept;
     // Notices as the window's pairing listener (Notices is complete only in
     // sub_surface_host.cpp).
     [[nodiscard]] std::weak_ptr<LiveSurfacePairingListener> pairing_listener() const noexcept;
