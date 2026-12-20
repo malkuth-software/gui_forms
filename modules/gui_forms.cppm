@@ -3262,6 +3262,8 @@ using gui_forms::maximum_fallback_path_contours;
 using gui_forms::maximum_fallback_path_points;
 using gui_forms::maximum_flex_items;
 using gui_forms::maximum_flow_links;
+using gui_forms::maximum_focus_mark_inset;
+using gui_forms::maximum_focus_mark_width;
 using gui_forms::maximum_focus_ring_length;
 using gui_forms::maximum_font_family_stacks;
 using gui_forms::maximum_font_stack_families;

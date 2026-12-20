@@ -391,7 +391,7 @@ Related types
    * - :cpp:class:`MaterialReflection <gui_forms::MaterialReflection>`
      - A reflection: ``source`` within the part's box, mirrored about the box's ``edge``, ``gap`` logical units beyond it, for ``reach`` units, faded by a linear opacity from ``start_opacity`` next to the edge to ``end_opacity`` at the far end.
    * - :cpp:class:`MaterialRimRelief <gui_forms::MaterialRimRelief>`
-     - A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the part's outline.
+     - A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline.
    * - :cpp:class:`MaterialShadow <gui_forms::MaterialShadow>`
      - MaterialShadow specifies offset, blur, spread, and color for one bounded surface shadow.
    * - :cpp:class:`MaterialTransferFunction <gui_forms::MaterialTransferFunction>`
@@ -589,7 +589,7 @@ Related types
    * - :cpp:class:`SheetStockIcon <gui_forms::SheetStockIcon>`
      - A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6).
    * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
-     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in device pixels (``focus-ring: <width> <offset>``, two ``dpx`` lengths, 3dpx 2dpx by default; gui-study items 25 and 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
+     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in logical units (``focus-ring: <width> <offset>``, two ``px`` lengths, 3px 2px by default; gui-study item 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
@@ -1074,7 +1074,7 @@ Related types
 
    ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
 
-   The registry collects C++ themes and packages under assets/themes. A package supplies its id, title and order in its manifest. A theme with a seeded builder retains that builder. Lookup includes the older names kept for saved settings. The chooser lists current entries only.
+   The registry collects C++ themes and packages under assets/themes. A package supplies its id, title and order in its manifest. A theme with a seeded builder retains that builder. A theme marks itself deprecated (its registration, or ``"deprecated": true`` in its manifest): lookup resolves it for saved settings and existing programs, and the chooser list leaves it out. No list of ids is kept in code.
 
    .. cpp:member:: std::string_view id
 
@@ -1095,6 +1095,10 @@ Related types
    .. cpp:member:: bool packaged
 
       Whether it ships as a package in assets/themes.
+
+   .. cpp:member:: bool deprecated
+
+      Kept for compatibility: built_in_theme_named finds it, built_in_themes does not list it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2331,6 +2335,14 @@ Related types
    .. cpp:member:: bool dotted_focus
 
       Whether the focus ring, the house ring or the authored outline, is drawn as dots (design language: the default theme's ring is dotted): square dots one focus width across, one every two widths, on the ring's square path (a dotted ring ignores the corner radius).
+
+   .. cpp:member:: double focus_mark_width
+
+      An inner focus cue's mark in place of its ring (RecipeField:: focus_mark_width): a bar :cpp:member:`focus_mark_width <gui_forms::ControlVisualRecipe::focus_mark_width>` wide at the part's leading edge, inset at top and bottom by min(focus_mark_inset, focus_mark_share x the part's height); width 0 draws the ring.
+
+   .. cpp:member:: double focus_mark_inset
+
+   .. cpp:member:: double focus_mark_share
 
    .. cpp:member:: double default_width
 
@@ -5675,11 +5687,6 @@ Related types
 
    A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill color toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent color is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1]. GUI.Theme draws no rim relief; it stays for the compatibility packages.
 
-
-   .. rubric:: Properties
-
-   .. cpp:function:: constexpr bool outside() const noexcept
-
    .. cpp:member:: MaterialRimReliefMode mode
 
       Default: ``{MaterialRimReliefMode::sunk}``.
@@ -8239,7 +8246,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in device pixels (``focus-ring: <width> <offset>``, two ``dpx`` lengths, 3dpx 2dpx by default; gui-study items 25 and 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
+   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in logical units (``focus-ring: <width> <offset>``, two ``px`` lengths, 3px 2px by default; gui-study item 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
 
    .. cpp:member:: bool dotted_focus
 
@@ -11892,6 +11899,12 @@ Enumerations
 
    .. cpp:enumerator:: ring_style
 
+   .. cpp:enumerator:: focus_mark_width
+
+   .. cpp:enumerator:: focus_mark_inset
+
+   .. cpp:enumerator:: focus_mark_share
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -13017,7 +13030,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t light_slice_left
 
-   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; gui.material's illuminated buttons; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's center is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its center stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
+   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's center is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its center stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
 
 .. cpp:var:: constexpr std::size_t light_slice_top
 
@@ -14427,6 +14440,14 @@ Functions, constants and aliases
 
    An arc or needle at most 32 logical units thick (stroke-width). Value: ``32.0``.
 
+.. cpp:var:: constexpr double maximum_focus_mark_width
+
+   A focus mark at most 16 logical units wide, inset at most 64 (focus-mark). Value: ``16.0``.
+
+.. cpp:var:: constexpr double maximum_focus_mark_inset
+
+   Value: ``64.0``.
+
 .. cpp:var:: constexpr double maximum_text_shadow_blur
 
    Value: ``8.0``.
@@ -14594,6 +14615,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double maximum_splitter_grip_reach
 
    The farthest a split seam's dotted grip reaches (ThemeGeometryTokens::splitter_grip_reach), in logical units. Value: ``256.0``.
+
+.. cpp:var:: constexpr double maximum_focus_ring_length
+
+   The widest the window's focus ring's stroke, and the farthest its gap outside the focused part (ThemeGeometryTokens::focus_ring_width and focus_ring_offset), in logical units. Value: ``16.0``.
 
 .. cpp:namespace:: gui_forms
 
