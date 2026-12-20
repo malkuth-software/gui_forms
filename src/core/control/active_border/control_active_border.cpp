@@ -92,7 +92,7 @@ void Control::paint_layout_outline(Painter& painter) const {
         return;
     }
     const PresentationSettings& settings = (*root).presentation_settings();
-    if (settings.high_contrast || !settings.show_diagnostics.value_or(effective_theme().structure().show_diagnostics)) {
+    if (settings.high_contrast || !settings.show_diagnostics.value_or(product::structure(*this).show_diagnostics)) {
         return;
     }
     if (arranged_bounds_.width <= 1.0 || arranged_bounds_.height <= 1.0) {

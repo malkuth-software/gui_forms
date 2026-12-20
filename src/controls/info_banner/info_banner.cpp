@@ -48,17 +48,6 @@ constexpr double close_side = 16.0;
 constexpr double gap = 8.0;
 constexpr double line_gap = 2.0;
 
-class BannerClip final {
-public:
-    explicit BannerClip(Painter& painter) : painter_(painter) { painter_.save(); }
-    ~BannerClip() { painter_.restore(); }
-    BannerClip(const BannerClip&) = delete;
-    BannerClip& operator=(const BannerClip&) = delete;
-
-private:
-    Painter& painter_;
-};
-
 PartMark severity_mark(NoticeSeverity severity) noexcept {
     switch (severity) {
     case NoticeSeverity::information: return PartMark::information;
@@ -319,31 +308,12 @@ void InfoBanner::on_paint(Painter& painter, Rect) {
                       .family = ControlVisualRole::notice};
     keyline.authored_foreground.set(tone);
     keyline.key.set(PartKey{"keyline", {}, {}});
-    // The colour runs all the way to the frame. Clip it to the inside
+    // The colour runs all the way to the frame, drawn inside the face's
     // contour so that each end meets the actual arc, even when the two
-    // leading radii differ. A square banner keeps its full-height rule.
-    const ControlVisualContext context = part_visual_context(*this, face.states);
-    const ResolvedControlRecipe panel =
-        effective_theme().resolve(*this, face.family, context, face.states, "face");
-    const SurfaceMaterial& surface = panel.recipe().material;
-    const double radius = surface.corner_radius;
-    const MaterialCornerRadii corners =
-        surface.corner_radii.value_or(MaterialCornerRadii{radius, radius, radius, radius});
-    if (corners.top_left > 0.0 || corners.bottom_left > 0.0) {
-        const double line = surface.border.present() ? (*surface.border.value()).width : 0.0;
-        const Rect outer = face.bounds;
-        const Rect inner{outer.x + line, outer.y + line, std::max(0.0, outer.width - 2.0 * line),
-                         std::max(0.0, outer.height - 2.0 * line)};
-        const PaintCornerRadii clip{std::max(0.0, corners.top_left - line),
-                                    std::max(0.0, corners.top_right - line),
-                                    std::max(0.0, corners.bottom_right - line),
-                                    std::max(0.0, corners.bottom_left - line)};
-        const BannerClip saved(painter);
-        painter.clip_rounded_rect_corners(inner, clip);
-        paint_part(painter, *this, keyline);
-    } else {
-        paint_part(painter, *this, keyline);
-    }
+    // leading radii differ (PartInside). A square banner keeps its
+    // full-height rule.
+    keyline.inside.set(PartInside{.bounds = face.bounds, .states = face.states, .part = "face"});
+    paint_part(painter, *this, keyline);
     PartPaint icon{.role = PartRole::glyph, .bounds = declared.icon.bounds, .states = declared.icon.drawn_state_set(),
                    .family = ControlVisualRole::notice};
     icon.mark = severity_mark(level);

@@ -2074,7 +2074,60 @@ void paint_part_clipped(Painter& painter, const Control& control, const PartPain
 
 } // namespace
 
+namespace {
+
+// A painter's save, restored when the scope ends.
+class SavedPainter final {
+public:
+    explicit SavedPainter(Painter& painter) : painter_(painter) { painter_.save(); }
+    ~SavedPainter() { painter_.restore(); }
+    SavedPainter(const SavedPainter&) = delete;
+    SavedPainter& operator=(const SavedPainter&) = delete;
+
+private:
+    Painter& painter_;
+};
+
+// `part` drawn inside `inside` (PartPaint::inside): clipped to the inner
+// contour of the outer part's material, resolved in the part's family and
+// the outer part's states, where a leading corner is rounded; drawn as it
+// is otherwise.
+void paint_part_inside(Painter& painter, const detail::tracker::Record& record, const PartPaint& part,
+                       const PartInside& inside) {
+    const Control& control = detail::ControlTreeAccess::control_of(record);
+    PartPaint drawn = part;
+    drawn.inside.reset();
+    const ControlVisualContext context = part_visual_context(control, inside.states);
+    const ResolvedControlRecipe outer =
+        control.effective_theme().resolve(control, part.family, context, inside.states, inside.part);
+    const SurfaceMaterial& surface = outer.recipe().material;
+    const double radius = surface.corner_radius;
+    const MaterialCornerRadii corners =
+        surface.corner_radii.value_or(MaterialCornerRadii{radius, radius, radius, radius});
+    if (!(corners.top_left > 0.0 || corners.bottom_left > 0.0)) {
+        detail::paint_part_of(painter, record, drawn);
+        return;
+    }
+    const double line = surface.border.present() ? (*surface.border.value()).width : 0.0;
+    const Rect bounds = inside.bounds;
+    const Rect inner{bounds.x + line, bounds.y + line, std::max(0.0, bounds.width - 2.0 * line),
+                     std::max(0.0, bounds.height - 2.0 * line)};
+    const PaintCornerRadii clip{std::max(0.0, corners.top_left - line), std::max(0.0, corners.top_right - line),
+                                std::max(0.0, corners.bottom_right - line),
+                                std::max(0.0, corners.bottom_left - line)};
+    const SavedPainter saved(painter);
+    painter.clip_rounded_rect_corners(inner, clip);
+    detail::paint_part_of(painter, record, drawn);
+}
+
+} // namespace
+
 void detail::paint_part_of(Painter& painter, const detail::tracker::Record& record, const PartPaint& part) {
+    const PartInside* const inside = part.inside.value();
+    if (inside != nullptr) {
+        paint_part_inside(painter, record, part, *inside);
+        return;
+    }
     const Control& control = detail::ControlTreeAccess::control_of(record);
     // In a specification run the part is retained, not painted (stage B):
     // the test is here and never in paint_part_clipped, which the pointed
