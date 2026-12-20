@@ -197,12 +197,9 @@ void AudioLoopTransportState::publish_receipts() noexcept {
     }
 }
 void AudioLoopTransportState::retire_payloads() noexcept {
-    for (std::size_t i = 0; i < payload_of.size(); ++i) {
-        const audio_experiment::PayloadPhase phase = scheduler.payload_phase(i);
-        LoopPayload* const actual = payload_of[i];
-        if (phase != audio_experiment::PayloadPhase::retired || actual == nullptr) { continue; }
-        payload_of[i] = nullptr;
-        (*actual).owner.store(LoopSlotOwner::retired, std::memory_order_release);
+    for (std::size_t i = 0; i < payloads.size(); ++i) {
+        if (scheduler.payload_phase(i) != audio_experiment::PayloadPhase::retired) { continue; }
+        payloads[i].owner.store(LoopSlotOwner::retired, std::memory_order_release);
     }
     static_cast<void>(scheduler.collect_retired());
 }
@@ -215,11 +212,9 @@ void AudioLoopTransportState::ingest() noexcept {
         last_phase[item.receipt] = AudioLoopPhase::queued;
         audio_experiment::RequestResult admitted{};
         if (item.kind == audio_experiment::CommandKind::change) {
-            LoopPayload& payload = payloads[item.payload];
-            admitted = scheduler.change(payload.shape, item.timing);
-            if (admitted.status == audio_experiment::ScheduleStatus::ok && admitted.payload < payload_of.size()) {
-                payload_of[admitted.payload] = &payload;
-            }
+            // The model takes the transport's slot: one table, no map.
+            const LoopPayload& payload = payloads[item.payload];
+            admitted = scheduler.change_in(item.payload, payload.shape, item.timing);
         } else {
             admitted = scheduler.command(item.kind, item.gain, item.target);
         }

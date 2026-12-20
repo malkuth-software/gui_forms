@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 // Serial development model only: no audio node, concurrent publication, clip
 // ownership or public API. Indices stand in for separately owned clip payloads.
@@ -47,6 +48,10 @@ public:
     explicit LoopScheduler(std::uint64_t epoch = 1, std::uint64_t initial_frame = 0,
                            std::uint64_t first_id = 1) noexcept;
     [[nodiscard]] RequestResult change(ClipShape clip, ChangeTiming timing) noexcept;
+    // The same in payload slot `payload`, which the caller allocated (the
+    // transport's slot table is the one table: state-machine audit H10);
+    // invalid when the slot is out of range or not free here.
+    [[nodiscard]] RequestResult change_in(std::size_t payload, ClipShape clip, ChangeTiming timing) noexcept;
     [[nodiscard]] RequestResult command(CommandKind kind, double gain = 1,
                                         std::uint64_t target = 0) noexcept;
     // Admission point: at most 16 commands, in order, at the current frame.
@@ -74,9 +79,21 @@ private:
     std::array<Payload, payload_capacity> payloads_{};
     std::array<Receipt, receipt_capacity> receipts_{};
     std::size_t head_{}, queued_{}, receipt_cursor_{};
-    std::size_t current_{SamplePlan::no_payload}, outgoing_{SamplePlan::no_payload}, pending_{SamplePlan::no_payload};
-    std::uint64_t current_position_{}, outgoing_position_{}, pending_id_{}, pending_boundary_{};
-    std::uint64_t pending_fade_{}, fade_index_{}, fade_frames_{};
+    // A change admitted and waiting for its boundary, and the clip fading
+    // out after one applied (state-machine audit H10): each field exists
+    // only while its state does.
+    struct Pending final {
+        std::size_t payload{};
+        std::uint64_t id{}, boundary{}, fade_frames{};
+    };
+    struct Outgoing final {
+        std::size_t payload{};
+        std::uint64_t position{}, fade_index{}, fade_frames{};
+    };
+    std::size_t current_{SamplePlan::no_payload};
+    std::uint64_t current_position_{};
+    std::optional<Pending> pending_{};
+    std::optional<Outgoing> outgoing_{};
     std::uint64_t epoch_{}, frame_{}, next_id_{};
     double gain_{1};
     bool paused_{}, closed_{};
