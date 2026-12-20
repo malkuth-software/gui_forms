@@ -257,6 +257,10 @@ static void audio_blocking_stream(gf_kit* kit, const gf_kit_audio_tables* tables
     uint64_t writable = 0u;
     gf_kit_status(kit, (*tables).audio.writable_frames(stream, &writable), GF_STATUS_OK, "audio: writable_frames");
     gf_kit_check(kit, writable > 0u, "audio: a stopped blocking stream has room to write");
+    uint64_t readable = 0u;
+    gf_kit_status(kit, (*tables).audio.readable_frames(stream, &readable), GF_STATUS_OK, "audio: readable_frames");
+    gf_kit_status(kit, (*tables).audio.readable_frames(stream, NULL), GF_STATUS_INVALID_ARGUMENT,
+                  "audio: readable_frames refuses a null count");
     gf_kit_status(kit, (*tables).audio.abort(stream), GF_STATUS_WRONG_HANDLE_KIND, "audio: abort refuses a blocking stream");
     gf_kit_status(kit, (*tables).audio.start(stream), GF_STATUS_OK, "audio: start the blocking stream");
     float block[2 * 480];
@@ -277,6 +281,8 @@ static void audio_blocking_stream(gf_kit* kit, const gf_kit_audio_tables* tables
     gf_kit_status(kit, (*tables).audio.close(stream), GF_STATUS_OK, "audio: close the blocking stream");
     gf_kit_status(kit, (*tables).audio.writable_frames(stream, &writable), GF_STATUS_STALE_HANDLE,
                   "audio: a closed blocking token is stale");
+    gf_kit_status(kit, (*tables).audio.readable_frames(stream, &readable), GF_STATUS_STALE_HANDLE,
+                  "audio: readable_frames on a closed token is stale");
 }
 
 void gf_kit_audio(gf_kit* kit) {
