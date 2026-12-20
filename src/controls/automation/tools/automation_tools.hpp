@@ -287,7 +287,15 @@ public:
 
     [[nodiscard]] ToolRegistration add_inspect_section(std::string name, std::string description,
                                                        InspectSectionHandler handler, void* context);
+    // The same, for a program's section: the handle withdraws it.
+    [[nodiscard]] ModelInspectSectionRegistration add_owned_inspect_section(std::string name, std::string description,
+                                                                            InspectSectionHandler handler,
+                                                                            void* context);
+    // A built-in section by name (the core's own; programs' sections go by
+    // their handle).
     bool remove_inspect_section(std::string_view name);
+    // The section `serial`; false when it is gone. Waits as the by-name form.
+    bool remove_inspect_section_serial(std::uint64_t serial);
     [[nodiscard]] bool find_inspect_section(std::string_view name, InspectSectionEntry& entry) const;
     void fill_inspect_sections(std::vector<InspectSectionEntry>& sections) const;
 
@@ -299,7 +307,10 @@ private:
     // add and add_inspect_section without recording a refusal.
     [[nodiscard]] ToolRegistration add_unrecorded(ToolSpec spec, ToolHandler handler, void* context);
     [[nodiscard]] ToolRegistration add_section_unrecorded(std::string name, std::string description,
-                                                          InspectSectionHandler handler, void* context);
+                                                          InspectSectionHandler handler, void* context,
+                                                          std::uint64_t* serial = nullptr);
+    // Removes the entry at `index` and waits for its calls; under `lock`.
+    bool remove_section_at(std::size_t index, stxlib::ScopedLock& lock);
     // Whether no call of `serial` is running on a thread other than
     // `thread`; under the lock.
     [[nodiscard]] bool others_ended(std::uint64_t serial, stxlib::ThreadIdentity thread) const noexcept;
