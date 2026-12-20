@@ -333,6 +333,7 @@ bool SurfaceDesk::add(const SurfaceDeskLayerInit& init) {
     entry.owner = init.owner;
     entry.kind = init.kind;
     entry.transient = init.transient;
+    entry.takes_input = !(init.kind == HostWindowKind::popup && host_transient_is_splash(init.transient));
     entry.minimum = init.minimum;
     entry.resizable = init.resizable;
     entry.minimizable = init.minimizable;
@@ -796,11 +797,9 @@ SurfaceDeskHit SurfaceDesk::hit(Point point) const noexcept {
                 return tab;
             }
         }
-        if (!is_shown(*entry)) {
-            continue;
-        }
-        // A Splash takes no input: the point passes through it.
-        if ((*entry).kind == HostWindowKind::popup && host_transient_is_splash((*entry).transient)) {
+        // A Splash takes no input, shown or waiting for its frame: the
+        // point passes through it.
+        if (!(*entry).takes_input || !is_shown(*entry)) {
             continue;
         }
         Rect reach = outer_of(*entry);

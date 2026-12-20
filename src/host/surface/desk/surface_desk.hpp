@@ -379,6 +379,10 @@ private:
         // where the desk frames it (set_primary_framed).
         bool framed{true};
         LayerShow show{LayerShow::hidden};
+        // Whether the layer takes the pointer: false for a Splash, in every
+        // state of its show (pending, shown), so a point always passes
+        // through it to the layer below. Fixed when the layer is added.
+        bool takes_input{true};
         SurfaceWindowState state{SurfaceWindowState::normal};
         // The state a minimised layer returns to (normal, maximised or
         // tiled).
