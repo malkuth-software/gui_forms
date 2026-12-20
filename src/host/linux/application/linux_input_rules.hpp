@@ -10,6 +10,7 @@
 #include "gui_forms/types.hpp"
 
 #include <cstdint>
+#include <optional>
 
 namespace gui_forms::host::linux_detail {
 
@@ -50,8 +51,11 @@ enum class LinuxPinchStage : std::uint8_t { begin, update, end };
 
 // A window's pinch in progress: XI 2.4 reports the scale since the
 // gesture began, the portable event the change since its previous event.
+// The scale since the gesture began is present only between a begin and
+// its end (state-machine audit C6: an end with no begin is representable no
+// more).
 struct LinuxPinchState final {
-  double scale{1.0};
+  std::optional<double> scale{};
 };
 
 // One XI 2.4 pinch event as the portable GestureEvent (kind magnify), with
@@ -60,8 +64,10 @@ struct LinuxPinchState final {
 // 1 at the start); `delta_angle_clockwise` is libinput's turn since the
 // previous event in degrees, clockwise positive, so the portable rotation
 // is its negation. An end with XIGesturePinchEventCancelled is cancelled.
-// A scale that is not finite or not above zero changes nothing.
-[[nodiscard]] GestureEvent next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage,
+// A scale that is not finite or not above zero changes nothing. An update
+// or end with no begin before it (a gesture that began before the window
+// heard it) gives none: the portable gesture always begins.
+[[nodiscard]] std::optional<GestureEvent> next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage,
                                             bool cancelled, Point position,
                                             double absolute_scale, double delta_angle_clockwise,
                                             Point delta, Modifier modifiers,

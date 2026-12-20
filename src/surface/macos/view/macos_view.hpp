@@ -511,6 +511,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)answerInsertText:(id)string replacementRange:(NSRange)replacementRange;
 - (void)answerSetMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange;
 - (void)answerUnmarkText;
+- (void)answerAbandonMarkedText;
 - (BOOL)answerHasMarkedText;
 - (NSRange)answerMarkedRange;
 - (NSRange)answerSelectedRange;

@@ -177,12 +177,8 @@ public:
     // Which MCP flag launched the program and what it means for control,
     // for the command folder's start-up line.
     [[nodiscard]] std::string launch_mode() const;
-    // The stdio client named itself, or its input ended (mcp_transport.cpp).
-    void stdio_client_seen() noexcept { stdio_client_seen_.store(true); }
-    void stdio_input_ended() noexcept {
-        stdio_ended_.store(true);
-        session_gate_.note_stdio_ended();
-    }
+    // The stdio client's input ended (mcp_transport.cpp).
+    void stdio_input_ended() noexcept { session_gate_.note_stdio_ended(); }
 
     // ---- the UI thread ----
 
@@ -265,8 +261,6 @@ private:
     // asked for MCP), or wait in pending_ for the first attach connection.
     bool joins_windows_{};
     std::vector<PendingJoin> pending_{};
-    std::atomic<bool> stdio_client_seen_{false};
-    std::atomic<bool> stdio_ended_{false};
     // Connections accepted and not yet refused or ended (begin_attached,
     // end_attached), and whether standard input ended: a client counts as
     // live from its accept, so a stdio end never ends the session it is

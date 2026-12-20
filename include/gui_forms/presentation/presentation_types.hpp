@@ -268,7 +268,6 @@ enum class PaintLeaseState : std::uint8_t {
     rendering,
     ready,
     occluded_dirty,
-    retired,
     rendering_dirty,
 };
 

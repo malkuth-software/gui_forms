@@ -1975,7 +1975,7 @@ AnatomyStateSet DockSite::seam_states(std::size_t seam) const {
     if (hot_.zone == Zone::seam && hot_.index == seam) {
         states.insert(AnatomyState::hot);
     }
-    if (seam_captured_ && drag_seam_ == seam) {
+    if (seam_drag() != nullptr && (*seam_drag()).seam == seam) {
         states.insert(AnatomyState::captured);
     }
     if (focus_cue() && keyboard_seam_ == seam) {
@@ -2232,21 +2232,21 @@ void DockSite::set_hot(Hit hit) {
 void DockSite::begin_seam_drag(std::size_t seam, Point local) {
     const SeamSlot& slot = seams_[seam];
     const double along = slot.axis == DockAxis::horizontal ? local.x : local.y;
-    drag_offset_ = along - (slot.span_start + slot.first);
-    drag_seam_ = seam;
-    seam_captured_ = true;
+    resize_drag_ = SeamDrag{seam, along - (slot.span_start + slot.first)};
     keyboard_seam_ = seam;
     invalidate(Dirty::paint);
 }
 
 void DockSite::continue_seam_drag(Point local) {
-    if (drag_seam_ >= seams_.size()) {
+    const SeamDrag* const drag = seam_drag();
+    if (drag == nullptr || (*drag).seam >= seams_.size()) {
         return;
     }
-    const SeamSlot& slot = seams_[drag_seam_];
+    const SeamDrag held = *drag;
+    const SeamSlot& slot = seams_[held.seam];
     const double along = slot.axis == DockAxis::horizontal ? local.x : local.y;
-    const double first = along - drag_offset_ - slot.span_start;
-    static_cast<void>(set_seam_first(drag_seam_, first));
+    const double first = along - held.offset - slot.span_start;
+    static_cast<void>(set_seam_first(held.seam, first));
 }
 
 // Sets the first child's extent of a seam's split, clamped to both
@@ -2390,7 +2390,7 @@ void DockSite::on_pointer_preview(PointerEvent& event) {
 }
 
 void DockSite::on_mouse_leave() {
-    if (!seam_captured_) {
+    if (seam_drag() == nullptr) {
         set_hot({});
     }
     Control::on_mouse_leave();
@@ -2459,7 +2459,7 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
         return;
     }
     if (arguments.action == PointerAction::move) {
-        if (seam_captured_) {
+        if (seam_drag() != nullptr) {
             continue_seam_drag(local);
             arguments.handled = true;
             return;
@@ -2471,8 +2471,8 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
         return;
     }
     if (arguments.action == PointerAction::up) {
-        if (seam_captured_) {
-            seam_captured_ = false;
+        if (seam_drag() != nullptr) {
+            resize_drag_ = std::monostate{};
             invalidate(Dirty::paint);
             arguments.handled = true;
             return;
@@ -3907,7 +3907,7 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         if (hot_.zone == Zone::grip) {
             grip.insert(AnatomyState::hot);
         }
-        if (grip_captured_) {
+        if (grip_drag() != nullptr) {
             grip.insert(AnatomyState::captured);
         }
         record.flyout_grip = with_states(placed.grip, grip, flyout_grip_states);

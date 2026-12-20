@@ -146,7 +146,9 @@ struct SectionAdapter final {
     void(GF_CALL* inspect)(void* context, const gf_automation_inspect_call* call){};
     void(GF_CALL* release)(void* context){};
     AdapterReferences references{};
-    bool registered{};
+    // Registered and not yet unregistered while it holds the section;
+    // guarded by Adapters::lock.
+    automation::ModelInspectSection section{};
 };
 
 struct Adapters final {
@@ -775,14 +777,14 @@ gf_status register_section_body(const gf_automation_inspect_section* section) {
     const stxlib::ScopedLock lock(held.lock);
     SectionAdapter* const adapter = made.get();
     held.sections.push_back(std::move(made));
-    const ModelToolRegistration added =
+    automation::ModelInspectSectionRegistration added =
         automation::register_model_inspect_section(name.c_str(), description.c_str(), &section_trampoline, adapter);
-    if (added != ModelToolRegistration::added) {
+    if (added.registration != ModelToolRegistration::added) {
         held.sections.pop_back();
     } else {
-        (*adapter).registered = true;
+        (*adapter).section = std::move(added.section);
     }
-    return registration_status(added, register_section_slot);
+    return registration_status(added.registration, register_section_slot);
 }
 
 gf_status GF_CALL automation_register_inspect_section(const gf_automation_inspect_section* section) noexcept {
@@ -800,14 +802,15 @@ gf_status unregister_section_body(gf_utf8_view name) {
         Adapters& held = adapters();
         const stxlib::ScopedLock lock(held.lock);
         for (const std::unique_ptr<SectionAdapter>& candidate : held.sections) {
-            if ((*candidate).registered && (*candidate).name == text) {
+            if ((*candidate).section.registered() && (*candidate).name == text) {
                 adapter = candidate.get();
             }
         }
-        if (adapter == nullptr || !automation::unregister_model_inspect_section(text.c_str())) {
+        // Only the C adapter's own handle withdraws: a section of that name
+        // registered by C++ is not this one (state-machine audit G2).
+        if (adapter == nullptr || !(*adapter).section.withdraw()) {
             return fail(GF_STATUS_NOT_FOUND, unregister_section_slot, "no C section has that name");
         }
-        (*adapter).registered = false;
     }
     if (drop_reference((*adapter).references)) {
         release_section(*adapter);

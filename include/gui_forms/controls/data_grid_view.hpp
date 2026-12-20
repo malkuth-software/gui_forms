@@ -2039,8 +2039,13 @@ private:
     stxlib::Optional<CellKey> pressed_content_{};
     // The cell a press made current, and whether that press was a second
     // or later click, until the release raises cell_click.
-    stxlib::Optional<CellKey> pressed_cell_{};
-    bool pressed_cell_double_{};
+    // With the press: whether it was a double (or later) click, read only
+    // with the cell it names (the sweep: no bool beside the optional).
+    struct PressedCell final {
+        CellKey key{};
+        bool twice{};
+    };
+    stxlib::Optional<PressedCell> pressed_cell_{};
     // The cell or header under the pointer, and the one a press went down
     // on with its click count, for the cell_mouse_* events; rows by ID.
     struct MouseTarget final {

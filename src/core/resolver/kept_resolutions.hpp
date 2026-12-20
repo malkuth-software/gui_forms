@@ -218,9 +218,11 @@ inline constexpr std::size_t maximum_kept_style_values = 32U;
 
 struct KeptResolutions final : public LibraryAllocated {
 public:
-    // What the entries were made under: the control's root, its content
-    // marks, the inherited generation, and outside a root the style epoch.
-    const SurfaceRoot* root{};
+    // What the entries were made under: the control's root (its serial, 0
+    // outside one: a new root at a freed root's address is another root,
+    // state-machine audit F1), its content marks, the inherited generation,
+    // and outside a root the style epoch.
+    std::uint64_t root_serial{};
     std::uint64_t marks{};
     std::uint64_t inherited{};
     std::uint64_t epoch{};

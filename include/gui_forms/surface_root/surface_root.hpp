@@ -808,8 +808,6 @@ struct GUI_FORMS_API FrameState final {
     // the completed paint pass that follows ends it. A paint with no frame
     // open begins its own.
     bool frame_open{};
-    // Holes the draw walk found and repaired (check_frame_hole).
-    std::uint64_t frame_holes{};
     // What the last completed paint pass drew (frame_draw_counts); written
     // at the end of paint_rectangles_in_frame.
     FrameDrawCounts frame_draw{};
@@ -910,8 +908,10 @@ struct GUI_FORMS_API FrameState final {
     std::uint64_t frame_stale_texts{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open{};
-    // The engines' indices taken from the segment's bitsets, reused.
+    // The engines' indices taken from the segment, reused; and, for the
+    // present engine, each taken slot's presentation kind.
     std::vector<std::uint32_t> engine_indices{};
+    std::vector<detail::tracker::PresentRequest> engine_requests{};
     std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders{
     nullptr, &detail::destroy_engine_recorders};
     // The window's plan (drawing plan, sub-plans 2 and 5), made at the first
@@ -1097,6 +1097,10 @@ public:
     void reset_activity_metrics();
 
     [[nodiscard]] Control::Ptr root() const noexcept { return root_; }
+    // A number no other root of the process has had or will have (from 1):
+    // what a cache keyed on "this root" keys on, since a new root may take a
+    // freed one's address.
+    [[nodiscard]] std::uint64_t serial() const noexcept { return serial_; }
     // The control attached to the window with `stable_id` (stage B, B.3: a
     // runtime-loaded form's controls, a rule's target), as find() gives it
     // but with the reason when there is none. Stable IDs are unique within a
@@ -1942,7 +1946,9 @@ public:
     // relative_pointer_ended once (not for an owner already disposed);
     // false, raising nothing, without a mode.
     bool end_relative_pointer(RelativePointerEnd reason = RelativePointerEnd::released);
-    [[nodiscard]] Control::Ptr relative_pointer_owner() const noexcept { return relative_pointer_.owner.lock(); }
+    [[nodiscard]] Control::Ptr relative_pointer_owner() const noexcept {
+        return relative_pointer_.hold ? (*relative_pointer_.hold).owner.lock() : Control::Ptr{};
+    }
     // What this window's host can do; a window with no host derives deltas
     // from positions and can do nothing else.
     [[nodiscard]] RelativePointerSupport relative_pointer_support() const;
@@ -2273,9 +2279,6 @@ public:
     // from this root.
     [[nodiscard]] const detail::tracker::Segment& segment() const& noexcept { return segment_; }
     [[nodiscard]] const detail::tracker::Segment& segment() const&& = delete;
-    // How many times the draw walk found a control the engines should have
-    // described and did not (a hole; repaired at the next frame).
-    [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_.frame_holes; }
     // How many times a control's description came out with a stale
     // prepared text twice in a row (it is then not owed again until it is
     // next marked).
@@ -2696,6 +2699,9 @@ private:
     // call on any other fails fast (dispatcher.close_off_root_thread).
     void close_dispatcher() noexcept;
 
+    // The next root's serial; any thread.
+    [[nodiscard]] static std::uint64_t next_serial() noexcept;
+    std::uint64_t serial_{next_serial()};
     ThreadId root_thread_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
     // Mutable for the resolver's count of fresh resolutions, made from
@@ -3723,6 +3729,11 @@ private:
     // a focus scope rooted at `scope_root` opens without the owner (modal).
     void end_relative_pointer_for_subtree(const Control::Ptr& control);
     void end_relative_pointer_for_focus(const Control::Ptr& focused);
+    // Focus moving to `focused`, outside the open composition's control:
+    // the composition ends here (its control keeps the marked text as
+    // typed, TextEditingEngine::end_composition) and the host is told to
+    // end its own, sending nothing more (HostServices::end_composition).
+    void end_composition_for_focus(const Control::Ptr& focused) noexcept;
     void end_relative_pointer_for_scope(const Control::Ptr& scope_root);
     // False when a handler destroyed the window (call_out.hpp).
     [[nodiscard]] bool raise_relative_sample(const Control::Ptr& owner, RelativePointerEventArgs& arguments,
@@ -3808,10 +3819,11 @@ private:
     void paint_backplane_material(Painter& candidate, Rect window_bounds,
                                   const SurfaceMaterial& backplane);
     // Bakes the backplane material over the window (or keeps the bake held
-    // for the same material, size and scale): true when
-    // backplane_baked_raster_ then holds it, false for a material that does
-    // not bake (painted as layers).
-    [[nodiscard]] bool bake_backplane(Rect window_bounds, const SurfaceMaterial& backplane);
+    // for the same material, size and scale): the bake, or null for a
+    // material that does not bake (painted as layers). Valid until the next
+    // bake.
+    struct BakedBackplane;
+    [[nodiscard]] const BakedBackplane* bake_backplane(Rect window_bounds, const SurfaceMaterial& backplane);
     // The last plane in which a control covers the whole of `rectangle`
     // (find_paint_cover, `path` its scratch), or paint_plane_count.
     [[nodiscard]] std::size_t covering_plane(Rect rectangle, bool explicit_request,
@@ -3925,9 +3937,10 @@ private:
     // names it (not counted as row changes).
     void note_scroll_copied(Control& control);
     const Control* scroll_bands_{};
-    // The three engines' bits (E-1; tracker::FrameBit, tracker::ShownBit).
-    // describe_owed and resolve_owed of `control`'s slot, set (a control
-    // this root does not index changes nothing).
+    // The three engines' state (E-1; tracker::DescribeState,
+    // tracker::ShownBit): `control`'s description owed, this frame or the
+    // next (describe_timing; a control this root does not index changes
+    // nothing).
     void note_describe_owed(const Control& control) noexcept;
     // The kept draw order (D-2; DrawEntry, DrawHot), brought up to date in
     // prepare_frame after layout (refresh_draw_order) by one of two paths:
@@ -4130,17 +4143,17 @@ private:
     // `reach`.
     [[nodiscard]] Rect chunk_region(const detail::DisplayChunk& chunk, Rect placed, const ScaleFrame& parent_frame,
                                     Insets outsets, double reach) const;
-    // The draw walk's check of a control it is about to show (E-4): in
-    // retained presenting at the surface's own scale, a control that paints
-    // content with no chunk for `plane`, a chunk at another logical size or
-    // frame scale, or describe_owed or describe_deferred set, is one the
-    // engines should have described (a wrong shown bit, a missing mark).
-    // Under published checking it fails fast naming the control and the
-    // conditions; otherwise it is counted (frame_holes), its shown bits and
-    // its ancestors' are written again, its description is owed and its
-    // bounds damaged, so that the next frame repairs it. One being
-    // initialized is not a hole.
-    void check_frame_hole(Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane);
+    // The draw walk's test check of a control it is about to show (E-4),
+    // under published checking only: in retained presenting at the
+    // surface's own scale, a control that paints content with no chunk for
+    // `plane`, a chunk at another logical size or frame scale, or its
+    // description owed or deferred, is one the engines should have
+    // described (a missing mark), and it fails fast naming the control and
+    // the conditions. The shown test the engines defer by reads the hidden
+    // chain from its inputs (shown_for_describe), so no stale bit makes a
+    // hole; nothing repairs one at run time. One being initialized is not a
+    // hole.
+    void check_frame_hole(const Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane) const;
     // A prepared text of `control`'s chunk was stale when drawn (D-1): it
     // drew nothing, and the control owes its description, its bounds damaged.
     void note_stale_prepared_text(Control& control);
@@ -4170,6 +4183,12 @@ private:
     // The layout flush is running (FramePhase::laying_out).
     [[nodiscard]] bool laying_out() const noexcept { return frame_phases_.within(detail::FramePhase::laying_out); }
     [[nodiscard]] bool describing_now() const noexcept { return frame_phases_.within(detail::FramePhase::describing); }
+    // When a description asked for now is owed: the next frame while the
+    // engines describe, else this one.
+    [[nodiscard]] detail::tracker::DescribeTiming describe_timing() const noexcept {
+        return describing_now() ? detail::tracker::DescribeTiming::next_frame
+                                : detail::tracker::DescribeTiming::this_frame;
+    }
     // Records `block`'s entries and commands into `presenter` as
     // present_from_specification does, its pieces from `table` (the
     // control's block) at their origins.
@@ -4464,20 +4483,21 @@ private:
         Color rest{Color::rgba(0, 0, 0, 0)};
         Color lit{Color::rgba(0, 0, 0, 0)};
         Color drawn{Color::rgba(0, 0, 0, 0)};
-        // Whether a flash runs now (asked for and not stilled), and its
-        // phase: true while it shows the lit color.
-        bool flashing{};
+        // Which motion runs now (state-machine audit E6: one of the flash,
+        // the cycle and the march or sweep, never two). The flash's phase:
+        // true while it shows the lit color.
+        detail::BandMotion motion{detail::BandMotion::still};
+        [[nodiscard]] bool flashing() const noexcept { return motion == detail::BandMotion::flashing; }
+        [[nodiscard]] bool cycling() const noexcept { return motion == detail::BandMotion::cycling; }
+        [[nodiscard]] bool moving() const noexcept { return motion == detail::BandMotion::moving; }
         bool lit_phase{true};
         std::uint64_t flash_changes{};
-        // Whether a cycle runs now, when it started (lit), and the frames
-        // it has damaged the strips for.
-        bool cycling{};
+        // When a cycle started (lit), and the frames it has damaged the
+        // strips for.
         FrameTime cycle_start{};
         std::uint64_t cycle_frames{};
-        // Whether a march or a sweep moves now, when it started, how far
-        // round it is (a fraction of a cycle) and the frames it has damaged
-        // the strips for.
-        bool moving{};
+        // When a march or a sweep started, how far round it is (a fraction
+        // of a cycle) and the frames it has damaged the strips for.
         // What the strips draw: rest or lit (plain), or marching or
         // sweeping (the pattern along the outline), resolved by
         // refresh_band (high contrast, a texture or differing edges draw
@@ -4624,11 +4644,15 @@ private:
     // kept from paint to paint: the window bakes it once for its material,
     // client size and scale, and every painted rectangle composites it
     // under its clip. Null until a backplane is baked, and while the
-    // material is drawn as layers (material_raster.hpp).
-    std::shared_ptr<const SurfaceMaterial> backplane_baked_material_{};
-    std::shared_ptr<const PartRaster> backplane_baked_raster_{};
-    Size backplane_baked_size_{};
-    double backplane_baked_outset_{};
+    // material is drawn as layers (material_raster.hpp). One value, so a
+    // raster never stands without its material, size and outset.
+    struct BakedBackplane final {
+        std::shared_ptr<const SurfaceMaterial> material{};
+        std::shared_ptr<const PartRaster> raster{};
+        Size size{};
+        double outset{};
+    };
+    std::optional<BakedBackplane> backplane_baked_{};
     Event<const PresentationSettings&> presentation_changed_;
     std::shared_ptr<const Theme> theme_;
     // Set while theme_ is GUI.Forms' own in place of the application's.
@@ -4651,13 +4675,14 @@ private:
     // the control focus left and, observed weakly, the Tab stops to try in
     // order: those after it, nearest first, then those before it, nearest
     // first. `owed` false holds no candidates.
+    // Present while a succession is owed (the sweep: no owed bool beside
+    // the fields it governs).
     struct PendingSuccession final {
-        bool owed{};
         RuntimeId removed_id{};
         std::string removed_stable_id{};
         std::vector<Control::WeakPtr> candidates{};
     };
-    PendingSuccession focus_succession_{};
+    std::optional<PendingSuccession> focus_succession_{};
     // The role-contract defects report_contract_defects wrote: rule, runtime
     // and stable ID. Bounded by maximum_reported_contract_defects; past it
     // nothing more is written.
@@ -4731,24 +4756,29 @@ private:
     std::uint64_t captured_pointer_id_{};
     // The pointer whose primary press came last (capture_pointer's default).
     std::uint64_t pressed_pointer_id_{1U};
-    // Relative pointer mode (begin_relative_pointer). owner: observed, the
-    // mode ends with it. virtual_position: a locked pointer's position in
+    // Relative pointer mode (begin_relative_pointer). The mode in force is
+    // `hold`, present only while one is (state-machine audit C3: suspended
+    // and the mode's fields cannot outlive it). owner: observed, the mode
+    // ends with it. virtual_position: a locked pointer's position in
     // window units, moved by deltas and clamped to the window (the release
-    // regions read it). last_position: the last absolute pointer position,
-    // for deltas derived from positions (no host deltas). press_button: an
-    // until_release mode's button. escape_taken: the Escape that ended a
-    // mode, whose release is taken too. regions: the shell's release
-    // regions (shape maximum_pointer_release_regions; region_count live).
-    struct RelativePointerRecord final {
+    // regions read it). press_button: an until_release mode's button.
+    // Across modes: last_position, the last absolute pointer position, for
+    // deltas derived from positions (no host deltas); escape_taken, the
+    // Escape that ended a mode, whose release is taken too; regions, the
+    // shell's release regions (shape maximum_pointer_release_regions;
+    // region_count live); the counters.
+    struct RelativePointerHold final {
         Control::WeakPtr owner{};
         RelativePointerRequest request{};
         RelativePointerGrant grant{};
-        bool active{};
         bool suspended{};
-        bool escape_taken{};
         Point virtual_position{};
-        stxlib::Optional<Point> last_position{};
         PointerButton press_button{PointerButton::none};
+    };
+    struct RelativePointerRecord final {
+        std::optional<RelativePointerHold> hold{};
+        bool escape_taken{};
+        stxlib::Optional<Point> last_position{};
         std::array<Rect, maximum_pointer_release_regions> regions{};
         std::size_t region_count{};
         std::uint64_t grants{};
@@ -4828,18 +4858,20 @@ private:
         std::array<TouchPanSample, touch_pan_sample_capacity> samples{};
         std::size_t sample_count{};
         std::size_t next_sample{};
-        // The fling: its target (the latched control), the pointer and
+        // The fling in progress, present only while one is (state-machine
+        // audit C5): its target (the latched control), the pointer and
         // position its wheels carry, its velocity (logical units per second,
-        // as wheel deltas: content follows the finger), the target's pan
-        // position before the last step, and the time of the last frame.
-        bool flinging{};
-        Control::WeakPtr fling_target{};
-        std::uint32_t fling_pointer_id{};
-        Point fling_position{};
-        Point velocity{};
-        bool ticked{};
-        FrameTime last_frame{};
-        FrameRequestToken frames{};
+        // as wheel deltas: content follows the finger), the time of the
+        // last frame (none before the first), and its frames.
+        struct Fling final {
+            Control::WeakPtr target{};
+            std::uint32_t pointer_id{};
+            Point position{};
+            Point velocity{};
+            std::optional<FrameTime> last_frame{};
+            FrameRequestToken frames{};
+        };
+        std::optional<Fling> fling{};
         // Set while the fling dispatches its own wheel, so that wheel does
         // not interrupt it.
         bool dispatching{};
@@ -4856,17 +4888,21 @@ private:
     // snaps (observed), the pointer and position its wheels carry, the
     // travel still to go (wheel-signed), the earliest frame it may start
     // (a touchpad's momentum may follow its ended), and its frames.
-    struct ScrollSnapRecord final {
-        bool waiting{};
-        bool gliding{};
+    // The snap is present only while one runs (state-machine audit C5): it
+    // waits for not_before, then glides.
+    enum class SnapPhase : std::uint8_t { waiting, gliding };
+    struct ScrollSnap final {
+        SnapPhase phase{SnapPhase::waiting};
         Control::WeakPtr target{};
         std::uint32_t pointer_id{};
         Point position{};
         Point remaining{};
         FrameTime not_before{};
-        bool ticked{};
-        FrameTime last_frame{};
+        std::optional<FrameTime> last_frame{};
         FrameRequestToken frames{};
+    };
+    struct ScrollSnapRecord final {
+        std::optional<ScrollSnap> snap{};
         // Set while the snap dispatches its own wheel, so that wheel does
         // not interrupt it or start another snap.
         bool dispatching{};
@@ -4900,10 +4936,17 @@ private:
     // with them; raise_mouse_events compares the count with the one its
     // dispatch began with.
     std::uint64_t input_sequence_breaks_{};
-    // Whether an input method's composition is open (the last text was
-    // marked text): a handled KeyDown then keeps the commit's text
-    // (rule 3 applies to keys outside a composition).
-    bool composition_open_{};
+    // The input method's open composition, one per window (state-machine
+    // audit C7): present from the first marked text until the commit or
+    // cancel that ends it, or until focus leaves its control. Its control
+    // receives every marked text, the commit and the cancel, whichever
+    // control has focus when they arrive. While present a handled KeyDown
+    // keeps the commit's text (rule 3 applies to keys outside a
+    // composition).
+    struct Composition final {
+        Control::WeakPtr owner;
+    };
+    stxlib::Optional<Composition> composition_{};
     Control::WeakPtr drag_target_;
     std::uint64_t drag_session_id_{};
     DragEffect drag_last_accepted_effect_{DragEffect::none};
@@ -5181,20 +5224,30 @@ private:
     // note_opaque_cover write; null otherwise. Observing: the block is the
     // recording control's, alive for the run.
     detail::tracker::SpecifiedParts* specifying_parts_{};
-    // The item piece open in the specification run: the
-    // control's block that holds the table, the piece and the row's origin
-    // in the recording control's coordinates; null while none is open.
-    detail::tracker::SpecifiedParts* piece_table_{};
-    std::uint32_t open_piece_{};
-    Point open_piece_origin_{};
-    // A keepable scope: the block, the row's piece and its new
-    // origin, and the commands and entries recorded when it opened (keep()
-    // refuses once anything was specified inside); null while none.
-    detail::tracker::SpecifiedParts* keep_table_{};
-    std::uint32_t keep_piece_{};
-    Point keep_origin_{};
-    std::size_t keep_commands_{};
-    std::size_t keep_entries_{};
+    // The specification run's item scope (PartItemScope), one value: none;
+    // an open piece (the control's block that holds the table, the piece and
+    // the row's origin in the recording control's coordinates); or a
+    // keepable scope (the block, the row's piece and its new origin, and the
+    // commands and entries recorded when it opened: keep() refuses once
+    // anything was specified inside). Observing: the block is the recording
+    // control's, alive for the run. A specification run saves the scope it
+    // finds and restores it whole as it ends, so a run inside another
+    // leaves the outer run's open piece as it was.
+    struct NoItemScope final {};
+    struct OpenItemPiece final {
+        detail::tracker::SpecifiedParts* table{};
+        std::uint32_t piece{};
+        Point origin{};
+    };
+    struct KeepableItemPiece final {
+        detail::tracker::SpecifiedParts* table{};
+        std::uint32_t piece{};
+        Point origin{};
+        std::size_t commands{};
+        std::size_t entries{};
+    };
+    using ItemScope = std::variant<NoItemScope, OpenItemPiece, KeepableItemPiece>;
+    ItemScope item_scope_{};
     // Light-plane composites by ordinal (recording_light_raster): a count
     // of the recordings begun (present_from_specification and the immediate
     // path's record_display_chunk advance it), and the recording and
@@ -5363,8 +5416,13 @@ private:
     std::uint64_t deferred_inputs_abandoned_{};
     std::uint64_t deferred_input_faults_{};
     std::uint64_t deferred_input_drains_{};
+    // The posted drain: queued exactly while its operation is pending, so
+    // a post the dispatcher refused (in teardown) reads as not queued and
+    // the next deferral posts again (state-machine audit A5).
     DispatchOperation deferred_input_drain_operation_;
-    bool deferred_input_drain_queued_{};
+    [[nodiscard]] bool deferred_input_drain_queued() const noexcept {
+        return deferred_input_drain_operation_.pending();
+    }
     bool draining_deferred_input_{};
     // close_overlay calls under way: the overlays it closes inside the one
     // it closes nest at most maximum_overlay_depth deep.

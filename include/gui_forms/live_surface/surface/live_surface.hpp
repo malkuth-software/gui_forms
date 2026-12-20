@@ -72,6 +72,13 @@ public:
     // Nothing changes when another presenter has taken since, or the
     // surface was reconfigured (either takes the whole surface next).
     void decline_presentation(const void* presenter, const LiveSurfaceFrame& frame) noexcept;
+    // For the window only, when it stops presenting the surface (its
+    // registration withdrawn or dropped): no presenter consumes the region
+    // any more, so a grant retires the previous latest frame as with no
+    // presenter yet, and a producer under inventory pacing is not starved
+    // waiting for a tick that will not come (state-machine audit E2). A
+    // later presenter takes the whole surface first.
+    void release_presenter() noexcept;
     // For the window only, once per live drain: takes and clears the region
     // published since its previous call (the whole surface on the first call
     // and after reconfigure; empty when nothing was published). Kept apart

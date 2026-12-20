@@ -136,7 +136,7 @@ struct CallbackFailure final {
 
     void stop() noexcept {
         const std::shared_ptr<detail::ApplicationWindowState> state = primary.lock();
-        if (!state || (*state).closed || !(*state).request_close) {
+        if (!state || (*state).closed() || !(*state).request_close) {
             return;
         }
         // Failure shutdown consumes this request. Swap into an active owner
@@ -148,7 +148,7 @@ struct CallbackFailure final {
         } catch (...) {
             // Native delivery may fail. Preserve a retry only while the same
             // open state has no replacement request; never revive closed state.
-            if (!(*state).closed && !(*state).request_close) {
+            if (!(*state).closed() && !(*state).request_close) {
                 request_close.swap((*state).request_close);
             }
         }
@@ -192,7 +192,7 @@ struct WindowBridge final {
             return;
         }
         notified = true;
-        (*state).ready = true;
+        (*state).mark_ready();
         try {
             // The window's identity in the run, for frames and ordering.
             detail::register_run_window(state);
@@ -226,7 +226,7 @@ struct HostReady final {
 struct DispatchPending final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const noexcept {
-        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) {
+        if ((*(*bridge).state).closed() || (*(*bridge).failure).exception) {
             return;
         }
         try {
@@ -265,7 +265,7 @@ struct TitleReady final {
 struct RestoreFocus final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const {
-        if ((*(*bridge).state).closed || (*bridge).model == nullptr) {
+        if ((*(*bridge).state).closed() || (*bridge).model == nullptr) {
             return;
         }
         static_cast<void>((*(*bridge).model).restore_focus());
@@ -281,7 +281,7 @@ struct ClientSizeReady final {
 struct FrameChanged final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()(const HostWindowFrameEvent& event) const noexcept {
-        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) {
+        if ((*(*bridge).state).closed() || (*(*bridge).failure).exception) {
             return;
         }
         try {
@@ -308,7 +308,7 @@ struct Closing final {
 struct Closed final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const noexcept {
-        if ((*(*bridge).state).closed) {
+        if ((*(*bridge).state).closed()) {
             return;
         }
         detail::unregister_run_window(*(*bridge).state);
@@ -334,7 +334,7 @@ public:
     // bridge, so a closed window's late callbacks still find theirs.
     void prune() noexcept {
         for (std::size_t index = windows.size(); index > 0U; --index) {
-            if (!(*(*windows[index - 1U]).state).closed) {
+            if (!(*(*windows[index - 1U]).state).closed()) {
                 continue;
             }
             windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));

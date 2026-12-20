@@ -1072,6 +1072,10 @@ protected:
     }
 #endif
 
+    void end_composition_impl() noexcept override {
+        gui_forms::host::detail::abandon_macos_marked_text(backdrop_view_);
+    }
+
     HostServiceStatus warp_pointer_impl(gui_forms::Point position) override {
         NSView* const view = backdrop_view_;
         NSWindow* const window = view.window;

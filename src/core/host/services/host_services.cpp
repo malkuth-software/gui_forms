@@ -685,6 +685,10 @@ HostServiceStatus HostServices::warp_pointer_impl(Point) {
     return {HostServiceError::unsupported};
 }
 
+void HostServices::end_composition() noexcept { end_composition_impl(); }
+
+void HostServices::end_composition_impl() noexcept {}
+
 HostClipboardTextResult HostServices::read_clipboard_text() {
 #if defined(GUI_FORMS_HIGH_INTEGRITY) && !defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
     // Not compiled (cmake/HighIntegrity.cmake): the capability is never

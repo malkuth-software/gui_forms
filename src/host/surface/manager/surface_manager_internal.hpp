@@ -587,7 +587,8 @@ private:
     // the clip of every other one to the surface damage. `foreign` is the
     // damage gathered from everything but the scrolling windows, in device
     // pixels.
-    void compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign);
+    void compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
+                         presentation::DirectGrant& grant);
     void gather_damage();
     void build_layers();
     [[nodiscard]] Rect cursor_rect() const noexcept;
@@ -606,7 +607,6 @@ private:
     DamageRegion surface_damage_;
     std::vector<SurfaceComposeLayer> layers_;
     std::vector<SurfaceDeviceRect> device_rects_;
-    SurfaceView view_{};
     // The presentation shim over the host's surface (made with the first
     // compose; producer mode) and the policy read when it was made.
     std::unique_ptr<presentation::PresentationShim> presenter_;

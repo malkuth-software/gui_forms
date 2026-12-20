@@ -2096,13 +2096,14 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
   // disabled by a modal window, which drops the event, as pointer input.
   const Point position{device_position.x / scale(), device_position.y / scale()};
   const Point delta{device_delta.x / scale(), device_delta.y / scale()};
-  GestureEvent gesture = next_pinch_event(pinch, stage, cancelled, position, absolute_scale,
-                                          delta_angle_clockwise, delta, modifiers(modifier_state),
-                                          runtime.server_time_nanoseconds(time));
-  if (modal) {
+  std::optional<GestureEvent> gesture = next_pinch_event(pinch, stage, cancelled, position, absolute_scale,
+                                                         delta_angle_clockwise, delta, modifiers(modifier_state),
+                                                         runtime.server_time_nanoseconds(time));
+  // No gesture for an update or end whose begin the window never heard.
+  if (modal || !gesture) {
         return;
     }
-    static_cast<void>(dispatch(std::move(gesture)));
+    static_cast<void>(dispatch(std::move(*gesture)));
 }
 // The touch rules' measures: the slop from the desktop's drag rectangle
 // (twice the mouse's, for a finger's jitter) and the double-tap time from
@@ -2173,11 +2174,11 @@ void NativeWindow::lose_touch_contacts() {
   }
 }
 int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
-  if (!touch_tracker.hold_pending) {
+  if (!touch_tracker.hold) {
         return -1;
     }
-    if (now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
-    const std::uint64_t left = touch_tracker.hold_deadline_nanoseconds - now_nanoseconds;
+    if (now_nanoseconds < (*touch_tracker.hold).deadline_nanoseconds) {
+    const std::uint64_t left = (*touch_tracker.hold).deadline_nanoseconds - now_nanoseconds;
     const std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
     return static_cast<int>(std::min<std::uint64_t>(milliseconds, static_cast<std::uint64_t>(
                                                                       std::numeric_limits<int>::max())));

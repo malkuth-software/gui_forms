@@ -26,15 +26,19 @@ bool requests_keyboard_context(std::uint32_t physical_key, Modifier modifiers) n
   return menu_key || shift_f10;
 }
 
-GestureEvent next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage, bool cancelled,
-                              Point position, double absolute_scale,
-                              double delta_angle_clockwise, Point delta, Modifier modifiers,
-                              std::uint64_t timestamp_nanoseconds) noexcept {
+std::optional<GestureEvent> next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage, bool cancelled,
+                                             Point position, double absolute_scale,
+                                             double delta_angle_clockwise, Point delta, Modifier modifiers,
+                                             std::uint64_t timestamp_nanoseconds) noexcept {
   if (stage == LinuxPinchStage::begin) {
         state.scale = 1.0;
     }
+    if (!state.scale) {
+        return std::nullopt;
+    }
     const bool usable_scale = std::isfinite(absolute_scale) && absolute_scale > 0.0;
-  const double previous = state.scale > 0.0 && std::isfinite(state.scale) ? state.scale : 1.0;
+  const double held = *state.scale;
+  const double previous = held > 0.0 && std::isfinite(held) ? held : 1.0;
   GestureEvent event{};
   event.kind = GestureKind::magnify;
   switch (stage) {
@@ -61,7 +65,7 @@ GestureEvent next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage, boo
         state.scale = absolute_scale;
     }
     if (stage == LinuxPinchStage::end) {
-        state.scale = 1.0;
+        state.scale.reset();
     }
     return event;
 }

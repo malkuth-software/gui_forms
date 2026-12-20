@@ -82,6 +82,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace gui_forms::host::touch_detail {
 
@@ -176,6 +177,19 @@ inline constexpr double touch_pinch_line_ratio = 1.1;
   return contact_pointer_id(contact_id, kind == TouchContactKind::pen);
 }
 
+// What a tracked contact is doing (state-machine audit C6: one choice, in
+// place of four bools). free: landed and still deciding (a tap, a hold, a
+// pan, a drag or a manipulation's finger). pressed: the deferred press went
+// out (the contact moved past the slop, or a pen's barrel pressed at once):
+// moves and the release follow it. panning: it moved past the slop on an
+// axis its touch-action allows and pans: its moves are wheel changes on
+// pan_axes (the allowed pans; the other axis's travel is dropped) until it
+// lifts. held: its hold ring completed with it still: its lift within the
+// slop is a context request. spent: moved away after its ring completed,
+// ignored as a third finger's peer, or the survivor of a manipulation: it
+// sends nothing more until it lifts.
+enum class ContactPhase : std::uint8_t { free, pressed, panning, held, spent };
+
 // One tracked contact (the rules track at most two at once; a third
 // finger is ignored until it lifts).
 struct TouchContact final {
@@ -185,23 +199,25 @@ struct TouchContact final {
   Point down_position{};
   Point position{};
   std::uint64_t down_nanoseconds{};
-  // The deferred press went out (the contact moved past the slop, or a
-  // pen's barrel pressed at once): moves and the release follow it.
-  bool pressed{};
+  ContactPhase phase{ContactPhase::free};
   // The touch-action settled for it (TouchContactSample::touch_action).
   TouchAction touch_action{TouchAction::automatic};
-  // It moved past the slop on an axis its touch-action allows and pans:
-  // its moves are wheel changes on pan_axes (the allowed pans; the other
-  // axis's travel is dropped) until it lifts.
-  bool panning{};
+  // The pans a panning contact moves on, and a pressed contact's button.
   TouchAction pan_axes{TouchAction::automatic};
   PointerButton button{PointerButton::primary};
-  // Its hold ring completed with it still: its lift within the slop is a
-  // context request.
-  bool held{};
-  // The contact is spent (moved away after its ring completed, or the
-  // survivor of a manipulation): it sends nothing more until it lifts.
-  bool spent{};
+};
+
+// The last tap, for the next tap's click count.
+struct TouchTap final {
+  Point position{};
+  std::uint64_t nanoseconds{};
+};
+
+// The contact (platform identity) waiting for its hold to complete, and
+// when.
+struct TouchHoldWait final {
+  std::uint32_t pointer_id{};
+  std::uint64_t deadline_nanoseconds{};
 };
 
 // One window's touch and pen input in progress.
@@ -234,19 +250,13 @@ struct TouchTracker final {
   // Ctrl+wheel lines owed to a window without gestures: the pinch's spread
   // ratio as lines, less the lines already sent.
   double pinch_lines_sent{};
-  // The last tap, for the next tap's click count.
-  bool has_last_tap{};
-  Point last_tap_position{};
-  std::uint64_t last_tap_nanoseconds{};
-  // The contact (platform identity) waiting for its hold to complete, and
-  // when.
-  bool hold_pending{};
-  std::uint32_t hold_pointer_id{};
-  std::uint64_t hold_deadline_nanoseconds{};
+  // The last tap; none once a tap counted twice, a pan or a hold.
+  std::optional<TouchTap> last_tap{};
+  // The hold waiting to complete; none when no contact waits.
+  std::optional<TouchHoldWait> hold{};
   // The contact (platform identity) whose hold ring shows, from its down
-  // until the report that closes it.
-  bool ring_shown{};
-  std::uint32_t ring_pointer_id{};
+  // until the report that closes it; none while no ring shows.
+  std::optional<std::uint32_t> ring_pointer_id{};
 };
 
 // What one report says of the press-and-hold ring: nothing; it began (at

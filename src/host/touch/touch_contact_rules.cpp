@@ -166,23 +166,23 @@ void set_gesture(TouchReport &report, GesturePhase phase, Point position, double
 // the last tap closely enough (which that tap then no longer counts for).
 std::uint32_t press_click_count(TouchTracker &tracker, const TouchSettings &settings, Point position,
                                 std::uint64_t when) noexcept {
-  if (!tracker.has_last_tap) {
+  if (!tracker.last_tap) {
         return 1U;
     }
-    const bool soon = when >= tracker.last_tap_nanoseconds &&
-                    when - tracker.last_tap_nanoseconds <= settings.double_tap_nanoseconds;
-  const bool close_by = !beyond(position, tracker.last_tap_position, settings.double_tap_distance);
+    const TouchTap last = *tracker.last_tap;
+    const bool soon = when >= last.nanoseconds && when - last.nanoseconds <= settings.double_tap_nanoseconds;
+  const bool close_by = !beyond(position, last.position, settings.double_tap_distance);
   if (!soon || !close_by) {
         return 1U;
     }
-    tracker.has_last_tap = false;
+    tracker.last_tap.reset();
   return 2U;
 }
 
 // Closes the contact's hold ring, if it shows.
 void close_hold_ring(TouchTracker &tracker, TouchReport &report, std::uint32_t pointer_id) noexcept {
-  if (tracker.ring_shown && tracker.ring_pointer_id == pointer_id) {
-    tracker.ring_shown = false;
+  if (tracker.ring_pointer_id && *tracker.ring_pointer_id == pointer_id) {
+    tracker.ring_pointer_id.reset();
     report.ring_phase = TouchRingPhase::closed;
   }
 }
@@ -190,8 +190,8 @@ void close_hold_ring(TouchTracker &tracker, TouchReport &report, std::uint32_t p
 // The contact is no hold any more (it pans, drags, joined a manipulation
 // or lifted): no wake is wanted, and its ring closes.
 void cancel_hold(TouchTracker &tracker, TouchReport &report, std::uint32_t pointer_id) noexcept {
-  if (tracker.hold_pending && tracker.hold_pointer_id == pointer_id) {
-    tracker.hold_pending = false;
+  if (tracker.hold && (*tracker.hold).pointer_id == pointer_id) {
+    tracker.hold.reset();
     report.cancel_hold = true;
   }
   close_hold_ring(tracker, report, pointer_id);
@@ -210,7 +210,7 @@ void close_manipulation(TouchTracker &tracker, TouchReport &report, Modifier mod
     }
     for (TouchContact &contact : tracker.contacts) {
     if (contact.active) {
-            contact.spent = true;
+            contact.phase = ContactPhase::spent;
         }
     }
   tracker.manipulating = false;
@@ -333,20 +333,17 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
     contact.touch_action = sample.touch_action;
     tracker.settled = sample.touch_action;
     if (sample.kind == TouchContactKind::pen && sample.barrel) {
-      contact.pressed = true;
+      contact.phase = ContactPhase::pressed;
       contact.button = PointerButton::secondary;
       push_pointer(report, PointerAction::down, PointerButton::secondary, sample.position, sample.pointer_id,
                    sample.kind, 1U, modifiers, sample.timestamp_nanoseconds);
       return;
     }
-    tracker.hold_pending = true;
-    tracker.hold_pointer_id = sample.pointer_id;
-    tracker.hold_deadline_nanoseconds = sample.timestamp_nanoseconds + settings.hold_nanoseconds;
+    tracker.hold = TouchHoldWait{sample.pointer_id, sample.timestamp_nanoseconds + settings.hold_nanoseconds};
     report.arm_hold = true;
-    report.hold_deadline_nanoseconds = tracker.hold_deadline_nanoseconds;
+    report.hold_deadline_nanoseconds = (*tracker.hold).deadline_nanoseconds;
     // The ring grows from now over the hold time where the contact landed,
     // and stays there.
-    tracker.ring_shown = true;
     tracker.ring_pointer_id = sample.pointer_id;
     report.ring_phase = TouchRingPhase::began;
     report.ring_position = sample.position;
@@ -354,12 +351,12 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
     return;
   }
   const bool two_fingers = sample.kind == TouchContactKind::touch && (*first).kind == TouchContactKind::touch;
-  const bool first_free = !(*first).pressed && !(*first).spent && !(*first).panning && !(*first).held;
+  const bool first_free = (*first).phase == ContactPhase::free;
   if (!two_fingers || !first_free || !manipulation_allowed(tracker.settled)) {
     // The first contact keeps its press, drag, pan or completed hold (or,
     // under a touch-action of none, stays its own pointer); this one is
     // ignored.
-    contact.spent = true;
+    contact.phase = ContactPhase::spent;
     contact.touch_action = tracker.settled;
     return;
   }
@@ -385,15 +382,14 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
                   const TouchContactSample &sample, Modifier modifiers) noexcept {
   const Point previous = contact.position;
   contact.position = sample.position;
-  if (contact.spent) {
+  if (contact.phase == ContactPhase::spent) {
         return;
     }
-    if (contact.held) {
+    if (contact.phase == ContactPhase::held) {
     // Its ring completed: past the slop before the lift withdraws the hold,
     // ring and request both, and the contact sends nothing more.
     if (beyond(sample.position, contact.down_position, settings.slop)) {
-      contact.held = false;
-      contact.spent = true;
+      contact.phase = ContactPhase::spent;
       close_hold_ring(tracker, report, contact.pointer_id);
     }
     return;
@@ -403,7 +399,7 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
     return;
   }
   const std::uint32_t pointer = touch_pointer_identity(contact.pointer_id, contact.kind);
-  if (contact.panning) {
+  if (contact.phase == ContactPhase::panning) {
     const Point travel = along(Point{sample.position.x - previous.x, sample.position.y - previous.y}, contact.pan_axes);
     if (travel.x == 0.0 && travel.y == 0.0) {
             return;
@@ -412,7 +408,7 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
                sample.timestamp_nanoseconds);
     return;
   }
-  if (contact.pressed) {
+  if (contact.phase == ContactPhase::pressed) {
     push_pointer(report, PointerAction::move, contact.button, sample.position, contact.pointer_id, contact.kind, 1U,
                  modifiers, sample.timestamp_nanoseconds);
     return;
@@ -430,10 +426,10 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
   const TouchAction dominant = std::fabs(travel.x) > std::fabs(travel.y) ? TouchAction::pan_x : TouchAction::pan_y;
   if (has_touch_action(pans, dominant)) {
     cancel_hold(tracker, report, contact.pointer_id);
-    contact.panning = true;
+    contact.phase = ContactPhase::panning;
     contact.pan_axes = pans;
     // A pan is no tap: the next tap counts from one.
-    tracker.has_last_tap = false;
+    tracker.last_tap.reset();
     push_wheel(report, sample.position, along(travel, pans), WheelDeltaUnit::pixels, WheelPhase::began, modifiers,
                pointer, sample.timestamp_nanoseconds);
     return;
@@ -443,7 +439,7 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
   cancel_hold(tracker, report, contact.pointer_id);
   const std::uint32_t clicks =
       press_click_count(tracker, settings, contact.down_position, contact.down_nanoseconds);
-  contact.pressed = true;
+  contact.phase = ContactPhase::pressed;
   contact.button = PointerButton::primary;
   push_pointer(report, PointerAction::down, PointerButton::primary, contact.down_position, contact.pointer_id,
                contact.kind, clicks, modifiers, sample.timestamp_nanoseconds);
@@ -460,21 +456,21 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
     close_manipulation(tracker, report, modifiers, sample.timestamp_nanoseconds);
     return;
   }
-  if (ended.spent) {
+  if (ended.phase == ContactPhase::spent) {
         return;
     }
-    if (ended.held) {
+    if (ended.phase == ContactPhase::held) {
     // Lifted after its ring completed, still within the slop: the touch
     // right click, where the finger was. A lift the platform cancels makes
     // no request.
-    tracker.has_last_tap = false;
+    tracker.last_tap.reset();
     if (!cancelled) {
       report.has_context = true;
       report.context_position = ended.position;
     }
     return;
   }
-  if (ended.panning) {
+  if (ended.phase == ContactPhase::panning) {
     // The pan ends where the finger lifted (the window may fling it on)
     // or, cancelled by the platform or a lost capture, ends cancelled.
     push_wheel(report, sample.position, Point{}, WheelDeltaUnit::pixels,
@@ -482,7 +478,7 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
                touch_pointer_identity(ended.pointer_id, ended.kind), sample.timestamp_nanoseconds);
     return;
   }
-  if (ended.pressed) {
+  if (ended.phase == ContactPhase::pressed) {
     // A pressed button is always released, cancelled or not, so nothing
     // stays pressed or captured.
     push_pointer(report, PointerAction::up, ended.button, sample.position, ended.pointer_id, ended.kind, 1U,
@@ -498,9 +494,11 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
                clicks, modifiers, sample.timestamp_nanoseconds);
   push_pointer(report, PointerAction::up, PointerButton::primary, ended.down_position, ended.pointer_id, ended.kind,
                1U, modifiers, sample.timestamp_nanoseconds);
-  tracker.has_last_tap = clicks == 1U;
-  tracker.last_tap_position = ended.down_position;
-  tracker.last_tap_nanoseconds = ended.down_nanoseconds;
+  if (clicks == 1U) {
+    tracker.last_tap = TouchTap{ended.down_position, ended.down_nanoseconds};
+  } else {
+    tracker.last_tap.reset();
+  }
 }
 
 } // namespace
@@ -566,27 +564,27 @@ TouchReport touch_sample(TouchTracker &tracker, const TouchSettings &settings, T
 
 TouchReport touch_hold_elapsed(TouchTracker &tracker, std::uint64_t now_nanoseconds) noexcept {
   TouchReport report{};
-  if (!tracker.hold_pending) {
+  if (!tracker.hold) {
         return report;
     }
-    TouchContact *const contact = find_contact(tracker, tracker.hold_pointer_id);
-  const bool waiting = contact != nullptr && !(*contact).pressed && !(*contact).spent && !(*contact).panning &&
-                       !tracker.manipulating;
+    const TouchHoldWait hold = *tracker.hold;
+    TouchContact *const contact = find_contact(tracker, hold.pointer_id);
+  const bool waiting = contact != nullptr && (*contact).phase == ContactPhase::free && !tracker.manipulating;
   if (!waiting) {
-    tracker.hold_pending = false;
+    tracker.hold.reset();
     report.cancel_hold = true;
     return report;
   }
-  if (now_nanoseconds < tracker.hold_deadline_nanoseconds) {
+  if (now_nanoseconds < hold.deadline_nanoseconds) {
     report.arm_hold = true;
-    report.hold_deadline_nanoseconds = tracker.hold_deadline_nanoseconds;
+    report.hold_deadline_nanoseconds = hold.deadline_nanoseconds;
     return report;
   }
   // Held: the ring completes, and the lift will raise the request.
-  tracker.hold_pending = false;
-  (*contact).held = true;
+  tracker.hold.reset();
+  (*contact).phase = ContactPhase::held;
   report.cancel_hold = true;
-  if (tracker.ring_shown && tracker.ring_pointer_id == (*contact).pointer_id) {
+  if (tracker.ring_pointer_id && *tracker.ring_pointer_id == (*contact).pointer_id) {
     report.ring_phase = TouchRingPhase::completed;
   }
   return report;

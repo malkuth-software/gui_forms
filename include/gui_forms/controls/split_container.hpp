@@ -172,10 +172,11 @@ private:
     bool second_collapsed_{};
     SplitCollapseOrigin first_collapse_origin_{SplitCollapseOrigin::none};
     SplitCollapseOrigin second_collapse_origin_{SplitCollapseOrigin::none};
-    // True while the drag engine runs this container's seam drag, pointer
-    // or keyboard; previewed_ once a frame has moved the seam.
-    bool pointer_tracking_{};
-    bool previewed_{};
+    // The seam drag the drag engine runs for this container, pointer or
+    // keyboard: none, tracking, or moved once a frame has moved the seam
+    // (state-machine audit: one choice, so no seam is moved outside a drag).
+    enum class SeamTracking : std::uint8_t { none, tracking, moved };
+    SeamTracking seam_tracking_{SeamTracking::none};
     bool collapse_tab_tracking_{};
     bool automatic_collapse_suppressed_{};
     bool tree_initialized_{};

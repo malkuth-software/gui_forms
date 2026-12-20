@@ -51,4 +51,9 @@ namespace gui_forms::host::detail {
 // window's services apply backdrops to. Held weakly; nil detaches it.
 void bind_macos_backdrop_view(HostServices& services, NSView* raster);
 
+// Defined beside GUIFormsView: clears the view's marked text, then tells
+// its input context to discard its own (HostServices::end_composition). A
+// view that is not a GUIFormsView, or nil, is left as it is.
+void abandon_macos_marked_text(NSView* view) noexcept;
+
 } // namespace gui_forms::host::detail

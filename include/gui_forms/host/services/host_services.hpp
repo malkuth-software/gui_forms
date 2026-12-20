@@ -90,6 +90,13 @@ public:
     // Moves the pointer to `position`, window logical units (capability
     // pointer_warp). invalid_argument for a position that is not finite.
     [[nodiscard]] HostServiceStatus warp_pointer(Point position);
+    // Ends the platform input method's open composition, sending nothing
+    // more for it (the window calls it when focus leaves the control the
+    // composition opened in: that control keeps its marked text as typed,
+    // so a commit from the platform would type it twice, into the control
+    // that has focus now). No capability: a host with no composition, or
+    // none open, does nothing. Window thread.
+    void end_composition() noexcept;
     // Hands `url` to the platform, which opens it in the user's browser or
     // mail program (capability open_url); it returns once the platform has
     // the address, not when anything opened. Refused, changing nothing:
@@ -288,6 +295,10 @@ protected:
     // it reports a failure. The defaults refuse as unsupported.
     [[nodiscard]] virtual HostServiceStatus set_relative_pointer_impl(const HostRelativePointerRequest& request);
     [[nodiscard]] virtual HostServiceStatus warp_pointer_impl(Point position);
+    // Discards the platform's open composition with no result sent; marked
+    // text the host keeps is cleared first, so an end notice the platform
+    // sends afterwards finds none. The default does nothing.
+    virtual void end_composition_impl() noexcept;
     // A high-integrity build (cmake/HighIntegrity.cmake) has none of the
     // hooks below up to show_dialog_impl, so no adapter compiles them: the
     // public entries refuse as unsupported (the capabilities are not

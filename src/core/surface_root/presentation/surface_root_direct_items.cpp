@@ -30,7 +30,7 @@ detail::DirectPaintTarget SurfaceRoot::engine_direct_target(const Control& contr
         return none;
     }
     // A specification keeps commands only; an item would be lost to it.
-    if (specifying_parts_ != nullptr || piece_table_ != nullptr || keep_table_ != nullptr) {
+    if (specifying_parts_ != nullptr || !std::holds_alternative<NoItemScope>(item_scope_)) {
         return none;
     }
     // The backplane image's replay (replay_backplane_subtree) draws every
@@ -67,7 +67,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::backplane_items_chunk(c
                                                                                const SurfaceMaterial& backplane,
                                                                                const bool starts_clear) {
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    if (!bake_backplane(window_bounds, backplane)) {
+    const BakedBackplane* const baked = bake_backplane(window_bounds, backplane);
+    if (baked == nullptr) {
         return std::shared_ptr<const detail::DisplayChunk>{};
     }
     const double scale = window_recording_scale();
@@ -80,7 +81,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::backplane_items_chunk(c
         // copy group, as paint_backplane_rectangle draws it, unless the
         // raster is solid (its recorded opacity), when the pixels replace
         // every pixel of the rectangle by themselves.
-        const bool grouped = starts_clear && !(*backplane_baked_raster_).opaque();
+        const bool grouped = starts_clear && !(*(*baked).raster).opaque();
         if (grouped) {
             detail::GroupPayload cleared{};
             cleared.bounds = rectangle;
@@ -89,8 +90,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::backplane_items_chunk(c
             static_cast<void>(writer.begin_group(placement, std::move(cleared)));
         }
         const bool emitted =
-            detail::emit_baked_material(writer, placement, detail::PixelSource::backplane, backplane_baked_material_,
-                                        backplane_baked_raster_, window_bounds, backplane_baked_outset_);
+            detail::emit_baked_material(writer, placement, detail::PixelSource::backplane, (*baked).material,
+                                        (*baked).raster, window_bounds, (*baked).outset);
         if (grouped) {
             static_cast<void>(writer.end_group());
         }

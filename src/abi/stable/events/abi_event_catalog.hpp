@@ -3794,8 +3794,8 @@ inline void read_field(EventFields& fields, std::string_view name, SplitterMoveE
 
 inline void append_field(EventFields& fields, std::string_view name, const SubSurfaceStopped& value) {
     const EventFieldPrefix prefix = fields.enter(name);
-    append_field(fields, "state", value.state);
-    append_field(fields, "failure", value.failure);
+    append_field(fields, "state", value.state());
+    append_field(fields, "failure", value.failure());
     fields.leave(prefix);
 }
 

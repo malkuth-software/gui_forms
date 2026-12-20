@@ -69,9 +69,12 @@ struct DispatchWork final {
     // faulted with acquire order (DispatchOperation::exception). The state
     // publishes it, so it needs no lock of its own.
     std::exception_ptr fault;
-    // The posting protocol's (DispatchPostQueue). The link: the queue's
-    // alone while the work is queued, then the consumer's (its held list).
+    // The posting protocol's (DispatchPostQueue). The queue's link: the
+    // BatchQueue's alone, null while the work is not queued. The held
+    // list's link: the consumer's, from the take that hands the work over
+    // until it is popped. Two links, so neither has two meanings.
     DispatchWork* batch_next{};
+    DispatchWork* held_next{};
     // The work's own reference from its post until the consumer pops it:
     // the queue's links are raw, so this keeps a queued work alive. Written
     // by the poster before the push that publishes it; then the consumer's.

@@ -120,7 +120,7 @@ public:
         if (refusal != DragPlanRefusal::none) {
             return refusal;
         }
-        container.pointer_tracking_ = true;
+        container.seam_tracking_ = SplitContainer::SeamTracking::tracking;
         static_cast<SplitterGrip&>(*container.splitter_).set_dragging(true);
         return refusal;
     }
@@ -131,7 +131,7 @@ public:
         }
         SplitContainer& container = *container_;
         // Marked first: the change event may drop the container.
-        container.previewed_ = true;
+        container.seam_tracking_ = SplitContainer::SeamTracking::moved;
         container.set_distance(frame.selection.value, reason_for(frame.mode));
     }
 
@@ -154,9 +154,8 @@ public:
 
     void end_drag(const DragOutcome& outcome) override {
         SplitContainer& container = *container_;
-        const bool previewed = container.previewed_;
-        container.pointer_tracking_ = false;
-        container.previewed_ = false;
+        const bool previewed = container.seam_tracking_ == SplitContainer::SeamTracking::moved;
+        container.seam_tracking_ = SplitContainer::SeamTracking::none;
         static_cast<SplitterGrip&>(*container.splitter_).set_dragging(false);
         if (outcome.end == DragEnd::free && outcome.selection.kind == DragSelectionKind::value) {
             container.set_distance(outcome.selection.value, reason_for(outcome.mode));
@@ -619,7 +618,7 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
     }
     const bool on_collapse_tab = collapse_panel.read() != SplitFixedPanel::none &&
                                  collapse_tab_bounds().contains(event.position);
-    if (!pointer_tracking_ && event.action == PointerAction::down &&
+    if (seam_tracking_ == SeamTracking::none && event.action == PointerAction::down &&
         event.button == PointerButton::primary && on_collapse_tab) {
         collapse_tab_tracking_ = true;
         static_cast<SplitterGrip&>(*splitter_).set_actuator_pressed(true);
@@ -646,7 +645,7 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
     if (root == nullptr) {
         return;
     }
-    if (pointer_tracking_) {
+    if (seam_tracking_ != SeamTracking::none) {
         // The engine owns a running seam drag: moves preview, the release
         // commits, and a lost capture ends it with a restore.
         DragEngine& engine = (*root).drag_engine();
@@ -666,7 +665,6 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
         return;
     }
     pointer_start_distance_ = effective_distance_;
-    previewed_ = false;
     // A focus handler may close and destroy the window, and `root` with it:
     // no drag starts then.
     const WindowRef held = (*root).window_ref();
@@ -699,7 +697,7 @@ void SplitContainer::on_key_preview(KeyEvent& event) {
         event.handled = true;
         return;
     }
-    if (pointer_tracking_) {
+    if (seam_tracking_ != SeamTracking::none) {
         return;
     }
     if (collapse_panel.read() != SplitFixedPanel::none &&
@@ -844,8 +842,7 @@ void SplitContainer::on_detaching_from_window(SurfaceRoot& former_window) noexce
 }
 
 void SplitContainer::on_detached_from_window() noexcept {
-    pointer_tracking_ = false;
-    previewed_ = false;
+    seam_tracking_ = SeamTracking::none;
     collapse_tab_tracking_ = false;
     static_cast<SplitterGrip&>(*splitter_).reset_interaction();
     ContainerControl::on_detached_from_window();
@@ -862,7 +859,6 @@ bool SplitContainer::begin_keyboard_drag() {
         return false;
     }
     pointer_start_distance_ = effective_distance_;
-    previewed_ = false;
     DragEngine& engine = (*root).drag_engine();
     const bool started = engine.begin_keyboard(*drag_, *this, *splitter_, 0U);
     return started;
@@ -1072,9 +1068,8 @@ void SplitContainer::set_distance(double distance, SplitChangeReason reason) {
 // before this is called; restore_distance puts back the starting distance.
 void SplitContainer::cancel_splitter_interaction(
     const bool restore_distance) noexcept {
-    const bool was_tracking = pointer_tracking_ || collapse_tab_tracking_;
-    pointer_tracking_ = false;
-    previewed_ = false;
+    const bool was_tracking = seam_tracking_ != SeamTracking::none || collapse_tab_tracking_;
+    seam_tracking_ = SeamTracking::none;
     collapse_tab_tracking_ = false;
     SplitterGrip& grip = static_cast<SplitterGrip&>(*splitter_);
     // Clearing the grip's states cannot fail on its thread: a throw here is

@@ -39,7 +39,7 @@ public:
         detail::ControlTreeAccess::root_display_chunk(control_) = previous_;
         root_.note_frame_plan_picture(control_);
         detail::ControlTreeAccess::root_dirty(control_) |= Dirty::paint;
-        root_.segment_.set_frame_bit(slot_, detail::tracker::FrameBit::describe_owed);
+        root_.segment_.owe_description(slot_, detail::tracker::DescribeTiming::this_frame);
     }
     void dismiss() noexcept { dismissed_ = true; }
 
@@ -52,7 +52,7 @@ private:
 };
 
 // Gives the controls after `position` in the frame's snapshot
-// (frame_.engine_indices) their describe_owed bits back on unwinding (the thrower's
+// (frame_.engine_indices) their owed descriptions back on unwinding (the thrower's
 // own came back through DescribeUnwind), and clears the snapshot. Dismissed
 // once the loop finished. Owner: run_describe_engine's frame.
 class SurfaceRoot::SnapshotUnwind final {
@@ -71,9 +71,9 @@ public:
             if (owing == nullptr) {
                 continue;
             }
-            root_.segment_.set_frame_bit(
+            root_.segment_.owe_description(
                 detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*owing)),
-                detail::tracker::FrameBit::describe_owed);
+                detail::tracker::DescribeTiming::this_frame);
         }
         root_.frame_.engine_indices.clear();
     }

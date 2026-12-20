@@ -418,9 +418,14 @@ public:
     // popup also supports_splash_windows() (else unsupported). After mark_started() an admission needs runtime_windows
     // and may not be primary. A refused admission changes nothing.
     [[nodiscard]] HostWindowAdmission admit(const HostWindowDescription& description);
-    // The native window exists, hidden. Records whether the program wants it
-    // visible; the adapter then shows it if policy_visible() says so.
-    void window_created(HostWindowId window, bool initially_visible) noexcept;
+    // The native window exists. Records whether the program wants it
+    // visible: `initially_visible`, unless the program showed or hid the
+    // window before it was created (set_visible), whose request stands and
+    // whose native show or hide already ran. Returns whether the adapter
+    // shows a non-floating window now: true only for a window nothing
+    // showed yet that is initially visible. A floating window is shown by
+    // the policy here, when policy_visible() says so.
+    bool window_created(HostWindowId window, bool initially_visible) noexcept;
     // The initial window set is complete; later admissions open windows
     // during the run.
     void mark_started() noexcept;
@@ -475,11 +480,63 @@ protected:
 
 private:
     // Where a window stands (THROW_INVENTORY W8), one value in place of
-    // created, shown and minimized: not_created (window_created has not run),
-    // hidden, shown (the policy last put it on screen), minimized (shown,
-    // and the OS reports it minimized). Shown-but-not-created and
-    // minimized-but-hidden cannot be held.
-    enum class WindowRecordState : std::uint8_t { not_created, hidden, shown, minimized };
+    // created, shown and minimized: before window_created, nothing asked
+    // (not_created), or the program showed or hid it (not_created_shown,
+    // not_created_hidden: the native show or hide ran, the record is still
+    // not created); then hidden, shown (the policy or program last put it on
+    // screen), minimized (shown, and the OS reports it minimized). Every
+    // write goes through next(), which refuses what cannot be: a show or a
+    // hide before creation does not mark the window created, a minimise or
+    // restore report touches only a shown window, and only window_created
+    // leaves the not-created states.
+    enum class WindowRecordState : std::uint8_t {
+        not_created,
+        not_created_shown,
+        not_created_hidden,
+        hidden,
+        shown,
+        minimized,
+    };
+    enum class WindowRecordEvent : std::uint8_t { created, shown, hidden, minimized, restored };
+    [[nodiscard]] static constexpr WindowRecordState next(WindowRecordState state,
+                                                          WindowRecordEvent event) noexcept {
+        switch (state) {
+        case WindowRecordState::not_created:
+        case WindowRecordState::not_created_shown:
+        case WindowRecordState::not_created_hidden:
+            switch (event) {
+            case WindowRecordEvent::created:
+                return state == WindowRecordState::not_created_shown ? WindowRecordState::shown
+                                                                     : WindowRecordState::hidden;
+            case WindowRecordEvent::shown: return WindowRecordState::not_created_shown;
+            case WindowRecordEvent::hidden: return WindowRecordState::not_created_hidden;
+            case WindowRecordEvent::minimized:
+            case WindowRecordEvent::restored: return state;
+            }
+            return state;
+        case WindowRecordState::hidden:
+            return event == WindowRecordEvent::shown ? WindowRecordState::shown : WindowRecordState::hidden;
+        case WindowRecordState::shown:
+            switch (event) {
+            case WindowRecordEvent::hidden: return WindowRecordState::hidden;
+            case WindowRecordEvent::minimized: return WindowRecordState::minimized;
+            case WindowRecordEvent::created:
+            case WindowRecordEvent::shown:
+            case WindowRecordEvent::restored: return WindowRecordState::shown;
+            }
+            return state;
+        case WindowRecordState::minimized:
+            switch (event) {
+            case WindowRecordEvent::hidden: return WindowRecordState::hidden;
+            case WindowRecordEvent::restored: return WindowRecordState::shown;
+            case WindowRecordEvent::created:
+            case WindowRecordEvent::shown:
+            case WindowRecordEvent::minimized: return WindowRecordState::minimized;
+            }
+            return state;
+        }
+        return state;
+    }
 
     struct WindowRecord final {
         HostWindowId id{};
@@ -490,20 +547,25 @@ private:
         stxlib::Optional<HostWindowFrame> frame{};
         // What the program wants (a request, apart from the state).
         bool requested_visible{};
+        // Written only through apply() (next()).
         WindowRecordState state{WindowRecordState::not_created};
-        [[nodiscard]] bool created() const noexcept { return state != WindowRecordState::not_created; }
+        [[nodiscard]] bool created() const noexcept {
+            const bool made = state == WindowRecordState::hidden || state == WindowRecordState::shown ||
+                              state == WindowRecordState::minimized;
+            return made;
+        }
+        // On screen as far as the record knows: shown by the policy or the
+        // program, before or after creation.
         [[nodiscard]] bool shown() const noexcept {
-            return state == WindowRecordState::shown || state == WindowRecordState::minimized;
+            return state == WindowRecordState::shown || state == WindowRecordState::minimized ||
+                   state == WindowRecordState::not_created_shown;
         }
         [[nodiscard]] bool minimized() const noexcept { return state == WindowRecordState::minimized; }
+        void apply(const WindowRecordEvent event) noexcept { state = next(state, event); }
         // Shown or hidden by the policy or the program; a minimized window
         // shown again stays minimized until the OS reports otherwise.
         void set_shown(const bool visible) noexcept {
-            if (!visible) {
-                state = WindowRecordState::hidden;
-            } else if (state != WindowRecordState::minimized) {
-                state = WindowRecordState::shown;
-            }
+            apply(visible ? WindowRecordEvent::shown : WindowRecordEvent::hidden);
         }
         // A floating tool window kept shown while the application is
         // inactive (set_shown_while_inactive).

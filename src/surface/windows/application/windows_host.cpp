@@ -98,6 +98,7 @@
 #include <span>
 #include <sstream>
 #include <stdexcept>
+#include <variant>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -2712,27 +2713,27 @@ public:
     // (paint_before_show), so that the window appears with it and its
     // first WM_PAINT only copies it.
     void show_with(int ordinary) noexcept {
-        if (hwnd_ == nullptr || closed_) {
+        if (hwnd_ == nullptr || closed()) {
             return;
         }
         const int command = services_.show_command(ordinary);
-        if (!shown_once_) {
-            shown_once_ = true;
+        if (std::holds_alternative<FirstShowNotShown>(first_show_)) {
+            first_show_ = FirstShowAwaitingPaint{};
             // A control's paint ends the process here on an exception, as
             // at the window procedure.
             gui_forms::detail::call_failing_fast("windows.first_show", &WindowsHostState::paint_before_show,
                                                  *this, command);
             // A handler in that frame may have closed the window.
-            if (hwnd_ == nullptr || closed_) {
+            if (hwnd_ == nullptr || closed()) {
                 return;
             }
             // Shown cloaked: ShowWindow alone lets DWM compose the window
             // before its first WM_PAINT (the staged frame's copy, or a paint
             // when nothing was staged) has run; paint() uncloaks it after.
-            if (!minimizing_show(command)) {
-                first_show_cloaked_ = set_window_cloak(hwnd_, true);
+            FirstShowAwaitingPaint* const awaiting = std::get_if<FirstShowAwaitingPaint>(&first_show_);
+            if (awaiting != nullptr && !minimizing_show(command)) {
+                (*awaiting).cloaked = set_window_cloak(hwnd_, true);
             }
-            first_paint_pending_ = true;
         }
         // first-frame-show: the first frame is painted into the raster
         // above and the window cloaked until its first WM_PAINT (paint()).
@@ -2746,10 +2747,10 @@ public:
     // Windows' touch and pen feedback turned off, and OLE with the drop
     // target. Nothing after the window is gone.
     void finish_start_up() {
-        if (!start_up_pending_ || hwnd_ == nullptr) {
+        if (start_up_ == StartUpStep::done || hwnd_ == nullptr) {
             return;
         }
-        start_up_pending_ = false;
+        start_up_ = StartUpStep::done;
         accessibility_.attach(hwnd_, *model_, scale_);
         // Touch and pen are the window's own (touch_pointer): Windows'
         // press-and-hold ring would time a right click the window no
@@ -2783,7 +2784,7 @@ public:
     // HostWindowing::destroy_window: closes without asking the closing
     // handler; WM_DESTROY publishes the closed event with reason application.
     void destroy_for_application() noexcept {
-        if (hwnd_ == nullptr || closed_) {
+        if (hwnd_ == nullptr || closed()) {
             return;
         }
         destroy_reason_ = HostCloseReason::application;
@@ -3333,13 +3334,12 @@ public:
             // loop dispatched destroyed it), ends cancelled.
             services_.source_window_destroyed();
 #endif
-            if (!closed_) {
+            if (!closed()) {
                 const HostLifecyclePhase phase = session_.snapshot().phase;
                 if (phase == HostLifecyclePhase::attached ||
                     phase == HostLifecyclePhase::close_authorized) {
                     dispatch(HostClosedEvent{destroy_reason_});
                 }
-                closed_ = true;
                 native_phase_ = NativePhase::closed;
                 // Retired before the closed callback, so the callback may open
                 // a replacement under the same stable id.
@@ -3642,7 +3642,7 @@ private:
     // while in full screen keeps its restore, and a request whose
     // SetWindowPos failed is undone and not held (THROW_INVENTORY W1).
     void toggle_full_screen() noexcept {
-        if (hwnd_ == nullptr || closed_) {
+        if (hwnd_ == nullptr || closed()) {
             return;
         }
         if (!holds_full_screen_restore_) {
@@ -3676,7 +3676,7 @@ private:
     }
 
     void hide_window() noexcept {
-        if (hwnd_ != nullptr && !closed_) {
+        if (hwnd_ != nullptr && !closed()) {
             ShowWindow(hwnd_, SW_HIDE);
         }
     }
@@ -3685,7 +3685,7 @@ private:
     // sends WM_SIZE before it returns, and the model is resized through the
     // ordinary resize event (deferred while a host callback is running).
     HostServiceStatus request_client_size(const Size client_size) {
-        if (hwnd_ == nullptr || closed_) {
+        if (hwnd_ == nullptr || closed()) {
             return {HostServiceError::after_shutdown};
         }
         const Size minimum = minimum_size();
@@ -3819,12 +3819,15 @@ private:
         // The first show's WM_SIZE at the size the first frame was painted
         // for (size_for_first_show): the model and the raster are current,
         // and the staged frame stays for the first WM_PAINT to copy.
-        if (first_show_copy_pending_ && client.right - client.left == raster_.width() &&
+        FirstShowAwaitingPaint* const awaiting = std::get_if<FirstShowAwaitingPaint>(&first_show_);
+        if (awaiting != nullptr && (*awaiting).frame_staged && client.right - client.left == raster_.width() &&
             client.bottom - client.top == raster_.height()) {
             return;
         }
         // Any other size: the staged frame is not the window's.
-        first_show_copy_pending_ = false;
+        if (awaiting != nullptr) {
+            (*awaiting).frame_staged = false;
+        }
         // The model hears the client area the OS reports, 0 included (a
         // window shrunk to its caption): one rule on every host, the
         // session admitting a zero extent (THROW_INVENTORY S2, S3).
@@ -4943,13 +4946,20 @@ private:
         if (draw_traced && hwnd_ != nullptr) {
             read_traced_update_region(traced);
         }
+        // The first WM_PAINT after the first show ends the first show: it
+        // copies the staged frame (or paints) and uncloaks the window below.
         bool copied_first = false;
-        if (first_show_copy_pending_) {
-            first_show_copy_pending_ = false;
-            copied_first = copy_first_frame();
+        bool first_paint = false;
+        bool uncloak = false;
+        if (const FirstShowAwaitingPaint* const awaiting = std::get_if<FirstShowAwaitingPaint>(&first_show_)) {
+            first_paint = true;
+            uncloak = (*awaiting).cloaked;
+            const bool staged = (*awaiting).frame_staged;
+            first_show_ = FirstShowDone{};
+            if (staged) {
+                copied_first = copy_first_frame();
+            }
         }
-        const bool first_paint = first_paint_pending_;
-        first_paint_pending_ = false;
         const std::chrono::steady_clock::time_point painting = std::chrono::steady_clock::now();
         const bool presented = copied_first || paint_frame();
         if (draw_traced && model_) {
@@ -4971,8 +4981,7 @@ private:
             gui_forms::detail::log_first_frame_show("windows", failed, snapshot);
         }
         // The first frame is on the window: DWM may show it now.
-        if (first_show_cloaked_ && hwnd_ != nullptr) {
-            first_show_cloaked_ = false;
+        if (uncloak && hwnd_ != nullptr) {
             static_cast<void>(set_window_cloak(hwnd_, false));
         }
         post_start_up();
@@ -4981,10 +4990,12 @@ private:
     // Posts start_up_message once, while the start-up work waits and the
     // window is shown; a failed post is tried again by the next paint.
     void post_start_up() noexcept {
-        if (!start_up_pending_ || start_up_posted_ || hwnd_ == nullptr || IsWindowVisible(hwnd_) == FALSE) {
+        if (start_up_ != StartUpStep::pending || hwnd_ == nullptr || IsWindowVisible(hwnd_) == FALSE) {
             return;
         }
-        start_up_posted_ = PostMessageW(hwnd_, start_up_message, 0, 0) != FALSE;
+        if (PostMessageW(hwnd_, start_up_message, 0, 0) != FALSE) {
+            start_up_ = StartUpStep::posted;
+        }
     }
 
     // The first frame, painted into the raster before the window is first
@@ -4994,7 +5005,7 @@ private:
     // client area `command` will give (size_for_first_show). The frame is
     // acknowledged as presented without reaching the window, as Linux
     // stages its unmapped first frame: the first WM_PAINT copies exactly it
-    // (first_show_copy_pending_). A frame that does not begin or that the
+    // (FirstShowAwaitingPaint::frame_staged). A frame that does not begin or that the
     // model declines leaves the first WM_PAINT to paint, as before.
     //
     // It is a host draw, so it holds the re-entry guard (callback
@@ -5068,7 +5079,9 @@ private:
             return;
         }
         pending_damage_.clear();
-        first_show_copy_pending_ = true;
+        if (FirstShowAwaitingPaint* const awaiting = std::get_if<FirstShowAwaitingPaint>(&first_show_)) {
+            (*awaiting).frame_staged = true;
+        }
     }
 
     // Before the first show: the scale of the monitor the window is on now
@@ -5486,6 +5499,10 @@ private:
     // the wheel and gesture events windows_manipulation_rules.hpp names, at
     // the pointer's position (on a touchpad, where the fingers work).
     void manipulation_status(windows_detail::ManipulationStatus status) override {
+        // Ended inside an earlier report: nothing more reaches the window.
+        if (manipulation_detach_owed_ || hwnd_ == nullptr) {
+            return;
+        }
         const bool running = status == windows_detail::ManipulationStatus::running ||
                              status == windows_detail::ManipulationStatus::inertia;
         if (running && !manipulation_timer_armed_) {
@@ -5500,30 +5517,43 @@ private:
     }
 
     void manipulation_transform(double scale, Point device_offset) override {
+        if (manipulation_detach_owed_ || hwnd_ == nullptr) {
+            return;
+        }
         const windows_detail::ManipulationReport report = windows_detail::manipulation_transform(
             manipulation_tracker_, scale, device_offset, pointer_focal(), scale_, modifiers(), 0U);
         dispatch_manipulation(report);
     }
 
     // Runs inside DirectManipulation's callbacks, where its objects must not
-    // be released: sync_manipulation waits for the next dispatch outside
-    // them (an exception here ends the process at the COM boundary, so the
-    // flag needs no unwinding).
+    // be released: sync_manipulation and stop_manipulation wait for the
+    // next turn outside them (state-machine audit B6). Counted, not a flag,
+    // so a nested modal loop's report does not end the outer one's (an
+    // exception here ends the process at the COM boundary, so the count
+    // needs no unwinding beyond the scope).
+    struct ManipulationReportScope final {
+        explicit ManipulationReportScope(std::uint32_t& depth_in) noexcept : depth(depth_in) { ++depth; }
+        ManipulationReportScope(const ManipulationReportScope&) = delete;
+        ManipulationReportScope& operator=(const ManipulationReportScope&) = delete;
+        ~ManipulationReportScope() { --depth; }
+        std::uint32_t& depth;
+    };
     void dispatch_manipulation(const windows_detail::ManipulationReport& report) {
-        in_manipulation_report_ = true;
+        const ManipulationReportScope scope(manipulation_report_depth_);
         if (report.has_wheel) {
             static_cast<void>(dispatch(report.wheel));
         }
         if (report.has_gesture) {
             static_cast<void>(dispatch(report.gesture));
         }
-        if (report.reset_content) {
+        // A handler that ended the manipulation (closed its window) leaves
+        // nothing to reset.
+        if (report.reset_content && !manipulation_detach_owed_) {
             manipulation_.reset_content();
         }
-        if (report.has_wheel || report.has_gesture) {
+        if ((report.has_wheel || report.has_gesture) && hwnd_ != nullptr) {
             collect_damage(gui_forms::detail::FrameTurn::input);
         }
-        in_manipulation_report_ = false;
     }
 
     // The pointer's position in logical client coordinates.
@@ -5542,13 +5572,17 @@ private:
     // After every dispatch (collect_damage), so a handler added or removed
     // takes effect at the next input.
     void sync_manipulation() {
-        if (hwnd_ == nullptr || !model_ || in_manipulation_report_) {
+        if (hwnd_ == nullptr || !model_ || manipulation_report_depth_ != 0U) {
             return;
+        }
+        // A stop asked inside a report is done now, outside it.
+        if (manipulation_detach_owed_) {
+            stop_manipulation();
         }
         const bool engaged = manipulation_.attached();
         const bool wanted = windows_detail::direct_manipulation_wanted(
             direct_manipulation_allowed(), (*model_).gesture_input_requested(), engaged,
-            manipulation_tracker_.running);
+            manipulation_tracker_.gesture.has_value());
         if (wanted && !engaged && !manipulation_refused_) {
             // Refused once (no DirectManipulation on this Windows), never
             // asked again for this window.
@@ -5566,13 +5600,22 @@ private:
     }
 
     // Ends the window's DirectManipulation before its HWND goes (WM_DESTROY).
+    // Inside a report (a gesture handler closed its window: WM_DESTROY runs
+    // within DirectManipulation's callback) the objects are not released
+    // there: the detach is owed, done by the next sync_manipulation outside
+    // the callbacks, or by the input's destructor once the HWND is gone.
     void stop_manipulation() noexcept {
         if (manipulation_timer_armed_) {
             KillTimer(hwnd_, manipulation_timer);
             manipulation_timer_armed_ = false;
         }
-        manipulation_.detach();
         manipulation_tracker_ = windows_detail::ManipulationTracker{};
+        if (manipulation_report_depth_ != 0U) {
+            manipulation_detach_owed_ = true;
+            return;
+        }
+        manipulation_detach_owed_ = false;
+        manipulation_.detach();
     }
 
     // WM_POINTERDOWN, UPDATE, UP and CAPTURECHANGED: a touch or pen contact
@@ -6041,7 +6084,7 @@ private:
     // leaves the window attached and visible, since WM_ENDSESSION may yet
     // report that the session's end was called off.
     LRESULT query_end_session() {
-        if (closed_ || native_phase_ == NativePhase::closing) {
+        if (closed() || native_phase_ == NativePhase::closing) {
             return TRUE;
         }
         HostCloseRequest request{HostCloseReason::session_end, false, false};
@@ -6062,7 +6105,7 @@ private:
     // session_end. FALSE means the session's end was called off; the window
     // stays as it was.
     LRESULT end_session(bool ending) {
-        if (!ending || closed_ || native_phase_ == NativePhase::closing) {
+        if (!ending || closed() || native_phase_ == NativePhase::closing) {
             return 0;
         }
         destroy_reason_ = HostCloseReason::session_end;
@@ -6071,6 +6114,9 @@ private:
         return 0;
     }
 
+    // The native window's phases, in order; closed and shutdown are the
+    // window's end (WM_DESTROY published its close), so no separate closed
+    // flag stands beside the phase.
     enum class NativePhase : std::uint8_t {
         creating,
         bound,
@@ -6081,6 +6127,10 @@ private:
         closed,
         shutdown,
     };
+    [[nodiscard]] bool closed() const noexcept {
+        const bool ended = native_phase_ == NativePhase::closed || native_phase_ == NativePhase::shutdown;
+        return ended;
+    }
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Drops from other programs reach the session through this window
@@ -6143,7 +6193,10 @@ private:
     // assistive_timer runs (arm_assistive_check).
     bool assistive_timer_armed_{};
     bool manipulation_refused_{};
-    bool in_manipulation_report_{};
+    // DirectManipulation reports under way on this thread (nested modal
+    // loops nest them), and a detach asked for inside one.
+    std::uint32_t manipulation_report_depth_{};
+    bool manipulation_detach_owed_{};
     // Touch and pen contacts in progress (touch_pointer), and whether the
     // window has taken any: from then on a mouse message promoted from
     // touch or pen is a duplicate.
@@ -6245,21 +6298,23 @@ private:
     // (presented whole after a resize, kept by every present since). A
     // WM_PAINT with nothing owed then copies from it.
     bool raster_holds_frame_{};
-    // The first show (show_with): whether it happened, and whether the
-    // raster holds the frame painted before it for the first WM_PAINT to
-    // copy (paint_before_show, copy_first_frame).
-    bool shown_once_{};
-    bool first_show_copy_pending_{};
-    // The first show cloaked the window (set_window_cloak) and its first
-    // WM_PAINT has not run yet.
-    bool first_show_cloaked_{};
-    // The first show happened and its first WM_PAINT has not run (a failed
-    // first paint is logged, cloak or not).
-    bool first_paint_pending_{};
+    // The first show (show_with), one machine: not shown yet; shown and its
+    // first WM_PAINT not run (the frame painted before the show staged in
+    // the raster for that paint to copy, and the window cloaked until it
+    // runs; paint_before_show, copy_first_frame); done. Staged and cloaked
+    // exist only while the first paint is awaited, so neither can outlive
+    // it (a stale copy after a hide, a cloak without a show).
+    struct FirstShowNotShown final {};
+    struct FirstShowAwaitingPaint final {
+        bool frame_staged{};
+        bool cloaked{};
+    };
+    struct FirstShowDone final {};
+    std::variant<FirstShowNotShown, FirstShowAwaitingPaint, FirstShowDone> first_show_{};
     // The start-up work that waits for the first frame (finish_start_up):
-    // still to do, and posted (post_start_up).
-    bool start_up_pending_{true};
-    bool start_up_posted_{};
+    // still to do, posted (post_start_up), done.
+    enum class StartUpStep : std::uint8_t { pending, posted, done };
+    StartUpStep start_up_{StartUpStep::pending};
     bool live_clock_armed_{};
     // The live clock's armed deadline in QueryPerformanceCounter ticks (0
     // when it is not armed), the counter's frequency, and the compositor's
@@ -6315,7 +6370,6 @@ private:
     bool drawing_{};
     std::shared_ptr<TitleCallbackState> title_state_{gui_forms::detail::make_library_shared<TitleCallbackState>()};
     std::shared_ptr<ClientSizeCallbackState> size_state_{gui_forms::detail::make_library_shared<ClientSizeCallbackState>()};
-    bool closed_{};
     bool frame_capture_completed_{};
     bool frame_capture_saved_{};
     NativePhase native_phase_{NativePhase::creating};
@@ -6905,7 +6959,7 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         }
         // The primary is always initially visible (checked above) and never
         // floating.
-        (*run).window_created(slot.id, true);
+        static_cast<void>((*run).window_created(slot.id, true));
         (*slot.state).show_with(SW_SHOWNORMAL);
         UpdateWindow((*slot.state).native_window());
         if (windows[primary_index].options.close_after_launch_for_testing) {
@@ -6973,9 +7027,11 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             }
             const HWND window = (*slot.state).native_window();
             const bool visible = windows[listed].options.initially_visible;
-            // A floating window is shown by the floating policy.
-            (*run).window_created(slot.id, visible);
-            if (visible && !slot.floating) {
+            // A floating window is shown by the floating policy; a window
+            // the program showed or hid while the primary was shown keeps
+            // that (window_created says whether to show it here).
+            const bool shows = (*run).window_created(slot.id, visible);
+            if (shows && !slot.floating) {
                 (*slot.state).show_with(windows[listed].tool_window ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
                 UpdateWindow(window);
             }

@@ -843,7 +843,9 @@ void DockSite::close_flyout(DockFlyoutCause cause) noexcept {
     if (pressed_.index == index && (pressed_.zone != Zone::seam)) {
         pressed_ = {};
     }
-    grip_captured_ = false;
+    if (grip_drag() != nullptr) {
+        resize_drag_ = std::monostate{};
+    }
     closing.lease.overlay_closed.disconnect();
     if (index < stacks_.size()) {
         detail::call_failing_fast("dock_site.close_flyout", &DockSite::move_view_to_site, *this, stacks_[index]);
@@ -1112,7 +1114,7 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
     const Point local = frame_to_inner(local_frame, event.position);
     const DockSide edge = stacks_[index].edge;
     if (event.action == PointerAction::leave) {
-        if (!grip_captured_ && hot_.index == index && hot_.zone != Zone::seam) {
+        if (grip_drag() == nullptr && hot_.index == index && hot_.zone != Zone::seam) {
             hot_ = {};
             (*flyout_ptr()).invalidate(Dirty::paint);
         }
@@ -1129,9 +1131,10 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
         reset_drag();
     }
     if (event.action == PointerAction::move || event.action == PointerAction::enter) {
-        if (grip_captured_) {
-            const double dx = event.position.x - grip_origin_.x;
-            const double dy = event.position.y - grip_origin_.y;
+        if (grip_drag() != nullptr) {
+            const GripDrag held = *grip_drag();
+            const double dx = event.position.x - held.origin.x;
+            const double dy = event.position.y - held.origin.y;
             double delta = dx;
             if (edge == DockSide::right) {
                 delta = -dx;
@@ -1142,7 +1145,7 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
             if (edge == DockSide::bottom) {
                 delta = -dy;
             }
-            static_cast<void>(resize_flyout(grip_start_extent_ + delta));
+            static_cast<void>(resize_flyout(held.start_extent + delta));
             event.handled = true;
             return;
         }
@@ -1169,9 +1172,7 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down) {
         const Hit hit = flyout_hit(local);
         if (hit.zone == Zone::grip) {
-            grip_captured_ = true;
-            grip_start_extent_ = flyout_extent();
-            grip_origin_ = event.position;
+            resize_drag_ = GripDrag{flyout_extent(), event.position};
             invalidate(Dirty::paint);
             (*flyout_ptr()).invalidate(Dirty::paint);
             return;
@@ -1206,8 +1207,8 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
         return;
     }
     event.handled = true;
-    if (grip_captured_) {
-        grip_captured_ = false;
+    if (grip_drag() != nullptr) {
+        resize_drag_ = std::monostate{};
         invalidate(Dirty::paint);
         if (flyout_ptr() != nullptr) {
             (*flyout_ptr()).invalidate(Dirty::paint);

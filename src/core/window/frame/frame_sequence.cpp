@@ -1472,11 +1472,11 @@ detail::FrameSequence::~FrameSequence() {
 }
 
 void detail::FrameSequence::run_resolve_engine() {
-    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::resolve_owed)) {
+    if (!Access::segment(surface_).resolves_pending()) {
         return;
     }
     frame_.engine_indices.clear();
-    static_cast<void>(Access::segment(surface_).take_frame_bits(detail::tracker::FrameBit::resolve_owed, frame_.engine_indices));
+    static_cast<void>(Access::segment(surface_).take_resolves(frame_.engine_indices));
     for (const std::uint32_t index : frame_.engine_indices) {
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(index);
         if (record == nullptr) {
@@ -1499,13 +1499,13 @@ bool engine_run_takes(const Control& control, const bool backplane_run) noexcept
 } // namespace
 
 void detail::FrameSequence::run_describe_engine(const EnginePlanes planes) {
-    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::describe_owed)) {
+    if (!Access::segment(surface_).descriptions_pending(detail::tracker::DescribeState::owed)) {
         return;
     }
-    // One snapshot per frame: a mark a routine makes sets the bit again for
-    // the next frame.
+    // One snapshot per frame: a mark a routine makes owes the next frame.
     frame_.engine_indices.clear();
-    static_cast<void>(Access::segment(surface_).take_frame_bits(detail::tracker::FrameBit::describe_owed, frame_.engine_indices));
+    static_cast<void>(
+        Access::segment(surface_).take_descriptions(detail::tracker::DescribeState::owed, frame_.engine_indices));
     const detail::FramePhaseScope describing(Access::frame_phases(surface_), detail::FramePhase::describing);
     std::size_t position = 0U;
     // A routine that throws: the controls after it still owe theirs.
@@ -1521,16 +1521,16 @@ void detail::FrameSequence::run_describe_engine(const EnginePlanes planes) {
         }
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-        // Another run's control keeps its bit for that run.
+        // Another run's control stays owed for that run.
         if (!engine_run_takes(control, planes == EnginePlanes::backplane)) {
-            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+            Access::segment(surface_).owe_description(slot, detail::tracker::DescribeTiming::this_frame);
             continue;
         }
         ++frame_.frame_visited;
         // Before the routines, the shown test alone (decision 4); a control
         // being initialized keeps its last description until end_init.
         if (!Access::shown_for_describe(surface_, control) || detail::ControlTreeAccess::initializing(control)) {
-            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+            Access::segment(surface_).defer_description(slot);
             continue;
         }
         // Held for the routines (audit M2): a routine that releases its own
@@ -1702,23 +1702,17 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
     detail::fail_fast("surface_root.localized_mark", message);
 }
 
-void detail::FrameSequence::clear_presentation_requests() noexcept {
-    Access::segment(surface_).clear_frame_bits(detail::tracker::FrameBit::present_explicit);
-    Access::segment(surface_).clear_frame_bits(detail::tracker::FrameBit::present_whole);
-    Access::segment(surface_).clear_frame_bits(detail::tracker::FrameBit::present_variant);
-}
-
 void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
-    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
-        if (planes == EnginePlanes::rest) {
-            clear_presentation_requests();
-        }
+    if (!Access::segment(surface_).presentations_pending()) {
         return;
     }
     frame_.engine_indices.clear();
-    static_cast<void>(Access::segment(surface_).take_frame_bits(detail::tracker::FrameBit::present_owed, frame_.engine_indices));
+    frame_.engine_requests.clear();
+    static_cast<void>(Access::segment(surface_).take_presentations(frame_.engine_indices, frame_.engine_requests));
     const detail::FramePhaseScope describing(Access::frame_phases(surface_), detail::FramePhase::describing);
-    for (const std::uint32_t index : frame_.engine_indices) {
+    for (std::size_t position = 0U; position < frame_.engine_indices.size(); ++position) {
+        const std::uint32_t index = frame_.engine_indices[position];
+        const detail::tracker::PresentRequest request = frame_.engine_requests[position];
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(index);
         if (record == nullptr) {
             continue;
@@ -1730,20 +1724,21 @@ void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
         // run would bake before the window's image is made, find none lent
         // (engine_backplane), and keep that raster under the generation's key.
         if (!engine_run_takes(control, planes == EnginePlanes::backplane)) {
-            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::present_owed);
+            Access::segment(surface_).owe_presentation(slot, request);
             continue;
         }
         // Not shown: its presentation is deferred as a description
-        // (describe_deferred), given back when a shown bit clears; its old
+        // (DescribeState::deferred), given back when a shown bit clears; its old
         // chunk is never shown again unchanged. Described again this frame,
         // or owing that: its description wins over a variant made current
         // before layout.
         if (!Access::shown_for_describe(surface_, control)) {
-            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+            Access::segment(surface_).defer_description(slot);
             continue;
         }
-        if (Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::describe_owed) ||
-            Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::describe_deferred) ||
+        const detail::tracker::DescribeState describing_state = Access::segment(surface_).describe_state(slot);
+        if (describing_state == detail::tracker::DescribeState::owed ||
+            describing_state == detail::tracker::DescribeState::deferred ||
             has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint)) {
             continue;
         }
@@ -1756,7 +1751,7 @@ void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
         if (!presented) {
             // Nothing to present from any more: described at the next frame.
             detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
-            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+            Access::segment(surface_).owe_description(slot, detail::tracker::DescribeTiming::this_frame);
             Access::touch_paint(surface_);
             continue;
         }
@@ -1769,20 +1764,14 @@ void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
         // revisions). Else the region is collected whether or not the
         // commands compare equal: an engine part may draw new pixels under
         // the same raster.
-        const bool variant = Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::present_variant);
-        const bool whole = Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::present_whole);
-        const bool explicit_only =
-            !variant && Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::present_explicit);
-        if (!explicit_only) {
-            const bool always = !(variant && !whole);
+        if (request != detail::tracker::PresentRequest::explicit_regions) {
+            const bool always = request == detail::tracker::PresentRequest::whole;
             Access::collect_region(surface_, control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(),
                            always);
         }
     }
-    if (planes == EnginePlanes::rest) {
-        clear_presentation_requests();
-    }
     frame_.engine_indices.clear();
+    frame_.engine_requests.clear();
     Access::engine_recorders(surface_).presenting.reset(nullptr, DeviceScale{});
 }
 
@@ -1809,8 +1798,9 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
             const Rect logical{0.0, 0.0, arranged.width, arranged.height};
             // Shown is forced for what the capture shows: a deferred
             // description is owed here too.
-            const bool owed = Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::describe_owed) ||
-                              Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::describe_deferred) || !chunk ||
+            const detail::tracker::DescribeState described = Access::segment(surface_).describe_state(slot);
+            const bool owed = described == detail::tracker::DescribeState::owed ||
+                              described == detail::tracker::DescribeState::deferred || !chunk ||
                               !((*chunk).logical_bounds() == logical) ||
                               !(detail::ControlTreeAccess::root_recorded_frame_scale(*current) ==
                                 detail::ControlTreeAccess::root_frame_scale(*current));
@@ -1832,7 +1822,7 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
         }
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-        Access::segment(surface_).reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+        Access::segment(surface_).description_made(slot);
         // Held for the routines, as in the describe engine (audit M2).
         const Control::Ptr held = control.weak_from_this().lock();
         if (held == nullptr) {

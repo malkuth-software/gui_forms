@@ -41,6 +41,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -197,6 +198,57 @@ struct PresentScrollResult final {
     bool moved{};
 };
 
+class PresentationShim;
+
+// A producer-mode grant (state-machine audit B7): the buffer, writable by
+// the caller until present_written consumes the grant. Move-only, made
+// only by acquire_for_writing; scroll_written and decline_scroll borrow
+// it, present_written takes it, and a grant dropped unpresented ends
+// unpresented (its contents stay what the caller left). A grant the shim
+// has since ended (a release, a loss) is stale: the calls do nothing with
+// it and present_written reports failed. There is no other way to name
+// the held buffer, so its pixels cannot be written past the present.
+// Requirement: destroyed before the shim that granted it.
+class DirectGrant final {
+public:
+    DirectGrant(DirectGrant&& other) noexcept;
+    DirectGrant& operator=(DirectGrant&& other) noexcept;
+    DirectGrant(const DirectGrant&) = delete;
+    DirectGrant& operator=(const DirectGrant&) = delete;
+    ~DirectGrant();
+
+    // The granted buffer; empty once the grant was moved from.
+    [[nodiscard]] const DirectBuffer& buffer() const noexcept { return buffer_; }
+
+private:
+    friend class PresentationShim;
+    DirectGrant(PresentationShim* issuer, std::uint64_t serial, DirectBuffer buffer) noexcept
+        : issuer_(issuer), serial_(serial), buffer_(buffer) {}
+    // Ends the grant on its shim if still live; leaves this one empty.
+    void end() noexcept;
+
+    PresentationShim* issuer_{};
+    std::uint64_t serial_{};
+    DirectBuffer buffer_{};
+};
+
+// acquire_for_writing's answer: a grant, or why not.
+class DirectWrite final {
+public:
+    [[nodiscard]] static DirectWrite granted(DirectGrant&& grant) noexcept;
+    [[nodiscard]] static DirectWrite refused(DirectRefusal refusal) noexcept;
+
+    // The grant, to move out; null when refused.
+    [[nodiscard]] DirectGrant* grant() noexcept { return std::get_if<DirectGrant>(&state_); }
+    [[nodiscard]] const DirectGrant* grant() const noexcept { return std::get_if<DirectGrant>(&state_); }
+    // The refusal; nullopt when granted.
+    [[nodiscard]] std::optional<DirectRefusal> refusal() const noexcept;
+
+private:
+    explicit DirectWrite(std::variant<DirectGrant, DirectRefusal>&& state) noexcept : state_(std::move(state)) {}
+    std::variant<DirectGrant, DirectRefusal> state_;
+};
+
 class PresentationShim final : public LibraryAllocated {
 public:
     // Frames written past a refusal for want of resources, or a busy one,
@@ -236,19 +288,21 @@ public:
     // then the caller writes, then present_written. No copy path is
     // involved; a refusal or loss is the caller's to handle (it keeps its
     // damage and tries again).
-    DirectAcquire acquire_for_writing(PresentExtent extent);
-    // Applies one host scroll to the held buffer: moved in place when the
-    // buffer holds the frame before (age 1), else the caller writes the
-    // area. Requires a held grant.
-    PresentScrollResult scroll_written(const PresentScroll& scroll);
+    // A refusal does not pause the path here (unlike present()): the
+    // producer keeps its damage and asks again on its next turn.
+    DirectWrite acquire_for_writing(PresentExtent extent);
+    // Applies one host scroll to the granted buffer: moved in place when
+    // the buffer holds the frame before (age 1), else the caller writes the
+    // area. A stale grant moves nothing.
+    PresentScrollResult scroll_written(DirectGrant& grant, const PresentScroll& scroll);
     // Records a host scroll the caller does not move (something covers its
     // area, or it would read pixels not yet written): its area is written
-    // instead. Requires a held grant.
-    void decline_scroll(const PresentScroll& scroll);
-    // Presents the held buffer with `damage` (what the caller wrote, plus
-    // the area of every scroll, since the screen changed there). Requires a
-    // held grant.
-    PresentOutcome present_written(std::span<const PresentRect> damage);
+    // instead. A stale grant records nothing.
+    void decline_scroll(const DirectGrant& grant, const PresentScroll& scroll);
+    // Presents the granted buffer with `damage` (what the caller wrote,
+    // plus the area of every scroll, since the screen changed there), and
+    // consumes the grant. A stale grant reports failed.
+    PresentOutcome present_written(DirectGrant&& grant, std::span<const PresentRect> damage);
 
     // The window system's notices, forwarded on the shim's thread:
     // the direct buffers are gone (released, and tried again later);
@@ -265,18 +319,36 @@ public:
     [[nodiscard]] bool direct_available() const noexcept;
 
 private:
-    enum class DirectState : std::uint8_t {
-        // No direct path.
-        absent,
-        // Tried on the next frame.
-        ready,
-        // Paused for pause_left_ frames after a refusal or loss.
-        paused,
-        // Refused at refused_extent_: tried again at another size.
-        waiting_resize,
-        // Off for the window's life.
-        disabled,
+    friend class DirectGrant;
+
+    // The direct path's state (state-machine audit B7): each state carries
+    // only what is valid in it.
+    // No direct path.
+    struct DirectAbsent final {};
+    // Tried on the next frame.
+    struct DirectReady final {};
+    // Paused for `left` more frames after a refusal or loss.
+    struct DirectPaused final {
+        std::uint32_t left{};
     };
+    // Refused at `refused`: tried again at another size.
+    struct DirectWaitingResize final {
+        PresentExtent refused{};
+    };
+    // Off for the window's life.
+    struct DirectDisabled final {};
+    using DirectState = std::variant<DirectAbsent, DirectReady, DirectPaused, DirectWaitingResize, DirectDisabled>;
+
+    [[nodiscard]] bool direct_is_ready() const noexcept { return std::holds_alternative<DirectReady>(state_); }
+    [[nodiscard]] bool direct_is_off() const noexcept {
+        return std::holds_alternative<DirectAbsent>(state_) || std::holds_alternative<DirectDisabled>(state_);
+    }
+    // Whether `grant` is the one out now (not stale).
+    [[nodiscard]] bool live(const DirectGrant& grant) const noexcept {
+        return grant.issuer_ == this && outstanding_grant_ != 0U && grant.serial_ == outstanding_grant_;
+    }
+    // A grant dropped unpresented: it ends, leaving the buffer as it is.
+    void end_unpresented(std::uint64_t serial) noexcept;
 
     void record(PresentTraceEvent event, PresentPath path, std::uint8_t detail, std::uint32_t rects,
                 std::uint64_t pixels) noexcept;
@@ -295,15 +367,14 @@ private:
     PresentationCopyPath* copy_;
     std::unique_ptr<PresentationDirectPath> direct_;
     PresentTrace* trace_;
-    DirectState state_{DirectState::absent};
-    std::uint32_t pause_left_{};
-    PresentExtent refused_extent_{};
+    DirectState state_{DirectAbsent{}};
     std::uint32_t consecutive_losses_{};
     // The direct path holds buffers that may show (released on a fallback).
     bool direct_holds_{};
-    // A grant is held (producer mode) and its age.
-    bool holding_{};
-    DirectBuffer held_{};
+    // The serial of the producer-mode grant out now; 0 when none. Each
+    // grant takes the next serial, so an ended grant never matches again.
+    std::uint64_t outstanding_grant_{};
+    std::uint64_t grants_made_{};
     // A present is being read by the window system.
     bool pending_{};
     // A loss arrived between frames (notify_lost): the first copy frame

@@ -247,7 +247,10 @@ bool Window::withdraw_live_surface_presentation(const Control::Ptr& control,
     if (entry == live_surface_registrations_.end() || (*entry).second.surface != surface) {
         return false;
     }
-    // Erasing disconnects the registration's idle wake with it.
+    // Erasing disconnects the registration's idle wake with it; the
+    // surface's presenter is released, so its producer is not paced to a
+    // presenter that is gone.
+    (*surface).release_presenter();
     live_surface_registrations_.erase(entry);
     return true;
 }
@@ -319,8 +322,8 @@ void Window::set_live_surface_idle_waiting(const bool waiting) {
     for (const LiveSurfaceRegistrationMap::value_type& entry : live_surface_registrations_) {
         const LiveSurfaceRegistration& registration = entry.second;
         const LiveSurfaceSnapshot snapshot = (*registration.surface).snapshot();
-        if (snapshot.has_frame && (snapshot.epoch != registration.observed_epoch ||
-            snapshot.published_generation != registration.observed_generation)) {
+        if (snapshot.has_frame &&
+            registration.observed != LiveFrameId{snapshot.epoch, snapshot.published_generation}) {
             const detail::WakeIdleLiveSurface wake(live_surface_idle_wake_);
             wake();
             return;
@@ -482,8 +485,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
     cover_key.mutation_sequence = owned_mutation_sequence();
     cover_key.overlay_count = owned_overlays().size();
     cover_key.client_size = owned_client_extent().size();
-    cover_key.valid = true;
-    if (!(cover_key == overlay_cover_key_)) {
+    if (!overlay_cover_key_ || !(cover_key == *overlay_cover_key_)) {
         overlay_cover_rectangles_.clear();
         collect_visible_overlay_rectangles(owned_root(), overlay_cover_rectangles_);
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : owned_overlays()) {
@@ -512,20 +514,21 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         const Control::Ptr control = (*iterator).second.control.lock();
         if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
             !(*iterator).second.surface) {
+            if ((*iterator).second.surface) {
+                (*(*iterator).second.surface).release_presenter();
+            }
             iterator = live_surface_registrations_.erase(iterator);
             continue;
         }
         const LiveSurfaceSnapshot snapshot = (*(*iterator).second.surface).snapshot();
         LiveSurfaceRegistration& registration = (*iterator).second;
-        if (publication_changed != nullptr && snapshot.has_frame &&
-            (registration.observed_epoch != snapshot.epoch ||
-             registration.observed_generation != snapshot.published_generation)) {
+        const LiveFrameId published{snapshot.epoch, snapshot.published_generation};
+        if (publication_changed != nullptr && snapshot.has_frame && registration.observed != published) {
             *publication_changed = true;
         }
         // Observation is independent of visibility and successful sampling.
         // Hidden/covered generations must not cause an endless idle rearm.
-        registration.observed_epoch = snapshot.epoch;
-        registration.observed_generation = snapshot.published_generation;
+        registration.observed = published;
         // What every frame since the window last sampled one changed,
         // skipped generations included, so a new frame damages only the
         // covers above it that the change reaches.
@@ -533,14 +536,14 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             Rect::united(registration.unsampled_damage, (*registration.surface).take_window_damage());
         if (owned_occluded() || !(*control).visible.read() || !(*control).effectively_visible()) {
             // Retained painting owns these pixels until the next presentation.
-            registration.placed = false;
+            registration.placed.reset();
             registration.unsampled_damage = {};
             ++iterator;
             continue;
         }
 
         if (!snapshot.has_frame) {
-            registration.placed = false;
+            registration.placed.reset();
             registration.unsampled_damage = {};
             ++iterator;
             continue;
@@ -550,9 +553,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         // frame on screen, and is presented unpaired at the next.
         const bool content_behind = snapshot.content_tag < registration.required_content_tag;
         if (!content_behind) {
-            registration.pairing_waited = false;
-        } else if (!registration.pairing_waited && registration.placed) {
-            registration.pairing_waited = true;
+            registration.pairing_waited_tag = 0U;
+        } else if (registration.pairing_waited_tag != registration.required_content_tag && registration.placed) {
+            registration.pairing_waited_tag = registration.required_content_tag;
             owned_metrics().record_live_pairing_wait();
             ++iterator;
             continue;
@@ -581,28 +584,27 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             }
         }
         if (!valid || clip.empty()) {
-            registration.placed = false;
+            registration.placed.reset();
             registration.unsampled_damage = {};
         }
         if (valid && !clip.empty()) {
             // What is drawn above the surface in its own planes, kept while
             // the cover key holds: a control painted after the live control
             // covers its frame as an overlay does (the copy is no top plane).
-            const bool above_current = registration.above_known &&
-                registration.above_layout_pass == cover_key.layout_pass &&
-                registration.above_semantic_generation == cover_key.semantic_generation &&
-                registration.above_mutation_sequence == cover_key.mutation_sequence &&
-                registration.above_client_size == cover_key.client_size;
+            const bool above_current = registration.above &&
+                (*registration.above).layout_pass == cover_key.layout_pass &&
+                (*registration.above).semantic_generation == cover_key.semantic_generation &&
+                (*registration.above).mutation_sequence == cover_key.mutation_sequence &&
+                (*registration.above).client_size == cover_key.client_size;
             if (!above_current) {
-                registration.above_covers.clear();
-                registration.above_controls.clear();
-                collect_painted_above(*control, registration.above_covers, registration.above_controls);
-                registration.above_layout_pass = cover_key.layout_pass;
-                registration.above_semantic_generation = cover_key.semantic_generation;
-                registration.above_mutation_sequence = cover_key.mutation_sequence;
-                registration.above_client_size = cover_key.client_size;
-                registration.above_known = true;
+                LiveAboveCovers& collected = registration.above.emplace();
+                collect_painted_above(*control, collected.covers, collected.controls);
+                collected.layout_pass = cover_key.layout_pass;
+                collected.semantic_generation = cover_key.semantic_generation;
+                collected.mutation_sequence = cover_key.mutation_sequence;
+                collected.client_size = cover_key.client_size;
             }
+            const LiveAboveCovers& above_covers = *registration.above;
             // Covers crossing this clip: the overlays in tree order, then
             // what paints above the surface. Their pixels belong to retained
             // painting, which also draws the live frame beneath; a new
@@ -617,8 +619,8 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             // overlays.size() on: their controls give their opaque covers.
             const std::size_t first_above = overlays.size();
             std::vector<std::size_t> above_index;
-            for (std::size_t index = 0U; index < registration.above_covers.size(); ++index) {
-                const Rect& above = registration.above_covers[index];
+            for (std::size_t index = 0U; index < above_covers.covers.size(); ++index) {
+                const Rect& above = above_covers.covers[index];
                 if (!Rect::intersection(clip, above).empty()) {
                     overlays.push_back(above);
                     above_index.push_back(index);
@@ -647,21 +649,20 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             // live_drain_kept_up: the frames the producer published since
             // this drain last sampled the surface, beyond the one it takes
             // now, stay within the allowance.
-            const bool sampled_this_epoch = registration.placed && registration.sampled_epoch == snapshot.epoch;
-            if (sampled_this_epoch && snapshot.published_generation > registration.sampled_generation + 1U) {
-                const std::uint64_t skipped = snapshot.published_generation - registration.sampled_generation - 1U;
+            const bool sampled_this_epoch =
+                registration.placed && registration.sampled && (*registration.sampled).epoch == snapshot.epoch;
+            if (sampled_this_epoch && snapshot.published_generation > (*registration.sampled).generation + 1U) {
+                const std::uint64_t skipped = snapshot.published_generation - (*registration.sampled).generation - 1U;
                 const std::uint64_t allowed = owned_metrics().expectation_thresholds().live_drain_skipped_frames;
                 if (skipped > allowed) {
                     owned_metrics().record_expectation_miss(HousekeepingExpectation::live_drain_kept_up, allowed, skipped);
                 }
             }
-            const bool same_generation =
-                registration.sampled_epoch == snapshot.epoch &&
-                registration.sampled_generation == snapshot.published_generation;
+            const bool same_generation = registration.sampled == published;
             const bool same_placement = registration.placed &&
-                registration.placed_destination == destination &&
-                registration.placed_clip == clip &&
-                registration.placed_overlays == overlays;
+                (*registration.placed).destination == destination &&
+                (*registration.placed).clip == clip &&
+                (*registration.placed).overlays == overlays;
             // The live lane never draws beneath an overlay, so a new frame
             // reaches those pixels only through retained painting. Damage the
             // share of each overlay the frame changed; an overlay the change
@@ -685,8 +686,8 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     // content effect appends after them (grouped) has none.
                     if (index >= first_above && index - first_above < above_index.size()) {
                         const std::size_t cover = above_index[index - first_above];
-                        if (cover < registration.above_controls.size()) {
-                            if (const Control::Ptr above = registration.above_controls[cover].lock()) {
+                        if (cover < above_covers.controls.size()) {
+                            if (const Control::Ptr above = above_covers.controls[cover].lock()) {
                                 opaque = opaque_cover_of(*above);
                             }
                         }
@@ -709,8 +710,8 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             // and whole only where a cover it had left (the new covers are
             // painted by their controls), never the whole surface again.
             const bool covers_moved = !same_placement && registration.placed &&
-                                      registration.placed_destination == destination &&
-                                      registration.placed_clip == clip;
+                                      (*registration.placed).destination == destination &&
+                                      (*registration.placed).clip == clip;
             if (include_unchanged || !same_generation || !same_placement) {
                 const bool damage_limited = (same_placement || covers_moved) && !include_unchanged;
                 // One offer per clip: the frame's region and, where covers
@@ -718,7 +719,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                 for (const Rect& visible_clip : clips) {
                     Rect uncovered{};
                     if (covers_moved && !include_unchanged) {
-                        for (const Rect& left : registration.placed_overlays) {
+                        for (const Rect& left : (*registration.placed).overlays) {
                             const Rect piece = Rect::intersection(left, visible_clip);
                             if (piece.empty()) {
                                 continue;
@@ -748,13 +749,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     }
                 }
             }
-            registration.sampled_epoch = snapshot.epoch;
-            registration.sampled_generation = snapshot.published_generation;
+            registration.sampled = published;
             registration.unsampled_damage = {};
-            registration.placed = true;
-            registration.placed_destination = destination;
-            registration.placed_clip = clip;
-            registration.placed_overlays = std::move(overlays);
+            registration.placed = LivePlacement{destination, clip, std::move(overlays)};
         }
         ++iterator;
     }

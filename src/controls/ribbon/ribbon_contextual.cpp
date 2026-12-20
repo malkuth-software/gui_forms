@@ -188,9 +188,7 @@ void Ribbon::tabs_shown_changed() {
     close_plane_popup();
     selected_tab_.reset();
     hot_ = Hit{};
-    pressed_command_.reset();
-    pressed_launcher_.reset();
-    pressed_group_.reset();
+    drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::group_button});
     const Stop* const held_stop = stop_.value();
     if (held_stop != nullptr && (*held_stop).kind != StopKind::application) {
         stop_.set(Stop{StopKind::application, 0U, {}});

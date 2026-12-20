@@ -63,8 +63,8 @@ std::shared_ptr<detail::ApplicationWindowState> ready_state(
         status.error = HostServiceError::wrong_thread;
         return {};
     }
-    if ((*state).closed) { status.error = HostServiceError::after_shutdown; return {}; }
-    if (!(*state).ready) { status.error = HostServiceError::backend_failure; return {}; }
+    if ((*state).closed()) { status.error = HostServiceError::after_shutdown; return {}; }
+    if (!(*state).ready()) { status.error = HostServiceError::backend_failure; return {}; }
     return state;
 }
 
@@ -80,7 +80,7 @@ public:
         state_.*operation_ = nullptr;
     }
     ~HeldOperation() {
-        if (!state_.closed && !(state_.*operation_)) {
+        if (!state_.closed() && !(state_.*operation_)) {
             state_.*operation_ = std::move(action_);
         }
     }
@@ -275,11 +275,11 @@ struct DirectRunReady final {
             detail::call_out_held_relaying("application.direct_run_ready", inner, wake, request_close, show_dialog,
                                          read_clipboard_text, write_clipboard_text);
         }
-        if ((*state).ready || (*state).closed) {
+        if ((*state).ready() || (*state).closed()) {
             return;
         }
         (*state).thread = stxlib::current_thread();
-        (*state).ready = true;
+        (*state).mark_ready();
         const ApplicationWindowHandle handle = ApplicationHandleAccess::make(state);
         notify_window_ready(*model, (*state).stable_id, handle);
     }
@@ -307,8 +307,7 @@ DirectRunWindow::HostReady DirectRunWindow::wrap(SurfaceRoot& model, std::string
 }
 
 void revoke_window_state(ApplicationWindowState& state) noexcept {
-    state.closed = true;
-    state.ready = false;
+    state.phase = ApplicationWindowPhase::closed;
     state.request_close = {};
     state.show = {};
     state.hide = {};
@@ -335,7 +334,7 @@ struct RunFrameRouter final {
                 break;
             }
         }
-        if (!target || (*target).closed || !(*target).frame_changed) {
+        if (!target || (*target).closed() || !(*target).frame_changed) {
             return;
         }
         // A handler may close this window; keep the callable alive through
@@ -400,7 +399,7 @@ void unregister_run_window(ApplicationWindowState& state) noexcept {
 
 void PolicyVisibility::operator()() const {
     const std::shared_ptr<ApplicationWindowState> target = state.lock();
-    if (!target || (*target).closed) {
+    if (!target || (*target).closed()) {
         return;
     }
     const std::shared_ptr<ApplicationRunState> run = (*target).run.lock();
@@ -417,7 +416,7 @@ ApplicationWindowHandle::ApplicationWindowHandle(
 bool ApplicationWindowHandle::active() const noexcept {
     const std::shared_ptr<detail::ApplicationWindowState> state = state_.lock();
     const bool active = state && (*state).thread == stxlib::current_thread() &&
-        (*state).ready && !(*state).closed;
+        (*state).ready() && !(*state).closed();
     return active;
 }
 HostServiceStatus ApplicationWindowHandle::request_close() const {
@@ -853,7 +852,7 @@ std::shared_ptr<detail::ApplicationRunState> live_run(
 
 HostWindowId ApplicationWindowHandle::id() const noexcept {
     const std::shared_ptr<detail::ApplicationWindowState> state = state_.lock();
-    if (!state || (*state).closed || !(*state).ready) {
+    if (!state || (*state).closed() || !(*state).ready()) {
         return {};
     }
     return (*state).id;
@@ -861,7 +860,7 @@ HostWindowId ApplicationWindowHandle::id() const noexcept {
 
 ApplicationWindows ApplicationWindowHandle::windows() const noexcept {
     const std::shared_ptr<detail::ApplicationWindowState> state = state_.lock();
-    if (!state || (*state).closed) {
+    if (!state || (*state).closed()) {
         return {};
     }
     const std::shared_ptr<detail::ApplicationRunState> run = (*state).run.lock();
@@ -1029,7 +1028,7 @@ namespace {
 void restore_owner_focus(const detail::ApplicationRunState& run, std::string_view owner_id) {
     for (std::size_t index = 0U; index < run.windows.size(); ++index) {
         const std::shared_ptr<detail::ApplicationWindowState> state = run.windows[index].state.lock();
-        if (!state || (*state).closed || (*state).stable_id != owner_id) {
+        if (!state || (*state).closed() || (*state).stable_id != owner_id) {
             continue;
         }
         if ((*state).restore_focus) {
@@ -1117,7 +1116,7 @@ HostServiceStatus ApplicationWindows::destroy_window(const ApplicationWindowHand
     }
     const std::shared_ptr<detail::ApplicationWindowState> state =
         detail::ApplicationHandleAccess::state(window);
-    if (!state || (*state).closed) {
+    if (!state || (*state).closed()) {
         return {HostServiceError::after_shutdown};
     }
     if ((*state).run.lock() != run || !(*state).id.valid()) {
@@ -1167,7 +1166,7 @@ ApplicationWindowAtResult ApplicationWindows::window_at(const DesktopLogicalPoin
         }
         const std::shared_ptr<detail::ApplicationWindowState> state =
             (*run).windows[index].state.lock();
-        if (!state || (*state).closed) {
+        if (!state || (*state).closed()) {
             break;
         }
         result.found = true;

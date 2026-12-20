@@ -14,6 +14,7 @@
 #include "tool_tips/tool_tip_presenter.hpp"
 #include "interaction/interaction_state.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
@@ -40,6 +41,18 @@ detail::ExtentSize SurfaceRoot::checked_client_extent(const Size client_size) {
         throw std::invalid_argument("GUI.Forms client size must be finite and not negative");
     }
     return *extent;
+}
+
+namespace {
+
+// Roots' serials, from 1; relaxed: only uniqueness is wanted.
+constinit std::atomic<std::uint64_t> root_serials{1U};
+
+} // namespace
+
+std::uint64_t SurfaceRoot::next_serial() noexcept {
+    const std::uint64_t serial = root_serials.fetch_add(1U, std::memory_order_relaxed);
+    return serial;
 }
 
 SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources)

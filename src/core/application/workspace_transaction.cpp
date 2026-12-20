@@ -17,7 +17,7 @@ namespace {
 HostServiceStatus show_quietly(const ApplicationWindowHandle& window) {
     const std::shared_ptr<detail::ApplicationWindowState> state =
         detail::ApplicationHandleAccess::state(window);
-    if (!state || (*state).closed) {
+    if (!state || (*state).closed()) {
         return {HostServiceError::after_shutdown};
     }
     const std::shared_ptr<detail::ApplicationRunState> run = (*state).run.lock();

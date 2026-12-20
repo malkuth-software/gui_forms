@@ -127,12 +127,9 @@ private:
     void run_describe_engine(EnginePlanes planes);
     // Each control owing a presentation from its specification among
     // `planes`, not shown or described this frame: recorded again
-    // (present_again), its region collected. The others keep their bit; the
-    // run over the rest clears the presentation requests.
+    // (present_again), its region collected as its kind asks. The others
+    // keep their presentation, kind and all, for their run.
     void run_present_engine(EnginePlanes planes);
-    // Clears every slot's present_explicit, present_whole and present_variant
-    // frame bits (how its presentation was asked for).
-    void clear_presentation_requests() noexcept;
     // Describes one control (E-3): its previous chunk, committed size,
     // frame scale and plane read from its record, specify_display_chunk,
     // collect_region. A routine that throws leaves its old chunk, its paint
