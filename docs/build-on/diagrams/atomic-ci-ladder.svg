@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 630" width="680" height="630" font-family="Portsmouth, sans-serif" role="img" aria-label="Five steps a CI job tries in order: covered push, promotion, exact reuse, warm caches, build"><defs><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="a9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs><rect width="680" height="630" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">What a GUI.Forms CI job tries before it compiles</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Each step asks whether this atom (tree, compiler, environment, platform) was already</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">built and checked. The first yes ends the climb.</text>
+<rect x="20.0" y="104.0" width="230.0" height="56.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.4"/>
+<text x="32.0" y="128.0" font-size="14" fill="#1f2328" font-weight="700">1  Covered push</text>
+<text x="32.0" y="146.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">ci_main_coverage.py</text>
+<rect x="306.0" y="104.0" width="354.0" height="56.0" rx="6" fill="#eafaee" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="318.0" y="127.0" font-size="14" fill="#1f2328">The merged pull request&#x27;s run passed this</text>
+<text x="318.0" y="145.0" font-size="14" fill="#1f2328">tree: take its result, build nothing.</text>
+<polyline points="250.0,132.0 304.0,132.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<rect x="263.2" y="114.0" width="29.6" height="17" fill="#ffffff"/>
+<text x="278.0" y="126.0" font-size="14" fill="#1a7f37" text-anchor="middle">yes</text>
+<rect x="20.0" y="194.0" width="230.0" height="56.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.4"/>
+<text x="32.0" y="218.0" font-size="14" fill="#1f2328" font-weight="700">2  Promotion</text>
+<text x="32.0" y="236.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">ci_promote.py</text>
+<rect x="306.0" y="194.0" width="354.0" height="56.0" rx="6" fill="#eafaee" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="318.0" y="217.0" font-size="14" fill="#1f2328">This tree passed on this platform: publish</text>
+<text x="318.0" y="235.0" font-size="14" fill="#1f2328">those exact bytes under main.</text>
+<polyline points="250.0,222.0 304.0,222.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<rect x="263.2" y="204.0" width="29.6" height="17" fill="#ffffff"/>
+<text x="278.0" y="216.0" font-size="14" fill="#1a7f37" text-anchor="middle">yes</text>
+<polyline points="60.0,160.0 60.0,192.0" fill="none" stroke="#8c959f" stroke-width="1.6" marker-end="url(#a8c959f)"/>
+<rect x="65.0" y="169.0" width="21.9" height="17" fill="#ffffff"/>
+<text x="68.0" y="181.0" font-size="14" fill="#57606a">no</text>
+<rect x="20.0" y="284.0" width="230.0" height="56.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.4"/>
+<text x="32.0" y="308.0" font-size="14" fill="#1f2328" font-weight="700">3  Exact reuse</text>
+<text x="32.0" y="326.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">ci_reuse.py</text>
+<rect x="306.0" y="284.0" width="354.0" height="56.0" rx="6" fill="#eafaee" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="318.0" y="307.0" font-size="14" fill="#1f2328">Same tree, compiler and environment passed:</text>
+<text x="318.0" y="325.0" font-size="14" fill="#1f2328">restore its archive, skip the build.</text>
+<polyline points="250.0,312.0 304.0,312.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<rect x="263.2" y="294.0" width="29.6" height="17" fill="#ffffff"/>
+<text x="278.0" y="306.0" font-size="14" fill="#1a7f37" text-anchor="middle">yes</text>
+<polyline points="60.0,250.0 60.0,282.0" fill="none" stroke="#8c959f" stroke-width="1.6" marker-end="url(#a8c959f)"/>
+<rect x="65.0" y="259.0" width="21.9" height="17" fill="#ffffff"/>
+<text x="68.0" y="271.0" font-size="14" fill="#57606a">no</text>
+<rect x="20.0" y="374.0" width="230.0" height="56.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.4"/>
+<text x="32.0" y="398.0" font-size="14" fill="#1f2328" font-weight="700">4  Warm caches</text>
+<text x="32.0" y="416.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">actions/cache, seed</text>
+<rect x="306.0" y="374.0" width="354.0" height="56.0" rx="6" fill="#fff8e6" stroke="#9a6700" stroke-width="1.6"/>
+<text x="318.0" y="397.0" font-size="14" fill="#1f2328">Restore the nearest object cache; compile</text>
+<text x="318.0" y="415.0" font-size="14" fill="#1f2328">only the units whose hash changed.</text>
+<polyline points="250.0,402.0 304.0,402.0" fill="none" stroke="#9a6700" stroke-width="1.6" marker-end="url(#a9a6700)"/>
+<rect x="263.2" y="384.0" width="29.6" height="17" fill="#ffffff"/>
+<text x="278.0" y="396.0" font-size="14" fill="#9a6700" text-anchor="middle">yes</text>
+<polyline points="60.0,340.0 60.0,372.0" fill="none" stroke="#8c959f" stroke-width="1.6" marker-end="url(#a8c959f)"/>
+<rect x="65.0" y="349.0" width="21.9" height="17" fill="#ffffff"/>
+<text x="68.0" y="361.0" font-size="14" fill="#57606a">no</text>
+<rect x="20.0" y="464.0" width="230.0" height="72.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.4"/>
+<text x="32.0" y="488.0" font-size="14" fill="#1f2328" font-weight="700">5  Build</text>
+<text x="32.0" y="506.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">ci_build.py</text>
+<rect x="306.0" y="464.0" width="354.0" height="72.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="318.0" y="486.0" font-size="14" fill="#1f2328">Compile, check, pack the caches, write the</text>
+<text x="318.0" y="504.0" font-size="14" fill="#1f2328">receipt that makes this atom a yes next</text>
+<text x="318.0" y="522.0" font-size="14" fill="#1f2328">time.</text>
+<polyline points="250.0,500.0 304.0,500.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="264.1" y="482.0" width="27.9" height="17" fill="#ffffff"/>
+<text x="278.0" y="494.0" font-size="14" fill="#1f2328" text-anchor="middle">run</text>
+<polyline points="60.0,430.0 60.0,462.0" fill="none" stroke="#8c959f" stroke-width="1.6" marker-end="url(#a8c959f)"/>
+<rect x="65.0" y="439.0" width="21.9" height="17" fill="#ffffff"/>
+<text x="68.0" y="451.0" font-size="14" fill="#57606a">no</text>
+<rect x="20.0" y="554.0" width="18.0" height="14.0" rx="2" fill="#eafaee" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="566.0" font-size="14" fill="#1f2328">nothing compiled</text>
+<rect x="188.2" y="554.0" width="18.0" height="14.0" rx="2" fill="#fff8e6" stroke="#8c959f" stroke-width="1.0"/>
+<text x="214.2" y="566.0" font-size="14" fill="#1f2328">changed units compiled</text>
+<rect x="402.1" y="554.0" width="18.0" height="14.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="428.1" y="566.0" font-size="14" fill="#1f2328">full build</text>
+<text x="20.0" y="594.0" font-size="14" fill="#57606a">Steps 1 and 2 run only on a push to main. A failed or unreadable lookup is a no, never</text>
+<text x="20.0" y="612.0" font-size="14" fill="#57606a">a failed job.</text>
+</svg>

@@ -10,6 +10,7 @@ GUI.Forms documentation
 
    User Guide <user/index>
    API reference <api/index>
+   Build on GUI.Forms <build-on/index>
    Contributors: build from source <building/index>
    Development <dev/index>
    Release notes <release/index>
@@ -41,7 +42,9 @@ arithmetic and I/O in STXlib. :doc:`Reliability by design
 
 Start with :doc:`your first window <user/first-window>`, compare
 :doc:`Windows Forms and GUI.Forms <user/for-windows-forms-developers>`,
-or :doc:`inspect a running application <user/mcp>`.
+or :doc:`inspect a running application <user/mcp>`. To build and test a
+GUI.Forms program on your own machines, read :doc:`So you want to build on
+GUI.Forms <build-on/index>`.
 
 `Download programs <https://github.com/malkuth-software/gui_forms/releases/latest>`_ ·
 `Source code <https://github.com/malkuth-software/gui_forms>`_ ·
