@@ -1,6 +1,7 @@
 #include "touch_glass_mapping.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 
 namespace gui_forms::host::touch_detail {
@@ -84,8 +85,8 @@ void release(TouchDeviceMapping &mapping, TouchMappedSamples &out) noexcept {
 
 void keep_pair(TouchGlassLearning &learning, const TouchGlassPair &pair) noexcept {
   if (learning.pairs.full()) {
-    // The oldest goes.
-    std::copy(learning.pairs.begin() + 1, learning.pairs.end(), learning.pairs.begin());
+    // The oldest goes: the rest move down one, the oldest to the end.
+    std::rotate(learning.pairs.begin(), std::next(learning.pairs.begin()), learning.pairs.end());
     learning.pairs.remove_last();
   }
   static_cast<void>(learning.pairs.push(pair));

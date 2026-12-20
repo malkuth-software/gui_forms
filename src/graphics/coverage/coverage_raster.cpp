@@ -215,17 +215,20 @@ void CoverageRaster::add_line(Point from, Point to) noexcept {
     static_cast<void>(cuts.push(1.0));
     std::sort(cuts.begin(), cuts.end());
     const stxlib::View<double> sorted = cuts.view();
-    for (std::size_t piece = 0U; piece + 1U < sorted.count(); ++piece) {
-        const double from_t = sorted[piece];
-        const double to_t = sorted[piece + 1U];
-        if (!(to_t > from_t)) {
-            continue;
+    // Each piece runs from one cut to the next.
+    bool first_cut = true;
+    double from_t = 0.0;
+    for (std::size_t cut = 0U; cut < sorted.count(); ++cut) {
+        const double to_t = sorted[cut];
+        if (!first_cut && to_t > from_t) {
+            const double piece_x0 = x0 + run * from_t;
+            const double piece_y0 = y0 + (y1 - y0) * from_t;
+            const double piece_x1 = x0 + run * to_t;
+            const double piece_y1 = y0 + (y1 - y0) * to_t;
+            add_clamped_line(piece_x0, piece_y0, piece_x1, piece_y1);
         }
-        const double piece_x0 = x0 + run * from_t;
-        const double piece_y0 = y0 + (y1 - y0) * from_t;
-        const double piece_x1 = x0 + run * to_t;
-        const double piece_y1 = y0 + (y1 - y0) * to_t;
-        add_clamped_line(piece_x0, piece_y0, piece_x1, piece_y1);
+        first_cut = false;
+        from_t = to_t;
     }
 }
 

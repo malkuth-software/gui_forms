@@ -45,8 +45,8 @@ struct GUI_FORMS_API HelpPrintPlan final {
 // must be attached to a window (its text needs the window's fonts).
 GUI_FORMS_API void plan_help_print(HelpBook& book, const HelpPrintOptions& options, HelpPrintPlan& plan);
 
-// Paints sheet `sheet` of `plan` with its top left at `origin`: header,
-// content band and footer. Nothing for a sheet out of range.
+// Paints sheet `sheet` of `plan` with its top left at `origin`: white paper,
+// header, content band and footer. Nothing for a sheet out of range.
 GUI_FORMS_API void paint_help_print_sheet(Painter& painter, const HelpBook& book, const HelpPrintPlan& plan, std::size_t sheet,
                             const HelpPrintOptions& options, Point origin);
 

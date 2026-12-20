@@ -18,52 +18,31 @@
 namespace gui_forms::host::detail {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 
-namespace {
-
-// The printer and its settings as the common dialogs last returned them,
-// and the page setup's margins: kept for the process, UI thread only.
-class PrintState final {
-public:
-    PrintState() = default;
-    ~PrintState() {
-        if (mode_ != nullptr) {
-            GlobalFree(mode_);
-        }
-        if (names_ != nullptr) {
-            GlobalFree(names_);
-        }
-    }
-    PrintState(const PrintState&) = delete;
-    PrintState& operator=(const PrintState&) = delete;
-
-    [[nodiscard]] HGLOBAL mode() const noexcept { return mode_; }
-    [[nodiscard]] HGLOBAL names() const noexcept { return names_; }
-    void update(HGLOBAL mode, HGLOBAL names) noexcept {
-        replace(mode_, mode);
-        replace(names_, names);
-    }
-    // The margins, in thousandths of an inch or hundredths of a millimetre
-    // (units() is how many make an inch).
-    RECT margins{};
-    double units{1000.0};
-
-private:
-    static void replace(HGLOBAL& current, HGLOBAL replacement) noexcept {
-        if (current != replacement) {
-            if (current != nullptr) {
-                GlobalFree(current);
-            }
-            current = replacement;
-        }
-    }
-    HGLOBAL mode_{};
-    HGLOBAL names_{};
-};
-
-PrintState& print_state() {
-    static PrintState state;
-    return state;
+WindowsPrintState::~WindowsPrintState() {
+    release(mode_);
+    release(names_);
 }
+
+void WindowsPrintState::update(HGLOBAL mode, HGLOBAL names) noexcept {
+    replace(mode_, mode);
+    replace(names_, names);
+}
+
+void WindowsPrintState::release(HGLOBAL& handle) noexcept {
+    if (handle != nullptr) {
+        GlobalFree(handle);
+        handle = nullptr;
+    }
+}
+
+void WindowsPrintState::replace(HGLOBAL& current, HGLOBAL replacement) noexcept {
+    if (current != replacement) {
+        release(current);
+        current = replacement;
+    }
+}
+
+namespace {
 
 // The UTF-16 of `text`, empty when it does not convert.
 std::wstring wide_title(std::string_view text) {
@@ -83,20 +62,19 @@ std::wstring wide_title(std::string_view text) {
 
 // The printable area inside the page setup's margins, in device pixels
 // from the printable origin.
-RECT printable_area(HDC context) {
-    const PrintState& state = print_state();
+RECT printable_area(HDC context, const WindowsPrintState& state) {
     const double dpi_x = static_cast<double>(GetDeviceCaps(context, LOGPIXELSX));
     const double dpi_y = static_cast<double>(GetDeviceCaps(context, LOGPIXELSY));
     const int page_width = GetDeviceCaps(context, HORZRES);
     const int page_height = GetDeviceCaps(context, VERTRES);
     const int offset_x = GetDeviceCaps(context, PHYSICALOFFSETX);
     const int offset_y = GetDeviceCaps(context, PHYSICALOFFSETY);
-    const int left = std::max(0, static_cast<int>(state.margins.left * dpi_x / state.units) - offset_x);
-    const int top = std::max(0, static_cast<int>(state.margins.top * dpi_y / state.units) - offset_y);
+    const int left = std::max(0, static_cast<int>(state.margins.left * dpi_x / state.units_per_inch()) - offset_x);
+    const int top = std::max(0, static_cast<int>(state.margins.top * dpi_y / state.units_per_inch()) - offset_y);
     const int right = std::min(page_width, GetDeviceCaps(context, PHYSICALWIDTH) - offset_x -
-                                               static_cast<int>(state.margins.right * dpi_x / state.units));
+                                               static_cast<int>(state.margins.right * dpi_x / state.units_per_inch()));
     const int bottom = std::min(page_height, GetDeviceCaps(context, PHYSICALHEIGHT) - offset_y -
-                                                 static_cast<int>(state.margins.bottom * dpi_y / state.units));
+                                                 static_cast<int>(state.margins.bottom * dpi_y / state.units_per_inch()));
     RECT area{};
     area.left = left;
     area.top = top;
@@ -152,9 +130,8 @@ bool print_sheet(HDC context, RECT area, const HostImage& image) {
 
 } // namespace
 
-HostPrintResult print_windows_sheets(HWND owner, const HostPrintRequest& request) {
+HostPrintResult print_windows_sheets(HWND owner, const HostPrintRequest& request, WindowsPrintState& state) {
     HostPrintResult result{};
-    PrintState& state = print_state();
     PRINTDLGW dialog{};
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = owner;
@@ -180,7 +157,7 @@ HostPrintResult print_windows_sheets(HWND owner, const HostPrintRequest& request
     document.cbSize = sizeof(document);
     document.lpszDocName = title.c_str();
     bool success = StartDocW(context, &document) > 0;
-    const RECT area = printable_area(context);
+    const RECT area = printable_area(context, state);
     // Each sheet rendered at the printer's resolution across the area.
     const double sheet_scale = std::max(
         1.0, std::min(static_cast<double>(area.right - area.left) / request.sheet.width,
@@ -211,9 +188,8 @@ HostPrintResult print_windows_sheets(HWND owner, const HostPrintRequest& request
     return result;
 }
 
-HostPrintResult run_windows_page_setup(HWND owner) {
+HostPrintResult run_windows_page_setup(HWND owner, WindowsPrintState& state) {
     HostPrintResult result{};
-    PrintState& state = print_state();
     PAGESETUPDLGW setup{};
     setup.lStructSize = sizeof(setup);
     setup.hwndOwner = owner;
@@ -224,12 +200,12 @@ HostPrintResult run_windows_page_setup(HWND owner) {
         state.margins.bottom != 0) {
         setup.rtMargin = state.margins;
         setup.Flags |= PSD_MARGINS |
-                       (state.units == 2540.0 ? PSD_INHUNDREDTHSOFMILLIMETERS : PSD_INTHOUSANDTHSOFINCHES);
+                       (state.metric ? PSD_INHUNDREDTHSOFMILLIMETERS : PSD_INTHOUSANDTHSOFINCHES);
     }
     const bool accepted = PageSetupDlgW(&setup) != 0;
     if (accepted) {
         state.margins = setup.rtMargin;
-        state.units = (setup.Flags & PSD_INHUNDREDTHSOFMILLIMETERS) != 0U ? 2540.0 : 1000.0;
+        state.metric = (setup.Flags & PSD_INHUNDREDTHSOFMILLIMETERS) != 0U;
     }
     state.update(setup.hDevMode, setup.hDevNames);
     if (!accepted && CommDlgExtendedError() != 0U) {

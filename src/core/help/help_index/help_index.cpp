@@ -1,18 +1,30 @@
 #include "gui_forms/help/help_index/help_index.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 
 #include "gui_forms/help/help_page/help_page.hpp"
 
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
 
 namespace gui_forms {
 namespace {
+
+// A count in decimal, as STXlib writes numbers (the C locale's digits,
+// no locale state).
+[[nodiscard]] std::string decimal(const std::uint64_t value) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    return std::string(digits.data(), digits.count());
+}
+
 
 constexpr std::string_view crumb_separator = " \xE2\x80\xBA ";
 constexpr std::string_view ellipsis = "\xE2\x80\xA6";
@@ -79,8 +91,9 @@ constexpr std::array<std::string_view, help_search_group_count> group_labels{
     if (length == 1U || text.size() - at < length) {
         return 1U;
     }
-    for (std::size_t index = 1U; index < length; ++index) {
-        if (!is_continuation(text[at + index])) {
+    const std::string_view point = text.substr(at, length);
+    for (const char byte : point.substr(1U)) {
+        if (!is_continuation(byte)) {
             return 1U;
         }
     }
@@ -274,7 +287,11 @@ void tokenize(std::string_view text, TokenScratch& scratch, std::vector<Token>& 
         if (a.substr(i + 1U) == b.substr(i + 1U)) {
             return true;
         }
-        return i + 1U < la && a[i] == b[i + 1U] && a[i + 1U] == b[i] && a.substr(i + 2U) == b.substr(i + 2U);
+        // Two neighbours swapped: a's pair at i is b's pair reversed.
+        const std::string_view a_pair = a.substr(i, 2U);
+        const std::string_view b_pair = b.substr(i, 2U);
+        return a_pair.size() == 2U && b_pair.size() == 2U && a_pair.front() == b_pair.back() &&
+               a_pair.back() == b_pair.front() && a.substr(i + 2U) == b.substr(i + 2U);
     }
     if (la > lb) {
         return a.substr(i + 1U) == b.substr(i);
@@ -320,13 +337,13 @@ void tokenize(std::string_view text, TokenScratch& scratch, std::vector<Token>& 
     return text.size();
 }
 
-[[nodiscard]] std::string_view cut_code_points(std::string_view text, std::size_t start, std::size_t count) noexcept {
+[[nodiscard]] std::string_view cut_code_points(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t start, std::size_t count) noexcept {
     const std::size_t begin = byte_of_code_point(text, start);
     const std::string_view rest = text.substr(begin);
     return rest.substr(0U, byte_of_code_point(rest, count));
 }
 
-[[nodiscard]] std::string_view trim(std::string_view text) noexcept {
+[[nodiscard]] std::string_view trim(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     constexpr std::string_view space = " \t\n\r\f\v";
     const std::size_t first = text.find_first_not_of(space);
     if (first == std::string_view::npos) {
@@ -596,8 +613,9 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
         open.push_back(k);
         index.addresses_.push_back(AddressEntry{row.address, k});
     }
-    for (std::size_t k = index.sections_.size(); k > 0U; --k) {
-        const IndexedSection& section = index.sections_[k - 1U];
+    for (std::vector<IndexedSection>::const_reverse_iterator walked = index.sections_.crbegin();
+         walked != index.sections_.crend(); ++walked) {
+        const IndexedSection& section = *walked;
         if (section.parent != help_no_section) {
             index.sections_[section.parent].end = std::max(index.sections_[section.parent].end, section.end);
         }
@@ -614,11 +632,13 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
     // A repeated address keeps its last section, as the oracle's table does.
     std::vector<AddressEntry> unique_addresses;
     unique_addresses.reserve(index.addresses_.size());
-    for (std::size_t k = 0U; k < index.addresses_.size(); ++k) {
-        if (k + 1U < index.addresses_.size() && index.addresses_[k + 1U].address == index.addresses_[k].address) {
+    for (std::vector<AddressEntry>::iterator entry = index.addresses_.begin(); entry != index.addresses_.end();
+         ++entry) {
+        const std::vector<AddressEntry>::iterator next = std::next(entry);
+        if (next != index.addresses_.end() && (*next).address == (*entry).address) {
             continue;
         }
-        unique_addresses.push_back(std::move(index.addresses_[k]));
+        unique_addresses.push_back(std::move(*entry));
     }
     index.addresses_ = std::move(unique_addresses);
 
@@ -664,14 +684,16 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
         index.blocks_.push_back(std::move(held));
     }
     source.blocks.clear();
-    index.prefix_bytes_.assign(index.sections_.size() + 1U, 0U);
-    for (std::size_t k = 0U; k < index.sections_.size(); ++k) {
-        std::size_t bytes = 0U;
-        const IndexedSection& section = index.sections_[k];
-        for (std::size_t b = 0U; b < section.block_count; ++b) {
-            bytes += index.blocks_[section.first_block + b].length;
+    // prefix_bytes_[k] is the bytes of every section before k.
+    index.prefix_bytes_.clear();
+    index.prefix_bytes_.reserve(index.sections_.size() + 1U);
+    std::size_t before = 0U;
+    index.prefix_bytes_.push_back(before);
+    for (const IndexedSection& section : index.sections_) {
+        for (const IndexedBlock& block : index.blocks_of(section)) {
+            before += block.length;
         }
-        index.prefix_bytes_[k + 1U] = index.prefix_bytes_[k] + bytes;
+        index.prefix_bytes_.push_back(before);
     }
 
     // Names: every section's folded title, and a symbol's qualified and last
@@ -709,9 +731,11 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
     for (std::size_t k = 0U; k < index.sections_.size(); ++k) {
         const IndexedSection& section = index.sections_[k];
         const std::uint32_t at = static_cast<std::uint32_t>(k);
-        for (std::size_t b = 0U; b <= section.block_count; ++b) {
-            const std::string_view text =
-                b == 0U ? std::string_view(section.title) : index.block_text(section.first_block + b - 1U, reading);
+        // The title, then each block's text.
+        const std::span<const IndexedBlock> section_blocks = index.blocks_of(section);
+        for (std::size_t b = 0U; b <= section_blocks.size(); ++b) {
+            const std::string_view text = b == 0U ? std::string_view(section.title)
+                                                  : index.block_text(section_blocks.subspan(b - 1U).front(), reading);
             tokenize(text, scratch, tokens);
             for (const Token& token : tokens) {
                 std::vector<std::uint32_t>& piece = words[token.piece];
@@ -767,8 +791,11 @@ HelpIndex HelpIndex::build(HelpIndexSource source) {
 
 // ---------------------------------------------------------------- lookups
 
-std::string_view HelpIndex::block_text(std::size_t block, std::string& scratch) const {
-    const IndexedBlock& held = blocks_[block];
+std::span<const HelpIndex::IndexedBlock> HelpIndex::blocks_of(const IndexedSection& section) const noexcept {
+    return std::span<const IndexedBlock>(blocks_).subspan(section.first_block, section.block_count);
+}
+
+std::string_view HelpIndex::block_text(const IndexedBlock& held, std::string& scratch) const {
     if (held.piece_count == 0U) {
         return {};
     }
@@ -781,8 +808,7 @@ std::string_view HelpIndex::block_text(std::size_t block, std::string& scratch) 
     }
     scratch.clear();
     scratch.reserve(held.length);
-    for (std::size_t p = 0U; p < held.piece_count; ++p) {
-        const IndexedPiece& piece = pieces_[held.first_piece + p];
+    for (const IndexedPiece& piece : std::span<const IndexedPiece>(pieces_).subspan(held.first_piece, held.piece_count)) {
         if (piece.view != nullptr) {
             scratch.append(piece.view, piece.length);
         } else {
@@ -796,7 +822,7 @@ std::string_view HelpIndex::text_of(std::size_t section, std::ptrdiff_t block, s
     if (block == help_title_block) {
         return sections_[section].title;
     }
-    return block_text(sections_[section].first_block + static_cast<std::size_t>(block), scratch);
+    return block_text(blocks_of(sections_[section])[static_cast<std::size_t>(block)], scratch);
 }
 
 std::string_view HelpIndex::kind_name(HelpIndexTextKind kind) noexcept {
@@ -951,7 +977,10 @@ std::vector<std::size_t> HelpIndex::children(std::size_t section) const {
 }
 
 std::size_t HelpIndex::subtree_bytes(std::size_t section) const noexcept {
-    return prefix_bytes_[sections_[section].end + 1U] - prefix_bytes_[section];
+    // The bytes from `section` to the end of its subtree: the prefix after
+    // its last section less the prefix before it.
+    const std::span<const std::size_t> prefixes(prefix_bytes_);
+    return prefixes.subspan(sections_[section].end).subspan(1U).front() - prefixes.subspan(section).front();
 }
 
 std::string HelpIndex::snippet(const HelpSearchHit& hit) const {
@@ -1029,19 +1058,18 @@ HelpReply HelpIndex::outline(std::string_view address, std::int64_t depth) const
         if (down > levels) {
             continue;
         }
-        rows.push_back(row_of({"child", std::to_string(down), sections_[k].address, sections_[k].title,
-                               std::to_string(sections_[k].end - k), std::to_string(subtree_bytes(k))}));
+        rows.push_back(row_of({"child", decimal(down), sections_[k].address, sections_[k].title,
+                               decimal(sections_[k].end - k), decimal(subtree_bytes(k))}));
     }
     return done("outline", std::move(rows));
 }
 
 void HelpIndex::lines_of(std::size_t section, std::vector<HelpReplyRow>& lines) const {
     const IndexedSection& held = sections_[section];
-    lines.push_back(row_of({"h", std::to_string(held.depth), held.address, held.title}));
+    lines.push_back(row_of({"h", decimal(held.depth), held.address, held.title}));
     std::string reading;
-    for (std::size_t b = 0U; b < held.block_count; ++b) {
-        const IndexedBlock& block = blocks_[held.first_block + b];
-        const std::string_view text = block_text(held.first_block + b, reading);
+    for (const IndexedBlock& block : blocks_of(held)) {
+        const std::string_view text = block_text(block, reading);
         switch (block.kind) {
         case HelpIndexTextKind::para:
             lines.push_back(row_of({"p", text}));
@@ -1127,7 +1155,7 @@ HelpReply HelpIndex::read(std::string_view address, std::int64_t offset, std::in
         }
     }
     rows.push_back(
-        row_of({"extent", std::to_string(from), std::to_string(next), std::to_string(total), more ? "more" : "end"}));
+        row_of({"extent", decimal(from), decimal(next), decimal(total), more ? "more" : "end"}));
     return done("read", std::move(rows));
 }
 
@@ -1162,12 +1190,12 @@ HelpReply HelpIndex::symbol(std::string_view name) const {
         const IndexedSection& held = sections_[at];
         rows.push_back(row_of({"symbol", held.symbol, held.kind, held.address, crumb(at)}));
         std::string reading;
-        for (std::size_t b = 0U; b < held.block_count && b < 3U; ++b) {
-            const IndexedBlock& block = blocks_[held.first_block + b];
+        const std::span<const IndexedBlock> symbol_blocks = blocks_of(held);
+        for (const IndexedBlock& block : symbol_blocks.first(std::min<std::size_t>(symbol_blocks.size(), 3U))) {
             if (block.kind != HelpIndexTextKind::sig && block.kind != HelpIndexTextKind::para) {
                 continue;
             }
-            const std::string_view text = cut_code_points(block_text(held.first_block + b, reading), 0U, symbol_text_cut);
+            const std::string_view text = cut_code_points(block_text(block, reading), 0U, symbol_text_cut);
             rows.push_back(row_of({block.kind == HelpIndexTextKind::sig ? "sig" : "p", text}));
         }
         const std::vector<std::size_t> kids = children(at);
@@ -1180,12 +1208,12 @@ HelpReply HelpIndex::symbol(std::string_view name) const {
             if (kids.size() > members_named) {
                 named_members += ellipsis;
             }
-            rows.push_back(row_of({"members", std::to_string(kids.size()), named_members}));
+            rows.push_back(row_of({"members", decimal(kids.size()), named_members}));
         }
     }
     if (hits.size() > symbols_shown) {
         rows.push_back(
-            row_of({"note", std::to_string(hits.size() - symbols_shown) + " more share this name; give the qualified name"}));
+            row_of({"note", decimal(hits.size() - symbols_shown) + " more share this name; give the qualified name"}));
     }
     return done("symbol", std::move(rows));
 }
@@ -1355,9 +1383,11 @@ void HelpIndex::find_words(const std::vector<Term>& terms, std::size_t word_coun
             std::size_t phrase_at = 0U;
             if (word_count > 1U) {
                 for (const std::size_t p : first_word) {
-                    bool follows = true;
+                    // The words after the first, one a token from p on.
+                    const std::span<const Token> after = std::span<const Token>(tokens).subspan(p);
+                    bool follows = after.size() >= terms.size();
                     for (std::size_t k = 1U; k < terms.size() && follows; ++k) {
-                        follows = p + k < tokens.size() && token_is_any(tokens[p + k], terms[k].alternatives);
+                        follows = token_is_any(after[k], terms[k].alternatives);
                     }
                     if (follows) {
                         phrase = true;
@@ -1373,13 +1403,13 @@ void HelpIndex::find_words(const std::vector<Term>& terms, std::size_t word_coun
                     corrected});
             } else if (phrase) {
                 blocked = true;
-                const IndexedBlock& block = blocks_[held.first_block + static_cast<std::size_t>(b)];
+                const IndexedBlock& block = blocks_of(held)[static_cast<std::size_t>(b)];
                 phrase_hits.push_back(HelpSearchHit{
                     section, b, phrase_at, "the phrase, in a " + std::string(kind_name(block.kind)) + why_near,
                     corrected});
             } else {
                 blocked = true;
-                const IndexedBlock& block = blocks_[held.first_block + static_cast<std::size_t>(b)];
+                const IndexedBlock& block = blocks_of(held)[static_cast<std::size_t>(b)];
                 paragraph_hits.push_back(HelpSearchHit{
                     section, b, lowest, "all words in one " + std::string(kind_name(block.kind)) + why_near,
                     corrected});
@@ -1409,7 +1439,7 @@ void HelpIndex::find_phrasing(const std::vector<std::string>& words, HelpSearchF
         if (section == help_no_section || section < found.first || section > found.last) {
             continue;
         }
-        const std::string mark = std::to_string(section) + '\t' + row.via;
+        const std::string mark = decimal(section) + '\t' + row.via;
         if (std::find(seen.begin(), seen.end(), mark) != seen.end()) {
             continue;
         }
@@ -1555,7 +1585,7 @@ HelpReply HelpIndex::search(const HelpSearchRequest& request) const {
     for (std::size_t g = 0U; g < help_search_group_count; ++g) {
         const std::vector<HelpSearchHit>& items = found.groups[g];
         if (!items.empty()) {
-            counts.push_back(std::string(group_ids[g]) + " " + std::to_string(items.size()));
+            counts.push_back(std::string(group_ids[g]) + " " + decimal(items.size()));
         }
         if (!request.group.empty() && request.group != group_ids[g]) {
             continue;
@@ -1564,21 +1594,21 @@ HelpReply HelpIndex::search(const HelpSearchRequest& request) const {
             continue;
         }
         const std::size_t start = (!request.cursor.empty() && request.group == group_ids[g]) ? found.cursor_start : 0U;
-        rows.push_back(row_of({"group", group_ids[g], group_labels[g], std::to_string(items.size())}));
+        rows.push_back(row_of({"group", group_ids[g], group_labels[g], decimal(items.size())}));
         for (std::size_t k = start; k < items.size() && k < start + limit; ++k) {
             const HelpSearchHit& hit = items[k];
             rows.push_back(row_of({"hit", sections_[hit.section].address, sections_[hit.section].title,
                                    crumb(hit.section), snippet(hit), hit.why}));
         }
         if (start + limit < items.size()) {
-            rows.push_back(row_of({"more", group_ids[g], generation_ + ":" + std::to_string(start + limit),
-                                   std::to_string(items.size() - start - limit)}));
+            rows.push_back(row_of({"more", group_ids[g], generation_ + ":" + decimal(start + limit),
+                                   decimal(items.size() - start - limit)}));
         }
     }
     for (const std::string& note : found.notes) {
         rows.push_back(row_of({"note", note}));
     }
-    rows.push_back(row_of({"searched", std::to_string(found.last - found.first + 1U) + " sections",
+    rows.push_back(row_of({"searched", decimal(found.last - found.first + 1U) + " sections",
                            counts.empty() ? std::string("nothing found") : join(counts, ", "), "complete"}));
     return done("search", std::move(rows));
 }
@@ -1687,7 +1717,7 @@ void add_help_index_blocks(const HelpPageModel& page, std::size_t page_section, 
             continue;
         case HelpPageBlockKind::list_item:
             made.kind = HelpIndexTextKind::item;
-            made.name = std::to_string(block.level);
+            made.name = decimal(block.level);
             append_run_pieces(page, block.first_run, block.run_count, every_run, made.pieces);
             break;
         case HelpPageBlockKind::code:
@@ -1770,8 +1800,8 @@ void add_record_page(const HelpBookSection& section, std::size_t record, std::si
 
 HelpIndexSource help_index_source(const HelpBookSection& section) {
     HelpIndexSource source{};
-    source.generation = section.language + "+" + std::to_string(section.catalog_revision) + "+v" +
-                        std::to_string(section.format_major);
+    source.generation = section.language + "+" + decimal(section.catalog_revision) + "+v" +
+                        decimal(section.format_major);
     source.plural_suffixes = section.plural_suffixes;
     HelpPageModel page{};
     std::vector<std::size_t> opens;

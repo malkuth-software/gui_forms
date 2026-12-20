@@ -514,8 +514,9 @@ void FramebufferSurfaceHost::follow_contact(const std::uint32_t contact, const b
         return;
     }
     if (found < contact_count_) {
-        contacts[found] = contacts[contact_count_ - 1U];
+        // The last contact takes the lifted one's place.
         contact_count_ -= 1U;
+        contacts[found] = contacts[contact_count_];
     }
 }
 

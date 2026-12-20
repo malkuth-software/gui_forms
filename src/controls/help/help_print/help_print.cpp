@@ -91,6 +91,15 @@ void paint_help_print_sheet(Painter& painter, const HelpBook& book, const HelpPr
     if (sheet >= plan.sheets.size()) {
         return;
     }
+    // The paper: white, as data (a fill part's content color is drawn as
+    // given in every presentation), under everything printed on it.
+    PartPaint paper{};
+    paper.family = ControlVisualRole::tool_tip;
+    paper.role = PartRole::fill;
+    paper.bounds = Rect{origin.x, origin.y, options.sheet.width, options.sheet.height};
+    paper.content_color.set(Color::rgba(255, 255, 255));
+    paper.key.set(PartKey{"print_paper", {}, {}});
+    paint_part(painter, book, paper);
     const double left = origin.x + options.margin;
     const double width = plan.content_width;
     const double header_top = origin.y + options.margin;

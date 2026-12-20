@@ -64,9 +64,7 @@ src/controls/gallery/pages/lookups-and-pickers.cpp	1
 src/controls/gallery/pages/navigation-patterns.cpp	1
 src/controls/gallery/pages/text-and-input.cpp	3
 src/controls/gallery_controls.cpp	1
-src/controls/help/help_book/help_book.cpp	17
-src/controls/help/help_book_system/help_book_system.cpp	1
-src/controls/help/help_book_viewer/help_book_viewer.cpp	3
+src/controls/help/help_book_viewer/help_book_viewer.cpp	2
 src/controls/lookup_combo_box/lookup_combo_box.cpp	1
 src/controls/menu/context_menu/context_menu.cpp	10
 src/controls/menu/menu_strip/menu_strip.cpp	2

@@ -522,11 +522,12 @@ void HelpBookSystem::detach(Window& window) noexcept {
     if (anchor && (*anchor).attached_window() == &window) {
         close_popup();
     }
-    for (std::size_t index = 0U; index < attachments_.size(); ++index) {
-        if (attachments_[index].window != &window) {
+    for (std::vector<Attachment>::iterator attachment = attachments_.begin(); attachment != attachments_.end();
+         ++attachment) {
+        if ((*attachment).window != &window) {
             continue;
         }
-        attachments_.erase(attachments_.begin() + static_cast<std::ptrdiff_t>(index));
+        attachments_.erase(attachment);
         compiled_once_ = false;
         return;
     }
@@ -635,12 +636,14 @@ bool HelpBookSystem::set_presentation(HelpViewerPresentation presentation) {
 
 std::shared_ptr<HelpBookViewer> HelpBookSystem::present() {
     if (embedded_viewer_) {
+        // Held before the call-out: its handler may end this system.
+        std::shared_ptr<HelpBookViewer> viewer = embedded_viewer_;
         // A page goes to the docked book: the program shows its panel when
         // it is hidden (F1, a ribbon tooltip's F1, helpbook_open).
         if (presentation_ == HelpViewerPresentation::docked && embedded_viewer_ == docked_viewer_) {
             gui_forms::detail::call_out_last(docked_shown_);
         }
-        return embedded_viewer_;
+        return viewer;
     }
     for (const Attachment& attachment : attachments_) {
         if (!attachment.handle.active()) {
@@ -1393,11 +1396,13 @@ std::string HelpBookSystem::reveal_path(const ShownTarget& target, std::string_v
         parent = above;
         ++steps;
     }
-    for (std::size_t index = pages.size(); index > 0U; --index) {
+    // Outermost first: the pages were met walking up.
+    for (std::vector<std::string>::const_reverse_iterator page_name = pages.crbegin(); page_name != pages.crend();
+         ++page_name) {
         if (!where.empty()) {
             where += ", ";
         }
-        where += pages[index - 1U];
+        where += *page_name;
     }
     return where;
 }
