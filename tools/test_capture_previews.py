@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for the preview capture driver (tools/capture_previews.py): palette
-images where they fit with the same pixels, the 40 KiB budget enforced, the
+images where they fit with the same pixels, the 512 KB docs budget enforced, the
 folder laid out by commit and the pin written only when every image passes."""
 from __future__ import annotations
 
@@ -53,6 +53,12 @@ def few_colours(x: int, y: int) -> bytes:
 
 def many_colours(x: int, y: int) -> bytes:
     return bytes([x, y, (x * y) & 0xFF, 255])
+
+
+def noisy(x: int, y: int) -> bytes:
+    """Colours that do not compress, at any size: well over the docs budget at 640 x 640."""
+    value = (x * 73856093) ^ (y * 19349663)
+    return bytes([value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF, 255])
 
 
 class PngTests(unittest.TestCase):
@@ -111,7 +117,8 @@ class RunTests(unittest.TestCase):
                                           "--headless", "--theme-base", "gui-theme", "--scheme", "light",
                                           "--scale", "2"])
 
-    def run_capture(self, out: Path, sizes: dict[str, int], pin_path: Path) -> tuple[int, list[list[str]]]:
+    def run_capture(self, out: Path, sizes: dict[str, int], pin_path: Path,
+                    pixel_at=many_colours) -> tuple[int, list[list[str]]]:
         ran: list[list[str]] = []
 
         def runner(command: Sequence[str]) -> subprocess.CompletedProcess:
@@ -120,7 +127,7 @@ class RunTests(unittest.TestCase):
                 folder = Path(command[command.index("--out") + 1])
                 folder.mkdir(parents=True, exist_ok=True)
                 for name, side in sizes.items():
-                    (folder / f"{name}.png").write_bytes(rgba_png(side, side, many_colours))
+                    (folder / f"{name}.png").write_bytes(rgba_png(side, side, pixel_at))
             return subprocess.CompletedProcess(command, 0, "", "")
 
         original = capture.PIN
@@ -150,10 +157,46 @@ class RunTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             out = Path(scratch)
             pin_path = out / "previews.json"
-            # 256 x 256 pixels of distinct colours: well over 40 KiB as a PNG.
-            status, _ = self.run_capture(out, {"plot_view": 256}, pin_path)
+            # 640 x 640 pixels that do not compress: well over 512 KB as a PNG.
+            status, _ = self.run_capture(out, {"plot_view": 640}, pin_path, noisy)
             self.assertEqual(status, 1)
             self.assertFalse(pin_path.exists())
+
+
+    def test_a_page_over_budget_is_captured_again_at_scale_one_and_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            out = Path(scratch)
+            pin_path = out / "previews.json"
+            ran: list[list[str]] = []
+
+            def runner(command: Sequence[str]) -> subprocess.CompletedProcess:
+                ran.append(list(command))
+                if "--out" in command:
+                    folder = Path(command[command.index("--out") + 1])
+                    folder.mkdir(parents=True, exist_ok=True)
+                    (folder / "button.png").write_bytes(rgba_png(16, 16, few_colours))
+                if "--capture" in command:
+                    target = Path(command[command.index("--capture") + 1])
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    # Over the budget at scale 2, within it at scale 1.
+                    side = 640 if command[command.index("--scale") + 1] == "2" else 16
+                    target.write_bytes(rgba_png(side, side, noisy))
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            original = capture.PIN
+            capture.PIN = pin_path
+            try:
+                status = capture.main(["--build-dir", str(out), "--out", str(out), "--commit", COMMIT,
+                                       "--capture-program", "/b/cap", "--gallery", "/b/gal", "--page", "basics",
+                                       "--pin"], runner)
+            finally:
+                capture.PIN = original
+            self.assertEqual(status, 0)
+            scales = [command[command.index("--scale") + 1] for command in ran if "--capture" in command]
+            self.assertEqual(scales, ["2", "1"])
+            pinned = json.loads(pin_path.read_text(encoding="utf-8"))
+            self.assertEqual(pinned["images"]["pages/basics"]["scale"], 1)
+            self.assertNotIn("scale", pinned["images"]["controls/button"])
 
 
 if __name__ == "__main__":

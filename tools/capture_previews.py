@@ -5,7 +5,9 @@ The owner's rules for every preview (decision 2026-11-21): captured headless,
 never from a screen; GUI.Theme in Depth, light (the one current theme, owner
 2026-12-21); rendered at scale 2 and shown at half size; PNG through
 GUI.Forms' own encoder, made a palette image when it has 256 colours or fewer;
-at most 40 KiB each, which this tool enforces; kept outside this repository,
+at most 512 KB each, the docs budget, which this tool enforces (owner,
+2026-12-20: "for docs the budget is 512KB"; the 40 KiB budget is the in-app
+assets', not the docs'); kept outside this repository,
 in the previews repository, one folder per GUI.Forms commit.
 
     python3 tools/capture_previews.py --build-dir <build> --out <previews checkout> [--pin]
@@ -19,8 +21,11 @@ It runs two programs of a build of the commit:
   demo/gallery_page_specs.hpp, written as pages/<page id>.png.
 
 Then it re-encodes each image (palette where it fits, deflate level 9; the
-smallest of the encoder's output and the re-encodings is kept), checks the
-budget, and writes <out>/<commit>/manifest.json. Layout:
+smallest of the encoder's output and the re-encodings is kept) and checks the
+budget. A Gallery page still over it after that is captured again at scale 1
+and listed as rescaled (its manifest and pin entries carry "scale": 1, so the
+docs show it at its logical size); none is dropped. Then it writes
+<out>/<commit>/manifest.json. Layout:
 
     <out>/<commit>/controls/<control id>.png
     <out>/<commit>/pages/<page id>.png
@@ -47,8 +52,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-BUDGET_BYTES: int = 40 * 1024
+# The docs previews' budget per image (owner, 2026-12-20).
+DOCS_BUDGET_BYTES: int = 512 * 1024
 SCALE: str = "2"
+# A Gallery page over the budget at SCALE is captured again at this scale.
+FALLBACK_SCALE: str = "1"
 THEME: str = "gui-theme"
 PAGE_SPECS: Path = ROOT / "demo" / "gallery_page_specs.hpp"
 PIN: Path = ROOT / "docs" / "previews.json"
@@ -255,15 +263,20 @@ def capture_commands(capture: Path, gallery: Path | None, folder: Path, pages: S
     commands: list[tuple[str, list[str]]] = [("controls", controls)]
     if gallery is not None:
         for page in pages:
-            commands.append((f"pages/{page}", [
-                str(gallery), "--page", page, "--capture", str(folder / "pages" / f"{page}.png"), "--headless",
-                "--theme-base", THEME, "--scheme", "light", "--scale", SCALE]))
+            commands.append((f"pages/{page}", page_command(gallery, folder, page, SCALE)))
     return commands
 
 
-def finish(folder: Path, commit: str, budget: int) -> tuple[dict, list[str]]:
+def page_command(gallery: Path, folder: Path, page: str, scale: str) -> list[str]:
+    """The Gallery's headless capture of one page at `scale`."""
+    return [str(gallery), "--page", page, "--capture", str(folder / "pages" / f"{page}.png"), "--headless",
+            "--theme-base", THEME, "--scheme", "light", "--scale", scale]
+
+
+def finish(folder: Path, commit: str, budget: int, scales: dict[str, int] | None = None) -> tuple[dict, list[str]]:
     """Re-encodes every PNG under `folder`, returning the manifest and the
-    images over `budget` (bytes)."""
+    images over `budget` (bytes). `scales` names the images captured at
+    another scale than SCALE."""
     images: dict[str, dict] = {}
     over: list[str] = []
     for path in sorted(folder.glob("*/*.png")):
@@ -272,6 +285,8 @@ def finish(folder: Path, commit: str, budget: int) -> tuple[dict, list[str]]:
         path.write_bytes(result.data)
         images[name] = {"width": result.width, "height": result.height, "bytes": len(result.data),
                         "palette": result.palette}
+        if scales is not None and name in scales:
+            images[name]["scale"] = scales[name]
         if len(result.data) > budget:
             over.append(f"{name}: {len(result.data)} bytes")
     manifest = {"commit": commit, "theme": THEME, "scheme": "light", "scale": int(SCALE), "budget": budget,
@@ -280,7 +295,7 @@ def finish(folder: Path, commit: str, budget: int) -> tuple[dict, list[str]]:
 
 
 def pin(manifest: dict, path: Path) -> None:
-    images = {name: {key: entry[key] for key in ("width", "height", "bytes")}
+    images = {name: {key: entry[key] for key in ("width", "height", "bytes", "scale") if key in entry}
               for name, entry in sorted(manifest["images"].items())}
     path.write_text(json.dumps({"capture": manifest["commit"], "images": images}, indent=1) + "\n",
                     encoding="utf-8")
@@ -300,7 +315,7 @@ def main(argv: list[str] | None = None, runner: Runner = run_subprocess) -> int:
     parser.add_argument("--no-pages", action="store_true", help="capture the controls only")
     parser.add_argument("--page", action="append", default=[], help="only this Gallery page (repeatable)")
     parser.add_argument("--only", action="append", default=[], help="only this control id (repeatable)")
-    parser.add_argument("--budget", type=int, default=BUDGET_BYTES, help=argparse.SUPPRESS)
+    parser.add_argument("--budget", type=int, default=DOCS_BUDGET_BYTES, help=argparse.SUPPRESS)
     parser.add_argument("--pin", action="store_true", help="write docs/previews.json when every image passes")
     arguments = parser.parse_args(argv)
 
@@ -320,9 +335,26 @@ def main(argv: list[str] | None = None, runner: Runner = run_subprocess) -> int:
         if completed.returncode != 0:
             failed.append(f"{what}: exit {completed.returncode}: {completed.stderr.strip()[-400:]}")
     manifest, over = finish(folder, commit, arguments.budget)
+    # A page over the budget is captured again at the fallback scale, listed,
+    # never dropped.
+    rescaled: dict[str, int] = {}
+    if gallery is not None:
+        for line in over:
+            name = line.split(":", 1)[0]
+            if not name.startswith("pages/"):
+                continue
+            completed = runner(page_command(gallery, folder, name[len("pages/"):], FALLBACK_SCALE))
+            if completed.returncode != 0:
+                failed.append(f"{name} at scale {FALLBACK_SCALE}: exit {completed.returncode}: "
+                              f"{completed.stderr.strip()[-400:]}")
+            rescaled[name] = int(FALLBACK_SCALE)
+        if rescaled:
+            manifest, over = finish(folder, commit, arguments.budget, rescaled)
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     print(f"capture_previews: {len(manifest['images'])} images in {folder}, "
           f"{sum(entry['bytes'] for entry in manifest['images'].values())} bytes")
+    for name in sorted(rescaled):
+        print(f"capture_previews: rescaled {name} to scale {rescaled[name]} (over the budget at scale {SCALE})")
     for line in failed:
         print(f"capture_previews: failed {line}", file=sys.stderr)
     for line in over:
