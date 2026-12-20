@@ -13,7 +13,7 @@ the properties by area and covers text and fonts; the detail pages cover the res
 
 | Area | Properties | Details |
 |---|---|---|
-| fills | `background-color`, `background-image`, `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither`, `gradient-stucco`, `rim-relief`, `rim-shade`, `rim-light`, `overlay-image` | [Theme fills and gradients](theme-fills.md) |
+| fills | `background-color`, `background-image`, `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither`, `gradient-stucco`, `overlay-image` | [Theme fills and gradients](theme-fills.md) |
 | images in fills | linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()` | [Theme fills and gradients](theme-fills.md) |
 | borders | `border`, `border-<edge>`, `border-width`, `border-color`, `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`), `border-radius` (1 to 4 values), `border-image`, `outline`, `outline-style` (`auto`, `solid`, `dotted`, `none`), `outline-offset`, `default-outline`, `keylines`, `shape` | below |
 | shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (optional `spread()` on a control or named part), `glow`, `glow-placement`, `surface-finish`, `reflection` | [Seats](theme-fills.md#seats), [Text shadows](theme-fills.md#text-shadows), [Reflections](theme-filters-and-masks.md#reflections) |

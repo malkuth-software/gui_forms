@@ -11,6 +11,9 @@ file through `PrivateFontCollection`; a GUI.Forms control draws only packed face
 the machine's fonts never change what it draws. The faces themselves are listed in
 [GUI.Forms factory bundle](factory-bundle.md).
 
+What the pack buys a program, set against the system fonts other toolkits use, is in
+[About GUI.Forms](about-gui-forms.md#fonts-that-ship-inside-the-program).
+
 ## Groups
 
 {src}`assets/fonts/font-pack.manifest` assigns every face of

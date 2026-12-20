@@ -55,7 +55,7 @@ check-box::part(well), radio-button::part(well) {
 
 ## A part shows how it is operated
 
-- **One light, from the upper left.** Seats, surface finishes and rim relief are lit
+- **One light, from the upper left.** Seats, surface finishes and dithered plates are lit
   from the upper left. A theme's own gradients and
   `box-shadow` agree with that light, or the window shows two light sources.
 - **Height by role.** `seat` raises a key above its panel with a contact shadow and

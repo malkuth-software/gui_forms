@@ -1,12 +1,14 @@
 (anywhere-from-anywhere)=
 # Anywhere-From-Anywhere C++ compiling Without the Headache
 
-Any developer machine builds a GUI.Forms program for every target, with one pinned compiler
-and nothing else from the target's vendor. GUI.Forms gets there by owning the part of a
-build that makes cross-compiling hard: the platform's development kit. Clang already
-compiles for every target from every host. STXlib supplies, as its own source, what each
-platform's kit supplies around the compiler. The machine you build on is then a matter of
-cost and convenience, and the platforms you ship to are outputs of one build.
+The premise is that any machine builds a C++ program for any platform. A developer on a
+Linux laptop produces the Windows, macOS and Linux programs a release needs. A build farm
+runs on whatever hardware is cheapest. Two machines building one commit produce the same
+files. Go developers work this way. Most C++ developers cannot, and the reason is not the
+compiler.
+
+This page is about that premise: why C++ cross-compiling is hard, what it takes in
+general to make it ordinary, and how GUI.Forms and STXlib meet each requirement.
 
 ## The kit is the hard part
 
@@ -22,11 +24,26 @@ Mach-O and PE from any host. What does not travel is the kit around the compiler
 | C++ runtime | the standard library and the exception ABI | the vendor's own, at the vendor's version |
 | The vendor's tools | Visual Studio, the Windows SDK, MinGW, Xcode | each installs on its own operating system |
 
-A team that depends on these kits needs a machine of each kind to build at all, and a CI
+A project that depends on these kits needs a machine of each kind to build at all, and a CI
 farm of each kind to build every change. The kits' versions drift between machines, so two
 builds of one commit differ in ways nobody chose.
 
-## One compiler, one platform layer
+## What it takes
+
+Making the kit portable comes down to three requirements, whatever the project:
+
+- **One pinned compiler on every host.** The same compiler release, with its own linker,
+  builds every target, and the build refuses any other. A build is then reproducible from the
+  commit and the target, never from whatever a machine happens to have installed.
+- **A platform layer the project owns as source.** The declarations, import descriptions,
+  C runtime and C++ runtime for each target are part of the project, generated or written
+  once and kept in version control, instead of installed per machine from the vendor.
+- **Outputs that depend on nothing but their inputs.** No host path, timestamp or
+  host-installed library enters a build. Two hosts building one commit for one target then
+  produce the same bytes, and that sameness is the proof that the first two requirements
+  hold.
+
+## How GUI.Forms meets them
 
 GUI.Forms pins one compiler and owns one platform layer.
 
@@ -43,7 +60,7 @@ GUI.Forms pins one compiler and owns one platform layer.
 Together they make a build a function of the commit and the target. The host contributes
 the compiler binary, which is the same everywhere, and nothing else.
 
-## How STXlib carries the kit
+### How STXlib carries the kit
 
 | Target | Declarations | Import descriptions | Runtimes |
 |---|---|---|---|
@@ -56,7 +73,7 @@ Windows build by checking the include search list, every link input and every im
 imports against the own runtime ([Windows builds](../building/windows-builds.md)). A
 Windows program imports system DLLs only, so a copied build directory runs as it is.
 
-### The membrane
+#### The membrane
 
 STXlib's membrane takes the C library and C++ runtime a host has and puts one interface in
 front of them. GUI.Forms calls STXlib, never the host's `std` or libc directly. What the
@@ -68,7 +85,7 @@ Kit is built against Haiku's libstdc++, whose classes GUI.Forms' window derives 
 sit under the membrane. STXlib has a Haiku host family, GUI.Forms has a Haiku surface, and
 the engine above them is the same source as on every other target.
 
-### macOS, the way Go builds darwin
+#### macOS, the way Go builds darwin
 
 Go has built darwin binaries on any host since Go 1.12. Its runtime calls `libSystem.dylib`
 by name, its linker writes the Mach-O load and bind commands itself, and its darwin
@@ -95,7 +112,9 @@ produces macOS programs.
 ## Hosts matter; targets are outputs
 
 A host is where a developer or a build machine is. A target is a file the build writes.
-GUI.Forms measures its toolchain by its hosts: the five kinds of machine developers and CI
+A cross toolchain is worth what it frees, and it frees hosts: every machine a team already
+owns becomes a build machine for every target. So a toolchain is measured by its hosts.
+GUI.Forms measures its own by the five kinds of machine developers and CI
 use, each building the same five targets.
 
 ![A grid of five hosts by five targets. Linux x86-64, Linux arm64, Windows x86-64 and macOS arm64 each build and test for themselves on every change, and Windows arm64 does so on every push to main. macOS arm64 compiles the tree for Windows x86-64. Linux x86-64 has a first proof for macOS arm64. The other eighteen pairs are not built.](diagrams/build-matrix.svg)

@@ -11,6 +11,9 @@ has no counterpart. The nearest .NET type is `System.IO.Pipelines`, whose
 `PipeOptions` pause and resume the writer at byte thresholds; Qt's
 `QAbstractSocket` buffers without limit unless `setReadBufferSize` sets one.
 
+Its latency against blocking pipes, and why it matters for reliability, is in
+[Reliability by design](reliability.md#io-that-never-makes-the-program-allocate).
+
 ## Limits fixed at creation
 
 `LoopLimits` sets the loop's memory once. The total is streams × (window +
