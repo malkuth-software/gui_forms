@@ -47,6 +47,7 @@ void Command::set_text(std::string text) {
         return;
     }
     state_.text = std::move(text);
+    detail::note_command_described();
     publish_state();
 }
 
@@ -67,6 +68,7 @@ void Command::set_description(std::string value) {
         return;
     }
     state_.description = std::move(value);
+    detail::note_command_described();
     publish_state();
 }
 
@@ -85,6 +87,7 @@ void Command::set_shortcut(std::string value) {
         return;
     }
     state_.shortcut = std::move(value);
+    detail::note_command_described();
     publish_state();
 }
 
@@ -173,6 +176,7 @@ void Command::set_destructive(bool destructive) {
         return;
     }
     state_.destructive = destructive;
+    detail::note_command_described();
     publish_state();
 }
 
