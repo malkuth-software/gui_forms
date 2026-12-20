@@ -177,6 +177,8 @@ struct McpTransport::State final {
     bool serving{};
     // The specs bound now, by name; a sync binds only what changed.
     std::vector<ToolSpec> bound{};
+    // The skills bound now; a sync swaps only the ones that changed.
+    std::vector<StaticSkill> skills{};
 };
 
 namespace {
@@ -208,6 +210,57 @@ bool bind_one(McpTransport::State& state, const ToolSpec& spec) {
     if (status.failed()) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: the tool %s could not be bound\n", spec.name.c_str()));
+        return false;
+    }
+    return true;
+}
+
+bool same_skill(const StaticSkill& left, const StaticSkill& right) {
+    if (left.path != right.path || left.name != right.name || left.description != right.description ||
+        left.body != right.body || left.metadata.size() != right.metadata.size() ||
+        left.files.size() != right.files.size()) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < left.metadata.size(); ++index) {
+        if (left.metadata[index].key != right.metadata[index].key ||
+            left.metadata[index].value != right.metadata[index].value) {
+            return false;
+        }
+    }
+    for (std::size_t index = 0U; index < left.files.size(); ++index) {
+        if (left.files[index].path != right.files[index].path || left.files[index].bytes != right.files[index].bytes) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Binds one skill (the server copies it, writes SKILL.md and computes the
+// digests); false (said on stderr) when the server refuses it.
+bool bind_skill(McpTransport::State& state, const StaticSkill& skill) {
+    std::vector<stxlib::mcp::SkillMetadata> metadata{};
+    for (const SkillMetadataText& member : skill.metadata) {
+        metadata.push_back(stxlib::mcp::SkillMetadata{text_view(member.key), text_view(member.value)});
+    }
+    std::vector<stxlib::mcp::SkillFile> files{};
+    for (const SkillFileText& file : skill.files) {
+        const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(file.bytes.data()),
+                                               file.bytes.size());
+        files.push_back(stxlib::mcp::SkillFile{text_view(file.path), bytes, stxlib::TextView{}});
+    }
+    stxlib::mcp::SkillSpec spec{};
+    spec.path = text_view(skill.path);
+    spec.frontmatter.name = text_view(skill.name);
+    spec.frontmatter.description = text_view(skill.description);
+    spec.frontmatter.metadata = stxlib::View<stxlib::mcp::SkillMetadata>(metadata.data(), metadata.size());
+    spec.body = text_view(skill.body);
+    spec.files = stxlib::View<stxlib::mcp::SkillFile>(files.data(), files.size());
+    const stxlib::OperationStatus status = state.server.bind_skill(spec);
+    if (status.failed()) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the skill %s could not be bound: %.*s\n",
+                                       skill.path.c_str(), static_cast<int>((*status.error()).message().count()),
+                                       (*status.error()).message().data()));
         return false;
     }
     return true;
@@ -254,7 +307,8 @@ void McpTransport::wait() noexcept {
 }
 
 bool McpTransport::serve(const std::string& identity, const std::string& instructions, const std::string& app_note,
-                         const std::vector<ToolSpec>& specs, std::string& error) {
+                         const std::vector<ToolSpec>& specs, const std::vector<StaticSkill>& skills,
+                         std::string& error) {
     State& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     if (state.serving) {
@@ -291,6 +345,12 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
     for (const ToolSpec& spec : specs) {
         if (bind_one(state, spec)) {
             state.bound.push_back(spec);
+        }
+    }
+    // The session's skills (SEP-2640): static content, bound once.
+    for (const StaticSkill& skill : skills) {
+        if (bind_skill(state, skill)) {
+            state.skills.push_back(skill);
         }
     }
     if (!state.app_note.empty()) {
@@ -383,6 +443,45 @@ void McpTransport::bind_tools(const std::vector<ToolSpec>& specs) {
     }
 }
 
+void McpTransport::bind_skills(const std::vector<StaticSkill>& skills) {
+    State& state = *state_;
+    const stxlib::ScopedLock lock(state.mutex);
+    if (!state.serving) {
+        return;
+    }
+    // Whole skills only: a skill's files and digests are immutable while it
+    // is bound, so a changed one is unbound and its new content bound.
+    std::size_t index = 0U;
+    while (index < state.skills.size()) {
+        const StaticSkill& old = state.skills[index];
+        bool kept = false;
+        for (const StaticSkill& skill : skills) {
+            if (same_skill(old, skill)) {
+                kept = true;
+                break;
+            }
+        }
+        if (kept) {
+            ++index;
+            continue;
+        }
+        static_cast<void>(state.server.unbind_skill(text_view(old.path)));
+        state.skills.erase(state.skills.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+    for (const StaticSkill& skill : skills) {
+        bool present = false;
+        for (const StaticSkill& old : state.skills) {
+            if (old.path == skill.path) {
+                present = true;
+                break;
+            }
+        }
+        if (!present && bind_skill(state, skill)) {
+            state.skills.push_back(skill);
+        }
+    }
+}
+
 #else
 
 struct McpTransport::State final {};
@@ -401,7 +500,7 @@ void McpTransport::request_stop() noexcept {}
 void McpTransport::wait() noexcept {}
 
 bool McpTransport::serve(const std::string&, const std::string&, const std::string&, const std::vector<ToolSpec>&,
-                         std::string& error) {
+                         const std::vector<StaticSkill>&, std::string& error) {
     error = "this build has no MCP transport";
     return false;
 }
@@ -417,6 +516,8 @@ McpTransport::~McpTransport() = default;
 void McpTransport::stop() noexcept {}
 
 void McpTransport::bind_tools(const std::vector<ToolSpec>&) {}
+
+void McpTransport::bind_skills(const std::vector<StaticSkill>&) {}
 
 #endif
 

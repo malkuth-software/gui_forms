@@ -330,5 +330,55 @@ struct ModelInspectSectionRegistration final {
                                                                                            ModelInspectHandler handler,
                                                                                            void* context);
 
+// ---- skills (MCP SEP-2640) ----
+//
+// GUI.Forms serves MCP skills: skill://gui-forms/gui-forms-interface (how
+// to find, read and operate controls) and one skill for the program,
+// skill://<identity>/<name>/, generated from what the program has declared
+// already: its note (set_model_app_note) as SKILL.md's body, its commands,
+// its own tools and its declared help topics (HelpTopic). Same inputs, same
+// bytes, so a host's approval of a skill holds from run to run.
+//
+// A program adds a static skill of its own here: content it embeds at build
+// time, registered in code, never read from a folder at run time. It is
+// served under the program's own prefix, skill://<identity>/<name>/ (the
+// identity is the program's MCP identity, set_mcp_identity or made from the
+// program identity), so no program can claim gui-forms/ or another's
+// prefix. The server writes SKILL.md's frontmatter from `name` and
+// `description`; `body` follows it. Registered before the MCP session
+// starts: a session serves the skills it found when it started.
+
+// One supporting file: `path` within the skill ("examples/sprites.md"),
+// segments of A-Z, a-z, 0-9, '-', '.', '_', '~', separated by '/'; the
+// bytes are copied.
+struct GUI_FORMS_API ModelSkillFile final {
+    const char* path{};
+    const unsigned char* bytes{};
+    std::size_t byte_count{};
+};
+
+// `name`: the skill's name and last path segment, 1 to 64 of a-z, 0-9 and
+// '-' (the Agent Skills rule). `description`: 1 to 1024 characters.
+struct GUI_FORMS_API ModelSkillSpec final {
+    const char* name{};
+    const char* description{};
+    const char* body{};
+    const ModelSkillFile* files{};
+    std::size_t file_count{};
+};
+
+// The most skills a program registers.
+inline constexpr std::size_t maximum_model_skills = 16U;
+
+// Declares a static skill; the spec is copied. invalid_name for a bad name,
+// duplicate for a name registered already, full past maximum_model_skills,
+// invalid_spec for a missing description, text that is not UTF-8 or a file
+// without a path. The skill's paths and limits (512 files, 16 MiB) are
+// checked when it is bound; a refusal there is said on standard error.
+// Any thread.
+[[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_skill(const ModelSkillSpec& spec);
+// Withdraws the skill `name` from the next session; false when none has it.
+GUI_FORMS_API bool unregister_model_skill(const char* name);
+
 } // namespace automation
 } // namespace gui_forms

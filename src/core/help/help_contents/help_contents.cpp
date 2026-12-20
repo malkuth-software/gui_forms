@@ -22,6 +22,8 @@ namespace {
 // initialization finds the list ready.
 constinit HelpTopic* declared_first = nullptr;
 constinit HelpTopic* declared_last = nullptr;
+// Counts every declaration and destruction (declared_topic_generation).
+constinit std::uint64_t declared_generation = 0U;
 
 [[nodiscard]] std::string_view last_segment(std::string_view stable_id GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::size_t dot = stable_id.rfind('.');
@@ -125,6 +127,7 @@ HelpTopic::HelpTopic(StableId stable_id, std::string title, std::string body, He
         declared_first = this;
     }
     declared_last = this;
+    ++declared_generation;
 }
 
 HelpTopic::~HelpTopic() {
@@ -138,10 +141,15 @@ HelpTopic::~HelpTopic() {
     } else {
         declared_last = previous_;
     }
+    ++declared_generation;
 }
 
 const HelpTopic* HelpTopic::first() noexcept {
     return declared_first;
+}
+
+std::uint64_t declared_topic_generation() noexcept {
+    return declared_generation;
 }
 
 void collect_declared_topics(std::vector<HelpTopicPlacement>& placements) {
