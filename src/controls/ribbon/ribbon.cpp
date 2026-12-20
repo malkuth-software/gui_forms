@@ -755,12 +755,9 @@ void Ribbon::set_tabs(std::vector<RibbonTabSpec> tabs, std::vector<RibbonTabSetS
     last_core_tab_.reset();
     first_group_ = 0U;
     hot_ = Hit{};
-    pressed_command_.reset();
-    pressed_launcher_.reset();
-    pressed_group_.reset();
-    pressed_tab_.reset();
-    held_tab_.reset();
-    pressed_scroll_ = Hit::Kind::none;
+    // The press on a part of the old definition goes; File's and help's stay.
+    drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::group_button, Hit::Kind::tab,
+                Hit::Kind::scroll_left, Hit::Kind::scroll_right});
     stop_.reset();
     ++content_generation_;
     advance_layout_revision();
@@ -907,9 +904,7 @@ void Ribbon::select_tab(std::size_t tab, SelectionCause cause) {
     first_group_ = 0U;
     advance_layout_revision();
     hot_ = Hit{};
-    pressed_command_.reset();
-    pressed_launcher_.reset();
-    pressed_group_.reset();
+    drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::group_button});
     const Stop* const held_stop = stop_.value();
     if (held_stop != nullptr && !(*held_stop).on_tab_row()) {
         stop_.set(Stop{StopKind::tab, tab, {}});
@@ -1040,6 +1035,34 @@ bool Ribbon::holds(const stxlib::Optional<Stop>& held, const Stop& value) noexce
     const Stop* const current = held.value();
     const bool result = current != nullptr && *current == value;
     return result;
+}
+
+Ribbon::Hit::Kind Ribbon::pressed_kind() const noexcept {
+    const Press* const press = pressed_.value();
+    const Hit::Kind kind = press != nullptr ? (*press).part.kind : Hit::Kind::none;
+    return kind;
+}
+
+bool Ribbon::pressed_at(Hit::Kind kind, std::size_t index) const noexcept {
+    const Press* const press = pressed_.value();
+    const bool result = press != nullptr && (*press).part.kind == kind && (*press).part.index == index;
+    return result;
+}
+
+bool Ribbon::command_pressed(CommandAddress address) const noexcept {
+    const Press* const press = pressed_.value();
+    const bool result = press != nullptr && (*press).part.kind == Hit::Kind::command && (*press).part.command == address;
+    return result;
+}
+
+void Ribbon::drop_press(std::initializer_list<Hit::Kind> kinds) noexcept {
+    const Hit::Kind held = pressed_kind();
+    for (const Hit::Kind kind : kinds) {
+        if (held == kind && kind != Hit::Kind::none) {
+            pressed_.reset();
+            return;
+        }
+    }
 }
 
 // The command's text as authored, mnemonic marker included: its own, or its
@@ -1397,7 +1420,7 @@ Ribbon::TabParts Ribbon::tab_parts(const Layout& placed, std::size_t tab) const 
     const double taper = shaped ? std::clamp(metrics.taper * effective_text_scale(), 0.0, bounds.width) : 0.0;
     parts.tab_hover.drawn.set(Rect{bounds.x, bounds.y, bounds.width - taper, bounds.height});
     AnatomyStateSet hover = hover_layer_states(drawn_states);
-    if (holds(held_tab_, tab) && drawn_states.contains(AnatomyState::hot)) {
+    if (pressed_at(Hit::Kind::tab, tab) && drawn_states.contains(AnatomyState::hot)) {
         hover.insert(AnatomyState::pressed);
     }
     parts.tab_hover.drawn_states.set(hover);
@@ -1498,7 +1521,7 @@ Ribbon::GroupParts Ribbon::group_parts(const Layout& placed, std::size_t group) 
         if (hot_.kind == Hit::Kind::launcher && hot_.index == group) {
             states.insert(AnatomyState::hot);
         }
-        if (holds(pressed_launcher_, group)) {
+        if (pressed_at(Hit::Kind::launcher, group)) {
             states.insert(AnatomyState::pressed);
         }
         if (stop_focus_visible(Stop{StopKind::launcher, group, {}})) {
@@ -1622,7 +1645,8 @@ Ribbon::CommandParts Ribbon::command_parts(const Layout& placed, CommandAddress 
         if (states.contains(AnatomyState::hot)) {
             parts.command_arrow.states.insert(AnatomyState::hot);
         }
-        if (holds(pressed_command_, address) && pressed_zone_ == CommandZone::arrow) {
+        const Press* const press = pressed_.value();
+        if (command_pressed(address) && (*press).part.zone == CommandZone::arrow) {
             parts.command_arrow.states.insert(AnatomyState::pressed);
         }
     }
@@ -1661,7 +1685,7 @@ Ribbon::Parts Ribbon::control_parts(const Layout& placed) const {
     if (hot_.kind == Hit::Kind::application) {
         application.insert(AnatomyState::hot);
     }
-    if (application_pressed_) {
+    if (pressed_kind() == Hit::Kind::application) {
         application.insert(AnatomyState::pressed);
     }
     if (file_area_open()) {
@@ -1686,13 +1710,13 @@ Ribbon::Parts Ribbon::control_parts(const Layout& placed) const {
     if (hot_.kind == Hit::Kind::scroll_left) {
         left.insert(AnatomyState::hot);
     }
-    if (pressed_scroll_ == Hit::Kind::scroll_left) {
+    if (pressed_kind() == Hit::Kind::scroll_left) {
         left.insert(AnatomyState::pressed);
     }
     if (hot_.kind == Hit::Kind::scroll_right) {
         right.insert(AnatomyState::hot);
     }
-    if (pressed_scroll_ == Hit::Kind::scroll_right) {
+    if (pressed_kind() == Hit::Kind::scroll_right) {
         right.insert(AnatomyState::pressed);
     }
     record.scroll_left.states = left;
@@ -1705,7 +1729,7 @@ Ribbon::Parts Ribbon::control_parts(const Layout& placed) const {
     if (hot_.kind == Hit::Kind::help) {
         help.insert(AnatomyState::hot);
     }
-    if (help_pressed_) {
+    if (pressed_kind() == Hit::Kind::help) {
         help.insert(AnatomyState::pressed);
     }
     if (stop_focus_visible(Stop{StopKind::help, 0U, {}})) {
@@ -1813,7 +1837,7 @@ AnatomyStateSet Ribbon::command_states(CommandAddress address) const {
     if (enabled && !hosted((*spec).kind) && hot_.kind == Hit::Kind::command && hot_.command == address) {
         states.insert(AnatomyState::hot);
     }
-    if (holds(pressed_command_, address)) {
+    if (command_pressed(address)) {
         states.insert(AnatomyState::pressed);
     }
     if (command_checked(*spec)) {
@@ -1833,7 +1857,7 @@ AnatomyStateSet Ribbon::group_button_states(std::size_t group) const {
     if (hot_.kind == Hit::Kind::group_button && hot_.index == group) {
         states.insert(AnatomyState::hot);
     }
-    if (holds(pressed_group_, group)) {
+    if (pressed_at(Hit::Kind::group_button, group)) {
         states.insert(AnatomyState::pressed);
     }
     if (holds(overlay_group_index(), group)) {
@@ -2537,6 +2561,9 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
     event.handled = true;
     if (hit.kind == Hit::Kind::application) {
         stop_.set(Stop{StopKind::application, 0U, {}});
+        // File shows pressed until the release, its menu open or not.
+        pressed_.set(Press{Hit{Hit::Kind::application, 0U, {}, CommandZone::none}, false});
+        repaint_part(Hit::Kind::application, 0U, {});
         if (application_open_) {
             close_menus();
         } else {
@@ -2545,46 +2572,43 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
     } else if (hit.kind == Hit::Kind::tab) {
         // The held tab's hover layer shows the dithered dent until the
         // release (rendering reference §2, "Pressed is a dent").
-        if (selectable(hit.index)) {
-            stop_.set(Stop{StopKind::tab, hit.index, {}});
-            held_tab_.set(hit.index);
-            repaint_part(Hit::Kind::tab, hit.index, {});
-        }
         // On the press (Office's way), or, while tabs_activate_on_release
         // holds, on the release over the same tab.
+        const bool on_release = tabs_activate_on_release.read();
+        if (selectable(hit.index)) {
+            stop_.set(Stop{StopKind::tab, hit.index, {}});
+            pressed_.set(Press{Hit{Hit::Kind::tab, hit.index, {}, CommandZone::none}, on_release});
+            repaint_part(Hit::Kind::tab, hit.index, {});
+        }
         const Control::Ptr lifetime = shared_from_this();
-        if (tabs_activate_on_release.read()) {
-            if (selectable(hit.index)) {
-                pressed_tab_.set(hit.index);
-            }
-        } else {
+        if (!on_release) {
             click_tab(hit.index);
         }
         // Selecting a tab clears the hot part (select_tab); tabs never move
         // sideways on selection, so the tab under the held pointer is hot
         // again and its dent shows until the release.
-        if (is_alive() && holds(held_tab_, hit.index) && hot_.kind == Hit::Kind::none) {
+        if (is_alive() && pressed_at(Hit::Kind::tab, hit.index) && hot_.kind == Hit::Kind::none) {
             set_hot(hit);
         }
     } else if (hit.kind == Hit::Kind::help) {
         stop_.set(Stop{StopKind::help, 0U, {}});
-        help_pressed_ = true;
+        pressed_.set(Press{hit, false});
         repaint_part(hit.kind, hit.index, hit.command);
     } else if (hit.kind == Hit::Kind::launcher) {
         stxlib::Optional<Stop>& target = overlay_focused_ ? overlay_stop_ : stop_;
         target.set(Stop{StopKind::launcher, hit.index, {}});
-        pressed_launcher_.set(hit.index);
+        pressed_.set(Press{hit, false});
         repaint_part(hit.kind, hit.index, hit.command);
     } else if (hit.kind == Hit::Kind::group_button) {
         stop_.set(Stop{StopKind::group_button, hit.index, {}});
-        pressed_group_.set(hit.index);
+        pressed_.set(Press{hit, false});
         repaint_part(hit.kind, hit.index, hit.command);
         const RibbonGroupSpec* const group = selected_group(hit.index);
         if (group != nullptr) {
             static_cast<void>(show_group_overlay((*group).stable_id, MenuOpenMode::pointer));
         }
     } else if (hit.kind == Hit::Kind::scroll_left || hit.kind == Hit::Kind::scroll_right) {
-        pressed_scroll_ = hit.kind;
+        pressed_.set(Press{Hit{hit.kind, 0U, {}, CommandZone::none}, false});
         scroll_groups(hit.kind == Hit::Kind::scroll_right);
         invalidate(Dirty::paint);
     } else if (hit.kind == Hit::Kind::command) {
@@ -2614,8 +2638,7 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
             }
             return;
         }
-        pressed_command_.set(hit.command);
-        pressed_zone_ = hit.zone;
+        pressed_.set(Press{hit, false});
         repaint_part(hit.kind, hit.index, hit.command);
     }
 }
@@ -2623,66 +2646,41 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
 // A primary release on `hit`: a click is a press and release on the same
 // part.
 void Ribbon::release(const Hit& hit, PointerEvent& event) {
-    const stxlib::Optional<std::size_t> held_tab = held_tab_;
-    held_tab_.reset();
-    const std::size_t* const released_tab = held_tab.value();
-    if (released_tab != nullptr && *released_tab < tabs_.size()) {
-        repaint_part(Hit::Kind::tab, *released_tab, {});
+    const stxlib::Optional<Press> held = pressed_;
+    pressed_.reset();
+    const Press* const press = held.value();
+    if (press == nullptr) {
+        return;
     }
-    const stxlib::Optional<CommandAddress> pressed_held = pressed_command_;
-    const CommandAddress* const pressed = pressed_held.value();
-    const CommandZone zone = pressed_zone_;
-    const stxlib::Optional<std::size_t> launcher_held = pressed_launcher_;
-    const std::size_t* const launcher = launcher_held.value();
-    const bool group = pressed_group_.present();
-    const stxlib::Optional<std::size_t> pressed_group_held = pressed_group_;
-    const std::size_t* const pressed_group = pressed_group_held.value();
-    const Hit::Kind pressed_scroll = pressed_scroll_;
-    const bool scroll = pressed_scroll_ != Hit::Kind::none;
-    const stxlib::Optional<std::size_t> tab = pressed_tab_;
-    pressed_tab_.reset();
-    if (tab.present()) {
-        event.handled = true;
-        const std::size_t pressed_tab = *tab.value();
-        if (hit.kind == Hit::Kind::tab && hit.index == pressed_tab) {
-            click_tab(pressed_tab);
+    const Hit part = (*press).part;
+    if (part.kind == Hit::Kind::tab) {
+        if (part.index < tabs_.size()) {
+            repaint_part(Hit::Kind::tab, part.index, {});
+        }
+        // A tab pressed with tabs_activate_on_release selects on the release
+        // over it; one selected on the press leaves the release unhandled.
+        if ((*press).activates_on_release) {
+            event.handled = true;
+            if (hit.kind == Hit::Kind::tab && hit.index == part.index) {
+                click_tab(part.index);
+            }
         }
         return;
     }
-    if (help_pressed_) {
-        help_pressed_ = false;
-        event.handled = true;
-        repaint_part(Hit::Kind::help, 0U, {});
+    event.handled = true;
+    repaint_part(part.kind, part.index, part.command);
+    if (part.kind == Hit::Kind::help) {
         if (hit.kind == Hit::Kind::help && effectively_enabled()) {
             request_help();
         }
-        return;
-    }
-    if (pressed == nullptr && launcher == nullptr && !group && !scroll) {
-        return;
-    }
-    pressed_command_.reset();
-    pressed_zone_ = CommandZone::none;
-    pressed_launcher_.reset();
-    pressed_group_.reset();
-    pressed_scroll_ = Hit::Kind::none;
-    if (pressed != nullptr) {
-        repaint_part(Hit::Kind::command, 0U, *pressed);
-    }
-    if (launcher != nullptr) {
-        repaint_part(Hit::Kind::launcher, *launcher, {});
-    }
-    if (pressed_group != nullptr) {
-        repaint_part(Hit::Kind::group_button, *pressed_group, {});
-    }
-    if (scroll) {
-        repaint_part(pressed_scroll, 0U, {});
-    }
-    event.handled = true;
-    if (pressed != nullptr && hit.kind == Hit::Kind::command && hit.command == *pressed && hit.zone == zone) {
-        click_command(*pressed);
-    } else if (launcher != nullptr && hit.kind == Hit::Kind::launcher && hit.index == *launcher) {
-        launch(*launcher);
+    } else if (part.kind == Hit::Kind::command) {
+        if (hit.kind == Hit::Kind::command && hit.command == part.command && hit.zone == part.zone) {
+            click_command(part.command);
+        }
+    } else if (part.kind == Hit::Kind::launcher) {
+        if (hit.kind == Hit::Kind::launcher && hit.index == part.index) {
+            launch(part.index);
+        }
     }
 }
 
@@ -3582,10 +3580,11 @@ bool Ribbon::agrees_with_itself() const noexcept {
     if (selected_tab_.present() && *selected_tab_.value() >= tabs_.size()) {
         return false;
     }
-    if (pressed_tab_.present() && *pressed_tab_.value() >= tabs_.size()) {
+    const Press* const press = pressed_.value();
+    if (press != nullptr && (*press).part.kind == Hit::Kind::tab && (*press).part.index >= tabs_.size()) {
         return false;
     }
-    if (held_tab_.present() && *held_tab_.value() >= tabs_.size()) {
+    if (press != nullptr && (*press).part.kind == Hit::Kind::none) {
         return false;
     }
     // The group overlay held names a group of the selected tab, and each
@@ -3628,14 +3627,15 @@ void Ribbon::finish_group_overlay() noexcept {
     move_hosted_to_ribbon(group_overlay_);
     const stxlib::Optional<std::size_t> open_group_held = overlay_group_index();
     const std::size_t* const open_group = open_group_held.value();
-    const CommandAddress* const pressed = pressed_command_.value();
-    if (open_group != nullptr && pressed != nullptr && (*pressed).group == *open_group) {
-        pressed_command_.reset();
+    const Press* const pressed = pressed_.value();
+    if (open_group != nullptr && pressed != nullptr && (*pressed).part.kind == Hit::Kind::command &&
+        (*pressed).part.command.group == *open_group) {
+        pressed_.reset();
     }
     group_presentation_.finish_closing();
     overlay_stop_.reset();
     overlay_focused_ = false;
-    pressed_group_.reset();
+    drop_press({Hit::Kind::group_button});
     hot_ = Hit{};
     if (!is_alive()) {
         return;
@@ -3935,10 +3935,7 @@ void Ribbon::finish_plane_popup() noexcept {
     overlay_stop_.reset();
     overlay_focused_ = false;
     move_hosted_to_ribbon(plane_popup_);
-    pressed_command_.reset();
-    pressed_zone_ = CommandZone::none;
-    pressed_launcher_.reset();
-    pressed_scroll_ = Hit::Kind::none;
+    drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::scroll_left, Hit::Kind::scroll_right});
     hot_ = Hit{};
     if (!is_alive()) {
         return;
@@ -4831,7 +4828,7 @@ void Ribbon::prepare_write(const decltype(help_button_visible)&, bool&) {
 
 void Ribbon::written(const decltype(help_button_visible)&) {
     if (!help_button_visible.read()) {
-        help_pressed_ = false;
+        drop_press({Hit::Kind::help});
         if (hot_.kind == Hit::Kind::help) {
             hot_ = Hit{};
         }

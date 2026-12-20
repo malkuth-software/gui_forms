@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -790,6 +791,13 @@ private:
         CommandAddress command{};
         CommandZone zone{CommandZone::none};
     };
+    // A primary press: the part pressed (never Kind::none), as Hit names it.
+    // A tab pressed while tabs_activate_on_release holds selects on the
+    // release over the same tab.
+    struct Press final {
+        Hit part{};
+        bool activates_on_release{};
+    };
     // Where everything sits, from one layout pass: the ribbon's own view
     // (the tab row and the selected tab's plane at one ladder entry), or the
     // group overlay's view (`overlay`: only the overlay's group, at its largest
@@ -1117,6 +1125,14 @@ private:
     [[nodiscard]] static bool holds(const stxlib::Optional<std::size_t>& held, std::size_t value) noexcept;
     [[nodiscard]] static bool holds(const stxlib::Optional<CommandAddress>& held, CommandAddress value) noexcept;
     [[nodiscard]] static bool holds(const stxlib::Optional<Stop>& held, const Stop& value) noexcept;
+    // The kind of part pressed (Kind::none without a press), and whether the
+    // part of `kind` at `index` (a tab, launcher or group button) or the
+    // command at `address` is the one pressed.
+    [[nodiscard]] Hit::Kind pressed_kind() const noexcept;
+    [[nodiscard]] bool pressed_at(Hit::Kind kind, std::size_t index) const noexcept;
+    [[nodiscard]] bool command_pressed(CommandAddress address) const noexcept;
+    // Drops the press when its part is one of `kinds`.
+    void drop_press(std::initializer_list<Hit::Kind> kinds) noexcept;
     [[nodiscard]] Control::Ptr hosted_control(std::string_view command_id, RibbonCommandKind kind) const;
     [[nodiscard]] Control::Ptr make_hosted(const RibbonCommandSpec& command) const;
     void configure_hosted(const RibbonCommandSpec& command, Control& control) const;
@@ -1255,19 +1271,11 @@ private:
     bool application_open_{};
     stxlib::Optional<CommandAddress> open_command_{};
     Hit hot_{};
-    stxlib::Optional<CommandAddress> pressed_command_{};
-    CommandZone pressed_zone_{CommandZone::none};
-    stxlib::Optional<std::size_t> pressed_launcher_{};
-    // The tab pressed while tabs_activate_on_release holds, until the release.
-    stxlib::Optional<std::size_t> pressed_tab_{};
-    // The tab under any primary press, until the release: its hover layer
-    // shows the dithered dent while the pointer stays on it.
-    stxlib::Optional<std::size_t> held_tab_{};
-    stxlib::Optional<std::size_t> pressed_group_{};
-    Hit::Kind pressed_scroll_{Hit::Kind::none};
-    bool application_pressed_{};
-    // The help button was pressed and the release has not come yet.
-    bool help_pressed_{};
+    // The part under the primary press, until the release (state-machine
+    // audit: one choice, in place of a field per part kind, so two parts
+    // can never show pressed at once). A tab's hover layer shows the
+    // dithered dent while the pointer stays on it.
+    stxlib::Optional<Press> pressed_{};
     // The hosted Quick Access Toolbar and its watches (set_quick_access_toolbar).
     std::shared_ptr<QuickAccessToolbar> quick_access_{};
     SubscriptionToken quick_access_placed_{};
