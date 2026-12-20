@@ -6645,6 +6645,10 @@ Functions, constants and aliases
 
    Fills ``placements`` (cleared first) from every declared HelpTopic, in declaration order.
 
+.. cpp:function:: std::uint64_t declared_topic_generation() noexcept
+
+   Counts every HelpTopic declared or destroyed, so a reader of the list (the MCP skill's task files) knows when to read it again. UI thread, like the declarations.
+
 .. cpp:function:: void put_declared_topics(HelpRecordLayer& layer)
 
    Writes every declared HelpTopic's text into ``layer`` (the built-in layer): title, body, help line and keywords.

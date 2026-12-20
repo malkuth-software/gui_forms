@@ -10,6 +10,7 @@ An agent reads the control tree, operates controls by stable ID with the user's 
 - [Talk to a running program](https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html): launch flags, finding the socket, the console, the command folder, control and help
 - [GUI.Forms MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-tools.html): every tool a program serves, with its arguments
 - [GUI.Forms AI mode](https://gui-forms.readthedocs.io/en/latest/user/ai-mode.html): what the user sees while a model holds control
+- [GUI.Forms MCP skills](https://gui-forms.readthedocs.io/en/latest/user/mcp-skills.html): the skills a program serves (SEP-2640), their digests, and how a program adds its own
 
 ## More
 

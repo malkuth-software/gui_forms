@@ -33,6 +33,9 @@ the rules when options overlap.
   colors at given points.
 - **Program state.** `inspect` reads layout, paint records, counters, the event route and
   the program's own sections.
+- **Skills.** The program serves MCP skills (SEP-2640): how to use GUI.Forms, and how to
+  use this program, generated from its note, commands, tools and help topics
+  ([GUI.Forms MCP skills](mcp-skills.md)). The host decides which ones load.
 - **The program's tools.** Each command is a tool (`command_<id>`), and the program may
   register tools of its own ([Add a program's own MCP tools](mcp-program-tools.md)).
 - **Safety rules.** Password fields are never read or captured, a dialog a model opens is
