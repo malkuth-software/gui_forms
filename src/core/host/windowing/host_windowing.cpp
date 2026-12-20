@@ -1,6 +1,7 @@
 #include "gui_forms/host/windowing/host_windowing.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
+#include "../../failure/fail_fast.hpp"
 #include "../../json/json_text/json_text.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -950,12 +951,12 @@ void HostWindowing::report_shown(HostWindowId window, bool shown) noexcept {
         return;
     }
     (*entry).asked_host.reset();
-    // A wish that changed while the ask was outstanding is asked now.
-    try {
-        static_cast<void>(settle_visibility(*entry));
-    } catch (...) {
-        // The adapter's show or hide failed; the next change settles again.
-    }
+    // A wish that changed while the ask was outstanding is asked now. An
+    // adapter reports a failed show or hide in its status; one that throws
+    // from inside its own report has nowhere to send it, so it fails fast
+    // (STXC-EXC: the fail-fast gate is the declared edge).
+    static_cast<void>(detail::call_failing_fast("host_windowing.report_shown", &HostWindowing::settle_visibility,
+                                                *this, *entry));
 }
 
 void HostWindowing::report_program_visibility(HostWindowId window, bool visible) noexcept {
