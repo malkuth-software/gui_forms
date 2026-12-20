@@ -212,12 +212,12 @@ RibbonToolTipLayout fit_ribbon_tool_tip(const Control& measurer, const RibbonToo
     const std::size_t wrapped = chosen.description.size() + chosen.disabled_reason.size();
     input.chrome = {chrome.width, std::max(0.0, chosen.size.height - static_cast<double>(wrapped) * input.line_height)};
     const detail::ToolTipWrapCandidates candidates = detail::tool_tip_wrap_candidates(input);
-    if (candidates.count == 1U && input.widest_width <= range.one_line) {
+    if (candidates.widths.count() == 1U && input.widest_width <= range.one_line) {
         return chosen;
     }
     double chosen_error = std::numeric_limits<double>::infinity();
-    for (std::size_t index = 0U; index < candidates.count; ++index) {
-        RibbonToolTipLayout candidate = layout_ribbon_tool_tip(measurer, content, candidates.widths[index]);
+    for (std::size_t index = 0U; index < candidates.widths.count(); ++index) {
+        RibbonToolTipLayout candidate = layout_ribbon_tool_tip(measurer, content, candidates.widths.view()[index]);
         const double error = detail::tool_tip_aspect_error(candidate.size);
         if (error < chosen_error) {
             chosen_error = error;

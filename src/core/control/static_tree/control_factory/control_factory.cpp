@@ -1,5 +1,6 @@
 #include "../../../collections/chunked.hpp"
 #include "gui_forms/static_tree.hpp"
+#include <stxlib/inline_vector.hpp>
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../algorithm/tree_teardown.hpp"
@@ -106,7 +107,8 @@ struct BuildFrame final {
     std::size_t next_child{0U};
 };
 
-using BuildFrames = std::array<BuildFrame, maximum_control_tree_depth>;
+// Open frames, innermost last; a push past the depth limit refuses.
+using BuildFrames = stxlib::InlineVector<BuildFrame, maximum_control_tree_depth>;
 
 // Whether the description nests within maximum_control_tree_depth levels,
 // the root counted as one. Walked before anything is made, in fixed
@@ -115,12 +117,12 @@ using BuildFrames = std::array<BuildFrame, maximum_control_tree_depth>;
 // would pass the limit is the refusal, and the walk never needs a frame
 // past it.
 [[nodiscard]] bool description_within_depth(const StaticNode& root, BuildFrames& frames) noexcept {
-    frames[0] = BuildFrame{&root, nullptr, 0U};
-    std::size_t depth = 1U;
-    while (depth > 0U) {
-        BuildFrame& frame = frames[depth - 1U];
+    frames.clear();
+    static_cast<void>(frames.push(BuildFrame{&root, nullptr, 0U}));
+    for (BuildFrame* top = frames.last(); top != nullptr; top = frames.last()) {
+        BuildFrame& frame = *top;
         if (frame.next_child == (*frame.node).children.size()) {
-            --depth;
+            frames.remove_last();
             continue;
         }
         const StaticNode& child = (*frame.node).children[frame.next_child];
@@ -129,13 +131,11 @@ using BuildFrames = std::array<BuildFrame, maximum_control_tree_depth>;
             continue;
         }
         // The child is at level depth + 1, so its children would be at
-        // depth + 2: refused past the limit. Within it, the child's frame
-        // index, depth, is at most maximum_control_tree_depth - 2.
-        if (depth + 2U > maximum_control_tree_depth) {
+        // depth + 2: refused past the limit.
+        if (frames.count() + 2U > maximum_control_tree_depth) {
             return false;
         }
-        frames[depth] = BuildFrame{&child, nullptr, 0U};
-        ++depth;
+        static_cast<void>(frames.push(BuildFrame{&child, nullptr, 0U}));
     }
     return true;
 }
@@ -156,12 +156,12 @@ Control::Ptr build_static_tree(const StaticNode& node, const ControlFactory& fac
     }
     Control::Ptr root = factory.create(node.type, StableId(node.stable_id));
     (*root).set_requested_bounds(node.requested_bounds);
-    frames[0] = BuildFrame{&node, root.get(), 0U};
-    std::size_t depth = 1U;
-    while (depth > 0U) {
-        BuildFrame& frame = frames[depth - 1U];
+    frames.clear();
+    static_cast<void>(frames.push(BuildFrame{&node, root.get(), 0U}));
+    for (BuildFrame* top = frames.last(); top != nullptr; top = frames.last()) {
+        BuildFrame& frame = *top;
         if (frame.next_child == (*frame.node).children.size()) {
-            --depth;
+            frames.remove_last();
             continue;
         }
         const StaticNode& child_node = (*frame.node).children[frame.next_child];
@@ -174,8 +174,7 @@ Control::Ptr build_static_tree(const StaticNode& node, const ControlFactory& fac
         if (child_node.children.empty()) {
             continue;
         }
-        frames[depth] = BuildFrame{&child_node, made, 0U};
-        ++depth;
+        static_cast<void>(frames.push(BuildFrame{&child_node, made, 0U}));
     }
     return root;
 }

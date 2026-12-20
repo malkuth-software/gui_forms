@@ -2158,7 +2158,7 @@ private:
         Cursor& cursor = cursors_[static_cast<std::size_t>(set)];
         cursor.rules = rules;
         cursor.picked = &found.sets[static_cast<std::size_t>(set)];
-        cursor.end = (*cursor.picked).scan ? rules.size() : (*cursor.picked).count;
+        cursor.end = (*cursor.picked).scan ? rules.size() : (*cursor.picked).picks.count();
     }
 
     [[nodiscard]] static bool has_rules(const Cursor& cursor) noexcept { return cursor.next < cursor.end; }
@@ -2168,7 +2168,7 @@ private:
         if ((*cursor.picked).scan) {
             return cursor.rules[cursor.next];
         }
-        return cursor.rules[(*cursor.picked).picks[cursor.next]];
+        return cursor.rules[(*cursor.picked).picks.view()[cursor.next]];
     }
 
     // The next rule of the merge, or null after the last; taken_ tells

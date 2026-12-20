@@ -17,6 +17,8 @@
 #include "../../tracker/parts/specified_parts.hpp"
 #include "../access/surface_engine_access.hpp"
 #include "../engines/engine_recorders.hpp"
+
+#include <stxlib/inline_vector.hpp>
 #include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
@@ -76,35 +78,36 @@ std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment(
     return &control;
 }
 
-// Appends `text` to `message` at `length`, as far as it fits.
-void append_text(std::array<char, 320>& message, std::size_t& length, const std::string_view text) noexcept {
+// A failure message, cut at its capacity (a push past it refuses).
+using MessageText = stxlib::InlineVector<char, 320>;
+
+// Appends `text` to `message`, as far as it fits.
+void append_text(MessageText& message, const std::string_view text) noexcept {
     for (const char character : text) {
-        if (length >= message.size()) {
+        if (!message.push(character)) {
             return;
         }
-        message[length] = character;
-        ++length;
     }
 }
 
 // Appends a rectangle as "(x, y, width, height)", each to a hundredth.
-void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect rect) noexcept {
+void append_rect(MessageText& message, const Rect rect) noexcept {
     const stx::Array<double, 4> values{rect.x, rect.y, rect.width, rect.height};
-    append_text(message, length, "(");
+    append_text(message, "(");
     std::size_t next_values_position = 0;
     for (const double& values_item : values.view()) {
         const std::size_t index = next_values_position;
         ++next_values_position;
         if (index > 0U) {
-            append_text(message, length, ", ");
+            append_text(message, ", ");
         }
         stx::Array<char, 32> number{};
         const std::to_chars_result written = std::to_chars(number.data(), number.data() + number.size(), values_item,
                                                            std::chars_format::fixed, 2);
         const std::size_t size = written.ec == std::errc{} ? static_cast<std::size_t>(written.ptr - number.data()) : 0U;
-        append_text(message, length, std::string_view{number.data(), size});
+        append_text(message, std::string_view{number.data(), size});
     }
-    append_text(message, length, ")");
+    append_text(message, ")");
 }
 
 } // namespace
@@ -145,13 +148,12 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
     const PartKey* const key = part.key.value();
     const ControlAnatomy& anatomy = control.anatomy();
     if (key == nullptr) {
-        std::array<char, 320> unkeyed{};
-        std::size_t used = 0U;
-        append_text(unkeyed, used, "published checking: ");
-        append_text(unkeyed, used, anatomy.control_id);
-        append_text(unkeyed, used, " drew an unkeyed part at ");
-        append_rect(unkeyed, used, part.bounds);
-        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.data(), used});
+        MessageText unkeyed{};
+        append_text(unkeyed, "published checking: ");
+        append_text(unkeyed, anatomy.control_id);
+        append_text(unkeyed, " drew an unkeyed part at ");
+        append_rect(unkeyed, part.bounds);
+        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.begin(), unkeyed.count()});
     }
     if (!(*key).item.empty() || (*key).item_index.present()) {
         return;
@@ -183,17 +185,16 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
     if (same_place && same_states) {
         return;
     }
-    std::array<char, 320> message{};
-    std::size_t length = 0U;
-    append_text(message, length, "published checking: ");
-    append_text(message, length, anatomy.control_id);
-    append_text(message, length, " part ");
-    append_text(message, length, (*key).part);
-    append_text(message, length, same_place ? " drawn in other states than declared at " : " drawn at ");
-    append_rect(message, length, part.bounds);
-    append_text(message, length, ", declared ");
-    append_rect(message, length, geometry.drawn_bounds());
-    detail::fail_fast("surface_root.published_checking", std::string_view{message.data(), length});
+    MessageText message{};
+    append_text(message, "published checking: ");
+    append_text(message, anatomy.control_id);
+    append_text(message, " part ");
+    append_text(message, (*key).part);
+    append_text(message, same_place ? " drawn in other states than declared at " : " drawn at ");
+    append_rect(message, part.bounds);
+    append_text(message, ", declared ");
+    append_rect(message, geometry.drawn_bounds());
+    detail::fail_fast("surface_root.published_checking", std::string_view{message.begin(), message.count()});
 }
 
 bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& control, const PartPaint& part) {

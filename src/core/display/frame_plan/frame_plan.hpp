@@ -42,6 +42,8 @@
 #include "gui_forms/display/types/display_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -350,7 +352,8 @@ private:
     std::vector<std::uint32_t> touched_;
     std::vector<std::uint32_t> chosen_;
     std::uint32_t stamp_{};
-    std::array<std::uint32_t, maximum_plan_group_depth> open_{};
+    // link_groups's open groups, innermost last (a push past the depth refuses).
+    stxlib::InlineVector<std::uint32_t, maximum_plan_group_depth> open_{};
     std::size_t hidden_{};
     std::uint32_t levels_{};
     std::uint64_t placed_{};

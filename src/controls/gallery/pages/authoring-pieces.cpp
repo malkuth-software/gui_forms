@@ -305,24 +305,18 @@ public:
         checker.second = Color::rgba(255, 255, 255);
         checker.anchor = Point{bar.x, bar.y};
         painter.fill_checker(bar, checker);
-        std::array<GradientStop, maximum_gradient_stops> gradient{};
-        std::size_t count = 0;
+        // The stops, capped at maximum_gradient_stops: a push past it refuses.
+        stxlib::InlineVector<GradientStop, maximum_gradient_stops> gradient{};
         if (!state.stops.empty() && state.stops.front().offset > 0.0) {
-            gradient[count] = GradientStop{0.0, state.stops.front().colour};
-            ++count;
+            static_cast<void>(gradient.push(GradientStop{0.0, state.stops.front().colour}));
         }
         for (const RampStop& stop : state.stops) {
-            if (count >= gradient.size()) {
-                break;
-            }
-            gradient[count] = GradientStop{stop.offset, stop.colour};
-            ++count;
+            static_cast<void>(gradient.push(GradientStop{stop.offset, stop.colour}));
         }
-        if (!state.stops.empty() && state.stops.back().offset < 1.0 && count < gradient.size()) {
-            gradient[count] = GradientStop{1.0, state.stops.back().colour};
-            ++count;
+        if (!state.stops.empty() && state.stops.back().offset < 1.0) {
+            static_cast<void>(gradient.push(GradientStop{1.0, state.stops.back().colour}));
         }
-        const std::span<const GradientStop> shown(gradient.data(), count);
+        const std::span<const GradientStop> shown(gradient.begin(), gradient.count());
         if (valid_gradient_stops(shown)) {
             painter.fill_linear_gradient(bar, Point{bar.x, bar.y}, Point{bar.right(), bar.y}, shown);
         }

@@ -360,8 +360,7 @@ void ProgressWovenStripes::setup(const EffectView<ProgressBar>& parent, const Ef
     // The drawing order, kept as the stripes' order so that run draws them
     // in one pass: alternate weft stripes (odd places) under the warp, the
     // warp, then the other weft stripes over it.
-    std::array<WovenStripe, maximum_stripes> layered{};
-    std::uint32_t placed = 0U;
+    stxlib::InlineVector<WovenStripe, maximum_stripes> layered{};
     for (std::uint32_t layer = 0U; layer < 3U; ++layer) {
         for (const std::size_t index : bounded_range<maximum_stripes>(count)) {
             const WovenStripe& stripe = stripes_.items[index];
@@ -370,11 +369,11 @@ void ProgressWovenStripes::setup(const EffectView<ProgressBar>& parent, const Ef
             if (stripe_layer != layer) {
                 continue;
             }
-            layered[placed] = stripe;
-            placed = placed + 1U;
+            static_cast<void>(layered.push(stripe));
         }
     }
-    stripes_.items = layered;
+    stripes_.items.fill(WovenStripe{});
+    std::copy(layered.begin(), layered.end(), stripes_.items.begin());
 }
 
 void ProgressWovenStripes::run(const EffectView<ProgressBar>& parent, const EffectFrame& frame,

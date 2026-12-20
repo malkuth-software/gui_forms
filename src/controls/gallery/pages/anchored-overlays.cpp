@@ -70,9 +70,9 @@ private:
             (*anchor).expanded_state = stxlib::Optional<bool>::of(false);
             on((*anchor).clicked(), *this, &AnchoredOverlaysPage::on_anchor_clicked,
                static_cast<std::int32_t>(index));
-            anchors_[index] = anchor;
             ++index;
         }
+        anchors_ = anchors;
     }
 
     void build_overlay() {
@@ -81,7 +81,7 @@ private:
         field_ = document_.gallery_overlays_field;
         on((*document_.gallery_overlays_close).clicked(), *this, &AnchoredOverlaysPage::on_close_clicked);
 
-        layer_ = make_control<AnchoredOverlayLayer>(StableId("gallery.overlays.layer"), anchors_[0],
+        layer_ = make_control<AnchoredOverlayLayer>(StableId("gallery.overlays.layer"), anchors_.at<0>(),
                                                   placement());
         (*layer_).set_content(content_);
         (*layer_).accessible_name = "Anchored overlay layer";
@@ -162,7 +162,8 @@ private:
         if (open_anchor_ < 0) {
             return;
         }
-        (*anchors_[static_cast<std::size_t>(open_anchor_)]).expanded_state = stxlib::Optional<bool>::of(false);
+        const stx::Index<3> open = stx::Index<3>::wrapped(static_cast<std::size_t>(open_anchor_));
+        (*anchors_[open]).expanded_state = stxlib::Optional<bool>::of(false);
         open_anchor_ = -1;
     }
 
@@ -213,7 +214,7 @@ private:
         (*document_.gallery_overlays_status).text = std::move(text);
     }
 
-    std::array<std::shared_ptr<Button>, 3> anchors_;
+    stx::Array<std::shared_ptr<Button>, 3> anchors_{};
     std::shared_ptr<Panel> content_;
     std::shared_ptr<TextBox> field_;
     std::shared_ptr<AnchoredOverlayLayer> layer_;

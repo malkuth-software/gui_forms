@@ -292,7 +292,8 @@ struct VirtualNodeFrame final {
     std::size_t next{0U};
 };
 
-using VirtualNodeFrames = std::array<VirtualNodeFrame, maximum_virtual_semantic_depth>;
+// Open frames, innermost last; a push past the depth refuses.
+using VirtualNodeFrames = stxlib::InlineVector<VirtualNodeFrame, maximum_virtual_semantic_depth>;
 
 // Checks a control's virtual children before they join the snapshot, in
 // fixed storage of one frame per level (HOUSE_STYLE section 1): every
@@ -307,12 +308,12 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
     VirtualNodeFrames frames{};
     for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
-        frames[0] = VirtualNodeFrame{&roots, 0U};
-        std::size_t depth = 1U;
-        while (depth > 0U) {
-            VirtualNodeFrame& frame = frames[depth - 1U];
+        frames.clear();
+        static_cast<void>(frames.push(VirtualNodeFrame{&roots, 0U}));
+        for (VirtualNodeFrame* top = frames.last(); top != nullptr; top = frames.last()) {
+            VirtualNodeFrame& frame = *top;
             if (frame.next == (*frame.nodes).size()) {
-                --depth;
+                frames.remove_last();
                 continue;
             }
             SemanticNode& node = (*frame.nodes)[frame.next];
@@ -333,7 +334,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                                                 "\" that is not '.'-separated segments of lowercase ASCII letters "
                                                 "and digits joined by single '-'");
                 }
-                if (!node.children.empty() && depth == frames.size()) {
+                if (!node.children.empty() && frames.full()) {
                     throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
                                                 "\" published semantic nodes nested deeper than " +
                                                 std::to_string(maximum_virtual_semantic_depth) + " levels");
@@ -342,8 +343,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
             if (node.children.empty()) {
                 continue;
             }
-            frames[depth] = VirtualNodeFrame{&node.children, 0U};
-            ++depth;
+            static_cast<void>(frames.push(VirtualNodeFrame{&node.children, 0U}));
         }
     }
 }
@@ -3688,14 +3688,13 @@ void SurfaceRoot::release_held_keys() {
     if (!interaction_) {
         return;
     }
-    std::array<HeldKey, maximum_held_keys> released{};
-    const std::size_t count = (*interaction_).copy_held_keys(released);
+    const detail::InteractionState::HeldKeys released = (*interaction_).copy_held_keys();
     (*interaction_).deactivated();
     suppress_key_text_ = false;
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
-    for (std::size_t index = 0U; index < count; ++index) {
-        const std::uint32_t physical_key = released[index].physical_key;
+    for (const HeldKey& held : released) {
+        const std::uint32_t physical_key = held.physical_key;
         KeyStateChange change;
         change.key_code = key_code_from_physical_key(physical_key);
         change.physical_key = physical_key;

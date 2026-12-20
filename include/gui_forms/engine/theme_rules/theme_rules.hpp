@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 
 namespace gui_forms {
@@ -589,10 +590,8 @@ private:
         NameNumber part{};
         NameNumber family{};
         NameNumber item_id{};
-        std::array<NameNumber, maximum_classes> classes{};
-        std::size_t class_count{};
-        std::array<NameNumber, maximum_classes> item_classes{};
-        std::size_t item_class_count{};
+        stxlib::InlineVector<NameNumber, maximum_classes> classes{};
+        stxlib::InlineVector<NameNumber, maximum_classes> item_classes{};
     };
 
     // The rules of one set that match a part, as positions in the set's
@@ -602,8 +601,7 @@ private:
     // yields the same rules, so no bound here is a limit on a theme.
     struct SetMatches final {
         static constexpr std::size_t capacity = 64U;
-        std::array<std::uint32_t, capacity> picks{};
-        std::size_t count{};
+        stxlib::InlineVector<std::uint32_t, capacity> picks{};
         bool scan{};
     };
 
@@ -786,9 +784,8 @@ private:
     // The rules a part with `indexed` names is tested against, sorted
     // (a position may repeat); false when they exceed `candidates`.
     static constexpr std::size_t candidate_capacity = 256U;
-    [[nodiscard]] bool gather_candidates(const IndexedFacts& indexed,
-                                         std::array<std::uint32_t, candidate_capacity>& candidates,
-                                         std::size_t& count) const noexcept;
+    using Candidates = stxlib::InlineVector<std::uint32_t, candidate_capacity>;
+    [[nodiscard]] bool gather_candidates(const IndexedFacts& indexed, Candidates& candidates) const noexcept;
     // Adds this set's share of tested_states.
     void add_tested_states(const PartFacts& facts, TestedStates& tested, RuleSource source) const noexcept;
     [[nodiscard]] bool indexed_exclusion_matches(const IndexedExclusion& exclusion, const IndexedFacts& indexed,

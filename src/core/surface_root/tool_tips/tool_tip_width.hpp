@@ -2,6 +2,8 @@
 
 #include "gui_forms/types/geometry/geometry.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 
@@ -50,10 +52,9 @@ struct ToolTipWrapInput final {
 };
 
 // The widths to try, each within the range and none within half a unit of
-// another; `count` of `widths` are live, at least one.
+// another, at least one (a push past the capacity refuses).
 struct ToolTipWrapCandidates final {
-    std::array<double, maximum_tool_tip_wrap_candidates> widths{};
-    std::size_t count{};
+    stxlib::InlineVector<double, maximum_tool_tip_wrap_candidates> widths{};
 };
 
 // One candidate, the range's one-line width, when the widest paragraph

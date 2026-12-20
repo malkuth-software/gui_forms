@@ -1,5 +1,6 @@
 #include "interaction_state.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -56,32 +57,29 @@ bool InteractionState::note_key(const KeyEvent& event, FrameTime now) noexcept {
     if (event.physical_key == 0U) {
         return false;
     }
-    std::size_t index = 0U;
-    while (index < held_key_count_ && held_keys_[index].physical_key != event.physical_key) {
-        ++index;
+    HeldKey* const first = held_keys_.begin();
+    HeldKey* const end = held_keys_.end();
+    HeldKey* found = first;
+    while (found != end && (*found).physical_key != event.physical_key) {
+        ++found;
     }
-    const bool held = index < held_key_count_;
+    const bool held = found != end;
     if (event.action == KeyAction::down) {
         if (held || event.repeat) {
             return false;
         }
-        if (held_key_count_ == held_keys_.size()) {
+        if (!held_keys_.push(HeldKey{event.physical_key, now})) {
             ++untracked_key_presses_;
             return false;
         }
-        held_keys_[held_key_count_] = HeldKey{event.physical_key, now};
-        ++held_key_count_;
         return true;
     }
     if (!held) {
         return false;
     }
     // Keep press order: close the gap.
-    for (std::size_t later = index + 1U; later < held_key_count_; ++later) {
-        held_keys_[later - 1U] = held_keys_[later];
-    }
-    --held_key_count_;
-    held_keys_[held_key_count_] = HeldKey{};
+    std::copy(found + 1, end, found);
+    held_keys_.remove_last();
     return true;
 }
 
@@ -89,19 +87,12 @@ bool InteractionState::holds(std::uint32_t physical_key) const noexcept {
     if (physical_key == 0U) {
         return false;
     }
-    for (std::size_t index = 0U; index < held_key_count_; ++index) {
-        if (held_keys_[index].physical_key == physical_key) {
+    for (const HeldKey& key : held_keys_) {
+        if (key.physical_key == physical_key) {
             return true;
         }
     }
     return false;
-}
-
-std::size_t InteractionState::copy_held_keys(std::array<HeldKey, maximum_held_keys>& released) const noexcept {
-    for (std::size_t index = 0U; index < held_key_count_; ++index) {
-        released[index] = held_keys_[index];
-    }
-    return held_key_count_;
 }
 
 void InteractionState::hover_entered(const Control::Ptr& control, Point position, FrameTime now,
@@ -139,8 +130,7 @@ Control::Ptr InteractionState::take_hover(FrameTime now, bool native) noexcept {
 }
 
 void InteractionState::deactivated() noexcept {
-    held_keys_ = {};
-    held_key_count_ = 0U;
+    held_keys_.clear();
     modifiers_ = Modifier::none;
     primary_down_ = false;
     secondary_down_ = false;
@@ -148,7 +138,7 @@ void InteractionState::deactivated() noexcept {
 }
 
 void InteractionState::fill_snapshot(InteractionSnapshot& snapshot) const {
-    snapshot.held_keys.assign(held_keys_.begin(), held_keys_.begin() + static_cast<std::ptrdiff_t>(held_key_count_));
+    snapshot.held_keys.assign(held_keys_.begin(), held_keys_.end());
     snapshot.untracked_key_presses = untracked_key_presses_;
     snapshot.modifiers = modifiers_;
     snapshot.pointer_position = pointer_position_;

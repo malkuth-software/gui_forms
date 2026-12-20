@@ -16,6 +16,8 @@
 
 #include "gui_forms/control/control/control.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <span>
@@ -46,9 +48,9 @@ private:
     // frame on the following call unless skip_children() was called.
     Control* last_{nullptr};
     bool descend_{false};
-    // Live frames: frames_[0, depth_).
-    std::size_t depth_{0U};
-    std::array<Frame, maximum_control_tree_depth> frames_{};
+    // The open frames, innermost last; a push past the depth limit refuses
+    // (the subtree below is then not visited).
+    stxlib::InlineVector<Frame, maximum_control_tree_depth> frames_{};
 };
 
 inline Control* SubtreeWalk::next() noexcept {
@@ -58,16 +60,15 @@ inline Control* SubtreeWalk::next() noexcept {
         descend_ = true;
         return last_;
     }
-    if (last_ != nullptr && descend_ && depth_ < frames_.size() && !(*last_).children().empty()) {
-        frames_[depth_] = Frame{last_, 0U};
-        ++depth_;
+    if (last_ != nullptr && descend_ && !(*last_).children().empty()) {
+        static_cast<void>(frames_.push(Frame{last_, 0U}));
     }
     last_ = nullptr;
-    while (depth_ > 0U) {
-        Frame& frame = frames_[depth_ - 1U];
+    for (Frame* top = frames_.last(); top != nullptr; top = frames_.last()) {
+        Frame& frame = *top;
         const Control::ChildView children = (*frame.control).children();
         if (frame.next_child >= children.size()) {
-            --depth_;
+            frames_.remove_last();
             continue;
         }
         Control* const child = children[frame.next_child].get();

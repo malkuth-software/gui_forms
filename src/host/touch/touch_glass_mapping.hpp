@@ -119,8 +119,7 @@ struct TouchGlassPair final {
 // `frame`.
 struct TouchGlassLearning final {
   TouchGlassTransform transform{};
-  std::array<TouchGlassPair, touch_glass_pair_history> pairs{};
-  std::size_t pair_count{};
+  stxlib::InlineVector<TouchGlassPair, touch_glass_pair_history> pairs{};
   TouchDisplayFrame frame{};
 };
 
@@ -158,8 +157,8 @@ struct TouchMappedSamples final {
 struct TouchDeviceMapping final {
   TouchGlassLearning learning{};
   // The device's contacts touching now (pen hover is not touching).
-  std::array<std::uint32_t, touch_digitizer_contact_capacity + 1U> touching{};
-  std::size_t touching_count{};
+  // A push past the capacity refuses.
+  stxlib::InlineVector<std::uint32_t, touch_digitizer_contact_capacity + 1U> touching{};
   // The primary contact: where it went down and where it is.
   bool has_primary{};
   bool primary_touching{};

@@ -2147,8 +2147,7 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
             moved = result.moved;
             if (moved) {
                 moved_areas_.push_back(area);
-                for (std::size_t band = 0U; band < result.plan.exposed_count; ++band) {
-                    const presentation::PresentRect exposed = result.plan.exposed[band];
+                for (const presentation::PresentRect exposed : result.plan.exposed) {
                     surface_damage_.add(Rect{static_cast<double>(exposed.left) / scale,
                                              static_cast<double>(exposed.top) / scale,
                                              static_cast<double>(exposed.right - exposed.left) / scale,

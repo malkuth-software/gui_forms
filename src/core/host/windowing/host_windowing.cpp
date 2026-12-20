@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <sstream>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms {
@@ -850,16 +851,14 @@ void HostWindowing::apply_visibility(WindowRecord& entry) {
 void HostWindowing::apply_floating_visibility() {
     // A native show or hide may reach handlers that open or destroy windows;
     // walk a copy of the identities (at most maximum_windows).
-    std::array<HostWindowId, maximum_windows> identities{};
-    std::size_t count = 0U;
-    for (std::size_t index = 0U; index < windows_.size() && count < identities.size(); ++index) {
-        if (host_window_kind_traits(windows_[index].kind).floating) {
-            identities[count] = windows_[index].id;
-            ++count;
+    stxlib::InlineVector<HostWindowId, maximum_windows> identities{};
+    for (const WindowRecord& window : windows_) {
+        if (host_window_kind_traits(window.kind).floating && !identities.push(window.id)) {
+            break;
         }
     }
-    for (std::size_t index = 0U; index < count; ++index) {
-        WindowRecord* entry = record(identities[index]);
+    for (const HostWindowId identity : identities) {
+        WindowRecord* entry = record(identity);
         if (entry != nullptr) {
             apply_visibility(*entry);
         }
@@ -994,20 +993,21 @@ void HostWindowing::follow_primary(WindowRecord& primary) {
     const Point main_origin{main_frame.content.x, main_frame.content.y};
     (*main).followed_origin.set(main_origin);
 
-    std::array<HostWindowId, maximum_floating_windows> followers{};
-    std::size_t count = 0U;
-    for (std::size_t index = 0U; index < windows_.size() && count < followers.size(); ++index) {
-        const WindowRecord& candidate = windows_[index];
+    // At most maximum_floating_windows: a push past them refuses.
+    stxlib::InlineVector<HostWindowId, maximum_floating_windows> followers{};
+    for (const WindowRecord& candidate : windows_) {
+        if (followers.full()) {
+            break;
+        }
         if (candidate.owner != primary_id || candidate.frame.absent() || candidate.offset.absent()) {
             continue;
         }
         if (!host_window_kind_traits(candidate.kind).follows_main_window) {
             continue;
         }
-        followers[count] = candidate.id;
-        ++count;
+        static_cast<void>(followers.push(candidate.id));
     }
-    if (count == 0U) {
+    if (followers.empty()) {
         return;
     }
     // The work areas to clamp to: none, so no clamping, when the platform
@@ -1016,8 +1016,7 @@ void HostWindowing::follow_primary(WindowRecord& primary) {
     if (!monitors.status.accepted()) {
         monitors.monitors.clear();
     }
-    for (std::size_t index = 0U; index < count; ++index) {
-        const HostWindowId follower_id = followers[index];
+    for (const HostWindowId follower_id : followers) {
         if (record(follower_id) == nullptr) {
             continue;
         }

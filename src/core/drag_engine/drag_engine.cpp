@@ -318,8 +318,7 @@ bool DragPlanBuilder::valid_child(DragNodeIndex child) const noexcept {
 
 bool DragPlanBuilder::admit_range(const DragCandidateRange& range) noexcept {
     const DragEngine& engine = *engine_;
-    for (std::size_t index = 0U; index < engine.added_count_; ++index) {
-        const DragCandidateRange& added = engine.added_[index];
+    for (const DragCandidateRange& added : engine.added_) {
         if (added.first == range.first && added.count == range.count) {
             return true;
         }
@@ -344,7 +343,7 @@ DragCandidateRange DragPlanBuilder::store(std::span<const DragLanding> landings)
         return range;
     }
     DragEngine& engine = *engine_;
-    if (engine.added_count_ >= engine.added_.size()) {
+    if (engine.added_.full()) {
         refuse(DragPlanRefusal::too_many_operators);
         return range;
     }
@@ -369,8 +368,7 @@ DragCandidateRange DragPlanBuilder::store(std::span<const DragLanding> landings)
     }
     range.first = static_cast<std::uint32_t>(present);
     range.count = static_cast<std::uint32_t>(landings.size());
-    engine.added_[engine.added_count_] = range;
-    ++engine.added_count_;
+    static_cast<void>(engine.added_.push(range));
     return range;
 }
 
@@ -394,7 +392,7 @@ DragCandidateRange DragPlanBuilder::add_list(const DragListGeometry& list) {
         refuse(DragPlanRefusal::too_many_candidates);
         return range;
     }
-    if (engine.added_count_ >= engine.added_.size()) {
+    if (engine.added_.full()) {
         refuse(DragPlanRefusal::too_many_operators);
         return range;
     }
@@ -442,8 +440,7 @@ DragCandidateRange DragPlanBuilder::add_list(const DragListGeometry& list) {
         range.origin = first_start + extent * 0.5;
         range.pitch = pitch;
     }
-    engine.added_[engine.added_count_] = range;
-    ++engine.added_count_;
+    static_cast<void>(engine.added_.push(range));
     return range;
 }
 
@@ -1137,7 +1134,7 @@ bool DragEngine::start_session(DragClient& client, Control& owner, Control& subj
     root_node_ = no_drag_node;
     landings_.clear();
     reachable_.clear();
-    added_count_ = 0U;
+    added_.clear();
     settles_ = false;
     return true;
 }
@@ -1189,12 +1186,12 @@ bool DragEngine::begin_keyboard(DragClient& client, Control& owner, Control& sub
 void DragEngine::compact_refused() {
     const std::uint64_t serial = serial_;
     const RootWatch watch(*root_);
-    std::array<DragCandidateRange, maximum_drag_operators> kept{};
+    // One per added range, in order.
+    stxlib::InlineVector<DragCandidateRange, maximum_drag_operators> kept{};
     std::size_t write = 0U;
     // The added ranges are disjoint and ascending, so compacting them in
     // order never overwrites a landing not yet read.
-    for (std::size_t index = 0U; index < added_count_; ++index) {
-        const DragCandidateRange original = added_[index];
+    for (const DragCandidateRange original : added_) {
         DragCandidateRange compacted = original;
         compacted.first = static_cast<std::uint32_t>(write);
         const std::size_t end_index = static_cast<std::size_t>(original.first) + original.count;
@@ -1221,7 +1218,7 @@ void DragEngine::compact_refused() {
         if (removed) {
             compacted.uniform = false;
         }
-        kept[index] = compacted;
+        static_cast<void>(kept.push(compacted));
     }
     // Shrinking keeps the capacity.
     landings_.resize(write);
@@ -1230,16 +1227,15 @@ void DragEngine::compact_refused() {
         if (record.kind != DragOperatorKind::nearest && record.kind != DragOperatorKind::target) {
             continue;
         }
-        for (std::size_t index = 0U; index < added_count_; ++index) {
-            if (added_[index].first == record.range.first && added_[index].count == record.range.count) {
-                record.range = kept[index];
+        const stxlib::View<DragCandidateRange> before = added_.view();
+        for (std::size_t index = 0U; index < before.count(); ++index) {
+            if (before[index].first == record.range.first && before[index].count == record.range.count) {
+                record.range = kept.view()[index];
                 break;
             }
         }
     }
-    for (std::size_t index = 0U; index < added_count_; ++index) {
-        added_[index] = kept[index];
-    }
+    added_ = kept;
 }
 
 void DragEngine::mark_keyboard_reachable() {
@@ -1313,7 +1309,7 @@ bool DragEngine::plan() {
     root_node_ = no_drag_node;
     landings_.clear();
     reachable_.clear();
-    added_count_ = 0U;
+    added_.clear();
     settles_ = false;
     for (Control::WeakPtr& container : containers_) {
         container.reset();
@@ -1650,38 +1646,41 @@ bool DragEngine::step_group(bool forward) {
         return false;
     }
     // The groups in declaration order of their first reachable landing.
-    std::array<std::size_t, maximum_drag_groups> first_of{};
-    std::array<std::uint16_t, maximum_drag_groups> order{};
-    std::size_t group_count = 0U;
+    // At most maximum_drag_groups: a push past them refuses.
+    struct GroupStart final {
+        std::uint16_t group{};
+        std::size_t first{};
+    };
+    stxlib::InlineVector<GroupStart, maximum_drag_groups> groups{};
     for (std::size_t index = 0U; index < landings_.size(); ++index) {
         if (reachable_[index] == 0U) {
             continue;
         }
         const std::uint16_t group = landings_[index].group.value;
         bool seen = false;
-        for (std::size_t known = 0U; known < group_count; ++known) {
-            if (order[known] == group) {
+        for (const GroupStart& known : groups) {
+            if (known.group == group) {
                 seen = true;
             }
         }
-        if (seen || group_count >= order.size()) {
+        if (seen) {
             continue;
         }
-        order[group_count] = group;
-        first_of[group_count] = index;
-        ++group_count;
+        static_cast<void>(groups.push(GroupStart{group, index}));
     }
+    const stxlib::View<GroupStart> listed = groups.view();
+    const std::size_t group_count = listed.count();
     if (group_count < 2U) {
         return false;
     }
     std::size_t current = 0U;
     for (std::size_t known = 0U; known < group_count; ++known) {
-        if (order[known] == selection_.group.value) {
+        if (listed[known].group == selection_.group.value) {
             current = known;
         }
     }
     const std::size_t next_group = forward ? (current + 1U) % group_count : (current + group_count - 1U) % group_count;
-    const std::size_t index = first_of[next_group];
+    const std::size_t index = listed[next_group].first;
     DragSelection next{};
     next.kind = DragSelectionKind::candidate;
     next.landing = static_cast<std::uint32_t>(index);

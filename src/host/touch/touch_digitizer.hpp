@@ -36,6 +36,8 @@
 #include "touch_contact_rules.hpp"
 #include "touch_hid_descriptor.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -149,8 +151,9 @@ struct TouchDigitizerSample final {
 // The samples one report or one loss gives, in order (the contacts a new
 // scan left out first, then the report's own).
 struct TouchDigitizerSamples final {
-  std::array<TouchDigitizerSample, touch_digitizer_contact_capacity + touch_report_slot_capacity + 1U> samples{};
-  std::size_t count{};
+  // A push past the capacity refuses.
+  static constexpr std::size_t capacity = touch_digitizer_contact_capacity + touch_report_slot_capacity + 1U;
+  stxlib::InlineVector<TouchDigitizerSample, capacity> samples{};
 };
 
 // A report from the device, read: a tip on a contact not followed lands

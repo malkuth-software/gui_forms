@@ -43,6 +43,7 @@
 #include <memory>
 #include <numbers>
 #include <optional>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <span>
 #include <stdexcept>
@@ -304,6 +305,7 @@ struct OutlinePieces final {
 };
 
 constexpr std::size_t maximum_glint_areas = 16U;
+using GlintAreas = stxlib::InlineVector<Rect, maximum_glint_areas>;
 
 OutlinePiece straight_piece(Point from, Point to) noexcept {
     OutlinePiece piece{};
@@ -349,12 +351,12 @@ Point along_piece(const OutlinePiece& piece, double distance) noexcept {
     return point;
 }
 
-// Appends to `covered` (`count` long, at most maximum_glint_areas) the
+// Appends to `covered` (a push past maximum_glint_areas refuses) the
 // rectangles the outline's part between fractions `from` and `to` (from <=
 // to, both in [0, 1]) covers, each grown by `pad`: a straight run's
 // covered stretch, a corner's whole square.
 void add_outline_span(const OutlinePieces& outline, double from, double to, double pad,
-                      std::array<Rect, maximum_glint_areas>& covered, std::size_t& count) noexcept {
+                      GlintAreas& covered) noexcept {
     const double first = from * outline.total;
     const double last = to * outline.total;
     double reached = 0.0;
@@ -364,7 +366,7 @@ void add_outline_span(const OutlinePieces& outline, double from, double to, doub
         reached = ends;
         const double low = std::max(first, begins);
         const double high = std::min(last, ends);
-        if (high < low || piece.length <= 0.0 || count >= covered.size()) {
+        if (high < low || piece.length <= 0.0) {
             continue;
         }
         Rect area = piece.box;
@@ -374,8 +376,8 @@ void add_outline_span(const OutlinePieces& outline, double from, double to, doub
             area = Rect{std::min(start.x, end.x), std::min(start.y, end.y), std::abs(end.x - start.x),
                         std::abs(end.y - start.y)};
         }
-        covered[count] = Rect{area.x - pad, area.y - pad, area.width + pad * 2.0, area.height + pad * 2.0};
-        ++count;
+        const Rect grown{area.x - pad, area.y - pad, area.width + pad * 2.0, area.height + pad * 2.0};
+        static_cast<void>(covered.push(grown));
     }
 }
 
@@ -535,26 +537,23 @@ void SurfaceRoot::damage_band_glint(const double from_phase, const double to_pha
     const double pad = half + 1.0 + (scale_ > 0.0 ? 1.0 / scale_ : 1.0);
     double start = to_phase - span;
     start = start - std::floor(start);
-    std::array<Rect, maximum_glint_areas> covered{};
-    std::size_t count = 0U;
-    add_outline_span(pieces, start, std::min(start + span, 1.0), pad, covered, count);
+    GlintAreas covered{};
+    add_outline_span(pieces, start, std::min(start + span, 1.0), pad, covered);
     if (start + span > 1.0) {
-        add_outline_span(pieces, 0.0, start + span - 1.0, pad, covered, count);
+        add_outline_span(pieces, 0.0, start + span - 1.0, pad, covered);
     }
     // Each covered piece cut to the strips it lies in: only band pixels.
     const std::array<Rect, 4> strips = band_reach_strips(widths);
-    std::array<Rect, maximum_glint_areas * 4U> areas{};
-    std::size_t area_count = 0U;
-    for (std::size_t index = 0U; index < count; ++index) {
+    stxlib::InlineVector<Rect, maximum_glint_areas * 4U> areas{};
+    for (const Rect& piece : covered) {
         for (const Rect& strip : strips) {
-            const Rect area = Rect::intersection(covered[index], strip);
-            if (!area.empty() && area_count < areas.size()) {
-                areas[area_count] = area;
-                ++area_count;
+            const Rect area = Rect::intersection(piece, strip);
+            if (!area.empty()) {
+                static_cast<void>(areas.push(area));
             }
         }
     }
-    damage_band_areas(std::span<const Rect>(areas.data(), area_count));
+    damage_band_areas(std::span<const Rect>(areas.begin(), areas.count()));
 }
 
 void SurfaceRoot::damage_band_areas(const std::span<const Rect> areas) {
