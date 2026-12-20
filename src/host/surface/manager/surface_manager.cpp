@@ -1007,7 +1007,7 @@ void NativeWindow::touch(const touch_detail::TouchSampleAction action, const std
 }
 
 void NativeWindow::touch_hold_service(const std::uint64_t now_nanoseconds) {
-    if (closed || !touch_tracker.hold_pending || now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
+    if (closed || !touch_tracker.hold.has_value() || now_nanoseconds < (*touch_tracker.hold).deadline_nanoseconds) {
         return;
     }
     const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
@@ -2794,11 +2794,11 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::touch_deadline() c
     const std::uint64_t now = now_ns();
     for (const std::shared_ptr<NativeWindow>& candidate : windows) {
         const touch_detail::TouchTracker& tracker = (*candidate).touch_tracker;
-        if ((*candidate).closed || !tracker.hold_pending) {
+        if ((*candidate).closed || !tracker.hold.has_value()) {
             continue;
         }
         const std::uint64_t left =
-            tracker.hold_deadline_nanoseconds > now ? tracker.hold_deadline_nanoseconds - now : 0U;
+            (*tracker.hold).deadline_nanoseconds > now ? (*tracker.hold).deadline_nanoseconds - now : 0U;
         const std::chrono::steady_clock::time_point due =
             std::chrono::steady_clock::now() + std::chrono::nanoseconds(static_cast<std::int64_t>(left));
         if (!deadline.has_value() || due < *deadline) {
