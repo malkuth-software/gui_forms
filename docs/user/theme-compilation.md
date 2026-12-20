@@ -39,7 +39,7 @@ kind ([GUI.Forms themes: GUI.Theme](themes.md#gui-theme)).
 | Descriptor | Meaning |
 |---|---|
 | `focus: dotted \| solid <width>` | the focus ring, 0 to 8px |
-| `focus-ring: <width> <offset>` | the window's focus ring in physical lengths, two `dpx` lengths of 1 to 64 device pixels each, `3dpx 2dpx` by default ([GUI.Forms input and focus: the focus ring](input-and-focus.md#the-focus-ring)) |
+| `focus-ring: <width> <offset>` | the window's focus ring in logical lengths, a width above 0 and an offset from 0, each up to 16px, `3px 2px` by default ([GUI.Forms input and focus: the focus ring](input-and-focus.md#the-focus-ring)) |
 | `pressed-offset: <x> <y>` | how far pressed content moves, -8 to 8px each |
 | `scroll-arrows: auto \| none` | whether scroll bars draw arrows |
 | `selection-field: persistent \| follow-pointer` | In a single-choice list or tree, `follow-pointer` lends the selected row's background to the candidate while preserving the selected label and value. The default is `persistent`. |

@@ -1911,8 +1911,8 @@ struct GUI_FORMS_API SheetDepth final {
 
 // What a floor sheet's recipes cannot say (`@structure`, runtime themes,
 // owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
-// the window's focus ring in device pixels (`focus-ring: <width> <offset>`,
-// two `dpx` lengths, 3dpx 2dpx by default; gui-study items 25 and 26),
+// the window's focus ring in logical units (`focus-ring: <width> <offset>`,
+// two `px` lengths, 3px 2px by default; gui-study item 26),
 // whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
 // bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
 // pointer comes before a split seam's dotted grip shows

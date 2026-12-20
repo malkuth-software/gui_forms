@@ -1,14 +1,17 @@
 // The focus ring (gui-study item 26, owner's words of 2026-12-15): the MCP
-// effect that draws around a window, made small, gold and sapphire, drawn
+// effect that draws around a window, made small, gold and blue, drawn
 // around the focused control as a non-invalidating animation on top of the
-// controls.
+// controls. Its blue is #0088FF, macOS 26's system blue (owner ruling,
+// 2026-12-21, option A of work/focus-ring-blue/choices.html); it and the
+// gold are the ring's own, fixed: no theme sets them and they never follow
+// the accent colour (owner, 2026-12-21: for consistency).
 //
 // The MCP effect is the window's outer band in WindowBandState::sweeping
 // (gui_forms/presentation/band/window_band.hpp; painted by
 // surface_root_band.cpp's paint_band_pattern, set by the automation
 // presenter's sign_appearance): a rest stroke along the outline with a
 // glint fading over three layers. The ring is that pattern on the focused
-// control's outline: a sapphire stroke with two gold glints, tapered both
+// control's outline: a blue stroke with two gold glints, tapered both
 // ways over the same three layers, on opposite corners. Its motion is a
 // soft pulse of the gold, not a sweep, so it never draws the eye round the
 // window.
@@ -41,14 +44,18 @@
 // control capture is the control's own paint and has none
 // (FrameSequence::capture_control).
 //
-// Lengths. Its width and offset are physical, the `dpx` length kind of
-// gui-study item 25: whole device pixels at the window's scale, read from
-// the theme (ThemeGeometryTokens::focus_ring_width and focus_ring_offset,
-// the floor sheet's `focus-ring: <width> <offset>`, 3dpx and 2dpx by
-// default). No text scale or text class factor reaches them. The gold
-// glints are a fixed hairline (owner ruling, 2026-12-15: the pulse makes it
-// visible): one device pixel at every scale, 1x, 2x or fractional, on the
-// stroke's centre line; no theme sets it.
+// Lengths. Its width and offset are logical units, scaled with the window
+// (owner ruling, 2026-12-17, on the b82 Gallery: the device-pixel ring was
+// "too thin" and "too similar to the button itself"), read from the theme
+// (ThemeGeometryTokens::focus_ring_width and focus_ring_offset, the floor
+// sheet's `focus-ring: <width> <offset>`, 3px and 2px by default): a
+// 3-unit stroke whose outer edge lies 5 units outside the control, so a gap
+// of the ground keeps it from reading as the control's own border. The
+// stroke is a whole number of device pixels wide, at least one, and its
+// outer edge is snapped to a device pixel, so both its edges land on
+// pixels. No text scale or text class factor reaches them. The gold glints
+// are as wide as the stroke and cover it where they run: a hairline glint
+// on the thick ring was too faint to draw the eye.
 //
 // Cost. The pulse is an ambient wake at focus_ring_frames_per_second that
 // damages the ring's rectangle only, which the overlay plane repaints from
@@ -97,10 +104,12 @@ struct SurfaceRoot::FocusRingWake final {
 
 namespace {
 
-// The colours: sapphire under the gold of perception's reserved active
-// gold (PerceptualPalette::reserved_gold), so the ring reads as the window's
-// own active sign.
-constexpr Color focus_ring_sapphire = Color::rgba(15, 82, 186);
+// The colours, fixed (owner, 2026-12-21: not the theme's, not the accent):
+// macOS 26's system blue under the gold of perception's reserved active gold
+// (PerceptualPalette::reserved_gold), so the ring reads as the window's own
+// active sign. The blue replaces the sapphire (15, 82, 186), which read dim
+// when still (owner, 2026-12-17: "about twice as bright").
+constexpr Color focus_ring_blue = Color::rgba(0x00, 0x88, 0xFF);
 constexpr Color focus_ring_gold = Color::rgba(255, 207, 102);
 
 // The pulse: one breath every two seconds, the gold between
@@ -324,12 +333,12 @@ void SurfaceRoot::refresh_focus_ring() {
         // The house shape and the theme's say: a theme whose keys take no
         // focus outline (`outline-style: none`, focus width 0) draws no ring.
         const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::button, context);
-        // Physical lengths (`dpx`): the theme's counts of device pixels, one
-        // device pixel being 1 / the window's scale in logical units.
+        // Logical lengths, the stroke made a whole number of device pixels
+        // (one at the least), one device pixel being 1 / the window's scale.
         const double scale = scale_ > 0.0 && std::isfinite(scale_) ? scale_ : 1.0;
         const ThemeGeometryTokens& geometry = (*theme_).structure().geometry;
-        const double width = geometry.focus_ring_width / scale;
-        const double offset = geometry.focus_ring_offset / scale;
+        const double width = std::max(std::round(geometry.focus_ring_width * scale), 1.0) / scale;
+        const double offset = geometry.focus_ring_offset;
         const stxlib::Optional<Rect> part = focus_part_bounds(*active);
         const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
         const Rect placed = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
@@ -338,20 +347,24 @@ void SurfaceRoot::refresh_focus_ring() {
                                                 : stxlib::Optional<Rect>::none();
         if (recipe.focus_width > 0.0 && seen.present()) {
             const Rect shown = *seen.value();
-            // Snapped to device pixels, so the stroke's edges land on them.
-            const double outset = offset + width * 0.5;
-            const double left = std::round((shown.x - outset) * scale) / scale;
-            const double top = std::round((shown.y - outset) * scale) / scale;
-            const double right = std::round((shown.x + shown.width + outset) * scale) / scale;
-            const double bottom = std::round((shown.y + shown.height + outset) * scale) / scale;
+            // The stroke's outer edge snapped to device pixels, so with its
+            // whole-pixel width both its edges land on them; the centre line
+            // lies half the width inside.
+            const double outer = offset + width;
+            const double half = width * 0.5;
+            const double left = std::round((shown.x - outer) * scale) / scale + half;
+            const double top = std::round((shown.y - outer) * scale) / scale + half;
+            const double right = std::round((shown.x + shown.width + outer) * scale) / scale - half;
+            const double bottom = std::round((shown.y + shown.height + outer) * scale) / scale - half;
+            const double outset = offset + half;
             next.line = Rect{left, top, std::max(right - left, 0.0), std::max(bottom - top, 0.0)};
             const double limit = std::min(next.line.width, next.line.height) * 0.5;
             const double radius = focus_radius(*active, local, recipe.material.corner_radius);
             next.radius = std::clamp(radius + outset, 0.0, std::max(limit, 0.0));
             next.width = width;
-            next.glint_width = 1.0 / scale;
+            next.glint_width = width;
             next.solid = context.high_contrast;
-            next.sapphire = context.high_contrast ? recipe.focus_ring : focus_ring_sapphire;
+            next.blue = context.high_contrast ? recipe.focus_ring : focus_ring_blue;
             next.gold = context.high_contrast ? recipe.focus_ring : focus_ring_gold;
             next.shown = !next.line.empty();
         }
@@ -363,7 +376,7 @@ void SurfaceRoot::refresh_focus_ring() {
     const bool moved = next.shown != focus_ring_.shown || !(next.line == focus_ring_.line) ||
                        next.radius != focus_ring_.radius || next.width != focus_ring_.width ||
                        next.glint_width != focus_ring_.glint_width ||
-                       !(next.sapphire == focus_ring_.sapphire) || !(next.gold == focus_ring_.gold) ||
+                       !(next.blue == focus_ring_.blue) || !(next.gold == focus_ring_.gold) ||
                        next.gold_share != focus_ring_.gold_share;
     if (moved) {
         // The old ring's pixels and the new ring's, in the overlay plane:
@@ -381,7 +394,7 @@ void SurfaceRoot::refresh_focus_ring() {
     focus_ring_.radius = next.radius;
     focus_ring_.width = next.width;
     focus_ring_.glint_width = next.glint_width;
-    focus_ring_.sapphire = next.sapphire;
+    focus_ring_.blue = next.blue;
     focus_ring_.gold = next.gold;
     focus_ring_.solid = next.solid;
     focus_ring_.pulsing = next.pulsing;
@@ -434,7 +447,7 @@ void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> pai
     StrokeStyle base{};
     base.width = focus_ring_.width;
     base.join = StrokeJoin::round;
-    base.color = focus_ring_.sapphire;
+    base.color = focus_ring_.blue;
     for (const Rect& rectangle : painted) {
         const Rect area = Rect::intersection(rectangle, reach);
         if (area.empty()) {

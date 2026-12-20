@@ -514,6 +514,10 @@ struct GUI_FORMS_API ThemeSpacingTokens final {
 // The farthest a split seam's dotted grip reaches
 // (ThemeGeometryTokens::splitter_grip_reach), in logical units.
 inline constexpr double maximum_splitter_grip_reach = 256.0;
+// The widest the window's focus ring's stroke, and the farthest its gap
+// outside the focused part (ThemeGeometryTokens::focus_ring_width and
+// focus_ring_offset), in logical units.
+inline constexpr double maximum_focus_ring_length = 16.0;
 struct GUI_FORMS_API ThemeGeometryTokens final {
     double compact_control_height{24.0};
     double control_height{30.0};
@@ -538,11 +542,11 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
     // pointer lends the highlight to another row. Multi-selection keeps
     // every selection visible.
     bool selection_follows_pointer{};
-    // The window's focus ring (gui-study item 26) in physical lengths
-    // (`dpx`, gui-study item 25): its stroke's width and its gap outside
-    // the focused part, each a whole number of device pixels from 1 to 64
-    // (admitted_physical_length) that stays that many at every scale. The
-    // floor sheet's `focus-ring: <width> <offset>`.
+    // The window's focus ring (gui-study item 26) in logical units (owner
+    // ruling, 2026-12-17: a device-pixel ring was too thin): its stroke's
+    // width, above 0, and its gap outside the focused part, from 0, each up
+    // to maximum_focus_ring_length, scaled with the window. The floor
+    // sheet's `focus-ring: <width> <offset>`, 3px 2px by default.
     double focus_ring_width{3.0};
     double focus_ring_offset{2.0};
     friend constexpr bool operator==(const ThemeGeometryTokens& left,

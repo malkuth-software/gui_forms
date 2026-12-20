@@ -9339,7 +9339,7 @@ Related types
 
    .. cpp:member:: double focus_ring_width
 
-      The window's focus ring (gui-study item 26) in physical lengths (``dpx``, gui-study item 25): its stroke's width and its gap outside the focused part, each a whole number of device pixels from 1 to 64 (admitted_physical_length) that stays that many at every scale. The floor sheet's ``focus-ring: <width> <offset>``. Default: ``{3.0}``.
+      The window's focus ring (gui-study item 26) in logical units (owner ruling, 2026-12-17: a device-pixel ring was too thin): its stroke's width, above 0, and its gap outside the focused part, from 0, each up to maximum_focus_ring_length, scaled with the window. The floor sheet's ``focus-ring: <width> <offset>``, 3px 2px by default. Default: ``{3.0}``.
 
    .. cpp:member:: double focus_ring_offset
 
