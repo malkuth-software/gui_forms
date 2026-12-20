@@ -178,7 +178,7 @@ button::part(face):hover { scale: 1.02; transition: scale 90ms ease; }
 
 ```json
 {
-  "format": "gui-forms-theme/1",
+  "format": "gui-forms-theme/2",
   "name": "notes",
   "version": "1.0.0",
   "engine": ">=0.3",

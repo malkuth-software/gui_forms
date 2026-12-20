@@ -89,7 +89,6 @@ struct FloorTheme final {
 // theme's does.
 [[nodiscard]] ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, ImageRegistry& images,
                                                                const ThemeCompileOptions& options,
-                                                               std::uint64_t& operations,
-                                                               std::string_view treatment = {});
+                                                               std::uint64_t& operations);
 
 } // namespace gui_forms::detail

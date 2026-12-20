@@ -1,12 +1,7 @@
-#pragma once
-
-#include <string_view>
-
-namespace gui_forms::detail {
-
-// The Color treatment is appended after the package has passed its
-// integrity checks. Dimensions, hit targets and timing stay in the package.
-inline constexpr std::string_view gui_theme_color = R"css(
+/* GUI.Theme, Color: the package's `color` variant (theme.json
+   `variants`), layered over parts.css when a compile asks for
+   GuiThemeMode::color. Dimensions, hit targets and timing stay in
+   parts.css; this sheet changes colour only. */
 /* In Color, the accent chart takes over the choice ink. The neutral
    client, group paper and geometry are shared with Depth. */
 * { --tint: env(palette-accent, #326cb4); }
@@ -452,6 +447,3 @@ track-bar:disabled::part(fill) {
     border-color: role(hot-edge);
   }
 }
-)css";
-
-} // namespace gui_forms::detail

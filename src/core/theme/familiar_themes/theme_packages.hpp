@@ -48,4 +48,9 @@ struct EmbeddedThemePackage final {
 // empty package (no manifest) where no package of that id ships.
 [[nodiscard]] ThemePackage built_in_theme_package(std::string_view id);
 
+// The built-in package `id`'s variant `variant` (its manifest's
+// `variants`), verified against its hash; empty where the package or the
+// variant is absent or does not verify.
+[[nodiscard]] std::string built_in_theme_variant(std::string_view id, std::string_view variant);
+
 } // namespace gui_forms::detail

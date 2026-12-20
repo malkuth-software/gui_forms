@@ -5,7 +5,8 @@
 #   cmake -DSOURCE=<assets/themes> -DTHEMES=<id|id|...> -DOUTPUT=<inc>
 #         -P embed_theme_packages.cmake
 # Each theme is a directory <SOURCE>/<id> holding theme.json and the files it
-# names: floor.css, floor-dark.css (optional) and parts.css. Each file becomes
+# names: floor.css, floor-dark.css (optional), parts.css and each sheet its
+# `variants` lists (format gui-forms-theme/2). Each file becomes
 # one constexpr byte array, and the table theme_packages.cpp reads names its
 # theme and path. A missing manifest, floor or parts sheet fails the build,
 # not the program; the manifest's hashes are checked when the package is
@@ -91,7 +92,22 @@ foreach(directory IN LISTS directories)
                "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}, 0x${accent_hex}U, ${has_accent}, ${deprecated}},\n")
         math(EXPR package_count "${package_count} + 1")
     endif()
-    foreach(file IN ITEMS theme.json floor.css floor-dark.css parts.css)
+    # The variants the manifest lists (format 2's `variants`: each a sheet
+    # named and hashed like parts.css), embedded beside the main files.
+    set(variant_files "")
+    string(JSON variant_count ERROR_VARIABLE problem LENGTH "${manifest}" variants)
+    if(NOT problem AND variant_count GREATER 0)
+        math(EXPR variant_last "${variant_count} - 1")
+        foreach(variant_index RANGE ${variant_last})
+            string(JSON variant_name MEMBER "${manifest}" variants ${variant_index})
+            string(JSON variant_path ERROR_VARIABLE problem GET "${manifest}" variants "${variant_name}" path)
+            if(problem OR NOT variant_path MATCHES "^[a-z0-9][a-z0-9.-]*\\.css$")
+                message(FATAL_ERROR "Theme package ${manifest_path} has a variant ${variant_name} whose path is not a plain .css name")
+            endif()
+            list(APPEND variant_files "${variant_path}")
+        endforeach()
+    endif()
+    foreach(file IN ITEMS theme.json floor.css floor-dark.css parts.css ${variant_files})
         set(path "${directory}/${file}")
         if(NOT EXISTS "${path}")
             if(file STREQUAL "floor-dark.css")

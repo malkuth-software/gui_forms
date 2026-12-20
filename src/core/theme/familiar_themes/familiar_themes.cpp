@@ -13,7 +13,6 @@
 #include "theme_packages.hpp"
 #include "../built_in_themes/code_theme_registration.hpp"
 #include "perceptual_sheets.hpp"
-#include "gui_theme_color.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
 #include "../../failure/fail_fast.hpp"
@@ -2301,13 +2300,12 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     // threads, and two threads may build packages at once.
     ImageRegistry images{};
     std::uint64_t operations = 0U;
-    std::string_view treatment{};
-    if (seeding.derivation == ThemeAccentDerivation::gui_theme && seeding.mode == GuiThemeMode::color) {
-        treatment = detail::gui_theme_color;
-        result.parts_sheet.append(treatment);
+    // The Color variant is the package's (its manifest's `variants`), layered
+    // by the compile; the parts sheet kept with the build shows it too.
+    if (seeding.mode == GuiThemeMode::color) {
+        result.parts_sheet.append(detail::built_in_theme_variant(id, "color"));
     }
-    const ThemeCompileResult compiled =
-        detail::compile_theme_package_counted(package, images, options, operations, treatment);
+    const ThemeCompileResult compiled = detail::compile_theme_package_counted(package, images, options, operations);
     result.build.compile_operations = operations;
     const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
     result.build.diagnostics.assign(found.begin(), found.end());

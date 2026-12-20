@@ -22,7 +22,7 @@
 #include "../../theme_language/package/theme_package.hpp"
 #include "../theme_recipes/theme_recipes.hpp"
 #include "../../theme/familiar_themes/perceptual_sheets.hpp"
-#include "../../theme/familiar_themes/gui_theme_color.hpp"
+#include "../../theme/familiar_themes/theme_packages.hpp"
 #include "../../theme/familiar_themes/windows_professional_floor.hpp"
 #include "../../theme/familiar_themes/windows_professional_sheets.hpp"
 #include "../../theme/theme/theme_access.hpp"
@@ -659,9 +659,11 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         base_pack.manifest.name = "gui-theme";
         base_pack.manifest.sheet.path = "parts.css";
         base_pack.sheet = detail::ThemeAccess::source(base).text;
+        // The Color variant comes from the package's own manifest, verified
+        // as any package's (assets/themes/gui-theme/color.css).
         if (options.accent_seeding.derivation == ThemeAccentDerivation::gui_theme &&
             options.accent_seeding.mode == GuiThemeMode::color) {
-            base_pack.sheet.append(detail::gui_theme_color);
+            base_pack.sheet.append(detail::built_in_theme_variant("gui-theme", color_variant));
         }
         base_definition = &base.definition();
     } else {
@@ -1177,6 +1179,29 @@ std::size_t ThemeLibrary::size() const noexcept {
     return state_ == nullptr ? 0U : (*state_).index.size();
 }
 
+namespace {
+
+// The manifest variant a compile asks for: `color` in GuiThemeMode::color,
+// none in Depth.
+constexpr std::string_view color_variant = "color";
+
+// Layers the variant the compile asks for over the pack's main sheet, once
+// it has passed its integrity checks: the same sheet limits, parser,
+// cascade and diagnostics apply. A pack without that variant is unchanged.
+void layer_variant(VerifiedThemePack& pack, const ThemeCompileOptions& options) {
+    if (options.accent_seeding.mode != GuiThemeMode::color) {
+        return;
+    }
+    for (std::size_t index = 0U; index < pack.manifest.variants.size(); ++index) {
+        if (pack.manifest.variants[index].name == color_variant) {
+            pack.sheet.append(pack.variants[index]);
+            return;
+        }
+    }
+}
+
+} // namespace
+
 ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library,
                                          ImageRegistry& images, const ThemeCompileOptions& options) {
     theme_language::ThemePackageBytes bytes{};
@@ -1190,6 +1215,7 @@ ThemeCompileResult compile_theme_package(const ThemePackage& package, const Them
         theme_language::ThemePackageOutcome::verified) {
         return refusal(problem);
     }
+    layer_variant(root, options);
     const theme_language::InstalledThemeIndex empty{};
     const theme_language::InstalledThemeIndex& index =
         library.size() == 0U ? empty : ThemeLibraryAccess::index(library);
@@ -1203,8 +1229,7 @@ ThemeCompileResult compile_theme_package(const ThemePackage& package, const Them
 namespace detail {
 
 ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, ImageRegistry& images,
-                                                 const ThemeCompileOptions& options, std::uint64_t& operations,
-                                                 std::string_view treatment) {
+                                                 const ThemeCompileOptions& options, std::uint64_t& operations) {
     theme_language::ThemePackageBytes bytes{};
     bytes.manifest = package.manifest;
     for (const ThemePackageFile& file : package.files) {
@@ -1216,9 +1241,7 @@ ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, Im
         theme_language::ThemePackageOutcome::verified) {
         return refusal(problem);
     }
-    // This supplement is an embedded part of the built-in, subject to
-    // the same sheet limits, parser, cascade and diagnostics as its base.
-    root.sheet.append(treatment);
+    layer_variant(root, options);
     const theme_language::InstalledThemeIndex empty{};
     ThemeImageShares unshared{};
     const VerifiedThemePack* const roots[] = {&root};
@@ -1267,6 +1290,7 @@ ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages
             theme_language::ThemePackageOutcome::verified) {
             return refusal(problem);
         }
+        layer_variant(verified[position], options);
         roots.push_back(&verified[position]);
     }
     const theme_language::InstalledThemeIndex empty{};

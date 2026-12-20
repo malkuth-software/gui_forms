@@ -72,6 +72,8 @@ struct VerifiedThemePack final {
     std::string floor_dark{};
     // The resources' bytes, at the positions of manifest.resources.
     std::vector<std::string> resources{};
+    // The variants' sheets, at the positions of manifest.variants.
+    std::vector<std::string> variants{};
     // The sheet's `@import`s, in order.
     std::vector<ThemeSheetImport> imports{};
 };

@@ -18,11 +18,26 @@ package, compiles its sheet with the sheets it imports (imported sheets first, a
 CSS) and returns either a `Theme` with any warnings or a refusal with its diagnostics.
 
 ```json
-{"format": "gui-forms-theme/1", "name": "gui-theme", "version": "1.0.0", "engine": ">=0.3",
+{"format": "gui-forms-theme/2", "name": "gui-theme", "version": "1.0.0", "engine": ">=0.3",
  "floor": {"path": "floor.css", "sha256": "..."},
  "floor-dark": {"path": "floor-dark.css", "sha256": "..."},
- "sheet": {"path": "parts.css", "sha256": "..."}}
+ "sheet": {"path": "parts.css", "sha256": "..."},
+ "variants": {"color": {"path": "color.css", "sha256": "..."}}}
 ```
+
+The format is `gui-forms-theme/2`; a `gui-forms-theme/1` manifest still reads, and may
+not name `variants`.
+
+## Variants
+
+`variants` names up to eight further sheets, each with its path and SHA-256 as `sheet`
+has. Every variant is verified with the package, and a file the manifest does not list
+refuses it. A compile layers the variant it asks for over the package's sheet, under
+the same limits, parser and cascade: `ThemeAccentSeeding::mode` `GuiThemeMode::color`
+asks for `color`, and Depth asks for none. GUI.Theme's Color treatment is its `color`
+variant, so loading the `assets/themes/gui-theme` folder (`--theme`) gives Depth and
+Color as the built-in does. `gui_forms_add_theme` checks a variant's hash as it checks
+the sheet's.
 
 ## Floors
 
