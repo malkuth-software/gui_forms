@@ -150,19 +150,19 @@ private:
     constexpr explicit PrimitiveParameterIndex(std::uint8_t value) noexcept : value_(value) {}
 
     friend class PrimitiveParameterIndices;
-    friend stxlib::Optional<PrimitiveParameterIndex> find_parameter(const PrimitiveDescriptor& descriptor,
-                                                                    std::string_view name) noexcept;
-    friend stxlib::Optional<PrimitiveParameterIndex> parameter_at(const PrimitiveDescriptor& descriptor,
-                                                                  std::uint64_t position) noexcept;
+    friend GUI_FORMS_API stxlib::Optional<PrimitiveParameterIndex> find_parameter(const PrimitiveDescriptor& descriptor,
+                                                                                  std::string_view name) noexcept;
+    friend GUI_FORMS_API stxlib::Optional<PrimitiveParameterIndex> parameter_at(const PrimitiveDescriptor& descriptor,
+                                                                                std::uint64_t position) noexcept;
 
     std::uint8_t value_{};
 };
 
 // The positions [0, min(count, maximum_primitive_parameters)), in order: the
 // walk over a block's or a descriptor's parameters.
-class PrimitiveParameterIndices final {
+class GUI_FORMS_API PrimitiveParameterIndices final {
 public:
-    class Iterator final {
+    class GUI_FORMS_API Iterator final {
     public:
         constexpr explicit Iterator(std::uint8_t at) noexcept : at_(at) {}
         [[nodiscard]] constexpr PrimitiveParameterIndex operator*() const noexcept {

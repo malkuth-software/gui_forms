@@ -301,7 +301,7 @@ public:
     }
 
     // Made only by the registry.
-    class Key final {
+    class GUI_FORMS_API Key final {
         friend class ToolRegistry;
         Key() noexcept = default;
     };
@@ -316,7 +316,7 @@ private:
 
 // What register_model_inspect_section did, and the section's handle when
 // it was added.
-struct ModelInspectSectionRegistration final {
+struct GUI_FORMS_API ModelInspectSectionRegistration final {
     ModelToolRegistration registration{ModelToolRegistration::invalid_name};
     ModelInspectSection section{};
 };

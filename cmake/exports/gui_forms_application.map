@@ -161,10 +161,14 @@
     _ZGVZN9gui_forms10automation10FrameRoute*;
     _ZGVZN9gui_forms10automation13ModelToolCall*;
     _ZGVZN9gui_forms10automation13ModelToolSpec*;
+    _ZGVZN9gui_forms10automation14ModelSkillFile*;
+    _ZGVZN9gui_forms10automation14ModelSkillSpec*;
     _ZGVZN9gui_forms10automation14ModelToolReply*;
     _ZGVZN9gui_forms10automation16ModelInspectText*;
     _ZGVZN9gui_forms10automation16ModelToolRefusal*;
     _ZGVZN9gui_forms10automation19ModelInspectRequest*;
+    _ZGVZN9gui_forms10automation19ModelInspectSection*;
+    _ZGVZN9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZGVZN9gui_forms10automation9PathMatch*;
     _ZGVZN9gui_forms10engine_lcd11LcdPixelBox*;
     _ZGVZN9gui_forms10engine_lcd12LcdGridShape*;
@@ -1064,6 +1068,7 @@
     _ZGVZN9gui_forms18CalendarDimensions*;
     _ZGVZN9gui_forms18CanvasTextureLayer*;
     _ZGVZN9gui_forms18ChildPropertyEntry*;
+    _ZGVZN9gui_forms18CommandDeclaration*;
     _ZGVZN9gui_forms18CommandRouteResult*;
     _ZGVZN9gui_forms18CompiledThemeRules*;
     _ZGVZN9gui_forms18ComponentContainer*;
@@ -1578,6 +1583,7 @@
     _ZGVZN9gui_forms23PresentationDeclaration*;
     _ZGVZN9gui_forms23PreviewKeyDownEventArgs*;
     _ZGVZN9gui_forms23PrimitiveParameterBlock*;
+    _ZGVZN9gui_forms23PrimitiveParameterIndex*;
     _ZGVZN9gui_forms23PrimitiveParameterValue*;
     _ZGVZN9gui_forms23PropertyCollectionValue*;
     _ZGVZN9gui_forms23PropertyEnumerationSpec*;
@@ -1637,6 +1643,7 @@
     _ZGVZN9gui_forms25InvalidationOverlayTarget*;
     _ZGVZN9gui_forms25ListViewColumnWidthChange*;
     _ZGVZN9gui_forms25LiveSurfaceWakeConnection*;
+    _ZGVZN9gui_forms25PrimitiveParameterIndices*;
     _ZGVZN9gui_forms25PropertyConversionContext*;
     _ZGVZN9gui_forms25PropertyEnumeratorDefault*;
     _ZGVZN9gui_forms25QuickAccessToolbarCommand*;
@@ -2193,10 +2200,14 @@
     _ZGVZNK9gui_forms10automation10FrameRoute*;
     _ZGVZNK9gui_forms10automation13ModelToolCall*;
     _ZGVZNK9gui_forms10automation13ModelToolSpec*;
+    _ZGVZNK9gui_forms10automation14ModelSkillFile*;
+    _ZGVZNK9gui_forms10automation14ModelSkillSpec*;
     _ZGVZNK9gui_forms10automation14ModelToolReply*;
     _ZGVZNK9gui_forms10automation16ModelInspectText*;
     _ZGVZNK9gui_forms10automation16ModelToolRefusal*;
     _ZGVZNK9gui_forms10automation19ModelInspectRequest*;
+    _ZGVZNK9gui_forms10automation19ModelInspectSection*;
+    _ZGVZNK9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZGVZNK9gui_forms10automation9PathMatch*;
     _ZGVZNK9gui_forms10engine_lcd11LcdPixelBox*;
     _ZGVZNK9gui_forms10engine_lcd12LcdGridShape*;
@@ -3096,6 +3107,7 @@
     _ZGVZNK9gui_forms18CalendarDimensions*;
     _ZGVZNK9gui_forms18CanvasTextureLayer*;
     _ZGVZNK9gui_forms18ChildPropertyEntry*;
+    _ZGVZNK9gui_forms18CommandDeclaration*;
     _ZGVZNK9gui_forms18CommandRouteResult*;
     _ZGVZNK9gui_forms18CompiledThemeRules*;
     _ZGVZNK9gui_forms18ComponentContainer*;
@@ -3610,6 +3622,7 @@
     _ZGVZNK9gui_forms23PresentationDeclaration*;
     _ZGVZNK9gui_forms23PreviewKeyDownEventArgs*;
     _ZGVZNK9gui_forms23PrimitiveParameterBlock*;
+    _ZGVZNK9gui_forms23PrimitiveParameterIndex*;
     _ZGVZNK9gui_forms23PrimitiveParameterValue*;
     _ZGVZNK9gui_forms23PropertyCollectionValue*;
     _ZGVZNK9gui_forms23PropertyEnumerationSpec*;
@@ -3669,6 +3682,7 @@
     _ZGVZNK9gui_forms25InvalidationOverlayTarget*;
     _ZGVZNK9gui_forms25ListViewColumnWidthChange*;
     _ZGVZNK9gui_forms25LiveSurfaceWakeConnection*;
+    _ZGVZNK9gui_forms25PrimitiveParameterIndices*;
     _ZGVZNK9gui_forms25PropertyConversionContext*;
     _ZGVZNK9gui_forms25PropertyEnumeratorDefault*;
     _ZGVZNK9gui_forms25QuickAccessToolbarCommand*;
@@ -4283,6 +4297,8 @@
     _ZN9gui_forms10automation12opens_dialogE*;
     _ZN9gui_forms10automation13ModelToolCall*;
     _ZN9gui_forms10automation13ModelToolSpec*;
+    _ZN9gui_forms10automation14ModelSkillFile*;
+    _ZN9gui_forms10automation14ModelSkillSpec*;
     _ZN9gui_forms10automation14ModelToolReply*;
     _ZN9gui_forms10automation14model_app_noteB*;
     _ZN9gui_forms10automation14model_app_noteE*;
@@ -4315,6 +4331,7 @@
     _ZN9gui_forms10automation18window_destructiveB*;
     _ZN9gui_forms10automation18window_destructiveE*;
     _ZN9gui_forms10automation19ModelInspectRequest*;
+    _ZN9gui_forms10automation19ModelInspectSection*;
     _ZN9gui_forms10automation19add_model_file_rootB*;
     _ZN9gui_forms10automation19add_model_file_rootE*;
     _ZN9gui_forms10automation19longest_path_prefixB*;
@@ -4327,6 +4344,8 @@
     _ZN9gui_forms10automation19resolve_frame_routeE*;
     _ZN9gui_forms10automation20mcp_capability_builtB*;
     _ZN9gui_forms10automation20mcp_capability_builtE*;
+    _ZN9gui_forms10automation20register_model_skillB*;
+    _ZN9gui_forms10automation20register_model_skillE*;
     _ZN9gui_forms10automation21mcp_identity_overrideB*;
     _ZN9gui_forms10automation21mcp_identity_overrideE*;
     _ZN9gui_forms10automation21model_tool_error_nameB*;
@@ -4337,6 +4356,8 @@
     _ZN9gui_forms10automation22set_action_destructiveE*;
     _ZN9gui_forms10automation22set_window_destructiveB*;
     _ZN9gui_forms10automation22set_window_destructiveE*;
+    _ZN9gui_forms10automation22unregister_model_skillB*;
+    _ZN9gui_forms10automation22unregister_model_skillE*;
     _ZN9gui_forms10automation23model_pending_state_setB*;
     _ZN9gui_forms10automation23model_pending_state_setE*;
     _ZN9gui_forms10automation23set_model_pending_stateB*;
@@ -4355,10 +4376,9 @@
     _ZN9gui_forms10automation29set_command_hidden_from_modelE*;
     _ZN9gui_forms10automation30register_model_inspect_sectionB*;
     _ZN9gui_forms10automation30register_model_inspect_sectionE*;
+    _ZN9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZN9gui_forms10automation31set_clipboard_readable_by_modelB*;
     _ZN9gui_forms10automation31set_clipboard_readable_by_modelE*;
-    _ZN9gui_forms10automation32unregister_model_inspect_sectionB*;
-    _ZN9gui_forms10automation32unregister_model_inspect_sectionE*;
     _ZN9gui_forms10automation9PathMatch*;
     _ZN9gui_forms10colour_hexB*;
     _ZN9gui_forms10colour_hexE*;
@@ -4684,6 +4704,8 @@
     _ZN9gui_forms12mix_in_oklabE*;
     _ZN9gui_forms12next_on_gridB*;
     _ZN9gui_forms12next_on_gridE*;
+    _ZN9gui_forms12parameter_atB*;
+    _ZN9gui_forms12parameter_atE*;
     _ZN9gui_forms12revert_mergeB*;
     _ZN9gui_forms12revert_mergeE*;
     _ZN9gui_forms12scene_framedB*;
@@ -5774,6 +5796,7 @@
     _ZN9gui_forms18CalendarDimensions*;
     _ZN9gui_forms18CanvasTextureLayer*;
     _ZN9gui_forms18ChildPropertyEntry*;
+    _ZN9gui_forms18CommandDeclaration*;
     _ZN9gui_forms18CommandRouteResult*;
     _ZN9gui_forms18CompiledThemeRules*;
     _ZN9gui_forms18ComponentContainer*;
@@ -6986,6 +7009,7 @@
     _ZN9gui_forms23PresentationDeclaration*;
     _ZN9gui_forms23PreviewKeyDownEventArgs*;
     _ZN9gui_forms23PrimitiveParameterBlock*;
+    _ZN9gui_forms23PrimitiveParameterIndex*;
     _ZN9gui_forms23PrimitiveParameterValue*;
     _ZN9gui_forms23PropertyCollectionValue*;
     _ZN9gui_forms23PropertyEnumerationSpec*;
@@ -7291,6 +7315,7 @@
     _ZN9gui_forms25InvalidationOverlayTarget*;
     _ZN9gui_forms25ListViewColumnWidthChange*;
     _ZN9gui_forms25LiveSurfaceWakeConnection*;
+    _ZN9gui_forms25PrimitiveParameterIndices*;
     _ZN9gui_forms25PropertyConversionContext*;
     _ZN9gui_forms25PropertyEnumeratorDefault*;
     _ZN9gui_forms25QuickAccessToolbarCommand*;
@@ -7313,6 +7338,8 @@
     _ZN9gui_forms25connected_control_segmentE*;
     _ZN9gui_forms25content_worker_state_nameB*;
     _ZN9gui_forms25content_worker_state_nameE*;
+    _ZN9gui_forms25declared_topic_generationB*;
+    _ZN9gui_forms25declared_topic_generationE*;
     _ZN9gui_forms25decode_hosted_environmentB*;
     _ZN9gui_forms25decode_hosted_environmentE*;
     _ZN9gui_forms25decode_hosted_layer_focusB*;
@@ -8665,10 +8692,14 @@
     _ZNK[RO]9gui_forms10automation10FrameRoute*;
     _ZNK[RO]9gui_forms10automation13ModelToolCall*;
     _ZNK[RO]9gui_forms10automation13ModelToolSpec*;
+    _ZNK[RO]9gui_forms10automation14ModelSkillFile*;
+    _ZNK[RO]9gui_forms10automation14ModelSkillSpec*;
     _ZNK[RO]9gui_forms10automation14ModelToolReply*;
     _ZNK[RO]9gui_forms10automation16ModelInspectText*;
     _ZNK[RO]9gui_forms10automation16ModelToolRefusal*;
     _ZNK[RO]9gui_forms10automation19ModelInspectRequest*;
+    _ZNK[RO]9gui_forms10automation19ModelInspectSection*;
+    _ZNK[RO]9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZNK[RO]9gui_forms10automation9PathMatch*;
     _ZNK[RO]9gui_forms10engine_lcd11LcdPixelBox*;
     _ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*;
@@ -9568,6 +9599,7 @@
     _ZNK[RO]9gui_forms18CalendarDimensions*;
     _ZNK[RO]9gui_forms18CanvasTextureLayer*;
     _ZNK[RO]9gui_forms18ChildPropertyEntry*;
+    _ZNK[RO]9gui_forms18CommandDeclaration*;
     _ZNK[RO]9gui_forms18CommandRouteResult*;
     _ZNK[RO]9gui_forms18CompiledThemeRules*;
     _ZNK[RO]9gui_forms18ComponentContainer*;
@@ -10082,6 +10114,7 @@
     _ZNK[RO]9gui_forms23PresentationDeclaration*;
     _ZNK[RO]9gui_forms23PreviewKeyDownEventArgs*;
     _ZNK[RO]9gui_forms23PrimitiveParameterBlock*;
+    _ZNK[RO]9gui_forms23PrimitiveParameterIndex*;
     _ZNK[RO]9gui_forms23PrimitiveParameterValue*;
     _ZNK[RO]9gui_forms23PropertyCollectionValue*;
     _ZNK[RO]9gui_forms23PropertyEnumerationSpec*;
@@ -10141,6 +10174,7 @@
     _ZNK[RO]9gui_forms25InvalidationOverlayTarget*;
     _ZNK[RO]9gui_forms25ListViewColumnWidthChange*;
     _ZNK[RO]9gui_forms25LiveSurfaceWakeConnection*;
+    _ZNK[RO]9gui_forms25PrimitiveParameterIndices*;
     _ZNK[RO]9gui_forms25PropertyConversionContext*;
     _ZNK[RO]9gui_forms25PropertyEnumeratorDefault*;
     _ZNK[RO]9gui_forms25QuickAccessToolbarCommand*;
@@ -10697,10 +10731,14 @@
     _ZN[KRO]9gui_forms10automation10FrameRoute*;
     _ZN[KRO]9gui_forms10automation13ModelToolCall*;
     _ZN[KRO]9gui_forms10automation13ModelToolSpec*;
+    _ZN[KRO]9gui_forms10automation14ModelSkillFile*;
+    _ZN[KRO]9gui_forms10automation14ModelSkillSpec*;
     _ZN[KRO]9gui_forms10automation14ModelToolReply*;
     _ZN[KRO]9gui_forms10automation16ModelInspectText*;
     _ZN[KRO]9gui_forms10automation16ModelToolRefusal*;
     _ZN[KRO]9gui_forms10automation19ModelInspectRequest*;
+    _ZN[KRO]9gui_forms10automation19ModelInspectSection*;
+    _ZN[KRO]9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZN[KRO]9gui_forms10automation9PathMatch*;
     _ZN[KRO]9gui_forms10engine_lcd11LcdPixelBox*;
     _ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*;
@@ -11600,6 +11638,7 @@
     _ZN[KRO]9gui_forms18CalendarDimensions*;
     _ZN[KRO]9gui_forms18CanvasTextureLayer*;
     _ZN[KRO]9gui_forms18ChildPropertyEntry*;
+    _ZN[KRO]9gui_forms18CommandDeclaration*;
     _ZN[KRO]9gui_forms18CommandRouteResult*;
     _ZN[KRO]9gui_forms18CompiledThemeRules*;
     _ZN[KRO]9gui_forms18ComponentContainer*;
@@ -12114,6 +12153,7 @@
     _ZN[KRO]9gui_forms23PresentationDeclaration*;
     _ZN[KRO]9gui_forms23PreviewKeyDownEventArgs*;
     _ZN[KRO]9gui_forms23PrimitiveParameterBlock*;
+    _ZN[KRO]9gui_forms23PrimitiveParameterIndex*;
     _ZN[KRO]9gui_forms23PrimitiveParameterValue*;
     _ZN[KRO]9gui_forms23PropertyCollectionValue*;
     _ZN[KRO]9gui_forms23PropertyEnumerationSpec*;
@@ -12173,6 +12213,7 @@
     _ZN[KRO]9gui_forms25InvalidationOverlayTarget*;
     _ZN[KRO]9gui_forms25ListViewColumnWidthChange*;
     _ZN[KRO]9gui_forms25LiveSurfaceWakeConnection*;
+    _ZN[KRO]9gui_forms25PrimitiveParameterIndices*;
     _ZN[KRO]9gui_forms25PropertyConversionContext*;
     _ZN[KRO]9gui_forms25PropertyEnumeratorDefault*;
     _ZN[KRO]9gui_forms25QuickAccessToolbarCommand*;
@@ -12729,10 +12770,14 @@
     _ZT[VIST]N9gui_forms10automation10FrameRoute*E;
     _ZT[VIST]N9gui_forms10automation13ModelToolCall*E;
     _ZT[VIST]N9gui_forms10automation13ModelToolSpec*E;
+    _ZT[VIST]N9gui_forms10automation14ModelSkillFile*E;
+    _ZT[VIST]N9gui_forms10automation14ModelSkillSpec*E;
     _ZT[VIST]N9gui_forms10automation14ModelToolReply*E;
     _ZT[VIST]N9gui_forms10automation16ModelInspectText*E;
     _ZT[VIST]N9gui_forms10automation16ModelToolRefusal*E;
     _ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E;
+    _ZT[VIST]N9gui_forms10automation19ModelInspectSection*E;
+    _ZT[VIST]N9gui_forms10automation31ModelInspectSectionRegistration*E;
     _ZT[VIST]N9gui_forms10automation9PathMatch*E;
     _ZT[VIST]N9gui_forms10engine_lcd11LcdPixelBox*E;
     _ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E;
@@ -13632,6 +13677,7 @@
     _ZT[VIST]N9gui_forms18CalendarDimensions*E;
     _ZT[VIST]N9gui_forms18CanvasTextureLayer*E;
     _ZT[VIST]N9gui_forms18ChildPropertyEntry*E;
+    _ZT[VIST]N9gui_forms18CommandDeclaration*E;
     _ZT[VIST]N9gui_forms18CommandRouteResult*E;
     _ZT[VIST]N9gui_forms18CompiledThemeRules*E;
     _ZT[VIST]N9gui_forms18ComponentContainer*E;
@@ -14146,6 +14192,7 @@
     _ZT[VIST]N9gui_forms23PresentationDeclaration*E;
     _ZT[VIST]N9gui_forms23PreviewKeyDownEventArgs*E;
     _ZT[VIST]N9gui_forms23PrimitiveParameterBlock*E;
+    _ZT[VIST]N9gui_forms23PrimitiveParameterIndex*E;
     _ZT[VIST]N9gui_forms23PrimitiveParameterValue*E;
     _ZT[VIST]N9gui_forms23PropertyCollectionValue*E;
     _ZT[VIST]N9gui_forms23PropertyEnumerationSpec*E;
@@ -14205,6 +14252,7 @@
     _ZT[VIST]N9gui_forms25InvalidationOverlayTarget*E;
     _ZT[VIST]N9gui_forms25ListViewColumnWidthChange*E;
     _ZT[VIST]N9gui_forms25LiveSurfaceWakeConnection*E;
+    _ZT[VIST]N9gui_forms25PrimitiveParameterIndices*E;
     _ZT[VIST]N9gui_forms25PropertyConversionContext*E;
     _ZT[VIST]N9gui_forms25PropertyEnumeratorDefault*E;
     _ZT[VIST]N9gui_forms25QuickAccessToolbarCommand*E;
@@ -14761,10 +14809,14 @@
     _ZT[hvc]*9gui_forms10automation10FrameRoute*;
     _ZT[hvc]*9gui_forms10automation13ModelToolCall*;
     _ZT[hvc]*9gui_forms10automation13ModelToolSpec*;
+    _ZT[hvc]*9gui_forms10automation14ModelSkillFile*;
+    _ZT[hvc]*9gui_forms10automation14ModelSkillSpec*;
     _ZT[hvc]*9gui_forms10automation14ModelToolReply*;
     _ZT[hvc]*9gui_forms10automation16ModelInspectText*;
     _ZT[hvc]*9gui_forms10automation16ModelToolRefusal*;
     _ZT[hvc]*9gui_forms10automation19ModelInspectRequest*;
+    _ZT[hvc]*9gui_forms10automation19ModelInspectSection*;
+    _ZT[hvc]*9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZT[hvc]*9gui_forms10automation9PathMatch*;
     _ZT[hvc]*9gui_forms10engine_lcd11LcdPixelBox*;
     _ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*;
@@ -15664,6 +15716,7 @@
     _ZT[hvc]*9gui_forms18CalendarDimensions*;
     _ZT[hvc]*9gui_forms18CanvasTextureLayer*;
     _ZT[hvc]*9gui_forms18ChildPropertyEntry*;
+    _ZT[hvc]*9gui_forms18CommandDeclaration*;
     _ZT[hvc]*9gui_forms18CommandRouteResult*;
     _ZT[hvc]*9gui_forms18CompiledThemeRules*;
     _ZT[hvc]*9gui_forms18ComponentContainer*;
@@ -16178,6 +16231,7 @@
     _ZT[hvc]*9gui_forms23PresentationDeclaration*;
     _ZT[hvc]*9gui_forms23PreviewKeyDownEventArgs*;
     _ZT[hvc]*9gui_forms23PrimitiveParameterBlock*;
+    _ZT[hvc]*9gui_forms23PrimitiveParameterIndex*;
     _ZT[hvc]*9gui_forms23PrimitiveParameterValue*;
     _ZT[hvc]*9gui_forms23PropertyCollectionValue*;
     _ZT[hvc]*9gui_forms23PropertyEnumerationSpec*;
@@ -16237,6 +16291,7 @@
     _ZT[hvc]*9gui_forms25InvalidationOverlayTarget*;
     _ZT[hvc]*9gui_forms25ListViewColumnWidthChange*;
     _ZT[hvc]*9gui_forms25LiveSurfaceWakeConnection*;
+    _ZT[hvc]*9gui_forms25PrimitiveParameterIndices*;
     _ZT[hvc]*9gui_forms25PropertyConversionContext*;
     _ZT[hvc]*9gui_forms25PropertyEnumeratorDefault*;
     _ZT[hvc]*9gui_forms25QuickAccessToolbarCommand*;
@@ -16793,10 +16848,14 @@
     _ZZN9gui_forms10automation10FrameRoute*;
     _ZZN9gui_forms10automation13ModelToolCall*;
     _ZZN9gui_forms10automation13ModelToolSpec*;
+    _ZZN9gui_forms10automation14ModelSkillFile*;
+    _ZZN9gui_forms10automation14ModelSkillSpec*;
     _ZZN9gui_forms10automation14ModelToolReply*;
     _ZZN9gui_forms10automation16ModelInspectText*;
     _ZZN9gui_forms10automation16ModelToolRefusal*;
     _ZZN9gui_forms10automation19ModelInspectRequest*;
+    _ZZN9gui_forms10automation19ModelInspectSection*;
+    _ZZN9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZZN9gui_forms10automation9PathMatch*;
     _ZZN9gui_forms10engine_lcd11LcdPixelBox*;
     _ZZN9gui_forms10engine_lcd12LcdGridShape*;
@@ -17696,6 +17755,7 @@
     _ZZN9gui_forms18CalendarDimensions*;
     _ZZN9gui_forms18CanvasTextureLayer*;
     _ZZN9gui_forms18ChildPropertyEntry*;
+    _ZZN9gui_forms18CommandDeclaration*;
     _ZZN9gui_forms18CommandRouteResult*;
     _ZZN9gui_forms18CompiledThemeRules*;
     _ZZN9gui_forms18ComponentContainer*;
@@ -18210,6 +18270,7 @@
     _ZZN9gui_forms23PresentationDeclaration*;
     _ZZN9gui_forms23PreviewKeyDownEventArgs*;
     _ZZN9gui_forms23PrimitiveParameterBlock*;
+    _ZZN9gui_forms23PrimitiveParameterIndex*;
     _ZZN9gui_forms23PrimitiveParameterValue*;
     _ZZN9gui_forms23PropertyCollectionValue*;
     _ZZN9gui_forms23PropertyEnumerationSpec*;
@@ -18269,6 +18330,7 @@
     _ZZN9gui_forms25InvalidationOverlayTarget*;
     _ZZN9gui_forms25ListViewColumnWidthChange*;
     _ZZN9gui_forms25LiveSurfaceWakeConnection*;
+    _ZZN9gui_forms25PrimitiveParameterIndices*;
     _ZZN9gui_forms25PropertyConversionContext*;
     _ZZN9gui_forms25PropertyEnumeratorDefault*;
     _ZZN9gui_forms25QuickAccessToolbarCommand*;
@@ -18825,10 +18887,14 @@
     _ZZNK9gui_forms10automation10FrameRoute*;
     _ZZNK9gui_forms10automation13ModelToolCall*;
     _ZZNK9gui_forms10automation13ModelToolSpec*;
+    _ZZNK9gui_forms10automation14ModelSkillFile*;
+    _ZZNK9gui_forms10automation14ModelSkillSpec*;
     _ZZNK9gui_forms10automation14ModelToolReply*;
     _ZZNK9gui_forms10automation16ModelInspectText*;
     _ZZNK9gui_forms10automation16ModelToolRefusal*;
     _ZZNK9gui_forms10automation19ModelInspectRequest*;
+    _ZZNK9gui_forms10automation19ModelInspectSection*;
+    _ZZNK9gui_forms10automation31ModelInspectSectionRegistration*;
     _ZZNK9gui_forms10automation9PathMatch*;
     _ZZNK9gui_forms10engine_lcd11LcdPixelBox*;
     _ZZNK9gui_forms10engine_lcd12LcdGridShape*;
@@ -19728,6 +19794,7 @@
     _ZZNK9gui_forms18CalendarDimensions*;
     _ZZNK9gui_forms18CanvasTextureLayer*;
     _ZZNK9gui_forms18ChildPropertyEntry*;
+    _ZZNK9gui_forms18CommandDeclaration*;
     _ZZNK9gui_forms18CommandRouteResult*;
     _ZZNK9gui_forms18CompiledThemeRules*;
     _ZZNK9gui_forms18ComponentContainer*;
@@ -20242,6 +20309,7 @@
     _ZZNK9gui_forms23PresentationDeclaration*;
     _ZZNK9gui_forms23PreviewKeyDownEventArgs*;
     _ZZNK9gui_forms23PrimitiveParameterBlock*;
+    _ZZNK9gui_forms23PrimitiveParameterIndex*;
     _ZZNK9gui_forms23PrimitiveParameterValue*;
     _ZZNK9gui_forms23PropertyCollectionValue*;
     _ZZNK9gui_forms23PropertyEnumerationSpec*;
@@ -20301,6 +20369,7 @@
     _ZZNK9gui_forms25InvalidationOverlayTarget*;
     _ZZNK9gui_forms25ListViewColumnWidthChange*;
     _ZZNK9gui_forms25LiveSurfaceWakeConnection*;
+    _ZZNK9gui_forms25PrimitiveParameterIndices*;
     _ZZNK9gui_forms25PropertyConversionContext*;
     _ZZNK9gui_forms25PropertyEnumeratorDefault*;
     _ZZNK9gui_forms25QuickAccessToolbarCommand*;

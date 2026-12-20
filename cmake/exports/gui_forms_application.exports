@@ -159,10 +159,14 @@ __ZGVZN9gui_forms10XmlElement*
 __ZGVZN9gui_forms10automation10FrameRoute*
 __ZGVZN9gui_forms10automation13ModelToolCall*
 __ZGVZN9gui_forms10automation13ModelToolSpec*
+__ZGVZN9gui_forms10automation14ModelSkillFile*
+__ZGVZN9gui_forms10automation14ModelSkillSpec*
 __ZGVZN9gui_forms10automation14ModelToolReply*
 __ZGVZN9gui_forms10automation16ModelInspectText*
 __ZGVZN9gui_forms10automation16ModelToolRefusal*
 __ZGVZN9gui_forms10automation19ModelInspectRequest*
+__ZGVZN9gui_forms10automation19ModelInspectSection*
+__ZGVZN9gui_forms10automation31ModelInspectSectionRegistration*
 __ZGVZN9gui_forms10automation9PathMatch*
 __ZGVZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZGVZN9gui_forms10engine_lcd12LcdGridShape*
@@ -1062,6 +1066,7 @@ __ZGVZN9gui_forms18BuildProfileRecord*
 __ZGVZN9gui_forms18CalendarDimensions*
 __ZGVZN9gui_forms18CanvasTextureLayer*
 __ZGVZN9gui_forms18ChildPropertyEntry*
+__ZGVZN9gui_forms18CommandDeclaration*
 __ZGVZN9gui_forms18CommandRouteResult*
 __ZGVZN9gui_forms18CompiledThemeRules*
 __ZGVZN9gui_forms18ComponentContainer*
@@ -1576,6 +1581,7 @@ __ZGVZN9gui_forms23PreparedTextPaintResult*
 __ZGVZN9gui_forms23PresentationDeclaration*
 __ZGVZN9gui_forms23PreviewKeyDownEventArgs*
 __ZGVZN9gui_forms23PrimitiveParameterBlock*
+__ZGVZN9gui_forms23PrimitiveParameterIndex*
 __ZGVZN9gui_forms23PrimitiveParameterValue*
 __ZGVZN9gui_forms23PropertyCollectionValue*
 __ZGVZN9gui_forms23PropertyEnumerationSpec*
@@ -1635,6 +1641,7 @@ __ZGVZN9gui_forms25HostSaveFileDialogRequest*
 __ZGVZN9gui_forms25InvalidationOverlayTarget*
 __ZGVZN9gui_forms25ListViewColumnWidthChange*
 __ZGVZN9gui_forms25LiveSurfaceWakeConnection*
+__ZGVZN9gui_forms25PrimitiveParameterIndices*
 __ZGVZN9gui_forms25PropertyConversionContext*
 __ZGVZN9gui_forms25PropertyEnumeratorDefault*
 __ZGVZN9gui_forms25QuickAccessToolbarCommand*
@@ -2191,10 +2198,14 @@ __ZGVZNK9gui_forms10XmlElement*
 __ZGVZNK9gui_forms10automation10FrameRoute*
 __ZGVZNK9gui_forms10automation13ModelToolCall*
 __ZGVZNK9gui_forms10automation13ModelToolSpec*
+__ZGVZNK9gui_forms10automation14ModelSkillFile*
+__ZGVZNK9gui_forms10automation14ModelSkillSpec*
 __ZGVZNK9gui_forms10automation14ModelToolReply*
 __ZGVZNK9gui_forms10automation16ModelInspectText*
 __ZGVZNK9gui_forms10automation16ModelToolRefusal*
 __ZGVZNK9gui_forms10automation19ModelInspectRequest*
+__ZGVZNK9gui_forms10automation19ModelInspectSection*
+__ZGVZNK9gui_forms10automation31ModelInspectSectionRegistration*
 __ZGVZNK9gui_forms10automation9PathMatch*
 __ZGVZNK9gui_forms10engine_lcd11LcdPixelBox*
 __ZGVZNK9gui_forms10engine_lcd12LcdGridShape*
@@ -3094,6 +3105,7 @@ __ZGVZNK9gui_forms18BuildProfileRecord*
 __ZGVZNK9gui_forms18CalendarDimensions*
 __ZGVZNK9gui_forms18CanvasTextureLayer*
 __ZGVZNK9gui_forms18ChildPropertyEntry*
+__ZGVZNK9gui_forms18CommandDeclaration*
 __ZGVZNK9gui_forms18CommandRouteResult*
 __ZGVZNK9gui_forms18CompiledThemeRules*
 __ZGVZNK9gui_forms18ComponentContainer*
@@ -3608,6 +3620,7 @@ __ZGVZNK9gui_forms23PreparedTextPaintResult*
 __ZGVZNK9gui_forms23PresentationDeclaration*
 __ZGVZNK9gui_forms23PreviewKeyDownEventArgs*
 __ZGVZNK9gui_forms23PrimitiveParameterBlock*
+__ZGVZNK9gui_forms23PrimitiveParameterIndex*
 __ZGVZNK9gui_forms23PrimitiveParameterValue*
 __ZGVZNK9gui_forms23PropertyCollectionValue*
 __ZGVZNK9gui_forms23PropertyEnumerationSpec*
@@ -3667,6 +3680,7 @@ __ZGVZNK9gui_forms25HostSaveFileDialogRequest*
 __ZGVZNK9gui_forms25InvalidationOverlayTarget*
 __ZGVZNK9gui_forms25ListViewColumnWidthChange*
 __ZGVZNK9gui_forms25LiveSurfaceWakeConnection*
+__ZGVZNK9gui_forms25PrimitiveParameterIndices*
 __ZGVZNK9gui_forms25PropertyConversionContext*
 __ZGVZNK9gui_forms25PropertyEnumeratorDefault*
 __ZGVZNK9gui_forms25QuickAccessToolbarCommand*
@@ -4281,6 +4295,8 @@ __ZN9gui_forms10automation12opens_dialogB*
 __ZN9gui_forms10automation12opens_dialogE*
 __ZN9gui_forms10automation13ModelToolCall*
 __ZN9gui_forms10automation13ModelToolSpec*
+__ZN9gui_forms10automation14ModelSkillFile*
+__ZN9gui_forms10automation14ModelSkillSpec*
 __ZN9gui_forms10automation14ModelToolReply*
 __ZN9gui_forms10automation14model_app_noteB*
 __ZN9gui_forms10automation14model_app_noteE*
@@ -4313,6 +4329,7 @@ __ZN9gui_forms10automation18take_mcp_argumentsE*
 __ZN9gui_forms10automation18window_destructiveB*
 __ZN9gui_forms10automation18window_destructiveE*
 __ZN9gui_forms10automation19ModelInspectRequest*
+__ZN9gui_forms10automation19ModelInspectSection*
 __ZN9gui_forms10automation19add_model_file_rootB*
 __ZN9gui_forms10automation19add_model_file_rootE*
 __ZN9gui_forms10automation19longest_path_prefixB*
@@ -4325,6 +4342,8 @@ __ZN9gui_forms10automation19resolve_frame_routeB*
 __ZN9gui_forms10automation19resolve_frame_routeE*
 __ZN9gui_forms10automation20mcp_capability_builtB*
 __ZN9gui_forms10automation20mcp_capability_builtE*
+__ZN9gui_forms10automation20register_model_skillB*
+__ZN9gui_forms10automation20register_model_skillE*
 __ZN9gui_forms10automation21mcp_identity_overrideB*
 __ZN9gui_forms10automation21mcp_identity_overrideE*
 __ZN9gui_forms10automation21model_tool_error_nameB*
@@ -4335,6 +4354,8 @@ __ZN9gui_forms10automation22set_action_destructiveB*
 __ZN9gui_forms10automation22set_action_destructiveE*
 __ZN9gui_forms10automation22set_window_destructiveB*
 __ZN9gui_forms10automation22set_window_destructiveE*
+__ZN9gui_forms10automation22unregister_model_skillB*
+__ZN9gui_forms10automation22unregister_model_skillE*
 __ZN9gui_forms10automation23model_pending_state_setB*
 __ZN9gui_forms10automation23model_pending_state_setE*
 __ZN9gui_forms10automation23set_model_pending_stateB*
@@ -4353,10 +4374,9 @@ __ZN9gui_forms10automation29set_command_hidden_from_modelB*
 __ZN9gui_forms10automation29set_command_hidden_from_modelE*
 __ZN9gui_forms10automation30register_model_inspect_sectionB*
 __ZN9gui_forms10automation30register_model_inspect_sectionE*
+__ZN9gui_forms10automation31ModelInspectSectionRegistration*
 __ZN9gui_forms10automation31set_clipboard_readable_by_modelB*
 __ZN9gui_forms10automation31set_clipboard_readable_by_modelE*
-__ZN9gui_forms10automation32unregister_model_inspect_sectionB*
-__ZN9gui_forms10automation32unregister_model_inspect_sectionE*
 __ZN9gui_forms10automation9PathMatch*
 __ZN9gui_forms10colour_hexB*
 __ZN9gui_forms10colour_hexE*
@@ -4682,6 +4702,8 @@ __ZN9gui_forms12mix_in_oklabB*
 __ZN9gui_forms12mix_in_oklabE*
 __ZN9gui_forms12next_on_gridB*
 __ZN9gui_forms12next_on_gridE*
+__ZN9gui_forms12parameter_atB*
+__ZN9gui_forms12parameter_atE*
 __ZN9gui_forms12revert_mergeB*
 __ZN9gui_forms12revert_mergeE*
 __ZN9gui_forms12scene_framedB*
@@ -5772,6 +5794,7 @@ __ZN9gui_forms18BuildProfileRecord*
 __ZN9gui_forms18CalendarDimensions*
 __ZN9gui_forms18CanvasTextureLayer*
 __ZN9gui_forms18ChildPropertyEntry*
+__ZN9gui_forms18CommandDeclaration*
 __ZN9gui_forms18CommandRouteResult*
 __ZN9gui_forms18CompiledThemeRules*
 __ZN9gui_forms18ComponentContainer*
@@ -6984,6 +7007,7 @@ __ZN9gui_forms23PreparedTextPaintResult*
 __ZN9gui_forms23PresentationDeclaration*
 __ZN9gui_forms23PreviewKeyDownEventArgs*
 __ZN9gui_forms23PrimitiveParameterBlock*
+__ZN9gui_forms23PrimitiveParameterIndex*
 __ZN9gui_forms23PrimitiveParameterValue*
 __ZN9gui_forms23PropertyCollectionValue*
 __ZN9gui_forms23PropertyEnumerationSpec*
@@ -7289,6 +7313,7 @@ __ZN9gui_forms25HostSaveFileDialogRequest*
 __ZN9gui_forms25InvalidationOverlayTarget*
 __ZN9gui_forms25ListViewColumnWidthChange*
 __ZN9gui_forms25LiveSurfaceWakeConnection*
+__ZN9gui_forms25PrimitiveParameterIndices*
 __ZN9gui_forms25PropertyConversionContext*
 __ZN9gui_forms25PropertyEnumeratorDefault*
 __ZN9gui_forms25QuickAccessToolbarCommand*
@@ -7311,6 +7336,8 @@ __ZN9gui_forms25connected_control_segmentB*
 __ZN9gui_forms25connected_control_segmentE*
 __ZN9gui_forms25content_worker_state_nameB*
 __ZN9gui_forms25content_worker_state_nameE*
+__ZN9gui_forms25declared_topic_generationB*
+__ZN9gui_forms25declared_topic_generationE*
 __ZN9gui_forms25decode_hosted_environmentB*
 __ZN9gui_forms25decode_hosted_environmentE*
 __ZN9gui_forms25decode_hosted_layer_focusB*
@@ -8663,10 +8690,14 @@ __ZNK[RO]9gui_forms10XmlElement*
 __ZNK[RO]9gui_forms10automation10FrameRoute*
 __ZNK[RO]9gui_forms10automation13ModelToolCall*
 __ZNK[RO]9gui_forms10automation13ModelToolSpec*
+__ZNK[RO]9gui_forms10automation14ModelSkillFile*
+__ZNK[RO]9gui_forms10automation14ModelSkillSpec*
 __ZNK[RO]9gui_forms10automation14ModelToolReply*
 __ZNK[RO]9gui_forms10automation16ModelInspectText*
 __ZNK[RO]9gui_forms10automation16ModelToolRefusal*
 __ZNK[RO]9gui_forms10automation19ModelInspectRequest*
+__ZNK[RO]9gui_forms10automation19ModelInspectSection*
+__ZNK[RO]9gui_forms10automation31ModelInspectSectionRegistration*
 __ZNK[RO]9gui_forms10automation9PathMatch*
 __ZNK[RO]9gui_forms10engine_lcd11LcdPixelBox*
 __ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*
@@ -9566,6 +9597,7 @@ __ZNK[RO]9gui_forms18BuildProfileRecord*
 __ZNK[RO]9gui_forms18CalendarDimensions*
 __ZNK[RO]9gui_forms18CanvasTextureLayer*
 __ZNK[RO]9gui_forms18ChildPropertyEntry*
+__ZNK[RO]9gui_forms18CommandDeclaration*
 __ZNK[RO]9gui_forms18CommandRouteResult*
 __ZNK[RO]9gui_forms18CompiledThemeRules*
 __ZNK[RO]9gui_forms18ComponentContainer*
@@ -10080,6 +10112,7 @@ __ZNK[RO]9gui_forms23PreparedTextPaintResult*
 __ZNK[RO]9gui_forms23PresentationDeclaration*
 __ZNK[RO]9gui_forms23PreviewKeyDownEventArgs*
 __ZNK[RO]9gui_forms23PrimitiveParameterBlock*
+__ZNK[RO]9gui_forms23PrimitiveParameterIndex*
 __ZNK[RO]9gui_forms23PrimitiveParameterValue*
 __ZNK[RO]9gui_forms23PropertyCollectionValue*
 __ZNK[RO]9gui_forms23PropertyEnumerationSpec*
@@ -10139,6 +10172,7 @@ __ZNK[RO]9gui_forms25HostSaveFileDialogRequest*
 __ZNK[RO]9gui_forms25InvalidationOverlayTarget*
 __ZNK[RO]9gui_forms25ListViewColumnWidthChange*
 __ZNK[RO]9gui_forms25LiveSurfaceWakeConnection*
+__ZNK[RO]9gui_forms25PrimitiveParameterIndices*
 __ZNK[RO]9gui_forms25PropertyConversionContext*
 __ZNK[RO]9gui_forms25PropertyEnumeratorDefault*
 __ZNK[RO]9gui_forms25QuickAccessToolbarCommand*
@@ -10695,10 +10729,14 @@ __ZN[KRO]9gui_forms10XmlElement*
 __ZN[KRO]9gui_forms10automation10FrameRoute*
 __ZN[KRO]9gui_forms10automation13ModelToolCall*
 __ZN[KRO]9gui_forms10automation13ModelToolSpec*
+__ZN[KRO]9gui_forms10automation14ModelSkillFile*
+__ZN[KRO]9gui_forms10automation14ModelSkillSpec*
 __ZN[KRO]9gui_forms10automation14ModelToolReply*
 __ZN[KRO]9gui_forms10automation16ModelInspectText*
 __ZN[KRO]9gui_forms10automation16ModelToolRefusal*
 __ZN[KRO]9gui_forms10automation19ModelInspectRequest*
+__ZN[KRO]9gui_forms10automation19ModelInspectSection*
+__ZN[KRO]9gui_forms10automation31ModelInspectSectionRegistration*
 __ZN[KRO]9gui_forms10automation9PathMatch*
 __ZN[KRO]9gui_forms10engine_lcd11LcdPixelBox*
 __ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*
@@ -11598,6 +11636,7 @@ __ZN[KRO]9gui_forms18BuildProfileRecord*
 __ZN[KRO]9gui_forms18CalendarDimensions*
 __ZN[KRO]9gui_forms18CanvasTextureLayer*
 __ZN[KRO]9gui_forms18ChildPropertyEntry*
+__ZN[KRO]9gui_forms18CommandDeclaration*
 __ZN[KRO]9gui_forms18CommandRouteResult*
 __ZN[KRO]9gui_forms18CompiledThemeRules*
 __ZN[KRO]9gui_forms18ComponentContainer*
@@ -12112,6 +12151,7 @@ __ZN[KRO]9gui_forms23PreparedTextPaintResult*
 __ZN[KRO]9gui_forms23PresentationDeclaration*
 __ZN[KRO]9gui_forms23PreviewKeyDownEventArgs*
 __ZN[KRO]9gui_forms23PrimitiveParameterBlock*
+__ZN[KRO]9gui_forms23PrimitiveParameterIndex*
 __ZN[KRO]9gui_forms23PrimitiveParameterValue*
 __ZN[KRO]9gui_forms23PropertyCollectionValue*
 __ZN[KRO]9gui_forms23PropertyEnumerationSpec*
@@ -12171,6 +12211,7 @@ __ZN[KRO]9gui_forms25HostSaveFileDialogRequest*
 __ZN[KRO]9gui_forms25InvalidationOverlayTarget*
 __ZN[KRO]9gui_forms25ListViewColumnWidthChange*
 __ZN[KRO]9gui_forms25LiveSurfaceWakeConnection*
+__ZN[KRO]9gui_forms25PrimitiveParameterIndices*
 __ZN[KRO]9gui_forms25PropertyConversionContext*
 __ZN[KRO]9gui_forms25PropertyEnumeratorDefault*
 __ZN[KRO]9gui_forms25QuickAccessToolbarCommand*
@@ -12727,10 +12768,14 @@ __ZT[VIST]N9gui_forms10XmlElement*E
 __ZT[VIST]N9gui_forms10automation10FrameRoute*E
 __ZT[VIST]N9gui_forms10automation13ModelToolCall*E
 __ZT[VIST]N9gui_forms10automation13ModelToolSpec*E
+__ZT[VIST]N9gui_forms10automation14ModelSkillFile*E
+__ZT[VIST]N9gui_forms10automation14ModelSkillSpec*E
 __ZT[VIST]N9gui_forms10automation14ModelToolReply*E
 __ZT[VIST]N9gui_forms10automation16ModelInspectText*E
 __ZT[VIST]N9gui_forms10automation16ModelToolRefusal*E
 __ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E
+__ZT[VIST]N9gui_forms10automation19ModelInspectSection*E
+__ZT[VIST]N9gui_forms10automation31ModelInspectSectionRegistration*E
 __ZT[VIST]N9gui_forms10automation9PathMatch*E
 __ZT[VIST]N9gui_forms10engine_lcd11LcdPixelBox*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E
@@ -13630,6 +13675,7 @@ __ZT[VIST]N9gui_forms18BuildProfileRecord*E
 __ZT[VIST]N9gui_forms18CalendarDimensions*E
 __ZT[VIST]N9gui_forms18CanvasTextureLayer*E
 __ZT[VIST]N9gui_forms18ChildPropertyEntry*E
+__ZT[VIST]N9gui_forms18CommandDeclaration*E
 __ZT[VIST]N9gui_forms18CommandRouteResult*E
 __ZT[VIST]N9gui_forms18CompiledThemeRules*E
 __ZT[VIST]N9gui_forms18ComponentContainer*E
@@ -14144,6 +14190,7 @@ __ZT[VIST]N9gui_forms23PreparedTextPaintResult*E
 __ZT[VIST]N9gui_forms23PresentationDeclaration*E
 __ZT[VIST]N9gui_forms23PreviewKeyDownEventArgs*E
 __ZT[VIST]N9gui_forms23PrimitiveParameterBlock*E
+__ZT[VIST]N9gui_forms23PrimitiveParameterIndex*E
 __ZT[VIST]N9gui_forms23PrimitiveParameterValue*E
 __ZT[VIST]N9gui_forms23PropertyCollectionValue*E
 __ZT[VIST]N9gui_forms23PropertyEnumerationSpec*E
@@ -14203,6 +14250,7 @@ __ZT[VIST]N9gui_forms25HostSaveFileDialogRequest*E
 __ZT[VIST]N9gui_forms25InvalidationOverlayTarget*E
 __ZT[VIST]N9gui_forms25ListViewColumnWidthChange*E
 __ZT[VIST]N9gui_forms25LiveSurfaceWakeConnection*E
+__ZT[VIST]N9gui_forms25PrimitiveParameterIndices*E
 __ZT[VIST]N9gui_forms25PropertyConversionContext*E
 __ZT[VIST]N9gui_forms25PropertyEnumeratorDefault*E
 __ZT[VIST]N9gui_forms25QuickAccessToolbarCommand*E
@@ -14759,10 +14807,14 @@ __ZT[hvc]*9gui_forms10XmlElement*
 __ZT[hvc]*9gui_forms10automation10FrameRoute*
 __ZT[hvc]*9gui_forms10automation13ModelToolCall*
 __ZT[hvc]*9gui_forms10automation13ModelToolSpec*
+__ZT[hvc]*9gui_forms10automation14ModelSkillFile*
+__ZT[hvc]*9gui_forms10automation14ModelSkillSpec*
 __ZT[hvc]*9gui_forms10automation14ModelToolReply*
 __ZT[hvc]*9gui_forms10automation16ModelInspectText*
 __ZT[hvc]*9gui_forms10automation16ModelToolRefusal*
 __ZT[hvc]*9gui_forms10automation19ModelInspectRequest*
+__ZT[hvc]*9gui_forms10automation19ModelInspectSection*
+__ZT[hvc]*9gui_forms10automation31ModelInspectSectionRegistration*
 __ZT[hvc]*9gui_forms10automation9PathMatch*
 __ZT[hvc]*9gui_forms10engine_lcd11LcdPixelBox*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*
@@ -15662,6 +15714,7 @@ __ZT[hvc]*9gui_forms18BuildProfileRecord*
 __ZT[hvc]*9gui_forms18CalendarDimensions*
 __ZT[hvc]*9gui_forms18CanvasTextureLayer*
 __ZT[hvc]*9gui_forms18ChildPropertyEntry*
+__ZT[hvc]*9gui_forms18CommandDeclaration*
 __ZT[hvc]*9gui_forms18CommandRouteResult*
 __ZT[hvc]*9gui_forms18CompiledThemeRules*
 __ZT[hvc]*9gui_forms18ComponentContainer*
@@ -16176,6 +16229,7 @@ __ZT[hvc]*9gui_forms23PreparedTextPaintResult*
 __ZT[hvc]*9gui_forms23PresentationDeclaration*
 __ZT[hvc]*9gui_forms23PreviewKeyDownEventArgs*
 __ZT[hvc]*9gui_forms23PrimitiveParameterBlock*
+__ZT[hvc]*9gui_forms23PrimitiveParameterIndex*
 __ZT[hvc]*9gui_forms23PrimitiveParameterValue*
 __ZT[hvc]*9gui_forms23PropertyCollectionValue*
 __ZT[hvc]*9gui_forms23PropertyEnumerationSpec*
@@ -16235,6 +16289,7 @@ __ZT[hvc]*9gui_forms25HostSaveFileDialogRequest*
 __ZT[hvc]*9gui_forms25InvalidationOverlayTarget*
 __ZT[hvc]*9gui_forms25ListViewColumnWidthChange*
 __ZT[hvc]*9gui_forms25LiveSurfaceWakeConnection*
+__ZT[hvc]*9gui_forms25PrimitiveParameterIndices*
 __ZT[hvc]*9gui_forms25PropertyConversionContext*
 __ZT[hvc]*9gui_forms25PropertyEnumeratorDefault*
 __ZT[hvc]*9gui_forms25QuickAccessToolbarCommand*
@@ -16791,10 +16846,14 @@ __ZZN9gui_forms10XmlElement*
 __ZZN9gui_forms10automation10FrameRoute*
 __ZZN9gui_forms10automation13ModelToolCall*
 __ZZN9gui_forms10automation13ModelToolSpec*
+__ZZN9gui_forms10automation14ModelSkillFile*
+__ZZN9gui_forms10automation14ModelSkillSpec*
 __ZZN9gui_forms10automation14ModelToolReply*
 __ZZN9gui_forms10automation16ModelInspectText*
 __ZZN9gui_forms10automation16ModelToolRefusal*
 __ZZN9gui_forms10automation19ModelInspectRequest*
+__ZZN9gui_forms10automation19ModelInspectSection*
+__ZZN9gui_forms10automation31ModelInspectSectionRegistration*
 __ZZN9gui_forms10automation9PathMatch*
 __ZZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZZN9gui_forms10engine_lcd12LcdGridShape*
@@ -17694,6 +17753,7 @@ __ZZN9gui_forms18BuildProfileRecord*
 __ZZN9gui_forms18CalendarDimensions*
 __ZZN9gui_forms18CanvasTextureLayer*
 __ZZN9gui_forms18ChildPropertyEntry*
+__ZZN9gui_forms18CommandDeclaration*
 __ZZN9gui_forms18CommandRouteResult*
 __ZZN9gui_forms18CompiledThemeRules*
 __ZZN9gui_forms18ComponentContainer*
@@ -18208,6 +18268,7 @@ __ZZN9gui_forms23PreparedTextPaintResult*
 __ZZN9gui_forms23PresentationDeclaration*
 __ZZN9gui_forms23PreviewKeyDownEventArgs*
 __ZZN9gui_forms23PrimitiveParameterBlock*
+__ZZN9gui_forms23PrimitiveParameterIndex*
 __ZZN9gui_forms23PrimitiveParameterValue*
 __ZZN9gui_forms23PropertyCollectionValue*
 __ZZN9gui_forms23PropertyEnumerationSpec*
@@ -18267,6 +18328,7 @@ __ZZN9gui_forms25HostSaveFileDialogRequest*
 __ZZN9gui_forms25InvalidationOverlayTarget*
 __ZZN9gui_forms25ListViewColumnWidthChange*
 __ZZN9gui_forms25LiveSurfaceWakeConnection*
+__ZZN9gui_forms25PrimitiveParameterIndices*
 __ZZN9gui_forms25PropertyConversionContext*
 __ZZN9gui_forms25PropertyEnumeratorDefault*
 __ZZN9gui_forms25QuickAccessToolbarCommand*
@@ -18823,10 +18885,14 @@ __ZZNK9gui_forms10XmlElement*
 __ZZNK9gui_forms10automation10FrameRoute*
 __ZZNK9gui_forms10automation13ModelToolCall*
 __ZZNK9gui_forms10automation13ModelToolSpec*
+__ZZNK9gui_forms10automation14ModelSkillFile*
+__ZZNK9gui_forms10automation14ModelSkillSpec*
 __ZZNK9gui_forms10automation14ModelToolReply*
 __ZZNK9gui_forms10automation16ModelInspectText*
 __ZZNK9gui_forms10automation16ModelToolRefusal*
 __ZZNK9gui_forms10automation19ModelInspectRequest*
+__ZZNK9gui_forms10automation19ModelInspectSection*
+__ZZNK9gui_forms10automation31ModelInspectSectionRegistration*
 __ZZNK9gui_forms10automation9PathMatch*
 __ZZNK9gui_forms10engine_lcd11LcdPixelBox*
 __ZZNK9gui_forms10engine_lcd12LcdGridShape*
@@ -19726,6 +19792,7 @@ __ZZNK9gui_forms18BuildProfileRecord*
 __ZZNK9gui_forms18CalendarDimensions*
 __ZZNK9gui_forms18CanvasTextureLayer*
 __ZZNK9gui_forms18ChildPropertyEntry*
+__ZZNK9gui_forms18CommandDeclaration*
 __ZZNK9gui_forms18CommandRouteResult*
 __ZZNK9gui_forms18CompiledThemeRules*
 __ZZNK9gui_forms18ComponentContainer*
@@ -20240,6 +20307,7 @@ __ZZNK9gui_forms23PreparedTextPaintResult*
 __ZZNK9gui_forms23PresentationDeclaration*
 __ZZNK9gui_forms23PreviewKeyDownEventArgs*
 __ZZNK9gui_forms23PrimitiveParameterBlock*
+__ZZNK9gui_forms23PrimitiveParameterIndex*
 __ZZNK9gui_forms23PrimitiveParameterValue*
 __ZZNK9gui_forms23PropertyCollectionValue*
 __ZZNK9gui_forms23PropertyEnumerationSpec*
@@ -20299,6 +20367,7 @@ __ZZNK9gui_forms25HostSaveFileDialogRequest*
 __ZZNK9gui_forms25InvalidationOverlayTarget*
 __ZZNK9gui_forms25ListViewColumnWidthChange*
 __ZZNK9gui_forms25LiveSurfaceWakeConnection*
+__ZZNK9gui_forms25PrimitiveParameterIndices*
 __ZZNK9gui_forms25PropertyConversionContext*
 __ZZNK9gui_forms25PropertyEnumeratorDefault*
 __ZZNK9gui_forms25QuickAccessToolbarCommand*
