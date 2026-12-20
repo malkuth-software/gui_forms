@@ -32,6 +32,7 @@
 #include "../../render/skia/executor/sealed_pages.hpp"
 #include "../offscreen_font_lookup.hpp"
 #include "../surface/manager/surface_host.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
@@ -50,6 +51,8 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <memory>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -59,6 +62,36 @@
 namespace gui_forms::host::haiku_detail {
 
 namespace {
+
+// The host's bitmaps are its own, not the Be API's: their storage comes
+// from STXlib's allocator (library_memory.hpp) and goes back there.
+struct BitmapRelease final {
+    void operator()(BBitmap* const bitmap) const noexcept {
+        if (bitmap == nullptr) {
+            return;
+        }
+        (*bitmap).~BBitmap();
+        gui_forms::detail::library_release(bitmap);
+    }
+};
+using OwnedBitmap = std::unique_ptr<BBitmap, BitmapRelease>;
+
+// A 32-bit bitmap of `bounds`; null when the allocator refuses.
+OwnedBitmap make_bitmap(const BRect bounds) {
+    void* const storage = gui_forms::detail::library_allocate(sizeof(BBitmap), alignof(BBitmap));
+    if (storage == nullptr) {
+        return OwnedBitmap{};
+    }
+    BBitmap* made = nullptr;
+    try {
+        made = ::new (storage) BBitmap(bounds, B_RGB32);
+    } catch (...) {
+        gui_forms::detail::library_release(storage);
+        throw;
+    }
+    OwnedBitmap owned(made);
+    return owned;
+}
 
 // The pacer's frame interval while the manager wants frames: Haiku reports
 // no display timing to a BView; the manager's estimator measures the
@@ -440,7 +473,8 @@ private:
     // thread also reads them: the bitmap the view draws).
     SurfaceWindow* window_{};
     SurfaceView* view_{};
-    BBitmap* bitmap_{};
+    // Ours, on STXlib's allocator (make_bitmap).
+    OwnedBitmap bitmap_{};
     std::uint32_t view_width_{};
     std::uint32_t view_height_{};
     // Paint first, then display: the window is shown by the first present,
@@ -550,8 +584,7 @@ void HaikuSurfaceHost::stop() noexcept {
         window_ = nullptr;
         view_ = nullptr;
     }
-    delete bitmap_;
-    bitmap_ = nullptr;
+    bitmap_.reset();
     if (application_started_) {
         {
             const stxlib::ScopedLock lock(mutex_);
@@ -581,23 +614,22 @@ surface_detail::SurfaceView HaikuSurfaceHost::acquire_surface(const std::uint32_
     if (width == 0U || height == 0U) {
         return view;
     }
-    BBitmap* const next =
-        new BBitmap(BRect(0.0F, 0.0F, static_cast<float>(width) - 1.0F, static_cast<float>(height) - 1.0F), B_RGB32);
-    if ((*next).InitCheck() != B_OK || (*next).Bits() == nullptr) {
-        delete next;
+    OwnedBitmap next =
+        make_bitmap(BRect(0.0F, 0.0F, static_cast<float>(width) - 1.0F, static_cast<float>(height) - 1.0F));
+    if (!next || (*next).InitCheck() != B_OK || (*next).Bits() == nullptr) {
         return view;
     }
     // The view draws the new bitmap from here; the old one goes once the
     // window's thread can no longer be drawing it.
-    BBitmap* const previous = bitmap_;
+    OwnedBitmap previous = std::move(bitmap_);
     if ((*window_).Lock()) {
-        (*view_).set_bitmap(next);
+        (*view_).set_bitmap(next.get());
         (*window_).Unlock();
     }
-    bitmap_ = next;
-    delete previous;
-    view.pixels = static_cast<std::uint8_t*>((*next).Bits());
-    view.row_bytes = static_cast<std::size_t>((*next).BytesPerRow());
+    bitmap_ = std::move(next);
+    previous.reset();
+    view.pixels = static_cast<std::uint8_t*>((*bitmap_).Bits());
+    view.row_bytes = static_cast<std::size_t>((*bitmap_).BytesPerRow());
     view.width = width;
     view.height = height;
     view_width_ = width;
@@ -607,7 +639,7 @@ surface_detail::SurfaceView HaikuSurfaceHost::acquire_surface(const std::uint32_
 
 surface_detail::SurfacePresentResult HaikuSurfaceHost::present(
     const std::span<const surface_detail::SurfaceDeviceRect> damage) {
-    if (bitmap_ == nullptr || !(*window_).Lock()) {
+    if (!bitmap_ || !(*window_).Lock()) {
         return surface_detail::SurfacePresentResult::failed;
     }
     if (!shown_) {
@@ -628,7 +660,7 @@ surface_detail::SurfacePresentResult HaikuSurfaceHost::present(
         }
         const BRect area(static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - 1),
                          static_cast<float>(bottom - 1));
-        (*view_).DrawBitmapAsync(bitmap_, area, area);
+        (*view_).DrawBitmapAsync(bitmap_.get(), area, area);
     }
     (*view_).Flush();
     (*window_).Unlock();
