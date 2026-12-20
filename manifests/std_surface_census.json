@@ -2,15 +2,15 @@
   "description": "Qualified std:: names at GUI.Forms' C++ surface (include/gui_forms/ without c/), tools/std_surface_census.py: a change report, not a goal. Rebaselined to the shipped 1.0 surface in 1.0.4 under the owner's ruling of 2026-11-17, restated 2026-11-24 (D15 V2 to V6 dropped): std types in public signatures are fine; the STXlib shield keeps GUI.Forms' std on its own side, and no public signature changes type for the census. Occurrences are compared; headers are reported.",
   "names": {
     "string": {
-      "occurrences": 2004,
-      "headers": 309
+      "occurrences": 2015,
+      "headers": 310
     },
     "vector": {
-      "occurrences": 1611,
-      "headers": 279
+      "occurrences": 1618,
+      "headers": 280
     },
     "shared_ptr": {
-      "occurrences": 919,
+      "occurrences": 922,
       "headers": 206
     },
     "weak_ptr": {
@@ -34,7 +34,7 @@
       "headers": 0
     },
     "unique_ptr": {
-      "occurrences": 181,
+      "occurrences": 182,
       "headers": 84
     },
     "make_unique": {
@@ -42,19 +42,19 @@
       "headers": 1
     },
     "optional": {
-      "occurrences": 117,
-      "headers": 44
+      "occurrences": 131,
+      "headers": 46
     },
     "nullopt": {
       "occurrences": 11,
       "headers": 4
     },
     "string_view": {
-      "occurrences": 1270,
-      "headers": 254
+      "occurrences": 1281,
+      "headers": 255
     },
     "span": {
-      "occurrences": 1078,
+      "occurrences": 1083,
       "headers": 278
     },
     "thread": {
@@ -110,8 +110,8 @@
       "headers": 0
     },
     "filesystem": {
-      "occurrences": 1,
-      "headers": 1
+      "occurrences": 4,
+      "headers": 2
     },
     "ifstream": {
       "occurrences": 0,
