@@ -169,6 +169,11 @@ struct GUI_FORMS_API HelpBookCompileOptions final {
     // commands of tabs not built yet: there a Show me link is kept, and
     // Show me says when its control is not on screen.
     bool structure_is_complete = true;
+    // Whether the pass makes the section's search index from its records
+    // (make_helpbook_index). False leaves `index` null for a program that
+    // gives the section an index of its own source (Pocket Reference, whose
+    // index is its book's address table), so it is not built twice.
+    bool make_index = true;
 };
 
 struct GUI_FORMS_API HelpBookCompileResult final {

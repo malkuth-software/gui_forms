@@ -738,7 +738,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
     std::sort(section.keywords.begin(), section.keywords.end(), KeywordOrder{});
 
     section.plural_suffixes.assign(options.plural_suffixes.begin(), options.plural_suffixes.end());
-    make_helpbook_index(section);
+    if (options.make_index) {
+        make_helpbook_index(section);
+    }
     return result;
 }
 

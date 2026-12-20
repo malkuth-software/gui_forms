@@ -42,8 +42,10 @@ chooser_records
     The records the chooser offers (stable IDs) when an index row names
     several; empty while it is closed.
 search_results
-    The Search tab's list: the addresses of the names as typed, or of the
-    last full search's hits, in the order shown.
+    The Search tab's list: the places of the names as typed, or of the
+    last full search's hits, in the order shown, each ``<stable id>`` or
+    ``<stable id>#<anchor>``. The places come from the index, so a section
+    given an index of its own source opens on its records all the same.
 status_text
     The status strip's text: the hovered link's target, else the page.
 book

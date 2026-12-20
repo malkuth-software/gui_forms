@@ -179,8 +179,9 @@ public:
     // The records the chooser offers (stable IDs), empty when it is closed.
     [[nodiscard]] std::vector<std::string> chooser_records() const;
     bool open_chooser_entry(std::size_t entry);
-    // The Search tab's list: the addresses of the names as typed, or of the
-    // last full search's hits, in the order shown.
+    // The Search tab's list: the places of the names as typed, or of the
+    // last full search's hits, in the order shown, each "<stable id>" or
+    // "<stable id>#<anchor>" (show_address opens one).
     [[nodiscard]] std::vector<std::string> search_results() const;
     bool open_search_result(std::size_t result);
 
@@ -292,7 +293,7 @@ private:
     std::size_t history_position_{};
     std::vector<IndexRow> index_rows_{};
     std::vector<std::uint32_t> chooser_{};
-    // The Search tab's rows: index addresses, in the order shown.
+    // The Search tab's rows: their places, in the order shown.
     std::vector<std::string> search_addresses_{};
     std::string status_{};
     HelpViewerPresentation presentation_{HelpViewerPresentation::window};

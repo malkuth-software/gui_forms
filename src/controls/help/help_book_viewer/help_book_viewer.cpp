@@ -276,6 +276,21 @@ private:
 }
 
 // The title `section` gives `stable_id`, or the ID itself.
+// Where the viewer opens a section of the index: its place's record and
+// anchor ("<stable id>" or "<stable id>#<anchor>"). For a section's own
+// index this is the section's address; an index of another source (Pocket
+// Reference's dotted addresses and C++ names) places its sections on the
+// records all the same.
+[[nodiscard]] std::string place_target(const HelpIndex& index, std::size_t section) {
+    const HelpIndexPlace place = index.place(section);
+    std::string target = place.page;
+    if (!place.anchor.empty()) {
+        target += "#";
+        target += place.anchor;
+    }
+    return target;
+}
+
 [[nodiscard]] std::string record_title_in(const HelpBookSection* section, std::string_view stable_id) {
     if (section == nullptr) {
         return std::string(stable_id);
@@ -932,7 +947,7 @@ void HelpBookViewer::fill_search_list(const HelpSearchFound& found, bool names_o
             if (names_only && rows.size() >= names_listed) {
                 break;
             }
-            const std::string& address = index.address(hit.section);
+            const std::string address = place_target(index, hit.section);
             if (std::find(addresses.begin(), addresses.end(), address) != addresses.end()) {
                 continue;
             }
@@ -1016,9 +1031,9 @@ void HelpBookViewer::show_results_page(std::string_view query) {
                     const HelpSearchHit& hit = hits[at];
                     body += "- [";
                     append_escaped(body, (*index).title(hit.section));
-                    body += "](";
-                    body += (*index).address(hit.section);
-                    body += ")";
+                    body += "](<";
+                    body += place_target(*index, hit.section);
+                    body += ">)";
                     const std::string crumb = (*index).crumb(hit.section);
                     if (crumb != (*index).title(hit.section)) {
                         body += " \xE2\x80\x94 ";
