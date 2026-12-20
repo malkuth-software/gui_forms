@@ -2087,7 +2087,7 @@ public unsafe struct gf_settings_diagnostic
     public gf_utf8_view key;
 }
 
-/// <summary>gf_settings_table (table, 320 bytes).</summary>
+/// <summary>gf_settings_table (table, 296 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_settings_table
 {
@@ -2117,9 +2117,6 @@ public unsafe struct gf_settings_table
     public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view, gf_status> add_recent_file;
     public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view, gf_status> remove_recent_file;
     public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_status> clear_recent_files;
-    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong*, gf_status> bookmark_count;
-    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, ulong, byte*, ulong, ulong*, gf_status> bookmark_at;
-    public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_utf8_view*, ulong, gf_status> set_bookmarks;
     public delegate* unmanaged[Cdecl]<gf_object, gf_status> save;
     public delegate* unmanaged[Cdecl]<gf_object, uint*, gf_status> reload_if_changed;
     public delegate* unmanaged[Cdecl]<gf_object, gf_status> finish;

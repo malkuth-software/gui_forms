@@ -1958,7 +1958,7 @@ public static unsafe class Layout
         {
             gf_settings_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_settings_table size", sizeof(gf_settings_table), 320);
+            failures += expect(output, "gf_settings_table size", sizeof(gf_settings_table), 296);
             failures += expect(output, "gf_settings_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_settings_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_settings_table.open offset", (long)((byte*)&value.open - start), 8);
@@ -1985,21 +1985,18 @@ public static unsafe class Layout
             failures += expect(output, "gf_settings_table.add_recent_file offset", (long)((byte*)&value.add_recent_file - start), 176);
             failures += expect(output, "gf_settings_table.remove_recent_file offset", (long)((byte*)&value.remove_recent_file - start), 184);
             failures += expect(output, "gf_settings_table.clear_recent_files offset", (long)((byte*)&value.clear_recent_files - start), 192);
-            failures += expect(output, "gf_settings_table.bookmark_count offset", (long)((byte*)&value.bookmark_count - start), 200);
-            failures += expect(output, "gf_settings_table.bookmark_at offset", (long)((byte*)&value.bookmark_at - start), 208);
-            failures += expect(output, "gf_settings_table.set_bookmarks offset", (long)((byte*)&value.set_bookmarks - start), 216);
-            failures += expect(output, "gf_settings_table.save offset", (long)((byte*)&value.save - start), 224);
-            failures += expect(output, "gf_settings_table.reload_if_changed offset", (long)((byte*)&value.reload_if_changed - start), 232);
-            failures += expect(output, "gf_settings_table.finish offset", (long)((byte*)&value.finish - start), 240);
-            failures += expect(output, "gf_settings_table.conflict_count offset", (long)((byte*)&value.conflict_count - start), 248);
-            failures += expect(output, "gf_settings_table.resolve_conflicts offset", (long)((byte*)&value.resolve_conflicts - start), 256);
-            failures += expect(output, "gf_settings_table.conflict_copy_count offset", (long)((byte*)&value.conflict_copy_count - start), 264);
-            failures += expect(output, "gf_settings_table.adopt_conflict_copies offset", (long)((byte*)&value.adopt_conflict_copies - start), 272);
-            failures += expect(output, "gf_settings_table.discard_conflict_copies offset", (long)((byte*)&value.discard_conflict_copies - start), 280);
-            failures += expect(output, "gf_settings_table.diagnostic_count offset", (long)((byte*)&value.diagnostic_count - start), 288);
-            failures += expect(output, "gf_settings_table.diagnostic_at offset", (long)((byte*)&value.diagnostic_at - start), 296);
-            failures += expect(output, "gf_settings_table.follow_activation offset", (long)((byte*)&value.follow_activation - start), 304);
-            failures += expect(output, "gf_settings_table.stop_following offset", (long)((byte*)&value.stop_following - start), 312);
+            failures += expect(output, "gf_settings_table.save offset", (long)((byte*)&value.save - start), 200);
+            failures += expect(output, "gf_settings_table.reload_if_changed offset", (long)((byte*)&value.reload_if_changed - start), 208);
+            failures += expect(output, "gf_settings_table.finish offset", (long)((byte*)&value.finish - start), 216);
+            failures += expect(output, "gf_settings_table.conflict_count offset", (long)((byte*)&value.conflict_count - start), 224);
+            failures += expect(output, "gf_settings_table.resolve_conflicts offset", (long)((byte*)&value.resolve_conflicts - start), 232);
+            failures += expect(output, "gf_settings_table.conflict_copy_count offset", (long)((byte*)&value.conflict_copy_count - start), 240);
+            failures += expect(output, "gf_settings_table.adopt_conflict_copies offset", (long)((byte*)&value.adopt_conflict_copies - start), 248);
+            failures += expect(output, "gf_settings_table.discard_conflict_copies offset", (long)((byte*)&value.discard_conflict_copies - start), 256);
+            failures += expect(output, "gf_settings_table.diagnostic_count offset", (long)((byte*)&value.diagnostic_count - start), 264);
+            failures += expect(output, "gf_settings_table.diagnostic_at offset", (long)((byte*)&value.diagnostic_at - start), 272);
+            failures += expect(output, "gf_settings_table.follow_activation offset", (long)((byte*)&value.follow_activation - start), 280);
+            failures += expect(output, "gf_settings_table.stop_following offset", (long)((byte*)&value.stop_following - start), 288);
         }
         {
             gf_audio_device value = default;

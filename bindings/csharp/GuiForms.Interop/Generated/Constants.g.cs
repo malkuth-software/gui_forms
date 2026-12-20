@@ -731,7 +731,6 @@ public static class Constants
     public const uint GF_SETTINGS_ITEM_GRID = 1u;
     public const uint GF_SETTINGS_ITEM_DOCK_LAYOUT = 2u;
     public const uint GF_SETTINGS_ITEM_RECENT_FILES = 3u;
-    public const uint GF_SETTINGS_ITEM_BOOKMARKS = 4u;
     public const uint GF_SETTINGS_VALUE_BOOLEAN = 0u;
     public const uint GF_SETTINGS_VALUE_INTEGER = 1u;
     public const uint GF_SETTINGS_VALUE_REAL = 2u;

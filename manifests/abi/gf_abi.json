@@ -3643,11 +3643,6 @@
       "type": "uint32"
     },
     {
-      "name": "GF_SETTINGS_ITEM_BOOKMARKS",
-      "value": 4,
-      "type": "uint32"
-    },
-    {
       "name": "GF_SETTINGS_VALUE_BOOLEAN",
       "value": 0,
       "type": "uint32"
@@ -20291,7 +20286,7 @@
     {
       "name": "gf_settings_table",
       "kind": "table",
-      "size": 320,
+      "size": 296,
       "align": 8,
       "fields": [
         {
@@ -20927,97 +20922,9 @@
           "since": "1.8"
         },
         {
-          "name": "bookmark_count",
-          "type": "function",
-          "offset": 200,
-          "size": 8,
-          "signature": {
-            "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "settings",
-                "type": "gf_object"
-              },
-              {
-                "name": "name",
-                "type": "gf_utf8_view"
-              },
-              {
-                "name": "count",
-                "type": "uint64_t*"
-              }
-            ]
-          },
-          "since": "1.8"
-        },
-        {
-          "name": "bookmark_at",
-          "type": "function",
-          "offset": 208,
-          "size": 8,
-          "signature": {
-            "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "settings",
-                "type": "gf_object"
-              },
-              {
-                "name": "name",
-                "type": "gf_utf8_view"
-              },
-              {
-                "name": "index",
-                "type": "uint64_t"
-              },
-              {
-                "name": "buffer",
-                "type": "char*"
-              },
-              {
-                "name": "capacity",
-                "type": "uint64_t"
-              },
-              {
-                "name": "required",
-                "type": "uint64_t*"
-              }
-            ]
-          },
-          "since": "1.8"
-        },
-        {
-          "name": "set_bookmarks",
-          "type": "function",
-          "offset": 216,
-          "size": 8,
-          "signature": {
-            "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "settings",
-                "type": "gf_object"
-              },
-              {
-                "name": "name",
-                "type": "gf_utf8_view"
-              },
-              {
-                "name": "ids",
-                "type": "const gf_utf8_view*"
-              },
-              {
-                "name": "count",
-                "type": "uint64_t"
-              }
-            ]
-          },
-          "since": "1.8"
-        },
-        {
           "name": "save",
           "type": "function",
-          "offset": 224,
+          "offset": 200,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21033,7 +20940,7 @@
         {
           "name": "reload_if_changed",
           "type": "function",
-          "offset": 232,
+          "offset": 208,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21053,7 +20960,7 @@
         {
           "name": "finish",
           "type": "function",
-          "offset": 240,
+          "offset": 216,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21069,7 +20976,7 @@
         {
           "name": "conflict_count",
           "type": "function",
-          "offset": 248,
+          "offset": 224,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21089,7 +20996,7 @@
         {
           "name": "resolve_conflicts",
           "type": "function",
-          "offset": 256,
+          "offset": 232,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21109,7 +21016,7 @@
         {
           "name": "conflict_copy_count",
           "type": "function",
-          "offset": 264,
+          "offset": 240,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21129,7 +21036,7 @@
         {
           "name": "adopt_conflict_copies",
           "type": "function",
-          "offset": 272,
+          "offset": 248,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21145,7 +21052,7 @@
         {
           "name": "discard_conflict_copies",
           "type": "function",
-          "offset": 280,
+          "offset": 256,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21161,7 +21068,7 @@
         {
           "name": "diagnostic_count",
           "type": "function",
-          "offset": 288,
+          "offset": 264,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21181,7 +21088,7 @@
         {
           "name": "diagnostic_at",
           "type": "function",
-          "offset": 296,
+          "offset": 272,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21217,7 +21124,7 @@
         {
           "name": "follow_activation",
           "type": "function",
-          "offset": 304,
+          "offset": 280,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21237,7 +21144,7 @@
         {
           "name": "stop_following",
           "type": "function",
-          "offset": 312,
+          "offset": 288,
           "size": 8,
           "signature": {
             "returns": "gf_status",
