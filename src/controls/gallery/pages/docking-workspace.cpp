@@ -68,7 +68,10 @@ private:
             DockPanelRegistration registration{};
             registration.descriptor.id = DockPanelId(std::string(tool_ids_item));
             registration.descriptor.default_placement.side = tool_sides[index];
-            registration.descriptor.default_placement.ratio = 0.24;
+            // The left stack is wide enough for its two tabs: an
+            // overflowing strip's scroll and list buttons stand 16 units
+            // wide side by side, under the target-size minimum.
+            registration.descriptor.default_placement.ratio = tool_sides[index] == DockSide::left ? 0.47 : 0.24;
             registration.descriptor.collapse_priority = tool_priorities[index];
             registration.descriptor.minimum_size = {120.0, 70.0};
             registration.descriptor.dock_as_document = tool_ids_item == "properties";

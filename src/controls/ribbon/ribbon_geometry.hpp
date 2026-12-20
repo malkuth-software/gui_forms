@@ -34,6 +34,11 @@ inline constexpr double plane_top_padding = 3.0;
 // pitch where it is taller.
 inline constexpr double row_extent = 22.0;
 inline constexpr double command_face_height = 24.0;
+// Stacked compact faces under the 24-unit target size stand apart by up to
+// 2 units, so their centres are 24 apart (the target-size rules R4 and R6,
+// window_guidelines.hpp). A 24-unit face needs no gap.
+inline constexpr double target_extent = 24.0;
+inline constexpr double maximum_row_gap = 2.0;
 inline constexpr std::size_t rows_per_column = 3U;
 inline constexpr double caption_extent = 17.0;
 inline constexpr double plane_bottom_padding = 2.0;

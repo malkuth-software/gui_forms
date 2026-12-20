@@ -935,9 +935,13 @@ private:
         double application{};
         std::vector<double> tabs;
         double row_height{};
-        // Each compact command and each row of a hosted field. A large
-        // command spans three. The tab row has its own metric above.
+        // Each compact command's face and each row of a hosted field, and
+        // the pitch from one stacked row to the next: a face under 24 units
+        // stands apart from its neighbours (up to 2 units, so the pitch is
+        // 24). A large command spans the three rows. The tab row has its
+        // own metric above.
         double command_height{};
+        double command_pitch{};
         double plane_height{};
         double padding{};
         double application_padding{};

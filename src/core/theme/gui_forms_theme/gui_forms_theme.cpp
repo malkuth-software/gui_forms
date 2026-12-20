@@ -1166,6 +1166,16 @@ toggle-switch::part(track):checked {
 check-box::part(indicator):state(toggle), radio-button::part(indicator):state(toggle),
 check-box:checked::part(indicator):state(toggle), radio-button:checked::part(indicator):state(toggle),
 toggle-switch::part(thumb), toggle-switch::part(thumb):checked { color: role(chrome-highlight); }
+
+/* Layout lengths. The controls' own sizes are GUI.Theme's; Gui.Prototype
+   keeps the compact sizes it had before they moved there. A 1px floor
+   leaves a row or key at its text-derived size. Its tab rail, tab gap and
+   tab margins are its own above. */
+ribbon::part(group-divider) { min-width: 1px; }
+ribbon::part(command-face) { min-height: 22px; }
+list-view::part(cell), tree-list-view::part(row) { min-height: 1px; }
+page-strip::part(list-button) { min-width: 1px; min-height: 1px; }
+ribbon-gallery::part(more-button) { min-width: 1px; }
 )css";
 
 constexpr std::string_view light_sheet_file = "gui-forms/light.css";

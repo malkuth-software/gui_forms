@@ -340,13 +340,17 @@ const Ribbon::RowMetrics& Ribbon::row_metrics() const {
     // field hosted beside it keep the same row pitch, including after the
     // group has collapsed to a popup.
     const Size command = control_detail::part_minimum(*this, ControlVisualRole::menu_item, "command_face");
-    const double face = command.height > 0.0 ? command.height : command_face_height;
-    const double pitch = std::max(row_extent, face);
-    const double rows = pitch * static_cast<double>(rows_per_column);
+    const double face = std::max(row_extent, command.height > 0.0 ? command.height : command_face_height);
+    const double row_gap = std::clamp(target_extent - face, 0.0, maximum_row_gap);
+    const double pitch = face + row_gap;
+    // Three faces and the two gaps between them.
+    const double stacked = static_cast<double>(rows_per_column);
+    const double rows = face * stacked + row_gap * (stacked - 1.0);
     const double natural = plane_top_padding + rows + caption_extent + plane_bottom_padding;
-    const double minimum = face > row_extent ? natural : 1.0;
+    const double minimum = face > row_extent || row_gap > 0.0 ? natural : 1.0;
     row_metrics_.row_height = row;
-    row_metrics_.command_height = pitch * scale;
+    row_metrics_.command_height = face * scale;
+    row_metrics_.command_pitch = pitch * scale;
     row_metrics_.plane_height = std::max(minimum, plane.block_size.value_or(natural)) * scale;
     row_metrics_.padding = rest.padding_inline.value_or(tab_padding) * scale;
     row_metrics_.application_padding = application.padding_inline.value_or(tab_padding) * scale;
@@ -728,7 +732,8 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
         return collapsed;
     }
     const double row_height = row_metrics().command_height;
-    const double rows_height = row_height * static_cast<double>(rows_per_column);
+    const double pitch = row_metrics().command_pitch;
+    const double rows_height = row_height + pitch * static_cast<double>(rows_per_column - 1U);
     const double beside_gap = row_item_gap * scale;
     double column_x = x + padding;
     double column_width = 0.0;
@@ -747,7 +752,7 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
         const bool beside = item.beside_previous && !gallery && !large && row_end.has_value();
         if (beside) {
             const double width = scaling.commands[group][command].small_width;
-            const double y = top + static_cast<double>(column_rows - 1U) * row_height;
+            const double y = top + static_cast<double>(column_rows - 1U) * pitch;
             const double left = *row_end + beside_gap;
             commands[command] = {left, y, width, row_height};
             row_end = left + width;
@@ -782,7 +787,7 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
             continue;
         }
         const double width = scaling.commands[group][command].small_width;
-        const double y = top + static_cast<double>(column_rows) * row_height;
+        const double y = top + static_cast<double>(column_rows) * pitch;
         commands[command] = {column_x, y, width, row_height};
         row_end = column_x + width;
         column_width = std::max(column_width, width);

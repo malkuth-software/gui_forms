@@ -45,6 +45,11 @@ constexpr double button_width = 16.0;
 // `min-height` on a side strip) on page-strip::part(list-button) replaces
 // it, down to button_width.
 constexpr double stock_button_extent = 24.0;
+// The scroll policy's three end buttons stand this far apart, so a button
+// narrower than 24 units still keeps a band of its own between its
+// neighbours (the target-size rules R4 and R6, window_guidelines.hpp: two
+// 16-unit keys 8 apart pass the spacing test).
+constexpr double end_button_gap = 8.0;
 constexpr double glyph_size = 7.0;
 constexpr double seam_thickness = 1.0;
 constexpr double focus_inset = 2.0;
@@ -384,7 +389,7 @@ double overflow_extent(Size minimum, bool across, double scale) noexcept {
 // of tab where there is room.
 double scroll_key_extent(Size minimum, bool across, double scale, double available) noexcept {
     const double natural = overflow_extent(minimum, across, scale);
-    const double bound = std::max(0.0, available - scale) / 3.0;
+    const double bound = std::max(0.0, available - scale - end_button_gap * 2.0 * scale) / 3.0;
     const double extent = std::min(natural, bound);
     return extent;
 }
@@ -402,7 +407,7 @@ Size PageStrip::measure_intrinsic(const LayoutConstraint& constraint) {
     const double scale = effective_text_scale();
     const Size minimum = control_detail::part_minimum(*this, tab_family(), "list_button");
     const double buttons = overflow_extent(minimum, horizontal(), scale);
-    const double least = edge_inset * 2.0 * scale + buttons * 3.0;
+    const double least = edge_inset * 2.0 * scale + buttons * 3.0 + end_button_gap * 2.0 * scale;
     if (horizontal()) {
         measured.width = std::min(measured.width, least);
     } else {
@@ -794,10 +799,11 @@ void PageStrip::layout_scroll(bool scroll_only) const {
     }
     layout_.overflow = true;
     const double buttons = scroll_key_extent(layout_.key.overflow_minimum, horizontal(), scale, available);
-    const double area = std::max(0.0, available - buttons * 3.0);
+    const double gap = end_button_gap * scale;
+    const double area = std::max(0.0, available - buttons * 3.0 - gap * 2.0);
     const double end = main_extent() - inset;
-    layout_.scroll_back = band_rect(end - buttons * 3.0, buttons);
-    layout_.scroll_forward = band_rect(end - buttons * 2.0, buttons);
+    layout_.scroll_back = band_rect(end - buttons * 3.0 - gap * 2.0, buttons);
+    layout_.scroll_forward = band_rect(end - buttons * 2.0 - gap, buttons);
     layout_.list_button = band_rect(end - buttons, buttons);
     layout_.list_glyph = glyph_bounds(layout_.list_button);
     layout_.last_first = first_showing(count - 1U, area);
@@ -1880,7 +1886,7 @@ void PageStrip::reveal(std::size_t position) {
     const double scale = placed.key.scale;
     const double available = std::max(0.0, main_extent() - edge_inset * scale * 2.0);
     const double buttons = scroll_key_extent(placed.key.overflow_minimum, horizontal(), scale, available);
-    const double area = std::max(0.0, available - buttons * 3.0);
+    const double area = std::max(0.0, available - buttons * 3.0 - end_button_gap * 2.0 * scale);
     std::size_t first = position;
     if (position >= end) {
         first = first_showing(position, area);
