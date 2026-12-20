@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -174,7 +175,7 @@ public:
     // it). New content (set_content) discards a waiting update.
     std::uint64_t redraw_all(std::unique_ptr<SubSurfaceContentUpdate> update);
     // Whether the sub-surface's thread exists (started and not stopped).
-    [[nodiscard]] bool started() const noexcept { return static_cast<bool>(thread_); }
+    [[nodiscard]] bool started() const noexcept { return running_.has_value(); }
     // The thread's state; stopped while there is none.
     [[nodiscard]] SubSurfaceState state() const;
     // What the content threw or why it built no root, for state failed;
@@ -188,7 +189,9 @@ public:
     // section 6); zero before the first.
     [[nodiscard]] std::uint64_t content_epoch() const noexcept { return content_epoch_; }
     // The surface the sub-surface publishes into; null before it started.
-    [[nodiscard]] std::shared_ptr<LiveSurface> live_surface() const noexcept { return surface_; }
+    [[nodiscard]] std::shared_ptr<LiveSurface> live_surface() const noexcept {
+        return running_ ? (*running_).surface : std::shared_ptr<LiveSurface>{};
+    }
     // Keys the sub-surface returned after the host had lost keyboard focus
     // or left its window; they are not replayed in the window.
     [[nodiscard]] std::uint64_t returned_keys_discarded() const noexcept { return returned_keys_discarded_; }
@@ -396,9 +399,30 @@ private:
     void on_window_theme_changed(const Theme& theme);
     void on_window_presentation_changed(const PresentationSettings& settings);
 
+    // One running sub-surface (state-machine audit E4): its thread, the
+    // live surface it writes, and the helpers its notices come back
+    // through, made and dropped as one. The thread and the surface are set
+    // whenever the optional holds a value; a start that throws part-way
+    // leaves later helpers null, and stop_thread tests each.
+    struct Running final {
+        std::unique_ptr<SubSurfaceThread> thread{};
+        std::shared_ptr<LiveSurface> surface{};
+        std::shared_ptr<KeyReturn> key_return{};
+        std::shared_ptr<RequestTarget> request_target{};
+        std::shared_ptr<AlertRelay> alert_relay{};
+        // Null while the host does not publish semantics.
+        std::shared_ptr<SemanticsNotice> semantics_notice{};
+        // The window dispatcher the thread's notices go through, kept so
+        // that a stop while detaching still posts to the former window.
+        WindowDispatcher notice_dispatcher{};
+        // `stopped` is already raised (or posted) for this thread.
+        bool end_noticed{};
+    };
+    [[nodiscard]] SubSurfaceThread& running_thread() const noexcept { return *(*running_).thread; }
+
+    // The content before it starts (the thread owns it once started).
     std::unique_ptr<SubSurfaceContent> content_{};
-    std::shared_ptr<LiveSurface> surface_{};
-    std::unique_ptr<SubSurfaceThread> thread_{};
+    std::optional<Running> running_{};
     std::uint64_t content_epoch_{};
     // The device size and scale of the last configuration sent.
     std::uint32_t pixel_width_{};
@@ -424,12 +448,9 @@ private:
     SubscriptionToken theme_subscription_{};
     SubscriptionToken presentation_subscription_{};
     SubscriptionToken active_subscription_{};
-    std::shared_ptr<KeyReturn> key_return_{};
-    std::shared_ptr<RequestTarget> request_target_{};
     SubscriptionToken tool_tip_subscription_{};
     // The sub-surface's open requests, oldest first.
     std::vector<SubSurfaceRequest> requests_{};
-    std::shared_ptr<AlertRelay> alert_relay_{};
     // The alerts raised for the sub-surface and not yet answered.
     std::vector<RaisedAlert> alerts_{};
     // The input sequences of the newest pointer leave and focus leave
@@ -437,7 +458,6 @@ private:
     std::uint64_t pointer_left_sequence_{};
     std::uint64_t focus_left_sequence_{};
     SubSurfaceRequestStatistics request_statistics_{};
-    std::shared_ptr<SemanticsNotice> semantics_notice_{};
     // The newest snapshot taken from the running sub-surface; null before
     // the first and after the thread stopped.
     std::shared_ptr<const SemanticSnapshot> semantics_{};
@@ -457,11 +477,6 @@ private:
     Event<const SubSurfaceStopped&> stopped_;
     Event<std::uint64_t> pairing_missed_;
     std::shared_ptr<Notices> notices_{};
-    // The window dispatcher the running thread's notices go through, kept
-    // so that a stop while detaching still posts to the former window.
-    WindowDispatcher notice_dispatcher_{};
-    // `stopped` is already raised (or posted) for the running thread.
-    bool end_noticed_{};
 };
 
 } // namespace gui_forms
