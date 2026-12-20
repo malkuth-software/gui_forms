@@ -67,7 +67,7 @@ bool valid_print_settings(const HostPrintSettings& settings) noexcept {
         return false;
     }
     const std::string_view printer(settings.printer);
-    if (printer.size() > HostPrintSettings::maximum_printer_bytes || !valid_utf8(printer)) {
+    if (printer.size() > HostPrintSettings::maximum_printer_bytes || !gui_drawing::valid_utf8(printer)) {
         return false;
     }
     if (!printer.empty() && printer.front() == '-') {

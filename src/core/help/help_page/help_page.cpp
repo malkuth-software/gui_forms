@@ -224,7 +224,7 @@ struct SourceLine final {
 // dropped and each escaped pipe read as a pipe, and each cell's trimmed
 // bytes in `line` (views of it, escapes as written). `cells` and `sources`
 // are replaced.
-void split_table_row(std::string_view line GUI_FORMS_LIFETIMEBOUND, std::vector<std::string>& cells,
+void split_table_row(std::string_view line, std::vector<std::string>& cells,
                      std::vector<std::string_view>& sources) {
     cells.clear();
     sources.clear();
