@@ -3,6 +3,8 @@
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -116,8 +118,7 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
     // The recorded state calls followed on a stack: where the current
     // coordinates lie in the window (`offset`), the clip and opacity in
     // force, whether a transform other than a translation is open.
-    std::array<CompositeState, maximum_composite_depth> saved{};
-    std::size_t depth = 0U;
+    stxlib::InlineVector<CompositeState, maximum_composite_depth> saved{};
     CompositeState state{origin, clip, 1.0};
     std::uint64_t skipped = 0U;
     const DisplayCommandList& commands = chunk.commands();
@@ -127,14 +128,12 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
         case DisplayOperation::save:
         case DisplayOperation::begin_group:
         case DisplayOperation::begin_transform:
-            if (depth == saved.size()) {
+            if (!saved.push(state)) {
                 // Too deep to follow: what remains is skipped.
                 const std::uint64_t remaining = static_cast<std::uint64_t>(commands.size() - index);
                 skipped = skipped + remaining;
                 return skipped;
             }
-            saved[depth] = state;
-            depth = depth + 1U;
             if (command.operation == DisplayOperation::begin_group) {
                 state.opacity = state.opacity * command.scalar;
             }
@@ -152,9 +151,9 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
         case DisplayOperation::restore:
         case DisplayOperation::end_group:
         case DisplayOperation::end_transform:
-            if (depth > 0U) {
-                depth = depth - 1U;
-                state = saved[depth];
+            if (const CompositeState* const top = saved.last(); top != nullptr) {
+                state = *top;
+                saved.remove_last();
             }
             break;
         case DisplayOperation::translate:

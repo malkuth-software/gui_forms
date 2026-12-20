@@ -1,5 +1,7 @@
 #include "theme_syntax_tree.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -69,22 +71,25 @@ WriteOutcome write_theme_sheet(const ThemeSyntaxTree& tree, const ThemeTokenBuff
     }
     output.reserve(text.size());
 
-    // The open ancestors of the node being visited, innermost last.
-    std::array<std::uint32_t, maximum_node_depth> ancestors{};
-    std::size_t depth = 1U;
+    // The open ancestors of the node being visited, innermost last, the root
+    // (node 0) first. A push past maximum_node_depth refuses: the tree is
+    // deeper than any the reader builds.
+    stxlib::InlineVector<std::uint32_t, maximum_node_depth> ancestors{};
+    static_cast<void>(ancestors.push(0U));
     // Every token before `cursor` has been written.
     std::uint32_t cursor = 0U;
     const std::uint32_t count = static_cast<std::uint32_t>(nodes.size());
     for (std::uint32_t index = 1U; index < count; ++index) {
-        while (depth > 1U && nodes[ancestors[depth - 1U]].subtree_end.value <= index) {
-            const SyntaxNode& closed = nodes[ancestors[depth - 1U]];
+        while (ancestors.count() > 1U && nodes[*ancestors.last()].subtree_end.value <= index) {
+            const SyntaxNode& closed = nodes[*ancestors.last()];
             if (cursor > closed.tokens.end.value) {
                 output.clear();
                 return WriteOutcome::tree_inconsistent;
             }
-            --depth;
+            ancestors.remove_last();
         }
-        const SyntaxNode& parent = nodes[ancestors[depth - 1U]];
+        // The root stays: at least one ancestor.
+        const SyntaxNode& parent = nodes[*ancestors.last()];
         const SyntaxNode& node = nodes[index];
         const bool nested = node.tokens.first.value >= cursor && node.tokens.first.value <= node.tokens.end.value &&
                             node.tokens.end.value <= parent.tokens.end.value && node.subtree_end.value > index &&
@@ -102,20 +107,18 @@ WriteOutcome write_theme_sheet(const ThemeSyntaxTree& tree, const ThemeTokenBuff
             }
             cursor = node.tokens.end.value;
         } else {
-            if (depth == maximum_node_depth) {
+            if (!ancestors.push(index)) {
                 output.clear();
                 return WriteOutcome::tree_inconsistent;
             }
-            ancestors[depth] = index;
-            ++depth;
         }
     }
-    while (depth > 1U) {
-        if (cursor > nodes[ancestors[depth - 1U]].tokens.end.value) {
+    while (ancestors.count() > 1U) {
+        if (cursor > nodes[*ancestors.last()].tokens.end.value) {
             output.clear();
             return WriteOutcome::tree_inconsistent;
         }
-        --depth;
+        ancestors.remove_last();
     }
     if (!append_tokens(tokens.tokens, text, cursor, root.tokens.end.value, output)) {
         output.clear();

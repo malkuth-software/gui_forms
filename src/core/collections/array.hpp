@@ -7,25 +7,122 @@ namespace stx {
 
 enum class Placement { local, heap };
 
+// An index below Count, by type (the canary-free design, notes integrity
+// GUI_FORMS_CANARY_FREE.md): only the forms below mint one, and each keeps
+// the value below Count, so an Array<T, Count> indexed by it never needs a
+// bound check or a guard at the write.
+// - constant<I>(): a compile-time index (static_assert I < Count);
+// - wrapped(v): v modulo Count, for hash buckets and rings;
+// - indices<Count>(): every index in order, for a walk over the extent;
+// - an Index<Smaller> widens to Index<Count> when Smaller <= Count.
+template <std::size_t Count>
+class Index final {
+    static_assert(Count > 0);
+
+public:
+    constexpr Index() noexcept = default;
+    template <std::size_t Smaller>
+        requires(Smaller <= Count)
+    constexpr Index(const Index<Smaller> narrower) noexcept : value_(narrower.value()) {}
+
+    template <std::size_t Value>
+    [[nodiscard]] static constexpr Index constant() noexcept {
+        static_assert(Value < Count);
+        Index result{};
+        result.value_ = Value;
+        return result;
+    }
+    [[nodiscard]] static constexpr Index wrapped(const std::size_t value) noexcept {
+        Index result{};
+        result.value_ = value % Count;
+        return result;
+    }
+    [[nodiscard]] static constexpr Index last() noexcept { return constant<Count - 1U>(); }
+
+    [[nodiscard]] constexpr std::size_t value() const noexcept { return value_; }
+    // The next index modulo Count (the last one's is the first).
+    [[nodiscard]] constexpr Index following() const noexcept { return wrapped(value_ + 1U); }
+
+    [[nodiscard]] friend constexpr bool operator==(const Index left, const Index right) noexcept {
+        return left.value_ == right.value_;
+    }
+
+private:
+    template <std::size_t>
+    friend class IndexRange;
+
+    std::size_t value_{0};
+};
+
+// Every Index<Count>, first to last.
+template <std::size_t Count>
+class IndexRange final {
+public:
+    class Iterator final {
+    public:
+        constexpr explicit Iterator(const std::size_t position) noexcept : position_(position) {}
+        // Dereferenced only before end(): position_ < Count.
+        [[nodiscard]] constexpr Index<Count> operator*() const noexcept {
+            Index<Count> result{};
+            result.value_ = position_;
+            return result;
+        }
+        constexpr Iterator& operator++() noexcept {
+            position_ = position_ + 1U;
+            return *this;
+        }
+        [[nodiscard]] friend constexpr bool operator==(const Iterator left, const Iterator right) noexcept {
+            return left.position_ == right.position_;
+        }
+
+    private:
+        std::size_t position_;
+    };
+
+    [[nodiscard]] constexpr Iterator begin() const noexcept { return Iterator(0U); }
+    [[nodiscard]] constexpr Iterator end() const noexcept { return Iterator(Count); }
+};
+
+template <std::size_t Count>
+[[nodiscard]] constexpr IndexRange<Count> indices() noexcept {
+    return IndexRange<Count>{};
+}
+
 template <typename T, std::size_t Count, Placement Where = Placement::local>
 struct Array;
 
 // Fixed inline storage keeps table initializers constant expressions. The
-// sole aggregate member is the entire live range. No metadata or allocation.
-// A walk ends with this object. The heap specialization lives in vector.hpp.
+// sole member is the entire live range. No metadata or allocation. A walk
+// ends with this object. The heap specialization lives in vector.hpp.
+//
+// The storage is private (the canary-free design, fix 5): a run-time index
+// is an Index<Count>, so no computed store passes the end. The constructors
+// keep the aggregate spellings constant: `{a, b, c}` (the elements, at most
+// Count, the rest value-initialised) and `{{a, b, c}}` (a whole array).
 template <typename T, std::size_t Count>
 struct Array<T, Count, Placement::local> final {
     static_assert(Count > 0);
     using value_type = T;
     using iterator = typename std::span<T>::iterator;
     using const_iterator = typename std::span<const T>::iterator;
-    T elements[Count]{};
+
+    constexpr Array() = default;
+    template <typename... Values>
+        requires(sizeof...(Values) >= 1U && sizeof...(Values) <= Count && (std::is_convertible_v<Values, T> && ...))
+    constexpr Array(Values&&... values) : elements{static_cast<T>(std::forward<Values>(values))...} {}
+    constexpr Array(const T (&values)[Count]) : Array(values, std::make_index_sequence<Count>{}) {}
 
     [[nodiscard]] static constexpr std::size_t size() noexcept { return Count; }
     [[nodiscard]] static constexpr bool empty() noexcept { return false; }
     [[nodiscard]] constexpr T* data() & noexcept { return elements; }
     [[nodiscard]] constexpr const T* data() const& noexcept { return elements; }
     const T* data() const&& = delete;
+
+    [[nodiscard]] constexpr T& operator[](const Index<Count> index) & noexcept { return elements[index.value()]; }
+    [[nodiscard]] constexpr const T& operator[](const Index<Count> index) const& noexcept {
+        return elements[index.value()];
+    }
+    const T& operator[](Index<Count> index) const&& = delete;
 
     [[nodiscard]] constexpr View<T> mutable_view() & noexcept {
         const View<T> result{std::span<T>(elements, Count)};
@@ -44,17 +141,17 @@ struct Array<T, Count, Placement::local> final {
     const_iterator begin() const&& = delete;
     const_iterator end() const&& = delete;
 
-    template <std::size_t Index>
+    template <std::size_t Position>
     [[nodiscard]] constexpr T& at() & noexcept {
-        static_assert(Index < Count);
-        return elements[Index];
+        static_assert(Position < Count);
+        return elements[Position];
     }
-    template <std::size_t Index>
+    template <std::size_t Position>
     [[nodiscard]] constexpr const T& at() const& noexcept {
-        static_assert(Index < Count);
-        return elements[Index];
+        static_assert(Position < Count);
+        return elements[Position];
     }
-    template <std::size_t Index>
+    template <std::size_t Position>
     const T& at() const&& = delete;
 
     [[nodiscard]] constexpr T& front() & noexcept { return elements[0]; }
@@ -72,6 +169,48 @@ struct Array<T, Count, Placement::local> final {
         const bool equal = stxlib::detail::sequence_equal(elements, other.elements, Count);
         return equal;
     }
+
+private:
+    template <std::size_t... Positions>
+    constexpr Array(const T (&values)[Count], std::index_sequence<Positions...>) : elements{values[Positions]...} {}
+
+    T elements[Count]{};
+};
+
+// An array with one element per enumerator of E (enumerators 0 to Count - 1,
+// Count the enum's number of enumerators, stated once where the enum is
+// declared as `count`), indexed by E: the key is the index, so the extent
+// and the keys cannot disagree.
+template <typename E, typename T, std::size_t Count = static_cast<std::size_t>(E::count)>
+class EnumArray final {
+    static_assert(std::is_enum_v<E>);
+
+public:
+    constexpr EnumArray() = default;
+
+    [[nodiscard]] static constexpr std::size_t size() noexcept { return Count; }
+    [[nodiscard]] constexpr T& operator[](const E key) & noexcept { return storage_[index_of(key)]; }
+    [[nodiscard]] constexpr const T& operator[](const E key) const& noexcept { return storage_[index_of(key)]; }
+    const T& operator[](E key) const&& = delete;
+
+    [[nodiscard]] constexpr View<T> mutable_view() & noexcept { return storage_.mutable_view(); }
+    [[nodiscard]] constexpr View<const T> view() const& noexcept { return storage_.view(); }
+    View<const T> view() const&& = delete;
+    [[nodiscard]] constexpr typename Array<T, Count>::iterator begin() & noexcept { return storage_.begin(); }
+    [[nodiscard]] constexpr typename Array<T, Count>::iterator end() & noexcept { return storage_.end(); }
+    [[nodiscard]] constexpr typename Array<T, Count>::const_iterator begin() const& noexcept { return storage_.begin(); }
+    [[nodiscard]] constexpr typename Array<T, Count>::const_iterator end() const& noexcept { return storage_.end(); }
+    constexpr void fill(const T& value) { storage_.fill(value); }
+    [[nodiscard]] constexpr bool operator==(const EnumArray& other) const { return storage_ == other.storage_; }
+
+private:
+    // An enumerator of E is below Count; the wrap holds a value cast into
+    // E from outside its enumerators inside the array as well.
+    [[nodiscard]] static constexpr Index<Count> index_of(const E key) noexcept {
+        return Index<Count>::wrapped(static_cast<std::size_t>(key));
+    }
+
+    Array<T, Count> storage_{};
 };
 
 } // namespace stx

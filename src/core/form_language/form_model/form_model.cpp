@@ -9,6 +9,9 @@
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
 
+#include <stxlib/inline_vector.hpp>
+#include <stxlib/xml.hpp>
+
 #include "gui_forms/control.hpp"
 #include "gui_forms/layout/spacing/spacing.hpp"
 
@@ -271,19 +274,17 @@ struct ValueReading final {
 class WrittenNames final {
 public:
     bool remember(std::string_view name) {
-        for (std::size_t i = 0; i < used_; ++i) {
-            if (names_.elements[i] == name) { return false; }
+        for (const std::string_view held : names_) {
+            if (held == name) { return false; }
         }
-        if (used_ < names_.size()) {
-            names_.elements[used_++] = name;
+        if (names_.push(name)) {
             return true;
         }
         const bool inserted = rest_.insert(name).second;
         return inserted;
     }
 private:
-    stx::Array<std::string_view, 8> names_{};
-    std::size_t used_{};
+    stxlib::InlineVector<std::string_view, 8> names_{};
     std::unordered_set<std::string_view> rest_{};
 };
 
@@ -519,6 +520,7 @@ private:
         const PropertyDescriptor* table{};
         std::size_t index{};
     };
+    using RecentIndex = stx::Index<16>;
     stx::Array<DescriptorHit, 16> recent_{};
     std::string_view last_tag_{};
     std::size_t last_type_{};
@@ -644,29 +646,30 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
 void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scratch) {
     // The object of each open element, by its walk depth (1 for the root):
     // the parent of an element at depth d is the object at d - 1. Fixed
-    // storage at the reader's bound, so the walk allocates nothing.
-    std::array<ObjectIndex, form_xml_maximum_depth + 1U> objects_at{};
+    // storage at the reader's bound, indexed only by the walk's typed depth
+    // (stxlib::xml::DepthWalk), so no index passes it; the walk allocates
+    // nothing. The document was read under form_xml_limits, no deeper than
+    // form_xml_maximum_depth, so the walk is never refused.
+    stxlib::xml::DepthStack<ObjectIndex, form_xml_maximum_depth> objects_at{};
     // The operator open at each depth (none for an object's element): an
     // operator is transparent, its objects its container's children.
-    std::array<OperatorFrame, form_xml_maximum_depth + 1U> operators_at{};
-    stxlib::xml::Walk walk(document_, root);
-    stxlib::xml::WalkStep step = walk.next();
+    stxlib::xml::DepthStack<OperatorFrame, form_xml_maximum_depth> operators_at{};
+    stxlib::xml::DepthWalk<form_xml_maximum_depth> walk(document_, root);
+    stxlib::xml::DepthStep<form_xml_maximum_depth> step = walk.next();
     while (step.event != stxlib::xml::WalkEvent::finished) {
         if (step.event != stxlib::xml::WalkEvent::start_element) {
             step = walk.next();
             continue;
         }
-        // The reader admitted at most form_xml_maximum_depth levels.
-        const std::uint32_t depth = step.depth;
+        const stxlib::xml::Depth<form_xml_maximum_depth> depth = step.depth;
         const std::uint32_t index = step.node.index;
-        if (depth == 1U) {
-            objects_at[1] = read_object(index, std::nullopt, scratch);
+        if (depth.is_top()) {
+            objects_at[depth] = read_object(index, std::nullopt, scratch);
             step = walk.next();
             continue;
         }
-        const ObjectIndex owner = objects_at[depth - 1U];
-        // index: depth > 1 here (depth 1 returned above), within form_xml_maximum_depth, the extent of both stacks.
-        const OperatorFrame enclosing = operators_at[depth - 1U];
+        const ObjectIndex owner = objects_at[depth.parent()];
+        const OperatorFrame enclosing = operators_at[depth.parent()];
         operators_at[depth] = OperatorFrame{};
         const std::string_view name = detail::xml_name(document_, step.node);
         const bool operated = enclosing.kind != OperatorKind::none;
@@ -704,9 +707,9 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
 std::optional<std::size_t> ModelBuilder::resolve_property(std::span<const PropertyDescriptor> table,
                                                             std::string_view key) {
     if (table.empty() || key.empty()) { return std::nullopt; }
-    const std::size_t bucket = (key.size() + static_cast<unsigned char>(key.front()) * 5U +
-                                static_cast<unsigned char>(key.back()) * 3U) % recent_.size();
-    DescriptorHit& hit = recent_.elements[bucket];
+    const RecentIndex bucket = RecentIndex::wrapped(key.size() + static_cast<unsigned char>(key.front()) * 5U +
+                                                    static_cast<unsigned char>(key.back()) * 3U);
+    DescriptorHit& hit = recent_[bucket];
     if (hit.table == table.data() && hit.index < table.size() && table[hit.index].name == key) {
         return hit.index;
     }
@@ -1136,9 +1139,9 @@ ModelBuilder::OperatorFrame ModelBuilder::read_operator(std::uint32_t index, std
                                                              RunDistribution::right, RunDistribution::justify,
                                                              RunDistribution::equispaced}};
             bool known = false;
-            for (std::size_t choice = 0U; choice < spellings.size(); ++choice) {
-                if (value == spellings.elements[choice]) {
-                    run.distribute = values.elements[choice];
+            for (const stx::Index<5> choice : stx::indices<5>()) {
+                if (value == spellings[choice]) {
+                    run.distribute = values[choice];
                     known = true;
                 }
             }

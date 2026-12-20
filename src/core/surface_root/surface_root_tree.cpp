@@ -55,6 +55,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include <type_traits>
 #include <unordered_set>
@@ -9812,9 +9813,29 @@ namespace {
 // The draw's region stack inside nested groups: the region each open
 // group's entries are tested against (the damage grown by every open
 // group's reach). Bounded by the tree's depth.
-struct DrawRegions final {
-    std::array<Rect, maximum_control_tree_depth + 2U> regions{};
-    std::size_t depth{};
+class DrawRegions final {
+public:
+    DrawRegions() noexcept { static_cast<void>(open_.push(Rect{})); }
+
+    // One region open: `base`.
+    void reset(const Rect base) noexcept {
+        open_.clear();
+        static_cast<void>(open_.push(base));
+    }
+    // The innermost open region (at least the base is open).
+    [[nodiscard]] Rect current() const noexcept { return *open_.last(); }
+    // Whether another group can open; a full stack passes the group whole.
+    [[nodiscard]] bool full() const noexcept { return open_.full(); }
+    void open(const Rect grown) noexcept { static_cast<void>(open_.push(grown)); }
+    // A group's end: back to the enclosing region; the base stays open.
+    void close() noexcept {
+        if (open_.count() > 1U) {
+            open_.remove_last();
+        }
+    }
+
+private:
+    stxlib::InlineVector<Rect, maximum_control_tree_depth + 2U> open_{};
 };
 
 } // namespace
@@ -9879,18 +9900,15 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
     // that rectangle.
     DrawRegions regions{};
     for (std::size_t rectangle = 0U; rectangle < rectangles.size(); ++rectangle) {
-        regions.depth = 0U;
-        regions.regions[0] = rectangles[rectangle];
+        regions.reset(rectangles[rectangle]);
         std::size_t index = std::max(static_cast<std::size_t>(starts[rectangle]), begin);
         while (index < end) {
             const detail::DrawHot& row = hot[index];
             ++scanned;
-            const Rect region = regions.regions[regions.depth];
+            const Rect region = regions.current();
             if (row.kind == detail::DrawEntryKind::group_end) {
                 batch_group_end();
-                if (regions.depth > 0U) {
-                    --regions.depth;
-                }
+                regions.close();
                 ++index;
                 continue;
             }
@@ -9907,7 +9925,7 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
                     owner != nullptr ? painted_content_effect(*owner) : std::shared_ptr<const PaintGroupEffect>{};
                 if (owner == nullptr || !effect ||
                     Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
-                    regions.depth + 1U >= regions.regions.size()) {
+                    regions.full()) {
                     index = row.skip;
                     continue;
                 }
@@ -9915,8 +9933,7 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
                 group.bounds = entry.group_bounds;
                 group.effect = effect;
                 batch_group_begin(region, group, true);
-                ++regions.depth;
-                regions.regions[regions.depth] = grown;
+                regions.open(grown);
                 ++index;
                 continue;
             }
@@ -10099,7 +10116,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     frame_.frame_hidden_area += counts.hidden_area;
     const std::vector<std::uint32_t>& selected = frame_plan.selected;
     DrawRegions regions{};
-    regions.regions[0] = rectangles[0];
+    regions.reset(rectangles[0]);
     std::size_t at = 0U;
     while (at < selected.size()) {
         const detail::PlanItem& item = plan.item(selected[at]);
@@ -10118,13 +10135,11 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
         if (item.window_group()) {
             if (item.kind == detail::PaintItemKind::end_group) {
                 batch_group_end();
-                if (regions.depth > 0U) {
-                    --regions.depth;
-                }
+                regions.close();
                 ++at;
                 continue;
             }
-            const Rect region = regions.regions[regions.depth];
+            const Rect region = regions.current();
             const Rect grown{region.x - entry.reach, region.y - entry.reach, region.width + 2.0 * entry.reach,
                              region.height + 2.0 * entry.reach};
             Control* const owner = draw_entry_control(entry);
@@ -10133,7 +10148,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
             const bool refused = owner == nullptr || !effect ||
                                  Rect::intersection(item.box, device_rect(region, scale_)).empty() ||
                                  Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
-                                 regions.depth + 1U >= regions.regions.size();
+                                 regions.full();
             if (refused) {
                 // The group passed whole, to its end.
                 const std::uint32_t end = item.partner;
@@ -10147,8 +10162,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
             group.bounds = entry.group_bounds;
             group.effect = effect;
             batch_group_begin(region, group, true);
-            ++regions.depth;
-            regions.regions[regions.depth] = grown;
+            regions.open(grown);
             ++at;
             continue;
         }
@@ -10163,7 +10177,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
         if (control != nullptr) {
             if (grouped) {
                 const Rect drawn =
-                    Rect::intersection(Rect::intersection(regions.regions[regions.depth], entry.clip), entry.visual);
+                    Rect::intersection(Rect::intersection(regions.current(), entry.clip), entry.visual);
                 if (!drawn.empty()) {
                     draw_planned(entry, *control, drawn, plane_index, run, painted_controls);
                 }

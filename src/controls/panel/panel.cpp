@@ -242,15 +242,12 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     // another region owns is not drawn (gui-study item 24).
     constexpr stx::Array<BoundarySide, 4> boundary{
         {BoundarySide::top, BoundarySide::bottom, BoundarySide::left, BoundarySide::right}};
-    std::size_t next_sides_position = 0;
-    for (const Rect& sides_item : sides.view()) {
-        const std::size_t side = next_sides_position;
-        ++next_sides_position;
-        if (!draws_boundary_line(boundary.elements[side])) {
+    for (const stx::Index<4> side : stx::indices<4>()) {
+        if (!draws_boundary_line(boundary[side])) {
             continue;
         }
-        rule.bounds = sides_item;
-        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
+        rule.bounds = sides[side];
+        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side.value())});
         paint_part(painter, *this, rule);
     }
 }
