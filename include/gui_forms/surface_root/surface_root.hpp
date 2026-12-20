@@ -4478,26 +4478,25 @@ private:
     };
     BandRecord band_{};
     // The focus ring (gui-study item 26): the MCP band's sweep made small,
-    // sapphire with gold, drawn around the focused control in the overlay
+    // blue with gold, drawn around the focused control in the overlay
     // plane. Set only by refresh_focus_ring and focus_ring_due.
     struct FocusRingRecord final {
         // Whether the window draws focus rings at all: the controls' own
         // `focus` parts stand down while it does.
         bool enabled{true};
         // Whether a ring shows now, and its centre line in client
-        // coordinates, corner radius and width (logical units, from
-        // device pixels).
+        // coordinates, corner radius and width (logical units, the width a
+        // whole number of device pixels).
         bool shown{};
         Rect line{};
         double radius{};
         double width{};
-        // The gold glints' width: one device pixel at the window's scale, in
-        // logical units (owner, 2026-12-15: a fixed hairline, neither scaled
-        // nor themed; the pulse makes it visible).
+        // The gold glints' width, in logical units: the stroke's own, so
+        // they cover the ring where they run (owner, 2026-12-17).
         double glint_width{};
-        // The sapphire ground and the gold that runs over it; one solid
-        // colour (high contrast's focus colour) when `solid`.
-        Color sapphire{};
+        // The blue ground (#0088FF) and the gold that runs over it, fixed;
+        // one solid colour (high contrast's focus colour) when `solid`.
+        Color blue{};
         Color gold{};
         bool solid{};
         // The soft pulse: whether it runs (a ring shows and ambient motion

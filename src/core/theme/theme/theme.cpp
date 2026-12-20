@@ -581,9 +581,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
         return false;
     }
-    // The focus ring's lengths are physical (`dpx`): whole device pixels.
-    if (!admitted_physical_length(geometry.focus_ring_width) ||
-        !admitted_physical_length(geometry.focus_ring_offset)) {
+    // The focus ring's lengths are logical: a stroke wider than 0 and a gap
+    // from 0, each up to maximum_focus_ring_length.
+    if (!std::isfinite(geometry.focus_ring_width) || geometry.focus_ring_width <= 0.0 ||
+        geometry.focus_ring_width > maximum_focus_ring_length || !std::isfinite(geometry.focus_ring_offset) ||
+        geometry.focus_ring_offset < 0.0 || geometry.focus_ring_offset > maximum_focus_ring_length) {
         return false;
     }
 

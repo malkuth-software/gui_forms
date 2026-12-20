@@ -5411,22 +5411,22 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         if (name == "focus-ring") {
             // `focus-ring: <width> <offset>`: the window's focus ring
-            // (gui-study item 26) in physical lengths, two `dpx` lengths
-            // (gui-study item 25), each a whole number of device pixels from
-            // 1 to 64, listed with the sheet's other physical lengths.
+            // (gui-study item 26) in logical lengths (owner ruling,
+            // 2026-12-17: the device-pixel ring was too thin), a width above
+            // 0 and an offset from 0, each up to 16px.
             bool shaped = components.size() == 2U;
             for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
                 const ValueComponent& part = components[at];
-                shaped = part.kind == ValueComponentKind::number && part.unit == ValueUnit::dpx &&
-                         admitted_physical_length(part.number);
+                const bool above_least = at == 0U ? part.number > 0.0 : part.number >= 0.0;
+                shaped = part.kind == ValueComponentKind::number &&
+                         (part.unit == ValueUnit::px || part.unit == ValueUnit::none) &&
+                         std::isfinite(part.number) && above_least && part.number <= maximum_focus_ring_length;
             }
             if (!shaped) {
                 report(DiagnosticCode::value_wrong_kind, property,
-                       "two dpx lengths, each a whole number of device pixels from 1 to 64");
+                       "a width above 0 and an offset from 0, each a length up to 16px");
                 return false;
             }
-            note_physical_length(components[0].token, components[0].number);
-            note_physical_length(components[1].token, components[1].number);
             structure.focus_ring_width = components[0].number;
             structure.focus_ring_offset = components[1].number;
             continue;
