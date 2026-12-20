@@ -5582,7 +5582,7 @@ private:
         const bool engaged = manipulation_.attached();
         const bool wanted = windows_detail::direct_manipulation_wanted(
             direct_manipulation_allowed(), (*model_).gesture_input_requested(), engaged,
-            manipulation_tracker_.running);
+            manipulation_tracker_.gesture.has_value());
         if (wanted && !engaged && !manipulation_refused_) {
             // Refused once (no DirectManipulation on this Windows), never
             // asked again for this window.

@@ -65,11 +65,12 @@ KeptResolutions& kept_resolutions_of(const Control& control) {
     KeptResolutions& kept = kept_storage_of(control);
     const std::uint64_t marks = tracker::style_marks(ControlTreeAccess::record(control)).content_marks;
     const SurfaceRoot* const root = control.attached_surface_root();
+    const std::uint64_t root_serial = root == nullptr ? 0U : (*root).serial();
     const std::uint64_t inherited = ControlTreeAccess::inherited_generation();
     // Outside a root nothing counts the style changes around the control:
     // its table stands on the process's epoch.
     const std::uint64_t epoch = root == nullptr ? style_epoch() : 0U;
-    const bool same = kept.root == root && kept.marks == marks && kept.inherited == inherited && kept.epoch == epoch;
+    const bool same = kept.root_serial == root_serial && kept.marks == marks && kept.inherited == inherited && kept.epoch == epoch;
     if (!same || !resolution_keeping()) {
         kept.recipes.clear();
         kept.plans.clear();
@@ -77,7 +78,7 @@ KeptResolutions& kept_resolutions_of(const Control& control) {
         kept.cleared_reads_activity = false;
         // Nothing kept: nothing found of the window's activity.
         tracker::writable_activity_reading(ControlTreeAccess::record(control)).free_at_content_marks = 0U;
-        kept.root = root;
+        kept.root_serial = root_serial;
         kept.marks = marks;
         kept.inherited = inherited;
         kept.epoch = epoch;
@@ -92,9 +93,10 @@ namespace {
 [[nodiscard]] bool kept_facts_stand(const Control& control, const KeptResolutions& kept) {
     const std::uint64_t marks = tracker::style_marks(ControlTreeAccess::record(control)).content_marks;
     const SurfaceRoot* const root = control.attached_surface_root();
+    const std::uint64_t root_serial = root == nullptr ? 0U : (*root).serial();
     const std::uint64_t inherited = ControlTreeAccess::inherited_generation();
     const std::uint64_t epoch = root == nullptr ? style_epoch() : 0U;
-    const bool same = kept.root == root && kept.marks == marks && kept.inherited == inherited && kept.epoch == epoch;
+    const bool same = kept.root_serial == root_serial && kept.marks == marks && kept.inherited == inherited && kept.epoch == epoch;
     return same && resolution_keeping();
 }
 

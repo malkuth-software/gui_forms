@@ -1097,6 +1097,10 @@ public:
     void reset_activity_metrics();
 
     [[nodiscard]] Control::Ptr root() const noexcept { return root_; }
+    // A number no other root of the process has had or will have (from 1):
+    // what a cache keyed on "this root" keys on, since a new root may take a
+    // freed one's address.
+    [[nodiscard]] std::uint64_t serial() const noexcept { return serial_; }
     // The control attached to the window with `stable_id` (stage B, B.3: a
     // runtime-loaded form's controls, a rule's target), as find() gives it
     // but with the reason when there is none. Stable IDs are unique within a
@@ -2695,6 +2699,9 @@ private:
     // call on any other fails fast (dispatcher.close_off_root_thread).
     void close_dispatcher() noexcept;
 
+    // The next root's serial; any thread.
+    [[nodiscard]] static std::uint64_t next_serial() noexcept;
+    std::uint64_t serial_{next_serial()};
     ThreadId root_thread_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
     // Mutable for the resolver's count of fresh resolutions, made from
