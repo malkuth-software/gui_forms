@@ -493,7 +493,7 @@ gui_forms::HelpBookViewer
 
       Sets the PNG resources the pages may show (:cpp:class:`HelpBookImage <gui_forms::HelpBookImage>`).
 
-   .. cpp:function:: void set_presentation_switch_visible(bool visible)
+   .. cpp:function:: void set_presentation_switch_visible(bool shown)
 
       Whether the Dock or Window button shows (the help system offers it when the program gave it a docked viewer).
 
