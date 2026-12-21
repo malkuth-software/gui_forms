@@ -9,6 +9,7 @@
 // clamp over a linear argument is a difference of the clamp's integral G.
 
 #include "coverage_raster.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <stxlib/inline_vector.hpp>
 
@@ -113,8 +114,11 @@ bool CoverageRaster::begin(PixelBox box) noexcept {
 void CoverageRaster::add_row_piece(std::int32_t row, double x_top, double x_bottom, double height) noexcept {
     const double low = std::min(x_top, x_bottom);
     const double high = std::max(x_top, x_bottom);
-    const std::int32_t first = static_cast<std::int32_t>(std::floor(low));
-    const std::int32_t last = std::min(static_cast<std::int32_t>(std::ceil(high)), width_ + 1);
+    // A NaN end (an edge whose slope is not finite) converts to column 0, so
+    // the cells written stay within the row.
+    const std::int32_t first = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(low));
+    const std::int32_t last =
+        std::min(gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(high)), width_ + 1);
     const std::size_t stride = static_cast<std::size_t>(width_) + 2U;
     // index: row is clipped to [0, rows_) by add_line; cells_ holds rows_ * stride.
     float* const cells = cells_.begin() + static_cast<std::size_t>(row) * stride;

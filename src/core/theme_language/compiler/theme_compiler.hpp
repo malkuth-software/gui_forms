@@ -259,8 +259,13 @@ struct VariableCandidate final {
     std::uint32_t ordinal{variable_undefined};
     // The media condition it holds under, where it has exactly one.
     std::optional<MediaCondition> needs{};
-    // The conditions under which a later palette definition replaces it.
-    std::vector<MediaCondition> replaced_under{};
+    // Where the palette definitions that replace it begin in the name's
+    // variants (NameVariation::variants, in cascade order): it is replaced
+    // under the condition of every variant from that index on. The index,
+    // not a copy of those conditions, so V variants cost V candidates, not
+    // V x V conditions. No palette definition replaces a scoped definition:
+    // past every index.
+    std::uint32_t replaced_from{variable_undefined};
     // A scoped definition's rule node, which matches wherever it wins; 0
     // for a palette definition or none.
     std::uint32_t rule{};

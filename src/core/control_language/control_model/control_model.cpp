@@ -2739,6 +2739,13 @@ void ModelBuilder::check_reachability(const ControlModel& scratch) {
     }
 }
 
+// `name`'s position in `names`, sorted and holding it.
+[[nodiscard]] std::uint32_t sorted_name_index(const std::vector<std::string_view>& names,
+                                              const std::string_view name) noexcept {
+    const std::vector<std::string_view>::const_iterator found = std::lower_bound(names.begin(), names.end(), name);
+    return static_cast<std::uint32_t>(found - names.begin());
+}
+
 // Finds a cycle in a graph given as edges from name to name; reports each
 // node on a cycle once.
 void ModelBuilder::check_cycles(const ControlModel& scratch) {
@@ -2778,35 +2785,111 @@ void ModelBuilder::check_cycles(const ControlModel& scratch) {
             }
         }
     }
-    // A range edge from a property to itself is its own bound, also a cycle.
-    stx::Vector<std::string> reported{};
-    for (const Edge& start : edges.view()) {
-        // Follow edges from start.to looking for start.from, depth first
-        // with a visited list (the graph has at most a few dozen nodes).
-        stx::Vector<std::string> frontier{};
-        frontier.append_or_throw(start.to);
-        stx::Vector<std::string> visited{};
-        bool cycle = start.to == start.from;
-        while (!frontier.empty() && !cycle) {
-            const std::string node = frontier.take_last();
-            if (visited.contains(node)) {
-                continue;
-            }
-            visited.append_or_throw(node);
-            for (const Edge& edge : edges.view()) {
-                if (edge.from != node) {
-                    continue;
-                }
-                if (edge.to == start.from) {
-                    cycle = true;
-                }
-                frontier.append_or_throw(edge.to);
-            }
-        }
-        if (!cycle || reported.contains(start.from)) {
+    // A node lies on a cycle through an edge exactly when the edge's two
+    // ends share a strongly connected component (a range edge from a
+    // property to itself, its own bound, included). One depth-first pass
+    // over indexed nodes (Tarjan's) finds the components; the edges are
+    // then reported in their order, each node once, at its first such edge.
+    const stx::Vector<Edge>::Read listed = edges.view();
+    const std::size_t edge_count = edges.size();
+    std::vector<std::string_view> names{};
+    names.reserve(edge_count * 2U);
+    for (const Edge& edge : listed) {
+        names.push_back(edge.from);
+        names.push_back(edge.to);
+    }
+    std::sort(names.begin(), names.end());
+    names.erase(std::unique(names.begin(), names.end()), names.end());
+    const std::size_t count = names.size();
+    // The edges by their source: node n's targets are targets[first[n] ..
+    // first[n + 1]).
+    std::vector<std::uint32_t> sources(edge_count);
+    std::vector<std::uint32_t> ends(edge_count);
+    std::vector<std::uint32_t> first(count + 1U, 0U);
+    std::size_t numbered = 0U;
+    for (const Edge& edge : listed) {
+        sources[numbered] = sorted_name_index(names, edge.from);
+        ends[numbered] = sorted_name_index(names, edge.to);
+        first[sources[numbered] + 1U] += 1U;
+        numbered += 1U;
+    }
+    for (std::size_t node = 0U; node < count; ++node) {
+        first[node + 1U] += first[node];
+    }
+    std::vector<std::uint32_t> targets(edge_count);
+    std::vector<std::uint32_t> placed(first.begin(), first.end() - 1);
+    for (std::size_t at = 0U; at < edge_count; ++at) {
+        targets[placed[sources[at]]] = ends[at];
+        placed[sources[at]] += 1U;
+    }
+    constexpr std::uint32_t unvisited = 0xFFFF'FFFFU;
+    std::vector<std::uint32_t> order(count, unvisited);
+    std::vector<std::uint32_t> low(count, 0U);
+    std::vector<std::uint32_t> component(count, unvisited);
+    std::vector<std::uint8_t> on_stack(count, 0U);
+    std::vector<std::uint32_t> stack{};
+    struct Frame final {
+        std::uint32_t node;
+        std::uint32_t next;
+    };
+    std::vector<Frame> calls{};
+    std::uint32_t visits = 0U;
+    std::uint32_t components = 0U;
+    for (std::uint32_t root = 0U; root < count; ++root) {
+        if (order[root] != unvisited) {
             continue;
         }
-        reported.append_or_throw(start.from);
+        order[root] = visits;
+        low[root] = visits;
+        visits += 1U;
+        stack.push_back(root);
+        on_stack[root] = 1U;
+        calls.push_back(Frame{root, first[root]});
+        while (!calls.empty()) {
+            const std::uint32_t node = calls.back().node;
+            const std::uint32_t next = calls.back().next;
+            if (next < first[node + 1U]) {
+                calls.back().next = next + 1U;
+                const std::uint32_t target = targets[next];
+                if (order[target] == unvisited) {
+                    order[target] = visits;
+                    low[target] = visits;
+                    visits += 1U;
+                    stack.push_back(target);
+                    on_stack[target] = 1U;
+                    calls.push_back(Frame{target, first[target]});
+                } else if (on_stack[target] != 0U) {
+                    low[node] = std::min(low[node], order[target]);
+                }
+                continue;
+            }
+            calls.pop_back();
+            if (!calls.empty()) {
+                const std::uint32_t caller = calls.back().node;
+                low[caller] = std::min(low[caller], low[node]);
+            }
+            if (low[node] != order[node]) {
+                continue;
+            }
+            std::uint32_t member = unvisited;
+            while (member != node) {
+                member = stack.back();
+                stack.pop_back();
+                on_stack[member] = 0U;
+                component[member] = components;
+            }
+            components += 1U;
+        }
+    }
+    std::vector<std::uint8_t> reported(count, 0U);
+    std::size_t at = 0U;
+    for (const Edge& start : listed) {
+        const std::size_t edge = at;
+        at += 1U;
+        if (component[sources[edge]] != component[ends[edge]] || reported[sources[edge]] != 0U) {
+            continue;
+        }
+        reported[sources[edge]] = 1U;
         report(DiagnosticCode::control_cycle, element_offset(start.element), start.from.substr(start.from.find(':') + 1U),
                start.what, start.from + " depends on itself through " + std::string(start.what));
     }
