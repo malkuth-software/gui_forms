@@ -783,6 +783,11 @@ HostServiceStatus MacApplicationRun::hide_impl(gui_forms::HostWindowId window) {
     // A first show still waiting is cancelled: the window stays off screen.
     [(*found).view cancelFirstShow];
     [(*found).window orderOut:nil];
+    // A window this host ordered out composes nothing: the model is told
+    // occluded now. The window server's occlusion report may come late or
+    // never (GitHub's macos-15 runner sends none after orderOut:), and the
+    // model would go on scheduling and painting a hidden window.
+    [(*found).view notifyOcclusion:YES];
     mac_confirm_window_shown((*found).window);
     return {};
 }
