@@ -1,6 +1,7 @@
 #pragma once
 #include <X11/Xlib.h>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <span>
 namespace gui_forms::host::linux_detail {
@@ -40,7 +41,9 @@ enum class ForeignWindowErrors {
 };
 
 // A foreign selection/drop client can disappear between an event and our reply.
-// The guard drains requests before restoring Xlib's process-wide handler.
+// The guard drains requests before restoring Xlib's process-wide handler,
+// and restores it only while its own is the installed one: a handler the
+// embedder installed meanwhile stays in place.
 // Xlib's default handler ends the process, so every request that can fail
 // for a reason outside our control runs inside one of these.
 class ForeignWindowScope final {
@@ -72,6 +75,10 @@ private:
   XErrorHandler previous_;
   ForeignWindowScope *parent_;
   static thread_local ForeignWindowScope *active_;
+  // The handler an outermost scope found installed (not ours), for errors
+  // that reach ours when no scope is open.
+  static std::atomic<XErrorHandler> outer_previous_;
+  void install() noexcept;
   static int handle(Display *display, XErrorEvent *error) noexcept;
   // Whether `scope` absorbs `error`, by its kind.
   static bool absorbs(const ForeignWindowScope &scope, const XErrorEvent &error) noexcept;

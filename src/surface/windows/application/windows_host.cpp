@@ -497,9 +497,9 @@ void configure_path_dialog(IFileDialog& dialog, const std::string& title_utf8,
 enum class DialogShown : std::uint8_t { accepted, cancelled, failed };
 
 DialogShown show_path_dialog(IFileDialog& dialog, HWND owner) {
-    // A guest's window is a child: the chooser is owned by the embedder's
-    // top-level window, which it disables while it runs. Elsewhere `owner`
-    // is that window already.
+    // The dialog is owned by `owner`'s top-level window, which it disables
+    // while it runs; a guest's chooser passes that window already, from its
+    // own thread (windows_guest_chooser.inc).
     const HWND root = owner != nullptr ? GetAncestor(owner, GA_ROOT) : nullptr;
     const HRESULT shown = dialog.Show(root != nullptr ? root : owner);
     if (SUCCEEDED(shown)) {
@@ -1257,6 +1257,10 @@ double native_monitor_scale(HMONITOR monitor) noexcept {
     return static_cast<double>(x) / 96.0;
 }
 
+#if defined(GUI_FORMS_GUEST_BUILD)
+// The guest's file-open chooser, on a thread of its own (GuestFileChooser).
+#include "windows_guest_chooser.inc"
+#endif
 #include "../services/windows_host_services.hpp"
 
 Modifier modifiers() noexcept {
@@ -2729,6 +2733,10 @@ public:
         vblank_clock_ = &clock;
     }
     [[nodiscard]] HWND native_window() const noexcept { return hwnd_; }
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // The guest's parent is going: a chooser it owns is closed first.
+    void close_guest_chooser() noexcept { services_.close_guest_chooser(); }
+#endif
     // The client area's least size: Window's MinimumSize where a side is
     // written non-zero, else the size the window opened with.
     [[nodiscard]] Size minimum_size() const noexcept {
@@ -3204,6 +3212,12 @@ public:
         case start_up_message:
             finish_start_up();
             return 0;
+#if defined(GUI_FORMS_GUEST_BUILD)
+        case guest_chooser_message:
+            // The guest's chooser ended on its own thread.
+            services_.guest_chooser_answered();
+            return 0;
+#endif
         case managed_dispatch_message: {
             static_cast<void>((*model_).drain_posted_work());
             if (options_.dispatch_pending) {

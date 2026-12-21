@@ -7,6 +7,7 @@
 
 namespace gui_forms::host::linux_detail {
 thread_local ForeignWindowScope *ForeignWindowScope::active_ = nullptr;
+std::atomic<XErrorHandler> ForeignWindowScope::outer_previous_{nullptr};
 ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window)
     : ForeignWindowScope(display, window, ForeignWindowErrors::bad_window) {}
 ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window, ForeignWindowErrors errors)
@@ -14,8 +15,7 @@ ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window, Foreig
   if (errors_ != ForeignWindowErrors::guest_connection) {
     XSync(display_, False);
   }
-  active_ = this;
-  previous_ = XSetErrorHandler(handle);
+  install();
 }
 ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window, std::span<const int> opcodes)
     : display_(display), window_(window), errors_(ForeignWindowErrors::extension_requests), previous_(nullptr),
@@ -25,8 +25,14 @@ ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window, std::s
         opcodes_[index] = opcodes[index];
     }
     XSync(display_, False);
+  install();
+}
+void ForeignWindowScope::install() noexcept {
   active_ = this;
   previous_ = XSetErrorHandler(handle);
+  if (previous_ != handle) {
+    outer_previous_.store(previous_, std::memory_order_release);
+  }
 }
 bool ForeignWindowScope::synchronize() noexcept {
   XSync(display_, False);
@@ -36,7 +42,14 @@ ForeignWindowScope::~ForeignWindowScope() {
   if (errors_ != ForeignWindowErrors::guest_connection) {
     XSync(display_, False);
   }
-  XSetErrorHandler(previous_);
+  // Xlib's handler is the process's: the previous one comes back only if
+  // ours is still the installed one. One the embedder installed while the
+  // scope was open stays; should it call ours on (the handler it was
+  // given), handle passes the error to the handler before the scopes.
+  const XErrorHandler installed = XSetErrorHandler(previous_);
+  if (installed != handle) {
+    static_cast<void>(XSetErrorHandler(installed));
+  }
   active_ = parent_;
 }
 bool ForeignWindowScope::absorbs(const ForeignWindowScope &scope, const XErrorEvent &error) noexcept {
@@ -75,7 +88,8 @@ bool ForeignWindowScope::absorbs(const ForeignWindowScope &scope, const XErrorEv
 }
 // The innermost scope on the error's display that absorbs it takes it; an
 // error none of them absorbs goes to the handler that was in place before
-// the outermost scope.
+// the outermost scope, also when no scope is open (an embedder's handler,
+// installed inside a scope, that calls on to ours afterwards).
 int ForeignWindowScope::handle(Display *display, XErrorEvent *error) noexcept {
   for (ForeignWindowScope *scope = active_; scope != nullptr; scope = (*scope).parent_) {
     if ((*scope).display_ == display && absorbs(*scope, *error)) {
@@ -87,8 +101,8 @@ int ForeignWindowScope::handle(Display *display, XErrorEvent *error) noexcept {
   while (scope != nullptr && (*scope).previous_ == handle) {
         scope = (*scope).parent_;
     }
-    return scope != nullptr && (*scope).previous_ != nullptr
-             ? (*scope).previous_(display, error)
-             : 0;
+  const XErrorHandler before =
+      scope != nullptr ? (*scope).previous_ : outer_previous_.load(std::memory_order_acquire);
+  return before != nullptr && before != handle ? before(display, error) : 0;
 }
 } // namespace gui_forms::host::linux_detail

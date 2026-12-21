@@ -208,6 +208,13 @@ protected:
 #endif
 
     void shutdown_impl() noexcept override {
+#if defined(GUI_FORMS_GUEST_BUILD)
+        // A chooser still up is closed and its thread joined while its
+        // owner and the guest's window still exist; its result is dropped
+        // (HostServices::shutdown ends the begun dialog).
+        guest_chooser_.close();
+        static_cast<void>(guest_chooser_.take());
+#endif
         notify_icons_.reset();
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         toasts_.reset();
@@ -539,6 +546,29 @@ protected:
         }
         return true;
     }
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // A guest's file-open chooser runs on a thread of its own, never in a
+    // modal loop on the embedder's thread (windows_guest_chooser.inc);
+    // HostServices::begin_dialog passes only open-file requests here.
+    HostServiceStatus begin_dialog_impl(const HostDialogRequest& request) override {
+        const HostServiceStatus begun = guest_chooser_.begin(owner_, request);
+        return begun;
+    }
+
+    // The owner is going (the guest's parent was destroyed): the chooser
+    // is closed now; its cancelled result arrives by the chooser's post in
+    // a later turn of the embedder's loop, as any result does.
+    void close_guest_chooser() noexcept { guest_chooser_.close(); }
+
+    // guest_chooser_message: the chooser's result ends the begun dialog.
+    void guest_chooser_answered() {
+        std::optional<HostDialogResult> result = guest_chooser_.take();
+        if (result) {
+            end_dialog(std::move(*result));
+        }
+    }
+#endif
 
     HostDialogResult show_dialog_impl(const HostDialogRequest& request) override {
         if (std::holds_alternative<HostMessageDialogRequest>(request.payload)) {
@@ -919,4 +949,9 @@ private:
     FormWindowState pending_window_state_{FormWindowState::normal};
     bool pending_window_state_set_{};
     bool shown_once_{};
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // The guest's chooser (closed by shutdown_impl, and by its own
+    // destructor should it still run).
+    GuestFileChooser guest_chooser_{};
+#endif
 };

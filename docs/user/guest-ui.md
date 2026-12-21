@@ -115,7 +115,7 @@ if (!open_dialog.begin_dialog(editor.window())) {
 
 | Platform | File-open chooser |
 | --- | --- |
-| Windows | `IFileOpenDialog`, owned by the embedder's top-level window. The shell runs its own modal loop over that window before `begin_dialog` returns. The embedder's thread must be in a single-threaded apartment. |
+| Windows | `IFileOpenDialog` on a thread of the module's own, a single-threaded apartment made for the one chooser and joined when it ends. The dialog is owned by the embedder's top-level window, across threads, and keeps it disabled while it is up. The shell's modal loop runs on that thread, so the embedder's loop never nests. The result is posted to the guest's window and ends the dialog in a later turn of the embedder's loop. A parent destroyed while the chooser is up closes it, and the cancelled result arrives the same way. |
 | macOS | `NSOpenPanel`, begun as a sheet on the parent view's window (`beginSheetModalForWindow:completionHandler:`). If the view has no window, the panel is begun on its own (`beginWithCompletionHandler:`). The panel's completion ends it. Nothing in a guest calls `runModal`. |
 | X11 | The XDG desktop portal's chooser (`org.freedesktop.portal.FileChooser.OpenFile`), on the session bus through STXlib's D-Bus client. Its parent is the embedder's top-level window, given as `x11:<window>`. The call returns at once. The portal's `Response` signal ends the dialog and arrives in the guest's turns. The request is refused only when no portal answers: without a session bus, `begin_dialog` answers `unsupported`; when no portal replies, `dialog_ended` reports `none` with `unsupported`. Paths come from `file://` URIs; other URIs are skipped. |
 
@@ -155,11 +155,11 @@ the process's `malloc`. Each row says what a guest leaves in them.
 
 | Library | What a guest leaves there |
 | --- | --- |
-| Xlib (X11) | The guest's own connection: its buffers, its atom and keymap caches, and the input method that `XOpenIM` opened. All of it goes with `XCloseDisplay` when the last window of the guest goes. This is the cost of a connection to the display. The locale database and any input-method module that `XOpenIM` loaded stay loaded for the whole process, as they do for any Xlib client. Xlib's error handler belongs to the process. The guest installs its own only around its own calls and turns, and takes only the errors of its own connection. |
+| Xlib (X11) | The guest's own connection: its buffers, its atom and keymap caches, and the input method that `XOpenIM` opened. All of it goes with `XCloseDisplay` when the last window of the guest goes. This is the cost of a connection to the display. The locale database and any input-method module that `XOpenIM` loaded stay loaded for the whole process, as they do for any Xlib client. Xlib's error handler belongs to the process. The guest installs its own only around its own calls and turns, and takes only the errors of its own connection. On leaving, it restores the previous handler only if its own is still the installed one. A handler the embedder installed meanwhile stays in place. |
 | GLib, GIO, ATK (X11) | Linked by the X11 host but never called by a guest: the accessibility bridge and desktop notifications are off. Their load-time initialisers run once per process, when the module loads them, unless the embedder has loaded them already. |
 | libdbus | Not used. The session bus goes through STXlib's own client, whose state is the module's. |
 | comctl32 (Windows) | Loaded for the parent watch (`SetWindowSubclass`), and freed by the module's last guest. |
-| The shell (Windows) | `IFileOpenDialog` loads the shell's objects into the process, in the embedder's apartment. Their caches outlive the dialog, as they do for any program that shows one. |
+| The shell (Windows) | `IFileOpenDialog` loads the shell's objects into the process, in the chooser thread's apartment. Their caches outlive the dialog, as they do for any program that shows one. |
 | DXGI (Windows) | Loaded by the module's vertical-blank thread and released when that thread ends. |
 | AppKit (macOS) | `NSOpenPanel`'s shared panel state is AppKit's own. |
 

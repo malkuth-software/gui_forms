@@ -359,6 +359,9 @@ public:
     // An ancestor's WM_DESTROY (guest_parent_subclass), before Windows
     // destroys its children: out of the chain, as detach, then reported.
     void parent_destroying() noexcept {
+        // A chooser owned by the parent's top-level window goes first: the
+        // system does not destroy an owned window of another thread.
+        state_.close_guest_chooser();
         detach();
         parent_lost();
     }
