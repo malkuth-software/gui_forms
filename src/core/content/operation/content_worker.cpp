@@ -371,6 +371,7 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     // The program's type chooses its thread (content_execution.hpp), read
     // before it moves.
     const ContentExecution execution = (*program).execution();
+    const ContentThread chosen = detail::chosen_thread(execution, (*program).library_thread_key());
     shared_ = gui_forms::detail::make_library_shared<detail::ContentWorkerShared>();
     (*shared_).program = std::move(program);
     (*shared_).sink = std::move(sink);
@@ -381,7 +382,7 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     // released with shared_ then.
     std::unique_ptr<ContentWorkerStart> start = std::make_unique<ContentWorkerStart>();
     (*start).shared = shared_;
-    if (detail::chosen_thread(execution, (*program).library_thread_key()) == ContentThread::managed_thread) {
+    if (chosen == ContentThread::managed_thread) {
         (*start).managed = true;
         (*thread_).managed_run = true;
         (*thread_).managed.set_reclaimed(&content_worker_reclaimed);
