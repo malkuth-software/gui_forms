@@ -200,6 +200,9 @@ public:
     [[nodiscard]] ContentExecution execution() const override;
 
 private:
+    // The library's key (SubSurfaceContent).
+    [[nodiscard]] const detail::LibraryThreadKey* library_thread_key() const noexcept override;
+
     StableId stable_id_;
     std::shared_ptr<PlotLiveFrame> frame_{};
 };

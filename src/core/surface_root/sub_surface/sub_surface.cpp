@@ -10,6 +10,7 @@
 #include "sub_surface_tool_tips.hpp"
 #include "../../dispatcher/access/dispatcher_access.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
+#include "../../threading/library_thread_key.hpp"
 #include "../../threading/managed_run.hpp"
 #include "../../threading/start_thread.hpp"
 #include "../../failure/proven_calls.hpp"
@@ -71,6 +72,8 @@ ContentExecution SubSurfaceContent::execution() const {
 }
 
 void SubSurfaceContent::abandoned() noexcept {}
+
+const detail::LibraryThreadKey* SubSurfaceContent::library_thread_key() const noexcept { return nullptr; }
 
 SubSurface::SubSurface(Control::Ptr root, std::shared_ptr<ApplicationResources> resources)
     : SurfaceRoot(std::move(root), Size{}, std::move(resources)) {
@@ -1106,7 +1109,7 @@ SubSurfaceThread::SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
     // The content's type chooses its thread (content_execution.hpp), read
     // before the content moves to it.
     const ContentExecution execution = (*content).execution();
-    execution_ = execution.thread();
+    execution_ = detail::chosen_thread(execution, (*content).library_thread_key());
     const std::chrono::milliseconds beat =
         execution_ == ContentThread::managed_thread ? execution.budget().heartbeat / 2 : std::chrono::milliseconds(0);
     std::unique_ptr<detail::SubSurfaceLoop> loop = std::make_unique<detail::SubSurfaceLoop>(
@@ -1410,8 +1413,21 @@ WindowDispatcher SubSurfaceThread::dispatcher() const {
     return (*channel_).dispatcher;
 }
 
+// A managed run STXlib let go unreclaimed (abandoned outside a safe point,
+// or crashed) is ended here, at the owner's first look, so nothing waits
+// on it; its root's hook, if it ever runs, finds the end recorded.
 SubSurfaceState SubSurfaceThread::state() const {
+    const detail::ManagedLetGo let_go = detail::managed_let_go(managed_);
     const stxlib::ScopedLock lock((*channel_).mutex);
+    const bool live = (*channel_).state == SubSurfaceState::starting || (*channel_).state == SubSurfaceState::running;
+    if (let_go != detail::ManagedLetGo::no && live && !(*channel_).thread_ended) {
+        if (let_go == detail::ManagedLetGo::crashed) {
+            (*channel_).state = SubSurfaceState::crashed;
+            (*channel_).failure = "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)";
+        } else {
+            (*channel_).state = SubSurfaceState::killed;
+        }
+    }
     return (*channel_).state;
 }
 

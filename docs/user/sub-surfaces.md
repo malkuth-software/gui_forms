@@ -98,9 +98,13 @@ termination grace, as a content surface's does
 3. Content still in user code when the grace passes (a database call that
    hangs) is killed. A sub-surface runs on a ManagedThread
    ([STXlib ManagedThread](managed-threads.md)) unless its content is
-   GUI.Forms' own: the run is preempted, its tree's memory, its handles
-   and its locks are reclaimed, and its root's dispatcher is sealed, so a
-   post to it is refused. Its tree's destructors do not run. Callbacks it
+   GUI.Forms' own: the run is let go at once and taken to its root at its
+   next safe point (an STXlib wait or system call, its heartbeat), where
+   its tree's memory, its handles and its locks are reclaimed and its
+   root's dispatcher is sealed, so a post to it is refused. Content that
+   is computing when the grace passes is abandoned until then
+   (`stxlib::ManagedThreadState::abandoned_unsafe`). Its tree's
+   destructors do not run. Callbacks it
    posted to the window's thread or another sub-surface are dropped unrun
    and unreleased; its subscriptions are on its own objects only, so
    nothing live calls into it again. The state becomes `killed` and
@@ -116,7 +120,8 @@ A ManagedThread's content also ends without a stop: `killed` once its
 budget runs out (`SubSurfaceContent::execution` returning
 `ContentExecution::managed_thread(budget)`; C content sets `deadline_ms`
 and `heartbeat_ms` in `gf_subsurface_content`, since C ABI 1.12), and
-`crashed` when it faults, with the fault in `failure()`. Either raises
+`crashed` when it faults, with the fault in `failure()`; a crashed run is
+abandoned, never reclaimed. Either raises
 `stopped`. `SubSurfaceHost::managed_diagnostics()` says what the
 supervisor saw.
 

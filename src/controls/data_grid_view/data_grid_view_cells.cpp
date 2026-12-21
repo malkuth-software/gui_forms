@@ -435,6 +435,11 @@ ContentExecution DataGridViewCellsContent::execution() const {
     return result;
 }
 
+const detail::LibraryThreadKey* DataGridViewCellsContent::library_thread_key() const noexcept {
+    const detail::LibraryThreadKey* const result = provider_ ? nullptr : &detail::library_key();
+    return result;
+}
+
 void DataGridViewCellsContent::apply_update(SubSurfaceContentUpdate& update) {
     DataGridViewCellsUpdate* const cells_update = dynamic_cast<DataGridViewCellsUpdate*>(&update);
     if (cells_update == nullptr || !cells_) {

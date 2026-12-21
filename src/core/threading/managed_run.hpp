@@ -14,6 +14,7 @@
 #include <stxlib/managed_thread.hpp>
 #include <stxlib/result.hpp>
 
+#include <cstdint>
 #include <new>
 #include <system_error>
 
@@ -23,6 +24,30 @@ namespace gui_forms::detail {
     stxlib::ManagedThreadBudget result{};
     result.deadline = stxlib::Duration::milliseconds(budget.deadline.count());
     result.heartbeat = stxlib::Duration::milliseconds(budget.heartbeat.count());
+    return result;
+}
+
+// What an owner reports for a run STXlib let go without reclaiming it
+// (stxlib/managed_thread.hpp, "The bounded abandon"): the run is outside
+// every safe point, or crashed, and its own root reclaims it only when it
+// reaches one. The owner lets it go at once, so nothing waits on it.
+enum class ManagedLetGo : std::uint8_t {
+    // Running, condemned and about to be taken, or reclaimed (the root's
+    // hook reports those).
+    no,
+    killed,
+    crashed,
+};
+
+[[nodiscard]] inline ManagedLetGo managed_let_go(const stxlib::ManagedThread& thread) noexcept {
+    const stxlib::ManagedThreadState state = thread.state();
+    ManagedLetGo result = ManagedLetGo::no;
+    if (state == stxlib::ManagedThreadState::crashed_abandoned) {
+        result = ManagedLetGo::crashed;
+    } else if (state == stxlib::ManagedThreadState::abandoned_unsafe ||
+               state == stxlib::ManagedThreadState::unkillable_abandoned) {
+        result = ManagedLetGo::killed;
+    }
     return result;
 }
 

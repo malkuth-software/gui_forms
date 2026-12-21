@@ -111,6 +111,10 @@
 # 3856eda (claude/managed-thread) is audit-fix-decoders 00c442c (on 4410262) with STXlib
 # 3ee4e21 (the ManagedThread) and stx_skia's process-scope hook: Skia's caches, singletons
 # and SkOnce results are filled in STXlib's process scope, which SkiaRaster installs.
+# 4492dd1 (claude/managed-thread) is 3856eda with STXlib c0f5181: safe points only (a run
+# is taken only at an STXlib wait, system call, stop point or heartbeat, abandoned
+# elsewhere), the review fixes and stxlib::ForeignLockScope, which SkiaRaster's
+# process-scope hook opens with the heap scope, so an SkMutex holder is never taken.
 [stx]
 repository = "malkuth-software/stx"
-commit = "3856edaddba2c81b4809e9f242d8057c89775f99"
+commit = "4492dd1d12a2f880277a167fdec5964a85f1f555"

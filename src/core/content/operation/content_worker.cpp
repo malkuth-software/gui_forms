@@ -3,6 +3,7 @@
 
 #include "../channel/content_channel.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../threading/library_thread_key.hpp"
 #include "../../threading/managed_run.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
@@ -340,6 +341,8 @@ ContentExecution ContentProgram::execution() const {
     return result;
 }
 
+const detail::LibraryThreadKey* ContentProgram::library_thread_key() const noexcept { return nullptr; }
+
 ContentContext::ContentContext(ContentFrameSink sink) noexcept : sink_(std::move(sink)) {}
 
 stxlib::StopToken ContentContext::stop_token() const noexcept {
@@ -378,7 +381,7 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     // released with shared_ then.
     std::unique_ptr<ContentWorkerStart> start = std::make_unique<ContentWorkerStart>();
     (*start).shared = shared_;
-    if (execution.thread() == ContentThread::managed_thread) {
+    if (detail::chosen_thread(execution, (*program).library_thread_key()) == ContentThread::managed_thread) {
         (*start).managed = true;
         (*thread_).managed_run = true;
         (*thread_).managed.set_reclaimed(&content_worker_reclaimed);
@@ -525,12 +528,36 @@ ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept
     return result;
 }
 
+// A managed run STXlib let go unreclaimed (abandoned outside a safe point,
+// or crashed) is ended here, at the owner's first look: killed or crashed,
+// its channel revoked, as kill() does. Its root's hook, if it ever runs,
+// finds the end recorded.
 ContentWorkerState ContentWorker::state() const noexcept {
     if (!shared_) {
         return ContentWorkerState::finished;
     }
-    const stxlib::ScopedLock lock((*shared_).mutex);
-    const ContentWorkerState result = (*shared_).state;
+    const detail::ManagedLetGo let_go = thread_ && (*thread_).managed_run ? detail::managed_let_go((*thread_).managed)
+                                                                          : detail::ManagedLetGo::no;
+    bool revoke = false;
+    ContentWorkerState result = ContentWorkerState::running;
+    {
+        const stxlib::ScopedLock lock((*shared_).mutex);
+        if (let_go != detail::ManagedLetGo::no && !(*shared_).done &&
+            (*shared_).state == ContentWorkerState::running) {
+            if (let_go == detail::ManagedLetGo::crashed) {
+                (*shared_).state = ContentWorkerState::crashed;
+                keep_failure_message((*shared_).failure,
+                                     "the content program crashed (ContentWorker::managed_diagnostics)");
+            } else {
+                (*shared_).state = ContentWorkerState::killed;
+            }
+            revoke = true;
+        }
+        result = (*shared_).state;
+    }
+    if (revoke) {
+        detail::revoke_content_channel(*(*shared_).channel);
+    }
     return result;
 }
 

@@ -76,8 +76,17 @@ public:
     virtual void run(ContentContext& context) = 0;
     // The thread the program runs on (content_execution.hpp), read once
     // when the worker starts. The base: a ManagedThread without budgets.
-    // Only GUI.Forms' own programs name a GUI.Forms thread.
+    // Only GUI.Forms' own programs run on a GUI.Forms thread: a
+    // GUI.Forms-thread value returned here by any other program is not
+    // honored (library_thread_key below).
     [[nodiscard]] virtual ContentExecution execution() const;
+
+private:
+    friend class ContentWorker;
+    // GUI.Forms' own programs name the library's key here; every other
+    // program runs on a ManagedThread whatever execution() returns. The
+    // base: none.
+    [[nodiscard]] virtual const detail::LibraryThreadKey* library_thread_key() const noexcept;
 };
 
 // Where a worker is in its life.

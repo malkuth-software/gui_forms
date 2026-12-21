@@ -4538,15 +4538,21 @@ typedef uint32_t gf_managed_state;
 /* No run (not started, or a GUI.Forms thread). */
 #define GF_MANAGED_STATE_IDLE 0u
 #define GF_MANAGED_STATE_RUNNING 1u
-/* Condemned: being taken back. */
+/* Condemned: to be taken at its next safe point. */
 #define GF_MANAGED_STATE_PREEMPTING 2u
 #define GF_MANAGED_STATE_KILLED 3u
+/* No longer reported: a crashed run is GF_MANAGED_STATE_CRASHED_ABANDONED. */
 #define GF_MANAGED_STATE_CRASHED 4u
-/* Condemned and still in the kernel past the kill limit: it cleans itself
- * up when its call returns. */
+/* Condemned inside a safe region (an STXlib wait or system call) past the
+ * kill limit: let go, it cleans itself up when its call returns. */
 #define GF_MANAGED_STATE_UNKILLABLE_ABANDONED 5u
 /* The run returned. */
 #define GF_MANAGED_STATE_ENDED 6u
+/* Condemned outside every safe point: let go at once, reclaimed (then
+ * KILLED) when it reaches a safe point or returns. */
+#define GF_MANAGED_STATE_ABANDONED_UNSAFE 7u
+/* Crashed: its locks broken, its thread parked; never reclaimed. */
+#define GF_MANAGED_STATE_CRASHED_ABANDONED 8u
 
 /* gf_managed_reason: why a run left running; since 1.12. */
 typedef uint32_t gf_managed_reason;
@@ -4578,7 +4584,7 @@ typedef struct gf_managed_diagnostics {
     uint64_t arena_bytes_committed; /* pages its arena committed */
     uint64_t late_releases_dropped; /* releases into its arena after the reclaim */
     uint32_t handles_held; /* handles it has open now */
-    uint32_t handles_untracked; /* handles it opened past the ledger's capacity */
+    uint32_t handles_refused; /* opens refused: the ledger was full */
     uint32_t handles_closed_at_kill; /* handles the kill closed */
     uint32_t locks_broken; /* locks the kill or crash broke */
     int64_t crash_code; /* the host's code: a signal number or an NTSTATUS */

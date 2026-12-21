@@ -75,10 +75,12 @@ waits. What happens next depends on who runs the content:
   running when the termination grace passes (`set_termination_grace`,
   250 ms by default), the surface **kills** it: the program runs on a
   ManagedThread ([STXlib ManagedThread](managed-threads.md)), which is
-  preempted and reclaimed, and the channel is revoked. The status becomes
-  `killed` and the last frame stays, veiled. A program that faults ends as
-  `crashed`, and one past its budget (`ContentProgram::execution`
-  returning `ContentExecution::managed_thread(budget)`) as `killed`.
+  let go at once and reclaimed at its next safe point (an STXlib wait or
+  system call, its heartbeat), and the channel is revoked. The status
+  becomes `killed` and the last frame stays, veiled. A program that faults
+  ends as `crashed` (its run is abandoned, never reclaimed), and one past
+  its budget (`ContentProgram::execution` returning
+  `ContentExecution::managed_thread(budget)`) as `killed`.
 - GUI.Forms' own programs run on a GUI.Forms thread, which is
   **abandoned** at the grace instead: the channel is revoked and the
   thread is detached; the status becomes `abandoned`.
@@ -89,8 +91,8 @@ Closing the window, destroying the surface and shutting down the
 application all follow the same bounded path. They never join a hung
 content thread.
 
-A killed program's memory, handles and locks are reclaimed; its
-destructor does not run. An abandoned thread keeps running until its code
+A killed program's memory, handles and locks are reclaimed when its run
+reaches a safe point; its destructor does not run. An abandoned thread keeps running until its code
 returns or the process exits. It keeps alive, by shared ownership, only its program object and
 its channel. Content that may hang shares no static state with the rest
 of the program; nothing checks this. `abandoned_content_workers()` counts the abandoned

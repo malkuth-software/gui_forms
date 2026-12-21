@@ -271,6 +271,9 @@ public:
     [[nodiscard]] ContentExecution execution() const override;
 
 private:
+    // The library's key without a provider (SubSurfaceContent).
+    [[nodiscard]] const detail::LibraryThreadKey* library_thread_key() const noexcept override;
+
     // Asks the provider for the provided cells' text, in paint order, and
     // stores the ranges in the cells. Sub-surface thread.
     void fill_provided(DataGridViewCellsSnapshot& snapshot);

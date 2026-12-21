@@ -18,6 +18,10 @@ namespace gui_forms::abi1 {
 
 static_assert(GF_MANAGED_STACK_SAMPLE_CAPACITY == stxlib::managed_stack_sample_capacity);
 static_assert(GF_MANAGED_STATE_ENDED == static_cast<std::uint32_t>(stxlib::ManagedThreadState::ended));
+static_assert(GF_MANAGED_STATE_ABANDONED_UNSAFE ==
+              static_cast<std::uint32_t>(stxlib::ManagedThreadState::abandoned_unsafe));
+static_assert(GF_MANAGED_STATE_CRASHED_ABANDONED ==
+              static_cast<std::uint32_t>(stxlib::ManagedThreadState::crashed_abandoned));
 static_assert(GF_MANAGED_REASON_CRASH == static_cast<std::uint32_t>(stxlib::ManagedThreadReason::crash));
 
 // The span from `from` to `to` (to now when `to` is unset), in
@@ -48,7 +52,7 @@ static_assert(GF_MANAGED_REASON_CRASH == static_cast<std::uint32_t>(stxlib::Mana
     value.arena_bytes_committed = source.arena_bytes_committed;
     value.late_releases_dropped = source.late_releases_dropped;
     value.handles_held = source.handles_held;
-    value.handles_untracked = source.handles_untracked;
+    value.handles_refused = source.handles_refused;
     value.handles_closed_at_kill = source.handles_closed_at_kill;
     value.locks_broken = source.locks_broken;
     value.crash_code = source.crash_code;

@@ -23,6 +23,27 @@ public:
     return result;
 }
 
+// The library's one key object: its address is what a library content
+// names through its private library_thread_key (SubSurfaceContent,
+// ContentProgram). Content a program writes cannot reach that address (the
+// hook is private, the library's contents are final), so a GUI.Forms-thread
+// ContentExecution it takes from a library content and returns from its own
+// execution() is not honored: the mandate is checked where the thread is
+// chosen, not where the value is made. Defined once in the library
+// (content_execution.cpp), so every image that links GUI.Forms names the
+// same address.
+[[nodiscard]] GUI_FORMS_API const LibraryThreadKey& library_key() noexcept;
+
+// The thread a starter runs content on: a GUI.Forms thread only when the
+// content's execution() asks for one and the content itself names the
+// library's key; a ManagedThread otherwise.
+[[nodiscard]] inline ContentThread chosen_thread(const ContentExecution& execution,
+                                                 const LibraryThreadKey* const named) noexcept {
+    const bool library = execution.thread() == ContentThread::gui_forms_thread && named == &library_key();
+    const ContentThread result = library ? ContentThread::gui_forms_thread : ContentThread::managed_thread;
+    return result;
+}
+
 } // namespace gui_forms::detail
 
 #endif

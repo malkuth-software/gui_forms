@@ -434,6 +434,8 @@ ContentExecution PlotLiveContent::execution() const {
     return result;
 }
 
+const detail::LibraryThreadKey* PlotLiveContent::library_thread_key() const noexcept { return &detail::library_key(); }
+
 void PlotLiveContent::apply_update(SubSurfaceContentUpdate& update) {
     PlotLiveUpdate* const live_update = dynamic_cast<PlotLiveUpdate*>(&update);
     if (live_update == nullptr || !frame_) {

@@ -95,17 +95,24 @@ namespace {
 // Skia's process state (its caches, singletons and SkOnce results, filled
 // under its own locks) is kept for the process: stx_skia opens STXlib's
 // process scope wherever it fills it (stx_skia/process_scope.hpp), so a
-// managed thread's draw never leaves the process holding its arena.
-static_assert(sizeof(stxlib::ProcessHeapScope) <= 8U && alignof(stxlib::ProcessHeapScope) <= 8U,
-              "stx_skia's scope storage holds STXlib's scope");
+// managed thread's draw never leaves the process holding its arena. The
+// same scope spans every SkMutex hold, so it is also a foreign lock
+// (stxlib::ForeignLockScope): a ManagedThread is never taken at a safe
+// point while it holds one, so no kill strands Skia's locks.
+struct SkiaProcessScope final {
+    stxlib::ProcessHeapScope heap;
+    stxlib::ForeignLockScope foreign;
+};
+static_assert(sizeof(SkiaProcessScope) <= 8U && alignof(SkiaProcessScope) <= 8U,
+              "stx_skia's scope storage holds STXlib's scopes");
 
 void open_skia_process_scope(void* const storage) noexcept {
-    static_cast<void>(::new (storage) stxlib::ProcessHeapScope());
+    static_cast<void>(::new (storage) SkiaProcessScope());
 }
 
 void close_skia_process_scope(void* const storage) noexcept {
-    stxlib::ProcessHeapScope& held = *std::launder(static_cast<stxlib::ProcessHeapScope*>(storage));
-    held.~ProcessHeapScope();
+    SkiaProcessScope& held = *std::launder(static_cast<SkiaProcessScope*>(storage));
+    held.~SkiaProcessScope();
 }
 
 bool install_skia_process_scope() noexcept {
