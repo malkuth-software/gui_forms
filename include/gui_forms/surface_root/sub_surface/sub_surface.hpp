@@ -25,6 +25,7 @@ namespace gui_forms {
 class Theme;
 namespace detail {
 struct SubSurfaceChannel;
+class SubSurfaceLetGo;
 class SubSurfaceLoop;
 class SubSurfaceToolTipRequester;
 class SubSurfaceAlertRequester;
@@ -88,6 +89,11 @@ private:
     // content runs on a ManagedThread whatever execution() returns. The
     // base: none.
     [[nodiscard]] virtual const detail::LibraryThreadKey* library_thread_key() const noexcept;
+    // What must end at once when the content's ManagedThread run is let go
+    // unreclaimed (sub_surface_let_go.hpp), read once by SubSurfaceThread
+    // before the content moves to its thread. The library's C content ends
+    // its registry domain there. The base: none.
+    [[nodiscard]] virtual std::shared_ptr<detail::SubSurfaceLetGo> let_go_hook() const;
 };
 
 // The state both sides agree on in one visible frame (design note section

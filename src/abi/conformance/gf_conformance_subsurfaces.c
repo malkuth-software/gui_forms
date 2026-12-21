@@ -160,7 +160,11 @@ static void GF_CALL build_doomed(void* context, gf_event* event) {
 
 static void GF_CALL release_doomed_build(void* context) { (void)context; }
 
-/* Posted to the doomed content's root: never returns, never beats. */
+/* Posted to the doomed content's root: never returns, never beats, never
+ * reaches a safe point. Past its heartbeat budget the run is let go
+ * unreclaimed (abandoned_unsafe): the host reports it killed, and its
+ * objects are stale and its posts dropped from then on, not at a reclaim
+ * (SubSurfaceThread::state runs the content's let-go hook). */
 static void GF_CALL hang(void* context, gf_event* event) {
     subsurface_run* run = (subsurface_run*)context;
     (void)event;

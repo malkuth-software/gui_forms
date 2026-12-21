@@ -3,6 +3,8 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "sub_surface_let_go.hpp"
+
 #include "../../dispatcher/state/dispatcher_state.hpp"
 
 #include <cstdint>
@@ -89,6 +91,10 @@ struct SubSurfaceChannel final {
     bool abandoned{};
     // Set once the tree is built (state running).
     WindowDispatcher dispatcher{};
+    // The content's let-go hook (SubSurfaceContent::let_go_hook), taken and
+    // run once by SubSurfaceThread::state when STXlib lets the run go
+    // unreclaimed. Null for other content, and once taken.
+    std::shared_ptr<SubSurfaceLetGo> let_go{};
     std::string failure{};
     SubSurfaceStatistics statistics{};
 };

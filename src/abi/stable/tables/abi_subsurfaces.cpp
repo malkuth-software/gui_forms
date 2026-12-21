@@ -11,10 +11,14 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
+#include "../../../core/surface_root/sub_surface/sub_surface_let_go.hpp"
 
 #include "abi_managed_diagnostics.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -44,6 +48,59 @@ static_assert(sizeof(gf_subsurface_content) == content_size_1_12);
 
 class AbiSubSurfaceContent;
 
+// The content's registry domain, shared with its SubSurfaceThread as the
+// let-go hook (sub_surface_let_go.hpp), so a run STXlib lets go
+// unreclaimed has its objects stale and its posts dropped at once. Three
+// ends race for the domain: the destructor (end_domain), abandoned() on
+// the reclaimed run's root, and let_go() on the owner's thread; the
+// exchange gives it to exactly one. A let-go seen before the build began
+// the domain is kept in let_go_seen_, so begin() abandons it at once
+// (the two are sequentially consistent: one of them sees the other).
+class AbiDomainLatch final : public gui_forms::detail::SubSurfaceLetGo {
+public:
+    void begin(const ThreadDomain domain) noexcept {
+        domain_.store(domain.value, std::memory_order_seq_cst);
+        if (let_go_seen_.load(std::memory_order_seq_cst)) {
+            abandon();
+        }
+    }
+
+    // The domain while this content still holds it.
+    [[nodiscard]] std::optional<ThreadDomain> held() const noexcept {
+        const std::uint32_t value = domain_.load(std::memory_order_seq_cst);
+        std::optional<ThreadDomain> result;
+        if (value != 0U) {
+            result = ThreadDomain{value};
+        }
+        return result;
+    }
+
+    // The sub-surface stopped: its objects are destroyed on its thread.
+    void end() noexcept {
+        const std::uint32_t value = domain_.exchange(0U, std::memory_order_seq_cst);
+        if (value != 0U) {
+            registry().end_domain(ThreadDomain{value});
+        }
+    }
+
+    // The run was killed or crashed, or let go: the objects are kept.
+    void abandon() noexcept {
+        const std::uint32_t value = domain_.exchange(0U, std::memory_order_seq_cst);
+        if (value != 0U) {
+            registry().abandon_domain(ThreadDomain{value});
+        }
+    }
+
+    void let_go() noexcept override {
+        let_go_seen_.store(true, std::memory_order_seq_cst);
+        abandon();
+    }
+
+private:
+    std::atomic<std::uint32_t> domain_{0U};
+    std::atomic<bool> let_go_seen_{false};
+};
+
 // The content whose build callback runs on this thread now; set_root hands
 // its root to it. Null outside a build.
 thread_local AbiSubSurfaceContent* building_content = nullptr;
@@ -61,7 +118,8 @@ thread_local AbiSubSurfaceContent* building_content = nullptr;
 class AbiSubSurfaceContent final : public SubSurfaceContent {
 public:
     AbiSubSurfaceContent(const gf_callback& build, const ContentBudget budget)
-        : build_(std::make_unique<CallbackBinding>(build)), budget_(budget) {}
+        : build_(std::make_unique<CallbackBinding>(build)), budget_(budget),
+          domain_(gui_forms::detail::make_library_shared<AbiDomainLatch>()) {}
 
     // A C caller's content: a ManagedThread, with the record's budget.
     [[nodiscard]] ContentExecution execution() const override {
@@ -71,9 +129,7 @@ public:
 
     ~AbiSubSurfaceContent() override {
         root_.reset();
-        if (domain_) {
-            registry().end_domain(*domain_);
-        }
+        (*domain_).end();
         // The build callback's release, if the build never ran, goes here.
         build_.reset();
     }
@@ -82,7 +138,7 @@ public:
     AbiSubSurfaceContent& operator=(const AbiSubSurfaceContent&) = delete;
 
     [[nodiscard]] Control::Ptr build_root() override {
-        domain_ = registry().begin_domain();
+        (*domain_).begin(registry().begin_domain());
         const BuildScope scope(*this);
         gf_event event{};
         event.struct_size = sizeof(gf_event);
@@ -96,22 +152,21 @@ public:
         return built;
     }
 
+    // A domain the let-go hook abandoned meanwhile is not woken
+    // (set_domain_wake acts only on the domain's own thread).
     void root_started(const WindowDispatcher& dispatcher) override {
-        if (domain_) {
-            registry().set_domain_wake(*domain_, dispatcher);
+        const std::optional<ThreadDomain> held = (*domain_).held();
+        if (held) {
+            registry().set_domain_wake(*held, dispatcher);
         }
     }
 
     // The run was killed or crashed: the domain's objects are kept, never
     // destroyed, and their handles answer GF_STATUS_STALE_HANDLE; the
-    // domain ends. root_ and build_ are not touched (made on the run, or
-    // the build's binding mid-invoke).
-    void abandoned() noexcept override {
-        if (domain_) {
-            registry().abandon_domain(*domain_);
-            domain_.reset();
-        }
-    }
+    // domain ends, unless the let-go hook ended it already. root_ and
+    // build_ are not touched (made on the run, or the build's binding
+    // mid-invoke).
+    void abandoned() noexcept override { (*domain_).abandon(); }
 
     void hand_over(Control::Ptr root) noexcept { root_ = std::move(root); }
 
@@ -139,9 +194,15 @@ private:
         AbiSubSurfaceContent* previous_;
     };
 
+    // The let-go hook: the domain, shared with the SubSurfaceThread.
+    [[nodiscard]] std::shared_ptr<gui_forms::detail::SubSurfaceLetGo> let_go_hook() const override {
+        const std::shared_ptr<gui_forms::detail::SubSurfaceLetGo> result = domain_;
+        return result;
+    }
+
     std::unique_ptr<CallbackBinding> build_;
     ContentBudget budget_{};
-    std::optional<ThreadDomain> domain_;
+    std::shared_ptr<AbiDomainLatch> domain_;
     Control::Ptr root_;
 };
 

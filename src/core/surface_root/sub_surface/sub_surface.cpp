@@ -75,6 +75,11 @@ void SubSurfaceContent::abandoned() noexcept {}
 
 const detail::LibraryThreadKey* SubSurfaceContent::library_thread_key() const noexcept { return nullptr; }
 
+std::shared_ptr<detail::SubSurfaceLetGo> SubSurfaceContent::let_go_hook() const {
+    const std::shared_ptr<detail::SubSurfaceLetGo> none;
+    return none;
+}
+
 SubSurface::SubSurface(Control::Ptr root, std::shared_ptr<ApplicationResources> resources)
     : SurfaceRoot(std::move(root), Size{}, std::move(resources)) {
     if (!owned_resources()) {
@@ -1110,6 +1115,9 @@ SubSurfaceThread::SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
     // before the content moves to it.
     const ContentExecution execution = (*content).execution();
     execution_ = detail::chosen_thread(execution, (*content).library_thread_key());
+    if (execution_ == ContentThread::managed_thread) {
+        (*channel_).let_go = (*content).let_go_hook();
+    }
     const std::chrono::milliseconds beat =
         execution_ == ContentThread::managed_thread ? execution.budget().heartbeat / 2 : std::chrono::milliseconds(0);
     std::unique_ptr<detail::SubSurfaceLoop> loop = std::make_unique<detail::SubSurfaceLoop>(
@@ -1415,20 +1423,34 @@ WindowDispatcher SubSurfaceThread::dispatcher() const {
 
 // A managed run STXlib let go unreclaimed (abandoned outside a safe point,
 // or crashed) is ended here, at the owner's first look, so nothing waits
-// on it; its root's hook, if it ever runs, finds the end recorded.
+// on it; its root's hook, if it ever runs, finds the end recorded. The
+// content's let-go hook runs here too, once, outside the channel's mutex
+// (C content: its domain's objects go stale and its posts are dropped
+// now, not at a reclaim that may never come), also after a stop that
+// already recorded the kill.
 SubSurfaceState SubSurfaceThread::state() const {
     const detail::ManagedLetGo let_go = detail::managed_let_go(managed_);
-    const stxlib::ScopedLock lock((*channel_).mutex);
-    const bool live = (*channel_).state == SubSurfaceState::starting || (*channel_).state == SubSurfaceState::running;
-    if (let_go != detail::ManagedLetGo::no && live && !(*channel_).thread_ended) {
-        if (let_go == detail::ManagedLetGo::crashed) {
-            (*channel_).state = SubSurfaceState::crashed;
-            (*channel_).failure = "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)";
-        } else {
-            (*channel_).state = SubSurfaceState::killed;
+    std::shared_ptr<detail::SubSurfaceLetGo> hook;
+    SubSurfaceState result = SubSurfaceState::starting;
+    {
+        const stxlib::ScopedLock lock((*channel_).mutex);
+        const bool live =
+            (*channel_).state == SubSurfaceState::starting || (*channel_).state == SubSurfaceState::running;
+        if (let_go != detail::ManagedLetGo::no && !(*channel_).thread_ended) {
+            if (live && let_go == detail::ManagedLetGo::crashed) {
+                (*channel_).state = SubSurfaceState::crashed;
+                (*channel_).failure = "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)";
+            } else if (live) {
+                (*channel_).state = SubSurfaceState::killed;
+            }
+            hook.swap((*channel_).let_go);
         }
+        result = (*channel_).state;
     }
-    return (*channel_).state;
+    if (hook) {
+        (*hook).let_go();
+    }
+    return result;
 }
 
 std::string SubSurfaceThread::failure() const {

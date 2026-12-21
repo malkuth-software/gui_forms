@@ -440,6 +440,9 @@ void HandleRegistry::set_domain_wake(ThreadDomain domain, const WindowDispatcher
     {
         const gui_forms::detail::ProcessLock lock(mutex_);
         SubSurfaceDomain& owner = domains_[domain.value - 1U];
+        if (!owner.occupied || owner.thread != stxlib::current_thread()) {
+            return;
+        }
         owner.dispatcher = dispatcher;
         owner.drain_pending = false;
         if (!owner.posted.empty() || !owner.deferred.empty()) {

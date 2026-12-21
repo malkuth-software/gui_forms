@@ -266,7 +266,9 @@ public:
     // domain: objects it creates from then on belong to it. set_domain_wake
     // gives the domain the dispatcher its posted callbacks and deferred
     // releases are run through (until then they wait), and runs what
-    // already waits. end_domain, on the same thread when the sub-surface
+    // already waits; on the domain's own thread only, so a call made after
+    // the domain was abandoned (or its slot taken by another domain) does
+    // nothing. end_domain, on the same thread when the sub-surface
     // stops, destroys every object of the domain there (their identities
     // stay until released, and give GF_STATUS_STALE_HANDLE), releases the
     // callbacks posted to it unrun, and ends the domain. begin_domain throws
@@ -274,9 +276,10 @@ public:
     [[nodiscard]] ThreadDomain begin_domain();
     void set_domain_wake(ThreadDomain domain, const WindowDispatcher& dispatcher);
     void end_domain(ThreadDomain domain) noexcept;
-    // A domain whose thread was killed or crashed (a ManagedThread's run):
-    // its objects, and their subscriptions, were made in the run's arena,
-    // which is gone, so none is destroyed or touched. The objects are kept
+    // A domain whose thread was killed or crashed (a ManagedThread's run),
+    // or let go unreclaimed and perhaps still running: its objects, and
+    // their subscriptions, were made in the run's arena, which is gone or
+    // may go at any time, so none is destroyed or touched. The objects are kept
     // as they are, never released, and their identities give
     // GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
     // handles stale); the callbacks posted to the domain are dropped
@@ -289,8 +292,11 @@ public:
     // subscriptions (event handlers, property observers) are on its own
     // objects only (find_component refuses another domain's object), and
     // bindings, timers and the other tables refuse a sub-surface's thread
-    // (enter_ui). Any thread (the run's reclaimed hook); never waits on the
-    // domain's thread.
+    // (enter_ui). Any thread (the run's reclaimed hook, or the owner's when
+    // the run is let go: what it keeps is never destroyed, so a call the
+    // run still makes finds stale handles); never waits on the domain's
+    // thread. Called once per domain: its slot may serve another domain
+    // after.
     void abandon_domain(ThreadDomain domain) noexcept;
     // Runs a sub-surface domain's deferred releases and posted callbacks: the
     // work its wake posts. The domain's thread.
