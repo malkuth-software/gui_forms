@@ -33,7 +33,7 @@
 //   registers it (bind_instance; guest_providers.hpp on the host side). The
 //   root's path, every reply and the catalog carry it; the guest's own IDs
 //   are unique only within the guest.
-// - Across copies (G3): c_record() is the gf_guest_automation record
+// - Across copies (G3): c_record() is the gf_guest_automation_callbacks record
 //   (gui_forms/c/gf_abi.h) a host of any GUI.Forms version drives with JSON
 //   text, so no C++ object crosses between the copies.
 //
@@ -57,7 +57,7 @@
 #include <string>
 #include <string_view>
 
-struct gf_guest_automation;
+struct gf_guest_automation_callbacks;
 
 namespace gui_forms {
 class Command;
@@ -170,7 +170,9 @@ public:
     // replacing `json`.
     void catalog(std::string& json) const;
     // Starts the call `request` (the embedder's number) of `tool`. `now`
-    // is the guest window's clock (FrameClock in a live guest).
+    // is the embedder's clock, the time the guest window is turned at; the
+    // record's slots pass the embedder's now_ns here, and nothing in the
+    // guest reads a clock of its own.
     [[nodiscard]] GuestCallStep begin(std::uint64_t request, std::string_view tool, std::string_view arguments_json,
                                       const GuestOperations& operations, FrameTime now);
     [[nodiscard]] GuestCallStep step(std::uint64_t request, FrameTime now);
@@ -182,7 +184,7 @@ public:
     // ---- across copies (G3) ----
 
     // This guest's C record, valid while the guest lives.
-    [[nodiscard]] const gf_guest_automation& c_record() const noexcept;
+    [[nodiscard]] const gf_guest_automation_callbacks& c_record() const noexcept;
 
     struct State;
 

@@ -3,7 +3,7 @@
 // GUI.Forms guest providers (guest automation, G6; notes: work/embedded/
 // PLAN.md, section 8): a GUI.Forms application that embeds guests (a DAW
 // hosting GUI.Forms plug-ins) offers each guest's automation through its
-// own MCP. The embedder registers a guest's gf_guest_automation record
+// own MCP. The embedder registers a guest's gf_guest_automation_callbacks record
 // (gui_forms/c/gf_abi.h; the guest's GuestAutomation::c_record) with a
 // name for people; the application's MCP then lists the guest's tools
 // under the instance ID it dispensed ("g<id>__<tool>"), routes their calls
@@ -28,7 +28,7 @@
 #include <cstddef>
 #include <cstdint>
 
-struct gf_guest_automation;
+struct gf_guest_automation_callbacks;
 
 namespace gui_forms::automation {
 
@@ -60,8 +60,8 @@ inline constexpr std::size_t maximum_guest_providers = 64U;
 // Registers the guest `record` under `instance_name` (shown to the model
 // beside each tool). The record is copied, so only the guest's instance and
 // slots must stay valid until remove_guest_automation_provider.
-[[nodiscard]] GUI_FORMS_API GuestProviderAdded add_guest_automation_provider(const gf_guest_automation& record,
-                                                                             const char* instance_name);
+[[nodiscard]] GUI_FORMS_API GuestProviderAdded
+add_guest_automation_provider(const gf_guest_automation_callbacks& record, const char* instance_name);
 // Withdraws the provider `instance_id`: its calls in flight are cancelled at
 // the guest and answer cancelled, its tools leave the list. False for an ID
 // not registered.

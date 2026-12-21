@@ -12,6 +12,7 @@
 // no guest slot is called under it.
 
 #include "../tools/automation_tools.hpp"
+#include "gui_forms/scheduler/types/scheduler_types.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -92,12 +93,16 @@ void append_guest_provider_specs(std::vector<ToolSpec>& specs);
 [[nodiscard]] bool find_guest_provider_tool(std::string_view name, GuestProviderTool& tool);
 // Begins `tool` with `arguments_json` at the guest `instance`, under a
 // request number this registry dispenses, armed into `guard` while it is in
-// flight.
+// flight. `now` is the host's step time, handed to the guest as its clock
+// (the guest reads none of its own).
 [[nodiscard]] GuestRoute begin_guest_call(std::uint64_t instance, std::string_view tool,
                                           std::string_view arguments_json, const GuestRouteOperations& operations,
-                                          GuestRouteGuard& guard);
-// Steps the request `guard` holds; disarms it when the call ends.
-[[nodiscard]] GuestRoute step_guest_call(GuestRouteGuard& guard);
+                                          FrameTime now, GuestRouteGuard& guard);
+// Steps the request `guard` holds at `now`; disarms it when the call ends.
+[[nodiscard]] GuestRoute step_guest_call(GuestRouteGuard& guard, FrameTime now);
+// A frame time as the guest record's now_ns: nanoseconds from the clock's
+// origin, 0 for a time before it.
+[[nodiscard]] std::uint64_t guest_clock_ns(FrameTime now) noexcept;
 
 // Called (with `context`) after a provider is added or removed, on the
 // thread that changed it: the automation run binds its tools again. One

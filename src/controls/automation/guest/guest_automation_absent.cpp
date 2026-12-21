@@ -22,7 +22,7 @@ GuestOperations narrow_guest_operations(const GuestOperations& embedder, const G
 
 struct GuestAutomation::State final : public LibraryAllocated {
     std::uint64_t instance_id{};
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
 };
 
 namespace {
@@ -45,8 +45,8 @@ gf_status GF_CALL absent_catalog(void*, char*, std::uint64_t, std::uint64_t* req
     return GF_STATUS_UNSUPPORTED_CAPABILITY;
 }
 
-gf_status GF_CALL absent_inspect(void*, gf_utf8_view, const gf_guest_operations*, char*, std::uint64_t,
-                                 std::uint64_t* required) {
+gf_status GF_CALL absent_inspect(void*, gf_utf8_view, const gf_guest_operations*, std::uint64_t, char*,
+                                 std::uint64_t, std::uint64_t* required) {
     if (required != nullptr) {
         *required = 0U;
     }
@@ -54,11 +54,11 @@ gf_status GF_CALL absent_inspect(void*, gf_utf8_view, const gf_guest_operations*
 }
 
 gf_status GF_CALL absent_begin(void*, std::uint64_t, gf_utf8_view, gf_utf8_view, const gf_guest_operations*,
-                               gf_guest_call_result*, char*, std::uint64_t) {
+                               std::uint64_t, gf_guest_call_result*, char*, std::uint64_t) {
     return GF_STATUS_UNSUPPORTED_CAPABILITY;
 }
 
-gf_status GF_CALL absent_step(void*, std::uint64_t, gf_guest_call_result*, char*, std::uint64_t) {
+gf_status GF_CALL absent_step(void*, std::uint64_t, std::uint64_t, gf_guest_call_result*, char*, std::uint64_t) {
     return GF_STATUS_UNSUPPORTED_CAPABILITY;
 }
 
@@ -85,11 +85,11 @@ GuestCallStep not_in_this_build(std::uint64_t request) {
 } // namespace
 
 GuestAutomation::GuestAutomation(GuestOperations) : state_(std::make_unique<State>()) {
-    gf_guest_automation& record = (*state_).record;
-    record.struct_size = sizeof(gf_guest_automation);
+    gf_guest_automation_callbacks& record = (*state_).record;
+    record.struct_size = sizeof(gf_guest_automation_callbacks);
     record.abi_major = GF_ABI_MAJOR;
     record.abi_minor = GF_ABI_MINOR;
-    record.instance = state_.get();
+    record.context = state_.get();
     record.bind_instance = &absent_bind_instance;
     record.revision = &absent_revision;
     record.catalog = &absent_catalog;
@@ -178,11 +178,11 @@ bool GuestAutomation::drained() const noexcept {
     return true;
 }
 
-const gf_guest_automation& GuestAutomation::c_record() const noexcept {
+const gf_guest_automation_callbacks& GuestAutomation::c_record() const noexcept {
     return (*state_).record;
 }
 
-GuestProviderAdded add_guest_automation_provider(const gf_guest_automation&, const char*) {
+GuestProviderAdded add_guest_automation_provider(const gf_guest_automation_callbacks&, const char*) {
     GuestProviderAdded added{};
     added.refusal = GuestProviderRefusal::not_in_this_build;
     return added;

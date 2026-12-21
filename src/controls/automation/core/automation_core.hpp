@@ -261,6 +261,13 @@ public:
     [[nodiscard]] static ToolRegistry& module_tools() noexcept { return model_tool_registry(); }
     // The guest's scope, or null for an application's core.
     [[nodiscard]] AutomationScope* scope() const noexcept { return scope_; }
+    // The owner of this core's question scopes and virtual dialogs
+    // (model_dialogs.hpp): 0 for an application's core, a guest's own
+    // otherwise; and the key of a call's scope and model cause under it.
+    [[nodiscard]] std::uint64_t question_owner() const noexcept { return question_owner_; }
+    [[nodiscard]] std::uint64_t question_key(CallId id) const noexcept {
+        return gui_forms::detail::model_question_key(question_owner_, id.value);
+    }
     [[nodiscard]] AutomationControl& control() noexcept { return control_; }
     [[nodiscard]] const AutomationSettings& settings() const noexcept { return settings_; }
 
@@ -388,6 +395,7 @@ private:
     AutomationSettings settings_;
     // A guest's scope (borrowed), or null.
     AutomationScope* scope_{};
+    std::uint64_t question_owner_{};
     std::vector<AutomationWindow> windows_{};
     // A disconnect ended the session: every later call is refused.
     bool ended_{};

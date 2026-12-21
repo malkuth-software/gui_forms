@@ -117,15 +117,40 @@ struct ModelQuestion final {
     std::string refusal{};
 };
 
+// Owners (guest automation, G1): every automation core numbers its calls
+// from 1, so a call's key here carries its core's owner in its high bits:
+// owner 0 is the application's core, and each guest's core is dispensed
+// its own (next_model_question_owner). A core reads and ends only its own
+// owner's scopes and virtual dialogs, so a dialog a guest's act raised is
+// that guest's alone, never the embedder's automation's or another
+// guest's. A question still goes to the scope of the call whose path asks
+// it, whoever owns it.
+inline constexpr unsigned model_question_owner_shift = 40U;
+[[nodiscard]] constexpr std::uint64_t model_question_owner(std::uint64_t key) noexcept {
+    return key >> model_question_owner_shift;
+}
+// The key of call `call` of `owner`.
+[[nodiscard]] constexpr std::uint64_t model_question_key(std::uint64_t owner, std::uint64_t call) noexcept {
+    return (owner << model_question_owner_shift) + call;
+}
+// A new owner, from 1, never reused in the process. Any thread.
+[[nodiscard]] std::uint64_t next_model_question_owner() noexcept;
+// Ends every scope of `owner`, of every thread, cancelling their virtual
+// dialogs: nothing the program asks afterwards is answered for that
+// owner's model.
+void end_owner_model_questions(std::uint64_t owner) noexcept;
+
 // Starts `call`'s questions on this thread, inside any scope already open
 // there. Throws std::bad_alloc, opening nothing.
 void begin_model_questions(std::uint64_t call, ModelQuestionAnswer answer);
 void begin_model_questions(std::uint64_t call, const ModelQuestionOptions& options);
 // Ends `call`'s questions, moving the questions asked into `asked` and
 // cancelling the virtual dialogs the scope holds. 0 ends every scope of
-// every thread (the last connection closing, a disconnect, a take-back):
-// nothing the program asks afterwards is answered for a model; `asked` then
-// takes nothing. A call holding no scope changes nothing.
+// the application's owner (0) on every thread (the last connection
+// closing, a disconnect, a take-back): nothing the program asks afterwards
+// is answered for its model; `asked` then takes nothing; a guest's scopes
+// stay (end_owner_model_questions ends those). A call holding no scope
+// changes nothing.
 void end_model_questions(std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept;
 // Whether the calling thread is on the path of a call whose scope is open.
 [[nodiscard]] bool model_questions_open() noexcept;
@@ -198,11 +223,12 @@ struct VirtualDialogView final {
     VirtualDialogState state{VirtualDialogState::open};
 };
 
-// Replaces `dialogs` with copies of the open virtual dialogs of this thread,
-// newest (the one the model faces) first.
-void fill_virtual_dialogs(std::vector<VirtualDialogView>& dialogs);
-// A copy of the open dialog `dialog` of this thread; false for none.
-[[nodiscard]] bool find_virtual_dialog(std::uint64_t dialog, VirtualDialogView& view);
+// Replaces `dialogs` with copies of the open virtual dialogs of this thread
+// that `owner`'s calls hold, newest (the one the model faces) first.
+void fill_virtual_dialogs(std::vector<VirtualDialogView>& dialogs, std::uint64_t owner);
+// A copy of the open dialog `dialog` of this thread, held by a call of
+// `owner`; false for none.
+[[nodiscard]] bool find_virtual_dialog(std::uint64_t dialog, std::uint64_t owner, VirtualDialogView& view);
 // Answers the open dialog `dialog` with `result` (checked by the caller:
 // check_model_dialog_answer); false, changing nothing, when it is not open.
 [[nodiscard]] bool answer_virtual_dialog(std::uint64_t dialog, const HostDialogResult& result);

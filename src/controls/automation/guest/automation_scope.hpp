@@ -33,6 +33,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,6 +49,14 @@ namespace gui_forms::automation {
 inline constexpr std::size_t maximum_scope_marks = 1024U;
 inline constexpr std::size_t maximum_scope_commands = 1024U;
 inline constexpr std::size_t maximum_scope_text_bytes = 4096U;
+
+// The attachment a guest's posted acts were made under (G2): each posted
+// act carries the generation it was posted in, and finds the stamp moved
+// once the guest's root was detached, so it drops unrun, on the old root
+// too. Shared with the posted work, so it outlives the scope. UI thread.
+struct AttachmentStamp final {
+    std::uint64_t generation{};
+};
 
 class AutomationScope final : public LibraryAllocated {
 public:
@@ -98,6 +107,11 @@ public:
     void set_root_id(std::string root_id) { root_id_ = std::move(root_id); }
     [[nodiscard]] const std::string& root_id() const noexcept { return root_id_; }
 
+    // The stamp posted acts carry, and its move at a detach: every act
+    // posted before it drops unrun.
+    [[nodiscard]] const std::shared_ptr<AttachmentStamp>& attachment_stamp() const noexcept { return stamp_; }
+    void revoke_posted_acts() noexcept { ++(*stamp_).generation; }
+
     // Moves when a held command or a mark the tool list depends on (a
     // hidden command) changes.
     [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
@@ -125,6 +139,7 @@ private:
     GuestOperations operations_{};
     std::string root_id_{};
     std::uint64_t generation_{1U};
+    std::shared_ptr<AttachmentStamp> stamp_{};
 };
 
 } // namespace gui_forms::automation

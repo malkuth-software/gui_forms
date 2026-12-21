@@ -9,7 +9,9 @@
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <exception>
+#include <limits>
 #include <new>
 #include <vector>
 
@@ -99,7 +101,7 @@ struct GuestAutomation::State final : public LibraryAllocated {
     // Requests a detach revoked, each said once.
     std::vector<std::uint64_t> revoked{};
     std::vector<Undelivered> undelivered{};
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
 
     [[nodiscard]] std::string root_path() const {
         if (instance_id == 0U) {
@@ -119,6 +121,9 @@ struct GuestAutomation::State final : public LibraryAllocated {
         if (!core) {
             return;
         }
+        // Its question scopes end with it, the virtual dialogs they hold
+        // cancelled: no question of the old root stays the model's (G1).
+        (*core).core.drop_model_work();
         if (depth == 0U) {
             core.reset();
             return;
@@ -134,6 +139,8 @@ struct GuestAutomation::State final : public LibraryAllocated {
     }
 
     void detach() noexcept {
+        // Acts already posted to the root drop unrun from here (G2).
+        scope.revoke_posted_acts();
         if (core) {
             for (const Request& entry : requests) {
                 (*core).core.cancel(entry.call);
@@ -486,8 +493,17 @@ gf_status GF_CALL record_catalog(void* instance, char* buffer, std::uint64_t cap
     }
 }
 
+// The embedder's now_ns as this copy's frame time: the call's clock is the
+// embedder's alone (its waits and settling), never read here.
+FrameTime embedder_time(const std::uint64_t now_ns) noexcept {
+    const std::uint64_t largest = static_cast<std::uint64_t>(std::numeric_limits<std::chrono::nanoseconds::rep>::max());
+    const std::chrono::nanoseconds since(static_cast<std::chrono::nanoseconds::rep>(std::min(now_ns, largest)));
+    return FrameTime(std::chrono::duration_cast<FrameClock::duration>(since));
+}
+
 gf_status GF_CALL record_inspect(void* instance, gf_utf8_view arguments_json, const gf_guest_operations* operations,
-                                 char* buffer, std::uint64_t capacity, std::uint64_t* required) {
+                                 std::uint64_t now_ns, char* buffer, std::uint64_t capacity,
+                                 std::uint64_t* required) {
     if (instance == nullptr || required == nullptr) {
         return GF_STATUS_INVALID_ARGUMENT;
     }
@@ -497,7 +513,7 @@ gf_status GF_CALL record_inspect(void* instance, gf_utf8_view arguments_json, co
         // embedder's call has: the largest.
         const std::uint64_t request = ~std::uint64_t{0};
         GuestCallStep step = state.begin(request, "inspect", text_of(arguments_json), operations_from(operations),
-                                         FrameClock::now());
+                                         embedder_time(now_ns));
         if (step.state == GuestCallState::pending) {
             state.cancel(request);
             return GF_STATUS_INTERNAL;
@@ -512,8 +528,8 @@ gf_status GF_CALL record_inspect(void* instance, gf_utf8_view arguments_json, co
 }
 
 gf_status GF_CALL record_begin(void* instance, std::uint64_t request, gf_utf8_view tool, gf_utf8_view arguments_json,
-                               const gf_guest_operations* operations, gf_guest_call_result* result, char* buffer,
-                               std::uint64_t capacity) {
+                               const gf_guest_operations* operations, std::uint64_t now_ns,
+                               gf_guest_call_result* result, char* buffer, std::uint64_t capacity) {
     if (instance == nullptr || !result_valid(result) || tool.data == nullptr || tool.size == 0U ||
         (arguments_json.data == nullptr && arguments_json.size != 0U)) {
         return GF_STATUS_INVALID_ARGUMENT;
@@ -521,21 +537,21 @@ gf_status GF_CALL record_begin(void* instance, std::uint64_t request, gf_utf8_vi
     try {
         GuestAutomation::State& state = state_of(instance);
         GuestCallStep step = state.begin(request, text_of(tool), text_of(arguments_json), operations_from(operations),
-                                         FrameClock::now());
+                                         embedder_time(now_ns));
         return report(state, request, step, *result, buffer, capacity);
     } catch (const std::exception& failure) {
         return failure_status(failure);
     }
 }
 
-gf_status GF_CALL record_step(void* instance, std::uint64_t request, gf_guest_call_result* result, char* buffer,
-                              std::uint64_t capacity) {
+gf_status GF_CALL record_step(void* instance, std::uint64_t request, std::uint64_t now_ns,
+                              gf_guest_call_result* result, char* buffer, std::uint64_t capacity) {
     if (instance == nullptr || !result_valid(result)) {
         return GF_STATUS_INVALID_ARGUMENT;
     }
     try {
         GuestAutomation::State& state = state_of(instance);
-        GuestCallStep step = state.step(request, FrameClock::now());
+        GuestCallStep step = state.step(request, embedder_time(now_ns));
         return report(state, request, step, *result, buffer, capacity);
     } catch (const std::exception& failure) {
         return failure_status(failure);
@@ -566,12 +582,12 @@ gf_status GF_CALL record_drained(void* instance, std::uint32_t* drained) {
 
 GuestAutomation::GuestAutomation(GuestOperations policy) : state_(std::make_unique<State>()) {
     (*state_).policy = policy;
-    gf_guest_automation& record = (*state_).record;
-    record.struct_size = sizeof(gf_guest_automation);
+    gf_guest_automation_callbacks& record = (*state_).record;
+    record.struct_size = sizeof(gf_guest_automation_callbacks);
     record.abi_major = GF_ABI_MAJOR;
     record.abi_minor = GF_ABI_MINOR;
     record.reserved = 0U;
-    record.instance = state_.get();
+    record.context = state_.get();
     record.bind_instance = &record_bind_instance;
     record.revision = &record_revision;
     record.catalog = &record_catalog;
@@ -706,7 +722,7 @@ bool GuestAutomation::drained() const noexcept {
     return drained != 0U;
 }
 
-const gf_guest_automation& GuestAutomation::c_record() const noexcept {
+const gf_guest_automation_callbacks& GuestAutomation::c_record() const noexcept {
     return (*state_).record;
 }
 

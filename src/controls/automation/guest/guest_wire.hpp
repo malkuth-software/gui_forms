@@ -1,7 +1,7 @@
 #pragma once
 
 // GUI.Forms guest wire (guest automation, G3): the JSON text that crosses
-// between a guest and its host through gf_guest_automation, written by the
+// between a guest and its host through gf_guest_automation_callbacks, written by the
 // guest and read by the host. The two may be different GUI.Forms copies at
 // different versions, so the wire is plain JSON with named members, read
 // leniently (a member a reader does not know is skipped) and bounded

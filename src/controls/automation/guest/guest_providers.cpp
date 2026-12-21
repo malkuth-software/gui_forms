@@ -22,7 +22,7 @@ namespace {
 struct Provider final {
     std::uint64_t instance{};
     std::string name{};
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
     bool catalog_read{};
     std::uint64_t revision{};
     std::vector<ToolSpec> guest_specs{};
@@ -96,7 +96,7 @@ Provider* find_provider(ProviderTable& providers, std::uint64_t instance) noexce
 }
 
 // A copy of the provider's record, false when it is gone.
-bool record_of(std::uint64_t instance, gf_guest_automation& record) {
+bool record_of(std::uint64_t instance, gf_guest_automation_callbacks& record) {
     ProviderTable& providers = table();
     const gui_forms::detail::ProcessLock lock(providers.mutex);
     const Provider* const provider = find_provider(providers, instance);
@@ -126,12 +126,12 @@ void forget_request(std::uint64_t instance, std::uint64_t request) noexcept {
 // Reads the provider's catalog again when its revision moved. Outside the
 // mutex: the guest's slots run with nothing of the registry held.
 void refresh_catalog(std::uint64_t instance) {
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
     if (!record_of(instance, record)) {
         return;
     }
     std::uint64_t revision = 0U;
-    if (record.revision(record.instance, &revision) != GF_STATUS_OK) {
+    if (record.revision(record.context, &revision) != GF_STATUS_OK) {
         return;
     }
     {
@@ -144,10 +144,10 @@ void refresh_catalog(std::uint64_t instance) {
     }
     std::string buffer(first_reply_capacity, '\0');
     std::uint64_t required = 0U;
-    gf_status status = record.catalog(record.instance, buffer.data(), buffer.size(), &required);
+    gf_status status = record.catalog(record.context, buffer.data(), buffer.size(), &required);
     if (status == GF_STATUS_BUFFER_TOO_SMALL && required <= maximum_guest_catalog_bytes) {
         buffer.assign(static_cast<std::size_t>(required), '\0');
-        status = record.catalog(record.instance, buffer.data(), buffer.size(), &required);
+        status = record.catalog(record.context, buffer.data(), buffer.size(), &required);
     }
     if (status != GF_STATUS_OK || required > buffer.size()) {
         return;
@@ -267,12 +267,13 @@ GuestRoute read_route(gf_status status, const gf_guest_call_result& result, std:
 
 // Steps `request` at the guest and reads what it said, fetching a reply
 // that did not fit once more with the size it gave.
-GuestRoute step_request(const gf_guest_automation& record, std::uint64_t request) {
+GuestRoute step_request(const gf_guest_automation_callbacks& record, std::uint64_t request, std::uint64_t now_ns) {
     std::string buffer(first_reply_capacity, '\0');
     for (std::size_t attempt = 0U; attempt < 2U; ++attempt) {
         gf_guest_call_result result{};
         result.struct_size = sizeof(result);
-        const gf_status status = record.step(record.instance, request, &result, buffer.data(), buffer.size());
+        const gf_status status =
+            record.step(record.context, request, now_ns, &result, buffer.data(), buffer.size());
         bool again = false;
         GuestRoute route = read_route(status, result, buffer, again);
         if (!again) {
@@ -318,7 +319,7 @@ void GuestRouteGuard::cancel_if_armed() noexcept {
         return;
     }
     armed_ = false;
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
     bool live = false;
     {
         ProviderTable& providers = table();
@@ -333,11 +334,11 @@ void GuestRouteGuard::cancel_if_armed() noexcept {
         return;
     }
     forget_request(instance_, request_);
-    static_cast<void>(record.cancel(record.instance, request_));
+    static_cast<void>(record.cancel(record.context, request_));
 }
 
 std::uint64_t guest_provider_generation() {
-    std::vector<gf_guest_automation> records{};
+    std::vector<gf_guest_automation_callbacks> records{};
     std::uint64_t generation = 0U;
     {
         ProviderTable& providers = table();
@@ -347,9 +348,9 @@ std::uint64_t guest_provider_generation() {
             records.push_back(provider.record);
         }
     }
-    for (const gf_guest_automation& record : records) {
+    for (const gf_guest_automation_callbacks& record : records) {
         std::uint64_t revision = 0U;
-        if (record.revision(record.instance, &revision) == GF_STATUS_OK) {
+        if (record.revision(record.context, &revision) == GF_STATUS_OK) {
             generation += revision;
         }
     }
@@ -416,9 +417,17 @@ bool find_guest_provider_tool(std::string_view name, GuestProviderTool& tool) {
     return false;
 }
 
+std::uint64_t guest_clock_ns(const FrameTime now) noexcept {
+    const std::chrono::nanoseconds since = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch());
+    if (since.count() < 0) {
+        return 0U;
+    }
+    return static_cast<std::uint64_t>(since.count());
+}
+
 GuestRoute begin_guest_call(std::uint64_t instance, std::string_view tool, std::string_view arguments_json,
-                            const GuestRouteOperations& operations, GuestRouteGuard& guard) {
-    gf_guest_automation record{};
+                            const GuestRouteOperations& operations, const FrameTime now, GuestRouteGuard& guard) {
+    gf_guest_automation_callbacks record{};
     std::uint64_t request = 0U;
     {
         ProviderTable& providers = table();
@@ -442,12 +451,13 @@ GuestRoute begin_guest_call(std::uint64_t instance, std::string_view tool, std::
     std::string buffer(first_reply_capacity, '\0');
     const gf_utf8_view tool_view{tool.data(), tool.size()};
     const gf_utf8_view arguments_view{arguments_json.data(), arguments_json.size()};
-    const gf_status status = record.begin(record.instance, request, tool_view, arguments_view, &allowed, &result,
-                                          buffer.data(), buffer.size());
+    const std::uint64_t now_ns = guest_clock_ns(now);
+    const gf_status status = record.begin(record.context, request, tool_view, arguments_view, &allowed, now_ns,
+                                          &result, buffer.data(), buffer.size());
     bool again = false;
     GuestRoute route = read_route(status, result, buffer, again);
     if (again) {
-        route = step_request(record, request);
+        route = step_request(record, request, now_ns);
     }
     if (route.state != GuestRouteState::pending) {
         guard.disarm();
@@ -459,14 +469,14 @@ GuestRoute begin_guest_call(std::uint64_t instance, std::string_view tool, std::
     return route;
 }
 
-GuestRoute step_guest_call(GuestRouteGuard& guard) {
+GuestRoute step_guest_call(GuestRouteGuard& guard, const FrameTime now) {
     const std::uint64_t instance = guard.instance();
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
     if (!guard.armed() || !record_of(instance, record)) {
         guard.disarm();
         return removed_route(instance);
     }
-    GuestRoute route = step_request(record, guard.request());
+    GuestRoute route = step_request(record, guard.request(), guest_clock_ns(now));
     if (route.state != GuestRouteState::pending) {
         guard.disarm();
         forget_request(instance, guard.request());
@@ -506,8 +516,8 @@ void tell_hook() noexcept {
     }
 }
 
-bool record_valid(const gf_guest_automation& record) noexcept {
-    const bool valid = record.struct_size >= sizeof(gf_guest_automation) && record.reserved == 0U &&
+bool record_valid(const gf_guest_automation_callbacks& record) noexcept {
+    const bool valid = record.struct_size >= sizeof(gf_guest_automation_callbacks) && record.reserved == 0U &&
                        record.bind_instance != nullptr && record.revision != nullptr && record.catalog != nullptr &&
                        record.inspect != nullptr && record.begin != nullptr && record.step != nullptr &&
                        record.cancel != nullptr && record.drained != nullptr;
@@ -518,11 +528,12 @@ bool record_valid(const gf_guest_automation& record) noexcept {
 
 } // namespace detail
 
-GuestProviderAdded add_guest_automation_provider(const gf_guest_automation& record, const char* instance_name) {
+GuestProviderAdded add_guest_automation_provider(const gf_guest_automation_callbacks& record,
+                                                 const char* instance_name) {
     GuestProviderAdded added{};
     // The record's own size first: a smaller record (a guest of another
     // version) is read no further than it says.
-    gf_guest_automation copied{};
+    gf_guest_automation_callbacks copied{};
     const std::size_t size = record.struct_size < sizeof(copied) ? record.struct_size : sizeof(copied);
     std::memcpy(&copied, &record, size);
     copied.struct_size = record.struct_size;
@@ -552,7 +563,7 @@ GuestProviderAdded add_guest_automation_provider(const gf_guest_automation& reco
         instance = providers.next_instance;
         ++providers.next_instance;
     }
-    if (copied.bind_instance(copied.instance, instance) != GF_STATUS_OK) {
+    if (copied.bind_instance(copied.context, instance) != GF_STATUS_OK) {
         added.refusal = GuestProviderRefusal::bind_refused;
         return added;
     }
@@ -572,7 +583,7 @@ GuestProviderAdded add_guest_automation_provider(const gf_guest_automation& reco
 }
 
 bool remove_guest_automation_provider(std::uint64_t instance_id) noexcept {
-    gf_guest_automation record{};
+    gf_guest_automation_callbacks record{};
     std::vector<std::uint64_t> requests{};
     {
         detail::ProviderTable& providers = detail::table();
@@ -594,7 +605,7 @@ bool remove_guest_automation_provider(std::uint64_t instance_id) noexcept {
     // The calls in flight end at the guest; each host call's next step
     // finds the provider gone and answers that it was revoked.
     for (const std::uint64_t request : requests) {
-        static_cast<void>(record.cancel(record.instance, request));
+        static_cast<void>(record.cancel(record.context, request));
     }
     detail::tell_hook();
     return true;

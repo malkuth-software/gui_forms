@@ -566,7 +566,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
     // newest first: the model's to answer (the MCP dialogs design, M3). It
     // holds every window, as the native panel would.
     std::vector<gui_forms::detail::VirtualDialogView> virtual_dialogs{};
-    gui_forms::detail::fill_virtual_dialogs(virtual_dialogs);
+    gui_forms::detail::fill_virtual_dialogs(virtual_dialogs, core.question_owner());
     for (const gui_forms::detail::VirtualDialogView& view : virtual_dialogs) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -1118,6 +1118,10 @@ struct PostedAct final {
     std::shared_ptr<ActOutcome> outcome{};
     // The call the act is: the model's causal path while it runs (M6).
     std::uint64_t cause{};
+    // A guest's act: the attachment it was posted under and its
+    // generation then (G2); null for an application's act.
+    std::shared_ptr<const AttachmentStamp> attachment{};
+    std::uint64_t attachment_generation{};
 
     void operator()() const {
         // The act's own code and what it posts are the model's path: a
@@ -1127,6 +1131,13 @@ struct PostedAct final {
         // the act's modal loop still runs.
         const std::shared_ptr<ActOutcome> held = outcome;
         (*held).ran = true;
+        if (attachment != nullptr && (*attachment).generation != attachment_generation) {
+            // The guest's root was detached since the act was posted:
+            // nothing acts after a detach, on the old root either.
+            (*held).detail = "the guest's root was detached; the act did not run";
+            (*held).returned = true;
+            return;
+        }
         Window* const target = window.get();
         if (target == nullptr) {
             (*held).detail = "the window closed";
@@ -1359,7 +1370,11 @@ AutomationCore::AutomationCore(AutomationControl& control, AutomationSettings se
 }
 
 AutomationCore::AutomationCore(AutomationControl& control, AutomationScope& scope, AutomationSettings settings)
-    : control_(control), settings_(settings), scope_(&scope) {
+    : control_(control), settings_(settings), scope_(&scope),
+      question_owner_(gui_forms::detail::next_model_question_owner()) {
+    // Its calls' questions and virtual dialogs are its own (G1): keyed by
+    // its owner, read and ended by it alone.
+    control_.set_question_owner(question_owner_);
     // A guest's core installs nothing module-wide (G5): its sections go in
     // the scope's registry, no route observer is installed (so its events
     // section is not offered), and the module's diagnostics opt-in is the
@@ -1578,9 +1593,10 @@ void AutomationCore::drop_model_work() noexcept {
             (*(*call).current).questions.forget();
         }
     }
-    std::vector<gui_forms::detail::ModelQuestion> asked{};
-    gui_forms::detail::end_model_questions(0U, asked);
-    // Every scope ended above, the held ones' too (their dialogs cancelled).
+    // Every scope of this core's owner ends (a guest's core ends its own
+    // only, an application's leaves its guests'), the held ones' too
+    // (their dialogs cancelled).
+    gui_forms::detail::end_owner_model_questions(question_owner_);
     for (gui_forms::detail::ModelQuestionScope& scope : held_scopes_) {
         scope.forget();
     }
@@ -1618,7 +1634,7 @@ void AutomationCore::note_virtual_dialogs() noexcept {
 
 void AutomationCore::tell_virtual_dialogs(AutomationPresenter& presenter) {
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, question_owner_);
     // Closed since the presenter was told.
     std::size_t index = 0U;
     while (index < presented_dialogs_.size()) {
@@ -2061,7 +2077,7 @@ StepOutcome CoreAccess::windows_tool() {
     text += "\n";
     // A dialog waiting on the model, so it is found without a snapshot.
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -2096,7 +2112,7 @@ void CoreAccess::note_dialog_opened(RunningCall& call, Window& window, std::span
     }
     if (dialog.virtual_dialog != 0U) {
         gui_forms::detail::VirtualDialogView view{};
-        if (gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, view)) {
+        if (gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, core.question_owner(), view)) {
             text += "a dialog opened: " + detail::host_dialog_summary(view.request) + " [" + dialog.id +
                     "]; it is yours and not shown: read it with dialogs and answer it with dialog_answer (or close "
                     "it as Cancel)\n";
@@ -2109,7 +2125,7 @@ void CoreAccess::note_dialog_opened(RunningCall& call, Window& window, std::span
     }
     // Opened during the call but off its path (a timer's tick, a worker's
     // post, other program work): the program's, so the user's (M6).
-    if (dialog.cause != call.id.value) {
+    if (dialog.cause != core.question_key(call.id)) {
         if (dialog.drivable) {
             text += "a dialog opened: [" + dialog.id + "]; the program opened it on its own, and lets a model "
                     "answer it: dialog_answer\n";
@@ -2329,7 +2345,7 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
     // The model's host dialogs are cancelled first, as the user's Escape on
     // the native panel: each scope that holds one ends.
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     std::vector<gui_forms::detail::ModelQuestionScope> ending = std::move(core.held_scopes_);
     core.held_scopes_.clear();
     for (gui_forms::detail::ModelQuestionScope& scope : ending) {
@@ -2679,7 +2695,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         }
         gui_forms::detail::VirtualDialogView view{};
         if (target.has_value() && dialog.virtual_dialog != 0U && *target == dialog.id &&
-            gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, view)) {
+            gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, core.question_owner(), view)) {
             // Cancel, as the user's Escape on the native panel.
             gui_forms::detail::ModelDialogAnswer cancel{};
             cancel.cancel = true;
@@ -3185,11 +3201,20 @@ StepOutcome CoreAccess::post_act(RunningCall& call, FrameTime now) {
     // a close's prompt included, which comes after the act returns.
     // dialog_answer's press after its fields keeps the scope it opened.
     if (!call.questions.held()) {
-        call.questions.open(call.id.value, call.question_options);
+        call.questions.open(core.question_key(call.id), call.question_options);
     }
     // So are the effects the program reports (report_model_effect).
     detail::begin_model_effects();
-    PostedAct work{call.window, call.act, core.control().client(), call.outcome, call.id.value};
+    PostedAct work{};
+    work.window = call.window;
+    work.act = call.act;
+    work.client = core.control().client();
+    work.outcome = call.outcome;
+    work.cause = core.question_key(call.id);
+    if (const AutomationScope* const scope = core.scope()) {
+        work.attachment = (*scope).attachment_stamp();
+        work.attachment_generation = (*(*scope).attachment_stamp()).generation;
+    }
     static_cast<void>((*window).begin_invoke(std::move(work)));
     if (AutomationPresenter* const presenter = core.control().presenter()) {
         (*presenter).activity(*window, AutomationActivity::acting);
@@ -3946,12 +3971,12 @@ StepOutcome CoreAccess::routed_consent(RunningCall& call, FrameTime now) {
     operations.destructive = core.control().consent() == ConsentState::allowed;
     operations.images = true;
     detail::GuestRoute route = detail::begin_guest_call(call.routed_instance, call.routed_tool,
-                                                        call.routed_arguments, operations, call.routed_request);
+                                                        call.routed_arguments, operations, now, call.routed_request);
     return routed_outcome(call, std::move(route), now);
 }
 
 StepOutcome CoreAccess::routed_step(RunningCall& call, FrameTime now) {
-    detail::GuestRoute route = detail::step_guest_call(call.routed_request);
+    detail::GuestRoute route = detail::step_guest_call(call.routed_request, now);
     return routed_outcome(call, std::move(route), now);
 }
 
@@ -3987,7 +4012,7 @@ StepOutcome CoreAccess::routed_outcome(RunningCall& call, detail::GuestRoute rou
 void CoreAccess::list_dialogs(std::vector<ListedDialog>& dialogs) {
     dialogs.clear();
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -4268,7 +4293,7 @@ StepOutcome CoreAccess::press_after_fill(RunningCall& call, Window& window, Fram
 
 StepOutcome CoreAccess::answer_virtual(RunningCall& call, std::uint64_t dialog, FrameTime now) {
     gui_forms::detail::VirtualDialogView view{};
-    if (!gui_forms::detail::find_virtual_dialog(dialog, view) ||
+    if (!gui_forms::detail::find_virtual_dialog(dialog, core.question_owner(), view) ||
         view.state != gui_forms::detail::VirtualDialogState::open) {
         return StepOutcome::finished(
             ToolReply::failure(ToolError::not_found, "the dialog [" + virtual_dialog_id(dialog) + "] is not open"));
@@ -4331,7 +4356,7 @@ bool CoreAccess::settle_on_virtual_dialog(RunningCall& call, FrameTime now, Step
         return false;
     }
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     const gui_forms::detail::VirtualDialogView* raised = nullptr;
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {

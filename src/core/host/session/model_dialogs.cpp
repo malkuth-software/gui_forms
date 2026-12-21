@@ -50,6 +50,7 @@ struct ModelQuestionTable final {
     std::vector<DialogEntry> dialogs{};
     std::uint64_t next_dialog{1U};
     std::uint64_t generation{1U};
+    std::uint64_t next_owner{1U};
     std::vector<std::string> roots{};
 };
 
@@ -96,11 +97,10 @@ DialogEntry* dialog_of(ModelQuestionTable& questions, const std::uint64_t dialog
     return nullptr;
 }
 
-// Cancels the open dialogs `call`'s scope holds (every scope's for 0);
-// under the lock.
+// Cancels the open dialogs `call`'s scope holds; under the lock.
 void cancel_dialogs_of(ModelQuestionTable& questions, const std::uint64_t call) noexcept {
     for (DialogEntry& entry : questions.dialogs) {
-        if (entry.state != VirtualDialogState::open || (call != 0U && entry.call != call)) {
+        if (entry.state != VirtualDialogState::open || entry.call != call) {
             continue;
         }
         entry.state = VirtualDialogState::cancelled;
@@ -613,14 +613,40 @@ void begin_model_questions(const std::uint64_t call, const ModelQuestionOptions&
     questions.scopes.push_back(std::move(entry));
 }
 
-void end_model_questions(const std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept {
+std::uint64_t next_model_question_owner() noexcept {
     ModelQuestionTable& questions = table();
     const stxlib::ScopedLock lock(questions.mutex);
+    const std::uint64_t owner = questions.next_owner;
+    ++questions.next_owner;
+    return owner;
+}
+
+void end_owner_model_questions(const std::uint64_t owner) noexcept {
+    ModelQuestionTable& questions = table();
+    const stxlib::ScopedLock lock(questions.mutex);
+    std::size_t index = 0U;
+    while (index < questions.scopes.size()) {
+        if (model_question_owner(questions.scopes[index].call) != owner) {
+            ++index;
+            continue;
+        }
+        questions.scopes.erase(questions.scopes.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+    for (DialogEntry& entry : questions.dialogs) {
+        if (entry.state == VirtualDialogState::open && model_question_owner(entry.call) == owner) {
+            entry.state = VirtualDialogState::cancelled;
+            ++questions.generation;
+        }
+    }
+}
+
+void end_model_questions(const std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept {
     if (call == 0U) {
-        questions.scopes.clear();
-        cancel_dialogs_of(questions, 0U);
+        end_owner_model_questions(0U);
         return;
     }
+    ModelQuestionTable& questions = table();
+    const stxlib::ScopedLock lock(questions.mutex);
     for (std::size_t index = 0U; index < questions.scopes.size(); ++index) {
         if (questions.scopes[index].call != call) {
             continue;
@@ -703,14 +729,15 @@ bool answer_model_question(const HostDialogRequest& request, HostDialogResult& r
 
 // ---- virtual dialogs ----
 
-void fill_virtual_dialogs(std::vector<VirtualDialogView>& dialogs) {
+void fill_virtual_dialogs(std::vector<VirtualDialogView>& dialogs, const std::uint64_t owner) {
     dialogs.clear();
     ModelQuestionTable& questions = table();
     const stxlib::ThreadIdentity thread = stxlib::current_thread();
     const stxlib::ScopedLock lock(questions.mutex);
     std::size_t depth = 0U;
     for (const DialogEntry& entry : questions.dialogs) {
-        if (entry.state != VirtualDialogState::open || entry.thread != thread) {
+        if (entry.state != VirtualDialogState::open || entry.thread != thread ||
+            model_question_owner(entry.call) != owner) {
             continue;
         }
         VirtualDialogView view{};
@@ -725,9 +752,9 @@ void fill_virtual_dialogs(std::vector<VirtualDialogView>& dialogs) {
     std::reverse(dialogs.begin(), dialogs.end());
 }
 
-bool find_virtual_dialog(const std::uint64_t dialog, VirtualDialogView& view) {
+bool find_virtual_dialog(const std::uint64_t dialog, const std::uint64_t owner, VirtualDialogView& view) {
     std::vector<VirtualDialogView> open{};
-    fill_virtual_dialogs(open);
+    fill_virtual_dialogs(open, owner);
     for (VirtualDialogView& candidate : open) {
         if (candidate.dialog != dialog) {
             continue;

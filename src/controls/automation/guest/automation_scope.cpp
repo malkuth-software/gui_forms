@@ -13,7 +13,7 @@ bool mark_text_valid(std::string_view text) noexcept {
 
 } // namespace
 
-AutomationScope::AutomationScope() = default;
+AutomationScope::AutomationScope() : stamp_(gui_forms::detail::make_library_shared<AttachmentStamp>()) {}
 
 AutomationScope::~AutomationScope() {
     for (const HeldCommand& held : commands_) {
