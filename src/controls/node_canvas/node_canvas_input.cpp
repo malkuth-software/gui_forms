@@ -108,7 +108,7 @@ void NodeCanvas::settle_unplanned_gesture() {
     if (gesture_group_open_) {
         // A detach whose drag never started: the link comes back.
         close_gesture_group(false);
-        ++statistics_.gestures_cancelled;
+        statistics_.input(StatisticsRecord::Input::gesture_cancelled);
         after_edit(NodeGraphEditKind::disconnected);
     }
     gesture_ = NodeCanvasGesture::none;
@@ -131,7 +131,7 @@ void NodeCanvas::start_gesture(NodeCanvasGesture gesture, const MouseEventArgs& 
     start.threshold = threshold;
     const DragStartResult result = (*drag_).press(pointer_event_of(arguments), start);
     if (result == DragStartResult::armed || result == DragStartResult::started) {
-        ++statistics_.gestures_started;
+        statistics_.input(StatisticsRecord::Input::gesture_started);
         return;
     }
     // Refused or not started: `finished` ran for a refused plan; otherwise
@@ -176,7 +176,7 @@ void NodeCanvas::press_primary(MouseEventArgs& arguments) {
         graph.begin_undo_group();
         gesture_group_open_ = true;
         static_cast<void>(graph.disconnect(into));
-        ++statistics_.links_detached;
+        statistics_.input(StatisticsRecord::Input::link_detached);
         start_gesture(NodeCanvasGesture::link, arguments, source, 0.0);
         after_edit(NodeGraphEditKind::disconnected);
         return;
@@ -295,7 +295,7 @@ void NodeCanvas::on_mouse_up(MouseEventArgs& arguments) {
             // narrow the selection after a move.
             arguments.suppress_click = true;
             pending_click_select_.reset();
-            ++statistics_.clicks_suppressed;
+            statistics_.input(StatisticsRecord::Input::click_suppressed);
         } else {
             // A release while armed is the press's click: the session ended
             // without a plan, and `finished` was not called.
@@ -394,7 +394,7 @@ void NodeCanvas::request_palette(Point local, stxlib::Optional<PortRef> from) {
     request.world = view_.to_world(local);
     request.local = local;
     request.from = from;
-    ++statistics_.palette_requests;
+    statistics_.edited(StatisticsRecord::Edit::palette_requested);
     on_palette_requested(request);
 }
 
@@ -464,7 +464,7 @@ void NodeCanvas::plan_move(DragPlan& plan) {
 
 void NodeCanvas::plan_link(DragPlan& plan) {
     if (plan.epoch <= 1U) {
-        ++statistics_.link_drags;
+        statistics_.input(StatisticsRecord::Input::link_dragged);
     }
     // The press moves with the content when an auto-scroll step plans
     // again, so the candidates are gathered around the press each time.
@@ -516,7 +516,7 @@ void NodeCanvas::preview_drag(const DragTrackerFrame& frame) {
             link_hit_.set(static_cast<std::uint32_t>(frame.target));
         }
         if (link_hit_.present() && !had_target) {
-            ++statistics_.magnet_captures;
+            statistics_.input(StatisticsRecord::Input::magnet_captured);
         }
         // The subject is the 2 x 2 square about the press: its centre is the
         // dangling end.
@@ -555,9 +555,9 @@ void NodeCanvas::finish_move(const DragTrackerFrame& frame) {
     const bool commits = drag_end_commits(frame.end);
     close_gesture_group(commits);
     if (commits) {
-        ++statistics_.gestures_committed;
+        statistics_.input(StatisticsRecord::Input::gesture_committed);
     } else {
-        ++statistics_.gestures_cancelled;
+        statistics_.input(StatisticsRecord::Input::gesture_cancelled);
     }
     after_edit(NodeGraphEditKind::moved);
 }
@@ -573,10 +573,10 @@ void NodeCanvas::finish_link(const DragTrackerFrame& frame) {
         const bool accepted = link_accepted(link_from_, to);
         const GraphResult result = accepted ? (*graph_).connect(link_from_, to) : GraphResult{GraphStatus::invalid_argument};
         if (result.status == GraphStatus::ok) {
-            ++statistics_.connections_made;
+            statistics_.edited(StatisticsRecord::Edit::connection_made);
             connected = NodeLinkConnected{result.link, link_from_, to};
         } else {
-            ++statistics_.connections_refused;
+            statistics_.edited(StatisticsRecord::Edit::connection_refused);
         }
     } else if (commits) {
         // Released off every port: the palette, for kinds with a compatible
@@ -585,9 +585,9 @@ void NodeCanvas::finish_link(const DragTrackerFrame& frame) {
     }
     close_gesture_group(commits);
     if (commits) {
-        ++statistics_.gestures_committed;
+        statistics_.input(StatisticsRecord::Input::gesture_committed);
     } else {
-        ++statistics_.gestures_cancelled;
+        statistics_.input(StatisticsRecord::Input::gesture_cancelled);
     }
     after_edit(connected.has_value() ? NodeGraphEditKind::connected : NodeGraphEditKind::disconnected);
     if (connected.has_value()) {
@@ -617,10 +617,10 @@ void NodeCanvas::finish_drag(const DragTrackerFrame& frame) {
             const bool add = includes(frame.modifiers, Modifier::shift);
             const SpatialQueryMode mode = touching ? SpatialQueryMode::intersecting : SpatialQueryMode::contained;
             static_cast<void>(select_in_rect(view_.rect_to_world(area), mode, add));
-            ++statistics_.marquee_selections;
-            ++statistics_.gestures_committed;
+            statistics_.input(StatisticsRecord::Input::marquee_selected);
+            statistics_.input(StatisticsRecord::Input::gesture_committed);
         } else {
-            ++statistics_.gestures_cancelled;
+            statistics_.input(StatisticsRecord::Input::gesture_cancelled);
         }
         break;
     case NodeCanvasGesture::knife:
@@ -628,9 +628,9 @@ void NodeCanvas::finish_drag(const DragTrackerFrame& frame) {
             const Point end = point_from_window(frame.point);
             static_cast<void>(cut_links(press_view_, end));
             knife_finished_ = true;
-            ++statistics_.gestures_committed;
+            statistics_.input(StatisticsRecord::Input::gesture_committed);
         } else {
-            ++statistics_.gestures_cancelled;
+            statistics_.input(StatisticsRecord::Input::gesture_cancelled);
         }
         break;
     case NodeCanvasGesture::pan:
@@ -965,7 +965,7 @@ void NodeCanvas::on_key_down(KeyEventArgs& arguments) {
     arguments.handled = true;
     // The canvas's letter keys (L, F, Space, type-ahead) produce no text.
     arguments.suppress_key_press = true;
-    ++statistics_.key_presses_suppressed;
+    statistics_.input(StatisticsRecord::Input::key_press_suppressed);
 }
 
 void NodeCanvas::on_key_up(KeyEventArgs& arguments) {
