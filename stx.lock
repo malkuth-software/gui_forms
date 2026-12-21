@@ -112,4 +112,4 @@
 # 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
 [stx]
 repository = "malkuth-software/stx"
-commit = "535cbdc509adbccf2b0aa3996a9ccd02f9550d8c"
+commit = "1706ef08fd9bca488ff3ea71876e60a32df4f16e"
