@@ -285,6 +285,12 @@ set_target_properties(gui_forms_abi PROPERTIES
     VERSION "${GUI_FORMS_ABI_MAJOR}.${GUI_FORMS_ABI_MINOR}.0"
     SOVERSION "${GUI_FORMS_ABI_MAJOR}"
 )
+# Its own calls bind directly on ELF (cmake/BindExportsDirectly.cmake).
+include(cmake/BindExportsDirectly.cmake)
+gui_forms_bind_exports_directly(gui_forms_abi gui_forms_abi_objects gui_drawing_c_api_objects)
+if(TARGET gui_drawing_raster_c_api_objects)
+    gui_forms_bind_exports_directly(gui_drawing_raster_c_api_objects)
+endif()
 if(APPLE)
     target_link_options(gui_forms_abi PRIVATE
         "LINKER:-exported_symbols_list,${_gf_abi_generated}/gf_abi_exports_macos.txt")
