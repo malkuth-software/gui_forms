@@ -38,7 +38,8 @@ namespace gui_forms::detail {
 // stroke-to-device map stretches; 0 when the stroke is not for a device).
 // A dash pattern shorter than a device pixel reads as a continuous line at
 // reduced coverage, and is drawn that way: the contour is stroked solid and
-// coverage_scale() is the pattern's duty (its on length over its length),
+// coverage_scale() is the pattern's duty (its on length, each dash with the
+// width its round or square caps add, over its length, at most 1),
 // which the caller applies to the outline's coverage or opacity. Bounded
 // work, and close to the averaged pixels of the dashes it stands for.
 struct VectorStrokeShape final {
