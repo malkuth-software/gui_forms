@@ -117,6 +117,8 @@
 # process-scope hook opens with the heap scope, so an SkMutex holder is never taken.
 # 2a140dd moves STXlib to 5303b35 (the arena rotates across its whole range before a wrap).
 # 522cef9 moves STXlib to its diagnostics compile fix.
+# 5c3cc55 moves STXlib to the ManagedThread profile's poll words (ForeignLockScope counts
+# into the thread's foreign_locks).
 [stx]
 repository = "malkuth-software/stx"
-commit = "522cef9f25eed63197219471a2264b8878792a9e"
+commit = "5c3cc55da940acc0f27ce10b5337a6c444c4ee98"
