@@ -242,7 +242,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
 
     VisualInspectionSnapshot snapshot;
     snapshot.content_revision = frame_.cycle.content_revision();
-    snapshot.display_generation = display_generation_;
+    snapshot.display_generation = frame_.cycle.display_generation();
     snapshot.client_size = client_extent_.size();
     snapshot.device_scale = scale_;
     snapshot.text_scale = presentation_settings().text_scale;

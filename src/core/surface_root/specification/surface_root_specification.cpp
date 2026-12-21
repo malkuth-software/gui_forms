@@ -496,7 +496,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     if (plain) {
         // The run's recording is the chunk (it takes the commands).
         run.commands_taken = true;
-        chunk = recorder.finish(++display_generation_, plane, logical_bounds);
+        chunk = recorder.finish(frame_.cycle.next_display_generation(), plane, logical_bounds);
         specification.finish();
     } else {
         recorder.require_prepared_text();
@@ -511,7 +511,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         recording_painter_ = run.previous_painter;
         specifying_parts_ = run.previous_parts;
         chunk = present_from_specification(control, specification, frame_scale, plane, logical_bounds,
-                                           ++display_generation_);
+                                           frame_.cycle.next_display_generation());
     }
     detail::ControlTreeAccess::root_display_chunk(control) = std::move(chunk);
     detail::ControlTreeAccess::root_recorded_frame_scale(control) = frame_scale;
@@ -1055,7 +1055,7 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
     segment_.drop_presentation(detail::ControlTreeAccess::link_slot(control));
     const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
-        control, *specification, frame_scale, plane, logical_bounds, ++display_generation_);
+        control, *specification, frame_scale, plane, logical_bounds, frame_.cycle.next_display_generation());
     detail::ControlTreeAccess::root_display_chunk(control) = std::move(chunk);
     detail::ControlTreeAccess::root_recorded_frame_scale(control) = frame_scale;
     note_display_chunk_change(control, had_chunk);

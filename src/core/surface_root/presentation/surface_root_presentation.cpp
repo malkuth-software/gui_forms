@@ -167,7 +167,7 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     // The chunks came back wholesale; count them again once.
     recount_display_cache();
     const std::span<const Rect> painted_rectangles = frame_.painted_rectangles;
-    display_generation_ = generation_before;
+    frame_.cycle.restore_display_generation(generation_before);
     for (std::size_t index = 0; index < painted_rectangles.size(); ++index) {
         add_damage_all_planes(painted_rectangles[index]);
     }
@@ -236,14 +236,7 @@ void SurfaceRoot::begin_frame_batch() noexcept {
     frame_.frame_flushed = 0U;
     frame_.frame_batch_commands = 0U;
     frame_.frame_batch_items = 0U;
-    frame_.frame_generated = FrameGenerateCounts{};
-    frame_.frame_kinds.fill(0U);
-    frame_.frame_gather_touched = 0U;
-    frame_.frame_gathered = 0U;
-    frame_.frame_hidden = 0U;
-    frame_.frame_hidden_area = 0.0;
-    frame_.frame_levels = 0U;
-    frame_.frame_planned = false;
+    frame_.pass.begin_batch();
 }
 
 void SurfaceRoot::end_frame_batch() noexcept {
@@ -349,17 +342,15 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     batch.rectangles = std::span<const Rect>(frame_.painted_rectangles);
     batch.scale = frame_.transient_recording_scale > 0.0 ? frame_.transient_recording_scale : scale_;
     batch.stale = std::span<std::uint8_t>(frame_.frame_stale);
-    batch.generated = &frame_.frame_generated;
+    batch.generated = frame_.pass.lend_generated();
     frame_.frame_flushed = end;
     // K-2: each chunk's products made for where it is drawn, before the
     // draw (Painter::prepare_commands), by a painter that keeps them; a
     // chunk already prepared for this scale and subpixel phase is not
     // prepared again. Serial, before the draw: draws then only read.
     const FrameTime preparing = FrameClock::now();
-    if (&painter != frame_.preparing_painter || frame_.preparing_capture) {
-        frame_.preparing_painter = &painter;
-        frame_.preparing_epoch = detail::next_preparation_epoch();
-        frame_.preparing_capture = false;
+    if (frame_.preparation.stale_for(painter)) {
+        frame_.preparation.begin(painter, detail::next_preparation_epoch());
     }
     for (std::size_t index = begin; index < end; ++index) {
         // A paint item's chunk is prepared whole, as a chunk item at the
@@ -372,16 +363,16 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
         if (!chunk_item || item.chunk == nullptr) {
             continue;
         }
-        if ((*item.chunk).prepared_for(item.frame, batch.scale, frame_.preparing_epoch)) {
+        if ((*item.chunk).prepared_for(item.frame, batch.scale, frame_.preparation.epoch())) {
             continue;
         }
         if (painter.prepare_commands(item, batch.scale)) {
-            (*item.chunk).note_prepared(item.frame, batch.scale, frame_.preparing_epoch);
-            ++frame_.frame_chunks_prepared;
+            (*item.chunk).note_prepared(item.frame, batch.scale, frame_.preparation.epoch());
+            frame_.pass.chunk_prepared();
         }
     }
-    frame_.frame_prepare_nanoseconds += static_cast<std::uint64_t>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(FrameClock::now() - preparing).count());
+    frame_.pass.prepared_for(static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(FrameClock::now() - preparing).count()));
     frame_.frame_batch_commands += painter.draw_frame(batch);
     frame_.frame_batch_items += end - begin;
     // The state calls the default issues around the items, and the chunks'
@@ -389,11 +380,11 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     for (std::size_t index = begin; index < end; ++index) {
         const FrameBatchItem& item = frame_.frame_items[index];
         if (item.kind == FrameBatchItemKind::chunk && item.chunk != nullptr) {
-            frame_.frame_state_calls += (item.frame.scale == 1.0 ? 4U : 0U) + (*item.chunk).state_commands();
+            frame_.pass.state_called((item.frame.scale == 1.0 ? 4U : 0U) + (*item.chunk).state_commands());
         } else if (item.kind == FrameBatchItemKind::window_chunk && item.chunk != nullptr) {
-            frame_.frame_state_calls += (*item.chunk).state_commands();
+            frame_.pass.state_called((*item.chunk).state_commands());
         } else if (item.kind == FrameBatchItemKind::group_begin && item.clipped) {
-            frame_.frame_state_calls += 3U;
+            frame_.pass.state_called(3U);
         } else if (item.kind == FrameBatchItemKind::paint_item && item.frame.scale == 1.0) {
             // A run of one chunk's paint items shares one save, translate,
             // clip and restore.
@@ -402,7 +393,7 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
                                (*previous).chunk != item.chunk || (*previous).frame != item.frame ||
                                !((*previous).local_clip == item.local_clip);
             if (opens) {
-                frame_.frame_state_calls += 4U;
+                frame_.pass.state_called(4U);
             }
         }
     }
@@ -476,7 +467,7 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     detail::FrameState::BackplaneChunk made{};
     made.rectangle = rectangle;
-    made.chunk = recorder.finish(display_generation_, PaintPlane::backplane, window_bounds);
+    made.chunk = recorder.finish(frame_.cycle.display_generation(), PaintPlane::backplane, window_bounds);
     // A few rectangles kept: a frame's damage seldom has more.
     if (frame_.backplane_chunks.size() >= 8U) {
         frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
@@ -534,7 +525,7 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     }
     paint_model_veil(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    frame_.veil_recorded = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
+    frame_.veil_recorded = recorder.finish(frame_.cycle.display_generation(), PaintPlane::overlay, window_bounds);
     batch_window_chunk(frame_.veil_recorded);
 }
 
@@ -569,7 +560,7 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     }
     paint_band(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    frame_.band_recorded = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
+    frame_.band_recorded = recorder.finish(frame_.cycle.display_generation(), PaintPlane::overlay, window_bounds);
     batch_window_chunk(frame_.band_recorded);
 }
 
@@ -691,13 +682,13 @@ void SurfaceRoot::arm_engine_idle() {
         }
     }
     compact_frame_requests();
-    if (frame_requests_.size() >= maximum_scheduled_frame_requests) {
+    if (frame_requests_.full()) {
         return;
     }
     const FrameTime first = motion_clock_.now() + motion_frame_interval;
     std::shared_ptr<gui_forms::detail::ScheduledFrameRequest> idle = gui_forms::detail::make_library_shared<detail::ScheduledFrameRequest>(
         detail::FrameRequestKind::engine_idle, Control::WeakPtr{}, first, motion_frame_interval);
-    frame_requests_.push_back(std::move(idle));
+    frame_requests_.admit(std::move(idle));
     metrics_.record_frame_request();
     // Usually armed while painting, after the host armed its wake.
     request_schedule_wake();
@@ -970,7 +961,7 @@ void SurfaceRoot::open_frame() {
         return;
     }
     advance_frame_bits();
-    frame_.cycle.open_frame(display_generation_);
+    frame_.cycle.open_frame();
 }
 
 
@@ -1120,24 +1111,22 @@ PaintLeaseSnapshot SurfaceRoot::paint_lease_snapshot() const noexcept {
             frame_.paint_leases_completed, frame_.paint_leases_abandoned,
             frame_.reentrant_paint_requests_deferred, frame_.paint_wakes_queued,
             frame_.paint_wakes_coalesced, frame_.presentation_receipts_accepted,
-            frame_.presentation_receipts_rejected, paint_wake_pending_,
+            frame_.presentation_receipts_rejected, paint_wake_.pending(),
             frame_.cycle.dirty_after_render()};
 }
 
 void SurfaceRoot::set_schedule_wake_handler(std::function<void()> wake) {
     require_root_thread("schedule wake-handler mutation");
-    schedule_wake_handler_ = std::move(wake);
-    schedule_wake_pending_ = false;
-    if (schedule_wake_handler_ && next_wake().present()) {
+    schedule_wake_.install(std::move(wake));
+    if (schedule_wake_.installed() && next_wake().present()) {
         request_schedule_wake();
     }
 }
 
 void SurfaceRoot::set_paint_wake_handler(std::function<void()> wake) {
     require_root_thread("paint wake-handler mutation");
-    paint_wake_handler_ = std::move(wake);
-    paint_wake_pending_ = false;
-    if (paint_wake_handler_ && paint_pending() && !occluded_) {
+    paint_wake_.install(std::move(wake));
+    if (paint_wake_.installed() && paint_pending() && !occluded_) {
         request_paint_wake();
     }
 }

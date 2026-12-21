@@ -6116,7 +6116,7 @@ void SurfaceRoot::trace_invalidation(const InvalidationCause cause, const std::s
     const std::int32_t written = std::snprintf(
         line.data(), line.size(),
         "gui-forms-invalidation frame=%" PRIu64 " kind=%.*s control=%.*s rect=%.1f,%.1f,%.1f,%.1f site=%.*s",
-        static_cast<std::uint64_t>(display_generation_),
+        static_cast<std::uint64_t>(frame_.cycle.display_generation()),
         static_cast<std::int32_t>(invalidation_cause_name(cause).size()), invalidation_cause_name(cause).data(),
         static_cast<std::int32_t>(std::min<std::size_t>(source.size(), 96U)), source.data(), bounds.x, bounds.y,
         bounds.width, bounds.height, static_cast<std::int32_t>(std::min<std::size_t>(site.size(), 64U)), site.data());
@@ -6677,35 +6677,36 @@ bool SurfaceRoot::keeps_pixels_on_resize(const Control& control) const noexcept 
 }
 
 void SurfaceRoot::request_paint_wake() noexcept {
-    if (paint_wake_pending_) {
+    if (paint_wake_.pending()) {
         ++frame_.paint_wakes_coalesced;
         return;
     }
-    if (occluded_ || !paint_wake_handler_) {
+    if (occluded_ || !paint_wake_.installed()) {
         return;
     }
-    paint_wake_pending_ = true;
+    paint_wake_.arm();
     try {
-        paint_wake_handler_();
+        paint_wake_.call();
         ++frame_.paint_wakes_queued;
     } catch (...) {
         // Host wake seams are advisory and must never make a retained model
         // mutation fail. Clearing the coalescing bit permits a later mutation
         // or exposure transition to retry.
-        paint_wake_pending_ = false;
+        paint_wake_.cancel();
     }
 }
 
 void SurfaceRoot::request_schedule_wake() noexcept {
-    if (frame_phases_.within(detail::FramePhase::frame_poll) || schedule_wake_pending_ || !schedule_wake_handler_) {
+    if (frame_phases_.within(detail::FramePhase::frame_poll) || schedule_wake_.pending() ||
+        !schedule_wake_.installed()) {
         return;
     }
-    schedule_wake_pending_ = true;
+    schedule_wake_.arm();
     try {
-        schedule_wake_handler_();
+        schedule_wake_.call();
     } catch (...) {
         // Advisory, as the paint wake: a later request retries.
-        schedule_wake_pending_ = false;
+        schedule_wake_.cancel();
     }
 }
 
@@ -6718,7 +6719,7 @@ void SurfaceRoot::acknowledge_paint_wake_if_damage_drained() noexcept {
         }
     }
     if (!damage_remains) {
-        paint_wake_pending_ = false;
+        paint_wake_.acknowledge();
         painted_settling_revision_ = settling_revision_;
     }
 }
@@ -8565,11 +8566,11 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     if (transient) {
         // Shown by this capture alone; the generation is not
         // advanced, as the capture's own recording does not.
-        transient_chunk = recorder.finish(display_generation_, plane, logical_bounds);
+        transient_chunk = recorder.finish(frame_.cycle.display_generation(), plane, logical_bounds);
     } else {
         const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(*control) != nullptr;
-        detail::ControlTreeAccess::root_display_chunk(*control) = recorder.finish(++display_generation_, plane,
-                                                  logical_bounds);
+        detail::ControlTreeAccess::root_display_chunk(*control) =
+            recorder.finish(frame_.cycle.next_display_generation(), plane, logical_bounds);
         detail::ControlTreeAccess::root_recorded_frame_scale(*control) = local_frame.scale;
         note_display_chunk_change(*control, had_chunk);
         ++chunks_rebuilt;
@@ -8854,7 +8855,7 @@ std::uint64_t SurfaceRoot::display_cache_entries(const Control::Ptr& control) co
 }
 
 void SurfaceRoot::update_display_cache_metrics() noexcept {
-    metrics_.set_display_cache(display_cache_entries_, display_generation_);
+    metrics_.set_display_cache(display_cache_entries_, frame_.cycle.display_generation());
 }
 
 void SurfaceRoot::recount_display_cache() noexcept {
@@ -8936,14 +8937,7 @@ void SurfaceRoot::compact_frame_requests() noexcept {
             (*request).disconnect();
         }
     }
-    FrameRequestList::iterator request = frame_requests_.begin();
-    while (request != frame_requests_.end()) {
-        if (!(*(*request)).connected()) {
-            request = frame_requests_.erase(request);
-        } else {
-            ++request;
-        }
-    }
+    frame_requests_.forget_disconnected();
 }
 
 Rect SurfaceRoot::absolute_bounds_of(const Control& control) const {
@@ -9595,7 +9589,7 @@ bool SurfaceRoot::rewrite_draw_subtree() {
         hot[begin + offset] = row;
     }
     compute_draw_boxes(cold, hot, begin, end);
-    frame_.draw_entries_rewritten += written.size();
+    frame_.pass.entries_written(written.size());
     // A backplane subtree moved: what the window's backplane image is made
     // of changed (make_window_backplane).
     if (list == paint_plane_index(PaintPlane::backplane)) {
@@ -9865,7 +9859,7 @@ void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, c
     ++painted_controls;
     // Reused: recorded before this frame began (frame_.cycle.generation_floor()).
     if (shown.info().generation <= frame_.cycle.generation_floor()) {
-        ++frame_.frame_chunks_reused;
+        frame_.pass.chunk_reused();
     }
     if (drawn.empty()) {
         return;
@@ -10176,9 +10170,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
     hide_under_live_covers(plane_index, counts);
     scanned += counts.touched;
-    frame_.frame_gather_touched += counts.touched;
-    frame_.frame_hidden += counts.hidden;
-    frame_.frame_hidden_area += counts.hidden_area;
+    frame_.pass.gather_walked(counts.touched, counts.hidden, counts.hidden_area);
     const std::vector<std::uint32_t>& selected = frame_plan.selected;
     DrawRegions regions{};
     regions.reset(rectangles[0]);
@@ -10372,7 +10364,7 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
     if (shown.info().generation <= frame_.cycle.generation_floor()) {
-        ++frame_.frame_chunks_reused;
+        frame_.pass.chunk_reused();
     }
     if (drawn.empty()) {
         return;
@@ -10419,9 +10411,7 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
             continue;
         }
         batch_paint_item(chunk, entry.frame, drawn, local, &control, item.paint_index, item.level);
-        ++frame_.frame_kinds[static_cast<std::size_t>(item.kind)];
-        ++frame_.frame_gathered;
-        frame_.frame_levels = std::max<std::uint64_t>(frame_.frame_levels, static_cast<std::uint64_t>(item.level) + 1U);
+        frame_.pass.gathered_item(static_cast<std::size_t>(item.kind), static_cast<std::uint64_t>(item.level));
     }
 }
 

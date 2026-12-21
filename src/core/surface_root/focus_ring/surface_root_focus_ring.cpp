@@ -583,7 +583,7 @@ void SurfaceRoot::emit_focus_ring(Painter* const direct, const std::span<const R
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
     paint_focus_ring(recorder, painted, within);
     const std::shared_ptr<const detail::DisplayChunk> recorded =
-        recorder.finish(display_generation_, PaintPlane::overlay, whole);
+        recorder.finish(frame_.cycle.display_generation(), PaintPlane::overlay, whole);
     batch_window_chunk(recorded);
 }
 
