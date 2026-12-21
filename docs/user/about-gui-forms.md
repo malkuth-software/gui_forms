@@ -4,8 +4,8 @@
 GUI.Forms is a C++20 toolkit for desktop applications built from a
 retained tree of controls. You describe the tree in XML, bind it to a
 C++ model, and address every control by a stable ID: in the form, in a
-binding, in a test and in a running window. The ID you write on day one
-is the ID an agent uses to operate the program a year later.
+binding, in a test and in a running window, and an agent operates the
+program by the same ID.
 
 If you are porting from Windows Forms, start with the
 [porting guide](for-windows-forms-developers.md). To build something
@@ -37,8 +37,8 @@ host, which turns a cross-platform rendering bug into a short search.
 
 In a toolkit that lets an application rebuild its interface while it
 runs, a callback can close the window that raised it, and a worker can
-finish after its destination is gone. GUI.Forms decides what happens in
-each case so the application does not have to discover it in production.
+finish after its destination is gone. GUI.Forms defines what happens in
+each case.
 An operation that can fail returns its result or its error, never both.
 At a language boundary a failure is recorded and returned through the
 channel that call defines. Where continuing would have no defined
@@ -73,7 +73,7 @@ Desktop builds include the Model Context Protocol. Launch an application
 with `--mcp-shared` and an agent can find a control by ID, read its state
 and invoke its actions while you watch, through the same tree the
 application uses itself. Nothing is recognised from screenshots, so a
-translated label or a new theme does not break the agent's work.
+translated label or another theme does not break the agent's work.
 See [MCP tools](mcp-tools.md), and [launch options](talk-to-a-program.md#launch)
 for unattended runs and scripts.
 
@@ -106,6 +106,21 @@ macOS looks for applications that want to blend in.
 [Create your first window](first-window.md) puts a form, a model and a
 theme together.
 
+## Fonts that ship inside the program
+
+Every GUI.Forms program carries its typefaces compiled in: 39 faces, 16.0 MB of
+font files, packed into 6.07 MB. A toolkit that draws with the system's fonts lays
+the same text out differently on each machine; a GUI.Forms window measures and
+draws the same glyphs everywhere, and no font file ships beside the program. The
+packer compresses faces that are used together as one group, so their shared
+tables are stored once: the interface group, 15 faces of Portsmouth and Carlito,
+packs from 4.68 MB to 1.10 MB. Each group decodes on its own, on GUI.Forms' worker
+pool, while the theme compiles and the first window is built, and a script's
+fallback faces decode only when text needs them, so they change the program's
+size and leave its first frame alone. Each face is checked against its stored
+CRC before it is used. [The font pack](font-pack.md) gives the format and the
+groups.
+
 ## Accessible and translatable from the start
 
 Stock controls expose their role, name, state and actions through a
@@ -125,8 +140,8 @@ differences and the features without a direct equivalent.
 ## STXlib underneath
 
 STXlib supplies allocation, threads, files and mathematics, so a port to
-a new host does not bring a new allocator, a new thread model or a new
-rounding of the last digit. See [Built on STXlib](built-on-stxlib.md) and
+another host brings no other allocator, thread model or rounding of the
+last digit. See [Built on STXlib](built-on-stxlib.md) and
 [allocation routes](reliability-memory.md#allocation-routes).
 
 ## Language bindings
@@ -141,15 +156,16 @@ rounding of the last digit. See [Built on STXlib](built-on-stxlib.md) and
 - **Python**: [PyGUIForms](https://github.com/malkuth-software/pyguiforms),
   pure Python over the C ABI, CPython 3.10 or later.
 
-GUI.Forms avoids breaking changes and is moving toward a stable ABI;
-few changes have been needed since 1.0.
+GUI.Forms does its best not to make breaking changes, it is moving toward a
+stable ABI, and there have been few changes since 1.0.
 
 ## Binary size
 
-GUI.Forms ships as static archives, so the linker keeps only what your
-program reaches. The final size depends on your entry points, build
-options and linked dependencies. See [Consume the SDK](consume-the-sdk.md)
-for linker settings.
+GUI.Forms ships as static archives. The linker keeps what the program
+reaches, except `libgui_forms_application.a`, which links whole because its
+controls and themes register themselves at static initialization. A C++
+program ships as one executable with no GUI.Forms library beside it
+([Runtime files to ship](consume-the-sdk.md#runtime-files-to-ship)).
 
 ## License
 
@@ -163,7 +179,7 @@ in {src}`THIRD_PARTY_NOTICES.md`.
 ## Where the designs come from
 
 The design draws on Rocklyte Systems' Athena DML and Pandora engine,
-Windows Forms and other desktop toolkits. Windows Forms developers will
+Windows Forms and other desktop toolkits. Windows Forms developers
 recognize the vocabulary of controls and events. The retained tree,
 rendering model and agent interface have their own architecture. See
 [Desktop toolkit comparison](design-comparison.md).

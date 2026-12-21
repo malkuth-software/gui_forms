@@ -1,4 +1,5 @@
-"""Draws the figures of the "How GUI.Forms works" pages as SVG files beside this one.
+"""Draws the figures of the "How GUI.Forms works" pages as SVG files beside this one, and those of
+"So you want to build on GUI.Forms" into docs/build-on/diagrams.
 
     python3 make_diagrams.py
 
@@ -2628,7 +2629,7 @@ def build_matrix():
     names = ['Linux x86-64', 'Linux arm64', 'Windows x86-64', 'Windows arm64', 'macOS arm64']
     states = {
         'works': ('works', '#eafaee', GRN, None),
-        'daily': ('daily', '#eef4ff', BLU, None),
+        'daily': ('on main', '#eef4ff', BLU, None),
         'compiles': ('compiles', '#fff8e6', AMB, None),
         'proof': ('first proof', '#f6f0ff', PUR, None),
         'next': ('next', BAND, LINE, '4 3'),
@@ -2665,7 +2666,7 @@ def build_matrix():
     y += 14
     legend = [
         ('works', 'built and tested in CI on every change'),
-        ('daily', 'built and tested in CI by the daily run'),
+        ('on main', 'built and tested on every push to main'),
         ('compiles', 'the tree builds; running needs the target'),
         ('first proof', 'STXlib\'s mathematics built, run and matched'),
         ('next', 'not built yet'),
@@ -2679,6 +2680,195 @@ def build_matrix():
         y += 22
     s.h = y
     s.out('build-matrix.svg', 'Which of five hosts build which of five targets')
+
+
+# ---------------------------------------------------------------- building on GUI.Forms (docs/build-on)
+BO_GRN_BG, BO_AMB_BG = '#eafaee', '#fff8e6'
+
+
+def _bo_down(s, x, y0, y1, col=LINE, label=None, side='right', dash=None):
+    """A vertical arrow from y0 to y1 at x, with a label beside its middle."""
+    s.poly([(x, y0), (x, y1)], col, 1.6, dash)
+    if label:
+        my = (y0 + y1) / 2 + 5
+        if side == 'right':
+            s.label(x + 8, my, label)
+        else:
+            s.label(x - 8, my, label, anchor='end')
+
+
+@figure
+def build_on_routes():
+    s = Svg()
+    y = s.header('Where a GUI.Forms program builds',
+                 'The developer\'s machine and every CI job take the same prebuilt GUI.Forms SDK. Linux jobs run on '
+                 'your own build host; jobs that must run on macOS or Windows stay on hosted runners.')
+    gap = 14
+    y = s.begin_band(y + 10, 'YOUR MACHINE')
+    row1 = steps_row(s, L + 12, y, R - L - 24,
+                     ['new-app: the app, its GUI.Forms pin, its first commit',
+                      'build.py: fetch the prebuilt SDK, build, test',
+                      'git push to a pull request'], gap)
+    b1 = s.end_band(max(b.b for b in row1) + 6)
+
+    y2 = b1 + 46
+    y = s.begin_band(y2, 'GITHUB')
+    row2 = steps_row(s, L + 12, y, R - L - 24,
+                     ['Releases: SDK, object cache and runtime per platform',
+                      'Job queue: one job per workflow job and matrix leg',
+                      'Pull request: checks report here'], gap, arrows=False)
+    b2 = s.end_band(max(b.b for b in row2) + 6)
+    _bo_down(s, row1[2].cx, b1, y2 - 2, INK, 'push', 'left')
+    pr, queue = row2[2], row2[1]
+    s.poly([(pr.x - 1, pr.cy), (queue.r + 1, queue.cy)], INK, 1.6)
+
+    y3 = b2 + 60
+    col_w = (R - L - 24 - 2 * gap) / 3
+    hw = 2 * col_w + gap + 24
+    y = s.begin_band(y3, 'BUILD HOST (LINUX)', x=L, w=hw)
+    host = steps_row(s, L + 12, y, hw - 24,
+                     ['Runner slot: one job in one fresh container', 'Caches in RAM: Actions cache, ccache, images'],
+                     gap, arrows=False)
+    b3 = s.end_band(max(b.b for b in host) + 6)
+    hx = L + hw + gap
+    y = s.begin_band(y3, 'HOSTED', x=hx, w=R - hx)
+    hosted = s.node(hx + 12, y, R - hx - 24, '', ['macOS and Windows jobs that run there'], LINE, h=host[0].h)
+    b4 = s.end_band(hosted.b + 6)
+
+    qx = queue.cx
+    s.poly([(qx, queue.b), (qx, y3 - 2)], INK, 1.6)
+    s.label(qx - 8, b2 + 48, 'Linux jobs', anchor='end')
+    s.poly([(qx, b2 + 24), (hosted.cx, b2 + 24), (hosted.cx, y3 - 2)], INK, 1.6)
+    s.label(hosted.cx - 8, b2 + 48, 'macOS, Windows', anchor='end')
+    y = max(b3, b4) + 30
+    y = s.para(L, y, 'Every job, wherever it runs, reads the release of the GUI.Forms build its pin names and reports its '
+               'check to the pull request. A tree that passed once is not built again (GUI.Forms atomic cached CI).') + 6
+    s.h = y - 6
+    s.out(OUT.parents[1] / 'build-on' / 'diagrams' / 'build-on-routes.svg',
+          'A developer machine pushes to GitHub; Linux jobs go to the build host, macOS and Windows jobs to hosted runners')
+
+
+@figure
+def atomic_ci_ladder():
+    s = Svg()
+    y = s.header('What a GUI.Forms CI job tries before it compiles',
+                 'Each step asks whether this atom (tree, compiler, environment, platform) was already built and checked. '
+                 'The first yes ends the climb.')
+    steps = [
+        ('Covered push', 'ci_main_coverage.py', 'The merged pull request\'s run passed this tree: take its result, build nothing.', GRN, BO_GRN_BG),
+        ('Promotion', 'ci_promote.py', 'This tree passed on this platform: publish those exact bytes under main.', GRN, BO_GRN_BG),
+        ('Exact reuse', 'ci_reuse.py', 'Same tree, compiler and environment passed: restore its archive, skip the build.', GRN, BO_GRN_BG),
+        ('Warm caches', 'actions/cache, seed', 'Restore the nearest object cache; compile only the units whose hash changed.', AMB, BO_AMB_BG),
+        ('Build', 'ci_build.py', 'Compile, check, pack the caches, write the receipt that makes this atom a yes next time.', INK, WHITE),
+    ]
+    SW, OX = 230, L + 230 + 56
+    sy = y + 14
+    prev = None
+    for k, (name, tool, out, col, bg) in enumerate(steps):
+        ol = wrap(out, R - OX - 24)
+        h = max(56, len(ol) * LH + 18)
+        b = s.rect(L, sy, SW, h, WHITE, INK, 6, 1.4)
+        s.text(L + 12, sy + 24, f'{k + 1}  {name}', SZ, INK, bold=True)
+        s.text(L + 12, sy + 24 + LH, tool, SZ, MUTED, mono=True)
+        o = s.rect(OX, sy, R - OX, h, bg, col, 6, 1.6)
+        s.lines(OX + 12, sy + (h - len(ol) * LH) / 2 + 13, ol, SZ, INK)
+        s.poly([(L + SW, sy + h / 2), (OX - 2, sy + h / 2)], col, 1.6)
+        s.label((L + SW + OX) / 2, sy + h / 2 - 6, 'yes' if k < 4 else 'run', col, 'middle')
+        if prev is not None:
+            _bo_down(s, L + 40, prev.b, sy - 2, LINE, 'no', 'right')
+        prev = b
+        sy += h + 34
+    y = sy - 34 + 30
+    y = _legend(s, y, [('nothing compiled', BO_GRN_BG), ('changed units compiled', BO_AMB_BG), ('full build', WHITE)])
+    y = s.para(L, y + 14, 'Steps 1 and 2 run only on a push to main. A failed or unreadable lookup is a no, never a failed job.') + 6
+    s.h = y - 6
+    s.out(OUT.parents[1] / 'build-on' / 'diagrams' / 'atomic-ci-ladder.svg',
+          'Five steps a CI job tries in order: covered push, promotion, exact reuse, warm caches, build')
+
+
+@figure
+def build_host_inside():
+    s = Svg()
+    y = s.header('Inside a GUI.Forms build host',
+                 'One Linux machine, a CI user with no sudo and rootless podman. Each job gets a fresh container; '
+                 'everything that should outlive a job is mounted into it.')
+    q = s.node(L + 150, y + 10, R - L - 300, 'GitHub job queue', ['organization runner group'], INK)
+    yb = q.b + 50
+    y = s.begin_band(yb, 'RUNNER SLOTS', 'systemd user units of the CI user')
+    gap = 14
+    slots = steps_row(s, L + 12, y, R - L - 24,
+                      ['Slot 1: mint a single-use registration, run one long job, repeat',
+                       'Slot 2: the same, on its own cores',
+                       'Small slot: short jobs, its own label'], gap, arrows=False)
+    b1 = s.end_band(max(b.b for b in slots) + 6)
+    s.poly([(q.cx, q.b), (q.cx, yb - 2)], INK, 1.6)
+    s.label(q.cx + 8, (q.b + yb) / 2 + 5, 'one job per registration')
+
+    y2 = b1 + 50
+    y = s.begin_band(y2, 'JOB CONTAINER', 'one per job, from the slim job image, on its slot\'s cores')
+    jobs = steps_row(s, L + 12, y, R - L - 24,
+                     ['Runner and the job\'s steps', 'Build shims: phases, errors, hold'], gap, arrows=False)
+    b2 = s.end_band(max(b.b for b in jobs) + 6)
+    for sl in slots:
+        s.poly([(sl.cx, b1), (sl.cx, y2 - 2)], INK, 1.6)
+    s.label(slots[0].cx + 8, (b1 + y2) / 2 + 5, 'podman run')
+
+    y3 = b2 + 50
+    y = s.begin_band(y3, 'MOUNTED INTO EVERY JOB', 'read-only stores dashed')
+    w4 = (R - L - 24 - 3 * 10) / 4
+    items = [('Image store', ['RAM, loaded at boot'], True), ('Toolchain volume', ['keyed by toolchain.lock'], True),
+             ('Cache in RAM', ['Actions cache server, ccache; saved to disk'], False),
+             ('Work folder', ['on disk, removed with the job'], False)]
+    hs = []
+    for t, sub, ro in items:
+        ls = [x for u in sub for x in wrap(u, w4 - 18)]
+        hs.append(len(wrap(t, w4 - 18, SZ, True)) * 18 + len(ls) * LH + 12)
+    hh = max(hs)
+    stores = []
+    for k, (t, sub, ro) in enumerate(items):
+        stores.append(s.node(L + 12 + k * (w4 + 10), y, w4, t, sub, INK, hh, dash='5 4' if ro else None))
+    b3 = s.end_band(max(b.b for b in stores) + 6)
+    for jb in jobs:
+        s.poly([(jb.cx, b2), (jb.cx, y3 - 2)], INK, 1.6)
+    s.label(jobs[0].cx + 8, (b2 + y3) / 2 + 5, 'mounts')
+    y = b3 + 30
+    y = s.para(L, y, 'The cache server answers only the host and its containers. The machine keeps only caches and '
+               'images; a replacement is one bootstrap script and two secrets.') + 6
+    s.h = y - 6
+    s.out(OUT.parents[1] / 'build-on' / 'diagrams' / 'build-host-inside.svg',
+          'The GitHub queue feeds two long-job slots and a small-job slot; each runs a job container with four stores mounted')
+
+
+@figure
+def live_job_states():
+    s = Svg()
+    y = s.header('A failed job on a GUI.Forms build host',
+                 'The job\'s check fails at once; the container stays, warm, for 20 minutes after its last activity.')
+    gap = 30
+    row = steps_row(s, L, y + 12, R - L,
+                    ['Job runs its phases: configure, compile, test',
+                     'A phase fails: one hilltop event with all its errors',
+                     'Hold: check reports failure; container kept'], gap)
+    hold = row[2]
+    y2 = hold.b + 56
+    half = (R - L - 20) / 2
+    small = s.node(L, y2, half, 'Small fix, in place',
+                   ['gf-job shell, edit, gf-job resume; gf-job publish gives the fix as commits'], INK)
+    large = s.node(L + half + 20, y2, half, 'Larger fix, pushed',
+                   ['the new run hands off; the held job adopts the new head'], INK, h=small.h)
+    s.poly([(hold.cx, hold.b), (hold.cx, y2 - 24), (small.cx, y2 - 24), (small.cx, y2 - 2)], INK, 1.6)
+    s.poly([(hold.cx, y2 - 24), (large.cx, y2 - 24), (large.cx, y2 - 2)], INK, 1.6)
+    y3 = small.b + 50
+    rerun = s.node(L + 60, y3, R - L - 120, 'Rerun the failed phases only',
+                   ['ninja and ccache rebuild only what the fix changed'], GRN)
+    s.poly([(small.cx, small.b), (small.cx, y3 - 2)], GRN, 1.6)
+    s.poly([(large.cx, large.b), (large.cx, y3 - 2)], GRN, 1.6)
+    y = rerun.b + 30
+    y = s.para(L, y, 'Without either, the hold ends after 20 minutes of no activity, or with gf-job release, and the '
+               'container is removed. At most two jobs hold on one host; past that a failure does not hold.') + 6
+    s.h = y - 6
+    s.out(OUT.parents[1] / 'build-on' / 'diagrams' / 'live-job-states.svg',
+          'A failing phase holds the job; a small fix resumes in place, a pushed fix is adopted; only failed phases rerun')
 
 
 if __name__ == '__main__':

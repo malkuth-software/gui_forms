@@ -19,28 +19,176 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 | Linux x86_64 | macOS arm64 | first proof |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
-| Windows arm64 | Windows arm64 | scheduled |
+| Windows arm64 | Windows arm64 | on main |
 | Linux x86_64 | FreeBSD arm64 | test host |
 | Linux x86_64 | FreeBSD x86_64 | test host |
+| Linux x86_64 | Haiku x86_64 | the framebuffer panel builds and runs on the Haiku desktop |
 
 - **works:** built and tested in CI on every change.
-- **scheduled:** built and tested in CI by the daily run and on demand
+- **on main:** built and tested in CI on every push to `main`, on checkpoint pull
+  requests and on demand
   (`aarch64-pc-windows-msvc` on STXlib's own runtime); no other job waits
   for it.
 - **test host:** cross-compiled in CI on the Linux build host and run on a
-  FreeBSD test host over ssh, once the organization turns the jobs on
-  ([FreeBSD](#freebsd)).
+  FreeBSD test host over ssh; the organization variable `FREEBSD_TEST_HOSTS=1`
+  turns the jobs on ([FreeBSD](#freebsd)).
 - **compiles:** the tree builds for the target; running the program needs
   the target system, or Wine for Windows.
 - **first proof:** STXlib's mathematics is compiled and linked for the
-  target and runs there with the same results as the reference build; the
-  whole tree is not yet built this way.
+  target and runs there with the same results as the reference build. The
+  rest of the tree is not built for the pair.
 
-The pairs not listed are not built yet. The measure of done is all
+A pair not listed is not built. The toolchain is complete when all
 twenty-five pairs of the five hosts (Linux x86_64 and arm64, Windows
-x86_64 and arm64, macOS arm64) and the same five targets working alike;
+x86_64 and arm64, macOS arm64) and the same five targets build alike;
 [Anywhere-From-Anywhere C++ compiling Without the Headache](../user/anywhere-from-anywhere.md)
-draws the grid.
+explains why the hosts are the measure and draws the grid.
+
+## Build from your host
+
+Every host starts the same way: put the pinned toolchain and runtime in place for the
+workspace, load the build environment, and build natively. A cross build then adds the
+target's toolchain file, its runtime prefix and the native build's tools
+([Cross builds](#cross-builds)).
+
+```sh
+python3 template_harness/harness/restore_local.py toolchain --platform <platform>
+python3 template_harness/harness/restore_local.py runtime --platform <platform>
+python3 template_harness/harness/restore_local.py env --platform <platform>
+. .ci/local-build-env.sh
+```
+
+`<platform>` is `macos-arm64`, `linux-x64`, `linux-arm64`, `windows-x64` or
+`windows-arm64`. The bootstrap (`template_harness/bootstrap.sh --workspace DIR --project
+gui_forms`) runs these steps for a fresh workspace. `tools/ci_build.py` configures exactly as
+CI does and is the command for a build whose result must match CI's.
+
+| Target | Triple | Toolchain file | Runtime prefix (`GUI_FORMS_LLVM_RUNTIME` unless noted) |
+|---|---|---|---|
+| Linux | `x86_64-linux-gnu`, `aarch64-linux-gnu` | `cmake/llvm.cmake` | `llvm-23.1.7-linux-<arch>-<libc>` |
+| macOS, on a Mac | `arm64-apple-macos14` | `cmake/llvm.cmake` | `llvm-23.1.7-macos14` |
+| macOS, off a Mac | `arm64-apple-macos14` | STXlib's `cmake/macos-from-linux.cmake` | built by STXlib's `tools/macos_runtimes` |
+| Windows | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | `cmake/llvm-windows-msvc.cmake`, `GUI_FORMS_MSVC_RUNTIME=OWN` | `GUI_FORMS_OWN_RUNTIME_SOURCE`, `_PREFIX` and `GUI_FORMS_LIBCXX_PREFIX`, from `tools/own_runtime.py build` |
+| FreeBSD 15.2 | `aarch64-unknown-freebsd15.2`, `x86_64-unknown-freebsd15.2` | `cmake/llvm-freebsd.cmake`, `GUI_FORMS_FREEBSD_TARGET=arm64` or `x64` | `llvm-23.1.7-freebsd-<processor>`; sysroot `GUI_FORMS_FREEBSD_SYSROOT` |
+| Haiku R1 | `x86_64-unknown-haiku` | `cmake/llvm-haiku.cmake` | Haiku's own libstdc++; sysroot `GUI_FORMS_HAIKU_SYSROOT` |
+| The web | `wasm32-unknown-emscripten` | `cmake/emscripten.cmake` | Emscripten's |
+
+### On Linux
+
+The compiler is LLVM's 23.1.7 release archive, installed as `/usr/lib/llvm-23` by
+template_harness's `harness/linux_llvm.py`; `restore_local.py toolchain` prints the package
+installation, which needs sudo. The runtime is the static libc++ that
+`harness/build_linux_runtimes.py` builds for the host's C library.
+
+```sh
+export CC=clang CXX=clang++ OBJCXX=clang++
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm.cmake \
+    -DCMAKE_INSTALL_PREFIX="$PWD/sdk" -DGUI_FORMS_ENABLE_LINUX_HOST=ON
+cmake --build build && cmake --install build
+```
+
+From Linux:
+
+- **macOS.** `tools/build_macos_from_linux.sh arm64`, with `STXLIB_SOURCE` (an STXlib
+  checkout whose macOS declarations were generated on a Mac and committed),
+  `DEVKIT_SOURCE` and `LLVM_SRC` (llvm-project 23.1.7 source) set. It builds the native host
+  tools, the runtimes, STXlib and GUI.Forms installed as an SDK, the devkit's Gallery app
+  bundle against that SDK, and the facts program a Mac runs ([macOS](#macos)).
+- **FreeBSD.** On the build host, with the target's runtime from its toolchain volume:
+
+  ```sh
+  GUI_FORMS_FREEBSD_TARGET=arm64 GUI_FORMS_LLVM_RUNTIME=<llvm-23.1.7-freebsd-aarch64> \
+      python3 gui_forms/tools/ci_build.py --compile-only --host-tools <native build> --testhost-job job
+  ```
+
+  ([FreeBSD](#freebsd)).
+- **Haiku.** The toolchain file reads the sysroot, a copy of a Haiku installation's
+  `/boot/system/develop` and `/boot/system/lib`, from `GUI_FORMS_HAIKU_SYSROOT`, and takes the
+  triple and find rules from template_harness's `harness/cmake/llvm-haiku-target.cmake`.
+  The C++ runtime is Haiku's shared libstdc++, which its Application Kit is built against,
+  so the libc++ 23 rule does not apply; every object is position-independent.
+
+### On a Mac
+
+The compiler is template_harness's `llvm-23.1.7-gf1-macos-arm64` package
+(`harness/pinned_toolchain.py`), the linker the patched `ld64.lld` (`harness/pinned_lld.py`),
+and the runtime libc++, libc++abi and libunwind for macOS 14. The build uses the macOS 15
+SDK of the Command Line Tools or the selected Xcode (`HARNESS_MACOS_SDK` names another).
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm.cmake -DCMAKE_INSTALL_PREFIX="$PWD/sdk"
+```
+
+From a Mac:
+
+- **Windows.** `tools/own_runtime.py build --out <dir>` builds the Windows runtime with
+  Homebrew's `llvm@23` and `lld@23`. A toolchain file names the system before the Windows
+  file:
+
+  ```cmake
+  # windows-from-mac.cmake
+  set(CMAKE_SYSTEM_NAME Windows)
+  include(<gui_forms>/cmake/llvm-windows-msvc.cmake)
+  ```
+
+  Configure as on Windows (below) with `-DCMAKE_TOOLCHAIN_FILE=windows-from-mac.cmake`.
+  The program runs under Wine as it is ([Windows builds](windows-builds.md#from-a-mac-and-under-wine)).
+
+### On Windows
+
+`restore_local.py toolchain --platform windows-x64` extracts LLVM's own
+`clang+llvm-23.1.7-<arch>-pc-windows-msvc` archive, CMake, Ninja and ccache under the
+workspace (`harness/windows_toolchain.json` pins them). `tools/own_runtime.py build --out <dir>`
+builds the own runtime once.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/llvm-windows-msvc.cmake \
+    -DGUI_FORMS_MSVC_RUNTIME=OWN \
+    -DGUI_FORMS_OWN_RUNTIME_SOURCE=<dir>/stxlib \
+    -DGUI_FORMS_OWN_RUNTIME_PREFIX=<dir>/own-runtime \
+    -DGUI_FORMS_LIBCXX_PREFIX=<dir>/libcxx \
+    -DGUI_FORMS_ENABLE_WINDOWS_HOST=ON
+```
+
+`tools/build_macos_from_linux.sh` runs on Windows as on Linux.
+
+### An application
+
+An application cross-builds against a GUI.Forms SDK installed for its target, with the same
+toolchain file: `-DCMAKE_TOOLCHAIN_FILE=<the target's file>`,
+`-DCMAKE_PREFIX_PATH=<target SDK>` and `-DGUI_FORMS_HOST_TOOLS_DIR=<native SDK>`.
+`tools/build_macos_from_linux.sh` builds the devkit's Gallery this way.
+
+### How a pair's output is checked
+
+| Check | What it proves | Where |
+|---|---|---|
+| The configure's refusals | the compiler, linker and C++ library are the pinned ones | `cmake/llvm.cmake`, `CMakeLists.txt` |
+| `own_runtime.py evidence` | a Windows build searched only the own runtime's include directories, linked `stxlib_libc.lib`, never `ucrtbase.lib`, and every image imports system DLLs only | CI, every Windows build |
+| `check_unwind_unique.py` | no macOS image lists a function twice in `__unwind_info` | CI, every macOS link |
+| `facts_check` | STXlib's macOS declarations match the SDK: the facts program built both ways prints the same facts on a Mac | STXlib `tools/macos_api/facts_check.sh` |
+| The FreeBSD test hosts | a FreeBSD cross build's tests pass on FreeBSD | `freebsd-arm64-test`, `freebsd-x86_64` |
+| The Wine smoke scripts | a Windows build from a Mac opens the Gallery, takes six clicks by stable ID and closes through `WM_CLOSE` | `tools/run_windows_wine_smoke.sh` |
+
+### When a pair fails
+
+| The configure or build says | Cause | Fix |
+|---|---|---|
+| a compiler other than Clang 23.1 | another clang on `PATH`, or a CMake cache from another compiler | load `.ci/local-build-env.sh`; use a fresh build tree |
+| `No ld.lld beside <clang>`, or `GUI_FORMS_LLD is ...` | lld missing from the compiler's release, or another linker named | install LLVM 23.1.7 whole; clear `GUI_FORMS_LLD` |
+| `Set GUI_FORMS_LLVM_RUNTIME to the LLVM 23.1.7 ... runtime prefix` | no runtime for the target | `restore_local.py runtime`, or the target's `build_*_runtimes.py` |
+| `GUI_FORMS_LLVM_RUNTIME ... is not a FreeBSD runtime` | the Linux runtime given to a FreeBSD build | name `llvm-23.1.7-freebsd-<processor>` |
+| `This build runs <tool> ... at build time and cannot run the one it builds` | a cross build without host tools | build natively at the same commit; pass `GUI_FORMS_HOST_TOOLS_DIR` |
+| `A FreeBSD build reads the target from template_harness's ...`, or Haiku's | no template_harness beside the checkout | check it out beside `gui_forms/` at `harness.lock`'s commit |
+| macOS: no macOS 15 SDK | no Command Line Tools or Xcode with SDK 15 | install them, or name one with `HARNESS_MACOS_SDK` |
+| macOS: not the patched `ld64.lld` | Homebrew's lld found first | `pinned_lld.py`, or `GUI_FORMS_LLD_OVERRIDE` with a build of the pin |
+| Windows evidence names a path outside the own runtime | a MinGW, Visual C++ or Windows SDK directory reached the build | remove it from `INCLUDE`, `LIB` and `PATH`; rebuild the runtime |
+
+A pair that builds but fails its check is a defect of the pair: record the host, target,
+commit and check, and fix the cause. A check is never loosened to pass.
 
 ## One pinned toolchain
 

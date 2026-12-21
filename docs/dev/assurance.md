@@ -1,22 +1,16 @@
 # High-integrity software engineering
 
-GUI.Forms is developed in STXC, a dialect of C++20 designed for high-integrity software. STXC incorporates selected provisions of the Joint Strike Fighter Air Vehicle C++ coding standards, MISRA C++:2023, AUTOSAR C++14 and the SEI CERT C and C++ coding standards, together with additional requirements developed for GUI.Forms and its companion library, STXlib.
+High-integrity software engineering is the practice of building software whose behavior can be relied on and examined: every operation has a defined outcome, every resource has a stated bound, and every claim about the system can be checked against the system itself. Flight software, rail signalling and medical devices are built this way. GUI.Forms and STXlib apply the same practice to a general-purpose graphical toolkit, while keeping what makes such a toolkit useful: dynamic allocation, polymorphism, asynchronous execution, runtime composition and extensive interaction with foreign code.
 
-The principal objective of the language is to eliminate undefined behavior by construction wherever practical, and to make the conditions under which the remaining operations are valid explicit and independently verifiable.
+This page describes how the implementation meets each objective of that practice. The language the implementation is written in, STXC, has its own pages: [STXC rules](../user/reliability-stxc.md) lists each rule with what enforces it, and [STXC and published standards](../user/reliability-stxc-standards.md) maps it to JSF AV C++, MISRA C++:2023, AUTOSAR C++14 and CERT.
 
-This objective extends to the design of the libraries themselves. GUI.Forms implements its own facilities for memory allocation, object lifetime, type conversion, concurrency, numerical computation and I/O. Each facility defines the conditions under which it operates, the resources it consumes and the behavior of its interfaces when those conditions cannot be met.
-
-Much of this work concerns properties that are difficult to establish in conventional C++ programs, particularly those employing dynamic allocation, polymorphism, asynchronous execution and extensive interaction with foreign code. These facilities are fundamental to a general-purpose graphical environment. GUI.Forms retains them, subject to a set of restrictions on their implementation and use.
-
-The resulting programming model supports dynamically constructed interfaces, runtime composition, data binding, multithreaded computation and programmatic inspection within a common framework of ownership, execution and failure semantics.
-
-The same engineering requirements apply to the ordinary desktop distribution. For applications requiring a more restricted execution environment, GUI.Forms additionally supports a high-integrity build configuration with explicit control over external inputs, runtime dependencies, implementation selection and memory provisioning.
+GUI.Forms implements its own facilities for memory allocation, object lifetime, type conversion, concurrency, numerical computation and I/O. Each defines the conditions under which it operates, the resources it consumes and the behavior of its interfaces when those conditions cannot be met. The same requirements govern the ordinary desktop distribution. A high-integrity build configuration additionally fixes the program's external inputs, runtime dependencies, implementation selection and memory provisioning.
 
 ## Engineering objectives
 
 The development of GUI.Forms and STXlib is organized around the following properties.
 
-- **Defined behavior.** Operations have specified domains, observable effects and failure semantics. Invalid states are excluded from the representation wherever possible.
+- **Defined behavior.** Operations have specified domains, observable effects and failure semantics. Invalid states are excluded from the representation.
 - **Memory integrity.** Storage has an identifiable owner, an extent and a lifetime. Access to storage is subject to the validity of all three.
 - **State integrity.** The relationships between objects remain consistent across modification, transfer of ownership, reentrant execution and destruction.
 - **Determinism.** Operations whose results are specified to be reproducible retain those results across supported implementations, architectures and execution paths.
@@ -24,30 +18,15 @@ The development of GUI.Forms and STXlib is organized around the following proper
 - **Fault containment.** The consequences of a failure are defined at the interface through which it can occur. Recovery is permitted where the program can establish a valid continuation.
 - **Verifiability.** The implementation permits mechanical examination of its conformance to these properties, including static analysis, exhaustive enumeration, model checking and deductive proof.
 
-## Language design and coding standards
+## The language
 
-**How much expressive freedom can a software system retain while substantially reducing the number of invalid programs its implementation language permits?**
-
-STXC answers this question in part by distinguishing four kinds of restrictions.
-
-| Restriction | Application in GUI.Forms |
-|---|---|
-| Constructs excluded from the language subset | An uninitialized local variable, a C-style cast or a switch that omits an enumerated value violates the implementation rules. |
-| Constructs permitted only through designated interfaces | A property conversion goes through the common conversion facilities. A call into application code goes through an interface that defines its failure behavior. |
-| Constructs whose correctness depends on mechanically established conditions | A property with a dependent range identifies the property that determines its bound. A generated numerical kernel can be examined for every address it will read or write. |
-| Constructs requiring an explicit engineering justification | A reference held across a possible reallocation requires an account of why the reference remains valid. A recursive operation identifies the bound on its depth and the stack space it consumes per level. |
-
-Prohibiting recursion entirely is one established approach to stack predictability. STXC permits bounded recursion subject to requirements concerning its maximum depth and stack consumption. A graphical toolkit has intrinsically hierarchical data structures. Menus, documents, visual elements and accessibility objects all admit a natural recursive description.
-
-The distinction between depth and size is important. A menu containing 1,024 items can be shallow. A menu containing only a few items can consist entirely of nested submenus. GUI.Forms limits both dimensions independently. Its [menu validator][menu] carries the depth of the current branch and a count of the items in the entire tree. Only the former determines how many instances of the recursive function can be active at once.
-
-The [STXC rules](../user/reliability-stxc.md) identify the enforcement mechanism for each requirement. [STXC and published standards](../user/reliability-stxc-standards.md) gives the correspondence with the source standards and the reasons for individual departures.
+The implementation is written in STXC, a dialect of C++20 whose rules exclude undefined behavior by construction and make the conditions of the remaining operations explicit. A rule either excludes a construct, admits it only through a designated interface, admits it under a mechanically established condition, or requires a written engineering justification beside it. [STXC rules](../user/reliability-stxc.md) gives each rule and its enforcement; the sections below describe what the rules make possible at the scale of the system.
 
 ## Lower-diagonal dependency structure
 
 A language restriction governs what a function may do. An architectural restriction governs which parts of the system that function may depend on. GUI.Forms applies both forms of restriction within the implementation of a single library.
 
-The [layer manifest][layers] establishes an order for twelve library layers. Within the core library it establishes a second order for nine areas of the implementation. Presentation values and theme data precede display recording, dispatch and tracking. The control tree, its surface root and its window follow. The style resolver comes last.
+The [layer manifest][layers] establishes an order for fourteen library layers. Within the core library it establishes a second order for nine areas of the implementation. Presentation values and theme data precede display recording, dispatch and tracking. The control tree, its surface root and its window follow. The style resolver comes last.
 
 The effect of this ordering is visible in a **design structure matrix**. The same areas appear on both axes in the same order. A row identifies the area being examined. A column identifies an area whose types it uses. Read the first nine rows and columns as a square.
 
@@ -57,9 +36,9 @@ The effect of this ordering is visible in a **design structure matrix**. The sam
 
 In a strictly lower-triangular matrix every dependency leads to an earlier area. Following any sequence of dependencies must therefore end. A cycle would require at least one step in the opposite direction.
 
-This gives an engineer two useful ways to read the same figure. Reading **across a row** identifies the definitions needed to understand an implementation. Reading **down a column** identifies the direct users of a definition that may need attention when it changes. The numbers count distinct type names. A type used in a single declaration and a type used in every frame each contribute one.
+An engineer reads the figure two ways. Reading **across a row** identifies the definitions needed to understand an implementation. Reading **down a column** identifies the direct users of a definition that may need attention when it changes. The numbers count distinct type names. A type used in a single declaration and a type used in every frame each contribute one.
 
-Consider the relationship between a theme and a control. A theme describes how the appearance of a control depends on its state, its ancestors and the window in which it is presented. It would be natural to implement the entire operation within the theme. Doing so would make the implementation of the theme depend on much of the object hierarchy that already depends on it.
+A theme describes how the appearance of a control depends on its state, its ancestors and the window in which it is presented. Implementing the entire operation within the theme would make the implementation of the theme depend on much of the object hierarchy that already depends on it.
 
 GUI.Forms separates the description of a style from its application. The theme supplies the values and rules. The [resolver][resolver] has access to the theme, the actual control, its ancestry and the presenting window. It is placed after all of them. The breadth of the resolver's responsibilities is visible in its row. The corresponding dependencies are absent from the implementation of the theme.
 
@@ -73,7 +52,7 @@ The amber cells identify the exceptions. Each identifier denotes a particular re
 
 ![The four exceptions visible in the matrix. E7 permits names in theme declarations, E1 connects a control to its root, E2 identifies the presenting window and E3 permits a reference to a rule set.](../user/diagrams/layer-matrix-exceptions.svg)
 
-The distinction between E1 and E7 is instructive. E1 permits a small, specified interface back to the root. E7 permits the public declarations of a theme to name `Control` and `Window`. The implementations that need the definitions of those types reside further down the matrix. A programmer can consequently express the natural relationship between a theme and a control in the public API without introducing the same relationship throughout the implementation.
+E1 and E7 differ in kind. E1 permits a small, specified interface back to the root. E7 permits the public declarations of a theme to name `Control` and `Window`. The implementations that need the definitions of those types reside further down the matrix. A programmer therefore expresses the natural relationship between a theme and a control in the public API without introducing the same relationship throughout the implementation.
 
 An entry above the diagonal identifies a departure from the selected order. Whether it closes a cycle depends on the existence of a return path. The return path between the tree and its root is intentional. Its extent is part of the design.
 
@@ -89,7 +68,7 @@ The matrix covers the nine ranked areas of core and their relationships with the
 
 ## Correctness by construction
 
-The distinction between detecting an invalid operation during execution and designing an interface through which the operation cannot be expressed in the first place is central to STXC.
+An invalid operation can be detected while the program runs, or made impossible to express. GUI.Forms prefers the second:
 
 | Technique | Engineering purpose |
 |---|---|
@@ -103,7 +82,7 @@ The distinction between detecting an invalid operation during execution and desi
 
 The property system preserves static type information even in an interface that can be assembled at run time. A compiled property has a declared type. Reading it returns that type. Applying [`as_type`](../user/properties.md#types-and-conversions-as_type) with a supported widening conversion gives the programmer a value of the destination type directly.
 
-When the application obtains a property by name or discovers the destination type at run time, the conversion may have no valid result. The return type expresses that possibility. The same conversion rules serve the C++ application, the binding system and the form reader.
+When the application obtains a property by name or discovers the destination type at run time, a conversion can have no valid result. The return type expresses that possibility. The same conversion rules serve the C++ application, the binding system and the form reader.
 
 The representation of an operation's result follows the same principle. `Optional` distinguishes the presence of a value from its absence. `OperationResult` distinguishes a successful result from an error. Each represents a choice that would otherwise have to be maintained by agreement between several independent variables.
 
@@ -147,6 +126,8 @@ A handler can also change the state of an object while the function that called 
 
 ### Bounds on work and elapsed time
 
+Recursion is bounded, not forbidden. A graphical toolkit's data is hierarchical: menus, documents, visual elements and accessibility objects all have a natural recursive description. Each recursive function states its maximum depth and its stack consumption per level. Depth and size are bounded separately: a menu of 1,024 items can be shallow, and a menu of a few items can be all nested submenus. The [menu validator][menu] carries the depth of the current branch and a count of the items in the whole tree, and only the depth decides how many of its frames can be active at once.
+
 The [dispatcher limits][dispatch] distinguish outstanding work from work performed in a single turn. At most 4,096 posted callbacks can wait. A turn takes a snapshot and runs at most 1,024 callbacks. Work posted by one of those callbacks waits for a later turn.
 
 These limits bound the size of the queue and the number of callbacks in a turn. A bound on elapsed time would additionally require bounds on the callbacks themselves, contention, scheduling and any services they invoke. The application and its execution environment determine those quantities.
@@ -159,13 +140,13 @@ STXlib specifies the arithmetic used by its elementary functions. The kernels as
 
 The scalar and SIMD implementations share a numerical contract. This permits a change in the number of independent values evaluated by an instruction while preserving the specified result of each evaluation. The implementation can exploit parallel arithmetic without requiring the compiler to relax the floating-point rules.
 
-For binary64 sine, cosine and tangent, the published certificates cover an error of at most 0.51 ulp for arguments from 2⁻²⁷ through 2³² radians in magnitude. The analysis accounts for argument reduction, approximation and rounding. [Reproducible floating point](../user/reliability-math.md) develops the construction and gives the domains of the individual results.
+For binary64 sine and cosine, the published certificates bound the error at 0.51 ulp for arguments up to 2³² radians in magnitude. The analysis accounts for argument reduction, approximation and rounding. [Reproducible floating point](../user/reliability-math.md) develops the construction and gives the domains of the individual results.
 
 Higher-level calculations also depend on the order in which intermediate results are combined. The [progressively self-sorting Fourier transform](../user/fourier.md) illustrates the relationship between the mathematical decomposition of an operation, the order of arithmetic and the arrangement of data in memory.
 
 ## External interfaces and fault containment
 
-A software component inherits assumptions from every facility on which it depends. The [STXlib membrane](../user/reliability.md#the-stxlib-membrane) reduces the number of those assumptions that vary with the operating environment. It supplies common implementations of allocation, synchronization, file operations, stream I/O, text processing and arithmetic. The native hosts retain direct responsibility for windowing, input and accessibility services.
+A software component inherits assumptions from every facility on which it depends. The [STXlib membrane](../user/reliability.md#the-same-rules-on-every-host) reduces the number of those assumptions that vary with the operating environment. It supplies common implementations of allocation, synchronization, file operations, stream I/O, text processing and arithmetic. The native hosts retain direct responsibility for windowing, input and accessibility services.
 
 ### External data
 
@@ -212,7 +193,7 @@ A property established mathematically at the algorithmic level may still depend 
 | Deductive proof | Properties following from stated premises, potentially over unbounded domains. |
 | Binary inspection | Properties of the compiled and linked artifact, including its dependencies and the presence or absence of selected implementation paths. |
 
-[Why trust GUI.Forms?](../user/why-trust-gui-forms.md) examines the scope and assumptions of individual results. The [model records][runs] associate each concurrency argument with its declaration and source inputs so that a change to either reopens the corresponding obligation.
+[GUI.Forms evidence](../user/why-trust-gui-forms.md) examines the scope and assumptions of individual results. The [model records][runs] associate each concurrency argument with its declaration and source inputs so that a change to either reopens the corresponding obligation.
 
 ## Relationship to established assurance standards
 
@@ -228,7 +209,7 @@ When several applications share one display, each needs to know which input belo
 
 The [ARINC 661 study](arinc-661.md) follows an imported definition through layer selection, control state and the return of an event to the application. The [OpenBridge study](openbridge.md) examines how a change of presentation affects the interpretation of the same data. ARINC defines the application interface. OpenBridge supplies working components for visual and behavioral comparisons.
 
-For a reproducible result, preserve the source profile, definition and resource versions, ordered application updates, input actions and timing. Record the state and outgoing events at each observation point. A second implementation should be able to replay the sequence without using GUI.Forms to derive the expected answers.
+For a reproducible result, preserve the source profile, definition and resource versions, ordered application updates, input actions and timing. Record the state and outgoing events at each observation point. A second implementation then replays the sequence without using GUI.Forms to derive the expected answers.
 
 ### Common Criteria evaluation assurance levels
 
@@ -240,7 +221,7 @@ The Common Criteria define a security evaluation in terms of a particular target
 
 **EAL4.** A modular design and an implementation representation (`ADV_TDS.3` and `ADV_IMP.1`) permit a reviewer to trace requirements into the implementation. The layer manifest and the source analysis described above establish which modules may depend on one another. A security evaluation also requires correspondence between those modules and the security functions they implement.
 
-**EAL5.** Semi-formal interface and design specifications (`ADV_FSP.5` and `ADV_TDS.4`) require precision about interactions between components. GUI.Forms expresses selected interfaces in machine-readable declarations, including the precedence of simultaneous errors. The extent of those declarations determines how much of the implementation they describe.
+**EAL5.** Semi-formal interface and design specifications (`ADV_FSP.5` and `ADV_TDS.4`) require precision about interactions between components. GUI.Forms expresses its window, host-session and C ABI interfaces in machine-readable declarations, including the precedence of simultaneous errors. The extent of those declarations determines how much of the implementation they describe.
 
 **EAL6.** The [allocator's page proof][page-proof] establishes an ownership invariant over arbitrarily many modeled operations. Its conclusion extends beyond any finite collection of test schedules. A formal security policy model (`ADV_SPM.1`) has a different scope. It must describe the policy enforced by the security functions of the target of evaluation and establish the required correspondence.
 

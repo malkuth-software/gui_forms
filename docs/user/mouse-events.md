@@ -91,7 +91,7 @@ sequence is dropped.
 
 Other gestures:
 
-- **The release lands elsewhere.** A release that is no longer over the
+- **The release lands elsewhere.** A release that is not over the
   pressed control raises only `MouseUp` and `MouseCaptureChanged`. This also
   holds for the second press of a double-click. A press that wanders and comes
   back still clicks.
@@ -279,9 +279,9 @@ shown. Each finger is its own contact, routed to the window it landed on
 until it lifts. Where the glass lies on the desktop is learned from the
 system's own pointer: the mouse press macOS makes for the first finger is
 paired with the report that caused it, and every later pair refreshes the
-mapping, so rearranged displays are followed. The first finger waits a few
-milliseconds at most for that press, and a press that comes before any
-report waits as long for one, so the order of arrival does not matter; a
+mapping, so rearranged displays are followed. The first finger waits at
+most 16 ms for that press, and a press that comes before any report waits
+as long for one, so the order of arrival does not matter; a
 press no report explains is delivered as the mouse's, as its original
 event, so drags and window moves start from it. Only a press on a touch
 screen's mapped glass, or any press while a touch screen not yet mapped

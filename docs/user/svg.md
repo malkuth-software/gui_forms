@@ -49,13 +49,13 @@ if (opened.document) {
 `SvgItem` is retained. `set_document`, `set_item` and `set_drawing` record
 the source and request layout. The next measure reads the item and compares
 it with the picture shown. The control repaints only when the picture or
-its box changed. A new document whose item reads the same causes no
+its box changed. Another document whose item reads the same causes no
 repaint. `item_error()` gives the refusal of an item that shows nothing. A
-client rectangle of another size scales the item uniformly and centres it.
+client rectangle of another size scales the item uniformly and centers it.
 
 `set_drawing` shows a whole drawing, such as a pack's two-tone icon, at
 its own viewport, fitted to the client rectangle. `set_colours` sets this
-control's colour slots and requests paint. Several controls can share one
+control's color slots and requests paint. Several controls can share one
 immutable drawing or document.
 
 ## Text in drawings
@@ -100,7 +100,7 @@ GUI.Forms SVG text covers SVG 1.1 and SVG Tiny 1.2 text:
 | `xml:lang`, `lang` | the shaper's language system; fallback tries the faces drawn for the language first (Korean Han from the Korean face) |
 | `font`, `glyph`, `missing-glyph`, `hkern`, `vkern` | SVG fonts, used when the family list names one before a generic family: first glyph match in document order, `orientation`, `lang`, kerning by `u1`/`u2` and `g1`/`g2`; glyph orientations, vertical text and `textPath` as for the bundled faces |
 | `arabic-form` | from the Unicode joining types over U+0600 to U+06FF, U+0750 to U+077F and U+08A0 to U+08FF (marks transparent, ZWJ and tatweel join-causing), across element boundaries within a text chunk; presentation forms U+FB50 to U+FDFF and U+FE70 to U+FEFF are already shaped and do not join |
-| text after `textPath` | a new chunk at the end of the path |
+| text after `textPath` | a chunk of its own, starting at the end of the path |
 
 The reader resolves positions, chunks, lines and visual order. The
 outliner gives each chunk's bidi levels and shapes each run as the

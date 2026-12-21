@@ -1,115 +1,175 @@
-# High-bandwidth sockets
+# STXlib I/O loop
 
-High-bandwidth sockets make it practical to distribute computation.
-A program can put its renderer, data acquisition, storage, instrumentation
-or computational engine in another process, or on another machine, without
-the cost of communicating between them dictating the architecture of the
-program.
+STXlib's I/O loop, `stxlib::io::Loop` in
+[`stxlib/io.hpp`](https://github.com/malkuth-software/stxlib/blob/6790bc266c0908b6e8cf8905b5a17984e0b81cc6/include/stxlib/io.hpp),
+moves bytes over pipes and sockets with all of its memory allocated by
+`Loop::create`: a fixed table of streams, one receive window per stream and
+a fixed set of send lanes per stream. A slow peer fills that memory and then
+slows down; it never makes the program allocate. GUI.Forms runs its MCP
+attach endpoint and its hosted-content channels on this loop. Windows Forms
+has no counterpart. The nearest .NET type is `System.IO.Pipelines`, whose
+`PipeOptions` pause and resume the writer at byte thresholds; Qt's
+`QAbstractSocket` buffers without limit unless `setReadBufferSize` sets one.
 
-Consider a software-defined radio. The radio samples continuously, a
-processor transforms the samples, and a graphical application displays
-the spectrum. These have good reasons to run independently. How much
-freedom you have to separate them depends substantially on how cheaply
-you can move data between them.
+Its latency against blocking pipes, and why it matters for reliability, is in
+[Reliability by design](reliability.md#io-that-never-makes-the-program-allocate).
 
-There is also an important relationship between bandwidth and latency.
-A transport capable of sustaining ten times the application’s ordinary
-demand can absorb a burst of activity and return to idle quickly. A
-transport operating near saturation accumulates work. Even small,
-interactive requests can suffer from that accumulation.
+## Limits fixed at creation
 
-## Readiness and completion
+`LoopLimits` sets the loop's memory once. The total is streams × (window +
+lanes × lane size), plus small records; nothing is allocated later.
 
-**Linux’s `epoll` reports readiness.** You ask the operating system which
-sockets can make progress, then perform the transfers yourself.
+| Field | Default | Range `create` accepts |
+|---|---:|---|
+| `streams` | 64 | 1 to 4,096 (`maximum_streams`) |
+| `listeners` | 4 | 0 to 64 (`maximum_listeners`) |
+| `lanes` | 8 | 1 to 16 (`maximum_lanes`) |
+| `lane_bytes` | 8 KiB | 64 B to 16 MiB |
+| `receive_window_bytes` | 64 KiB | 256 B to 1 GiB |
 
-**Windows I/O completion ports (IOCP) report completion.** You submit
-operations, and the operating system tells you when they have finished.
+A value out of range fails `create` with `invalid_argument`; sizes that
+overflow fail with `limit_exceeded`. On Emscripten `create` returns
+`unsupported`: the browser host takes its input from page events and has no
+loop.
 
-Both have attractive properties. Readiness gives the application
-considerable freedom over memory ownership and scheduling. Completion
-lets the operating system carry out outstanding work without the
-application repeatedly attending to it.
+## Threads
 
-The difficulty with Linux’s edge-triggered [`epoll`](https://man7.org/linux/man-pages/man7/epoll.7.html)
-becomes particularly interesting under sustained traffic. A socket
-announces that data has arrived. If you read everything until the call
-returns `EAGAIN`, a sufficiently busy socket can monopolize the thread.
-If you stop early and go back to sleep, the socket might never announce
-the remaining data.
+One thread serves a loop. `LoopThread::start` gives it a dedicated thread;
+a headless program can call `Loop::run` or `Loop::serve` on its own thread
+instead. Every other call (`claim`, `send`, `publish`, `retire`, `resume`,
+`close`, `stop` and the handle calls) is safe from any thread and never
+waits. Events run on the serving thread with no lock of the loop held; they
+must return normally. The waiter never waits on a producer, a consumer or a
+peer, so no thread waits on the thread that has to wake it (rule
+[STXC-CONC-W](reliability-stxc.md#threads-waits-and-callbacks)).
 
-## The STXlib hybrid
+## Backends
 
-STXlib combines readiness and completion in a single I/O loop. The loop
-can remember that a socket is ready, leave an operation in progress with
-the operating system, and resume work when the application itself makes
-room for more data.
+| Host | Mechanism | Registration | How the loop learns of work |
+|---|---|---|---|
+| Linux | `epoll`, edge-triggered | once per handle; `EPOLL_CTL_DEL` before `close` | readiness edge |
+| macOS, FreeBSD | `kqueue`, `EV_CLEAR` | once per handle | readiness edge |
+| Any POSIX host with `STXLIB_IO_POLL` | `poll` | `pollfd` array rebuilt per wait | readiness level |
+| Windows | I/O completion port | handle associated once; `FILE_SKIP_COMPLETION_PORT_ON_SUCCESS` | completion packet |
 
-The operating system contributes information to a set of bitmasks.
-So do the application’s producers and consumers. A producer publishing a
-message, a consumer releasing storage, a socket becoming readable and an
-outstanding Windows operation completing can all make a stream eligible
-for service. Each stream occupies the same bit position in every mask.
+Readiness and completion feed the same scheduler, shown in the figure: an
+edge, a packet, a producer's publish and a consumer's retire each set the
+stream's bit in a mask word, one word per 64 streams. A pass computes the
+set of streams to run from those words and walks it from a rotating cursor,
+so no stream is always first.
 
-The I/O thread evaluates those masks together and serves the resulting
-set of streams in rotation. A busy receiver gets approximately one
-window’s worth of work per pass. If the thread stops there, it keeps
-the stream’s readable bit set. The other streams get their turns, and
-the thread already knows whether it has reason to remain awake.
+![Linux readiness, Windows completions and application activity feed the same stream scheduler. A receiver that uses its turn keeps its readable bit for the next pass. A consumer returning storage and a producer publishing data can each start another pass without another socket event. In the receive window the display holds block 1 while block 3 arrives. The send operation gathers X₁ and X₂ from separate lanes before sending Y.](diagrams/hybrid-io.svg)
 
-![Linux readiness, Windows completions and application activity feed the same stream scheduler. A receiver that uses its turn keeps its readable bit for the next pass. A consumer returning storage and a producer publishing data can each start another pass without a new socket event. In the receive window the display holds block 1 while block 3 arrives. The send operation gathers X₁ and X₂ from separate lanes before sending Y.](diagrams/hybrid-io.svg)
+Edge-triggered `epoll` reports a socket once. A reader that drains to
+`EAGAIN` lets a busy socket hold the thread; a reader that stops early loses
+the edge. The loop reads at most one window per stream per pass and keeps
+the stream's `readable` bit set when it stops short, so the next pass reads
+again without another edge and the other streams take their turns.
 
-Follow a continuous stream of radio samples through the receive path.
-If the receiver uses its turn while data is still arriving, the loop
-can service a tuning command on another socket and come back to the
-samples without waiting for another event from Linux. If the display
-still holds all the receive storage, the loop pauses that stream.
-Releasing the samples can make it runnable again.
+On Windows, a TCP socket is read with `recv` up to `WSAEWOULDBLOCK`, then a
+zero-byte overlapped `WSARecv` serves as the readiness probe: its packet
+means data or the end, and no receive buffer is lent to the kernel while
+the stream is idle. A named pipe is probed the same way with a zero-byte
+`ReadFile`, after `PeekNamedPipe` reports nothing available. A write that
+the kernel cannot take at once continues as an overlapped operation, and
+its range stays lent to the kernel; the packet returns it.
 
-On Windows, STXlib uses completion to obtain readiness. When a TCP
-socket has no more data to offer, the thread submits a zero-byte
-receive. Its completion tells the thread to try the socket again
-without having committed a receive buffer to the kernel. The thread
-can then read directly into its own window. A write that cannot finish
-immediately can continue asynchronously. Windows retains the outstanding
-range until the operation completes.
+## Receive window
 
-## Who owns the bytes?
+Each stream's window is a buffer with a consumer end (`head`) and the
+loop's end (`tail`). `StreamOptions` fixes the stream's framing and
+delivery.
 
-Each direction has a producer advancing one end of a window and a
-consumer advancing the other. On receive, the I/O thread adds bytes at
-the tail. The application can work with a view of those bytes in place
-or keep a portion of the window for another thread. Returning that
-portion, called a *grant*, lets the head advance.
+| `Framing` | One message is |
+|---|---|
+| `newline` (default) | bytes up to `\n`, without it and a trailing `\r` |
+| `bytes` | the bytes one read adds |
+| `length_prefixed` | a 4-byte little-endian length, then that many bytes |
 
-On send, several application threads can prepare messages concurrently.
-Each claims space in a fixed set of buffers called *lanes*, encodes
-directly into that space and publishes its message. The I/O thread
-gathers the lanes in ticket order and can send several in one system
-call. If a whole message will not fit, the producer gets
-`SendResult::would_block` and keeps ownership of the message.
+| `Delivery` | The message's bytes stay valid |
+|---|---|
+| `in_place` (default) | for the duration of the `message` event |
+| `granted` | from delivery to the consumer's `retire(grant)`, called on any thread once per grant, in delivery order |
 
-In the figure, the two pieces of message X occupy separate lanes.
-The thread passes their addresses to `writev` or `WSASend` in sequence,
-followed by the address of Y. It can put the bytes in the right order
-without first copying them into a contiguous buffer.
+A message longer than `message_limit` ends the stream with
+`StreamEnd::oversized`; with `Oversized::skip` (newline, in place) the line
+is dropped and one message with `oversized` set reports it. When the window
+is full the stream pauses: the loop issues no read, the kernel buffer
+fills and the peer's writes slow. Reads resume once retires free
+`resume_room_bytes` (default a quarter of the window). A consumer that
+cannot take a message returns `Take::would_block` from the event; the
+message stays in the window and is delivered again after `Loop::resume`.
 
-A successful Linux write and a completed Windows write advance the
-same end of the send window. The rest of the system can be indifferent
-to which mechanism accomplished the transfer.
+## Send lanes
 
-## Closing a connection
+A producer claims lanes, encodes its message directly into them and
+publishes it. One compare-exchange on the stream's gate word checks the
+stream's generation, that it is accepting and that enough lanes are free;
+a ticket fixes the message's place in the stream. The waiter gathers
+published lanes in ticket order into one `writev` or `WSASend`, so a
+message split across lanes is sent without being copied into one buffer.
 
-Ownership also matters when a connection closes. Linux’s `epoll` has
-had vulnerabilities involving [circular registrations](https://ubuntu.com/security/CVE-2012-3375)
-and [the lifetime of a file during a poll](https://nvd.nist.gov/vuln/detail/CVE-2024-38580).
-STXlib registers each socket once and removes the registration before
-closing the descriptor. On Windows, a write may already have finished when the
-request to cancel it arrives. Windows still owes the loop a result.
-The loop reserves the old connection’s slot until every operation has
-reported back. A new connection can then reuse that slot safely.
-A late result can never be mistaken for a write on the new connection.
+| `SendResult` | Meaning |
+|---|---|
+| `accepted` | the message is published |
+| `would_block` | too few free lanes; nothing claimed, and `writable` follows when lanes free |
+| `refused_closed` | the stream is closing, closed or receive-only |
+| `refused_stale` | the `StreamId` names no live stream |
+| `refused_oversized` | the message needs more lanes than the stream has |
 
-See [STXlib’s send lanes and receive windows](built-on-stxlib.md),
-[the window loop](the-window-loop.md), [MCP in desktop applications](mcp.md)
-and the [stream interface](https://github.com/malkuth-software/stxlib/blob/6790bc266c0908b6e8cf8905b5a17984e0b81cc6/include/stxlib/io.hpp).
+```cpp
+#include <stxlib/io.hpp>
+
+#include <cstdint>
+#include <string_view>
+
+// Writes one newline-terminated reply straight into the stream's lanes.
+stxlib::io::SendResult send_line(stxlib::io::Loop& loop, stxlib::io::StreamId stream, std::string_view text) {
+    const std::size_t total = text.size() + 1U;
+    stxlib::io::LaneClaim claim = loop.claim(stream, total);
+    if (!claim.claimed()) {
+        return claim.result(); // would_block: the caller keeps the reply and retries on writable
+    }
+    std::size_t written = 0U;
+    for (std::uint32_t index = 0U; index < claim.segment_count(); ++index) {
+        const stxlib::MutableView<stxlib::Byte> lane = claim.segment(index);
+        for (std::size_t position = 0U; position < lane.count() && written < total; ++position) {
+            lane[position] = written < text.size() ? static_cast<stxlib::Byte>(text[written]) : stxlib::Byte{'\n'};
+            ++written;
+        }
+    }
+    return claim.publish(written);
+}
+```
+
+A claimed ticket holds back later tickets while it is unpublished, so a
+producer never waits between `claim` and `publish`. Publishing zero bytes
+abandons a claim and keeps the order.
+
+## Closing a stream
+
+`close(stream, CloseMode)` is sticky and reaches the waiter as a mask bit.
+`flush` writes the published tickets while the peer takes them, then
+closes; `discard` closes at once. The slot then owes debts: lanes still
+claimed, grants not retired and, on Windows, operations still lent to the
+kernel. `CancelIoEx` cancels them, and a write that had already finished
+still delivers its packet. The slot stays reserved while any debt is open;
+paying the last one advances its generation and frees it. A packet whose generation does
+not match the slot's is counted as stale and never applied, so a late
+result cannot reach the connection that reuses the slot.
+
+## Present limits
+
+- Windows has no TCP listening and no platform has TCP `connect`: TCP
+  sockets are adopted with `Loop::adopt`. Local endpoints are AF_UNIX on
+  POSIX and named pipes on Windows, open to the same user's processes only.
+- The loop has no deadlines. Hang detection reads `Loop::progress()` and
+  `stream_progress()` from outside the loop.
+- Synchronous Windows handles, terminals and files enter through
+  `BlockingEdge`, one thread per direction.
+
+## See also
+
+- [Built on STXlib](built-on-stxlib.md)
+- [GUI.Forms window loop](the-window-loop.md)
+- [MCP in desktop applications](mcp.md)

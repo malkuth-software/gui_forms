@@ -16,9 +16,9 @@ and operate it. Even the code that responds to a change can remove
 the control that sent the notification.
 
 GUI.Forms preserves that freedom by limiting the states its own code
-can express. **When several parts of the interface must agree, store
-the value once. When two states exclude each other, make it impossible
-to represent both at once.**
+can express. Where several parts of the interface must agree, the value
+is stored once. Where two states exclude each other, no representation
+holds both.
 
 This principle extends from the properties an application sees to the
 dialect of C++ in which the toolkit is written and the library that
@@ -51,39 +51,33 @@ the geometry the control kept. A button drawn in one place and
 sensitive in another would be the spatial equivalent of the dial
 with two readings.
 
-## A language for describing valid states
+## States that cannot contradict themselves
 
-GUI.Forms and its supporting libraries use **Standard Technical
-eXtended C++ (STXC)**. This dialect of C++20 combines library types,
-rules for writing C++ and tools that enforce those rules across a
-project. Its [sources](reliability-stxc-standards.md) include the
-Joint Strike Fighter air vehicle C++ standards, AUTOSAR, MISRA and
-SEI CERT. Its own [rules](reliability-stxc.md) address the lifetimes
-and interactions of objects in a dynamic program.
+GUI.Forms and STXlib are written in STXC, a dialect of C++20 whose
+[rules](reliability-stxc.md) govern the lifetimes and interactions of
+objects in a dynamic program. Its effect on an interface shows in the
+types a program handles.
 
-Consider the result of opening a file. If a record holds a success
-flag, a file and an error, it can describe a success with no file
-or a failure with a file still open. Every caller has to know which
-fields to trust.
+A record that holds a success flag, a file and an error can describe a
+success with no file, or a failure with a file still open, and every
+caller has to know which fields to trust. STXlib's `OperationResult<T>`
+holds either a value or an error. Named factories construct each
+alternative in the same storage, so producing the value settles the
+question of success, and no second field can contradict it.
 
-STXlib's `OperationResult<T>` holds either a value or an error. Named
-factories construct each alternative in the same storage. Producing the
-value settles the question of success. No second field can contradict
-it.
-
-Sometimes even the possibility of failure can be removed. A program
-can request the value of a property in another type.
+Some failures are removed outright. A program can request the value of a
+property in another type:
 
 ```cpp
 const std::string caption = (*button).visible.as_type(gui_forms::types::string);
 ```
 
-Every Boolean has a string representation. The compiler selects the
-conversion and the caller receives a string. A conversion that can
-fail is unavailable in this form. A property editor that discovers
-the target type at run time uses the other form of `as_type`. Its
-result can be empty, which leaves an empty string free to mean exactly
-what the user typed.
+Every Boolean has a string representation, so the compiler selects the
+conversion and the caller receives a string; a conversion that can fail
+is unavailable in this form. A property editor that discovers the target
+type at run time uses the other form of `as_type`, whose result can be
+empty, which leaves an empty string free to mean exactly what the user
+typed.
 
 ## How a change becomes visible
 
@@ -91,18 +85,18 @@ Some relationships depend on the running application. The type
 `double` alone cannot express *between this slider's current minimum
 and maximum*. The slider can.
 
-Suppose it reads 80 on a scale of 0 to 100. The program changes the
-scale to run from 0 to 60.
+A slider reading 80 on a scale of 0 to 100 receives a new scale:
 
 ```cpp
 (*slider).set_range(0.0, 60.0);
 ```
 
-By the time the first range notification reaches the application,
-the reading is already 60. If a binding refuses the proposed value,
-it has its opportunity to do so while the old reading and both old
-limits are still in place. The application never receives a range
-notification with a maximum of 60 and a reading of 80.
+The control clamps the reading to 60 first. It then asks a bound value to
+accept 60 while the old reading and both old limits are still in place,
+so a binding that refuses leaves everything as it was. Only then does it
+store the limits and the reading together and notify. The first range
+notification already reads 60: no handler ever sees a maximum of 60 with
+a reading of 80.
 
 Track bars, scroll bars and progress bars inherit this behavior from
 [RangeControl](../api/generated/gui_forms.RangeControl.rst). The relationship
@@ -117,9 +111,9 @@ reports the value to accessibility software can use the result.
 
 ## An event can outlive its sender
 
-An application should be able to close a document from its own Close
-button. In C++ that perfectly ordinary action can destroy the object
-whose member function is still on the stack.
+An application closes a document from its own Close button. In C++ that
+ordinary action can destroy the object whose member function is still on
+the stack.
 
 GUI.Forms treats every call into application code as a point at which
 ownership may change. Events, overridable control methods, layout,
@@ -128,7 +122,7 @@ When the caller needs to continue afterwards, it can observe its own
 lifetime through a small record that survives independently. It can
 learn that it was destroyed without reading any of its former storage.
 
-There is a useful simpler case. When the call is the last thing the
+When the call is the last thing the
 sender does, the sender can dispense with the lifetime record for
 that call. The source distinguishes these two forms. The build examines
 what follows a final call as well as how the call was made.
@@ -140,12 +134,12 @@ contents unchanged are separate promises.
 
 ## The library beneath the controls
 
-The controls rely on the [common runtime](reliability.md#the-stxlib-membrane)
+The controls rely on the [common runtime](reliability.md#the-same-rules-on-every-host)
 for the behavior of their storage, threads and calculations.
 
 ### Memory that describes itself separately
 
-STXlib retains the thread heaps and size classes of mimalloc's design.
+STXlib's allocator extends mimalloc's thread heaps and size classes.
 Its [allocator](reliability-memory.md) records the availability of a
 block in two bits outside the page. The allocator can find free space
 a word at a time. It can establish whether an address begins a live
@@ -186,9 +180,9 @@ can reject a proposed edit. These outcomes belong to the operations
 that produce them. Each needs a way to tell its caller what happened
 and what it still owns.
 
-Consider instead a handler that throws after other observers have
-acted on a change. Simply restoring the old value would leave those
-observers acting on a history the control now denies. Where there
+A handler can throw after other observers have acted on a change.
+Restoring the old value would then leave those observers acting on a
+history the control denies. Where there
 is no defined recovery, GUI.Forms records the defect and stops the
 process. A logical stack preserves the context of the failure through
 exception unwinding. [Error handling](reliability-errors.md) describes
@@ -208,7 +202,7 @@ request is absent from the program. A separate
 [memory policy](../dev/strict_forms.md) can give the application a
 fixed region in which to allocate.
 
-The last question belongs to the people responsible for the instrument.
-How can they establish that the program they ship has the properties
-they depend on? [Why trust GUI.Forms?](why-trust-gui-forms.md) follows
-that question from the design of a control to the delivered binary.
+The people responsible for the instrument still have to establish that
+the program they ship has the properties they depend on.
+[GUI.Forms evidence](why-trust-gui-forms.md) follows that from the
+design of a control to the delivered binary.

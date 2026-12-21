@@ -1,0 +1,19 @@
+# GUI.Forms
+
+> GUI.Forms is a retained-mode C++20 desktop toolkit for macOS, Windows and Linux. A GUI.Forms program launched with `--mcp-shared` or `--mcp-fcfs` is a Model Context Protocol server: on its standard input and output, on a socket only its user account can reach (a named pipe on Windows), and through a command folder of named pipes. `nc -U <socket>` is a complete client; a first line that is not JSON opens a plain-text console.
+
+An agent reads the control tree, operates controls by stable ID with the user's permission, and checks each act's reply for what changed. A program that is not serving MCP can be run with `--mcp` to print its help.
+
+## Start here
+
+- [GUI.Forms MCP server](https://gui-forms.readthedocs.io/en/latest/user/mcp.html): what a client gets, the launch modes, and how it compares with platform automation
+- [Talk to a running program](https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html): launch flags, finding the socket, the console, the command folder, control and help
+- [GUI.Forms MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-tools.html): every tool a program serves, with its arguments
+- [GUI.Forms AI mode](https://gui-forms.readthedocs.io/en/latest/user/ai-mode.html): what the user sees while a model holds control
+- [GUI.Forms MCP skills](https://gui-forms.readthedocs.io/en/latest/user/mcp-skills.html): the skills a program serves (SEP-2640), their digests, and how a program adds its own
+
+## More
+
+- [Read a program's state over MCP](https://gui-forms.readthedocs.io/en/latest/user/mcp-reading-state.html)
+- [GUI.Forms MCP limits and failures](https://gui-forms.readthedocs.io/en/latest/user/mcp-limits-and-failures.html)
+- [Add a program's own MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-program-tools.html)

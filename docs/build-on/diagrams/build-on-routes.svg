@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 614" width="680" height="614" font-family="Portsmouth, sans-serif" role="img" aria-label="A developer machine pushes to GitHub; Linux jobs go to the build host, macOS and Windows jobs to hosted runners"><defs><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs><rect width="680" height="614" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">Where a GUI.Forms program builds</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">The developer&#x27;s machine and every CI job take the same prebuilt GUI.Forms SDK. Linux</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">jobs run on your own build host; jobs that must run on macOS or Windows stay on</text>
+<text x="20.0" y="94.0" font-size="14" fill="#57606a">hosted runners.</text>
+<rect x="20" y="118.0" width="640" height="108.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="140.0" font-size="14" fill="#1f2328" font-weight="700">YOUR MACHINE</text>
+<rect x="32.0" y="154.0" width="196.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="130.0" y="174.0" font-size="14" fill="#1f2328" text-anchor="middle">new-app: the app, its</text>
+<text x="130.0" y="192.0" font-size="14" fill="#1f2328" text-anchor="middle">GUI.Forms pin, its first</text>
+<text x="130.0" y="210.0" font-size="14" fill="#1f2328" text-anchor="middle">commit</text>
+<rect x="242.0" y="154.0" width="196.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="340.0" y="183.0" font-size="14" fill="#1f2328" text-anchor="middle">build.py: fetch the</text>
+<text x="340.0" y="201.0" font-size="14" fill="#1f2328" text-anchor="middle">prebuilt SDK, build, test</text>
+<polyline points="229.0,187.0 241.0,187.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="452.0" y="154.0" width="196.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="550.0" y="183.0" font-size="14" fill="#1f2328" text-anchor="middle">git push to a pull</text>
+<text x="550.0" y="201.0" font-size="14" fill="#1f2328" text-anchor="middle">request</text>
+<polyline points="439.0,187.0 451.0,187.0" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a8c959f)"/>
+<rect x="20" y="272.0" width="640" height="108.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="294.0" font-size="14" fill="#1f2328" font-weight="700">GITHUB</text>
+<rect x="32.0" y="308.0" width="196.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="130.0" y="328.0" font-size="14" fill="#1f2328" text-anchor="middle">Releases: SDK, object</text>
+<text x="130.0" y="346.0" font-size="14" fill="#1f2328" text-anchor="middle">cache and runtime per</text>
+<text x="130.0" y="364.0" font-size="14" fill="#1f2328" text-anchor="middle">platform</text>
+<rect x="242.0" y="308.0" width="196.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="340.0" y="328.0" font-size="14" fill="#1f2328" text-anchor="middle">Job queue: one job per</text>
+<text x="340.0" y="346.0" font-size="14" fill="#1f2328" text-anchor="middle">workflow job and matrix</text>
+<text x="340.0" y="364.0" font-size="14" fill="#1f2328" text-anchor="middle">leg</text>
+<rect x="452.0" y="308.0" width="196.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="550.0" y="337.0" font-size="14" fill="#1f2328" text-anchor="middle">Pull request: checks</text>
+<text x="550.0" y="355.0" font-size="14" fill="#1f2328" text-anchor="middle">report here</text>
+<polyline points="550.0,226.0 550.0,270.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="508.0" y="241.0" width="37.0" height="17" fill="#ffffff"/>
+<text x="542.0" y="253.0" font-size="14" fill="#57606a" text-anchor="end">push</text>
+<polyline points="451.0,341.0 439.0,341.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="20" y="440.0" width="430.0" height="90.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="462.0" font-size="14" fill="#1f2328" font-weight="700">BUILD HOST (LINUX)</text>
+<rect x="32.0" y="476.0" width="196.0" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="130.0" y="496.0" font-size="14" fill="#1f2328" text-anchor="middle">Runner slot: one job in</text>
+<text x="130.0" y="514.0" font-size="14" fill="#1f2328" text-anchor="middle">one fresh container</text>
+<rect x="242.0" y="476.0" width="196.0" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.3"/>
+<text x="340.0" y="496.0" font-size="14" fill="#1f2328" text-anchor="middle">Caches in RAM: Actions</text>
+<text x="340.0" y="514.0" font-size="14" fill="#1f2328" text-anchor="middle">cache, ccache, images</text>
+<rect x="464.0" y="440.0" width="196.0" height="90.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="476.0" y="462.0" font-size="14" fill="#1f2328" font-weight="700">HOSTED</text>
+<rect x="476.0" y="476.0" width="172.0" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="562.0" y="496.0" font-size="14" fill="#57606a" text-anchor="middle">macOS and Windows</text>
+<text x="562.0" y="514.0" font-size="14" fill="#57606a" text-anchor="middle">jobs that run there</text>
+<polyline points="340.0,374.0 340.0,438.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="257.2" y="416.0" width="77.8" height="17" fill="#ffffff"/>
+<text x="332.0" y="428.0" font-size="14" fill="#57606a" text-anchor="end">Linux jobs</text>
+<polyline points="340.0,404.0 562.0,404.0 562.0,438.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="438.9" y="416.0" width="118.1" height="17" fill="#ffffff"/>
+<text x="554.0" y="428.0" font-size="14" fill="#57606a" text-anchor="end">macOS, Windows</text>
+<text x="20.0" y="560.0" font-size="14" fill="#57606a">Every job, wherever it runs, reads the release of the GUI.Forms build its pin names</text>
+<text x="20.0" y="578.0" font-size="14" fill="#57606a">and reports its check to the pull request. A tree that passed once is not built again</text>
+<text x="20.0" y="596.0" font-size="14" fill="#57606a">(GUI.Forms atomic cached CI).</text>
+</svg>

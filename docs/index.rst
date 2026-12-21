@@ -10,6 +10,7 @@ GUI.Forms documentation
 
    User Guide <user/index>
    API reference <api/index>
+   Build on GUI.Forms <build-on/index>
    Contributors: build from source <building/index>
    Development <dev/index>
    Release notes <release/index>
@@ -20,7 +21,7 @@ toolkit for C++20. It includes a software renderer, a text engine, a
 declarative form language and native desktop hosts for macOS, Windows
 and Linux.
 
-An application should create a control once and change it as the
+An application creates a control once and changes it as the
 application changes. The tree itself is dynamic. A document editor can
 add a view, move it to a different panel, build a toolbar from the
 commands in a plug-in and discard the whole view when the document
@@ -41,7 +42,9 @@ arithmetic and I/O in STXlib. :doc:`Reliability by design
 
 Start with :doc:`your first window <user/first-window>`, compare
 :doc:`Windows Forms and GUI.Forms <user/for-windows-forms-developers>`,
-or :doc:`inspect a running application <user/mcp>`.
+or :doc:`inspect a running application <user/mcp>`. To build and test a
+GUI.Forms program on your own machines, read :doc:`So you want to build on
+GUI.Forms <build-on/index>`.
 
 `Download programs <https://github.com/malkuth-software/gui_forms/releases/latest>`_ ·
 `Source code <https://github.com/malkuth-software/gui_forms>`_ ·
@@ -129,3 +132,31 @@ or :doc:`inspect a running application <user/mcp>`.
             :click-parent:
 
             To the contributor's guide
+
+    .. grid-item-card::
+        :img-top: _static/index-images/agents.svg
+        :text-align: center
+
+        Agents and MCP
+        ^^^
+
+        Launched with ``--mcp-shared`` or ``--mcp-fcfs``, every GUI.Forms
+        program is an MCP server on a socket only its user account can
+        reach (a named pipe on Windows); ``nc -U`` on that socket is a
+        complete client. An agent inspects the control tree, operates
+        controls with the user's permission and verifies the result in the
+        reply.
+
+        +++
+
+        .. button-ref:: user/mcp
+            :expand:
+            :color: secondary
+
+            The MCP server
+
+        .. button-ref:: user/talk-to-a-program
+            :expand:
+            :color: secondary
+
+            Talk to a running program

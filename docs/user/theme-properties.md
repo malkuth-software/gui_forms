@@ -13,14 +13,14 @@ the properties by area and covers text and fonts; the detail pages cover the res
 
 | Area | Properties | Details |
 |---|---|---|
-| fills | `background-color`, `background-image`, `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither`, `gradient-stucco`, `rim-relief`, `rim-shade`, `rim-light`, `overlay-image` | [Theme fills and gradients](theme-fills.md) |
+| fills | `background-color`, `background-image`, `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither`, `gradient-stucco`, `overlay-image` | [Theme fills and gradients](theme-fills.md) |
 | images in fills | linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()` | [Theme fills and gradients](theme-fills.md) |
 | borders | `border`, `border-<edge>`, `border-width`, `border-color`, `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`), `border-radius` (1 to 4 values), `border-image`, `outline`, `outline-style` (`auto`, `solid`, `dotted`, `none`), `outline-offset`, `default-outline`, `keylines`, `shape` | below |
-| shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (on a control), `glow`, `glow-placement`, `surface-finish`, `reflection` | [Theme fills and gradients](theme-fills.md#seats), [Theme filters, masks and shapes](theme-filters-and-masks.md#reflections) |
+| shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (optional `spread()` on a control or named part), `glow`, `glow-placement`, `surface-finish`, `reflection` | [Seats](theme-fills.md#seats), [Text shadows](theme-fills.md#text-shadows), [Reflections](theme-filters-and-masks.md#reflections) |
 | filters and blending | `filter`, `mix-blend-mode`, `isolation`, `mask-image` (up to 4 layers), `mask-mode`, `mask-composite`, `mask-size`, `mask-position`, `mask-repeat` | [Theme filters, masks and shapes](theme-filters-and-masks.md) |
 | presentation | `opacity`, `scale`, `translate` | animated by `transition` ([Motion](theme-language.md#motion)) |
 | shape | `transform` (`rotate()`, `scale()`) and `clip-path` (`polygon()`, `path()`), on a material | [Theme filters, masks and shapes](theme-filters-and-masks.md) |
-| primitives and effects | `primitive`, `bake` and the light-map parameters, the texture generators, `effect`, `effect-primary`, `effect-secondary` | [Theme light maps, generators and effects](theme-light-maps.md) |
+| primitives and effects | `primitive` (including [dithered plates](theme-fills.md#dithered-plates)), `bake` and the light-map parameters, the texture generators, `effect`, `effect-primary`, `effect-secondary` | [Theme light maps, generators and effects](theme-light-maps.md) |
 | text | `color`, `muted-color`, `glyph-color`, `fill-text-color`, `font` | below |
 | fonts | `font-family`, `font-size` (4px to 96px, or em of the control's own size), `font-weight` (`normal`, `bold`, 100 to 900), `font-style` (`normal`, `italic`), `letter-spacing` (`normal`, px or em) | below |
 | dials, overlays, progress stripes, node canvas | `stroke-width`, `needle-shape`, `scrim-color`, `ring-style`, the `stripe-` properties, the node canvas's part fields | [Control-specific theme properties](theme-control-parts.md) |
@@ -37,6 +37,12 @@ These are warnings that drop the declaration: `rotate`, `transform-origin` and t
   focus cue, a part whose name ends `-focus` such as `list-box::part(row-focus)`,
   `::part(cell-focus)` or `::part(tab-focus)`, takes them too, and a rule naming the cue
   sets its ring over the family's. On any other part they are dropped with a warning.
+- `focus-mark: none | <width> <inset> <share>`, on an inner focus cue only, draws a bar
+  `<width>` wide at the cue's leading edge in place of its ring, inset from top and bottom
+  by the lesser of `<inset>` and `<share>` of the cue's height (a number up to 0.5 or a
+  percentage up to 50%), in the focus color. Forced colors, `outline-style: solid` and
+  dotted focus keep the ring. GUI.Theme sets `::part(row-focus), ::part(cell-focus)
+  { focus-mark: 2px 4px 25%; }`.
 - `default-outline: <width> <color>`, on a control, is the default button's second
   perimeter.
 - `keylines` is `none`, or one or two comma-separated rings of one to four colors in box
@@ -66,8 +72,9 @@ label.heading { font-family: "Portsmouth Rapids", Carlito; }
 text-box.code { font-family: Selawik, monospace; }
 ```
 
-The bundled families are `Portsmouth Rapids`, `Carlito`, `Cousine` and `Selawik`
-([GUI.Forms factory bundle](factory-bundle.md)). The first listed family the program has draws
+The bundled families are `Portsmouth Rapids`, `Carlito`, `Cousine`, `Selawik`,
+`Selawik Semibold`, `Arimo`, `Tinos` and `Portsmouth Mono`
+([GUI.Forms factory bundle](factory-bundle.md#families-and-uses)). The first listed family the program has draws
 first, with its face nearest the requested weight and slant. Faces are never
 synthesized: Selawik has no italic, so italic text draws its upright face. The other
 families follow in order, and the role's faces draw whatever no family covers.
@@ -77,13 +84,14 @@ A role's family written alone stands for its role: `Portsmouth Rapids` is `contr
 beginning with a role's family takes that role, and any other list the content role.
 `monospace` as the last entry is the monospace role.
 
-CSS generic families, unquoted, may appear anywhere in the list and draw bundled
-families. CSS leaves a generic's face to the browser; GUI.Forms maps them:
+CSS generic families, unquoted, can stand anywhere in the list and draw bundled
+families. CSS leaves a generic's face to the browser; GUI.Forms maps them
+(`generic_font_families`):
 
 | Generic | Draws |
 |---|---|
-| `sans-serif`, `system-ui`, `ui-sans-serif`, `ui-rounded` | Carlito |
-| `serif`, `ui-serif`, `cursive`, `fantasy`, `math`, `fangsong` | Carlito |
+| `sans-serif`, `system-ui`, `ui-sans-serif`, `ui-rounded`, `cursive`, `fantasy`, `math`, `fangsong` | Carlito |
+| `serif`, `ui-serif` | Tinos |
 | `monospace`, `ui-monospace` | Cousine |
 | `emoji` | no family: the bundled emoji face draws emoji in every font |
 
@@ -93,10 +101,13 @@ next family or the role draws. When no family in the list is available and no ro
 written, the declaration is dropped with that warning. A list holds at most five
 families.
 
-The font properties belong to rules that match a control. A rule naming a part, or a
-state such as `:hover`, may not declare them, because a font is a layout input and states
-change without a layout. They may differ by color scheme under
-`@media (prefers-color-scheme: dark)`. A font set in code (`set_font`) wins over the
+A font is a layout input, and a control's states change without a layout, so the font
+properties are the control's at rest. They are admitted on a control and on a named part
+(`group-box::part(caption)`); a named part's font can follow its states, and the
+control lays the part out for the widest of them. They are warning W107
+(`property_not_admitted`), dropping the declaration, on a role, in a state rule that
+names no part, in a relation-fact rule and in a `:family()` rule. They can differ by color
+scheme under `@media (prefers-color-scheme: dark)`. A font set in code (`set_font`) wins over the
 theme's. A change of the resolved font measures the control again. `font-variant`,
 `font-stretch`, `line-height` and the rest of CSS typography are warnings.
 

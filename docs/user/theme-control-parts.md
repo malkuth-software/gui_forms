@@ -156,8 +156,8 @@ The contrast is 0% to 3%; anything outside refuses the theme.
 
 A procedural layer is one of the GUI.Forms theme engine's patterns, generated per display
 scale in integer arithmetic (the same bytes on every host) in an idle frame, never inside
-a paint, and baked into the window's part cache; until its pattern is made, a layer
-changes nothing. It stays at its tile's own size at every zoom, so the grain stays sharp.
+a paint, and baked into the window's part cache; a layer draws nothing while its pattern
+is being made. It stays at its tile's own size at every zoom, so the grain stays sharp.
 Each layer is at most 3% contrast, clamped again when painted. The pattern darkens toward
 black, or in dark lightens toward white, by its strength times its contrast. In dark the
 layers are screened instead of multiplied, at the same contrast; multiplied, they would
@@ -167,9 +167,9 @@ A finish layer is a property of the canvas's world: each device pixel is the fin
 that world position, at the window's scale times the zoom, so the finish has no period
 and no seam, pans with the canvas and grows as it zooms in. White and a light gray keep
 it a grain only. The window paints it in tiles of 128 device pixels in idle frames and
-keeps them within a 32 MiB budget, least recently used first: panning reuses them, a new
-zoom paints new ones, and until a tile is painted its place shows no finish. Adjacent
-tiles join exactly, since each pixel depends only on its world position. A glint is
+keeps them within a 32 MiB budget, least recently used first: panning reuses them, another
+zoom paints its own, and a tile waiting to be painted shows no finish. Adjacent
+tiles join exactly, because each pixel depends only on its world position. A glint is
 refused, because its light stands over its surface's center, which a world has none of.
 A theme that wants the texture in dark declares `:root { color-scheme: light dark; }`, as
 any theme with a dark variant does.

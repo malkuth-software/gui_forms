@@ -1,92 +1,150 @@
 # GUI.Forms themes
 
-A theme decides how every control looks: its faces, borders, colors, fonts
-and motion. Themes are written in a subset of CSS. The program chooses its
-theme. A form never does: a form names roles with `classes`, and the theme
-gives each role its look. This page is the task guide. [The theme
-language](theme-language.md) is the reference for everything a sheet may say.
+A program chooses a theme; a form names what each control is for. Colors,
+relief, fonts and transitions live in the theme, so a second program gets the
+same treatment from the same controls. In WPF terms a theme is a merged
+`ResourceDictionary` of control templates and visual states, except that it
+never names a control class and ships no compiled code. See
+[the theme language](theme-language.md) for the sheet syntax and
+[user themes](user-themes.md) for application policy.
 
-There are three ways to give a program its look, and they combine:
+## GUI.Theme
 
-1. Use a **built-in theme** as it is: GUI.Forms' own (`gui-forms`, the
-   default), the Windows-familiar `windows-professional`, or one of the
-   familiar themes.
-2. Write a **theme package**: a sheet compiled onto a base, for the program's
-   own roles and adjustments.
-3. Let the user pick a **user theme**, which the program allows and checks
-   ([User themes](user-themes.md)).
+GUI.Forms ships one theme for current programs, GUI.Theme (`gui-theme`). It is
+the default for a bare window and the base every package compiles onto. It
+draws the stock controls of the Gui.Prototype base on a flat structure with
+GUI.Forms' depth model: lit faces, sunk wells and dithered light fields in
+place of uniform gradients.
 
-## The built-in themes
+| | Depth | Color |
+|---|---|---|
+| Palette | fixed blue and gold | one accent family from a chart |
+| System accent | ignored | followed when `follows_host` is true |
+| Latched tool | gold plate | accent shade |
+| Pointer over a row | dithered field under the letters | accent outline |
+| Schemes | light and night | light and night |
 
-`gui-forms` is GUI.Forms' own theme, light and dark, and the default: a
-window shows it until the program chooses another, and packages compile onto
-it unless the base (`ApplicationConfig::theme.base`,
-`ThemeCompileOptions::base`, or `GF_THEME_BASE_WINDOWS_PROFESSIONAL` in the
-C ABI) names `windows-professional`, the stock Windows-familiar theme, light
-and dark. Both are written in the theme language: their control families
-come from a floor sheet of `:family()` blocks, read once into the theme's
-recipes when it is first built, and the parts the GUI.Forms theme engine paints (strips,
-tabs, the ribbon, scroll bars, headers, docking captions) from a parts sheet
-that is the first sheet of every package compiled onto them.
+Build either treatment with `build_gui_theme`:
 
-`windows-professional` blends Windows 2000 (raised push buttons and sunken
-fields, softened), Office 2003 (blue-silver tool strips and menu bars,
-orange-gold command highlights, gradient title strips on headers and
-docking captions) and Office 2007 (light blue ribbon tabs and command plane,
-a restrained split gloss, rounded highlights), touched toward Windows 10:
-crisp one-unit borders, low saturation, flat large surfaces and a solid
-focus rectangle, with depth kept in gentle gradients and shadows. Its text
-is Selawik, the bundled Segoe UI-like face, at 12 px (`font-family: Selawik`).
+```cpp
+#include <gui_forms/gui_forms.hpp>
 
-The **familiar themes** recreate looks that Windows and macOS users
-recognize. They are written in the theme language, and none of them uses a
-vendor's bitmaps:
+void choose_color(gui_forms::Application& application) {
+    const gui_forms::GuiThemeSeed choice{
+        .accent = gui_forms::Color::rgba(220, 55, 106),
+        .follows_host = false,
+        .mode = gui_forms::GuiThemeMode::color};
+    const gui_forms::PerceptualThemeBuild built = gui_forms::build_gui_theme(choice);
+    if (built.build.diagnostics.empty() && built.build.theme) {
+        (*application.resources()).set_theme(built.build.theme);
+    }
+}
+```
+
+`build_gui_theme({})` is Depth and ignores the system accent, including later
+changes. In Color, `follows_host` rebuilds the theme on
+`system_colour_hints_changed`; the [color chart](theme-values.md#system-colors)
+maps a hint to an authored hue family, and each surface takes its own
+lightness within that family.
+
+A chooser lists `built_in_themes()`: show each `title` and save its `id`,
+never a row number. A project without its own floor inherits
+`ThemeBase::gui_theme`; the Gallery's project sheet keeps the ID `gallery`.
+`ThemeBase::gui_forms` and `ThemeBase::windows_professional` are
+chosen by explicit request.
+
+## Which color belongs where
+
+- **Feature.** The application owns colors that carry identity or content:
+  a painting, its palette wells, a game emblem, a warning symbol. They keep
+  their meaning when the accent changes. For an interactive label on a
+  feature surface, name its foreground and background as a pair and give a
+  forced-color fallback.
+- **Accent.** In Color one input chooses a family. A check mark, a filled
+  meter, a selected row and a default action each take a different
+  lightness within it. The label on the default action must read at the
+  lightest point of its face.
+- **Chrome.** Set the backdrop and the highlights separately. A trough
+  belongs to the backdrop; its thumb catches light. Only the thumb and the
+  hovered end target rise above the track. A stronger accent never tints
+  the whole window.
+
+## Selection and pointer feedback
+
+A chosen item stays chosen until the user changes it, so it keeps a steady
+background while another row is under the pointer (`selection-field:
+persistent` in the floor, the default). The keyboard position has its own
+cue; forced colors keep the system focus treatment.
+
+| Part | Depth | Color |
+|---|---|---|
+| Selected list row | blue ground and stronger label | accent shade and a short leading inset |
+| Another row under the pointer | [dithered field](theme-fills.md#dithered-plates) below the letters | accent outline |
+| Menu command | the field follows the pointer | the outline follows the pointer |
+| Selected characters | continuous blue band | continuous band in the accent family |
+
+A menu command has no selection to leave behind; a check beside it still
+records a setting. A popup owns its outer shadow once.
+
+## Ribbon
+
+The open tab meets the command plane at its light edge. A closed tab takes a
+shallow shade under its top line, and its sloping side casts the shadow; the
+outline and the shadow share one curve, also when the tab starts between
+device pixels. Commands keep their raised hover on the plane. In Depth a
+latched tool on the blue ribbon is gold and stays gold after release; a
+stand-alone ribbon gallery selects in blue.
+
+For contextual help, set `Ribbon::help_button_visible` and handle
+`help_button_clicked()`. Tab reaches Help after the last visible tab and
+before the commands; Enter or Space requests help for the selected tab, and
+Shift+Tab walks back along the same path. The stock key is
+`ribbon::part(help-button)` with `ribbon::part(help-label)`; a program that
+already has its own button there gives it the `ribbon-help` class.
+
+## Compound controls
+
+A drop-down editor is a well and an arrow key. Its value stays on the paper
+while the key lights. Style the key by its role so a date field, a lookup and
+a combo box respond alike, and set corners on the named part that owns the
+edge. Here the two arrow keys of a date editor meet at a square seam and only
+the outer corners round:
+
+```css
+date-time-picker::part(drop-down)       { border-radius: 0 4px 4px 0; }
+date-time-picker::part(increment-arrow) { border-radius: 0 4px 0 0; }
+date-time-picker::part(decrement-arrow) { border-radius: 0 0 4px 0; }
+```
+
+In Depth the keys take a blue reflection in light. In Color the face stays
+neutral and the operating edge takes the accent. A change of illumination
+never changes layout or target size. In the night scheme the buttons, editor
+arrows, scroll bar thumbs and the Help key share one capsule reflection,
+lit across each thumb's short axis, over a dark tray so the thumb's position
+stays legible.
+
+The devkit's [Gallery theme review](https://github.com/malkuth-software/gui_forms_devkit/blob/main/docs/building-the-programs.md#pages-that-exercise-the-theme)
+lists the Gallery pages that exercise these treatments together.
+
+## Compatibility themes
+
+The IDs below are deprecated and absent from `built_in_themes()`.
+`built_in_theme_named(id)` and `built_in_theme(id)` resolve them for saved
+settings and existing programs, and `build_candy_theme` and
+`build_perceptual_theme` build Candy and Lodestone. GUI.Forms does its best not
+to make breaking changes, it is moving toward a stable ABI, and there have been
+few changes since 1.0.
 
 | ID | Look | Reference | Color schemes |
 |---|---|---|---|
+| `gui-forms` | Gui.Prototype, also `gui-prototype` | none | light and derived dark |
 | `classic` | Windows 2000 bevels on #d4d0c8 | Windows 2000's standard scheme and frame controls | light |
 | `modern-flat` | flat, with unmistakable boundaries, hover and focus | none | light |
 | `xp-style` | Luna-like plates with navy frames | XP.css | light |
 | `windows7-style` | Aero-like; opaque (no window glass) | 7.css | light |
 | `macos-style` | translucent plates with round corners; AppKit's accent default button, checked wells and drop button | Puppertino, AppKit | light and dark |
-| `windows-professional` | the stock Windows-familiar theme (above) | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
+| `windows-professional` | the Windows-familiar stock theme: raised buttons, sunken fields, blue-silver strips, Selawik at 12 px | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
 | `glossy-messenger` | the lavender instant-messenger look of the late 2000s: warm off-white stock, a glass menu bar in the caption's purple, lilac rows and tabs | screenshots of a 2009 desktop messenger, sampled pixel by pixel; no names, logos or icons | light |
-| `lodestone` | self-adjusting: layers, states, text and accent derived from one color by the perceptual depth rules; `build_perceptual_theme` builds it from any color | none | light and dark |
-| `candy` | one dye washed over white paper, every surface the accent at a strength; `build_candy_theme` builds any dye, and as a program theme it follows the host's accent | a 2009 desktop messenger's lavender chrome | light |
-| `gui-material` | one near-neutral plane with a faint blue-green bias, shelves sunk into it, and illuminated keys lit by a soft green lamp; `build_gui_material_theme` builds it from a seed | none | light and dark |
-| `nacre` | a creased pearl-and-paper sheet over its keys: one matte paper ground, satin keys seated above it, blue-slate ink and a sea-teal accent | the Nacre material study (Pocket Reference, Mockups) | light |
-| `euclid` | a chalk construction on a school slate: one dusted green board, keys and wells drawn in chalk, sky blue, yellow and rose accents | the Euclid material study (Pocket Reference, Mockups) | light and dark (one board) |
-
-The reference systems' faces are not bundled: each of these themes
-draws its controls in the bundled body face at the reference size (11 px for
-Tahoma 8 pt in `classic`, `xp-style` and `glossy-messenger`, 12 px for Segoe UI 9 pt in
-`windows7-style`, 13 px for the macOS system face).
-
-```cpp
-#include <gui_forms/gui_forms.hpp>
-
-namespace gf = gui_forms;
-
-void show_classic(gf::Application& application) {
-    const std::shared_ptr<const gf::Theme> classic = gf::familiar_theme(gf::FamiliarTheme::classic);
-    (*application.resources()).set_theme(classic);   // every window sharing the resources
-}
-```
-
-- `familiar_theme_named("xp-style")` finds a theme by its ID, and
-  `familiar_theme_id` gives the ID back.
-- Each theme is built on first use and kept for the life of the program.
-  `familiar_theme_build` also returns the build's diagnostics and its measured
-  work.
-- A light-only theme shows its light records in a dark color scheme. High
-  contrast is derived for every theme from its color roles.
-- Where a reference color would put an enabled control below the contrast
-  gate (4.5:1 for text, 3:1 for boundaries, glyphs and focus), the color is
-  changed to meet it, and the sheet's comment names each change. Disabled
-  controls keep the reference's colors, as WCAG exempts inactive
-  components.
-- A familiar theme is a theme a window shows, not a base a package compiles
-  onto. To show one in a single window, call `window.set_theme(theme)`.
 
 ## A theme package
 
@@ -100,7 +158,7 @@ themes/my_app/
 
 ```json
 {
-  "format": "gui-forms-theme/1",
+  "format": "gui-forms-theme/2",
   "name": "my_app",
   "version": "1.0.0",
   "engine": ">=0.3",
@@ -109,12 +167,15 @@ themes/my_app/
 ```
 
 A manifest may also give `title`, the name a program shows for the theme;
-`order`, a whole number below 10^9; and `accent`, the `#rrggbb` colour the
-theme is written in. The themes GUI.Forms ships are the folders in
+`order`, a whole number below 10^9; `accent`, the `#rrggbb` color the
+theme is written in; and `deprecated`, `true` for a theme kept only for
+saved settings. The themes GUI.Forms ships are the folders in
 `assets/themes` and, for the themes written in C++, one file each in
-`src/core/theme/built_in_themes`. The build registers every one it finds
-(`built_in_themes()`), listed by `order` and then by name, so adding or
-removing a folder or a file is the whole change.
+`src/core/theme/built_in_themes`, whose registration sets `.deprecated`.
+The build registers what it finds. `built_in_themes()` lists every
+registration not marked deprecated, by `order` and then by ID;
+`built_in_theme_named` resolves every registration. No list of IDs is kept
+in code.
 
 The sheet styles the roles your forms name and adjusts the base:
 
@@ -156,9 +217,7 @@ A selector names one part of one control:
 - **Grouping.** `:is()`, `:where()` and `:not()`.
 
 `:family(<name>)` selects a **control visual family**: the parts any control
-draws in that family. The families are `window`, `panel`, `card`, `button`,
-`accent-button`, `command-button`, `choice`, `editor`, `menu-item`,
-`selection`, `progress`, `tool-tip`, `link` and `visited-link`. A family rule
+draws in that family ([the families](theme-language.md#selectors)). A family rule
 reaches every control that draws the family, including your own controls and
 the parts of compound controls. That is how the built-in themes are written.
 A font property in a family rule is dropped with a warning, because fonts are
@@ -194,7 +253,7 @@ gui_forms_add_theme(my_app themes/my_app CHECK FUNCTION my_app_theme NAMESPACE m
                     FORMS forms/main.form)
 # or, for several packages compiled as one cascade, in order:
 gui_forms_add_theme_check(my_app themes/base themes/my_app
-                          [BASE gui-forms|windows-professional] [WARNINGS_AS_ERRORS])
+                          [BASE gui-theme|gui-forms|windows-professional] [WARNINGS_AS_ERRORS])
 ```
 
 The check runs `GUIForms::theme_check` (built and installed with
@@ -256,7 +315,7 @@ for (const gf::ThemeCompileDiagnostic& finding : validation.diagnostics) {
 ### Compiling it
 
 The application compiles its theme once, when it is created: the base, then
-your packages in order. A later package overrides an earlier one and may read
+your packages in order. A later package overrides an earlier one and can read
 its color roles.
 
 ```cpp
@@ -274,7 +333,12 @@ if (!created) {
 - A **warning** drops one declaration or one rule. The rest applies, and
   `findings` lists each warning.
 
-A package compiled onto `gui-forms` writes its colors in light terms only.
+A project compiled on GUI.Theme inherits the authored Night palette.
+Use `@media (prefers-color-scheme: dark)` for feature pairs whose background
+changes in the dark. The base and the project can each declare 32 roles.
+Use distinct names for the two sets.
+
+A package compiled explicitly onto `gui-forms` writes its colors in light terms only.
 Its dark variant is derived by the same rule as the base's.
 
 Without an application, as in a test, compile against a window's resources
@@ -288,14 +352,14 @@ gf::ThemeCompileResult compiled =
 if (compiled.succeeded()) window.set_theme(compiled.theme());
 ```
 
-## User colour overrides
+## User color overrides
 
-`ThemeOverrides` writes a user's colour choices as typed values, at two levels:
+`ThemeOverrides` writes a user's color choices as typed values, at two levels:
 
-- **Roles.** `set_role_colour(ColourRole, foreground, background)` redefines one colour
+- **Roles.** `set_role_colour(ColourRole, foreground, background)` redefines one color
   role. Every slot drawn from the role follows it, including the hover, focus, pressed,
   dragged and disabled slots, which follow the theme's one state rule
-  ([State colours from one rule](theme-compilation.md#state-colours-from-one-rule)).
+  ([State colors from one rule](theme-compilation.md#state-colors-from-one-rule)).
 - **Slots.** A `ThemeOverrideTarget` with `family` set addresses one family, part and
   state, as the theme language writes `:family(button)::part(face):active`. A slot that
   is set is used as set, a state slot included. Every unset slot follows the rule.
@@ -318,7 +382,7 @@ A control uses the first theme it finds in this order:
 1. its own override (`Control::set_theme_override`);
 2. its window's (`SurfaceRoot::set_theme`);
 3. the application's resources (`ApplicationResources::set_theme`);
-4. the built-in default theme, GUI.Forms' own (`gui-forms`).
+4. the built-in default, GUI.Theme in Depth (`gui-theme`).
 
 A user theme the program allows replaces or extends the program's theme in
 the resources ([User themes](user-themes.md)).

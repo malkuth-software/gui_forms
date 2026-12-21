@@ -58,10 +58,11 @@ result on the owning thread. If the result depends on the contents,
 compare the relevant data revision before applying it.
 
 [Checked borrows](reliability-memory.md#borrowing-and-dereferencing)
-diagnose stale access through the checked type. An implicit conversion
-to a plain span or string view checks the loan at conversion and leaves
-later reads without the stamp. A read-only view also permits the owner
-to have other mutable aliases.
+diagnose stale access through the checked type. A conversion to a plain
+span or string view checks the loan once and leaves later reads without
+the stamp; in a checked build it is explicit, through
+`detail::unchecked_view`. A read-only view also permits the owner to have
+other mutable aliases.
 
 ## When a callback replaces an attachment
 

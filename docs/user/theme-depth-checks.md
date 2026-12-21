@@ -69,7 +69,7 @@ ground, and in dark a pressed command button or menu item is lighter than at res
 
 `@seed { accent: <color>; elevation-step: <number>; gold: <color>; gold-margin: <degrees>; }`
 derives the theme from one color, as the familiar theme `lodestone` is derived
-([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)). The sheet is compiled
+([GUI.Forms themes](themes.md)). The sheet is compiled
 again onto the theme its seed derives, whose base declares the 26 built-in color roles
 from the seed (light, and dark under `@media (prefers-color-scheme: dark)`), so `role()`
 reads the seed's colors, reserves the derived gold and states the seeded relations.
@@ -86,6 +86,69 @@ The layers are tinted toward the accent's hue, least at the back and more on eac
 in front (atmospheric order, `depth-recede`). A seeded theme does not follow the host's
 accent.
 
+## What the checks measure
+
+A relation measures each layer's and family's resting face as the compiler resolves it,
+never the rendered pixels. The face's fills are composited over the layers behind it at
+17 positions (0, 1/16, ..., 1 along each gradient) and averaged into one color.
+
+| Fill layer | Sampled |
+|---|---|
+| A solid color | at every position |
+| A linear, radial or conic gradient | at the 17 positions along its stops |
+| A stretched bundled image | at 17 points of the decoded image, on an 8 by 8 grid |
+| A pattern, a finish or any other image | not sampled |
+
+Two limits follow from the average. A highlight or reflection that crosses the letters
+lowers the contrast where it lies and barely moves the mean, so the light and dark ends
+of a gradient face are inspected on screen. A face with a layer that is not sampled has
+no measure: its rows have `known` false (`ThemeRelationRow`,
+`ThemeDepthLayerRow::sampled` for a layer), pass, and print as `not measured`. A tool
+that counts passes reads `known` first.
+
+A ratio is a floor, not a test of reading. Grain at the scale of the strokes hides letters
+at a passing ratio, and two inks of one luminance can differ widely in chroma. `near`
+bounds a change of lightness between two states; it says nothing about whether text reads.
+The generator behind `build_perceptual_theme` separates text from its ground by 0.577 in
+Y^0.55 (`perceived_text_distance`,
+{src}`include/gui_forms/theme/perception/perception.hpp`).
+
+## Reading on texture and night grounds
+
+GUI.Theme's reading rules cover what a ratio does not:
+
+- Long passages take subdued inks; the brightest colors go to small signals.
+- Text lightness stays independent of the accent's saturation.
+- Headings, body text and fine detail are checked over the finished surface at reading
+  size, because grain near the scale of the strokes hides letters at a passing ratio.
+- Where text is hard to resolve, size, weight and the display's light output change
+  before color does.
+
+## Specifying a color
+
+A color in a GUI.Theme package does one job, and its record says which. Each family has a
+permanent name and version, and each use records:
+
+- its sRGB reference and OKLCH coordinates;
+- the ground or surround it was measured on;
+- its state and any material stops.
+
+One rendered control at its intended size is the visual reference, so a name such as
+*Fern · night · ink* names a reproducible pairing. The same family's wash has a record
+of its own.
+
+GUI.Theme's chart sets the margins for flat parts:
+
+| Element | Start | Target |
+|---|---|---|
+| Ink | OKLCH lightness 0.50, moved toward the readable pole | 7:1 on the paper, and 4.5:1 on its family's wash, measured on the rounded swatch |
+| Line | | 3:1 |
+
+A gradient or textured face is outside the chart, and its proof is the measurement above
+plus inspection on screen. Where several categories coexist, six series in a chart for
+example, each is chosen for its least pairwise distance across normal and simulated
+color-vision views and carries a second cue, a label or a mark shape.
+
 ## The depth report
 
 `gui_forms_theme_check --depth [<package>...]` prints, for the packages compiled onto the
@@ -96,7 +159,13 @@ base (or the base alone), or with `--familiar <id>` for a familiar theme:
 - the families and roles the sheet placed;
 - each reserved color with the nearest layer ground.
 
-The Gallery's Perceptual depth page draws the window's theme the same way.
+```sh
+gui_forms_theme_check --depth themes/my_app
+gui_forms_theme_check --depth --familiar gui-theme
+```
+
+A relation's verdict is `ok`, `warn` (W406) or `ERROR` (a broken `contrast` relation,
+E420), followed by its measure and bounds, or by `not measured`. The Gallery's Perceptual depth page draws the window's theme the same way.
 `read_theme_depth` and `theme_depth_report` are the library's functions.
 
 ## Where it lives

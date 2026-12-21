@@ -4,8 +4,8 @@ GUI.Forms ships its controls as stock C++ types under
 {src}`include/gui_forms/controls/`, one header per control
 (`<gui_forms/controls/button.hpp>`). The grouped headers in
 `include/gui_forms/` (`basic_controls.hpp`, `collection_controls.hpp` and the
-rest) are compatibility umbrellas that include several of them; new code
-includes the control's own header. Each has a stable identity, retained state,
+rest) are compatibility umbrellas that include several of them; include
+the control's own header instead. Each control has a stable identity, retained state,
 properties written synchronously, typed change events, a default semantic adapter for
 accessibility, and a page in this section. The set is organized the way
 Windows Forms developers already think about it: by what the control is for.
@@ -28,7 +28,8 @@ stable
 
 provisional
 : Implemented and demonstrated. Its API and visual recipe carry no
-  compatibility statement; a new SDK may need call sites adjusted.
+  compatibility statement: an SDK release can change them and break the
+  call sites that use them.
 
 lab
 : Exists to exercise GUI.Forms' rendering (rendering experiments, measurement views).
@@ -93,8 +94,9 @@ lab
 - Appearance comes from named roles resolved by the host theme. `CommandBar`,
   `ChoiceGroup` and `ExpandableSections` expose their retained sub-controls
   through `part(name, index)` for custom recipes without subclassing.
-- Accessibility metadata is optional; the default adapter publishes a
-  sensible role and name, and authored labels enrich it.
+- Accessibility metadata is optional: the default adapter publishes the
+  control's role and a name from its text, and a `Label`, a tooltip or
+  `accessible_name` supplies the rest ([GUI.Forms accessibility](accessibility.md)).
 
 ## Scrolling
 

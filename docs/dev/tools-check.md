@@ -66,8 +66,9 @@ For the ABI comparison, see [ABI tools](tools-generate.md#the-c-abi-and-other-ge
   (`.github/workflows/state-machines.yml`) runs it with `--gate`, which
   fails on a switch with no default that is not in the compliant form, and
   on a default that hides enumerators without a stated reason. `--changed-from BASE` checks only the translation
-  units that the C and C++ changes since BASE can affect, and passes at once
-  when there are none. The daily run checks the whole tree.
+  units that the C and C++ changes from BASE can affect, and passes at once
+  when there are none. A manual run (`workflow_dispatch`) and a change to the
+  checker itself check the whole tree.
   `python3 -B tools/check_state_machines.py --root . --build-dir <tree> --gate --changed-from origin/main`
 
 `tools/check_native_boundaries.py`
@@ -261,6 +262,16 @@ removes `const` and writes through the result at once, fails the compile.
 : Counts the distinct warning sites per directory in a build's compiler
   output and compares them with `tools/warning_baseline.json`, per host.
   `python3 -B tools/warning_baseline.py check --log build.log --host macos`
+
+`tools/docs_slop_lint.py`
+: Reports tentative and sparse documentation: hedges and excuses in prose
+  ("it is true when", "in principle", "may", "currently", "not yet" outside a
+  status table), a page that opens with a disclaimer, few words per heading,
+  headings with one line under them, and a how-to page with no command or code.
+  It reads every hand-written page under the docs directories it is given,
+  skipping generated and excluded trees, and writes a findings list. It is a
+  report, not a gate: a finding is a place to read the page whole, and no job
+  runs it. `python3 -B tools/docs_slop_lint.py --out FINDINGS.md docs ../gui_forms_devkit/docs`
 
 ## Migrations
 

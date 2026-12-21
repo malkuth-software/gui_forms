@@ -84,8 +84,8 @@ gui_forms_add_control(my_forms controls/toggle-pill.control CLASS TogglePill NAM
                       USED_BY src/settings_page.cpp)
 ```
 
-Name every source that includes the header: one left out of `USED_BY` may
-not rebuild when the document changes. A control's header is included by
+Name every source that includes the header: only the listed sources'
+objects depend on it, and without `USED_BY` every source of the target does. A control's header is included by
 the form headers that name it, so its `USED_BY` lists those forms' sources.
 
 ## Components
@@ -280,7 +280,7 @@ It needs CMake 3.28 or later with Ninja 1.11 or later or a Visual Studio
 generator, and `clang-scan-deps` beside the toolchain file's clang, which
 CMake uses to scan module dependencies. A target that imports the module compiles without GNU
 extensions (`CXX_EXTENSIONS OFF`): its interface unit is compiled as
-`-std=c++20`, and Clang will not import it into a `gnu++20` unit, CMake's
+`-std=c++20`, and Clang does not import it into a `gnu++20` unit, CMake's
 default. The interface unit is compiled with your build's flags and none of
 GUI.Forms' hardening or warning options, as your importing files are; Clang
 refuses a module whose stack protector or control-flow protection differs
@@ -362,6 +362,6 @@ GUI.Forms does its best not to make breaking changes, it is moving toward a
 stable ABI, and there have been few changes since 1.0. The C++ surface
 carries no binary compatibility between SDK builds: object layouts of
 `Component`, `Event` slots, `Control` and several controls can differ, so
-rebuild your application whenever you install a new SDK, and keep the
+rebuild your application whenever you install another SDK, and keep the
 toolchain file the same on both sides. Header-aware compiler caches
 invalidate stale objects; importing a cache does not repair an ABI mismatch.

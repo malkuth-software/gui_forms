@@ -1,12 +1,15 @@
 # Application font families
 
 GUI.Forms draws its own interface with the fonts it bundles, the
-[factory bundle](factory-bundle). A program may
+[factory bundle](factory-bundle). A program can
 also load its own font bytes as a family of its own, for the text it draws
 inside its composite controls and its sub-surfaces
 ({src}`include/gui_forms/typography/app_fonts/app_fonts.hpp`). Stock controls, themes applied to them and GUI.Forms' own
 interface (the window manager, the capsule control, dialogs, the business
-card, the overlay, help and tooltips) never draw one.
+card, the overlay, help and tooltips) never draw one. Windows Forms loads a
+private face with `PrivateFontCollection.AddMemoryFont` and lets any control
+draw it; a GUI.Forms application family is checked before it registers,
+reaches only the controls listed below, and is quarantined if it fails.
 
 ## Loading
 
@@ -25,8 +28,8 @@ most 64 MiB with a weight from 1 to 1000. Every face is checked before
 anything is registered (`validate_app_font` lists the checks: the sfnt
 header, the table directory, the required tables and their consistency);
 a collection (`.ttc`) is refused. The name is 1 to 64 bytes without
-control characters, quotes, commas or semicolons, and no bundled family,
-CSS generic or loaded family may already have it.
+control characters, quotes, commas or semicolons, and is not the name of a bundled family,
+a CSS generic or a loaded family.
 
 The family gets a number from 256 up (`AppFontFamily::id`), which
 `FontSpec::family` carries like a bundled family's number.
@@ -58,20 +61,20 @@ over. To diagnose the fallback, check `app_font_family_state` for
 
 ## Unloading
 
-Destroying the `AppFontFamily` handle (or calling `unload`) stops new text
-from resolving the family at once. Text engines that already opened the
+Destroying the `AppFontFamily` handle (or calling `unload`) stops text
+shaped afterwards from resolving the family. Text engines that already opened the
 family keep its bytes, so text they shaped stays drawable; the bytes are
 freed when the last such engine goes (`AppFontUnload::deferred`, state
 `unloading`, then `released`). A family number is never reused.
 
 The name is free to load again as soon as `unload` returns, even while the
-release is deferred: the new load is a new family with a new number, and
-text already shaped with the old one keeps its bytes until its engines go.
+release is deferred: the second load is a separate family with a number of its own, and
+text already shaped with the first keeps its bytes until its engines go.
 A program can load a family once per session and unload it in its own
 teardown, and a later session loads the same name again.
 
 ## C ABI and C#
 
-The fonts table's `load_family` and `unload_family` (C ABI 1.5,
-provisional) take `gf_app_font_face` records and copy the bytes; C# wraps
+The fonts table's `load_family` and `unload_family`
+take `gf_app_font_face` records and copy the bytes; C# wraps
 them as `GuiForms.Interop.AppFontFamily`, disposed to unload.

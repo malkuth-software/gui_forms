@@ -13,7 +13,6 @@ For a running application, [inspect the control tree](mcp-reading-state.md)
 or [diagnose a problem](debugging.md). Look up individual types in the
 [API reference](../api/index).
 
-
 ```{toctree}
 :caption: Getting started
 :maxdepth: 1
@@ -25,6 +24,20 @@ get-started
 first-window
 download
 consume-the-sdk
+```
+
+```{toctree}
+:caption: Automation and MCP
+:maxdepth: 1
+
+mcp
+talk-to-a-program
+mcp-reading-state
+mcp-tools
+mcp-limits-and-failures
+mcp-program-tools
+mcp-skills
+ai-mode
 ```
 
 ```{toctree}
@@ -119,19 +132,6 @@ message-packs-tool
 ```
 
 ```{toctree}
-:caption: Automation and MCP
-:maxdepth: 1
-
-mcp
-talk-to-a-program
-mcp-reading-state
-mcp-tools
-mcp-limits-and-failures
-mcp-program-tools
-ai-mode
-```
-
-```{toctree}
 :caption: Reliability and diagnostics
 :maxdepth: 1
 
@@ -155,6 +155,7 @@ audio
 c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
+running-on-a-framebuffer
 compositor-cooperation
 presentation
 presentation-shim
