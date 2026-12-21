@@ -35,38 +35,38 @@
     {
       "path": "src/core/engine/primitives/procedural/procedural_pattern.cpp",
       "rule": "I06",
-      "evidence": "scratch.across_cells.resize(set.count * width);",
+      "evidence": "scratch.across_cells.resize(count * width);",
       "decision": "guarded",
       "guard": "dominating_validation",
-      "reason": "set.count <= maximum_octaves (a std::array extent); width is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
-      "reviewed": "2026-10-27"
+      "reason": "count is set.octaves.count(), an InlineVector of capacity maximum_octaves (an add past it refuses); width is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
+      "reviewed": "2026-12-21"
     },
     {
       "path": "src/core/engine/primitives/procedural/procedural_pattern.cpp",
       "rule": "I06",
-      "evidence": "scratch.across_weights.resize(set.count * width);",
+      "evidence": "scratch.across_weights.resize(count * width);",
       "decision": "guarded",
       "guard": "dominating_validation",
-      "reason": "set.count <= maximum_octaves (a std::array extent); width is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
-      "reviewed": "2026-10-27"
+      "reason": "count is set.octaves.count(), an InlineVector of capacity maximum_octaves (an add past it refuses); width is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
+      "reviewed": "2026-12-21"
     },
     {
       "path": "src/core/engine/primitives/procedural/procedural_pattern.cpp",
       "rule": "I06",
-      "evidence": "scratch.down_cells.resize(set.count * height);",
+      "evidence": "scratch.down_cells.resize(count * height);",
       "decision": "guarded",
       "guard": "dominating_validation",
-      "reason": "set.count <= maximum_octaves (a std::array extent); height is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
-      "reviewed": "2026-10-27"
+      "reason": "count is set.octaves.count(), an InlineVector of capacity maximum_octaves (an add past it refuses); height is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
+      "reviewed": "2026-12-21"
     },
     {
       "path": "src/core/engine/primitives/procedural/procedural_pattern.cpp",
       "rule": "I06",
-      "evidence": "scratch.down_weights.resize(set.count * height);",
+      "evidence": "scratch.down_weights.resize(count * height);",
       "decision": "guarded",
       "guard": "dominating_validation",
-      "reason": "set.count <= maximum_octaves (a std::array extent); height is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
-      "reviewed": "2026-10-27"
+      "reason": "count is set.octaves.count(), an InlineVector of capacity maximum_octaves (an add past it refuses); height is a PartRaster side; PartRaster::create bounds both sides by maximum_part_raster_side (part_raster.cpp:17)",
+      "reviewed": "2026-12-21"
     },
     {
       "path": "src/core/engine/primitives/procedural/procedural_pattern.cpp",
@@ -263,6 +263,40 @@
       "guard": "dominating_validation",
       "reason": "the insert sits inside if (pixels.count() != 0U): an empty coverage forms no endpoint",
       "reviewed": "2026-11-16"
+    },
+    {
+      "path": "src/surface/windows/application/windows_host.cpp",
+      "rule": "I05",
+      "evidence": "const int length = GetClassNameW(window, name.data(), static_cast<int>(name.size()));",
+      "decision": "false_shape",
+      "reason": "name is a stx::Array of maximum_class_name (257) characters, a compile-time extent",
+      "reviewed": "2026-12-21"
+    },
+    {
+      "path": "src/surface/windows/locale/windows_locale.cpp",
+      "rule": "I05",
+      "evidence": "const int written = GetLocaleInfoEx(source.name, type | source.flags, buffer.data(), static_cast<int>(buffer.size()));",
+      "decision": "false_shape",
+      "reason": "buffer is a stx::Array of maximum_locale_value (256) characters, a compile-time extent",
+      "reviewed": "2026-12-21"
+    },
+    {
+      "path": "src/surface/windows/services/windows_printing.cpp",
+      "rule": "I05",
+      "evidence": "static_cast<int>(text.size()), nullptr, 0);",
+      "decision": "guarded",
+      "guard": "dominating_validation",
+      "reason": "wide_title returns before the conversion when text.size() exceeds std::numeric_limits<int>::max()",
+      "reviewed": "2026-12-21"
+    },
+    {
+      "path": "src/surface/windows/services/windows_printing.cpp",
+      "rule": "I05",
+      "evidence": "MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), wide.data(),",
+      "decision": "guarded",
+      "guard": "dominating_validation",
+      "reason": "wide_title returns before the conversion when text.size() exceeds std::numeric_limits<int>::max()",
+      "reviewed": "2026-12-21"
     }
   ]
 }

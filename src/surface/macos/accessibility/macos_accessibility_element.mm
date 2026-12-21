@@ -817,6 +817,7 @@ std::string extended_help_text(const SemanticNode& node) {
     case gui_forms::SemanticLandmark::form: return @"AXLandmarkForm";
     case gui_forms::SemanticLandmark::region: return @"AXLandmarkRegion";
     case gui_forms::SemanticLandmark::none: break;
+    default: break; // Not a SemanticLandmark value: no landmark subrole.
     }
     if (_node.role == SemanticRole::toggle_switch) {
         return NSAccessibilitySwitchSubrole;

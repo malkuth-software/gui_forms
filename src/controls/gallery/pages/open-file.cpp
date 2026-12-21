@@ -202,7 +202,7 @@ private:
             case Subject::morning: row.image_key = "dawn"; break;
             case Subject::sunset: row.image_key = "day"; break;
             case Subject::evening: row.image_key = "dusk"; break;
-            default: break;
+            default: break; // A note has no picture: its row shows no image.
             }
             items.push_back(std::move(row));
         }
@@ -220,7 +220,7 @@ private:
         case Subject::morning: return pictures_.morning;
         case Subject::sunset: return pictures_.sunset;
         case Subject::evening: return pictures_.evening;
-        default: return {};
+        default: return {}; // A note has no picture.
         }
     }
     void show_preview() {

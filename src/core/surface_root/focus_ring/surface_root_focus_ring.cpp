@@ -268,7 +268,63 @@ double focus_radius(const Control& control, const Rect box, const double fallbac
         case PartRole::thumb: face.family = ControlVisualRole::button; break;
         case PartRole::well: face.family = ControlVisualRole::editor; break;
         case PartRole::track: face.family = ControlVisualRole::choice; break;
-        default: continue;
+        // Every other role is not a control's face: no ring face from this part.
+        case PartRole::region:
+        case PartRole::shadow:
+        case PartRole::edge:
+        case PartRole::keyline:
+        case PartRole::perimeter:
+        case PartRole::sheen:
+        case PartRole::seam:
+        case PartRole::divider:
+        case PartRole::caption:
+        case PartRole::cap:
+        case PartRole::fill:
+        case PartRole::actuator:
+        case PartRole::indicator:
+        case PartRole::activity:
+        case PartRole::glyph:
+        case PartRole::icon:
+        case PartRole::label:
+        case PartRole::content:
+        case PartRole::caret:
+        case PartRole::disclosure:
+        case PartRole::grip:
+        case PartRole::chip:
+        case PartRole::focus:
+        case PartRole::preselect:
+        case PartRole::selection:
+        case PartRole::validation:
+        case PartRole::drop:
+        case PartRole::image:
+        case PartRole::plot:
+        case PartRole::graticule:
+        case PartRole::trace:
+        case PartRole::axis:
+        case PartRole::tick:
+        case PartRole::tick_label:
+        case PartRole::grid_major:
+        case PartRole::grid_minor:
+        case PartRole::legend:
+        case PartRole::legend_entry:
+        case PartRole::marker:
+        case PartRole::crosshair:
+        case PartRole::annotation:
+        case PartRole::color_scale:
+        case PartRole::series:
+        case PartRole::arc:
+        case PartRole::needle:
+        case PartRole::beak:
+        case PartRole::scrim:
+        case PartRole::node:
+        case PartRole::header:
+        case PartRole::port:
+        case PartRole::link:
+        case PartRole::lamp:
+        case PartRole::marquee:
+        case PartRole::count:
+            continue;
+        default: continue; // Not a PartRole value: no ring face.
         }
         face.role = declared.role;
         face.bounds = box;

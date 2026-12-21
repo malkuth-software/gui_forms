@@ -307,7 +307,7 @@ DirectionFrame direction_frame(Rect bounds, PartMark direction) noexcept {
     case PartMark::arrow_right:
     case PartMark::chevron_right:
         return {centre, Point{1.0, 0.0}, Point{0.0, 1.0}, bounds.height, bounds.width};
-    default: return {};
+    default: return {}; // Not a direction mark: no frame, so nothing is drawn.
     }
 }
 

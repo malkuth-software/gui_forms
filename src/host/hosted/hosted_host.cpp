@@ -723,6 +723,8 @@ void HostedSurfaceHost::take_answer(const HostedAnswerRecord& answer) {
         // returns as if the user had closed the dialog.
         record.outcome = surface_detail::SurfaceDialogOutcome::cancelled;
         break;
+    default: // Not a HostedAnswerOutcome value: the outcome stays as recorded.
+        break;
     }
     if (found.color) {
         record.text = color_text(answer.value);
@@ -1389,6 +1391,8 @@ void HostedSurfaceHost::take_pointer(const HostedClientInput& input) {
     case PointerAction::move:
         record.kind = surface_detail::SurfaceInputKind::pointer;
         record.action = surface_detail::SurfacePointerAction::move;
+        break;
+    default: // Not a PointerAction value: the record keeps its default kind.
         break;
     }
     record.button = static_cast<PointerButton>(std::min<std::uint32_t>(pointer.button, 7U));

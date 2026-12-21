@@ -148,7 +148,8 @@ static_assert(static_cast<int>(AudioNoticeKind::server_lost) ==
     case stxlib::ErrorKind::out_of_memory: return AudioStatus::allocation_failed;
     case stxlib::ErrorKind::io_failure: return AudioStatus::device_unavailable;
     case stxlib::ErrorKind::disposed: return AudioStatus::closed;
-    default: return AudioStatus::backend_error;
+    default: // stxlib::audio documents no other kind for these calls: any other is the backend's.
+        return AudioStatus::backend_error;
     }
 }
 

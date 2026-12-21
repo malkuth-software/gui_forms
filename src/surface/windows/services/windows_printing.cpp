@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <span>
 #include <string_view>
@@ -47,6 +48,10 @@ namespace {
 // The UTF-16 of `text`, empty when it does not convert.
 std::wstring wide_title(std::string_view text) {
     if (text.empty()) {
+        return L"Document";
+    }
+    // MultiByteToWideChar counts in int: a title longer than that is not one.
+    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
         return L"Document";
     }
     const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),

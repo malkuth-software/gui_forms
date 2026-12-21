@@ -209,7 +209,9 @@ gf_status status_of(const AudioStatus status) noexcept {
     case AudioStatus::unsupported: return GF_STATUS_UNSUPPORTED_CAPABILITY;
     case AudioStatus::permission_denied: return GF_STATUS_UNSUPPORTED_CAPABILITY;
     case AudioStatus::not_found: return GF_STATUS_NOT_FOUND;
-    default: return GF_STATUS_INTERNAL;
+    case AudioStatus::file_error: return GF_STATUS_INTERNAL;
+    case AudioStatus::backend_error: return GF_STATUS_INTERNAL;
+    default: return GF_STATUS_INTERNAL; // Not an AudioStatus value.
     }
 }
 
