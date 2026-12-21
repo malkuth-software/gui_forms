@@ -863,7 +863,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
         // Refresh/Update/native paint recursion requests a later pass. It must
         // never re-enter application painting while the exclusive lease is held.
         ++frame_.reentrant_paint_requests_deferred;
-        frame_.dirty_after_render = true;
+        frame_.cycle.defer_paint();
         // Audit C6: the later pass paints what was asked, not the whole
         // window. A request for the pending damage leaves that damage
         // pending as it is; an explicit request adds its rectangles.
@@ -932,29 +932,28 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     // A routine's touch while the frame was described is owed to the next
     // frame: this lease renders the revision before it, and starts dirty.
     const std::uint64_t lease_revision =
-        frame_.routine_touched ? frame_.routine_touch_revision : frame_.content_revision;
+        frame_.cycle.lease_revision();
     const std::uint64_t lease_epoch = frame_.surface_epoch;
     const std::uint64_t generation_before = Access::display_generation(surface_);
     ++frame_.paint_leases_started;
     Access::lease_settling_revision(surface_) = Access::settling_revision(surface_);
     // The pass begins, recording its checkpoints (audit C1).
-    frame_.paint_phase = detail::paint_phase_begun(frame_.paint_phase, detail::PaintPhase::painting);
-    frame_.dirty_after_render = frame_.routine_touched;
+    frame_.cycle.begin_paint();
     // Presenting ends where the pass ends (and in abandon_paint); this
     // guard ends it on any other exit (set by the handover below).
     class PresentingEnd final {
     public:
-        explicit PresentingEnd(detail::PaintPhase& phase) noexcept : phase_(phase) {}
+        explicit PresentingEnd(detail::FrameCycle& cycle) noexcept : cycle_(cycle) {}
         PresentingEnd(const PresentingEnd&) = delete;
         PresentingEnd& operator=(const PresentingEnd&) = delete;
         PresentingEnd(PresentingEnd&&) = delete;
         PresentingEnd& operator=(PresentingEnd&&) = delete;
-        ~PresentingEnd() { phase_ = detail::paint_phase_unpresented(phase_); }
+        ~PresentingEnd() { cycle_.end_presenting(); }
 
     private:
-        detail::PaintPhase& phase_;
+        detail::FrameCycle& cycle_;
     };
-    const PresentingEnd presenting_end(frame_.paint_phase);
+    const PresentingEnd presenting_end(frame_.cycle);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
     std::uint64_t consumed_invalidations = 0;
@@ -1184,12 +1183,11 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     frame_.recorded_ahead.clear();
     frame_.paint_checkpoints.clear();
     // The pass ends, and presenting with it: the bookkeeping and the
-    // deferred image fills below are neither (stage C, 2.3).
-    frame_.paint_phase = detail::PaintPhase::idle;
-    // The frame ends: what a routine owed to the next one stays owed to it
-    // until that frame begins (take_damage, or a paint with no frame open),
-    // so a capture between frames does not describe it.
-    frame_.frame_open = false;
+    // deferred image fills below are neither (stage C, 2.3). The frame
+    // ends too: what a routine owed to the next one stays owed to it until
+    // that frame begins (take_damage, or a paint with no frame open), so a
+    // capture between frames does not describe it.
+    frame_.cycle.end_paint();
     if (Access::invalidation_overlay(surface_) != nullptr || SurfaceRoot::invalidation_traced()) {
         Access::attribute_painted_damage(surface_, painted);
     }
@@ -1199,15 +1197,13 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     if (Access::lease_settling_revision(surface_) > Access::painted_settling_revision(surface_)) {
         Access::painted_settling_revision(surface_) = Access::lease_settling_revision(surface_);
     }
-    frame_.rendered_revision = lease_revision;
-    frame_.damage_awaiting_paint = false;
+    frame_.cycle.rendered(lease_revision);
 
     // Damage that arrived while callbacks were running belongs to the next
     // revision. Never consume it as though it were part of this lease. A
     // plane's damage is consumed only when a painted rectangle covers each
     // of its pending rectangles.
-    const bool changed_while_rendering =
-        frame_.dirty_after_render || frame_.content_revision != lease_revision;
+    const bool changed_while_rendering = frame_.cycle.changed_since(lease_revision);
     if (!changed_while_rendering) {
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const std::span<const Rect> pending = Access::plane_damage(surface_)[index].rectangles();
@@ -1300,7 +1296,7 @@ void detail::FrameSequence::settle_capture_for_presenting(const std::span<const 
     if (detail::published_checking()) {
         Access::check_presenting_validity(surface_);
     }
-    frame_.paint_phase = detail::paint_phase_presented(frame_.paint_phase);
+    frame_.cycle.begin_presenting();
 }
 
 void detail::FrameSequence::prepare_frame_in_shadow_frame() {
@@ -1326,10 +1322,7 @@ DamageRegion detail::FrameSequence::take_damage() {
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
     // E-3), so the region is exact and complete.
     Access::advance_frame_bits(surface_);
-    if (!frame_.frame_open) {
-        frame_.frame_generation_floor = Access::display_generation(surface_);
-    }
-    frame_.frame_open = true;
+    frame_.cycle.open_frame(Access::display_generation(surface_));
     prepare_frame_in_shadow_frame();
     DamageRegion result;
     std::size_t plane_index = 0U;
@@ -1352,7 +1345,7 @@ DamageRegion detail::FrameSequence::take_damage() {
         Access::apply_frame_end_fills(surface_);
         Access::present_unchanged_revision(surface_);
     } else {
-        frame_.damage_awaiting_paint = true;
+        frame_.cycle.damage_handed_out();
     }
     return result;
 }
@@ -1363,10 +1356,7 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
         throw std::invalid_argument("invalid paint plane");
     }
     Access::advance_frame_bits(surface_);
-    if (!frame_.frame_open) {
-        frame_.frame_generation_floor = Access::display_generation(surface_);
-    }
-    frame_.frame_open = true;
+    frame_.cycle.open_frame(Access::display_generation(surface_));
     prepare_frame_in_shadow_frame();
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(Access::plane_damage(surface_)[index]);
@@ -1378,7 +1368,7 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
     if (result.empty()) {
         Access::present_unchanged_revision(surface_);
     } else {
-        frame_.damage_awaiting_paint = true;
+        frame_.cycle.damage_handed_out();
     }
     return result;
 }

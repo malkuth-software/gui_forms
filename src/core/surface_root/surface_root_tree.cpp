@@ -6727,23 +6727,16 @@ void SurfaceRoot::touch_paint() noexcept {
     // A routine's touch while the engines describe is owed to the next
     // frame: the revision before the first such touch is the one this
     // frame renders.
-    if (describing_now() && !in_paint_pass() && !frame_.routine_touched) {
-        frame_.routine_touched = true;
-        frame_.routine_touch_revision = frame_.content_revision;
-    }
-    ++frame_.content_revision;
+    frame_.cycle.touch_paint(describing_now());
     if (ambient_wake_depth_ == 0U) {
         ++settling_revision_;
-    }
-    if (in_paint_pass()) {
-        frame_.dirty_after_render = true;
     }
     request_paint_wake();
 }
 
 PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
     if (in_paint_pass()) {
-        const PaintLeaseState rendering = frame_.dirty_after_render
+        const PaintLeaseState rendering = frame_.cycle.dirty_after_render()
             ? PaintLeaseState::rendering_dirty
             : PaintLeaseState::rendering;
         return rendering;
@@ -6751,7 +6744,7 @@ PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
     // The routines run while the engines describe, inside the window's
     // paint frame (E-3): rendering, dirty once a routine has touched paint.
     if (describing_now()) {
-        const PaintLeaseState describing = frame_.routine_touched
+        const PaintLeaseState describing = frame_.cycle.routine_touched()
             ? PaintLeaseState::rendering_dirty
             : PaintLeaseState::rendering;
         return describing;
@@ -6766,7 +6759,7 @@ PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
     // Nothing owed. A content revision past the rendered one changed nothing
     // a paint can reach (a control outside the client area), so it is not
     // queued; what remains is whether the last render has been presented.
-    if (frame_.presented_revision < frame_.rendered_revision) {
+    if (frame_.cycle.presented_revision() < frame_.cycle.rendered_revision()) {
         return PaintLeaseState::ready;
     }
     return PaintLeaseState::clean;
@@ -9041,7 +9034,7 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
 
 void SurfaceRoot::advance_frame_bits() {
     // A routine's touch in the last frame's describe is this frame's work.
-    frame_.routine_touched = false;
+    frame_.cycle.advance_frame();
     // The rectangles a routine asked to be painted while the engines
     // described (paint_rectangles) are this frame's damage now.
     // Drained (audit H1's class): a rectangle stays listed until placed.
@@ -9357,25 +9350,24 @@ void SurfaceRoot::damage_content_effect(const Control& control) {
 
 void SurfaceRoot::mark_draw_geometry_stale(const Control& control) noexcept {
     // A structural change pending builds whole anyway.
-    if (frame_.draw_order_stale) {
+    if (frame_.draw_validity.whole_stale()) {
         return;
     }
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
-        frame_.draw_order_stale = true;
+        frame_.draw_validity.mark_whole();
         return;
     }
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    if (!frame_.draw_geometry_stale) {
-        frame_.draw_geometry_slot = slot;
-        frame_.draw_geometry_stale = true;
+    if (frame_.draw_validity.current()) {
+        frame_.draw_validity.mark_subtree(slot);
         return;
     }
-    if (frame_.draw_geometry_slot == slot) {
+    if (frame_.draw_validity.subtree_slot() == slot) {
         return;
     }
-    detail::tracker::Record* const record = segment_.record_at(frame_.draw_geometry_slot);
+    detail::tracker::Record* const record = segment_.record_at(frame_.draw_validity.subtree_slot());
     if (record == nullptr) {
-        frame_.draw_order_stale = true;
+        frame_.draw_validity.mark_whole();
         return;
     }
     // The nearest common ancestor of the two: count each one's depth, lift
@@ -9403,26 +9395,24 @@ void SurfaceRoot::mark_draw_geometry_stale(const Control& control) noexcept {
         second = detail::ControlTreeAccess::parent_link_(*second);
     }
     if (first == nullptr || first != second || !detail::ControlTreeAccess::indexed_by(*first, segment_)) {
-        frame_.draw_order_stale = true;
+        frame_.draw_validity.mark_whole();
         return;
     }
-    frame_.draw_geometry_slot = detail::ControlTreeAccess::link_slot(*first);
+    frame_.draw_validity.widen_subtree(detail::ControlTreeAccess::link_slot(*first));
 }
 
 void SurfaceRoot::refresh_draw_order() {
-    if (!frame_.draw_order_stale && frame_.draw_geometry_stale) {
+    if (frame_.draw_validity.subtree_stale()) {
         const bool rewritten = rewrite_draw_subtree();
-        frame_.draw_geometry_stale = false;
+        frame_.draw_validity.subtree_rewritten(rewritten);
         if (rewritten) {
             return;
         }
-        frame_.draw_order_stale = true;
     }
-    if (!frame_.draw_order_stale) {
+    if (!frame_.draw_validity.whole_stale()) {
         return;
     }
-    frame_.draw_order_stale = false;
-    frame_.draw_geometry_stale = false;
+    frame_.draw_validity.rebuilt();
     // The backplane plane's entries as they were, to tell whether the
     // rebuild changed what its image is made of (make_window_backplane).
     const std::vector<detail::DrawEntry>& backplane_entries = frame_.draw_order[paint_plane_index(PaintPlane::backplane)];
@@ -9516,7 +9506,7 @@ std::uint32_t SurfaceRoot::draw_entry_index_of(const Control& control, std::size
 }
 
 const detail::DrawEntry* SurfaceRoot::draw_entry_of(const Control& control) const noexcept {
-    if (frame_.draw_order_stale || frame_.draw_geometry_stale) {
+    if (!frame_.draw_validity.current()) {
         return nullptr;
     }
     std::size_t list = paint_plane_count;
@@ -9529,7 +9519,7 @@ const detail::DrawEntry* SurfaceRoot::draw_entry_of(const Control& control) cons
 }
 
 bool SurfaceRoot::rewrite_draw_subtree() {
-    detail::tracker::Record* const record = segment_.record_at(frame_.draw_geometry_slot);
+    detail::tracker::Record* const record = segment_.record_at(frame_.draw_validity.subtree_slot());
     if (record == nullptr) {
         return false;
     }
@@ -9873,8 +9863,8 @@ void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, c
     }
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
-    // Reused: recorded before this frame began (frame_.frame_generation_floor).
-    if (shown.info().generation <= frame_.frame_generation_floor) {
+    // Reused: recorded before this frame began (frame_.cycle.generation_floor()).
+    if (shown.info().generation <= frame_.cycle.generation_floor()) {
         ++frame_.frame_chunks_reused;
     }
     if (drawn.empty()) {
@@ -10381,7 +10371,7 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
     }
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
-    if (shown.info().generation <= frame_.frame_generation_floor) {
+    if (shown.info().generation <= frame_.cycle.generation_floor()) {
         ++frame_.frame_chunks_reused;
     }
     if (drawn.empty()) {
