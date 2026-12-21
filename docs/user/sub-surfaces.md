@@ -100,8 +100,11 @@ termination grace, as a content surface's does
    ([STXlib ManagedThread](managed-threads.md)) unless its content is
    GUI.Forms' own: the run is preempted, its tree's memory, its handles
    and its locks are reclaimed, and its root's dispatcher is sealed, so a
-   post to it is refused. Its tree's destructors do not run. The state
-   becomes `killed` and `stopped` reports `SubSurfaceStopped::killed()`.
+   post to it is refused. Its tree's destructors do not run. Callbacks it
+   posted to the window's thread or another sub-surface are dropped unrun
+   and unreleased; its subscriptions are on its own objects only, so
+   nothing live calls into it again. The state becomes `killed` and
+   `stopped` reports `SubSurfaceStopped::killed()`.
 4. GUI.Forms' own content runs on a GUI.Forms thread, which is abandoned
    at the grace instead: detached, it runs on until its code returns. It
    owns its tree and its channel, so nothing it touches is freed under it,

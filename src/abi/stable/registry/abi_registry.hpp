@@ -161,10 +161,12 @@ private:
 
 // One callback posted with begin_invoke, waiting for its target's thread.
 // The target is retained (one internal reference) until the callback has
-// run.
+// run. The poster is the domain whose thread posted it: its callback is that
+// client's code, which abandon_domain revokes wherever it waits.
 struct PostedCall {
     std::unique_ptr<CallbackBinding> callback;
     gf_object target = 0U;
+    ThreadDomain poster{};
 };
 
 class HandleRegistry final {
@@ -279,8 +281,16 @@ public:
     // GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
     // handles stale); the callbacks posted to the domain are dropped
     // unrun and unreleased (their client went with the run), the
-    // references they held let go; and the domain ends. Any thread (the
-    // run's reclaimed hook); never waits on the domain's thread.
+    // references they held let go; and the domain ends. Everything the
+    // domain registered on live objects is revoked, so no live object
+    // calls into the reclaimed run: the callbacks it posted to the UI
+    // thread or another sub-surface go the same way, unrun and unreleased.
+    // That is the only registration a domain makes outside itself: its
+    // subscriptions (event handlers, property observers) are on its own
+    // objects only (find_component refuses another domain's object), and
+    // bindings, timers and the other tables refuse a sub-surface's thread
+    // (enter_ui). Any thread (the run's reclaimed hook); never waits on the
+    // domain's thread.
     void abandon_domain(ThreadDomain domain) noexcept;
     // Runs a sub-surface domain's deferred releases and posted callbacks: the
     // work its wake posts. The domain's thread.
@@ -379,6 +389,11 @@ private:
     // abandoned subscriptions, so abandon_domain's sweep never allocates.
     // The caller holds the lock.
     void reserve_abandoned_locked(std::size_t objects, std::size_t subscriptions);
+    // abandon_domain's next call to drop: one waiting on the domain's own
+    // thread, else one the domain posted to a live domain's thread (the UI's
+    // or another sub-surface's). Moves it into call; false when none is left.
+    // The caller holds the lock.
+    [[nodiscard]] bool take_abandoned_call_locked(ThreadDomain domain, PostedCall& call) noexcept;
 
     stxlib::Mutex mutex_;
     // The UI thread, or a default id while unbound.

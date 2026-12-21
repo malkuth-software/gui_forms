@@ -543,6 +543,44 @@ void HandleRegistry::reserve_abandoned_locked(const std::size_t objects, const s
     abandoned_sources_.reserve(abandoned_sources_.size() + subscriptions);
 }
 
+bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, PostedCall& call) noexcept {
+    std::deque<PostedCall>& own = domains_[domain.value - 1U].posted;
+    if (!own.empty()) {
+        call = std::move(own.front());
+        own.pop_front();
+        return true;
+    }
+    std::deque<PostedCall>* found_queue = nullptr;
+    std::deque<PostedCall>::iterator found_call{};
+    for (std::deque<PostedCall>::iterator waiting = posted_.begin(); waiting != posted_.end(); ++waiting) {
+        if ((*waiting).poster.value == domain.value) {
+            found_queue = &posted_;
+            found_call = waiting;
+            break;
+        }
+    }
+    for (std::size_t index = 0U; found_queue == nullptr && index < domains_.size(); ++index) {
+        SubSurfaceDomain& other = domains_[index];
+        if (!other.occupied || index + 1U == domain.value) {
+            continue;
+        }
+        for (std::deque<PostedCall>::iterator waiting = other.posted.begin(); waiting != other.posted.end();
+             ++waiting) {
+            if ((*waiting).poster.value == domain.value) {
+                found_queue = &other.posted;
+                found_call = waiting;
+                break;
+            }
+        }
+    }
+    if (found_queue == nullptr) {
+        return false;
+    }
+    call = std::move(*found_call);
+    static_cast<void>((*found_queue).erase(found_call));
+    return true;
+}
+
 void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
     {
         const gui_forms::detail::ProcessLock lock(mutex_);
@@ -602,17 +640,15 @@ void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
     }
     // The posted calls, one at a time without the lock, as end_domain: the
     // callback is dropped disarmed (its release is the dead client's), and
-    // the reference it held on its target goes.
+    // the reference it held on its target goes. Those waiting for the
+    // domain's thread first, then those it posted to live threads.
     for (;;) {
         PostedCall call{};
         {
             const gui_forms::detail::ProcessLock lock(mutex_);
-            std::deque<PostedCall>& posted = domains_[domain.value - 1U].posted;
-            if (posted.empty()) {
+            if (!take_abandoned_call_locked(domain, call)) {
                 break;
             }
-            call = std::move(posted.front());
-            posted.pop_front();
         }
         if (call.callback) {
             (*call.callback).disarm();
@@ -1057,6 +1093,7 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
         }
         PostedCall call{};
         call.target = target;
+        call.poster = calling_domain_locked();
         posted.push_back(std::move(call));
         posted.back().callback = std::move(callback);
         ++(*found).references;
