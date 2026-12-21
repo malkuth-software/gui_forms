@@ -1,21 +1,17 @@
 #pragma once
 
 // The state a content surface shares with its consumer's threads
-// (ContentFrameSink) and, for hosted content, with the reader of the hosted
-// program's frames. The interface thread owns the surface; any thread may
+// (ContentFrameSink). The interface thread owns the surface; any thread may
 // hold the channel. What is guarded by what:
 // - the counters, the activity count and the revocation are atomics;
 // - publish_mutex serializes publishers against each other (never taken by
 //   the interface thread), and guards published_size;
-// - request_mutex guards the request, the stop flag and the request waker,
-//   and request_changed wakes content threads waiting on them; the
-//   interface thread takes it only to write a new request or a stop (a few
-//   stores, and the waker's call);
+// - request_mutex guards the request and the stop flag, and
+//   request_changed wakes content threads waiting on them; the interface
+//   thread takes it only to write a new request or a stop (a few stores);
 // - semantics_mutex guards the semantic text, its generation, the notice
 //   dispatcher and the listener; held only around moves of those fields.
-// Lock order: none is taken while another is held, except that the request
-// waker runs under request_mutex and may take its own owner's lock (never
-// one of these).
+// Lock order: none is taken while another is held.
 
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 #include "gui_forms/content/types/content_types.hpp"
@@ -61,10 +57,6 @@ struct ContentChannel final {
     std::atomic<std::uint64_t> stale_transitions{};
     std::atomic<std::uint64_t> recoveries{};
     std::atomic<std::uint8_t> last_refusal{static_cast<std::uint8_t>(ContentPublishResult::published)};
-    // The surface's watchdog saw nothing for half its interval and asks the
-    // content whether it lives (ask_content_ping); a hosted worker takes it
-    // and pings its program. Other content never reads it.
-    std::atomic<bool> ping_wanted{};
 
     stxlib::Mutex publish_mutex;
     // The size of the surface's buffers as the last publisher left them.
@@ -78,13 +70,6 @@ struct ContentChannel final {
     // by make_content_channel (StopSource::create) before the channel is
     // shared, and never replaced.
     stxlib::StopSource stop{};
-    // A content thread that waits on something else than request_changed
-    // (the hosted worker waits on its io channel) is told here: called under
-    // request_mutex whenever request_changed is notified (a new request, the
-    // stop, the revocation). Set and cleared by set_content_request_waker;
-    // it must not wait, and must not take this channel's locks.
-    void (*request_waker)(void* context) noexcept {nullptr};
-    void* request_waker_context{nullptr};
 
     stxlib::Mutex semantics_mutex;
     ContentSemantics semantics{};
@@ -95,8 +80,8 @@ struct ContentChannel final {
     std::weak_ptr<ContentChannelListener> listener{};
 };
 
-// The publication path every producer takes (ContentFrameSink::publish, the
-// hosted reader): validates, reshapes the surface when the size changed,
+// The publication path every producer takes (ContentFrameSink::publish):
+// validates, reshapes the surface when the size changed,
 // copies into a write lease and publishes. Any thread but the interface
 // thread.
 [[nodiscard]] ContentPublishResult publish_content_frame(ContentChannel& channel, const ContentFrame& frame);
@@ -115,18 +100,6 @@ void request_content_stop(ContentChannel& channel) noexcept;
 // Interface thread: a new device size or scale; the generation grows only
 // when one of them changed. Returns whether it changed.
 bool set_content_request(ContentChannel& channel, ContentPixelSize size, double scale) noexcept;
-// Interface thread: asks the content whether it lives (ping_wanted) and
-// calls the request waker, so a hosted worker waiting on its channel pings
-// its program. Threads waiting on request_changed are not woken: content
-// that is not hosted has no ping to send. Never waits.
-void ask_content_ping(ContentChannel& channel) noexcept;
-// Content thread: whether a ping was asked since the last call (clears it).
-[[nodiscard]] bool take_content_ping(ContentChannel& channel) noexcept;
-// Any thread: installs (or, with a null `wake`, removes) the request
-// waker. Once this returns, a removed waker is not running and is never
-// called again, so its context may go.
-void set_content_request_waker(ContentChannel& channel, void (*wake)(void* context) noexcept,
-                               void* context) noexcept;
 // Interface thread: where semantics notices go. An empty dispatcher posts
 // nothing.
 void set_content_listener(ContentChannel& channel, WindowDispatcher dispatcher,
@@ -142,8 +115,7 @@ void set_content_listener(ContentChannel& channel, WindowDispatcher dispatcher,
 [[nodiscard]] std::shared_ptr<ContentChannel> make_content_channel(ContentPixelSize size, bool opaque);
 
 // The library's own makers and readers of ContentFrameSink (it has a
-// private constructor): the surfaces, the editing mode and the hosted
-// reader.
+// private constructor): the surfaces and the editing mode.
 class ContentSinkAccess final {
 public:
     [[nodiscard]] static ContentFrameSink make(std::shared_ptr<ContentChannel> channel) noexcept;

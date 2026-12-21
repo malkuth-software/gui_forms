@@ -123,7 +123,7 @@ enum class ContentPublishResult : std::uint8_t {
 // Checks a frame against the limits without reading its pixels: shape,
 // format, row stride, the extent `pixels` must cover (all products checked
 // for overflow first) and the damage. `published` when the frame may be
-// copied. The sink, the hosted-mode reader and the editing mode all call it
+// copied. The sink and the editing mode both call it
 // before they touch a byte.
 [[nodiscard]] GUI_FORMS_API ContentPublishResult validate_content_frame(const ContentFrame& frame) noexcept;
 
@@ -153,12 +153,12 @@ enum class ContentSurfaceStatus : std::uint8_t {
     terminating,
     // The content finished: it returned, or it honored a termination.
     ended,
-    // The content did not finish within the termination's bounded wait, or
-    // a hosted program was killed. Its channel is revoked; whatever it does
+    // The content did not finish within the termination's bounded wait. Its
+    // channel is revoked; whatever it does
     // from now on reaches nothing the interface reads.
     abandoned,
-    // The content failed: its program threw, or a hosted program crashed or
-    // broke the frame protocol. The last good frame stays on screen.
+    // The content failed: its program threw. The last good frame stays on
+    // screen.
     failed,
 };
 

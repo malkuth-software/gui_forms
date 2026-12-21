@@ -71,7 +71,7 @@ extern "C" {
  * anchored overlay, data grid, docking and fonts surfaces and the slots
  * marked since 1.2, additions only; 1.3 adds the class tables
  * (gf_abi_classes.h, GF_TABLE_CLASSES), additions only; 1.4 adds the
- * content boundary (GF_TABLE_CONTENT, GF_HOST_CAPABILITY_HOSTED_CONTENT),
+ * content boundary (GF_TABLE_CONTENT),
  * additions only; 1.5 adds the window outer band and shaping, the
  * window's pointer location, the list view table (GF_TABLE_LIST_VIEW), the
  * failure detail (gf_failure_detail, diagnostics.failure_detail), the
@@ -171,7 +171,7 @@ typedef uint32_t gf_table_id;
 #define GF_TABLE_HELP 23u
 /* Since 1.3: objects made from class tables (gf_abi_classes.h). */
 #define GF_TABLE_CLASSES 24u
-/* Since 1.4: content surfaces, content editing and hosted content. */
+/* Since 1.4: content surfaces and content editing. */
 #define GF_TABLE_CONTENT 25u
 /* Since 1.5: a list view's columns, items, groups and selection. */
 #define GF_TABLE_LIST_VIEW 26u
@@ -2536,9 +2536,9 @@ typedef uint64_t gf_host_capability;
  * window outer band declared to hide in full screen hides only where the
  * host reports it. Windows, macOS and X11. */
 #define GF_HOST_CAPABILITY_WINDOW_STATE_REPORTS 34359738368ull
-/* Since 1.4: hosted content, a program in a process of its own on a content
- * surface (GF_TABLE_CONTENT start_hosted). macOS, Linux and Windows. */
-#define GF_HOST_CAPABILITY_HOSTED_CONTENT 68719476736ull
+/* Bit 68719476736ull (1 << 36) is retired: it was hosted content
+ * (GF_HOST_CAPABILITY_HOSTED_CONTENT), removed before the 1.0.9 promise.
+ * No host reports it, and it is never given another meaning. */
 /* Since 1.5: relative pointer mode (gf_controls_table
  * request_relative_pointer). RELATIVE_POINTER: the host delivers motion
  * deltas itself (without it the window derives them from positions).
@@ -6061,17 +6061,17 @@ typedef struct gf_help_table {
  * <gui_forms/content.hpp>; docs/user/content-surfaces.md). A content
  * surface (objects.create "ContentSurface") shows finished frames that a
  * consumer renders itself, on a thread of its own with its own engine and
- * fonts, or in a process of its own (hosted content). A content text
+ * fonts. A content text
  * editor (objects.create "ContentTextEditor") keeps the text, caret,
  * selection, editing keys, input methods, undo, clipboard and
  * accessibility, while the consumer supplies the text layout and the
  * pixels. It is an integrity boundary, not a security boundary: what the
  * content hands over is validated before it is used, and content that
  * stalls, fails or crashes cannot stop or corrupt the interface; content in
- * the process, and a hosted program, are not confined.
+ * the process is not confined.
  *
- * Threads. The surface, editor and hosted slots are UI-thread slots;
- * hosted_support may be called from any thread. A gf_content_sink is the
+ * Threads. The surface and editor slots are UI-thread slots. A
+ * gf_content_sink is the
  * consumer's end of one channel: any thread may call the sink slots, at
  * any time, until it releases the sink. Once the surface revokes the
  * channel (close_content, new content, the surface leaving its window or
@@ -6094,17 +6094,6 @@ typedef struct gf_help_table {
  * (its channel is revoked and its thread left to finish on its own). The
  * library releases run once, on the program's thread after run returns;
  * when start_program fails the caller keeps it.
- *
- * Hosted content. start_hosted starts a program by absolute path in a
- * process of its own (C++ ContentSurface::start_hosted_content), with its
- * frames through shared memory and its input through a channel; the
- * surface forwards its pointer, keys, text and focus to the process in the
- * owner's input order (manifests/abi/interaction_order.json), and only what
- * no subscriber or rule handled. A crash ends the process only: the
- * surface's status becomes GF_CONTENT_STATUS_FAILED with the signal or exit
- * status as its failure. Where hosted content is not available
- * (hosted_support; GF_HOST_CAPABILITY_HOSTED_CONTENT) start_hosted gives
- * GF_STATUS_UNSUPPORTED_CAPABILITY.
  */
 
 /* A sink: nonzero, never reused; zero is none. */
@@ -6125,11 +6114,9 @@ typedef uint32_t gf_content_status;
 #define GF_CONTENT_STATUS_TERMINATING 4u
 /* The content finished, or honored a termination. */
 #define GF_CONTENT_STATUS_ENDED 5u
-/* The content did not finish within the termination grace, or a hosted
- * program was killed. */
+/* The content did not finish within the termination grace. */
 #define GF_CONTENT_STATUS_ABANDONED 6u
-/* The program failed (program_fail), or a hosted program crashed or broke
- * the protocol (the failure slot says how). */
+/* The program failed (program_fail; the failure slot says how). */
 #define GF_CONTENT_STATUS_FAILED 7u
 
 /* gf_content_publish_result: what one frame publication did. Every result
@@ -6189,12 +6176,6 @@ typedef uint32_t gf_content_pixel_format;
 /* Four bytes a pixel, blue, green, red, alpha, premultiplied, sRGB. */
 #define GF_CONTENT_PIXEL_FORMAT_BGRA32_PREMULTIPLIED_SRGB 0u
 
-/* gf_hosted_support: whether hosted content exists on this platform. */
-typedef uint32_t gf_hosted_support;
-#define GF_HOSTED_SUPPORT_AVAILABLE 0u
-/* Not written for this platform yet (Windows). */
-#define GF_HOSTED_SUPPORT_NOT_REPORTED 1u
-
 #define GF_CONTENT_MAXIMUM_FRAME_EXTENT 16384u
 #define GF_CONTENT_MAXIMUM_FRAME_BYTES 268435456u
 #define GF_CONTENT_MAXIMUM_SEMANTIC_TEXT_BYTES 1048576u
@@ -6202,12 +6183,11 @@ typedef uint32_t gf_hosted_support;
 /* The longest termination grace accepted, in milliseconds (longer ones are
  * lowered). */
 #define GF_CONTENT_MAXIMUM_TERMINATION_GRACE_MS 10000u
-/* The longest stale interval, wait and hosted timeout accepted, in
+/* The longest stale interval and wait accepted, in
  * milliseconds (an hour); longer ones give GF_STATUS_INVALID_ARGUMENT. */
 #define GF_CONTENT_MAXIMUM_WAIT_MS 3600000u
-/* The most sinks held at once, and the most arguments of a hosted program. */
+/* The most sinks held at once. */
 #define GF_CONTENT_MAXIMUM_SINKS 65536u
-#define GF_HOSTED_MAXIMUM_ARGUMENTS 4096u
 
 /* A rectangle of a frame's pixels. */
 typedef struct gf_content_pixel_rect {
@@ -6287,36 +6267,6 @@ typedef struct gf_content_program {
     uint32_t opaque; /* 0 or 1: the placeholder's promise until the first frame */
     gf_callback run; /* runs the program on a thread of its own */
 } gf_content_program;
-
-/* A hosted program (start_hosted), an input record: struct_size at least
- * its 1.4 size, opaque 0 or 1. executable is the program's absolute path
- * (UTF-8; it is not looked up on PATH), arguments its argument_count
- * arguments after its name (at most GF_HOSTED_MAXIMUM_ARGUMENTS). slot_bytes
- * is each frame slot's size (zero: 32 MiB; at most
- * GF_CONTENT_MAXIMUM_FRAME_BYTES); start_timeout_ms how long the program
- * may take to connect (zero: 5000); stop_grace_ms how long a stopped
- * program may take to exit before it is killed (zero: 100; keep it below
- * the surface's termination grace). Both times at most
- * GF_CONTENT_MAXIMUM_WAIT_MS. */
-typedef struct gf_hosted_options {
-    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
-    uint32_t opaque; /* 0 or 1: whether the program's frames are opaque */
-    gf_utf8_view executable; /* the program's absolute path, UTF-8; PATH is not searched */
-    const gf_utf8_view* arguments; /* its arguments after its name */
-    uint64_t argument_count; /* at most GF_HOSTED_MAXIMUM_ARGUMENTS */
-    uint64_t slot_bytes; /* each frame slot's size; zero takes 32 MiB */
-    uint64_t start_timeout_ms; /* how long the program may take to connect; zero takes 5000 */
-    uint64_t stop_grace_ms; /* how long a stopped program may take to exit; zero takes 100 */
-} gf_hosted_options;
-
-/* The input channel to a surface's hosted program, an output record (the
- * caller sets struct_size): connected is 1 while the process runs and is
- * connected; dropped counts the forwarded events it could not take. */
-typedef struct gf_hosted_input_report {
-    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
-    uint32_t connected; /* 1 while the process runs and is connected */
-    uint64_t dropped; /* forwarded events it could not take */
-} gf_hosted_input_report;
 
 /* One line of an editor's layout: its UTF-8 byte range [start, end) of the
  * text and its box, in the editor's logical coordinates. */
@@ -6420,14 +6370,10 @@ typedef struct gf_content_table {
     // ic: Fails invalid_argument (code: a gf_content_program needs struct_size of at least 40 and opaque 0 or 1),
     // ic: unchanged.
     gf_status (GF_CALL* start_program)(gf_object surface, const gf_content_program* program);
-    /* Starts a hosted program and forwards the surface's input to it (the
-     * section above). GF_STATUS_INVALID_ARGUMENT for an executable that is
-     * not an absolute path or a slot size over the limit. */
-    // ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot
-    // ic: size over the limit.), unchanged; limit_exceeded (code: a hosted program takes at most
-    // ic: GF_HOSTED_MAXIMUM_ARGUMENTS arguments), unchanged; unsupported_capability (code: hosted content is not
-    // ic: available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)), unchanged.
-    gf_status (GF_CALL* start_hosted)(gf_object surface, const gf_hosted_options* options);
+    /* Slot 3 is retired: it was start_hosted (hosted content, removed
+     * before the 1.0.9 promise). Always null; the slot number is never
+     * reused. */
+    void (GF_CALL* retired_start_hosted)(void);
     /* Asks the content to stop and returns at once. */
     gf_status (GF_CALL* terminate)(gf_object surface);
     /* The bounded wait of a termination, close or replacement (default
@@ -6464,15 +6410,11 @@ typedef struct gf_content_table {
     /* 1 while a program the surface started has not been reaped. */
     // ic: Requires not_null(running), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* program_running)(gf_object surface, uint32_t* running);
-    /* The surface's hosted input channel; not connected and zero dropped
-     * without hosted content. */
-    // ic: Requires not_null(report), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires report_size >=
-    // ic: hosted_input_report_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals
-    // ic: apply: hosted_input_report, then hosted_input_report_size.
-    gf_status (GF_CALL* hosted_input)(gf_object surface, gf_hosted_input_report* report);
-    /* Whether hosted content exists here. Any thread. */
-    // ic: Requires not_null(support), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
-    gf_status (GF_CALL* hosted_support)(gf_hosted_support* support);
+    /* Slots 14 and 15 are retired: they were hosted_input and
+     * hosted_support (hosted content, removed before the 1.0.9 promise).
+     * Always null; the slot numbers are never reused. */
+    void (GF_CALL* retired_hosted_input)(void);
+    void (GF_CALL* retired_hosted_support)(void);
     /* Validates frame, then copies it into the surface (result says what
      * happened; a refusal is not a failed call). Any thread. */
     // ic: Fails invalid_argument (code: a gf_content_frame needs struct_size of at least 64, reserved zero, opaque 0 or

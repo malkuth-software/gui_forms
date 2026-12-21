@@ -2,9 +2,7 @@
 #include "gui_forms/controls/content_surface.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
-#include "gui_forms/events/key_events/key_events.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
-#include "gui_forms/events/mouse_events/mouse_events.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../core/content/channel/content_channel.hpp"
@@ -156,9 +154,6 @@ ContentFrameSink ContentSurface::open_content(bool opaque) {
     // A running program is stopped (bounded) before its channel goes.
     stop_worker(false);
     failure_.clear();
-    // New content ends any forwarding; start_hosted_content restores it.
-    hosted_input_ = HostedInput{};
-    forwarding_ = false;
     if (channel_) {
         detail::revoke_content_channel(*channel_);
     }
@@ -184,8 +179,6 @@ ContentFrameSink ContentSurface::open_content(bool opaque) {
 void ContentSurface::close_content() {
     stop_worker(false);
     failure_.clear();
-    hosted_input_ = HostedInput{};
-    forwarding_ = false;
     watchdog_timer_.disconnect();
     watchdog_.stop();
     if (channel_) {
@@ -212,94 +205,6 @@ void ContentSurface::start_program(std::unique_ptr<ContentProgram> program, bool
     }
     // The checks now also reap the program.
     schedule_watchdog();
-}
-
-HostedInput ContentSurface::start_hosted_content(HostedContentOptions options, bool opaque) {
-    require_mutable();
-    // Made first: a refused option or platform changes nothing.
-    HostedContent hosted = make_hosted_content(std::move(options));
-    start_program(std::move(hosted.program), opaque);
-    hosted_input_ = hosted.input;
-    forwarding_ = true;
-    // A surface that already has the focus tells the program at once.
-    Window* const window = attached_window();
-    if (window != nullptr && (*window).control_focused(shared_from_this())) {
-        static_cast<void>(hosted_input_.send_focus(true));
-    }
-    return hosted.input;
-}
-
-void ContentSurface::forward_key(KeyEventArgs& arguments, KeyAction action) {
-    if (!forwarding_ || arguments.handled || !is_alive()) {
-        return;
-    }
-    const KeyEvent event = key_event_of(arguments, action);
-    static_cast<void>(hosted_input_.send_key(event));
-    arguments.handled = true;
-}
-
-void ContentSurface::forward_pointer(MouseEventArgs& arguments) {
-    if (!forwarding_ || arguments.handled || !is_alive()) {
-        return;
-    }
-    const double scale = surface_scale();
-    const PointerEvent event = pointer_event_of(arguments);
-    const Point device_position{arguments.location.x * scale, arguments.location.y * scale};
-    static_cast<void>(hosted_input_.send_pointer(event, device_position));
-    arguments.handled = true;
-}
-
-void ContentSurface::on_key_down(KeyEventArgs& arguments) {
-    Control::on_key_down(arguments);
-    forward_key(arguments, KeyAction::down);
-}
-
-void ContentSurface::on_key_up(KeyEventArgs& arguments) {
-    Control::on_key_up(arguments);
-    forward_key(arguments, KeyAction::up);
-}
-
-void ContentSurface::on_text_input(TextInputEvent& event) {
-    Control::on_text_input(event);
-    if (!forwarding_ || event.handled || !is_alive()) {
-        return;
-    }
-    static_cast<void>(hosted_input_.send_text(event.text_utf8, event.composing));
-    event.handled = true;
-}
-
-void ContentSurface::on_mouse_down(MouseEventArgs& arguments) {
-    Control::on_mouse_down(arguments);
-    forward_pointer(arguments);
-}
-
-void ContentSurface::on_mouse_up(MouseEventArgs& arguments) {
-    Control::on_mouse_up(arguments);
-    forward_pointer(arguments);
-}
-
-void ContentSurface::on_mouse_move(MouseEventArgs& arguments) {
-    Control::on_mouse_move(arguments);
-    forward_pointer(arguments);
-}
-
-void ContentSurface::on_mouse_wheel(MouseEventArgs& arguments) {
-    Control::on_mouse_wheel(arguments);
-    forward_pointer(arguments);
-}
-
-void ContentSurface::on_got_focus() {
-    Control::on_got_focus();
-    if (forwarding_ && is_alive()) {
-        static_cast<void>(hosted_input_.send_focus(true));
-    }
-}
-
-void ContentSurface::on_lost_focus() {
-    Control::on_lost_focus();
-    if (forwarding_) {
-        static_cast<void>(hosted_input_.send_focus(false));
-    }
 }
 
 void ContentSurface::terminate() {
@@ -462,18 +367,6 @@ void ContentSurface::check_watchdog(FrameTime now) {
         channel.recoveries.fetch_add(1U, std::memory_order_relaxed);
         set_status(framed ? ContentSurfaceStatus::live : ContentSurfaceStatus::waiting);
         return;
-    }
-    // Half the interval without activity: the surface asks its content
-    // whether it lives (a hosted program answers with a pong, a heartbeat).
-    // Liveness is the surface's question, asked only while it watches, so
-    // idle content is never woken on a timer of its own. Once per silence:
-    // the deadline moves with every activity and every restart.
-    if (watchdog_.enabled() && watchdog_.watching()) {
-        const FrameTime deadline = watchdog_.deadline();
-        if (deadline != ping_deadline_ && now >= deadline - watchdog_.interval() / 2) {
-            ping_deadline_ = deadline;
-            detail::ask_content_ping(channel);
-        }
     }
     if (status_ == ContentSurfaceStatus::waiting && framed) {
         set_status(ContentSurfaceStatus::live);

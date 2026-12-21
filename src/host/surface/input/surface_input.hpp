@@ -75,16 +75,10 @@ enum class SurfaceInputKind : std::uint8_t {
     // languagechange): the manager reads the host's locale again
     // (SurfaceHost::capabilities) and each window's services publish it.
     locale,
-    // A layered host (SurfaceHost::layered): the host closed the window
-    // `window` (a frame program dismissed a popup the program opened).
-    dismiss,
-    // A layered host: may the primary window close (`sequence` the query)?
+    // May the primary window close (`sequence` the query; the Haiku host)?
     // The manager asks it as a user's close, which the program may refuse
     // (its save question), and answers through SurfaceHost::close_answered.
     close_query,
-    // The host has work for the manager's thread (SurfaceHost::host_work):
-    // posted from the host's own thread, run in the turn.
-    host_work,
     // A touch screen contact (the framebuffer host): action down, move, up
     // or cancel, contact the host's identity for it while it lasts,
     // position in surface logical units. The manager runs the touch rules
@@ -135,11 +129,9 @@ struct SurfaceInputRecord final {
     SurfaceDialogOutcome outcome{SurfaceDialogOutcome::cancelled};
     std::string text{};
     std::vector<std::string> paths{};
-    // A layered host's key or dismissal: the key's sequence number, which
-    // comes back through SurfaceHost::key_unhandled when no window handled
-    // it (0 for none), and the window a dismissal names (HostWindowId).
+    // A close_query's number, answered through SurfaceHost::close_answered
+    // (0 for none).
     std::uint64_t sequence{};
-    std::uint64_t window{};
     // touch: the contact's identity while it lasts.
     std::uint32_t contact{};
 };
@@ -157,7 +149,7 @@ public:
 
     // Whether records of `kind` carry a level of the host's state rather
     // than an event: presented, focus, visibility, activation, resize,
-    // safe_insets, close, locale and host_work. Only the latest of each
+    // safe_insets, close and locale. Only the latest of each
     // matters, and losing it
     // leaves the manager's copy stuck (composing paused, a window open), so
     // they are never refused (hunt r48 C38).

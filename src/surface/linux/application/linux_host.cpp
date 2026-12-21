@@ -1234,7 +1234,7 @@ Runtime::Runtime() {
     throw;
   }
   // Close-on-exec from creation: a process started meanwhile (the address
-  // opener, a hosted program) never inherits the wake pipe.
+  // opener, any other child) never inherits the wake pipe.
   if (pipe2((*wake_channel).descriptors, O_CLOEXEC) != 0) {
     XCloseDisplay(display);
     display = nullptr;
@@ -3887,7 +3887,6 @@ HostCapabilities linux_capabilities() {
               HostCapability::transient_surfaces |
               HostCapability::opaque_transient_surfaces |
               HostCapability::window_state_reports |
-              HostCapability::hosted_content |
               // Relative pointer mode (Services): confinement and warps
               // are core X; the deltas need XI 2 raw motion, which
               // Services drops from its report where the server lacks it.

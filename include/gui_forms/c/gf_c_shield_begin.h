@@ -1051,10 +1051,10 @@
 #undef host
 #pragma push_macro("host_relative")
 #undef host_relative
-#pragma push_macro("hosted_input")
-#undef hosted_input
-#pragma push_macro("hosted_support")
-#undef hosted_support
+#pragma push_macro("retired_hosted_input")
+#undef retired_hosted_input
+#pragma push_macro("retired_hosted_support")
+#undef retired_hosted_support
 #pragma push_macro("icon")
 #undef icon
 #pragma push_macro("icon_slot")
@@ -2455,8 +2455,8 @@
 #undef stale_transitions
 #pragma push_macro("start_angle")
 #undef start_angle
-#pragma push_macro("start_hosted")
-#undef start_hosted
+#pragma push_macro("retired_start_hosted")
+#undef retired_start_hosted
 #pragma push_macro("start_program")
 #undef start_program
 #pragma push_macro("start_rgba")

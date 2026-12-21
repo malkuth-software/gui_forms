@@ -1,10 +1,9 @@
 /* The content table (GF_TABLE_CONTENT, since 1.4): a content surface's
  * channel driven from the caller's own code, a content program run on the
- * library's thread with its sink and its failure, the hosted-content
- * refusals, the content text editor's layout handshake and every refusal
- * that needs no window. Frames shown in a running window, the watchdog and
- * hosted programs are left to the C++ content tests
- * (tests/content_surface_tests.cpp, tests/hosted_content_tests.cpp). */
+ * library's thread with its sink and its failure, the content text editor's
+ * layout handshake and every refusal that needs no window. Frames shown in a
+ * running window and the watchdog are left to the C++ content tests
+ * (tests/content_surface_tests.cpp). */
 
 /* glibc and musl declare clock_gettime and CLOCK_REALTIME only with POSIX
  * 2008 visible under strict C11; macOS declares them either way. */
@@ -298,34 +297,6 @@ static void content_program(gf_kit* kit, gf_object surface) {
     pthread_mutex_destroy(&state.lock);
 }
 
-/* Hosted content: the refusals that start no process. */
-static void content_hosted(gf_kit* kit, gf_object surface) {
-    gf_hosted_support support = GF_HOSTED_SUPPORT_NOT_REPORTED;
-    gf_kit_status(kit, (*kit).content.hosted_support(&support), GF_STATUS_OK, "ask for hosted content");
-    gf_hosted_options options;
-    memset(&options, 0, sizeof(options));
-    gf_kit_status(kit, (*kit).content.start_hosted(surface, &options), GF_STATUS_INVALID_ARGUMENT,
-                  "hosted options need their size");
-    options.struct_size = (uint32_t)sizeof(gf_hosted_options);
-    options.executable = gf_kit_text("/nonexistent/kit-hosted-program");
-    if (support == GF_HOSTED_SUPPORT_AVAILABLE) {
-        const gf_utf8_view argument = gf_kit_text("x");
-        options.arguments = &argument;
-        options.argument_count = GF_HOSTED_MAXIMUM_ARGUMENTS + 1u;
-        gf_kit_status(kit, (*kit).content.start_hosted(surface, &options), GF_STATUS_LIMIT_EXCEEDED,
-                      "too many arguments are refused before any is read");
-    } else {
-        gf_kit_status(kit, (*kit).content.start_hosted(surface, &options), GF_STATUS_UNSUPPORTED_CAPABILITY,
-                      "hosted content is refused where it is not reported");
-    }
-    gf_hosted_input_report report;
-    memset(&report, 0, sizeof(report));
-    report.struct_size = (uint32_t)sizeof(gf_hosted_input_report);
-    report.connected = 1u;
-    gf_kit_status(kit, (*kit).content.hosted_input(surface, &report), GF_STATUS_OK, "read the hosted input");
-    gf_kit_check(kit, report.connected == 0u && report.dropped == 0u, "a surface without hosted content forwards nothing");
-}
-
 /* The editor's text, layout handshake and the queries over the layout. */
 static void content_editor(gf_kit* kit, gf_object editor, gf_object surface) {
     gf_kit_status(kit, (*kit).content.editor_set_text(editor, gf_kit_text("hello")), GF_STATUS_OK,
@@ -509,7 +480,6 @@ void gf_kit_content(gf_kit* kit) {
     }
     content_channel(kit, surface);
     content_program(kit, surface);
-    content_hosted(kit, surface);
     content_editor(kit, editor, surface);
     gf_kit_status(kit, (*kit).objects.release(editor), GF_STATUS_OK, "release the editor");
     gf_kit_status(kit, (*kit).objects.release(surface), GF_STATUS_OK, "release the content surface");

@@ -13,9 +13,7 @@
 // the window or the surface. When the process exits while it still runs,
 // the operating system ends it with the process; static destructors may run
 // meanwhile, so content that may hang must not use static state it shares
-// with the rest of the program. Content that cannot be trusted to stop
-// belongs in a hosted process (content/hosted), whose end GUI.Forms can
-// force.
+// with the rest of the program.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"

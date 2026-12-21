@@ -61,7 +61,7 @@ constexpr std::string_view request_item_prefix = "sub-surface-request.";
     return id;
 }
 
-// The node helpers are shared with HostedDocument (sub_surface_nodes.hpp).
+// The node helpers (sub_surface_nodes.hpp).
 using detail::find_sub_surface_node;
 using detail::SubSurfaceNodeTarget;
 using detail::translate_sub_surface_nodes;
