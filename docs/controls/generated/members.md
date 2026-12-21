@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3828 | 694 | 1590 | 1037 | 2755 |
+| 3834 | 694 | 1590 | 1031 | 2755 |
 
 ## GUI.Forms types
 
@@ -129,7 +129,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `GalleryCommand` | GUI.Forms-only | 12 | 0 | 0 | 0 | 12 |
 | `AnchoredOverlayLayer` | GUI.Forms-only | 3 | 0 | 0 | 1 | 4 |
 | `FontDialog` | `FontDialog` | 19 | 1 | 13 | 2 | 15 |
-| `PrintDialog` | `PrintDialog` | 0 | 0 | 11 | 8 | 8 |
+| `PrintDialog` | `PrintDialog` | 6 | 0 | 11 | 2 | 8 |
 | `TaskDialog` | `TaskDialog` | 23 | 0 | 1 | 1 | 21 |
 | `ThreadExceptionDialog` | `ThreadExceptionDialog` | 7 | 0 | 1 | 1 | 3 |
 | `LcdGauge` | GUI.Forms-only | 8 | 0 | 0 | 0 | 8 |
@@ -321,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 785 |
+| `untested` | 779 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

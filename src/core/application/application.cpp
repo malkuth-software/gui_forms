@@ -421,6 +421,7 @@ void HostVisibility::operator()() const {
     // The adapter's own show or hide reports failure in the host state it
     // confirms; a throw has nowhere to go, so it fails fast at the gate.
     if (act) {
+        // not a call-out: act is the host adapter's own show or hide; no program code runs in it.
         call_object_failing_fast("application.host_visibility", act);
     }
 }

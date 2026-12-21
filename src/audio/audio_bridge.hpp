@@ -182,10 +182,11 @@ public:
         length_ += count;
     }
 
-    [[nodiscard]] std::string_view view() const noexcept {
+    [[nodiscard]] std::string_view view() const& noexcept {
         const std::string_view result(bytes_.data(), length_);
         return result;
     }
+    std::string_view view() const&& = delete;
 
 private:
     std::array<char, capacity> bytes_{};
