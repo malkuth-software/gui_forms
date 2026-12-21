@@ -455,7 +455,8 @@ bool ContentWorker::condemned_by_owner() const noexcept {
 void ContentWorker::kill() noexcept {
     {
         const stxlib::ScopedLock lock((*shared_).mutex);
-        if ((*shared_).done) {
+        // An end already recorded (a let-go crash or kill) is kept.
+        if ((*shared_).done || (*shared_).state != ContentWorkerState::running) {
             return;
         }
         (*shared_).condemned_by_owner = true;
@@ -502,6 +503,14 @@ void ContentWorker::abandon() noexcept {
 ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept {
     if (!shared_) {
         return ContentWorkerState::finished;
+    }
+    // A managed run already at an end (crashed or killed, let go by STXlib
+    // or by an earlier stop): nothing to wait for or change.
+    if (thread_ && (*thread_).managed_run) {
+        const ContentWorkerState seen = state();
+        if (seen == ContentWorkerState::crashed || seen == ContentWorkerState::killed) {
+            return seen;
+        }
     }
     request_stop();
     if (thread_ && (*thread_).managed_run && !done() && !condemned_by_owner()) {

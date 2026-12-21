@@ -259,7 +259,11 @@ void ContentSurface::check_worker(FrameTime now) {
     if (!worker_) {
         return;
     }
-    if ((*worker_).done()) {
+    // A run STXlib let go is never done (a crash is crashed_abandoned,
+    // never reclaimed): state() ends it at this look, crashed or killed,
+    // and it is reaped as a finished one.
+    const ContentWorkerState seen = (*worker_).state();
+    if ((*worker_).done() || seen == ContentWorkerState::crashed || seen == ContentWorkerState::killed) {
         reap_worker(true);
         return;
     }
