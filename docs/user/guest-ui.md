@@ -34,6 +34,7 @@ editor.detach();                               // repeatable
 | `GuestSurface(form, size)`, `GuestSurface(root, size)` | Makes the guest. Nothing native exists yet. |
 | `attach(parent, options)` | First call: makes the native child under `parent` and shows it once its first frame is painted. Later calls: moves the child under the new parent. Answers a `GuestAttachStatus`. |
 | `detach()` | Hides the child and takes it out of its parent. The guest keeps its state. |
+| `GuestOptions::parent_lost` | Called when the parent goes before `detach`. The guest has already detached itself (see [Parent lost](#parent-lost)). |
 | `set_size(size)` | The embedder's size, in logical units at the parent's scale. Laid out once, at the next settle. |
 | `request_size(size)` | The guest asks for a size through `GuestOptions::size_request`. The embedder may refuse; if it accepts, it calls `set_size`. |
 | `pump()` | X11 with `GuestOptions::pumped`: one non-blocking turn. Elsewhere it does nothing. |
@@ -64,10 +65,16 @@ thread to pump events.
 | --- | --- |
 | Windows | Messages and timers on the guest's own child window, which the embedder's message loop dispatches. The live and scheduler clocks are threadpool waits that post to that window, as inside the native size/move loop. |
 | macOS | Timers and sources in the common modes of the main run loop, so they run inside the embedder's modal and tracking loops as well. The wake is a dispatch source on the main queue. |
-| X11 | The embedder's loop, through `GuestLoop`: the guest asks it to watch two descriptors (its connection and its wake pipe) and to run one timer for its next deadline. VST3's `IRunLoop` has this shape. Without a loop, the embedder calls `pump()` once per idle turn, as LV2's idle interface does. With neither, `attach` answers `no_loop`. |
+| X11 | The embedder's loop, through `GuestLoop`: the guest asks it to watch two descriptors (its connection and its wake pipe) and to run one timer for its next deadline. VST3's `IRunLoop` has this shape. While a file chooser is open, a third descriptor is watched too: the session bus's. Without a loop, the embedder calls `pump()` once per idle turn, as LV2's idle interface does. While a chooser is open, `pump()` then asks for a turn at least every 50 ms. With neither a loop nor `pumped`, `attach` answers `no_loop`. |
 
 Each turn on X11 takes the guest's events, its posted work and its timers. It then lays
 out and paints, and returns without waiting.
+
+On Windows the vertical-blank thread belongs to the module. It times the monitors that DWM
+does not time (`WindowsVBlankClock`). The module's first guest starts it, every guest
+window uses it, and the last guest stops and joins it. It is never one thread per guest
+window. On macOS the display link and on X11 the guest's timer run on the main thread, so
+neither starts a thread.
 
 ## Paint first
 
@@ -94,14 +101,25 @@ holds the keyboard. A click inside it takes the keyboard.
 ## Dialogs
 
 A guest's dialogs are in-surface overlays (message boxes, pickers, menus). Its only native
-dialog is the platform's file-open chooser:
+dialog is the platform's file-open chooser. The chooser runs no loop of the guest's own.
+The program begins it with `OpenFileDialog::begin_dialog` (`HostServices::begin_dialog`)
+and hears its end through `dialog_ended`. In a guest, `show_dialog` answers `unsupported`
+for every request, because it returns only when its dialog closes.
+
+```cpp
+open_dialog.dialog_ended().subscribe(OnOpened{this});  // FileDialogEnded: ok, cancel or none
+if (!open_dialog.begin_dialog(editor.window())) {
+    // not begun: open_dialog.status() says why
+}
+```
 
 | Platform | File-open chooser |
 | --- | --- |
-| Windows | `IFileOpenDialog`, owned by the embedder's top-level window. The embedder's thread must be in a single-threaded apartment. |
-| macOS | `NSOpenPanel`, application-modal. |
-| X11 | None. X11 has no native chooser, and the host's own would be a window of its own with its own loop. The request answers `unsupported`, and the model asks inside its surface. |
+| Windows | `IFileOpenDialog`, owned by the embedder's top-level window. The shell runs its own modal loop over that window before `begin_dialog` returns. The embedder's thread must be in a single-threaded apartment. |
+| macOS | `NSOpenPanel`, begun as a sheet on the parent view's window (`beginSheetModalForWindow:completionHandler:`). If the view has no window, the panel is begun on its own (`beginWithCompletionHandler:`). The panel's completion ends it. Nothing in a guest calls `runModal`. |
+| X11 | The XDG desktop portal's chooser (`org.freedesktop.portal.FileChooser.OpenFile`), on the session bus through STXlib's D-Bus client. Its parent is the embedder's top-level window, given as `x11:<window>`. The call returns at once. The portal's `Response` signal ends the dialog and arrives in the guest's turns. The request is refused only when no portal answers: without a session bus, `begin_dialog` answers `unsupported`; when no portal replies, `dialog_ended` reports `none` with `unsupported`. Paths come from `file://` URIs; other URIs are skipped. |
 
+One begun dialog runs at a time. Another, while the first is open, answers `modal_limit`.
 Every other native dialog request answers `unsupported`. Capabilities outside the guest's
 rectangle are withheld: tray icons, extra windows, window frames and ordering, transient
 surfaces, backdrops, menus, desktop notifications, printing and frame capture
@@ -123,7 +141,27 @@ these:
 - opening an MCP door (`GUI_FORMS_MCP` is off);
 - creating tray icons or global hotkeys;
 - starting a `ManagedThread` (STXlib refuses it with `ManagedThreadStart::refused_in_guest`),
-  so content surfaces that need one are not available in a guest.
+  so content surfaces that need one are not available in a guest;
+- looking up fonts. Interface and drawing text use only the bundled font pack. A guest
+  reads no font directory and asks no host font catalogue: no fontconfig, no CoreText
+  family lookup, no GDI face probe. So a guest never initialises fontconfig and never
+  calls `FcFini`, which would tear down the embedder's fontconfig.
+
+## Host libraries a guest uses
+
+The libraries below keep state in the process's own heap. A guest's allocations go through
+STXlib's allocator and are released with the module, but these libraries allocate with
+the process's `malloc`. Each row says what a guest leaves in them.
+
+| Library | What a guest leaves there |
+| --- | --- |
+| Xlib (X11) | The guest's own connection: its buffers, its atom and keymap caches, and the input method that `XOpenIM` opened. All of it goes with `XCloseDisplay` when the last window of the guest goes. This is the cost of a connection to the display. The locale database and any input-method module that `XOpenIM` loaded stay loaded for the whole process, as they do for any Xlib client. Xlib's error handler belongs to the process. The guest installs its own only around its own calls and turns, and takes only the errors of its own connection. |
+| GLib, GIO, ATK (X11) | Linked by the X11 host but never called by a guest: the accessibility bridge and desktop notifications are off. Their load-time initialisers run once per process, when the module loads them, unless the embedder has loaded them already. |
+| libdbus | Not used. The session bus goes through STXlib's own client, whose state is the module's. |
+| comctl32 (Windows) | Loaded for the parent watch (`SetWindowSubclass`), and freed by the module's last guest. |
+| The shell (Windows) | `IFileOpenDialog` loads the shell's objects into the process, in the embedder's apartment. Their caches outlive the dialog, as they do for any program that shows one. |
+| DXGI (Windows) | Loaded by the module's vertical-blank thread and released when that thread ends. |
+| AppKit (macOS) | `NSOpenPanel`'s shared panel state is AppKit's own. |
 
 ## Several copies in one process
 
@@ -152,11 +190,31 @@ It then permits STXlib to release the module's memory when the module is unloade
 (`stxlib::permit_module_release`). A new guest withholds that release again. After the
 unload, nothing of the module remains registered, mapped or running.
 
-On macOS, dyld does not unmap an image that registered Objective-C classes. The module
-then stays mapped after `dlclose`, but none of its code runs.
+On macOS, the module stays mapped after `dlclose` because of an operating-system limit.
+dyld never unmaps an image that registered Objective-C classes, and the Objective-C
+runtime cannot unregister a class. GUI.Forms cannot change this. The module's memory is
+still released, its threads are joined, and none of its code runs after the unload. A
+later `dlopen` of the same path maps the same image again. Each module keeps its own
+renamed classes, so two modules never collide.
 
-The embedder detaches the guest before it destroys the parent view. A native child that
-was destroyed with its parent cannot be shown again: `attach` answers `surface_lost`.
+## Parent lost
+
+A guest's parent can go before `detach`: the embedder destroys the parent window, or on
+macOS the parent view leaves its window or the window closes. When that happens, the
+guest reaches a defined state by itself. It detaches itself and keeps its state. It then
+calls `GuestOptions::parent_lost`, and a later `attach` places it again. The guest never
+waits for the embedder's next call to find out.
+
+| Platform | How the guest sees it | What it does |
+| --- | --- | --- |
+| Windows | The parent and each ancestor on the guest's thread are subclassed (`SetWindowSubclass`) while the guest is attached. The first `WM_DESTROY` among them arrives before Windows destroys any child. | Inside that message, hides the child, moves it under the message-only parent (`HWND_MESSAGE`) and reports. The window and its session live on. |
+| macOS | `viewWillMoveToWindow:` with no window, or `NSWindowWillCloseNotification` of the view's window, when the guest's host did not remove the view itself. | On the main run loop's next turn (common modes), takes the content out of its superview as `detach` does and reports. An embedder that moved its view to another window by then has not lost it. |
+| X11 | `DestroyNotify` for the guest's own window. An X window cannot outlive its parent. | After that turn, makes its window again under the root, unmapped, which is the detached state, and reports. The model, its session and its raster are untouched, so the next `attach` maps it at once. |
+
+`parent_lost` is called from the platform's teardown, so the embedder records the loss
+there and attaches later, never inside the call. `surface_lost` remains for one case
+only: an X server that refuses the new window, or a Windows parent on another thread or in
+another process, which the guest cannot watch.
 
 ## Building an embedder's module
 

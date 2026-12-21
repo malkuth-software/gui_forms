@@ -2457,6 +2457,13 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
             src/host/linux/settings/desktop_bus_parse.cpp
             src/surface/linux/services/linux_desktop_bus.cpp
             src/surface/linux/settings/desktop_bus_watch.cpp)
+        # A guest's file-open chooser: the XDG desktop portal's
+        # (cmake/Guest.cmake).
+        if(GUI_FORMS_GUEST)
+            target_sources(gui_forms_host_linux PRIVATE
+                src/host/linux/services/portal_file_chooser_parse.cpp
+                src/surface/linux/services/linux_portal_file_chooser.cpp)
+        endif()
         target_link_libraries(gui_forms_host_linux PRIVATE stxlib::dbus)
         target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_DBUS=1)
     endif()

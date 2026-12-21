@@ -11,7 +11,10 @@
 // (CoreText, or GDI and the registry; ADR-004 phase 7). A high-integrity build
 // does not ask (cmake/HighIntegrity.cmake): no face from outside the program
 // reaches the font reader, and an unmapped family takes the content family.
-#if (defined(__APPLE__) || defined(_WIN32)) && !defined(GUI_FORMS_HIGH_INTEGRITY)
+// Neither does a guest (cmake/Guest.cmake): it reads only the bundled font
+// pack and opens none of the host's font catalogues, whose caches are the
+// embedder's process state.
+#if (defined(__APPLE__) || defined(_WIN32)) && !defined(GUI_FORMS_HIGH_INTEGRITY) && !defined(GUI_FORMS_GUEST_BUILD)
 #define GUI_DRAWING_HOST_FACE_PROBE 1
 #else
 #define GUI_DRAWING_HOST_FACE_PROBE 0

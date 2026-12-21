@@ -70,6 +70,10 @@ enum class MacFirstShowPhase : std::uint8_t {
 // each is marked _Nullable.
 NS_ASSUME_NONNULL_BEGIN
 
+// A guest's report that its parent went (macos_guest.mm): a plain function
+// and its context, called on the main thread.
+using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
+
 @interface GUIFormsView : NSView <NSTextInputClient, NSDraggingDestination> {
     std::unique_ptr<Window> _model;
     std::unique_ptr<HostSession> _hostSession;
@@ -295,6 +299,18 @@ NS_ASSUME_NONNULL_BEGIN
     // The guest's outermost view (hostContentView's answer), which the
     // first show reveals. Weak: the guest host holds it.
     __weak NSView* _Nullable _guestContent;
+    // The guest's loss watch (setGuestLossCall:context:): the view left its
+    // window, or the window began to close, without the guest host's own
+    // removal (_guestDetaching); one check is posted to the main run loop,
+    // which reports when the view is still out of a window or the window
+    // closed.
+    GUIFormsGuestLossCall _Nullable _guestLost;
+    void* _Nullable _guestLostContext;
+    BOOL _guestDetaching;
+    BOOL _guestLossCheckPosted;
+    BOOL _guestWindowClosing;
+    // The window whose NSWindowWillCloseNotification the view observes.
+    __weak NSWindow* _Nullable _guestObservedWindow;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
@@ -307,6 +323,16 @@ NS_ASSUME_NONNULL_BEGIN
 // A guest's view under a new parent, or out of one: its visibility is
 // its window's (no window delegate reports it).
 - (void)noteGuestVisible:(BOOL)visible;
+// The guest's loss report (nil call: none, and the watch ends).
+- (void)setGuestLossCall:(GUIFormsGuestLossCall _Nullable)call context:(void* _Nullable)context;
+// Around the guest host's own removal of its content (detach, destruction),
+// which is never a loss.
+- (void)noteGuestDetaching:(BOOL)detaching;
+// The posted check, and the observed window's close.
+- (void)guestLossCheck;
+- (void)guestWindowWillClose:(NSNotification*)notification;
+- (void)observeGuestWindow:(NSWindow* _Nullable)window;
+- (void)postGuestLossCheck;
 - (void)installCloseRequestHandler:(std::function<void(HostCloseRequest&)>)handler;
 - (HostDispatchResult)dispatchHostPayload:(HostEventPayload)payload
                          timestampNanoseconds:(std::uint64_t)timestamp;

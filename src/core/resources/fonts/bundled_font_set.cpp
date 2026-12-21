@@ -414,7 +414,9 @@ std::optional<std::span<const CodepointRange>> bundled_face_coverage(
 }
 
 bool development_font_directories() noexcept {
-#if defined(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY)
+    // A guest reads the embedded pack only (cmake/Guest.cmake): no
+    // directory, from the environment or the checkout.
+#if defined(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) && !defined(GUI_FORMS_GUEST_BUILD)
     return true;
 #else
     return false;

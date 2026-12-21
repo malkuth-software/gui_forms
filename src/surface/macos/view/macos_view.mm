@@ -522,6 +522,76 @@ void link_view_categories() noexcept {
     return _guest;
 }
 
+- (void)setGuestLossCall:(GUIFormsGuestLossCall)call context:(void*)context {
+    _guestLost = call;
+    _guestLostContext = context;
+    if (call == nullptr) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(guestLossCheck) object:nil];
+        _guestLossCheckPosted = NO;
+        [self observeGuestWindow:nil];
+        return;
+    }
+    [self observeGuestWindow:self.window];
+}
+
+- (void)noteGuestDetaching:(BOOL)detaching {
+    _guestDetaching = detaching;
+}
+
+// Follows `window`'s close (NSWindowWillCloseNotification) in place of the
+// window followed before; nil follows none.
+- (void)observeGuestWindow:(NSWindow*)window {
+    NSWindow* const observed = _guestObservedWindow;
+    if (observed == window) {
+        return;
+    }
+    NSNotificationCenter* const center = [NSNotificationCenter defaultCenter];
+    if (observed != nil) {
+        [center removeObserver:self name:NSWindowWillCloseNotification object:observed];
+    }
+    _guestObservedWindow = window;
+    if (window != nil && _guestLost != nullptr) {
+        [center addObserver:self selector:@selector(guestWindowWillClose:) name:NSWindowWillCloseNotification
+                     object:window];
+    }
+}
+
+// One check on the main run loop's next turn, in its common modes, so that
+// it runs inside the embedder's modal and tracking loops too.
+- (void)postGuestLossCheck {
+    if (_guestLossCheckPosted == YES || _guestLost == nullptr) {
+        return;
+    }
+    _guestLossCheckPosted = YES;
+    [self performSelector:@selector(guestLossCheck) withObject:nil afterDelay:0.0
+                  inModes:@[ NSRunLoopCommonModes ]];
+}
+
+- (void)guestWindowWillClose:(NSNotification*)notification {
+    static_cast<void>(notification);
+    if (_guestDetaching == YES) {
+        return;
+    }
+    _guestWindowClosing = YES;
+    [self postGuestLossCheck];
+}
+
+// The view left its window, or its window closed, and the guest host did
+// not take it out: the parent is gone (an embedder that moved its view to
+// another window meanwhile has not lost it).
+- (void)guestLossCheck {
+    _guestLossCheckPosted = NO;
+    const BOOL closing = _guestWindowClosing;
+    _guestWindowClosing = NO;
+    if (_guest == NO || _guestDetaching == YES || _guestLost == nullptr) {
+        return;
+    }
+    if (self.window != nil && closing == NO) {
+        return;
+    }
+    _guestLost(_guestLostContext);
+}
+
 - (void)noteGuestVisible:(BOOL)visible {
     if (_guest == NO) {
         return;
@@ -1019,6 +1089,9 @@ void link_view_categories() noexcept {
 
 - (void)answerViewDidMoveToWindow {
     [super viewDidMoveToWindow];
+    if (_guest == YES) {
+        [self observeGuestWindow:self.window];
+    }
     [self adoptWindowColorSpace];
     [self notifyScaleChanged];
     [self notifyDisplaysChanged];
@@ -1056,6 +1129,11 @@ void link_view_categories() noexcept {
 }
 
 - (void)answerViewWillMoveToWindow:(NSWindow*)newWindow {
+    // A guest's view leaving its window by the embedder's hand (its view
+    // removed or released, its window torn down): checked on the next turn.
+    if (_guest == YES && newWindow == nil && _guestDetaching == NO) {
+        [self postGuestLossCheck];
+    }
     if (newWindow == nil && _wakeSource != nil) {
         dispatch_source_set_timer(_wakeSource, DISPATCH_TIME_FOREVER,
                                   DISPATCH_TIME_FOREVER, 0);

@@ -23,10 +23,19 @@
 // (guest_module_on_release).
 //
 // Detach hides the window and moves it under the message-only parent
-// (HWND_MESSAGE); attach moves it under the new parent and shows it. A
-// window destroyed with its parent (the embedder destroyed the parent
-// before detach) is lost: WM_DESTROY ended its session, and attach
-// answers surface_lost.
+// (HWND_MESSAGE); attach moves it under the new parent and shows it. While
+// attached, the parent and each ancestor on the guest's thread are watched
+// through comctl32's window subclassing (SetWindowSubclass, loaded at run
+// time by ordinal, as comctl32 5 and 6 both export it): the first WM_DESTROY
+// among them, which Windows sends before it destroys any child, detaches
+// the guest as detach does and reports it (GuestOptions::parent_lost), so
+// the window and its session live on for the next attach. An ancestor on
+// another thread or in another process cannot be watched; one destroyed
+// there still takes the window with it (attach then answers surface_lost).
+//
+// The vertical-blank thread (WindowsVBlankClock) is the module's: one for
+// all its guests, started by the first and stopped with the last
+// (GuestVBlankUse), never one per guest window.
 
 // This module's handle: the image holding window_procedure, so that two
 // modules with GUI.Forms in one process name two different classes.
@@ -139,6 +148,108 @@ private:
     DPI_AWARENESS_CONTEXT previous_{};
 };
 
+// ---- the parent chain's watch -------------------------------------------------------
+
+// comctl32's subclassing calls, by ordinal (410 SetWindowSubclass, 412
+// RemoveWindowSubclass, 413 DefSubclassProc): exported by name only from
+// version 6, which needs an activation context the embedder may not have.
+using GuestSubclassProcedure = LRESULT(CALLBACK*)(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
+using GuestSetSubclass = BOOL(WINAPI*)(HWND, GuestSubclassProcedure, UINT_PTR, DWORD_PTR);
+using GuestRemoveSubclass = BOOL(WINAPI*)(HWND, GuestSubclassProcedure, UINT_PTR);
+using GuestForwardSubclass = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
+
+struct GuestSubclassing final {
+    HMODULE library{};
+    GuestSetSubclass set{};
+    GuestRemoveSubclass remove{};
+    GuestForwardSubclass forward{};
+    bool loaded{};
+};
+
+// The module's comctl32 calls: loaded by the first watch, freed by the
+// module's last guest. UI thread.
+constinit GuestSubclassing guest_subclassing{};
+
+void release_guest_subclassing() noexcept {
+    if (guest_subclassing.library != nullptr) {
+        static_cast<void>(FreeLibrary(guest_subclassing.library));
+    }
+    guest_subclassing = GuestSubclassing{};
+}
+
+// The calls, or null when comctl32 or one of them is missing (the parent is
+// then not watched).
+const GuestSubclassing* guest_subclass_calls() noexcept {
+    if (!guest_subclassing.loaded) {
+        guest_subclassing.loaded = true;
+        const HMODULE library = LoadLibraryExW(L"comctl32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (library != nullptr) {
+            guest_subclassing.library = library;
+            guest_subclassing.set = load_function<GuestSetSubclass>(library, MAKEINTRESOURCEA(410));
+            guest_subclassing.remove = load_function<GuestRemoveSubclass>(library, MAKEINTRESOURCEA(412));
+            guest_subclassing.forward = load_function<GuestForwardSubclass>(library, MAKEINTRESOURCEA(413));
+            gui_forms::detail::guest_module_on_release(&release_guest_subclassing);
+        }
+    }
+    const bool complete = guest_subclassing.set != nullptr && guest_subclassing.remove != nullptr &&
+                          guest_subclassing.forward != nullptr;
+    return complete ? &guest_subclassing : nullptr;
+}
+
+class WindowsGuestHost;
+LRESULT CALLBACK guest_parent_subclass(HWND window, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR id,
+                                       DWORD_PTR data);
+
+// ---- the module's vertical-blank clock ----------------------------------------------
+
+// One clock for every guest of the module, made and started by the first
+// user and stopped and freed by the last. UI thread.
+struct GuestVBlankShare final {
+    windows_detail::WindowsVBlankClock* clock{};
+    std::size_t users{};
+};
+
+constinit GuestVBlankShare guest_vblank_share{};
+
+// One guest's share of the module's clock, for the guest's whole life: made
+// before its WindowsHostState and gone after it, which forgets itself on the
+// clock as it goes. clock() is null when the clock could not be made; the
+// window then keeps a clock of its own.
+class GuestVBlankUse final {
+public:
+    GuestVBlankUse() noexcept {
+        if (guest_vblank_share.clock == nullptr) {
+            guest_vblank_share.clock = new (std::nothrow) windows_detail::WindowsVBlankClock();
+            if (guest_vblank_share.clock == nullptr) {
+                return;
+            }
+        }
+        guest_vblank_share.users = guest_vblank_share.users + 1U;
+        clock_ = guest_vblank_share.clock;
+        static_cast<void>((*clock_).start());
+    }
+    ~GuestVBlankUse() {
+        if (clock_ == nullptr) {
+            return;
+        }
+        guest_vblank_share.users = guest_vblank_share.users - 1U;
+        if (guest_vblank_share.users != 0U) {
+            return;
+        }
+        // The last guest: its thread joined before the module can go.
+        (*guest_vblank_share.clock).stop();
+        delete guest_vblank_share.clock;
+        guest_vblank_share.clock = nullptr;
+    }
+    GuestVBlankUse(const GuestVBlankUse&) = delete;
+    GuestVBlankUse& operator=(const GuestVBlankUse&) = delete;
+
+    [[nodiscard]] windows_detail::WindowsVBlankClock* clock() const noexcept { return clock_; }
+
+private:
+    windows_detail::WindowsVBlankClock* clock_{};
+};
+
 // The guest's parent window, or null for another platform's alternative.
 HWND guest_parent_window(const GuestParent& parent) noexcept {
     const GuestWindowsParent* const windows = std::get_if<GuestWindowsParent>(&parent);
@@ -158,11 +269,17 @@ int guest_device_extent(const double logical, const double scale) noexcept {
 
 class WindowsGuestHost final : public gui_forms::detail::GuestHost {
 public:
+    // The most ancestors watched: deeper chains are watched up to here.
+    static constexpr std::size_t maximum_watched_ancestors = 32U;
+
     WindowsGuestHost(std::unique_ptr<Window> model, WindowsHostOptions options)
         : state_(std::move(model), std::move(options)) {
         state_.mark_guest();
+        if (vblank_.clock() != nullptr) {
+            state_.use_vblank_clock(*vblank_.clock());
+        }
     }
-    ~WindowsGuestHost() override {}
+    ~WindowsGuestHost() override { unwatch_parent_chain(); }
     WindowsGuestHost(const WindowsGuestHost&) = delete;
     WindowsGuestHost& operator=(const WindowsGuestHost&) = delete;
 
@@ -186,7 +303,11 @@ public:
         // first-frame-show: the first frame is painted into the raster
         // before the child is shown (paint_before_show); no activation.
         state_.show_with(SW_SHOWNA);
-        return state_.native_window() != nullptr;
+        if (state_.native_window() == nullptr) {
+            return false;
+        }
+        watch_parent_chain(parent);
+        return true;
     }
 
     GuestAttachStatus reattach(const GuestParent& parent) override {
@@ -206,10 +327,12 @@ public:
         // first-frame-show: the window kept its painted raster while
         // detached; its first WM_PAINT under the new parent copies it.
         state_.show_with(SW_SHOWNA);
+        watch_parent_chain(parent_window);
         return GuestAttachStatus::attached;
     }
 
     void detach() noexcept override {
+        unwatch_parent_chain();
         const HWND window = state_.native_window();
         if (window == nullptr || IsWindow(window) == FALSE) {
             return;
@@ -233,7 +356,53 @@ public:
         return none;
     }
 
+    // An ancestor's WM_DESTROY (guest_parent_subclass), before Windows
+    // destroys its children: out of the chain, as detach, then reported.
+    void parent_destroying() noexcept {
+        detach();
+        parent_lost();
+    }
+
 private:
+    // Subclasses `parent` and each of its ancestors on this thread, up to
+    // the desktop, under this host's identity (one subclass per guest, so
+    // that two guests in one parent each hear it).
+    void watch_parent_chain(const HWND parent) noexcept {
+        unwatch_parent_chain();
+        const GuestSubclassing* const calls = guest_subclass_calls();
+        if (calls == nullptr) {
+            return;
+        }
+        const DWORD thread = GetCurrentThreadId();
+        const HWND desktop = GetDesktopWindow();
+        HWND ancestor = parent;
+        while (ancestor != nullptr && ancestor != desktop && watched_count_ < maximum_watched_ancestors) {
+            if (GetWindowThreadProcessId(ancestor, nullptr) != thread) {
+                break;
+            }
+            if ((*calls).set(ancestor, &guest_parent_subclass, reinterpret_cast<UINT_PTR>(this),
+                             reinterpret_cast<DWORD_PTR>(this)) != FALSE) {
+                watched_[watched_count_] = ancestor;
+                watched_count_ = watched_count_ + 1U;
+            }
+            ancestor = GetAncestor(ancestor, GA_PARENT);
+        }
+    }
+
+    // Removes every subclass watch_parent_chain set; also from inside one
+    // of them (comctl32 allows it).
+    void unwatch_parent_chain() noexcept {
+        const GuestSubclassing* const calls = watched_count_ != 0U ? guest_subclass_calls() : nullptr;
+        for (std::size_t index = 0U; index < watched_count_; ++index) {
+            if (calls != nullptr && IsWindow(watched_[index]) != FALSE) {
+                static_cast<void>((*calls).remove(watched_[index], &guest_parent_subclass,
+                                                  reinterpret_cast<UINT_PTR>(this)));
+            }
+            watched_[index] = nullptr;
+        }
+        watched_count_ = 0U;
+    }
+
     // Sizes the child to size_ at its parent's scale, at the parent's origin.
     // The resize reaches the model through WM_SIZE, laid out at the next
     // settle.
@@ -246,9 +415,25 @@ private:
                                        SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER));
     }
 
+    // Before state_: the clock outlives the window that forgets itself on it.
+    GuestVBlankUse vblank_{};
     WindowsHostState state_;
     Size size_{};
+    std::array<HWND, maximum_watched_ancestors> watched_{};
+    std::size_t watched_count_{};
 };
+
+// Each watched ancestor's subclass: its WM_DESTROY detaches the guest
+// before its children go; every message then goes on down the chain.
+LRESULT CALLBACK guest_parent_subclass(const HWND window, const UINT message, const WPARAM wparam,
+                                       const LPARAM lparam, const UINT_PTR id, const DWORD_PTR data) {
+    static_cast<void>(id);
+    if (message == WM_DESTROY) {
+        (*reinterpret_cast<WindowsGuestHost*>(data)).parent_destroying();
+    }
+    const LRESULT result = guest_subclassing.forward(window, message, wparam, lparam);
+    return result;
+}
 
 gui_forms::detail::GuestHostMade make_windows_guest_host(std::unique_ptr<Window>& model, const GuestParent& parent,
                                                          const GuestOptions& options, const Size size) {

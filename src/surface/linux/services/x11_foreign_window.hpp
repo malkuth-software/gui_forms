@@ -29,6 +29,14 @@ enum class ForeignWindowErrors {
   // BadPixmap) for reasons outside our control (A-gf-present-01-F1). The
   // caller learns of it from synchronize() and falls back.
   extension_requests,
+  // Every error on the scope's display: a guest's own connection to the
+  // embedder's display (linux_guest.cpp), which nothing else uses, around
+  // each of its turns and calls. Its requests may name a window the
+  // embedder destroyed meanwhile (the parent, and with it the guest's own
+  // window), and Xlib's default handler, the process's, would end the
+  // embedder. Neither synchronises: every read of the guest's connection
+  // happens inside such a scope, so an error is handled when it is read.
+  guest_connection,
 };
 
 // A foreign selection/drop client can disappear between an event and our reply.
@@ -65,5 +73,7 @@ private:
   ForeignWindowScope *parent_;
   static thread_local ForeignWindowScope *active_;
   static int handle(Display *display, XErrorEvent *error) noexcept;
+  // Whether `scope` absorbs `error`, by its kind.
+  static bool absorbs(const ForeignWindowScope &scope, const XErrorEvent &error) noexcept;
 };
 } // namespace gui_forms::host::linux_detail

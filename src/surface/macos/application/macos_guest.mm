@@ -17,7 +17,13 @@
 //
 // Detach removes the content from its superview, which stops the view's
 // display link and timers (viewWillMoveToWindow:); attach adds it to the
-// new parent, which starts them (viewDidMoveToWindow). The classes are
+// new parent, which starts them (viewDidMoveToWindow). When the embedder
+// takes the parent away before detach (its view leaves its window, or the
+// window closes), the view sees it (viewWillMoveToWindow: nil, or
+// NSWindowWillCloseNotification) and checks on the main run loop's next
+// turn; the host then removes the content as detach does and reports the
+// loss (GuestOptions::parent_lost). The view and its session are the
+// host's, so attach places them again. The classes are
 // renamed per build (macos_objc_names.h), so that two modules with
 // GUI.Forms in one process register different classes; dyld never unloads
 // an image that registered Objective-C classes, so a guest module is not
@@ -58,7 +64,9 @@ public:
     ~MacGuestHost() override {
         // The session ends first (its timers, display link and observers),
         // then the content leaves the embedder's view.
+        [view_ setGuestLossCall:nullptr context:nullptr];
         [view_ prepareForShutdown];
+        [view_ noteGuestDetaching:YES];
         [content_ removeFromSuperview];
         content_ = nil;
         view_ = nil;
@@ -76,6 +84,7 @@ public:
         content_.alphaValue = 0.0;
         [view_ markGuestWithContent:content_];
         [parent addSubview:content_];
+        [view_ setGuestLossCall:&MacGuestHost::parent_went context:this];
         if ([view_ initializeHost] == NO) {
             return false;
         }
@@ -98,7 +107,9 @@ public:
 
     void detach() noexcept override {
         [view_ cancelFirstShow];
+        [view_ noteGuestDetaching:YES];
         [content_ removeFromSuperview];
+        [view_ noteGuestDetaching:NO];
         [view_ noteGuestVisible:NO];
     }
 
@@ -114,6 +125,13 @@ public:
     }
 
 private:
+    // The view's loss report (guestLossCheck): out as detach, then said.
+    static void parent_went(void* const context) noexcept {
+        MacGuestHost& host = *static_cast<MacGuestHost*>(context);
+        host.detach();
+        host.parent_lost();
+    }
+
     // The first-frame gate's show: revealed once a frame is presented, at
     // most the ceiling later; at once when the view kept its frame.
     void show() {

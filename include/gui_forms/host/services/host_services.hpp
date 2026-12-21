@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 namespace gui_forms {
@@ -30,6 +31,25 @@ struct GUI_FORMS_API HostWindowCornersResult final {
 struct GUI_FORMS_API HostWindowChromeResult final {
     HostServiceStatus status{};
     WindowChromeFields applied{};
+};
+
+// Where a dialog begun with HostServices::begin_dialog reports: a named
+// listener, which the services hold weakly while the dialog runs, so that a
+// receiver gone by then hears nothing.
+class GUI_FORMS_API HostDialogReceiver {
+public:
+    HostDialogReceiver() noexcept {}
+    virtual ~HostDialogReceiver();
+    HostDialogReceiver(const HostDialogReceiver&) = delete;
+    HostDialogReceiver& operator=(const HostDialogReceiver&) = delete;
+    HostDialogReceiver(HostDialogReceiver&&) = delete;
+    HostDialogReceiver& operator=(HostDialogReceiver&&) = delete;
+
+    // The begun dialog's result, once, on the UI thread: accepted with the
+    // user's answer, or failed (backend_failure, after_shutdown, or
+    // unsupported when the platform's chooser never answered: on X11, no
+    // desktop portal).
+    virtual void dialog_ended(const HostDialogResult& result) noexcept = 0;
 };
 
 // Portable host-to-platform service seam. The base class owns thread,
@@ -132,6 +152,23 @@ public:
     [[nodiscard]] HostServiceStatus write_clipboard_image(HostImageView image);
     [[nodiscard]] HostDialogResult show_dialog(
         const HostDialogRequest& request);
+    // Begins `request` without waiting for it: accepted when the dialog was
+    // begun, after which its result reaches `receiver` (dialog_ended), once.
+    // A refusal is the status here and is never delivered. One begun dialog
+    // at a time: another meanwhile is modal_limit; a null receiver is
+    // invalid_argument.
+    // - In a guest build (gui_forms/guest/guest_surface.hpp) this is the one
+    //   way to a dialog, for an open-file request only (any other is
+    //   unsupported), and show_dialog refuses every request as unsupported,
+    //   since a guest runs no loop of its own. The adapter begins the
+    //   platform's chooser and returns: a sheet on the parent's window
+    //   (macOS), the XDG desktop portal's FileChooser (X11), the shell's
+    //   dialog owned by the root window (Windows, which still runs the
+    //   shell's own modal loop before begin_dialog returns).
+    // - Elsewhere the dialog runs as show_dialog runs it, and the receiver
+    //   hears its result before begin_dialog returns.
+    [[nodiscard]] HostServiceStatus begin_dialog(const HostDialogRequest& request,
+                                                 std::shared_ptr<HostDialogReceiver> receiver);
     // Prints `request.source`'s sheets through the host's print facility
     // (capability printing) and returns when the job is handed to it or
     // the user cancelled the host's dialog (completed false). With
@@ -365,6 +402,16 @@ protected:
 #endif
     [[nodiscard]] virtual HostDialogResult show_dialog_impl(
         const HostDialogRequest& request) = 0;
+    // A guest build's begin (begin_dialog), with a validated open-file
+    // request: begins the platform's chooser and reports its end through
+    // end_dialog, later or before it returns; a refusal is its status, and
+    // then nothing is reported. The default shows the dialog through
+    // show_dialog_impl and reports at once.
+    [[nodiscard]] virtual HostServiceStatus begin_dialog_impl(const HostDialogRequest& request);
+    // The begun dialog whose identity `result` carries ended: checked against
+    // its request, counted, and delivered to its receiver. Dropped for any
+    // other identity (ended already, or never begun). UI thread.
+    void end_dialog(HostDialogResult result) noexcept;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Printing adapters: called with a validated request on a host that
     // advertises printing (settings validated too without print_dialog),
@@ -490,6 +537,13 @@ private:
     // Whether a print job or page setup of these services runs (the host's
     // dialog is modal; a second request meanwhile is refused).
     bool printing_{};
+    // The dialog begin_dialog began, until it ends: its request, which the
+    // result is checked against, and its receiver.
+    struct BegunDialog final {
+        HostDialogRequest request;
+        std::weak_ptr<HostDialogReceiver> receiver;
+    };
+    std::optional<BegunDialog> begun_dialog_{};
 };
 
 } // namespace gui_forms

@@ -7,6 +7,9 @@
 #include "linux_host_start.hpp"
 #include "linux_identity_icon.hpp"
 #include "../services/linux_printing.hpp"
+#if defined(GUI_FORMS_LINUX_DBUS)
+#include "../services/linux_portal_file_chooser.hpp"
+#endif
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1565,9 +1568,43 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   // (owner, 2026-11-08: Q-S2 (b)).
   const bool translucent_transient =
       entry.popup.absent() || (*runtime.compositor).compositor_present();
-  if ((*entry.model).non_opaque_declared() && argb_visual.found && translucent_transient) {
-    colormap = XCreateColormap(runtime.display, RootWindow(runtime.display, screen),
-                               argb_visual.visual, AllocNone);
+  const bool use_argb = (*entry.model).non_opaque_declared() && argb_visual.found && translucent_transient;
+  create_x_window(created_parent, created_x, created_y, created_width, created_height, use_argb);
+    register_fonts(raster);
+  (*entry.model).set_text_metrics_provider(&raster);
+  // The outer band is composed at present time (owner ruling, 2026-12-04;
+  // present_raster_rectangles), its strips rendered through the raster.
+  (*entry.model).set_band_presented(true);
+  (*entry.model).set_framebuffer_painter(&raster);
+  (*entry.model)
+      .metrics()
+      .set_renderer("Skia CPU / STXlib text / X11", true);
+  services = std::make_unique<Services>(*this);
+  // The availability record (stage DP): the X11 host copies each damage
+  // rectangle.
+  PresentationDeclaration declared;
+  declared.contract_version = paint_contract_version;
+  declared.extensions.partial_present = true;
+  (*entry.model).declare_presentation(declared);
+  session = std::make_unique<HostSession>(*entry.model, linux_capabilities(),
+                                          services.get());
+  closing_token = (*session).closing().subscribe(Closing{this});
+}
+// The X window and everything set on it before it is first mapped: its
+// visual (the run's ARGB visual when `use_argb`), events, input selection,
+// identity, protocols, hints, type, graphics context and input context.
+// Made by the constructor, and again by rebuild_guest_window for a guest
+// whose window went with its parent.
+void NativeWindow::create_x_window(::Window parent, int x, int y, unsigned width, unsigned height,
+                                   bool use_argb) {
+  const int screen = DefaultScreen(runtime.display);
+  const X11ArgbVisual &argb_visual = (*runtime.compositor).argb();
+  if (use_argb) {
+    // Made once: a window made again keeps its colormap.
+    if (colormap == None) {
+      colormap = XCreateColormap(runtime.display, RootWindow(runtime.display, screen),
+                                 argb_visual.visual, AllocNone);
+    }
     XSetWindowAttributes attributes{};
     attributes.colormap = colormap;
     attributes.border_pixel = 0UL;
@@ -1575,8 +1612,8 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
     // A popup or Splash (SPLASH_STUDY D5 (b)) is placed and stacked by the
     // program, never decorated or moved by a window manager.
     attributes.override_redirect = entry.popup.present() ? True : False;
-    xid = XCreateWindow(runtime.display, created_parent, created_x, created_y,
-                        created_width, created_height, 0,
+    xid = XCreateWindow(runtime.display, parent, x, y,
+                        width, height, 0,
                         argb_visual.depth, InputOutput, argb_visual.visual,
                         CWColormap | CWBorderPixel | CWBackPixel | CWOverrideRedirect, &attributes);
     visual = argb_visual.visual;
@@ -1584,8 +1621,10 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
     alpha_mask = argb_visual.alpha_mask;
     argb = true;
   } else {
-    xid = XCreateSimpleWindow(runtime.display, created_parent,
-                              created_x, created_y, created_width, created_height, 0, 0, 0xffffff);
+    visual = DefaultVisual(runtime.display, screen);
+    depth = DefaultDepth(runtime.display, screen);
+    xid = XCreateSimpleWindow(runtime.display, parent,
+                              x, y, width, height, 0, 0, 0xffffff);
   }
   XSelectInput(runtime.display, xid,
                ExposureMask | StructureNotifyMask | FocusChangeMask |
@@ -1692,25 +1731,6 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
                       XIMPreeditNothing | XIMStatusNothing, XNClientWindow, xid,
                       XNFocusWindow, xid, nullptr);
     }
-    register_fonts(raster);
-  (*entry.model).set_text_metrics_provider(&raster);
-  // The outer band is composed at present time (owner ruling, 2026-12-04;
-  // present_raster_rectangles), its strips rendered through the raster.
-  (*entry.model).set_band_presented(true);
-  (*entry.model).set_framebuffer_painter(&raster);
-  (*entry.model)
-      .metrics()
-      .set_renderer("Skia CPU / STXlib text / X11", true);
-  services = std::make_unique<Services>(*this);
-  // The availability record (stage DP): the X11 host copies each damage
-  // rectangle.
-  PresentationDeclaration declared;
-  declared.contract_version = paint_contract_version;
-  declared.extensions.partial_present = true;
-  (*entry.model).declare_presentation(declared);
-  session = std::make_unique<HostSession>(*entry.model, linux_capabilities(),
-                                          services.get());
-  closing_token = (*session).closing().subscribe(Closing{this});
 }
 // Types a popup or Splash window for the compositing manager (EWMH
 // _NET_WM_WINDOW_TYPE: a tooltip, a splash screen, a popup menu) and gives a
@@ -2241,6 +2261,14 @@ void NativeWindow::event(XEvent &event) {
   if (closed) {
         return;
     }
+  // A guest's window destroyed with its parent (the embedder destroyed the
+  // parent before detach; an X window cannot outlive its parent): nothing
+  // more is sent to it, and LinuxGuestHost makes it again after the turn.
+  if (event.type == DestroyNotify && event.xdestroywindow.window == xid && runtime.guest) {
+    xid = 0;
+    guest_window_lost = true;
+    return;
+  }
     if (event.type == Expose) {
     // What the window shows is no longer the frame before: the next
     // present copies the scrolls' areas instead of moving them.
@@ -3494,18 +3522,125 @@ RunWait Runtime::guest_step() {
       break;
     }
   }
+#if defined(GUI_FORMS_LINUX_DBUS)
+  // The bus a guest's file chooser holds (begin_portal_dialog): its reply
+  // and Response arrive here, on the embedder's loop.
+  bool chooser_waiting = false;
+  for (std::size_t i = 0; i < windows.size(); ++i) {
+    const std::shared_ptr<PortalFileChooser> &chooser = (*windows[i]).portal_chooser;
+    if (chooser && (*chooser).running()) {
+      chooser_waiting = true;
+    }
+  }
+  LinuxDesktopBus *const bus = LinuxDesktopBus::current();
+  if (bus != nullptr) {
+    (*bus).serve();
+  }
+#endif
   RunWait serviced =
       gui_forms::detail::call_failing_fast("linux.service_windows", &Runtime::service_windows, *this, -1);
   reclaim();
   if (XPending(display) > 0) {
     serviced.milliseconds = 0;
   }
+#if defined(GUI_FORMS_LINUX_DBUS)
+  // A pumped guest has no watch on the bus: while a chooser waits, the
+  // embedder turns it at least this often.
+  constexpr int chooser_turn_milliseconds = 50;
+  if (chooser_waiting && (serviced.milliseconds < 0 || serviced.milliseconds > chooser_turn_milliseconds)) {
+    serviced.milliseconds = chooser_turn_milliseconds;
+  }
+#endif
   return serviced;
 }
+bool NativeWindow::rebuild_guest_window(::Window parent) {
+  // What belonged to the window that went: its server resources that
+  // outlive it (the counters, the graphics context, the input context) and
+  // the presenter, made again at the next present for the new window.
+  presenter.reset();
+  destroy_frame_sync();
+  if (input != nullptr) {
+    XDestroyIC(input);
+    input = nullptr;
+  }
+  if (gc != nullptr) {
+    XFreeGC(runtime.display, gc);
+    gc = nullptr;
+  }
+  xid = 0;
+  guest_window_lost = false;
+  focused = false;
+  reported_root_position.reset();
+  const unsigned width = std::max<unsigned>(reported.width, 1U);
+  const unsigned height = std::max<unsigned>(reported.height, 1U);
+  create_x_window(parent, 0, 0, width, height, argb);
+  if (xid == 0) {
+    return false;
+  }
+  // Detached: unmapped, its raster kept; the next attach maps it at once.
+  action(ActionKind::hide);
+  return true;
+}
+#if defined(GUI_FORMS_GUEST_BUILD) && defined(GUI_FORMS_LINUX_DBUS)
+namespace {
+// The portal chooser's end, for the window's services.
+void portal_dialog_ended(void *context, const HostDialogResult &result) noexcept {
+  NativeWindow &window = *static_cast<NativeWindow *>(context);
+  if (window.services) {
+    (*window.services).portal_dialog_ended(result);
+  }
+}
+} // namespace
+#endif
+HostServiceStatus NativeWindow::begin_portal_dialog(const HostDialogRequest &request) {
+  HostServiceStatus status{};
+#if defined(GUI_FORMS_GUEST_BUILD) && defined(GUI_FORMS_LINUX_DBUS)
+  if (!portal_chooser) {
+    portal_chooser = gui_forms::detail::make_library_shared<PortalFileChooser>(
+        PortalFileChooser::EndSink{this, &portal_dialog_ended});
+  }
+  // The portal places its chooser over a top-level window: the embedder's
+  // that holds the guest (each step up through XQueryTree).
+  ::Window top = runtime.guest_parent;
+  const ::Window root = DefaultRootWindow(runtime.display);
+  for (int depth = 0; depth < 64 && top != 0; ++depth) {
+    ::Window found_root = 0;
+    ::Window found_parent = 0;
+    ::Window *children = nullptr;
+    unsigned count = 0;
+    if (XQueryTree(runtime.display, top, &found_root, &found_parent, &children, &count) == 0) {
+      break;
+    }
+    if (children != nullptr) {
+      XFree(children);
+    }
+    if (found_parent == 0 || found_parent == root) {
+      break;
+    }
+    top = found_parent;
+  }
+  status = (*portal_chooser).begin(static_cast<std::uint64_t>(top), request);
+#else
+  static_cast<void>(request);
+  status.error = HostServiceError::unsupported;
+#endif
+  return status;
+}
+int Runtime::guest_bus_descriptor() const noexcept {
+#if defined(GUI_FORMS_GUEST_BUILD) && defined(GUI_FORMS_LINUX_DBUS)
+  for (std::size_t i = 0; i < windows.size(); ++i) {
+    if ((*windows[i]).portal_chooser) {
+      return (*(*windows[i]).portal_chooser).wait_descriptor();
+    }
+  }
+#endif
+  return -1;
+}
 HostDialogResult NativeWindow::dialog(const HostDialogRequest &request) {
-  // X11 has no native file chooser: the host's own is a window of its own
-  // whose run would nest inside the embedder's loop, so a guest refuses it
-  // and the model asks in its surface.
+  // X11 has no native file chooser of its own: the host's is a window of
+  // its own whose run would nest inside the embedder's loop, so a guest
+  // refuses it here (show_dialog) and begins the desktop portal's instead
+  // (begin_portal_dialog).
   if (runtime.guest) {
     HostDialogResult refused{};
     refused.request_id = request.request_id;

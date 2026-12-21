@@ -43,7 +43,9 @@
 // everything the guest made; the last guest of a module to be destroyed
 // releases what the module keeps for all of them (window classes, the
 // worker pool, caches), so that the module can be unloaded with nothing
-// left behind.
+// left behind. A parent destroyed before detach (or its window, on macOS)
+// takes nothing of the guest with it: the guest detaches itself, keeps its
+// state and says so (GuestOptions::parent_lost); attach places it again.
 //
 // Keyboard and focus. A key the guest leaves unhandled goes back to the
 // embedder (Windows: the parent's message path; macOS: the responder chain;
@@ -56,7 +58,11 @@
 // apartment, the locale or signal dispositions, registers no atexit handler,
 // reads no environment variable, opens no MCP door and makes no tray icon or
 // global hotkey. Its dialogs are in-surface overlays; its one native dialog
-// is the platform's file-open chooser, parented to the embedder's window.
+// is the platform's file-open chooser, parented to the embedder's window and
+// begun without a loop of its own (OpenFileDialog::begin_dialog: a sheet on
+// macOS, the XDG desktop portal on X11; HostServices::begin_dialog).
+// Fonts are the bundled pack's only: a guest opens no host font catalogue
+// (fontconfig, CoreText's or GDI's lookups).
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/host.hpp"
@@ -156,6 +162,15 @@ struct GUI_FORMS_API GuestOptions final {
     // How long the native child may stay hidden waiting for its first frame
     // (ApplicationWindowOptions::first_frame_show_ceiling).
     std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling};
+    // Made once each time the parent goes while the guest is attached: the
+    // embedder destroyed the parent window (Windows, X11), or the parent
+    // view left its window or the window closed (macOS), before detach.
+    // The guest has detached itself by then and keeps its state; attach
+    // places it in a new parent. Made from the platform's teardown (Windows:
+    // the parent's WM_DESTROY; macOS: the main queue's next turn; X11: the
+    // guest's next turn), so it records the loss and attaches later, never
+    // inside the call.
+    GuestLoopCall parent_lost{};
 };
 
 enum class GuestAttachStatus : std::uint8_t {
@@ -169,9 +184,11 @@ enum class GuestAttachStatus : std::uint8_t {
     no_loop,
     // The platform refused the native child.
     host_refused,
-    // The native child was destroyed with its parent while attached (the
-    // embedder destroyed the parent before detach); the guest cannot be
-    // shown again.
+    // The native child could not be made again after its parent took it
+    // (X11, where a child window cannot outlive its parent: the guest makes
+    // a new one when the parent goes, and the server refused it); the guest
+    // cannot be shown again. A parent's loss alone is never this: the guest
+    // detaches itself (GuestOptions::parent_lost).
     surface_lost,
     // Not on the thread that made the guest.
     wrong_thread,

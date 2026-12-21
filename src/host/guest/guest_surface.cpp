@@ -7,6 +7,10 @@
 // Exceptions (STXC-EXC): the constructors' std::invalid_argument for a null
 // form or root and std::bad_alloc when the state cannot be allocated are
 // the declared edge; attach, detach and pump answer with statuses.
+//
+// A parent lost while attached (GuestOptions::parent_lost): the native host
+// has detached its child itself and tells the state (parent_went), which
+// marks the guest detached before it tells the embedder.
 
 #include "gui_forms/guest/guest_surface.hpp"
 
@@ -48,6 +52,16 @@ struct GuestSurfaceState final {
 } // namespace detail
 
 namespace {
+
+// GuestHost::parent_lost's sink: the state's guest is detached now.
+void parent_went(void* const context) noexcept {
+    detail::GuestSurfaceState& state = *static_cast<detail::GuestSurfaceState*>(context);
+    if (!state.attached) {
+        return;
+    }
+    state.attached = false;
+    state.options.parent_lost();
+}
 
 std::unique_ptr<Window> window_for_root(std::shared_ptr<Control> root, const Size size) {
     if (!root) {
@@ -119,6 +133,7 @@ GuestAttachStatus GuestSurface::attach(GuestParent parent, GuestOptions options)
         detail::GuestHostMade made = detail::make_guest_host(state.model, parent, state.options, state.size);
         if (made.host) {
             state.host = std::move(made.host);
+            (*state.host).report_parent_loss_to(GuestLoopCall{&parent_went, &state});
         }
         if (made.status != GuestAttachStatus::attached || !state.host) {
             // Refused after the host took the window: the window lives on in

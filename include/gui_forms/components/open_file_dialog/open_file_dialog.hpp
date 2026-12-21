@@ -21,6 +21,12 @@ namespace gui_forms {
 
 class Window;
 
+// Raised by a file dialog begun with begin_dialog when it ends: what
+// show_dialog would have returned (none with status() saying why).
+struct GUI_FORMS_API FileDialogEnded final {
+    DialogResult result{DialogResult::none};
+};
+
 // The host's dialog for choosing one or more existing files (Windows Forms'
 // OpenFileDialog). The dialog holds its settings and, after the user
 // accepts, the chosen paths; show_dialog shows it modally over a window
@@ -65,12 +71,24 @@ public:
     // std::logic_error for a disposed dialog, for one already showing, and
     // off the window's UI thread.
     DialogResult show_dialog(Window& owner);
+    // Begins the dialog over `owner` and returns: its end is raised later
+    // as dialog_ended, on the UI thread, while the dialog lives (ok, cancel,
+    // or none with status() saying why), and ok changes file_names as
+    // show_dialog's does. A file_ok handler that cancels begins it again.
+    // A guest's way to the platform's chooser, which runs no loop of its own
+    // (HostServices::begin_dialog; show_dialog is unsupported there);
+    // elsewhere the dialog runs as show_dialog runs it and ends before this
+    // returns. False when it was not begun, with status() saying why, and
+    // then nothing is raised. Throws as show_dialog.
+    bool begin_dialog(Window& owner);
 
     // Restores every setting to its default and forgets the chosen paths.
     void reset();
 
     // Raised when the user accepts, before the dialog takes the paths.
     [[nodiscard]] Event<FileDialogOk&>& file_ok() noexcept { return file_ok_; }
+    // Raised when a dialog begun with begin_dialog ends.
+    [[nodiscard]] Event<const FileDialogEnded&>& dialog_ended() noexcept { return dialog_ended_; }
 
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
@@ -79,8 +97,19 @@ private:
     // Observed across the host's modal loop and the file_ok handlers, which
     // may destroy the dialog: an expired observer means `this` is gone.
     struct Presence final {};
+    // One show's or begin's context (open_file_dialog.cpp); a begun dialog's
+    // receiver too, which HostServices holds weakly while it runs.
+    class Receiver;
 
     [[nodiscard]] HostOpenFileDialogRequest request() const;
+    // The host's answer, taken as both entries take it: the status, then for
+    // an accepted answer file_ok and the paths. `again` when a file_ok
+    // handler cancelled and the window lives: the dialog is shown again.
+    // `this` may be gone after a cancel returned (the context's presence
+    // says so).
+    [[nodiscard]] DialogResult take_answer(const HostDialogResult& answer, const Receiver& context, bool& again);
+    // begin_dialog's begin, also a cancelled file_ok's.
+    [[nodiscard]] bool begin_on(Window& owner);
 
     detail::LendingVector<HostFileDialogFilter> filters_{};
     std::vector<std::string> file_names_{};
@@ -88,6 +117,9 @@ private:
     bool showing_{};
     std::shared_ptr<Presence> presence_{gui_forms::detail::make_library_shared<Presence>()};
     Event<FileDialogOk&> file_ok_{};
+    Event<const FileDialogEnded&> dialog_ended_{};
+    // The begun dialog's receiver, while one runs.
+    std::shared_ptr<Receiver> receiver_{};
     // property_codemod begin OpenFileDialog (tools/property_families/open_file_dialog.json; generated, do not edit)
 private:
     friend struct OpenFileDialogTitleCapability<OpenFileDialog>;

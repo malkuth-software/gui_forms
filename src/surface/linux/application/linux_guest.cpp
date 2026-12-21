@@ -14,16 +14,28 @@
 //   first frame is in the raster (NativeWindow::advance_first_show);
 // - an unhandled key that types no text goes to the parent window
 //   (NativeWindow::handle, XSendEvent), and a press takes the keyboard;
-// - no signal handler, no desktop bus, no accessibility bridge (a later
-//   stage), no locale modifiers, no environment read.
+// - no signal handler, no accessibility bridge (a later stage), no locale
+//   modifiers, no environment read; the session bus only while a file
+//   chooser holds it (the desktop portal's, linux_portal_file_chooser.hpp),
+//   its descriptor then watched as the connection's is;
+// - Xlib's error handler is the process's, and its default ends the
+//   process: every call here and every turn runs inside a guest error scope
+//   (ForeignWindowErrors::guest_connection), which takes each error of the
+//   guest's own connection, such as a request naming a window the embedder
+//   destroyed.
 //
 // Detach unmaps the window and moves it to the root (unmapped, so no
 // window manager manages it); attach moves it under the new parent and
-// maps it again (shown before: at once). A window destroyed with its
-// parent (the embedder destroyed the parent before detach) is closed, and
-// attach answers surface_lost.
+// maps it again (shown before: at once). An X window cannot outlive its
+// parent: when the embedder destroys the parent before detach, the guest's
+// window goes too (DestroyNotify). After that turn the guest makes its
+// window again under the root, unmapped, which is the detached state, and
+// reports the loss (GuestOptions::parent_lost); the model, its session and
+// its raster were never touched, so attach maps it at once.
 
 #include "linux_host_internal.hpp"
+#include "../services/x11_foreign_window.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../host/guest/guest_host.hpp"
@@ -55,6 +67,7 @@ public:
         : runtime_(RuntimeGuest{static_cast<Display*>(parent.display), static_cast<::Window>(parent.window)}),
           loop_(options.loop), pumped_(options.pumped), ceiling_(options.first_frame_show_ceiling) {}
     ~LinuxGuestHost() override {
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
         stop_watching();
         if (window_) {
             (*window_).close(HostCloseReason::application, true);
@@ -70,6 +83,7 @@ public:
     // window, the model in it, even when its attach refuses. False when the
     // session refuses or the loop refuses the guest's descriptors.
     [[nodiscard]] GuestAttachStatus create(std::unique_ptr<Window>& model, const Size size) {
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
         LinuxApplicationWindow entry{};
         entry.model = std::move(model);
         entry.options.title = "";
@@ -97,7 +111,12 @@ public:
     }
 
     GuestAttachStatus reattach(const GuestParent& parent) override {
-        if (!window_ || (*window_).closed) {
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
+        if (window_ && !(*window_).closed && (*window_).guest_window_lost) {
+            // Lost since the last turn and not yet made again.
+            take_lost_window();
+        }
+        if (!window_ || (*window_).closed || (*window_).xid == 0) {
             return GuestAttachStatus::surface_lost;
         }
         const GuestX11Parent* const x11 = x11_parent(parent);
@@ -118,7 +137,8 @@ public:
     }
 
     void detach() noexcept override {
-        if (!window_ || (*window_).closed) {
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
+        if (!window_ || (*window_).closed || (*window_).xid == 0) {
             return;
         }
         (*window_).action(ActionKind::hide);
@@ -128,7 +148,8 @@ public:
     }
 
     void set_size(const Size size) override {
-        if (!window_ || (*window_).closed) {
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
+        if (!window_ || (*window_).closed || (*window_).xid == 0) {
             return;
         }
         const double scale = (*window_).scale();
@@ -145,7 +166,9 @@ public:
         if (!pumped_) {
             return result;
         }
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
         const RunWait wait = runtime_.guest_step();
+        take_lost_window();
         result.ran = true;
         if (wait.milliseconds >= 0) {
             result.next_turn = stxlib::Optional<std::chrono::milliseconds>::of(std::chrono::milliseconds{wait.milliseconds});
@@ -165,7 +188,10 @@ private:
         if (loop_ == nullptr) {
             return;
         }
+        const ForeignWindowScope errors(runtime_.display, 0, ForeignWindowErrors::guest_connection);
         const RunWait wait = runtime_.guest_step();
+        take_lost_window();
+        watch_bus();
         if (wait.milliseconds < 0) {
             if (timer_running_) {
                 (*loop_).stop_timer();
@@ -179,6 +205,41 @@ private:
         }
         timer_running_ = (*loop_).start_timer(period, GuestLoopCall{&LinuxGuestHost::turn_now, this});
         timer_period_ = period;
+    }
+
+    // The window went with its parent this turn (NativeWindow::event): made
+    // again under the root, unmapped, as detach leaves it, and reported.
+    // When the server refuses, the window stays lost (attach then answers
+    // surface_lost); the loss is reported either way.
+    void take_lost_window() noexcept {
+        if (!window_ || (*window_).closed || !(*window_).guest_window_lost) {
+            return;
+        }
+        const ::Window root = DefaultRootWindow(runtime_.display);
+        runtime_.guest_parent = root;
+        static_cast<void>(gui_forms::detail::call_failing_fast("linux.guest.rebuild_window",
+                                                               &NativeWindow::rebuild_guest_window, *window_, root));
+        XSync(runtime_.display, False);
+        parent_lost();
+    }
+
+    // The bus a file chooser holds, watched as the connection is while it is
+    // held (Runtime::guest_bus_descriptor); a pumped guest's turns serve it.
+    void watch_bus() noexcept {
+        if (pumped_ || loop_ == nullptr) {
+            return;
+        }
+        const int descriptor = runtime_.guest_bus_descriptor();
+        if (descriptor == bus_watched_) {
+            return;
+        }
+        if (bus_watched_ >= 0) {
+            (*loop_).unwatch(bus_watched_);
+            bus_watched_ = -1;
+        }
+        if (descriptor >= 0 && (*loop_).watch(descriptor, GuestLoopCall{&LinuxGuestHost::turn_now, this})) {
+            bus_watched_ = descriptor;
+        }
     }
 
     [[nodiscard]] bool start_watching() {
@@ -206,6 +267,10 @@ private:
             (*loop_).unwatch(runtime_.wake_pipe[0]);
             wake_watched_ = false;
         }
+        if (bus_watched_ >= 0) {
+            (*loop_).unwatch(bus_watched_);
+            bus_watched_ = -1;
+        }
         if (timer_running_) {
             (*loop_).stop_timer();
             timer_running_ = false;
@@ -232,6 +297,7 @@ private:
     std::shared_ptr<NativeWindow> window_{};
     bool connection_watched_{};
     bool wake_watched_{};
+    int bus_watched_{-1};
     bool timer_running_{};
     std::chrono::milliseconds timer_period_{};
 };

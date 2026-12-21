@@ -11,7 +11,9 @@ ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window)
     : ForeignWindowScope(display, window, ForeignWindowErrors::bad_window) {}
 ForeignWindowScope::ForeignWindowScope(Display *display, ::Window window, ForeignWindowErrors errors)
     : display_(display), window_(window), errors_(errors), previous_(nullptr), parent_(active_) {
-  XSync(display_, False);
+  if (errors_ != ForeignWindowErrors::guest_connection) {
+    XSync(display_, False);
+  }
   active_ = this;
   previous_ = XSetErrorHandler(handle);
 }
@@ -31,47 +33,57 @@ bool ForeignWindowScope::synchronize() noexcept {
   return absorbed_;
 }
 ForeignWindowScope::~ForeignWindowScope() {
-  XSync(display_, False);
+  if (errors_ != ForeignWindowErrors::guest_connection) {
+    XSync(display_, False);
+  }
   XSetErrorHandler(previous_);
   active_ = parent_;
 }
-int ForeignWindowScope::handle(Display *display, XErrorEvent *error) noexcept {
-  ForeignWindowScope *scope = active_;
-  if (scope != nullptr && (*scope).display_ == display) {
-    const bool bad_window = (*error).error_code == BadWindow;
-    const bool names_window = (*error).resourceid == (*scope).window_;
-    bool absorbed = false;
-    switch ((*scope).errors_) {
-    case ForeignWindowErrors::bad_window:
-      absorbed = bad_window && names_window;
-      break;
-    case ForeignWindowErrors::any_bad_window:
-      absorbed = bad_window;
-      break;
-    case ForeignWindowErrors::input_focus:
-      absorbed = (bad_window && names_window) ||
-                 ((*error).error_code == BadMatch && (*error).request_code == X_SetInputFocus);
-      break;
-    case ForeignWindowErrors::selection_reply:
-      absorbed = (bad_window && names_window) || (*error).error_code == BadAtom ||
-                 ((*error).error_code == BadMatch && (*error).request_code == X_ChangeProperty);
-      break;
-    case ForeignWindowErrors::extension_requests:
-      for (const int opcode : (*scope).opcodes_) {
-        if (opcode >= 0 && (*error).request_code == static_cast<unsigned char>(opcode)) {
-                    absorbed = true;
-                }
-            }
-      break;
-    default:
-      absorbed = false;
-      break;
+bool ForeignWindowScope::absorbs(const ForeignWindowScope &scope, const XErrorEvent &error) noexcept {
+  const bool bad_window = error.error_code == BadWindow;
+  const bool names_window = error.resourceid == scope.window_;
+  bool absorbed = false;
+  switch (scope.errors_) {
+  case ForeignWindowErrors::bad_window:
+    absorbed = bad_window && names_window;
+    break;
+  case ForeignWindowErrors::any_bad_window:
+    absorbed = bad_window;
+    break;
+  case ForeignWindowErrors::input_focus:
+    absorbed = (bad_window && names_window) || (error.error_code == BadMatch && error.request_code == X_SetInputFocus);
+    break;
+  case ForeignWindowErrors::selection_reply:
+    absorbed = (bad_window && names_window) || error.error_code == BadAtom ||
+               (error.error_code == BadMatch && error.request_code == X_ChangeProperty);
+    break;
+  case ForeignWindowErrors::extension_requests:
+    for (const int opcode : scope.opcodes_) {
+      if (opcode >= 0 && error.request_code == static_cast<unsigned char>(opcode)) {
+        absorbed = true;
+      }
     }
-    if (absorbed) {
+    break;
+  case ForeignWindowErrors::guest_connection:
+    absorbed = true;
+    break;
+  default:
+    absorbed = false;
+    break;
+  }
+  return absorbed;
+}
+// The innermost scope on the error's display that absorbs it takes it; an
+// error none of them absorbs goes to the handler that was in place before
+// the outermost scope.
+int ForeignWindowScope::handle(Display *display, XErrorEvent *error) noexcept {
+  for (ForeignWindowScope *scope = active_; scope != nullptr; scope = (*scope).parent_) {
+    if ((*scope).display_ == display && absorbs(*scope, *error)) {
       (*scope).absorbed_ = true;
       return 0;
     }
   }
+  ForeignWindowScope *scope = active_;
   while (scope != nullptr && (*scope).previous_ == handle) {
         scope = (*scope).parent_;
     }

@@ -3,6 +3,7 @@
 #import <CoreVideo/CoreVideo.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <objc/message.h>
+#include <Block.h>
 
 #include "macos_host.hpp"
 #include "appkit_clipboard_image.hpp"
@@ -685,6 +686,25 @@ void schedule_test_panel_cancel(NSSavePanel* panel, bool enabled) {
     dispatch_async_f(dispatch_get_main_queue(), work, &cancel_panel_on_main);
 }
 
+// An open panel set from `payload`: NSOpenPanel lets the user choose only
+// existing files in existing folders, so check_file_exists and
+// check_path_exists false are the platform difference the request
+// documents. Returns the filter menu (nil without filters) and its switch.
+NSPopUpButton* configure_open_panel(NSOpenPanel* panel, const HostOpenFileDialogRequest& payload,
+                                    GuiFormsFileFilterSwitch* __strong* filter_switch) {
+    panel.title = native_string(payload.title);
+    panel.directoryURL = native_directory_url(payload.initial_directory);
+    panel.nameFieldStringValue = native_string(payload.suggested_name);
+    panel.canChooseFiles = YES;
+    panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = payload.allow_multiple;
+    NSPopUpButton* popup = file_filter_popup(panel, payload.filters, payload.initial_filter, filter_switch);
+    if (popup != nil) {
+        panel.accessoryViewDisclosed = YES;
+    }
+    return popup;
+}
+
 void schedule_test_alert_cancel(NSAlert* alert, bool enabled) {
     if (!enabled) {
         return;
@@ -718,6 +738,14 @@ bool accept_missing_file(NSURL* url, bool must_exist, bool cancel_for_testing) {
     return accepted;
 }
 
+#if defined(GUI_FORMS_GUEST_BUILD)
+// A guest's open panel (begin_dialog_impl): begun as a sheet, defined after
+// the class.
+HostServiceStatus begin_guest_panel(AppKitHostServices& services, NSView* view, const HostDialogRequest& request,
+                                    bool cancel_for_testing);
+void forget_guest_panel(const AppKitHostServices* services) noexcept;
+#endif
+
 class AppKitHostServices final : public HostServices, public gui_forms::LibraryAllocated {
 public:
     explicit AppKitHostServices(const gui_forms::host::MacHostServiceOptions& options)
@@ -743,7 +771,17 @@ public:
     }
     ~AppKitHostServices() override {
         shutdown();
+#if defined(GUI_FORMS_GUEST_BUILD)
+        // A sheet still open ends with nothing to report to.
+        forget_guest_panel(this);
+#endif
     }
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // The guest panel's end (guest_panel_answered), reported as the begun
+    // dialog's.
+    void guest_panel_ended(HostDialogResult result) noexcept { end_dialog(std::move(result)); }
+#endif
 
 protected:
     HostMonitorResult query_monitors_impl() override {
@@ -1223,6 +1261,18 @@ protected:
         return true;
     }
 
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // A guest runs no modal loop (owner, 2026-12-21: "No nested event
+    // loops."): its open panel is a sheet on the parent view's window, or a
+    // panel of its own when the view has none, and ends through its
+    // completion handler (guest_panel_answered); runModal never runs in a
+    // guest (show_dialog refuses every request there).
+    HostServiceStatus begin_dialog_impl(const HostDialogRequest& request) override {
+        const HostServiceStatus status = begin_guest_panel(*this, backdrop_view_, request, cancel_dialogs_for_testing_);
+        return status;
+    }
+#endif
+
     HostDialogResult show_dialog_impl(const HostDialogRequest& request) override {
         if (const HostMessageDialogRequest* payload_pointer =
                 std::get_if<HostMessageDialogRequest>(&request.payload)) {
@@ -1343,22 +1393,9 @@ protected:
         if (const HostOpenFileDialogRequest* payload_pointer =
                 std::get_if<HostOpenFileDialogRequest>(&request.payload)) {
                 const HostOpenFileDialogRequest& payload = *payload_pointer;
-                // NSOpenPanel lets the user choose only existing files in
-                // existing folders: check_file_exists and check_path_exists
-                // false are the platform difference the request documents.
                 NSOpenPanel* panel = [NSOpenPanel openPanel];
-                panel.title = native_string(payload.title);
-                panel.directoryURL = native_directory_url(payload.initial_directory);
-                panel.nameFieldStringValue = native_string(payload.suggested_name);
-                panel.canChooseFiles = YES;
-                panel.canChooseDirectories = NO;
-                panel.allowsMultipleSelection = payload.allow_multiple;
                 GuiFormsFileFilterSwitch* filter_switch = nil;
-                NSPopUpButton* popup = file_filter_popup(
-                    panel, payload.filters, payload.initial_filter, &filter_switch);
-                if (popup != nil) {
-                    panel.accessoryViewDisclosed = YES;
-                }
+                NSPopUpButton* popup = configure_open_panel(panel, payload, &filter_switch);
                 schedule_test_panel_cancel(panel, cancel_dialogs_for_testing_);
                 const NSModalResponse response = [panel runModal];
                 // The switch was kept for the run; it stops observing now.
@@ -1909,6 +1946,138 @@ void run_locale_observer_changed(GuiFormsLocaleObserver* object, NSNotification*
     (*services).finish_drag(self.sessionId, performed_drag_effect(operation), screenPoint, self.startType);
 }
 @end
+#endif
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+namespace {
+
+// ---- a guest's open panel -----------------------------------------------------------
+//
+// beginSheetModalForWindow:completionHandler: and beginWithCompletionHandler:
+// take only a block. The house style has no block literals, so the
+// completion is a global block built as the Clang Block ABI lays one out, as
+// the notification authorization's is (appkit_desktop_notifications.mm): the
+// class of a global block, its flags, a named invoke function and a
+// descriptor. A global block captures nothing; the panel it answers is the
+// module's one guest panel (GuestPanel), so a second guest's panel while one
+// is open is modal_limit.
+
+struct GuestPanelBlockDescriptor final {
+    unsigned long reserved;
+    unsigned long size;
+};
+
+struct GuestPanelBlock final {
+    void* isa;
+    int flags;
+    int reserved;
+    void (*invoke)(GuestPanelBlock*, NSModalResponse);
+    const GuestPanelBlockDescriptor* descriptor;
+};
+
+// BLOCK_IS_GLOBAL in the Block ABI's flags.
+constexpr int guest_panel_block_is_global = 1 << 28;
+
+using GuestPanelCompletion = void (^)(NSModalResponse);
+
+// The open panel and what its end reports to; services null once they are
+// gone (forget_guest_panel), so the late completion reports nothing.
+struct GuestPanel final {
+    AppKitHostServices* services{};
+    __strong NSOpenPanel* panel{};
+    __strong NSPopUpButton* popup{};
+    __strong GuiFormsFileFilterSwitch* filter_switch{};
+    std::size_t filter_count{};
+    std::uint64_t request_id{};
+};
+
+// The module's guest panel, main thread only. Never destroyed: the module's
+// memory goes with its release (stxlib/module_release.hpp).
+GuestPanel& guest_panel() {
+    static GuestPanel* const held = new GuestPanel();
+    return *held;
+}
+
+void answer_guest_panel(const NSModalResponse response) {
+    GuestPanel& state = guest_panel();
+    AppKitHostServices* const services = state.services;
+    NSOpenPanel* const panel = state.panel;
+    NSPopUpButton* const popup = state.popup;
+    GuiFormsFileFilterSwitch* const filter_switch = state.filter_switch;
+    const std::size_t filter_count = state.filter_count;
+    const std::uint64_t request_id = state.request_id;
+    // Free before the report: the receiver may begin another panel.
+    state.services = nullptr;
+    state.panel = nil;
+    state.popup = nil;
+    state.filter_switch = nil;
+    filter_switch.panel = nil;
+    if (services == nullptr || panel == nil) {
+        return;
+    }
+    HostPathDialogResult value = native_path_result(response, panel.URLs);
+    if (value.outcome == HostDialogOutcome::accepted) {
+        value.chosen_filter = chosen_file_filter(popup, filter_count);
+    }
+    (*services).guest_panel_ended(HostDialogResult{{}, request_id, std::move(value)});
+}
+
+// The block's invoke function: AppKit calls it on the main thread when the
+// panel ends.
+void guest_panel_answered(GuestPanelBlock*, const NSModalResponse response) {
+    gui_forms::detail::call_failing_fast("macos.guest.open_panel_answered", &answer_guest_panel, response);
+}
+
+const GuestPanelBlockDescriptor guest_panel_descriptor{0UL, sizeof(GuestPanelBlock)};
+GuestPanelBlock guest_panel_block{static_cast<void*>(_NSConcreteGlobalBlock), guest_panel_block_is_global, 0,
+                                  &guest_panel_answered, &guest_panel_descriptor};
+
+HostServiceStatus begin_guest_panel(AppKitHostServices& services, NSView* const view, const HostDialogRequest& request,
+                                    const bool cancel_for_testing) {
+    HostServiceStatus status{};
+    const HostOpenFileDialogRequest* const payload = std::get_if<HostOpenFileDialogRequest>(&request.payload);
+    if (payload == nullptr) {
+        status.error = HostServiceError::unsupported;
+        return status;
+    }
+    GuestPanel& state = guest_panel();
+    if (state.panel != nil) {
+        status.error = HostServiceError::modal_limit;
+        return status;
+    }
+    NSOpenPanel* const panel = [NSOpenPanel openPanel];
+    GuiFormsFileFilterSwitch* filter_switch = nil;
+    NSPopUpButton* const popup = configure_open_panel(panel, *payload, &filter_switch);
+    state.services = &services;
+    state.panel = panel;
+    state.popup = popup;
+    state.filter_switch = filter_switch;
+    state.filter_count = (*payload).filters.size();
+    state.request_id = request.request_id;
+    const GuestPanelCompletion completion = (__bridge GuestPanelCompletion)static_cast<void*>(&guest_panel_block);
+    // A sheet on the embedder's window, where the guest's view is in one;
+    // else a panel of its own. Neither runs a loop: each returns at once.
+    NSWindow* const window = view != nil ? view.window : nil;
+    if (window != nil) {
+        [panel beginSheetModalForWindow:window completionHandler:completion];
+    } else {
+        [panel beginWithCompletionHandler:completion];
+    }
+    schedule_test_panel_cancel(panel, cancel_for_testing);
+    return status;
+}
+
+void forget_guest_panel(const AppKitHostServices* const services) noexcept {
+    GuestPanel& state = guest_panel();
+    if (state.services != services || state.panel == nil) {
+        return;
+    }
+    state.services = nullptr;
+    // Its completion still comes, and finds no services.
+    [state.panel cancel:nil];
+}
+
+} // namespace
 #endif
 
 namespace gui_forms::host::detail {

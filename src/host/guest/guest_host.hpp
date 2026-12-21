@@ -26,8 +26,8 @@ public:
     GuestHost& operator=(const GuestHost&) = delete;
 
     // Moves the native child, made by make_guest_host and since detached,
-    // under `parent` and shows it (painted first). surface_lost when the
-    // child was destroyed with an earlier parent.
+    // under `parent` and shows it (painted first). surface_lost only when
+    // the child, destroyed with an earlier parent, could not be made again.
     [[nodiscard]] virtual GuestAttachStatus reattach(const GuestParent& parent) = 0;
     // Hides the child and takes it out of its parent, keeping it.
     virtual void detach() noexcept = 0;
@@ -35,6 +35,18 @@ public:
     virtual void set_size(Size size) = 0;
     // One non-blocking turn (X11, pumped); nothing elsewhere.
     [[nodiscard]] virtual GuestPump pump() = 0;
+
+    // Where the host says that the parent went while attached (set by
+    // GuestSurface once it holds the host).
+    void report_parent_loss_to(const GuestLoopCall sink) noexcept { parent_loss_ = sink; }
+
+protected:
+    // The parent went while attached: the host has taken its child out of
+    // the parent, as detach does, before it calls this. UI thread.
+    void parent_lost() const noexcept { parent_loss_(); }
+
+private:
+    GuestLoopCall parent_loss_{};
 };
 
 // make_guest_host's answer: attached with the host; or a refusal, with no
