@@ -286,11 +286,27 @@ NS_ASSUME_NONNULL_BEGIN
     // observing; CompositorState::assistive_technology) until dealloc or
     // shutdown removes it.
     BOOL _observingVoiceOver;
+    // A guest's view (macos_guest.mm): a subview of another program's view,
+    // in a window that program owns. Its first show reveals its content
+    // (alpha 1) instead of ordering a window; activation follows the first
+    // responder; an unhandled key goes up the responder chain; NSApp and
+    // the window are never changed. Set before initializeHost.
+    BOOL _guest;
+    // The guest's outermost view (hostContentView's answer), which the
+    // first show reveals. Weak: the guest host holds it.
+    __weak NSView* _Nullable _guestContent;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
               windowDragRegionIds:(std::vector<std::string>)windowDragRegionIds;
 - (BOOL)initializeHost;
+// A guest's view (the _guest ivar): `content` is its outermost view, kept
+// transparent (alpha 0) until the first show.
+- (void)markGuestWithContent:(NSView*)content;
+- (BOOL)isGuest;
+// A guest's view under a new parent, or out of one: its visibility is
+// its window's (no window delegate reports it).
+- (void)noteGuestVisible:(BOOL)visible;
 - (void)installCloseRequestHandler:(std::function<void(HostCloseRequest&)>)handler;
 - (HostDispatchResult)dispatchHostPayload:(HostEventPayload)payload
                          timestampNanoseconds:(std::uint64_t)timestamp;

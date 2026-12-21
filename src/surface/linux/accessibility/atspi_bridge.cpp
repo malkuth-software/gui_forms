@@ -20,6 +20,7 @@
 // returns (accessibility_run_deferred), so an action that opens a modal
 // loop never runs inside the bus's own dispatch.
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "linux_accessibility.hpp"
 #include "../services/linux_desktop_bus.hpp"
 #include "../services/x11_foreign_window.hpp"
@@ -365,7 +366,7 @@ std::string description_of(const Object& object) {
 std::string environment_locale() {
     const char* const names[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
     for (const char* const name : names) {
-        const char* const value = std::getenv(name);
+        const char* const value = gui_forms::detail::environment_value(name);
         if (value == nullptr || value[0] == '\0') {
             continue;
         }
@@ -2668,7 +2669,7 @@ std::string root_window_address(Display* display) {
 // starts the accessibility bus where it is not running, as every toolkit's
 // bridge does).
 void start_registration() noexcept {
-    const char* const environment = std::getenv("AT_SPI_BUS_ADDRESS");
+    const char* const environment = gui_forms::detail::environment_value("AT_SPI_BUS_ADDRESS");
     if (environment != nullptr && environment[0] != '\0') {
         const std::string address(environment);
         open_accessibility_bus(text_of(address));

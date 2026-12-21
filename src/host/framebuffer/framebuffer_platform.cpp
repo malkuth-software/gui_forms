@@ -3,6 +3,7 @@
 // the X11 host): the fonts' lookup (offscreen_font_lookup.hpp). Where the
 // X11 host is built beside it, that host's lookup serves both.
 #include "../offscreen_font_lookup.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include <array>
 #include <cstdlib>
@@ -17,7 +18,7 @@ gui_forms::detail::BundledFontLocation offscreen_bundled_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const char* const override_path = std::getenv("GUI_FORMS_FONT_DIR");
+    const char* const override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
     if (override_path != nullptr) {
         candidates[0].directory = override_path;
     }

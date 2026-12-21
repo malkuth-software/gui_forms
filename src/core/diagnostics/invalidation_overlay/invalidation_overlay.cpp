@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -425,7 +426,7 @@ bool invalidation_overlay_requested_by_environment() noexcept {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return false;
 #else
-    const char* const value = std::getenv("GUI_FORMS_DEBUG_INVALIDATION");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_DEBUG_INVALIDATION");
     if (value == nullptr) {
         return false;
     }

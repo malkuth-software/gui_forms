@@ -1,4 +1,5 @@
 #include "../../../core/collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -67,6 +68,9 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #endif
 #include "stxlib/rounding.hpp"
+#if defined(GUI_FORMS_GUEST_BUILD)
+#include "../../../host/guest/guest_host.hpp"
+#endif
 
 #include <windows.h>
 #include <windowsx.h>
@@ -247,7 +251,7 @@ bool environment_flag(const char* name) noexcept {
     static_cast<void>(name);
     return false;
 #else
-    const char* value = std::getenv(name);
+    const char* value = gui_forms::detail::environment_value(name);
     return value != nullptr && std::strcmp(value, "1") == 0;
 #endif
 }
@@ -493,7 +497,11 @@ void configure_path_dialog(IFileDialog& dialog, const std::string& title_utf8,
 enum class DialogShown : std::uint8_t { accepted, cancelled, failed };
 
 DialogShown show_path_dialog(IFileDialog& dialog, HWND owner) {
-    const HRESULT shown = dialog.Show(owner);
+    // A guest's window is a child: the chooser is owned by the embedder's
+    // top-level window, which it disables while it runs. Elsewhere `owner`
+    // is that window already.
+    const HWND root = owner != nullptr ? GetAncestor(owner, GA_ROOT) : nullptr;
+    const HRESULT shown = dialog.Show(root != nullptr ? root : owner);
     if (SUCCEEDED(shown)) {
         return DialogShown::accepted;
     }
@@ -1223,7 +1231,7 @@ double development_scale_override() noexcept {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return 0.0;
 #else
-    const char* const value = std::getenv("GUI_FORMS_WINDOWS_SCALE");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_WINDOWS_SCALE");
     if (value == nullptr) {
         return 0.0;
     }
@@ -1347,6 +1355,19 @@ double query_system_scale(HWND window) noexcept {
 // the user's locale or input language. Any thread.
 void refresh_windows_capabilities() noexcept;
 
+// Whether the calling thread is in a single-threaded apartment its owner
+// made (a guest's embedder): CoGetApartmentType reads it without making
+// one.
+[[nodiscard]] bool thread_in_single_threaded_apartment() noexcept {
+    APTTYPE type{};
+    APTTYPEQUALIFIER qualifier{};
+    if (FAILED(CoGetApartmentType(&type, &qualifier))) {
+        return false;
+    }
+    const bool single = type == APTTYPE_STA || type == APTTYPE_MAINSTA;
+    return single;
+}
+
 double query_scale(HWND window) noexcept {
     if (run_scale_override() > 0.0) {
         return run_scale_override();
@@ -1448,7 +1469,7 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const wchar_t* override_directory = _wgetenv(L"GUI_FORMS_FONT_DIR");
+    const wchar_t* override_directory = gui_forms::detail::environment_value_wide(L"GUI_FORMS_FONT_DIR");
     if (override_directory != nullptr) {
         candidates[0].directory = std::filesystem::path(override_directory);
     }
@@ -2684,6 +2705,14 @@ public:
     // A Splash takes no input: the pointer passes through it to the
     // windows beneath (HTTRANSPARENT, SPLASH_STUDY D4 (a)).
     void mark_splash() noexcept { splash_ = true; }
+    // A guest's window (windows_guest.inc): the loop is the embedder's, so
+    // the live and scheduler clocks ride the threadpool wait and WM_TIMER
+    // as they do inside the native size/move loop (foreign_loop), activation
+    // follows the keyboard focus (a child window is never activated), and a
+    // key the window leaves unhandled goes to the parent. Set before the
+    // native window is created.
+    void mark_guest() noexcept { guest_ = true; }
+    [[nodiscard]] bool guest() const noexcept { return guest_; }
 
     // Application-scope windowing (windows_application_run.inc). Bound before
     // the native window is created; the run outlives this state.
@@ -2766,8 +2795,13 @@ public:
                                                    &feedback_off));
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         // Drops from other programs (typed_drag_destination). A window OLE
-        // refuses still runs; it takes no drops.
-        static_cast<void>(drop_registration_.register_window(hwnd_, drop_sink_));
+        // refuses still runs; it takes no drops. A guest registers only on
+        // a thread whose single-threaded apartment the embedder already
+        // made: OleInitialize would otherwise make one, changing the
+        // embedder's thread (guest_surface.hpp, "Process citizenship").
+        if (!guest_ || thread_in_single_threaded_apartment()) {
+            static_cast<void>(drop_registration_.register_window(hwnd_, drop_sink_));
+        }
 #endif
     }
     // Full screen, maximized and minimized windows refuse frame requests, as
@@ -3045,6 +3079,16 @@ public:
             if (passive_popup_) {
                 return MA_NOACTIVATE;
             }
+            // A child window takes the keyboard only when asked: a click
+            // inside a guest gives it the focus (its WM_SETFOCUS then
+            // reports activation), and the embedder's window activates as
+            // for any click.
+            if (guest_) {
+                if (GetFocus() != hwnd_) {
+                    SetFocus(hwnd_);
+                }
+                return MA_ACTIVATE;
+            }
             break;
         case WM_SETCURSOR:
             if (LOWORD(lparam) == HTCLIENT) {
@@ -3066,10 +3110,22 @@ public:
             }
             services_.revoke_cursor_interaction();
             break;
+        case WM_SETFOCUS:
+            // A child window is never activated (no WM_ACTIVATE): a guest is
+            // active while it holds the keyboard focus.
+            if (guest_) {
+                dispatch(HostActivationEvent{true});
+                collect_damage();
+            }
+            break;
         case WM_KILLFOCUS:
         case WM_CANCELMODE:
             services_.revoke_cursor_interaction();
             (*model_).release_pointer();
+            if (guest_ && message == WM_KILLFOCUS) {
+                dispatch(HostActivationEvent{false});
+                collect_damage();
+            }
             break;
         case WM_CAPTURECHANGED:
             if (reinterpret_cast<HWND>(lparam) != hwnd_) {
@@ -3131,7 +3187,7 @@ public:
         case modal_live_clock_message:
             // A late post after the loop ended is ignored: the outer loop
             // waits on the clock again.
-            if (!in_size_move_ || modal_live_clock_ == nullptr) {
+            if (!foreign_loop() || modal_live_clock_ == nullptr) {
                 return 0;
             }
             apply_pending_resize();
@@ -3266,20 +3322,37 @@ public:
             if (wparam == VK_F4 && (lparam & (1LL << 29)) != 0) {
                 break;
             }
-            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) {
-                break;
+            if (!key(KeyAction::down, wparam, lparam)) {
+                if (context_key(message, wparam)) {
+                    break;
+                }
+                forward_key_to_embedder(message, wparam, lparam);
             }
             return 0;
         case WM_KEYDOWN:
-            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) {
-                break;
+            if (!key(KeyAction::down, wparam, lparam)) {
+                if (context_key(message, wparam)) {
+                    break;
+                }
+                forward_key_to_embedder(message, wparam, lparam);
             }
             return 0;
         case WM_KEYUP: case WM_SYSKEYUP:
-            if (!key(KeyAction::up, wparam, lparam) && context_key(message, wparam)) {
-                break;
+            if (!key(KeyAction::up, wparam, lparam)) {
+                if (context_key(message, wparam)) {
+                    break;
+                }
+                forward_key_to_embedder(message, wparam, lparam);
             }
             return 0;
+        case WM_GETDLGCODE:
+            // A guest inside a dialog box (IsDialogMessage) takes every
+            // key, Tab and the arrows included; what it leaves unhandled
+            // goes back to the parent (forward_key_to_embedder).
+            if (guest_) {
+                return DLGC_WANTALLKEYS | DLGC_WANTARROWS | DLGC_WANTCHARS | DLGC_WANTTAB;
+            }
+            break;
         case WM_CHAR: character(static_cast<wchar_t>(wparam)); return 0;
         case WM_IME_SETCONTEXT:
             // Inline composition (audit N61): the window draws the
@@ -4213,7 +4286,7 @@ private:
         // Native move and size loops cannot wait on the scheduler handle.
         // Keep their timer bridge and recover if both wake routes failed.
         const bool poll = gui_forms::detail::advances_frame_schedule(
-            turn, !in_size_move_ && !schedule_wake_failed_);
+            turn, !foreign_loop() && !schedule_wake_failed_);
         if (poll) {
             schedule_wake_failed_ = false;
             static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
@@ -4300,7 +4373,7 @@ private:
         }
         const FrameInterval remaining = *wake.value() - FrameClock::now();
         const bool soon = remaining < near_wake_limit;
-        if (soon && scheduler_clock_ != nullptr && !in_size_move_) {
+        if (soon && scheduler_clock_ != nullptr && !foreign_loop()) {
             // Relative due times are in 100 ns units, negative.
             const std::chrono::nanoseconds::rep nanoseconds =
                 std::chrono::duration_cast<std::chrono::nanoseconds>(remaining).count();
@@ -4354,7 +4427,7 @@ private:
             return;
         }
         arm_live_clock();
-        if (in_size_move_ && modal_live_clock_ != nullptr && live_clock_armed_) {
+        if (foreign_loop() && modal_live_clock_ != nullptr && live_clock_armed_) {
             SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
         }
     }
@@ -4436,6 +4509,8 @@ private:
         if (live_clock_armed_) {
             live_clock_deadline_ = deadline;
         }
+        // A guest's loop never waits on the clock's handle.
+        wait_guest_live_clock();
     }
 
     // Reports the display's timing to the model before each poll (design
@@ -4563,6 +4638,30 @@ private:
         const LONGLONG remainder = ticks % qpc_frequency_;
         const LONGLONG nanoseconds = seconds * 1'000'000'000LL + remainder * 1'000'000'000LL / qpc_frequency_;
         return nanoseconds;
+    }
+
+    // Whether a loop other than run_windows' own dispatches this window's
+    // messages, so that nothing waits on the live and scheduler clocks'
+    // handles: the native size/move loop, or the embedder's loop of a guest
+    // (mark_guest). The clocks then ride the threadpool wait (posting
+    // modal_live_clock_message) and WM_TIMER.
+    [[nodiscard]] bool foreign_loop() const noexcept { return in_size_move_ || guest_; }
+
+    // A guest's live clock, armed (arm_live_clock): waited on from the
+    // threadpool, as start_modal_live_clock waits; the modal live timer
+    // when that wait cannot be made.
+    void wait_guest_live_clock() noexcept {
+        if (!guest_ || hwnd_ == nullptr || !live_clock_armed_) {
+            return;
+        }
+        if (modal_live_clock_ == nullptr) {
+            modal_live_clock_ = CreateThreadpoolWait(&modal_live_clock_signalled, static_cast<PVOID>(hwnd_), nullptr);
+        }
+        if (modal_live_clock_ == nullptr) {
+            SetTimer(hwnd_, modal_live_surface_timer, live_surface_period_milliseconds, nullptr);
+            return;
+        }
+        SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
     }
 
     // Starts the modal live clock (WM_ENTERSIZEMOVE): arms the live frame
@@ -5602,7 +5701,7 @@ private:
     // GUI_FORMS_DIRECT_MANIPULATION, read once per process.
     static bool direct_manipulation_allowed() {
         static const bool allowed = windows_detail::direct_manipulation_allowed(
-            std::getenv("GUI_FORMS_DIRECT_MANIPULATION"));
+            gui_forms::detail::environment_value("GUI_FORMS_DIRECT_MANIPULATION"));
         return allowed;
     }
 
@@ -5803,6 +5902,22 @@ private:
         event.pointer_id = 1;
         dispatch(std::move(event));
         collect_damage(gui_forms::detail::FrameTurn::input);
+    }
+
+    // A guest's unhandled key goes back to the embedder (guest_surface.hpp,
+    // "Keyboard and focus"): sent to the parent window as the key message it
+    // was, so that the parent's own handling (its shortcuts, its dialog
+    // navigation, Tab out of the guest) runs as if it held the focus. A
+    // window that is not a guest keeps every key.
+    void forward_key_to_embedder(const UINT message, const WPARAM wparam, const LPARAM lparam) noexcept {
+        if (!guest_ || hwnd_ == nullptr) {
+            return;
+        }
+        const HWND parent = GetParent(hwnd_);
+        if (parent == nullptr) {
+            return;
+        }
+        static_cast<void>(SendMessageW(parent, message, wparam, lparam));
     }
 
     // Whether DefWindowProc should see a key the window left unhandled, so
@@ -6161,7 +6276,7 @@ private:
         const bool receiving = native_phase_ == NativePhase::attached || native_phase_ == NativePhase::ready ||
                                native_phase_ == NativePhase::visible;
         if (!receiving) {
-            if (std::getenv("GUI_FORMS_TRACE_DROP") != nullptr) {
+            if (gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr) {
                 // Nowhere to report a failed write to standard error.
                 static_cast<void>(std::fprintf(stderr, "gui_forms drop:   refused outside the input phases (phase=%d)\n",
                                                static_cast<int>(native_phase_)));
@@ -6174,7 +6289,7 @@ private:
         event.position = {static_cast<double>(client.x) / scale_, static_cast<double>(client.y) / scale_};
         const HostDispatchResult result = dispatch(std::move(event));
         collect_damage();
-        if (std::getenv("GUI_FORMS_TRACE_DROP") != nullptr) {
+        if (gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr) {
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr,
                                            "gui_forms drop:   session result %s handled=%d deferred=%d effect=0x%x phase=%d\n",
@@ -6373,6 +6488,10 @@ private:
     std::uint64_t live_present_duration_nanoseconds_{};
     std::uint64_t live_worst_present_duration_nanoseconds_{};
     bool in_size_move_{};
+    // A guest's window (windows_guest.inc): a WS_CHILD of another program's
+    // window, whose message loop is that program's. Set before the native
+    // window is created.
+    bool guest_{};
     // A paint or live presentation is running (host::DrawReentryGuard).
     bool drawing_{};
     std::shared_ptr<TitleCallbackState> title_state_{gui_forms::detail::make_library_shared<TitleCallbackState>()};
@@ -6444,6 +6563,11 @@ LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM wparam, LPAR
 }
 
 #include "windows_application_run.inc"
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+// The guest's native host (gui_forms/guest/guest_surface.hpp).
+#include "windows_guest.inc"
+#endif
 
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)
 #include "windows_dib_lifecycle_fixture.inc"
@@ -6550,6 +6674,10 @@ HostCapabilities build_windows_capabilities() {
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
+#endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // Nothing outside the guest's rectangle (guest_withheld_capabilities).
+    capabilities.available = without_capability(capabilities.available, guest_withheld_capabilities);
 #endif
     return capabilities;
 }
@@ -7089,3 +7217,16 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
 #include "windows_splashscreen.inc"
 
 } // namespace gui_forms::host
+
+#if defined(GUI_FORMS_GUEST_BUILD)
+namespace gui_forms::detail {
+
+// guest_host.hpp: the Windows guest (windows_guest.inc).
+GuestHostMade make_guest_host(std::unique_ptr<Window>& model, const GuestParent& parent, const GuestOptions& options,
+                              const Size size) {
+    GuestHostMade made = host::make_windows_guest_host(model, parent, options, size);
+    return made;
+}
+
+} // namespace gui_forms::detail
+#endif

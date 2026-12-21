@@ -5,6 +5,7 @@
 // until the host answers. A folder dialog the host does not offer (the
 // browser has none) is the manager's own, drawn like the message box.
 #include "surface_manager_internal.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/text_box.hpp"
@@ -473,7 +474,7 @@ HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& req
     state.tokens.push_back((*state.list).item_activated().subscribe(FolderActivate{&state}));
     state.tokens.push_back((*state.location).committed().subscribe(FolderEnterPath{&state}));
     // The request's folder, else the home directory, else the root.
-    const char* home = std::getenv("HOME");
+    const char* home = gui_forms::detail::environment_value("HOME");
     std::filesystem::path start = folder.initial_directory.empty()
                                       ? std::filesystem::path(home == nullptr ? "/" : home)
                                       : std::filesystem::path(folder.initial_directory);

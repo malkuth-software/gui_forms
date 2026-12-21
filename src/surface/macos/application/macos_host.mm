@@ -130,6 +130,10 @@ HostCapabilities macos_capabilities() {
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
 #endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // Nothing outside the guest's rectangle (guest_withheld_capabilities).
+    capabilities.available = without_capability(capabilities.available, guest_withheld_capabilities);
+#endif
     return capabilities;
 }
 

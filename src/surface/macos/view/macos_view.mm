@@ -513,6 +513,22 @@ void link_view_categories() noexcept {
     return YES;
 }
 
+- (void)markGuestWithContent:(NSView*)content {
+    _guest = YES;
+    _guestContent = content;
+}
+
+- (BOOL)isGuest {
+    return _guest;
+}
+
+- (void)noteGuestVisible:(BOOL)visible {
+    if (_guest == NO) {
+        return;
+    }
+    [self notifyOcclusion:visible == YES ? NO : YES];
+}
+
 - (NSView*)hostContentView {
     const bool nonOpaque = _model != nullptr && (*_model).non_opaque_declared();
     NSView* const content = gui_forms::host::detail::make_macos_content_view(self, nonOpaque);
@@ -582,7 +598,8 @@ void link_view_categories() noexcept {
         return;
     }
     NSWindow* const window = self.window;
-    const BOOL active = NSApp.isActive && window.isKeyWindow ? YES : NO;
+    const BOOL holdsKeyboard = _guest == NO || window.firstResponder == self ? YES : NO;
+    const BOOL active = NSApp.isActive && window.isKeyWindow && holdsKeyboard == YES ? YES : NO;
     [self notifyActivation:active];
     // A first show still under way owns visibility until AppKit reports.
     if (_firstShowPhase != MacFirstShowPhase::none) {
@@ -946,10 +963,18 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)becomeFirstResponder {
+    // A guest is never its window's whole content: it is active while it
+    // holds the keyboard (no window delegate reports key status for it).
+    if (_guest == YES) {
+        [self notifyActivation:YES];
+    }
     return YES;
 }
 
 - (BOOL)resignFirstResponder {
+    if (_guest == YES) {
+        [self notifyActivation:NO];
+    }
     return YES;
 }
 
@@ -1006,7 +1031,8 @@ void link_view_categories() noexcept {
 
 - (void)adoptWindowColorSpace {
     NSWindow* const window = self.window;
-    if (window == nil || _presentColorSpace == nullptr) {
+    // A guest's window is the embedder's: its colour space stays theirs.
+    if (window == nil || _presentColorSpace == nullptr || _guest == YES) {
         return;
     }
     NSColorSpace* const raster = NSColorSpace.sRGBColorSpace;

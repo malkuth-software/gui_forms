@@ -3,6 +3,7 @@
 // resolution both raster entries share (the C ABI's raster service in
 // src/abi/drawing_skia_c_api.cpp and the C++ execute_recorder).
 #include "drawing_raster_state.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include "gui_forms/drawing/font_substitution/font_substitution.hpp"
 
@@ -124,7 +125,7 @@ constexpr std::size_t maximum_font_bytes = 64U * 1024U * 1024U;
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     return false;
 #else
-    const char* const trace = std::getenv("GUI_DRAWING_TRACE_FONTS");
+    const char* const trace = gui_forms::detail::environment_value("GUI_DRAWING_TRACE_FONTS");
     const bool result = trace != nullptr && std::strcmp(trace, "1") == 0;
     return result;
 #endif

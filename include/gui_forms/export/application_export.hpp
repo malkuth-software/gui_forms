@@ -18,7 +18,12 @@
 //   every shipped program does, and the macro is empty on Windows.
 // On ELF and Mach-O the macro is default visibility in every case, so a
 // consumer compiled with -fvisibility=hidden still references the library's
-// symbols as default-visibility ones.
+// symbols as default-visibility ones; except in a guest build
+// (GUI_FORMS_GUEST_BUILD, GUIForms::Guest), where it is hidden: the guest
+// is linked into the embedder's own shared module, beside any other guest
+// of any version in the same process, and nothing of it may be exported
+// from that module or bound by another (docs/user/guest-ui.md, "Several
+// copies in one process").
 
 #if defined(_WIN32)
 #if defined(GUI_FORMS_API_BUILD)
@@ -28,6 +33,8 @@
 #else
 #define GUI_FORMS_API
 #endif
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(GUI_FORMS_GUEST_BUILD)
+#define GUI_FORMS_API __attribute__((visibility("hidden")))
 #elif defined(__GNUC__) || defined(__clang__)
 #define GUI_FORMS_API __attribute__((visibility("default")))
 #else

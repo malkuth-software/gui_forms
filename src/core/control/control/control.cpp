@@ -1,4 +1,5 @@
 #include "../../collections/vector.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../../allocation/process_scope/process_lock.hpp"
 #include "../../collections/array.hpp"
 #include "../../anatomy/field_tables.hpp"
@@ -86,7 +87,7 @@ bool dispose_trace_requested() noexcept {
 #if defined(NDEBUG) || defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    const char* const value = std::getenv("GUI_FORMS_TRACE_DISPOSE");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DISPOSE");
     const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
     return requested;
 #endif

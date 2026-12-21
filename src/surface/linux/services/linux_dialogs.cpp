@@ -3,6 +3,7 @@
 // color_picker.hpp's stxlib::Unique) before it became OperationStatus;
 // the order is kept.
 #include "gui_forms/basic_controls.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "gui_forms/components/file_dialog_types/file_dialog_types.hpp"
 #include "gui_forms/controls/color_picker.hpp"
 #include "gui_forms/controls/combo_box.hpp"
@@ -620,7 +621,7 @@ HostDialogResult retained_dialog(NativeWindow &owner,
                                .subscribe(ChangeFilter{&state}));
     state.tokens.push_back(
         (*state.location).committed().subscribe(EnterPath{&state}));
-    const char *home = std::getenv("HOME");
+    const char *home = gui_forms::detail::environment_value("HOME");
     std::filesystem::path start =
         initial.empty() ? std::filesystem::path(home == nullptr ? "/" : home)
                         : std::filesystem::path(initial);

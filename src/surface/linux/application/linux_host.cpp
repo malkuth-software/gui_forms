@@ -1,6 +1,7 @@
 // Before any X11 header, as it was when Xlib's `#define Status int` broke
 // STXlib's Status (now OperationStatus, which no X11 macro names); kept.
 #include "../../../core/collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
@@ -1088,7 +1089,7 @@ gui_forms::detail::BundledFontLocation fonts_location() {
   candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-  const char *override_path = std::getenv("GUI_FORMS_FONT_DIR");
+  const char *override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
   if (override_path != nullptr) {
         candidates[0].directory = override_path;
     }
@@ -1226,6 +1227,22 @@ Runtime::Runtime() {
     if (display == nullptr) {
         throw std::runtime_error("Cannot open the X11 display");
     }
+    start();
+}
+Runtime::Runtime(const RuntimeGuest &embedder) : guest_parent(embedder.parent), guest(true) {
+  // The embedder's display by its name: never the environment's DISPLAY.
+  const char *const name = embedder.embedder != nullptr ? XDisplayString(embedder.embedder) : nullptr;
+  if (name == nullptr || embedder.parent == 0) {
+    throw std::invalid_argument("GUI.Forms guest: the X11 parent needs its window and display");
+  }
+  // stxc-wait: host-unbounded the X server's connect, as the run's own XOpenDisplay (Xlib has no deadline)
+  display = XOpenDisplay(name);
+  if (display == nullptr) {
+    throw std::runtime_error("Cannot open the embedder's X11 display");
+  }
+  start();
+}
+void Runtime::start() {
     try {
     wake_channel = gui_forms::detail::make_library_shared<WakePipe>();
   } catch (...) {
@@ -1248,7 +1265,11 @@ Runtime::Runtime() {
   }
   actions = gui_forms::detail::make_library_shared<ActionQueue>();
   (*actions).wake = Wake{wake_channel};
-  XSetLocaleModifiers("");
+  // Xlib's locale modifiers are the process's (and read XMODIFIERS): a
+  // guest leaves them as the embedder set them.
+  if (!guest) {
+    XSetLocaleModifiers("");
+  }
   input_method = XOpenIM(display, nullptr, nullptr, nullptr);
   Bool supported = False;
   XkbSetDetectableAutoRepeat(display, True, &supported);
@@ -1286,13 +1307,15 @@ Runtime::Runtime() {
     compositor = std::make_unique<X11CompositorWatch>(display, DefaultScreen(display));
   input_settings = std::make_unique<XSettingsWatch>(display, DefaultScreen(display));
 #if defined(GUI_FORMS_LINUX_DBUS)
-  LinuxDesktopBus* const process_bus = LinuxDesktopBus::acquire();
+  // A guest opens no desktop bus: the embedder owns the process's.
+  LinuxDesktopBus* const process_bus = guest ? nullptr : LinuxDesktopBus::acquire();
   if (process_bus != nullptr) {
     desktop_bus_held = true;
     desktop_bus = std::make_unique<DesktopBusWatch>(*process_bus);
   }
 #endif
-  if (session_end_wake < 0) {
+  // A guest installs no signal handler: dispositions are the embedder's.
+  if (session_end_wake < 0 && !guest) {
     session_end_signalled = 0;
     session_end_wake = wake_pipe[1];
     terminate_installed = install_session_end_signal(SIGTERM, previous_terminate);
@@ -1528,6 +1551,11 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   extent = gui_forms::detail::RasterExtent(reported, opened);
   visual = DefaultVisual(runtime.display, screen);
   depth = DefaultDepth(runtime.display, screen);
+  // A guest's window is a child of the embedder's, at its origin; every
+  // other window is a top-level one the window manager places.
+  const ::Window created_parent = runtime.guest_parent != 0 ? runtime.guest_parent : RootWindow(runtime.display, screen);
+  const int created_x = runtime.guest_parent != 0 ? 0 : 60;
+  const int created_y = runtime.guest_parent != 0 ? 0 : 60;
   const X11ArgbVisual &argb_visual = (*runtime.compositor).argb();
   // A window declared non-opaque gets the ARGB visual, which is fixed at
   // creation (PLAN.md §1.3): its own colormap, and border and background
@@ -1547,7 +1575,7 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
     // A popup or Splash (SPLASH_STUDY D5 (b)) is placed and stacked by the
     // program, never decorated or moved by a window manager.
     attributes.override_redirect = entry.popup.present() ? True : False;
-    xid = XCreateWindow(runtime.display, RootWindow(runtime.display, screen), 60, 60,
+    xid = XCreateWindow(runtime.display, created_parent, created_x, created_y,
                         created_width, created_height, 0,
                         argb_visual.depth, InputOutput, argb_visual.visual,
                         CWColormap | CWBorderPixel | CWBackPixel | CWOverrideRedirect, &attributes);
@@ -1556,8 +1584,8 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
     alpha_mask = argb_visual.alpha_mask;
     argb = true;
   } else {
-    xid = XCreateSimpleWindow(runtime.display, RootWindow(runtime.display, screen),
-                              60, 60, created_width, created_height, 0, 0, 0xffffff);
+    xid = XCreateSimpleWindow(runtime.display, created_parent,
+                              created_x, created_y, created_width, created_height, 0, 0, 0xffffff);
   }
   XSelectInput(runtime.display, xid,
                ExposureMask | StructureNotifyMask | FocusChangeMask |
@@ -1821,8 +1849,12 @@ void NativeWindow::attach() {
   if (runtime.input_settings) {
     static_cast<void>(dispatch(input_settings_event()));
   }
-  accessibility = std::make_unique<LinuxAccessibility>(runtime.display, xid, *entry.model, entry.options.title);
-  (*accessibility).set_scale(scale());
+  // A guest's accessibility over AT-SPI is a later stage: its bridge would
+  // run the process's GLib context and bus (docs/user/guest-ui.md).
+  if (!runtime.guest) {
+    accessibility = std::make_unique<LinuxAccessibility>(runtime.display, xid, *entry.model, entry.options.title);
+    (*accessibility).set_scale(scale());
+  }
   // Every window is gated, popups and Splash (override-redirect) included:
   // paint first, then display (first_frame_show.hpp).
   const FrameInterval first_show_ceiling =
@@ -2431,6 +2463,12 @@ void NativeWindow::event(XEvent &event) {
         // distance, in device pixels, taken to logical units. A release
         // carries the count of the press it ends.
         if (event.type == ButtonPress) {
+          // A guest's window is a child: no window manager gives it the
+          // keyboard, so a press inside it takes the keyboard itself
+          // (its FocusIn then reports activation).
+          if (runtime.guest_parent != 0 && !focused) {
+            XSetInputFocus(runtime.display, xid, RevertToParent, event.xbutton.time);
+          }
           const double distance = runtime.double_click_distance() / scale();
           static_cast<void>(next_click_count(
               click_history, button, static_cast<std::uint32_t>(event.xbutton.time),
@@ -2506,6 +2544,7 @@ void NativeWindow::event(XEvent &event) {
       static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::keyboard, Point{}}));
       return;
     }
+    bool typed = false;
     if (event.type == KeyPress && !result.handled &&
         (event.xkey.state & (ControlMask | Mod1Mask | Mod4Mask)) == 0) {
       std::vector<char> bytes(128);
@@ -2553,7 +2592,20 @@ void NativeWindow::event(XEvent &event) {
           }
         }
         static_cast<void>(dispatch(std::move(text)));
+        typed = true;
       }
+    }
+    // A guest's key that is neither handled nor typed text goes back to the
+    // embedder: sent to the parent window, as the key it was, through the
+    // guest's connection (docs/user/guest-ui.md, keyboard and focus).
+    if (!result.handled && !typed && runtime.guest_parent != 0) {
+      XEvent forwarded = event;
+      forwarded.xkey.window = runtime.guest_parent;
+      forwarded.xkey.subwindow = None;
+      forwarded.xkey.send_event = True;
+      const long mask = event.type == KeyPress ? KeyPressMask : KeyReleaseMask;
+      static_cast<void>(XSendEvent(runtime.display, runtime.guest_parent, False, mask, &forwarded));
+      XFlush(runtime.display);
     }
   }
 }
@@ -3262,7 +3314,11 @@ bool Runtime::run_woken_work() {
             (*window).action(queued[i].kind);
         }
     }
-  accessibility_dispatch();
+  // A guest has no accessibility bridge and runs no GLib context of its own
+  // (the embedder's loop is the only loop).
+  if (!guest) {
+    accessibility_dispatch();
+  }
   take_desktop_bus_changes();
   const bool ran = !queued.empty();
   return ran;
@@ -3419,7 +3475,43 @@ void Runtime::step(int maximum_wait) {
     }
     wait_for_work(serviced.milliseconds);
 }
+RunWait Runtime::guest_step() {
+  // step's turn without its wait (the embedder's loop waits) and without
+  // the session-end signal (a guest installs no handler). Bounded as step:
+  // events left over make the next turn due at once.
+  static_cast<void>(gui_forms::detail::call_failing_fast("linux.run_woken_work", &Runtime::run_woken_work, *this));
+  const std::chrono::steady_clock::time_point turn_start = std::chrono::steady_clock::now();
+  std::size_t turn_events = 0U;
+  while (XPending(display) > 0) {
+    XEvent event{};
+    XNextEvent(display, &event);
+    if (superseded_motion(display, event)) {
+      continue;
+    }
+    gui_forms::detail::call_failing_fast("linux.x11_event", &Runtime::dispatch, *this, event);
+    turn_events = turn_events + 1U;
+    if (turn_events >= turn_event_limit || std::chrono::steady_clock::now() - turn_start >= turn_time_limit) {
+      break;
+    }
+  }
+  RunWait serviced =
+      gui_forms::detail::call_failing_fast("linux.service_windows", &Runtime::service_windows, *this, -1);
+  reclaim();
+  if (XPending(display) > 0) {
+    serviced.milliseconds = 0;
+  }
+  return serviced;
+}
 HostDialogResult NativeWindow::dialog(const HostDialogRequest &request) {
+  // X11 has no native file chooser: the host's own is a window of its own
+  // whose run would nest inside the embedder's loop, so a guest refuses it
+  // and the model asks in its surface.
+  if (runtime.guest) {
+    HostDialogResult refused{};
+    refused.request_id = request.request_id;
+    refused.status.error = HostServiceError::unsupported;
+    return refused;
+  }
   return retained_dialog(*this, request);
 }
 bool NativeWindow::reports_frame_moves() const noexcept {
@@ -3930,6 +4022,10 @@ HostCapabilities linux_capabilities() {
   // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
   capabilities.available = without_capability(capabilities.available,
                                               high_integrity_compiled_out_capabilities);
+#endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+  // Nothing outside the guest's rectangle (guest_withheld_capabilities).
+  capabilities.available = without_capability(capabilities.available, guest_withheld_capabilities);
 #endif
   return capabilities;
 }

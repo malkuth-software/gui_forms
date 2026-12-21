@@ -155,6 +155,7 @@ audio-portaudio
 c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
+guest-ui
 running-on-a-framebuffer
 compositor-cooperation
 presentation

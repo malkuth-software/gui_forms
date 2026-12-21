@@ -1,4 +1,5 @@
 #include "../collections/vector.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../collections/array.hpp"
 #include "../control/control/control_tree_access.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
@@ -96,7 +97,7 @@ bool press_traced() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool traced = std::getenv("GUI_FORMS_TRACE_PRESS") != nullptr;
+    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_PRESS") != nullptr;
     return traced;
 #endif
 }
@@ -6101,8 +6102,8 @@ bool SurfaceRoot::invalidation_traced() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool traced = std::getenv("GUI_FORMS_TRACE_INVALIDATION") != nullptr ||
-                               std::getenv("GUI_FORMS_TRACE_LAYOUT_INVALIDATION") != nullptr;
+    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_INVALIDATION") != nullptr ||
+                               gui_forms::detail::environment_value("GUI_FORMS_TRACE_LAYOUT_INVALIDATION") != nullptr;
     return traced;
 #endif
 }

@@ -1,4 +1,5 @@
 #include "linux_printing.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include "../../../platform/stxlib_bridge.hpp"
 
@@ -38,7 +39,7 @@ constexpr std::size_t maximum_listing_bytes = 65536U;
 class TemporaryPrintFile final {
 public:
     TemporaryPrintFile() {
-        const char* const directory = std::getenv("TMPDIR");
+        const char* const directory = gui_forms::detail::environment_value("TMPDIR");
         path_ = directory != nullptr && directory[0] == '/' ? std::string(directory) : std::string("/tmp");
         path_.append("/gui-forms-print-XXXXXX");
         descriptor_ = mkstemp(path_.data());
@@ -145,7 +146,7 @@ bool run_command(std::string_view program, const std::vector<std::string>& argum
 } // namespace
 
 bool lp_on_path() {
-    const char* const path = std::getenv("PATH");
+    const char* const path = gui_forms::detail::environment_value("PATH");
     const std::string_view directories = path != nullptr ? std::string_view(path) : std::string_view("/usr/bin:/bin");
     std::size_t start = 0U;
     while (start <= directories.size()) {

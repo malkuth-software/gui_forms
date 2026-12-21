@@ -1,4 +1,5 @@
 #include "gui_forms/types/published_checking/published_checking.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include <atomic>
 #include <cstdlib>
@@ -22,7 +23,7 @@ bool published_checking_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    const bool checking = std::getenv("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
+    const bool checking = gui_forms::detail::environment_value("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
     return checking;
 #endif
 }

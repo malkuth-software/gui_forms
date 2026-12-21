@@ -795,9 +795,20 @@ struct RunWait final {
   int milliseconds{-1};
   bool active{};
 };
+// A guest's run (linux_guest.cpp): the embedder's connection names the
+// display, and `parent` is the embedder's window the guest's is a child of.
+struct RuntimeGuest final {
+  Display *embedder{};
+  ::Window parent{};
+};
 class Runtime final {
 public:
   Runtime();
+  // A guest's run: its own connection to the embedder's display (so that
+  // its events never enter the embedder's queue), no signal handlers, no
+  // desktop bus, no accessibility bridge, no locale modifiers, and its
+  // windows children of `parent`. Turned by guest_step, never by step.
+  explicit Runtime(const RuntimeGuest &embedder);
   Runtime(const Runtime &) = delete;
   Runtime &operator=(const Runtime &) = delete;
   Runtime(Runtime &&) = delete;
@@ -814,6 +825,14 @@ public:
                                     HostWindowId window_id = {},
                                     bool initial = true);
   void step(int maximum_wait = -1);
+  // A guest's turn (linux_guest.cpp): woken work, the queued events and
+  // the windows' service, never a wait; the wait until the next turn
+  // (negative: none scheduled; the connection and the wake pipe still
+  // wake it).
+  RunWait guest_step();
+  // The guest's parent (Runtime(RuntimeGuest)), 0 for a run of its own.
+  ::Window guest_parent{};
+  bool guest{};
   // The parts of a turn a nested loop (the XDND source's drag) repeats so
   // the program keeps running under it.
   //
@@ -970,6 +989,8 @@ public:
 #endif
 
 private:
+  // The constructors' shared part, once `display` is open.
+  void start();
   // Writes `bytes` to the requestor's `property` for `request` (by INCR
   // above 64 KiB); false when the transfer table is full or the requestor
   // is gone, and the request is refused.

@@ -471,9 +471,10 @@ bool try_dib32_srccopy(HDC destination, int destination_x, int destination_y,
 void trace(const char* operation, const void* first,
            const void* second = nullptr, long result = 0,
            int width = 0, int height = 0) noexcept {
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
+#if defined(GUI_FORMS_HIGH_INTEGRITY) || defined(GUI_FORMS_GUEST_BUILD)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake),
-    // so the shim never traces.
+    // nor does a guest build (gui_forms/detail/environment.hpp), so the shim
+    // never traces.
     static_cast<void>(operation);
     static_cast<void>(first);
     static_cast<void>(second);

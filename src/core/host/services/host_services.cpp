@@ -312,6 +312,12 @@ HostServices::HostServices(HostCapabilities capabilities)
     snapshot_.capabilities.available = without_capability(snapshot_.capabilities.available,
                                                           high_integrity_compiled_out_capabilities);
 #endif
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // Nothing outside the guest's rectangle (host_capability.hpp,
+    // guest_withheld_capabilities), whatever the adapter passed.
+    snapshot_.capabilities.available = without_capability(snapshot_.capabilities.available,
+                                                          guest_withheld_capabilities);
+#endif
 }
 
 HostServiceStatus HostServices::apply_window_backdrop(WindowBackdrop backdrop) {
@@ -1149,6 +1155,17 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     if (!result.status.accepted()) {
         return result;
     }
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // A guest's one native dialog is the platform's file-open chooser,
+    // parented to the embedder's window (owner ruling C, 2026-12-21); every
+    // other question is the model's in-surface overlay, so it is refused
+    // here as unsupported before any adapter sees it.
+    if (!std::holds_alternative<HostOpenFileDialogRequest>(request.payload)) {
+        result.status.error = HostServiceError::unsupported;
+        ++snapshot_.rejected_requests;
+        return result;
+    }
+#endif
     if (!valid_dialog_request(request) ||
         std::find(modal_stack_.begin(), modal_stack_.end(), request.request_id) !=
             modal_stack_.end()) {

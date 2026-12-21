@@ -4,7 +4,7 @@
 // fixes the non-opaque declaration, the host service seam and the host's
 // report of the system's presentation settings.
 //
-// Holder: HostSession.
+// Holders: HostSession; GuestSurface (set_focus_wraps only).
 //
 // Stale use: the session holds its window as an observing pointer that its
 // own contract keeps valid until its shutdown, where it releases the seam
@@ -39,6 +39,11 @@ public:
     static void set_host_presentation(SurfaceRoot& root, PresentationSettings settings) {
         root.set_host_presentation(settings);
     }
+    // Whether Tab past the last stop (Shift+Tab before the first) wraps
+    // around inside the root. A guest (GUIForms::Guest) turns it off, as a
+    // sub-surface does, so that the key goes unhandled back to the
+    // embedder and focus can leave the guest.
+    static void set_focus_wraps(SurfaceRoot& root, bool wraps) noexcept { root.focus_wraps_ = wraps; }
 };
 
 } // namespace gui_forms::detail
