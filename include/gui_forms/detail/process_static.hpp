@@ -41,6 +41,14 @@
 // never called. A file declaring one names its alias in a
 // `static_assert(std::is_trivially_destructible_v<Alias>)`, which is how
 // tools/check_exit_statics.py reads a static as never destroying anything.
+//
+// The object outlives any run, so it is built inside a ProcessMemoryScope
+// (library_memory.hpp): built first on a ManagedThread, it takes nothing
+// from that run's arena. What it gains later is its own type's to place:
+// a mutable table grows under a process lock or in Process containers
+// (docs/user/managed-threads.md, "Process scope").
+
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <array>
 #include <cstddef>
@@ -55,14 +63,15 @@ class ProcessStatic final {
 public:
     // T, value-initialized.
     ProcessStatic() noexcept(std::is_nothrow_default_constructible_v<T>)
-        : object_(::new (static_cast<void*>(storage_.data())) T()) {}
+        : object_((static_cast<void>(ProcessMemoryScope{}), ::new (static_cast<void*>(storage_.data())) T())) {}
 
     // make(arguments...), built in place.
     template <typename Make, typename... Arguments>
     explicit ProcessStatic(Make&& make, Arguments&&... arguments) noexcept(
         noexcept(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)))
-        : object_(::new (static_cast<void*>(storage_.data()))
-                      T(std::forward<Make>(make)(std::forward<Arguments>(arguments)...))) {
+        : object_((static_cast<void>(ProcessMemoryScope{}),
+                   ::new (static_cast<void*>(storage_.data()))
+                       T(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)))) {
         static_assert(std::is_same_v<std::remove_cv_t<std::invoke_result_t<Make, Arguments...>>, std::remove_cv_t<T>>,
                       "the build returns the held type itself, so it is built in place");
     }

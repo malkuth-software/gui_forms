@@ -93,6 +93,38 @@ namespace detail {
 // block.
 [[nodiscard]] GUI_FORMS_API void* library_allocate(std::size_t size, std::size_t alignment) noexcept;
 
+// Where a library block lives (docs/user/managed-threads.md, "Process
+// scope"). run, the default: on a ManagedThread its arena, which goes with
+// the run; elsewhere the process heap. process: the process heap always,
+// for anything that outlives the run that fills it (caches, registries,
+// tables, ProcessStatic), wherever it is filled.
+enum class MemoryScope : std::uint8_t {
+    run = 0,
+    process = 1,
+};
+
+// library_allocate in `scope`.
+[[nodiscard]] GUI_FORMS_API void* library_allocate(std::size_t size, std::size_t alignment, MemoryScope scope) noexcept;
+
+// While one is open on a ManagedThread, every allocation of that thread
+// (the library's, the standard library's, a program's) is the process
+// heap's; nothing on any other thread. Opens and closes on one thread;
+// nests. The scope of a whole construction: make_process_shared, a
+// ProcessStatic's build, a process lock's held span.
+class GUI_FORMS_API ProcessMemoryScope final {
+public:
+    ProcessMemoryScope() noexcept;
+    ~ProcessMemoryScope();
+    ProcessMemoryScope(const ProcessMemoryScope&) = delete;
+    ProcessMemoryScope& operator=(const ProcessMemoryScope&) = delete;
+    ProcessMemoryScope(ProcessMemoryScope&&) = delete;
+    ProcessMemoryScope& operator=(ProcessMemoryScope&&) = delete;
+
+private:
+    // STXlib's scope (stxlib::ProcessHeapScope), built in place.
+    alignas(8) unsigned char storage_[8]{};
+};
+
 // Releases a block from library_allocate; null and a block of the teardown
 // reserve are no-ops. A block from anywhere else ends the process
 // (stxlib/memory.hpp).
@@ -110,6 +142,16 @@ GUI_FORMS_API void library_release(void* block) noexcept;
 // library_allocate, or std::bad_alloc when it is refused.
 [[nodiscard]] inline void* library_allocate_or_throw(const std::size_t size, const std::size_t alignment) {
     void* const block = library_allocate(size, library_alignment(alignment));
+    if (block == nullptr) {
+        throw std::bad_alloc();
+    }
+    return block;
+}
+
+// library_allocate in `scope`, or std::bad_alloc when it is refused.
+[[nodiscard]] inline void* library_allocate_or_throw(const std::size_t size, const std::size_t alignment,
+                                                     const MemoryScope scope) {
+    void* const block = library_allocate(size, library_alignment(alignment), scope);
     if (block == nullptr) {
         throw std::bad_alloc();
     }
@@ -169,7 +211,68 @@ template <typename Left, typename Right>
     return false;
 }
 
+// LibraryAllocator in MemoryScope::process: the storage of a container
+// that outlives the run that grows it (the Process containers,
+// library_containers.hpp). Its values' own allocations are theirs: a
+// process structure's values are built inside a ProcessMemoryScope (a
+// process lock, make_process_shared).
+template <typename Value>
+// Not final: libstdc++'s containers derive from their allocator.
+class ProcessAllocator {
+public:
+    using value_type = Value;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
+    using is_always_equal = std::true_type;
+    using propagate_on_container_move_assignment = std::true_type;
+
+    template <typename Other>
+    struct rebind {
+        using other = ProcessAllocator<Other>;
+    };
+
+    ProcessAllocator() noexcept {}
+    template <typename Other>
+    ProcessAllocator(const ProcessAllocator<Other>&) noexcept {}
+
+    [[nodiscard]] Value* allocate(std::size_t count) {
+        if (count > std::numeric_limits<std::size_t>::max() / sizeof(Value)) {
+            throw std::bad_array_new_length();
+        }
+        const std::size_t bytes = count * sizeof(Value);
+        void* const memory = detail::library_allocate_or_throw(bytes, alignof(Value), detail::MemoryScope::process);
+        Value* const values = static_cast<Value*>(memory);
+        return values;
+    }
+
+    void deallocate(Value* values, std::size_t) noexcept {
+        detail::library_release(static_cast<void*>(values));
+    }
+};
+
+template <typename Left, typename Right>
+[[nodiscard]] constexpr bool operator==(const ProcessAllocator<Left>&, const ProcessAllocator<Right>&) noexcept {
+    return true;
+}
+
+template <typename Left, typename Right>
+[[nodiscard]] constexpr bool operator!=(const ProcessAllocator<Left>&, const ProcessAllocator<Right>&) noexcept {
+    return false;
+}
+
 namespace detail {
+
+// A shared object that outlives the run that makes it (a cache's entry, a
+// registry's record): the object, its control block and everything its
+// construction allocates are the process heap's.
+template <typename Value, typename... Arguments>
+[[nodiscard]] std::shared_ptr<Value> make_process_shared(Arguments&&... arguments) {
+    using Stored = std::remove_cv_t<Value>;
+    const ProcessMemoryScope scope;
+    const ProcessAllocator<Stored> allocator{};
+    std::shared_ptr<Value> made = std::allocate_shared<Value>(allocator, std::forward<Arguments>(arguments)...);
+    return made;
+}
 
 // A shared object of GUI.Forms': the object and its control block in one
 // block from LibraryAllocator, released to it by whichever owner is last.

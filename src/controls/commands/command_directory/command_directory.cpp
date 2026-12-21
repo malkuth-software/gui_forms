@@ -1,4 +1,5 @@
 #include "command_directory.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
@@ -25,14 +26,14 @@ CommandDirectory& directory() noexcept {
 
 void note_command(Command& command) {
     CommandDirectory& table = directory();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     table.commands.push_back(&command);
     ++table.generation;
 }
 
 void forget_command(const Command& command) noexcept {
     CommandDirectory& table = directory();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     for (std::size_t index = 0U; index < table.commands.size(); ++index) {
         if (table.commands[index] != &command) {
             continue;
@@ -46,19 +47,19 @@ void forget_command(const Command& command) noexcept {
 
 void fill_live_commands(std::vector<Command*>& commands) {
     CommandDirectory& table = directory();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     commands = table.commands;
 }
 
 void note_command_declared() noexcept {
     CommandDirectory& table = directory();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     ++table.generation;
 }
 
 std::uint64_t command_directory_generation() noexcept {
     CommandDirectory& table = directory();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     const std::uint64_t generation = table.generation;
     return generation;
 }

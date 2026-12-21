@@ -1,6 +1,7 @@
 // The registry behind the C ABI tables. See abi_registry.hpp.
 
 #include "../../../core/collections/vector.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "abi_registry.hpp"
 #include "../../caller_buffer.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
@@ -235,7 +236,7 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
     bool sub_surface = false;
     bool bound = false;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         const ThreadDomain domain = calling_domain_locked();
         sub_surface = domain.value != ui_domain.value;
         if (sub_surface && ((bind && slot.table_id == GF_TABLE_OBJECTS) || slot.table_id == GF_TABLE_DISPATCH) &&
@@ -258,7 +259,7 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
     }
     // A sub-surface's thread never binds the UI thread.
     if (bind && !sub_surface) {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         if (ui_thread_ == stxlib::ThreadIdentity{}) {
             ui_thread_ = stxlib::current_thread();
         } else if (!on_ui_thread_locked()) {
@@ -270,7 +271,7 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
 
 gf_status HandleRegistry::enter_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         const ThreadDomain domain = calling_domain_locked();
         const bool sub_surface = domain.value != ui_domain.value;
         if (sub_surface && !admitted_on_sub_surface(slot.table_id)) {
@@ -310,7 +311,7 @@ gf_status HandleRegistry::enter_object(gf_object object, SlotIdentity slot, Cont
 }
 
 bool HandleRegistry::calling_ui_thread() noexcept {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     const bool sub_surface = calling_domain_locked().value != ui_domain.value;
     const bool admitted = !sub_surface && (ui_thread_ == stxlib::ThreadIdentity{} || on_ui_thread_locked());
     return admitted;
@@ -319,7 +320,7 @@ bool HandleRegistry::calling_ui_thread() noexcept {
 void HandleRegistry::complete_deferred() {
     std::vector<Component::Ptr> ended;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         ended.swap(deferred_locked(calling_domain_locked()));
     }
     // Destroying the controls may end subscriptions, which takes the lock.
@@ -328,7 +329,7 @@ void HandleRegistry::complete_deferred() {
 }
 
 void HandleRegistry::unbind_if_idle() {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     // Only the UI thread gives up its binding.
     const bool idle = on_ui_thread_locked() && live_objects_ == 0U && live_subscriptions_ == 0U &&
                       posted_.empty() && deferred_.empty() && !running_ && !binding_held_;
@@ -338,12 +339,12 @@ void HandleRegistry::unbind_if_idle() {
 }
 
 void HandleRegistry::hold_binding() noexcept {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     binding_held_ = true;
 }
 
 bool HandleRegistry::idle_at_module_end() noexcept {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     for (const SubSurfaceDomain& domain : domains_) {
         if (domain.occupied || !domain.deferred.empty() || !domain.posted.empty()) {
             return false;
@@ -355,7 +356,7 @@ bool HandleRegistry::idle_at_module_end() noexcept {
 }
 
 bool HandleRegistry::holds_objects() noexcept {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     const bool holds = live_objects_ != 0U || running_;
     return holds;
 }
@@ -407,7 +408,7 @@ void HandleRegistry::post_wake(const WindowDispatcher& dispatcher, ThreadDomain 
     if (post_drain(dispatcher, domain)) {
         return;
     }
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     SubSurfaceDomain& owner = domains_[domain.value - 1U];
     if (owner.occupied) {
         owner.drain_pending = false;
@@ -415,7 +416,7 @@ void HandleRegistry::post_wake(const WindowDispatcher& dispatcher, ThreadDomain 
 }
 
 ThreadDomain HandleRegistry::begin_domain() {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     std::size_t index = 0U;
     for (index = 0U; index < domains_.size(); ++index) {
         if (!domains_[index].occupied) {
@@ -437,7 +438,7 @@ ThreadDomain HandleRegistry::begin_domain() {
 void HandleRegistry::set_domain_wake(ThreadDomain domain, const WindowDispatcher& dispatcher) {
     WindowDispatcher wake;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         SubSurfaceDomain& owner = domains_[domain.value - 1U];
         owner.dispatcher = dispatcher;
         owner.drain_pending = false;
@@ -450,7 +451,7 @@ void HandleRegistry::set_domain_wake(ThreadDomain domain, const WindowDispatcher
 
 void HandleRegistry::drain_domain(ThreadDomain domain) {
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         if (!on_domain_thread_locked(domain)) {
             return;
         }
@@ -468,7 +469,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
     // object to deferred. Once every slot is empty or orphaned no further
     // release can enqueue a payload for this domain.
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         domains_[domain.value - 1U].ending = true;
     }
     // One object, deferred release or posted callback at a time, each ended
@@ -478,7 +479,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
     for (;;) {
         Component::Ptr ended;
         {
-            const stxlib::ScopedLock lock(mutex_);
+            const gui_forms::detail::ProcessLock lock(mutex_);
             while (cursor < objects_.size()) {
                 ObjectSlot& slot = objects_[cursor];
                 cursor = cursor + 1U;
@@ -506,7 +507,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
     for (;;) {
         PostedCall call{};
         {
-            const stxlib::ScopedLock lock(mutex_);
+            const gui_forms::detail::ProcessLock lock(mutex_);
             std::deque<PostedCall>& posted = domains_[domain.value - 1U].posted;
             if (posted.empty()) {
                 break;
@@ -526,7 +527,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
     }
     WindowDispatcher gone;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         SubSurfaceDomain& owner = domains_[domain.value - 1U];
         owner.occupied = false;
         owner.thread = stxlib::ThreadIdentity{};
@@ -552,7 +553,7 @@ HandleRegistry::ObjectSlot* HandleRegistry::object_slot_locked(gf_object object)
 }
 
 gf_status HandleRegistry::find_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     const gf_status found = find_component_locked(object, slot, component);
     return found;
 }
@@ -592,7 +593,7 @@ gf_status HandleRegistry::find_object(gf_object object, SlotIdentity slot, Contr
 }
 
 gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     const std::unordered_map<const Component*, std::uint32_t>::const_iterator existing =
         object_index_.find(component.get());
     if (existing != object_index_.end()) {
@@ -641,7 +642,7 @@ gf_status HandleRegistry::retain(gf_object object, SlotIdentity slot) {
     if (object == 0U) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the object is zero");
     }
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     ObjectSlot* found = object_slot_locked(object);
     if (found == nullptr) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
@@ -684,7 +685,7 @@ gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
     ThreadDomain owner{};
     WindowDispatcher wake;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         ObjectSlot* found = object_slot_locked(object);
         if (found == nullptr) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
@@ -719,7 +720,7 @@ gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
 }
 
 gf_object HandleRegistry::identity_of(const Component* component) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     const std::unordered_map<const Component*, std::uint32_t>::const_iterator found = object_index_.find(component);
     if (found == object_index_.end()) {
         return 0U;
@@ -729,7 +730,7 @@ gf_object HandleRegistry::identity_of(const Component* component) {
 }
 
 gf_object HandleRegistry::add_reference_if_known(const Component* component) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     const std::unordered_map<const Component*, std::uint32_t>::const_iterator found = object_index_.find(component);
     if (found == object_index_.end()) {
         return 0U;
@@ -759,7 +760,7 @@ HandleRegistry::SubscriptionSlot* HandleRegistry::subscription_slot_locked(gf_su
 }
 
 gf_subscription HandleRegistry::reserve_subscription(const Component::Ptr& source) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     // Every allocation first (geometric growth, N4), so std::bad_alloc
     // leaves the registry as it was.
     if (free_subscriptions_.empty()) {
@@ -817,7 +818,7 @@ void HandleRegistry::free_subscription_locked(std::uint32_t index, SubscriptionT
 void HandleRegistry::complete_subscription(gf_subscription subscription, SubscriptionToken token) noexcept {
     SubscriptionToken ended;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         SubscriptionSlot* slot = subscription_slot_locked(subscription);
         if (slot != nullptr) {
             (*slot).token = std::move(token);
@@ -832,7 +833,7 @@ void HandleRegistry::complete_subscription(gf_subscription subscription, Subscri
 void HandleRegistry::end_subscription(gf_subscription subscription) noexcept {
     SubscriptionToken ended;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         SubscriptionSlot* slot = subscription_slot_locked(subscription);
         if (slot == nullptr) {
             return;
@@ -855,7 +856,7 @@ gf_status HandleRegistry::disconnect(gf_subscription subscription, SlotIdentity 
     Component::Ptr source;
     SubscriptionToken ended;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         SubscriptionSlot* found = subscription_slot_locked(subscription);
         if (found == nullptr) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the subscription has already ended");
@@ -886,7 +887,7 @@ void HandleRegistry::end_disposed_subscriptions(std::span<const Component* const
     // under it.
     stx::Vector<Component::Ptr> held;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         std::size_t listed = 0U;
         std::size_t source_index = 0U;
         for (source_index = 0U; source_index < sources.size(); ++source_index) {
@@ -940,7 +941,7 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
     WindowDispatcher wake;
     ThreadDomain owner{};
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         ObjectSlot* found = object_slot_locked(target);
         if (found == nullptr) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target has ended (its last reference was released)");
@@ -973,7 +974,7 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
     std::size_t waiting = 0U;
     ThreadDomain domain{};
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         domain = calling_domain_locked();
         const std::deque<PostedCall>& posted = posted_locked(domain);
         waiting = posted.size() < maximum ? posted.size() : maximum;
@@ -985,7 +986,7 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
         Component::Ptr target;
         bool reference_live = false;
         {
-            const stxlib::ScopedLock lock(mutex_);
+            const gui_forms::detail::ProcessLock lock(mutex_);
             std::deque<PostedCall>& posted = posted_locked(domain);
             // A posted callback may run a nested loop (windows.show_modal)
             // whose turns run posted work too, taking calls this pass
@@ -1025,7 +1026,7 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
     }
     WindowDispatcher wake;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         if (!posted_locked(domain).empty()) {
             wake = wake_locked(domain);
         }
@@ -1039,7 +1040,7 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
 // The window run.
 
 gf_status HandleRegistry::begin_run(gf_object root, SlotIdentity slot) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     if (running_) {
         return fail(GF_STATUS_INVALID_STATE, slot, "a window is already running");
     }
@@ -1049,12 +1050,12 @@ gf_status HandleRegistry::begin_run(gf_object root, SlotIdentity slot) {
 }
 
 void HandleRegistry::set_run_window(const ApplicationWindowHandle& window) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     run_window_ = window;
 }
 
 void HandleRegistry::set_run_wake(std::function<void()> wake) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     run_wake_ = std::move(wake);
     if (!posted_.empty() || !deferred_.empty()) {
         static_cast<void>(wake_locked(ui_domain));
@@ -1064,7 +1065,7 @@ void HandleRegistry::set_run_wake(std::function<void()> wake) {
 void HandleRegistry::end_run() {
     std::function<void()> wake;
     {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         running_ = false;
         run_root_ = 0U;
         run_window_ = ApplicationWindowHandle{};
@@ -1074,7 +1075,7 @@ void HandleRegistry::end_run() {
 }
 
 gf_status HandleRegistry::running_window(gf_object root, SlotIdentity slot, ApplicationWindowHandle& window) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     if (!running_ || run_root_ != root) {
         return fail(GF_STATUS_INVALID_STATE, slot, "the object is not the root of the running window");
     }
@@ -1083,7 +1084,7 @@ gf_status HandleRegistry::running_window(gf_object root, SlotIdentity slot, Appl
 }
 
 gf_status HandleRegistry::current_run(SlotIdentity slot, gf_object& root, ApplicationWindowHandle& window) {
-    const stxlib::ScopedLock lock(mutex_);
+    const gui_forms::detail::ProcessLock lock(mutex_);
     if (!running_) {
         return fail(GF_STATUS_INVALID_STATE, slot, "no window is running");
     }

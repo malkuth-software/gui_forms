@@ -1,4 +1,5 @@
 #include "../../collections/vector.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../collections/array.hpp"
 #include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
@@ -113,7 +114,7 @@ DisposeTraceTable& dispose_traces() noexcept {
 void record_dispose_stack(const std::uint64_t runtime_id) {
     std::string stack = detail::current_stack_text();
     DisposeTraceTable& table = dispose_traces();
-    const stxlib::ScopedLock lock(table.mutex);
+    const gui_forms::detail::ProcessLock lock(table.mutex);
     if (table.stacks.size() >= maximum_dispose_traces) {
         table.stacks.clear();
     }
@@ -130,7 +131,7 @@ std::string disposed_message(const Control& control) {
     message += ")\ndisposed at:\n";
     {
         DisposeTraceTable& table = dispose_traces();
-        const stxlib::ScopedLock lock(table.mutex);
+        const gui_forms::detail::ProcessLock lock(table.mutex);
         const std::unordered_map<std::uint64_t, std::string>::const_iterator found =
             table.stacks.find(control.runtime_id().value);
         message += found == table.stacks.end() ? std::string("  (not recorded: disposing, or traced out)\n")

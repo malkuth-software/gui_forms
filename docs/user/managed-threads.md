@@ -35,13 +35,29 @@ left running or the process ended, and `Thread.Abort` is gone from .NET.
   names it and the process is untouched.
 - **What is reclaimed.** Each run allocates from its own arena while it
   runs, so the kill returns every block at once. Files, pipes, sockets and
-  page mappings it opened are closed. STXlib locks it held are broken: a
-  `Mutex` it held fails fast in the next thread that takes it, and a
-  `RobustMutex` reports itself torn.
+  page mappings it opened are closed. STXlib locks it held are broken and
+  let go: the next thread to take one succeeds and its lock reports torn
+  (`ScopedLock::torn()`, `RobustLock::torn()`), and so does every later
+  one until a holder calls `mark_consistent()`. Only a taker that declares
+  it cannot recover, `ScopedLock(mutex, stxlib::fail_if_torn)`, fails
+  fast.
 - **What leaves a run is the process heap's.** Callbacks posted to a
   window, published frames and semantics, and the dispatcher of a
   sub-surface's root are allocated from the process heap
   (`stxlib::ProcessHeapScope`), so they outlive a kill.
+- **Process scope.** What GUI.Forms fills and keeps past the run that
+  fills it (font, glyph, theme and icon caches, the C ABI's handle
+  registry, every `ProcessStatic`) is allocated from the process heap
+  even when a ManagedThread fills it. The scope is part of the call that
+  allocates: a `ProcessStatic` is built inside a
+  `detail::ProcessMemoryScope`, a process structure is locked with
+  `detail::ProcessLock` (a lock that opens the scope for its held span, so
+  the structure's values and their own allocations are covered),
+  `detail::make_process_shared` makes a whole shared object in it, and
+  `ProcessAllocator` (`ProcessVector`, `ProcessString`, ...) gives a
+  container process storage wherever it grows.
+  `detail::library_allocate(size, alignment, MemoryScope::process)` is the
+  raw form.
 - **Out of scope.** A ManagedThread guards against content that hangs,
   spins or faults, not against content that writes where it must not.
 - **Raw frame channels are outside it.** `open_content` and
