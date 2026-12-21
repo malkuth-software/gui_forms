@@ -31,10 +31,6 @@ on_off() {
 }
 
 renderer="-DGUI_FORMS_ENABLE_SKIA=ON"
-miniaudio="$BUILD_DIR/_deps/gui_forms_miniaudio-src"
-if [ -f "$miniaudio/miniaudio.h" ]; then
-  renderer="$renderer -DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_MINIAUDIO=$PWD/$miniaudio"
-fi
 # The host's toolchain (tools/toolkit_configure.py toolchain_options):
 # cmake/llvm.cmake, or on Windows the own-runtime MSVC target.
 toolchain=$(python gui_forms/tools/toolkit_configure.py toolchain)
@@ -47,5 +43,5 @@ cmake -S gui_forms -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_I
   -DGUI_FORMS_ENABLE_LINUX_HOST="$(on_off LINUX)" \
   $renderer \
   -DGUI_FORMS_TEST_CACHE=ON -DGUI_FORMS_REFERENCE_ARITHMETIC=OFF \
-  -DGUI_FORMS_BUILD_AUDIO=ON -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
+  -DGUI_FORMS_BUILD_AUDIO=ON \
   -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package"

@@ -148,10 +148,11 @@ PartPaint Panel::face_part(Rect bounds) const noexcept {
     return face;
 }
 
-bool Panel::face_selected_by_rule() const noexcept {
+bool Panel::face_selected_by_rule() const {
     const PartPaint face = face_part(local_bounds());
     const ThemeEngine::PartPlan decided = product::part_plan(*this, face);
     const bool selected = decided.drawing == ThemeEngine::PartDrawing::primitive;
+    face_rule_selected_ = selected;
     return selected;
 }
 
@@ -211,6 +212,8 @@ Rect Panel::local_bounds() const noexcept {
 // one the button's face; a line border is four keylines around the face. A
 // background or style override supplies the face's ground (T4-1).
 void Panel::paint_panel(Painter& painter, Rect bounds) const {
+    // Records whether a rule selects the face, for paint_depends_on_size.
+    static_cast<void>(face_selected_by_rule());
     PartPaint face = face_part(bounds);
     // The panel's own colour (face_colour) or a style override supplies the
     // face's ground.
@@ -242,15 +245,12 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     // another region owns is not drawn (gui-study item 24).
     constexpr stx::Array<BoundarySide, 4> boundary{
         {BoundarySide::top, BoundarySide::bottom, BoundarySide::left, BoundarySide::right}};
-    std::size_t next_sides_position = 0;
-    for (const Rect& sides_item : sides.view()) {
-        const std::size_t side = next_sides_position;
-        ++next_sides_position;
-        if (!draws_boundary_line(boundary.elements[side])) {
+    for (const stx::Index<4> side : stx::indices<4>()) {
+        if (!draws_boundary_line(boundary[side])) {
             continue;
         }
-        rule.bounds = sides_item;
-        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
+        rule.bounds = sides[side];
+        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side.value())});
         paint_part(painter, *this, rule);
     }
 }
@@ -262,8 +262,9 @@ bool Panel::paint_depends_on_size() const noexcept {
     if (background_override_.present() || style_override_.present()) {
         return false;
     }
-    // A rule's material may read the face's box (relative corners).
-    if (face_selected_by_rule()) {
+    // A rule's material may read the face's box (relative corners), as the
+    // last paint found it.
+    if (face_rule_selected_) {
         return true;
     }
     const bool invariant = surface_material_size_invariant(
@@ -285,8 +286,12 @@ Insets Panel::visual_outsets() const noexcept {
         if (rule_face_material(assembled)) {
             return surface_material_visual_outsets(assembled, box);
         }
-        return surface_material_visual_outsets(
-            product::floor_recipe(*this, visual_role.read(), visual_context()).material, box);
+        // A sunken panel paints the editor well, and a raised panel
+        // paints a button. Their contact light can extend beyond a
+        // panel floor that has no outsets of its own.
+        const ControlVisualRole role = face_part(arranged).family;
+        const SurfaceMaterial& material = product::floor_recipe(*this, role, visual_context()).material;
+        return surface_material_visual_outsets(material, box);
     } catch (const std::exception& error) {
         detail::fail_fast("panel.visual_outsets", error.what());
     }

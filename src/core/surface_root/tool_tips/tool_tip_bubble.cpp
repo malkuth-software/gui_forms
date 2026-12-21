@@ -157,23 +157,23 @@ void wrap_tool_tip_lines(const Control& measurer, std::string_view text, double 
     input.chrome = chrome;
     input.range = range;
     const ToolTipWrapCandidates candidates = tool_tip_wrap_candidates(input);
-    if (candidates.count == 1U && lines.text_width <= range.one_line) {
+    if (candidates.widths.count() == 1U && lines.text_width <= range.one_line) {
         return;
     }
-    double chosen = candidates.widths[0];
+    double chosen = candidates.widths.view()[0];
     double chosen_error = std::numeric_limits<double>::infinity();
-    std::size_t last = candidates.count;
-    for (std::size_t index = 0U; index < candidates.count; ++index) {
-        break_tool_tip_lines(measurer, text, candidates.widths[index], lines);
+    std::size_t last = candidates.widths.count();
+    for (std::size_t index = 0U; index < candidates.widths.count(); ++index) {
+        break_tool_tip_lines(measurer, text, candidates.widths.view()[index], lines);
         const double error = tool_tip_aspect_error(tool_tip_face_size(lines));
         last = index;
         if (error < chosen_error) {
             chosen_error = error;
-            chosen = candidates.widths[index];
+            chosen = candidates.widths.view()[index];
         }
     }
     // The lines of the width last broken are already there.
-    if (last < candidates.count && candidates.widths[last] == chosen) {
+    if (last < candidates.widths.count() && candidates.widths.view()[last] == chosen) {
         return;
     }
     break_tool_tip_lines(measurer, text, chosen, lines);

@@ -108,14 +108,21 @@ bool PopupLift::lift(Window& window, const Control::Ptr& content, const Rect fac
         frame_ = make_control<detail::PopupLiftFrame>(StableId("popup.lift.frame"));
     }
     // The window first, so the shadow follows what it was granted.
-    static_cast<void>(window.prepare_popup_window(Window::picker_popup_window_slot));
+    const std::size_t slot = Window::picker_popup_window_slot;
+    if (!window.prepare_popup_window(slot)) {
+        return false;
+    }
+    // The fallback layer expects the original client rectangle. The
+    // frame borrows the content and places it at its shadow inset only
+    // for the native presentation.
+    const Rect original = (*content).requested_bounds();
     const Insets insets = (*frame_).hold(content, window.popup_windows_translucent());
     (*frame_).place(Size{face.width, face.height});
     const Rect bounds{face.x - insets.left, face.y - insets.top, face.width + insets.left + insets.right,
                       face.height + insets.top + insets.bottom};
-    const std::size_t slot = Window::picker_popup_window_slot;
     if (!window.show_popup_window(slot, frame_, bounds)) {
         (*frame_).release();
+        (*content).set_requested_bounds(original);
         return false;
     }
     window_ = &window;

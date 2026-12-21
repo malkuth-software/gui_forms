@@ -1447,7 +1447,7 @@ void BusinessCard::ask_for_website() {
     }
     const SurfaceRoot* const root = attached_surface_root();
     HostServices* const services = root != nullptr ? (*root).host_services() : nullptr;
-    const bool capable = services != nullptr && (*services).snapshot().capabilities.supports(HostCapability::open_url);
+    const bool capable = services != nullptr && (*services).supports(HostCapability::open_url);
     if (!capable) {
         last_website_request_ = BusinessCardLinkOutcome::unavailable;
         return;

@@ -130,6 +130,8 @@ Related types
      - HelpProviderSnapshot is a deterministic diagnostic aggregate of authored mappings, effective mappings, total requests, and handled requests.
    * - :cpp:class:`HelpProviderTagCapability <gui_forms::HelpProviderTagCapability>`
      - The component's own application metadata (Windows Forms Tag): inert, released on disposal, stored even when equal.
+   * - :cpp:class:`HelpShowResult <gui_forms::HelpShowResult>`
+     - What Show me found (show_control): whether the control is in an attached window, its title, where it is ("Home tab"), the announcement made ("Pencil, Home tab") and the attached window's stable ID.
    * - :cpp:class:`HelpTarget <gui_forms::HelpTarget>`
      - Where help for a control is: the page and the anchor on it.
    * - :cpp:class:`ImageListChange <gui_forms::ImageListChange>`
@@ -689,6 +691,10 @@ Related types
 
       The paper popup's width; its height follows the page. Default: ``{360.0}``.
 
+   .. cpp:member:: bool help_keys
+
+      Whether attach registers F1 and Shift+F1 on the window. False leaves the keys to a program that binds them itself (Plan Paint's F1 opens and closes its docked book) and calls on_help_key and on_help_mode_key from its own handlers. Default: ``{true}``.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HelpBookSystemSnapshot final
@@ -710,6 +716,8 @@ Related types
    .. cpp:member:: std::uint64_t help_mode_entries
 
    .. cpp:member:: std::uint64_t external_links
+
+   .. cpp:member:: std::uint64_t controls_shown
 
    .. cpp:member:: std::size_t attached_windows
 
@@ -833,6 +841,26 @@ Related types
       Returns the current :cpp:member:`tag <gui_forms::HelpProviderTagCapability::tag>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::any, HelpProviderTagCapability<Declaring>> tag
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpShowResult final
+
+   ``#include <gui_forms/controls/help_book_system.hpp>`` (:src:`source <include/gui_forms/controls/help_book_system.hpp>`)
+
+   What Show me found (show_control): whether the control is in an attached window, its title, where it is ("Home tab"), the announcement made ("Pencil, Home tab") and the attached window's stable ID.
+
+   .. cpp:member:: bool found
+
+   .. cpp:member:: std::string stable_id
+
+   .. cpp:member:: std::string title
+
+   .. cpp:member:: std::string where
+
+   .. cpp:member:: std::string announcement
+
+   .. cpp:member:: std::string window_id
 
 .. cpp:namespace:: gui_forms
 
@@ -1215,7 +1243,7 @@ Related types
 
    .. cpp:member:: std::string_view key
 
-      Dotted segments of lowercase letters and digits joined by '-', the first beginning with a letter, at most 64 bytes: a stable ID's spelling (``editor.tab-width``). Not under "ribbon." or "bookmarks." (Settings' own), and no last segment naming a secret (stxlib).
+      Dotted segments of lowercase letters and digits joined by '-', the first beginning with a letter, at most 64 bytes: a stable ID's spelling (``editor.tab-width``). Not under "ribbon." (Settings' own), and no last segment naming a secret (stxlib).
 
    .. cpp:member:: SettingType type
 
@@ -1362,14 +1390,6 @@ Related types
 
    .. cpp:function:: stxlib::OperationStatus clear_recent_files(std::string_view name)
 
-   .. cpp:function:: std::size_t bookmark_count(std::string_view name) const
-
-      Help bookmarks (HelpBookSystem::bookmarks, set_bookmarks): stable ids.
-
-   .. cpp:function:: std::string_view bookmark(std::string_view name, std::size_t index) const&
-
-      Borrowed until the next change of this list; an index past the count fails fast. set_bookmarks refuses an id that is not UTF-8 or holds a line break (invalid_argument), changing nothing.
-
    .. cpp:function:: stxlib::OperationStatus save() noexcept
 
       Writes every file with a change (Store::save). The first failure is returned after every file was tried; changes stay for the next save.
@@ -1403,8 +1423,6 @@ Related types
    .. cpp:function:: const stxlib::settings::Diagnostic& diagnostic(std::size_t index) const& noexcept
 
    .. cpp:function:: stxlib::OperationStatus set_window_placement(std::string_view name, const WindowPlacement& placement)
-
-   .. cpp:function:: stxlib::OperationStatus set_bookmarks(std::string_view name, std::span<const std::string_view> ids)
 
 .. cpp:namespace:: gui_forms
 
@@ -1521,11 +1539,9 @@ Related types
 
       A list of at most ``maximum`` (1 to 64) paths.
 
-   .. cpp:function:: stxlib::OperationStatus keep_bookmarks(std::string_view name) noexcept
-
    .. cpp:function:: stxlib::settings::Schema& preferences() & noexcept
 
-      The program's own keys, in the roaming "preferences" file: add them here (Schema::add\_\*, add_migration) before open. Their keys may not begin with "ribbon." or "bookmarks.", which this layer uses.
+      The program's own keys, in the roaming "preferences" file: add them here (Schema::add\_\*, add_migration) before open. Their keys may not begin with "ribbon.", which this layer uses.
 
 .. cpp:namespace:: gui_forms
 
@@ -1881,7 +1897,7 @@ Functions, constants and aliases
 
 .. cpp:function:: stxlib::OperationStatus declare_settings(SettingsPlan& plan, std::span<const SettingDeclaration> declarations)
 
-   Declares ``declarations`` among ``plan``'s preferences (SettingsPlan::preferences), before Settings::open, once per plan: a boolean, integer, real or choice key as itself, a text or path as text of its bound, a colour as nine bytes of text, and "gui-forms.setting-types", a list of the declared types a later schema compares with. Adds a migration step that keeps every entry from each version below the plan's, except a version whose step the program added first (add_migration before this call). Fails with invalid_argument (invalid_name), before anything is added, for a key that is not a stable ID's spelling or lies under "ribbon.", "bookmarks." or "gui-forms."; then as the schema's add\_\* calls fail, at the first declaration the schema refuses (a repeated or secret key, a default outside its range), the keys before it added.
+   Declares ``declarations`` among ``plan``'s preferences (SettingsPlan::preferences), before Settings::open, once per plan: a boolean, integer, real or choice key as itself, a text or path as text of its bound, a colour as nine bytes of text, and "gui-forms.setting-types", a list of the declared types a later schema compares with. Adds a migration step that keeps every entry from each version below the plan's, except a version whose step the program added first (add_migration before this call). Fails with invalid_argument (invalid_name), before anything is added, for a key that is not a stable ID's spelling or lies under "ribbon." or "gui-forms."; then as the schema's add\_\* calls fail, at the first declaration the schema refuses (a repeated or secret key, a default outside its range), the keys before it added.
 
 .. cpp:var:: constexpr std::size_t setting_text_default_bytes
 

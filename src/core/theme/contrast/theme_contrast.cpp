@@ -2,6 +2,14 @@
 
 #include "../../collections/array.hpp"
 #include "theme_contrast.hpp"
+#include "../../image/resource_pixels.hpp"
+#include "../../resources/bundled_images/bundled_images.hpp"
+#include "gui_forms/detail/process_static.hpp"
+#include <stxlib/inline_vector.hpp>
+#include <stxlib/threads.hpp>
+#include <type_traits>
+#include <new>
+#include <stdexcept>
 
 #include "../../engine/primitives/kernel/pixel_kernel.hpp"
 
@@ -141,49 +149,123 @@ Color gradient_colour_at(const std::vector<GradientStop>& stops, double position
     return result;
 }
 
-// A fill layer's colour at `position`, its opacity applied to the alpha;
-// none for a layer whose colour is not a function of the position (an
-// image or a procedural pattern).
-std::optional<Color> base_colour_at(const MaterialFillLayer& fill, double position) noexcept {
-    switch (fill.kind) {
-    case MaterialFillKind::solid: return fill.color;
-    case MaterialFillKind::linear_gradient:
-    case MaterialFillKind::radial_gradient:
-    case MaterialFillKind::conic_gradient: return gradient_colour_at(fill.stops, position);
-    case MaterialFillKind::image:
-    case MaterialFillKind::procedural:
-    case MaterialFillKind::finish: return std::nullopt;
+// A stretched bundled image has stable samples in window coordinates.
+// The centre and a 4 x 4 grid span the picture. An unknown image never
+// stands in for a ground: its contrast remains unmeasured.
+struct BundleSwatches final {
+    stxlib::Mutex mutex{};
+    std::array<std::optional<FaceSamples>, maximum_bundled_images> entries{};
+};
+
+using HeldBundleSwatches = ProcessStatic<BundleSwatches>;
+static_assert(std::is_trivially_destructible_v<HeldBundleSwatches>);
+
+bool read_swatches(const ImageResourceView& source, FaceSamples& samples) {
+    const std::size_t width = source.metadata.width;
+    const std::size_t height = source.metadata.height;
+    const ImageRegistryLimits limits{};
+    if (width == 0U || height == 0U || width > limits.maximum_width || height > limits.maximum_height ||
+        height > limits.maximum_decoded_bytes_per_image / (width * 4U)) {
+        return false;
     }
-    // A kind outside the enumeration is not sampled.
-    return std::nullopt;
+    const std::size_t stride = width * 4U;
+    std::vector<std::byte> pixels(stride * height);
+    image::ResourcePixelDecoder decoder{};
+    const image::PixelTarget target{image::PixelOrder::rgba, image::PixelAlpha::straight};
+    const image::ResourcePixelResult result = decoder.decode(source, target, pixels, stride);
+    if (result.error != image::ResourcePixelError::none) {
+        return false;
+    }
+    constexpr std::array<std::size_t, sample_count> across{1, 3, 5, 7, 1, 3, 5, 7, 1, 3, 5, 7, 1, 3, 5, 7, 4};
+    constexpr std::array<std::size_t, sample_count> down{1, 1, 1, 1, 3, 3, 3, 3, 5, 5, 5, 5, 7, 7, 7, 7, 4};
+    const std::span<const std::byte> raster(pixels);
+    for (std::size_t index = 0U; index < samples.size(); ++index) {
+        const std::size_t column = across[index];
+        const std::size_t row = down[index];
+        const std::size_t y = row * height / 8U;
+        const std::size_t x = column * width / 8U;
+        const std::size_t offset = y * stride + x * 4U;
+        const std::span<const std::byte> pixel = raster.subspan(offset, 4U);
+        samples[index] = Color::rgba(std::to_integer<std::uint8_t>(pixel[0]),
+                                     std::to_integer<std::uint8_t>(pixel[1]),
+                                     std::to_integer<std::uint8_t>(pixel[2]),
+                                     std::to_integer<std::uint8_t>(pixel[3]));
+    }
+    return true;
 }
 
-std::optional<Color> layer_colour_at(const MaterialFillLayer& fill, double position) noexcept {
-    const std::optional<Color> base = base_colour_at(fill, position);
-    if (!base) {
-        return std::nullopt;
+// On success a slot is published once and never rewritten. Concurrent
+// compilers can decode independently; the lock guards publication alone.
+const FaceSamples* image_samples(const MaterialFillLayer& fill) noexcept {
+    if (fill.image_mode != MaterialImageMode::stretch || !is_bundled_image(fill.image)) {
+        return nullptr;
     }
-    Color colour = *base;
-    const double opacity = std::clamp(fill.opacity, 0.0, 1.0);
-    colour.alpha = channel_byte(static_cast<double>(colour.alpha) * opacity);
-    return colour;
+    const std::size_t slot = bundled_image_slot(fill.image);
+    if (slot >= maximum_bundled_images) {
+        return nullptr;
+    }
+    static const HeldBundleSwatches held{};
+    BundleSwatches& cache = held.get();
+    std::optional<FaceSamples>& stored = cache.entries[slot];
+    {
+        const stxlib::ScopedLock lock(cache.mutex);
+        if (stored) {
+            return &*stored;
+        }
+    }
+    const stxlib::Optional<ImageResourceView> view = bundled_image_view(fill.image);
+    FaceSamples samples{};
+    try {
+        if (view.absent() || !read_swatches(*view.value(), samples)) {
+            return nullptr;
+        }
+    } catch (const std::bad_alloc&) {
+        return nullptr;
+    } catch (const std::length_error&) {
+        return nullptr;
+    }
+    const stxlib::ScopedLock lock(cache.mutex);
+    if (!stored) {
+        stored.emplace(samples);
+    }
+    return &*stored;
 }
 
-// Fills `samples` with `material`'s fills over `ground` at each position.
-// Returns false, leaving `samples` partly written, when a layer cannot be
-// sampled.
 bool sample_material(const SurfaceMaterial& material, const FaceSamples& ground, FaceSamples& samples) noexcept {
-    for (std::size_t index = 0U; index < sample_count; ++index) {
-        const double position = static_cast<double>(index) / static_cast<double>(sample_count - 1U);
-        Color colour = ground[index];
-        for (const MaterialFillLayer& fill : material.fills) {
-            const std::optional<Color> layer = layer_colour_at(fill, position);
-            if (!layer) {
+    samples = ground;
+    for (const MaterialFillLayer& fill : material.fills) {
+        const ContrastBlend blend = blend_of(fill.blend);
+        const double opacity = std::clamp(fill.opacity, 0.0, 1.0);
+        FaceSamples colours{};
+        switch (fill.kind) {
+        case MaterialFillKind::solid:
+            colours.fill(fill.color);
+            break;
+        case MaterialFillKind::linear_gradient:
+        case MaterialFillKind::radial_gradient:
+        case MaterialFillKind::conic_gradient:
+            for (std::size_t index = 0U; index < sample_count; ++index) {
+                const double position = static_cast<double>(index) / static_cast<double>(sample_count - 1U);
+                colours[index] = gradient_colour_at(fill.stops, position);
+            }
+            break;
+        case MaterialFillKind::image: {
+            const FaceSamples* const read = image_samples(fill);
+            if (read == nullptr) {
                 return false;
             }
-            colour = composite_over(*layer, colour, blend_of(fill.blend));
+            colours = *read;
+            break;
         }
-        samples[index] = colour;
+        case MaterialFillKind::procedural:
+        case MaterialFillKind::finish:
+        default: return false;
+        }
+        for (std::size_t index = 0U; index < sample_count; ++index) {
+            Color layer = colours[index];
+            layer.alpha = channel_byte(static_cast<double>(layer.alpha) * opacity);
+            samples[index] = composite_over(layer, samples[index], blend);
+        }
     }
     return true;
 }
@@ -191,41 +273,34 @@ bool sample_material(const SurfaceMaterial& material, const FaceSamples& ground,
 // The material's edge colours: its border, else each drawn single edge
 // and the keylines of a bevel (the inner ring of edges that differ: a
 // sunken well's dark inner line is its boundary as much as its outer
-// one), else none (the face is the boundary). `colours` holds at most
-// 4 + SurfaceMaterial::maximum_keylines entries. Returns the count.
-using EdgeColours = std::array<Color, 4U + SurfaceMaterial::maximum_keylines>;
+// one), else none (the face is the boundary). `colours` (empty on entry)
+// holds at most 4 + SurfaceMaterial::maximum_keylines entries; a push past
+// them refuses.
+using EdgeColours = stxlib::InlineVector<Color, 4U + SurfaceMaterial::maximum_keylines>;
 
-std::size_t edge_colours(const SurfaceMaterial& material, EdgeColours& colours) noexcept {
+void edge_colours(const SurfaceMaterial& material, EdgeColours& colours) noexcept {
     if (material.border.present() && (*material.border.value()).width > 0.0) {
-        colours[0] = (*material.border.value()).color;
-        return 1U;
+        static_cast<void>(colours.push((*material.border.value()).color));
+        return;
     }
     const stx::Array<const stxlib::Optional<MaterialBorder>*, 4> edges{
         &material.border_edges.top, &material.border_edges.right,
         &material.border_edges.bottom, &material.border_edges.left,
     };
-    std::size_t count = 0U;
     for (const stxlib::Optional<MaterialBorder>* edge : edges.view()) {
         const MaterialBorder* const border = (*edge).value();
         if (border != nullptr && (*border).width > 0.0) {
-            colours[count] = (*border).color;
-            ++count;
+            static_cast<void>(colours.push((*border).color));
         }
     }
-    if (count == 0U) {
-        return count;
+    if (colours.empty()) {
+        return;
     }
     for (const MaterialKeyline& keyline : material.keylines) {
-        if (count == colours.size()) {
+        if (keyline.width > 0.0 && !colours.push(keyline.color)) {
             break;
         }
-        if (keyline.width <= 0.0) {
-            continue;
-        }
-        colours[count] = keyline.color;
-        ++count;
     }
-    return count;
 }
 
 // The worst pair of `foreground` composited over each of `backgrounds`.
@@ -423,13 +498,15 @@ void measure_recipe(const ControlVisualRecipe& recipe, const ContrastRow& key, b
         // strongest line, its shadow side: the boundary is the best of the
         // lines' worst pairs.
         EdgeColours edges{};
-        const std::size_t edge_count = edge_colours(recipe.material, edges);
+        edge_colours(recipe.material, edges);
+        const stxlib::View<Color> edge_list = edges.view();
+        const std::size_t edge_count = edge_list.count();
         WorstPair worst{};
         if (edge_count == 0U) {
             worst = worst_between(face, surround);
         }
         for (std::size_t index = 0U; index < edge_count; ++index) {
-            const WorstPair pair = worst_over(edges[index], surround);
+            const WorstPair pair = worst_over(edge_list[index], surround);
             if (index == 0U || pair.ratio > worst.ratio) {
                 worst = pair;
             }

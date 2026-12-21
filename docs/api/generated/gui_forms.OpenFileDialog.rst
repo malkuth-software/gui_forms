@@ -16,7 +16,7 @@ gui_forms::OpenFileDialog
    The host's dialog for choosing one or more existing files.
 
    .. gf-preview:: controls/open_file_dialog
-      :alt: A OpenFileDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A OpenFileDialog as the stock specimen shows it, in GUI.Theme.
 
    An open file dialog asks the user for files to open, as Windows Forms'
    OpenFileDialog does. It holds its settings (a title, a starting directory, a

@@ -148,7 +148,15 @@ if(NOT _gf_in_try_compile)
 endif()
 set(GUI_FORMS_LLD "${GUI_FORMS_LLD}" CACHE FILEPATH "lld of the compiler's LLVM release (cmake/llvm.cmake)" FORCE)
 set(CMAKE_LINKER "${GUI_FORMS_LLD}" CACHE FILEPATH "LLVM linker (cmake/llvm.cmake)" FORCE)
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
+# CMAKE_LINKER_TYPE LLD, except for a FreeBSD target where this CMake has no
+# Platform/FreeBSD-Clang-C.cmake (CMake before 4): there Clang takes the GNU
+# platform files, LINKER_TYPE LLD is unknown, and the first try_compile
+# refuses it. The -fuse-ld and --ld-path flags below choose lld either way.
+set(_gf_linker_type_known TRUE)
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT EXISTS "${CMAKE_ROOT}/Modules/Platform/FreeBSD-Clang-C.cmake")
+    set(_gf_linker_type_known FALSE)
+endif()
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29 AND _gf_linker_type_known)
     set(CMAKE_LINKER_TYPE LLD)
 endif()
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES GUI_FORMS_LLD)
@@ -249,6 +257,22 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     set(CMAKE_EXE_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+    # A Haiku target (cmake/llvm-haiku.cmake): Haiku's libstdc++, shared, the
+    # C++ runtime the Application Kit is built against; no GUI_FORMS_LLVM_RUNTIME
+    # is read. libc++ 23 has no Haiku port (no thread API or ctype table for
+    # it), and libbe's classes, which the host derives from, are libstdc++'s.
+    set(_gf_link "${_gf_use_lld}")
+    # Haiku links every program as a shared object (clang's Haiku driver
+    # passes -shared for an executable), so every object, an executable's
+    # too, is compiled -fPIC (and a position-independent target's -fPIE is
+    # -fPIC there: template_harness harness/cmake/llvm-haiku-rules.cmake).
+    set(CMAKE_C_FLAGS_INIT "-fPIC")
+    set(CMAKE_CXX_FLAGS_INIT "-fPIC -stdlib=libstdc++")
+    set(CMAKE_EXE_LINKER_FLAGS_INIT "${_gf_link}")
+    set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
+    set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
+    set(GUI_FORMS_STATIC_CXX_RUNTIME OFF CACHE BOOL "The C++ runtime is linked statically (cmake/llvm.cmake)" FORCE)
 elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     # Linux builds against LLVM's libc++ 23 and libc++abi, as macOS and
     # Windows do (owner decision, 2026-11-15), and links them statically,

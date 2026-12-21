@@ -30,4 +30,15 @@ struct GUI_FORMS_API DockSplitSizes final {
 [[nodiscard]] GUI_FORMS_API DockSplitSizes solve_dock_split(double span, double ratio, double first_minimum,
                                               double second_minimum) noexcept;
 
+// solve_dock_split with largest sizes as well: a maximum that is zero,
+// negative, infinite or not a number bounds nothing. The minimums come
+// first: each child keeps its minimum where the span allows; within that,
+// the first child's size is clamped so that neither child passes its
+// maximum. When the maximums cannot both hold (the span is larger than the
+// two together), the minimums alone clamp, as solve_dock_split does, and
+// the ratio decides.
+[[nodiscard]] GUI_FORMS_API DockSplitSizes solve_dock_split_bounded(double span, double ratio, double first_minimum,
+                                                      double second_minimum, double first_maximum,
+                                                      double second_maximum) noexcept;
+
 } // namespace gui_forms

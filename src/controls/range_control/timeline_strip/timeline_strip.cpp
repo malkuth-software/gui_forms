@@ -197,7 +197,7 @@ void TimelineStrip::on_value(const std::uint32_t generation, const double value)
     }
     value_ = value;
     // The section at the value: the last label at or before it. Its text
-    // is measured only when the section changes.
+    // is measured only when the section changes during a drag.
     const std::vector<TimelineLabel>::const_iterator after =
         std::upper_bound(labels_.begin(), labels_.end(), TimelineLabel{.position = value, .text = {}}, ByPosition{});
     const bool present = after != labels_.begin();
@@ -232,12 +232,16 @@ void TimelineStrip::on_scroll(const std::uint32_t generation, const RangeScrollE
 void TimelineStrip::lay_out() {
     placed_.clear();
     shown_.clear();
+    const FontSpec font = label_font();
+    if (thumb_section_present_ && !same_representation(font, placed_font_)) {
+        thumb_text_size_ = measure_text_extent_utf8(thumb_text(), font).logical_size;
+    }
+    placed_font_ = font;
     const Rect client = client_rectangle();
     const double span = maximum_ - minimum_;
     if (bar_.expired() || !(span > 0.0) || client.empty()) {
         return;
     }
-    const FontSpec font = label_font();
     const double extent = vertical() ? client.height : client.width;
     // The far edge of the last kept label along the axis.
     double reached = -label_spacing;
@@ -297,8 +301,9 @@ void TimelineStrip::arrange(const Rect final_bounds) {
     const Rect before = client_rectangle();
     arrange_self(final_bounds);
     const Rect after = client_rectangle();
-    // Only a new size moves the labels.
-    if (before.width != after.width || before.height != after.height) {
+    // A different caption face can change both the retained set and its
+    // clipping rectangles even if the strip keeps its size.
+    if (before != after || !same_representation(placed_font_, label_font())) {
         lay_out();
         invalidate(Dirty::paint);
     }

@@ -8,12 +8,17 @@
 namespace gui_forms::audio_experiment {
 namespace {
 constexpr std::uint64_t maximum_frame = std::numeric_limits<std::uint64_t>::max();
+// The model counts engine frames at any rate up to 192 kHz: 600 seconds of
+// clip, 10 seconds of lead and one second of fade at that rate.
+constexpr std::uint64_t maximum_clip_frames = 600ULL * 192000ULL;
+constexpr std::uint64_t maximum_lead_frames = 10ULL * 192000ULL;
+constexpr std::uint64_t maximum_fade_frames = 192000ULL;
 bool terminal(RequestPhase phase) noexcept {
     const bool result = phase != RequestPhase::queued && phase != RequestPhase::admitted;
     return result;
 }
 bool valid_clip(ClipShape clip) noexcept {
-    const bool valid = clip.frames > 0 && clip.frames <= 28800000 &&
+    const bool valid = clip.frames > 0 && clip.frames <= maximum_clip_frames &&
         clip.bar_frames > 0 && clip.bar_frames <= clip.frames;
     return valid;
 }
@@ -43,12 +48,21 @@ LoopScheduler::LoopScheduler(std::uint64_t epoch, std::uint64_t initial_frame,
     : epoch_(epoch), frame_(initial_frame), next_id_(first_id), closed_(epoch == 0 || first_id == 0) {}
 RequestResult LoopScheduler::change(ClipShape clip, ChangeTiming timing) noexcept {
     const bool valid = valid_clip(clip);
-    if (!valid || timing.lead_frames > 480000 || timing.fade_frames > 48000) {
+    if (!valid || timing.lead_frames > maximum_lead_frames || timing.fade_frames > maximum_fade_frames) {
         return {ScheduleStatus::invalid, 0};
     }
     std::size_t payload{};
     while (payload < payload_capacity && payloads_[payload].phase != PayloadPhase::free) { ++payload; }
     if (payload == payload_capacity) { return {ScheduleStatus::full, 0}; }
+    const RequestResult result = change_in(payload, clip, timing);
+    return result;
+}
+RequestResult LoopScheduler::change_in(std::size_t payload, ClipShape clip, ChangeTiming timing) noexcept {
+    const bool valid = valid_clip(clip);
+    if (!valid || timing.lead_frames > maximum_lead_frames || timing.fade_frames > maximum_fade_frames ||
+        payload >= payload_capacity || payloads_[payload].phase != PayloadPhase::free) {
+        return {ScheduleStatus::invalid, 0};
+    }
     Command item{};
     item.kind = CommandKind::change;
     item.payload = payload;
@@ -115,17 +129,17 @@ void LoopScheduler::retire(std::size_t index) noexcept {
     if (index < payload_capacity) { payloads_[index].phase = PayloadPhase::retired; }
 }
 void LoopScheduler::cancel_pending(RequestPhase phase) noexcept {
-    if (pending_ == SamplePlan::no_payload) { return; }
-    retire(pending_);
-    finish(pending_id_, phase);
-    pending_ = SamplePlan::no_payload;
-    pending_id_ = 0;
+    if (!pending_) { return; }
+    const Pending cancelled = *pending_;
+    pending_.reset();
+    retire(cancelled.payload);
+    finish(cancelled.id, phase);
 }
 void LoopScheduler::apply(Command item) noexcept {
     if (item.kind == CommandKind::change) {
         std::uint64_t boundary = frame_;
         if (current_ != SamplePlan::no_payload) {
-            const std::uint64_t remaining = outgoing_ == SamplePlan::no_payload ? 0 : fade_frames_ - fade_index_;
+            const std::uint64_t remaining = outgoing_ ? (*outgoing_).fade_frames - (*outgoing_).fade_index : 0;
             if (item.timing.lead_frames > maximum_frame - frame_ || remaining > maximum_frame - frame_) {
                 retire(item.payload); finish(item.id, RequestPhase::rejected); return;
             }
@@ -137,10 +151,7 @@ void LoopScheduler::apply(Command item) noexcept {
             boundary = next.frame;
         }
         cancel_pending(RequestPhase::replaced);
-        pending_ = item.payload;
-        pending_id_ = item.id;
-        pending_boundary_ = boundary;
-        pending_fade_ = item.timing.fade_frames;
+        pending_ = Pending{item.payload, item.id, boundary, item.timing.fade_frames};
         return;
     }
     if (item.kind == CommandKind::pause) { paused_ = true; }
@@ -148,11 +159,13 @@ void LoopScheduler::apply(Command item) noexcept {
     else if (item.kind == CommandKind::gain) { gain_ = item.gain; }
     else if (item.kind == CommandKind::stop) {
         cancel_pending(RequestPhase::cancelled);
-        retire(current_); retire(outgoing_);
-        current_ = outgoing_ = SamplePlan::no_payload;
-        current_position_ = outgoing_position_ = 0;
+        retire(current_);
+        if (outgoing_) { retire((*outgoing_).payload); }
+        current_ = SamplePlan::no_payload;
+        current_position_ = 0;
+        outgoing_.reset();
     } else if (item.kind == CommandKind::cancel) {
-        if (pending_ != SamplePlan::no_payload && pending_id_ == item.target) {
+        if (pending_ && (*pending_).id == item.target) {
             cancel_pending(RequestPhase::cancelled);
         } else {
             const Receipt target = poll(item.target);
@@ -184,21 +197,27 @@ SamplePlan LoopScheduler::next_sample() noexcept {
     if (closed_ || paused_) { return result; }
     if (frame_ == maximum_frame) { shutdown(); return result; }
     // The previous SamplePlan has been consumed before this next model step.
-    if (outgoing_ != SamplePlan::no_payload && fade_index_ == fade_frames_) {
-        retire(outgoing_);
-        outgoing_ = SamplePlan::no_payload;
+    if (outgoing_ && (*outgoing_).fade_index == (*outgoing_).fade_frames) {
+        retire((*outgoing_).payload);
+        outgoing_.reset();
     }
-    if (pending_ != SamplePlan::no_payload && frame_ == pending_boundary_) {
-        outgoing_ = current_;
-        outgoing_position_ = current_position_;
-        fade_index_ = 0;
-        fade_frames_ = pending_fade_;
-        current_ = pending_;
+    if (pending_ && frame_ == (*pending_).boundary) {
+        const Pending applied = *pending_;
+        pending_.reset();
+        // The clip playing fades out; with no clip, or a fade of at most one
+        // frame, nothing does.
+        if (outgoing_) { retire((*outgoing_).payload); }
+        outgoing_.reset();
+        if (current_ != SamplePlan::no_payload) {
+            if (applied.fade_frames <= 1) {
+                retire(current_);
+            } else {
+                outgoing_ = Outgoing{current_, current_position_, 0, applied.fade_frames};
+            }
+        }
+        current_ = applied.payload;
         current_position_ = 0;
-        finish(pending_id_, RequestPhase::applied);
-        pending_ = SamplePlan::no_payload;
-        pending_id_ = 0;
-        if (fade_frames_ <= 1) { retire(outgoing_); outgoing_ = SamplePlan::no_payload; }
+        finish(applied.id, RequestPhase::applied);
     }
     if (current_ != SamplePlan::no_payload) {
         result.current = current_;
@@ -206,13 +225,14 @@ SamplePlan LoopScheduler::next_sample() noexcept {
         result.current_gain = gain_;
         current_position_ = (current_position_ + 1) % payloads_[current_].clip.frames;
     }
-    if (outgoing_ != SamplePlan::no_payload) {
-        result.outgoing = outgoing_;
-        result.outgoing_position = outgoing_position_;
-        const double weight = outgoing_weight(fade_index_, fade_frames_);
+    if (outgoing_) {
+        Outgoing& fading = *outgoing_;
+        result.outgoing = fading.payload;
+        result.outgoing_position = fading.position;
+        const double weight = outgoing_weight(fading.fade_index, fading.fade_frames);
         result.outgoing_gain = gain_ * weight;
-        outgoing_position_ = (outgoing_position_ + 1) % payloads_[outgoing_].clip.frames;
-        ++fade_index_;
+        fading.position = (fading.position + 1) % payloads_[fading.payload].clip.frames;
+        ++fading.fade_index;
     }
     ++frame_;
     return result;
@@ -227,7 +247,9 @@ std::size_t LoopScheduler::collect_retired() noexcept {
 void LoopScheduler::shutdown() noexcept {
     closed_ = true;
     queued_ = 0;
-    current_ = outgoing_ = pending_ = SamplePlan::no_payload;
+    current_ = SamplePlan::no_payload;
+    outgoing_.reset();
+    pending_.reset();
     for (Payload& payload : payloads_) {
         if (payload.phase == PayloadPhase::retained) { payload.phase = PayloadPhase::retired; }
     }

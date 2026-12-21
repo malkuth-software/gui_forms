@@ -38,6 +38,7 @@ void make_key_and_activate_on_main(void* context) {
         // first-frame-show: no view is left to paint or gate: the window
         // keeps the frame it last showed.
         [(*work).window makeKeyAndOrderFront:nil];
+        mac_confirm_window_shown((*work).window);
         [NSApp activateIgnoringOtherApps:YES];
         return;
     }
@@ -71,6 +72,7 @@ void order_out_on_main(void* context) {
         [view cancelFirstShow];
     }
     [(*work).window orderOut:nil];
+    mac_confirm_window_shown((*work).window);
 }
 
 } // namespace

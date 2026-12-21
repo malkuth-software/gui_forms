@@ -598,9 +598,9 @@ bool SurfaceRoot::paint_pending() const noexcept {
     // bit left on a control the walk never reaches (outside the client
     // area, hidden) owes it nothing.
     if (detail::retained_presenting() &&
-        (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
-         segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed) ||
-         segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next))) {
+        (segment_.descriptions_pending(detail::tracker::DescribeState::owed) ||
+         segment_.presentations_pending() ||
+         segment_.descriptions_pending(detail::tracker::DescribeState::next))) {
         return true;
     }
     if (!frame_.next_frame_damage.empty()) {
@@ -721,8 +721,16 @@ PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& req
 void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect rectangle,
                                        const SurfaceMaterial& backplane, const bool starts_clear) {
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    candidate.save();
-    candidate.clip_rect(rectangle);
+    // The material is painted over the window's bounds, so a rectangle
+    // that holds them clips nothing: no state calls are issued for it. The
+    // transaction issues the same calls as the batch, whose list item for
+    // the backplane carries no scope of its own.
+    const bool clips = !(rectangle.x <= window_bounds.x && rectangle.y <= window_bounds.y &&
+                         rectangle.right() >= window_bounds.right() && rectangle.bottom() >= window_bounds.bottom());
+    if (clips) {
+        candidate.save();
+        candidate.clip_rect(rectangle);
+    }
     if (starts_clear) {
         PaintGroup cleared{};
         cleared.bounds = rectangle;
@@ -734,45 +742,48 @@ void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect recta
     } else {
         paint_backplane_material(candidate, window_bounds, backplane);
     }
-    candidate.restore();
+    if (clips) {
+        candidate.restore();
+    }
 }
 
-bool SurfaceRoot::bake_backplane(const Rect window_bounds, const SurfaceMaterial& backplane) {
+const SurfaceRoot::BakedBackplane* SurfaceRoot::bake_backplane(const Rect window_bounds,
+                                                               const SurfaceMaterial& backplane) {
     const bool bakes = !window_bounds.empty() && valid_surface_material(backplane) && backplane.finish == 0.0 &&
                        detail::material_painting(backplane) == detail::MaterialPainting::kernel;
     if (!bakes) {
-        return false;
+        return nullptr;
     }
     const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(backplane);
     const SurfaceMaterial& material = stripped ? *stripped : backplane;
     const Size size{window_bounds.width, window_bounds.height};
-    const bool kept = backplane_baked_raster_ && *backplane_baked_material_ == material &&
-                      backplane_baked_size_ == size && (*backplane_baked_raster_).scale() == DeviceScale{scale_};
-    if (kept) {
-        return true;
+    if (backplane_baked_) {
+        const BakedBackplane& held = *backplane_baked_;
+        const bool kept = *held.material == material && held.size == size &&
+                          (*held.raster).scale() == DeviceScale{scale_};
+        if (kept) {
+            return &held;
+        }
     }
-    backplane_baked_raster_.reset();
-    backplane_baked_material_.reset();
+    backplane_baked_.reset();
     const double outset = detail::material_raster_outset(material);
     std::shared_ptr<const PartRaster> raster = detail::bake_material_raster(material, size, DeviceScale{scale_}, outset);
     if (!raster) {
-        return false;
+        return nullptr;
     }
-    backplane_baked_raster_ = std::move(raster);
-    backplane_baked_material_ = gui_forms::detail::make_library_shared<const SurfaceMaterial>(material);
-    backplane_baked_size_ = size;
-    backplane_baked_outset_ = outset;
-    return true;
+    backplane_baked_ = BakedBackplane{gui_forms::detail::make_library_shared<const SurfaceMaterial>(material),
+                                      std::move(raster), size, outset};
+    return &*backplane_baked_;
 }
 
 void SurfaceRoot::paint_backplane_material(Painter& candidate, const Rect window_bounds,
                                            const SurfaceMaterial& backplane) {
-    if (!bake_backplane(window_bounds, backplane)) {
+    const BakedBackplane* const baked = bake_backplane(window_bounds, backplane);
+    if (baked == nullptr) {
         paint_surface_material(candidate, window_bounds, backplane);
         return;
     }
-    candidate.draw_baked_surface_material(window_bounds, backplane_baked_material_, backplane_baked_raster_,
-                                          backplane_baked_outset_);
+    candidate.draw_baked_surface_material(window_bounds, (*baked).material, (*baked).raster, (*baked).outset);
 }
 
 std::size_t SurfaceRoot::covering_plane(const Rect rectangle, const bool explicit_request,

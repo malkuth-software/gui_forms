@@ -118,6 +118,10 @@ public:
                    bool notify = false);
     void scroll_control_into_view(const Control::Ptr& control);
 
+    // When a theme gives the layout panel a face, a resize invalidates
+    // its paint and its visual bounds include that face's shadows.
+    [[nodiscard]] bool paint_depends_on_size() const noexcept override;
+    [[nodiscard]] Insets visual_outsets() const noexcept override;
     void arrange(Rect final_bounds) override;
     void on_pointer_bubble(PointerEvent& event) override;
     // A finger pans the axes this control can scroll now (a bar shown and
@@ -237,7 +241,7 @@ protected:
     // Returns whether the position moved.
     bool place_scroll_in_arrange(Point position);
     // Paints the ground, the `face` part a ScrollableControl,
-    // ContainerControl, UserControl or SplitContainer declares, over the
+    // ContainerControl, layout panel, UserControl or SplitContainer declares, over the
     // whole box, and only when a theme rule names that part (a rule on the
     // panel family or the face role alone does not): nothing otherwise, as
     // before the part was declared. A subclass declaring the ground that
@@ -433,6 +437,11 @@ private:
     // a new gesture, an event outside one and the gesture's end.
     bool wheel_gesture_owner_{};
     bool arranging_scroll_{};
+    // Whether the last paint drew the ground (a theme rule names it), as
+    // on_paint decided it: paint_depends_on_size reads this, so the
+    // paint-time query resolves nothing. A rule change marks style, which
+    // repaints the whole control before its pixels are kept again.
+    bool ground_painted_{};
     // The scroll copy (SurfaceRoot::request_scroll_copy). Children are placed
     // at the scroll position rounded to whole device pixels, so that a
     // scroll moves their pixels exactly; the position itself stays exact.

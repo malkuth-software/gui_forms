@@ -66,6 +66,7 @@
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/events/drag_events/drag_events.hpp"
 #include "gui_forms/drag/drag_tracker/drag_tracker.hpp"
+#include <stxlib/inline_vector.hpp>
 #include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
@@ -702,8 +703,8 @@ private:
     std::array<Control::WeakPtr, maximum_drag_groups> containers_{};
     // The ranges add_landings and add_list made, in order (disjoint and
     // ascending); nearest and target accept only these.
-    std::array<DragCandidateRange, maximum_drag_operators> added_{};
-    std::size_t added_count_{};
+    // A push past maximum_drag_operators refuses.
+    stxlib::InlineVector<DragCandidateRange, maximum_drag_operators> added_{};
 
     DragAnnouncement announcement_{};
     DragStatistics statistics_{};

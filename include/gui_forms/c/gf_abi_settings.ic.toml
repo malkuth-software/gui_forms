@@ -294,41 +294,6 @@ fails = [
 ]
 
 [[call]]
-name = "bookmark_count"
-declarations = ["gf_status (GF_CALL* bookmark_count)("]
-kind = "member"
-thread = "ui"
-parameters = { count = "uint64_t*" }
-requires = [
-  { holds = "not_null(count)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "bookmark_count_count" },
-]
-fails = [
-  { failure = "not_found", when = "GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind." },
-]
-
-[[call]]
-name = "bookmark_at"
-declarations = ["gf_status (GF_CALL* bookmark_at)("]
-kind = "member"
-thread = "ui"
-fails = [
-  { failure = "buffer_too_small", when = "Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else." },
-  { failure = "invalid_argument", when = "code: a size output, and a buffer unless its capacity is zero" },
-  { failure = "not_found", when = "GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks" },
-]
-
-[[call]]
-name = "set_bookmarks"
-declarations = ["gf_status (GF_CALL* set_bookmarks)("]
-kind = "member"
-thread = "ui"
-fails = [
-  { failure = "invalid_argument", when = "code: an id that is not UTF-8 or holds a line break" },
-  { failure = "limit_exceeded", when = "code: the list holds more items than a store does" },
-  { failure = "not_found", when = "GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind." },
-]
-
-[[call]]
 name = "save"
 declarations = ["gf_status (GF_CALL* save)("]
 kind = "member"

@@ -3,6 +3,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../panel/details_columns.hpp"
+#include "../../basic/part_minimum.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -40,6 +41,15 @@ constexpr double tab_padding = 8.0;
 constexpr double image_size = 16.0;
 constexpr double image_text_gap = 4.0;
 constexpr double button_width = 16.0;
+// The end buttons' own extent along the strip, 24 units; `min-width` (or
+// `min-height` on a side strip) on page-strip::part(list-button) replaces
+// it, down to button_width.
+constexpr double stock_button_extent = 24.0;
+// The scroll policy's three end buttons stand this far apart, so a button
+// narrower than 24 units still keeps a band of its own between its
+// neighbours (the target-size rules R4 and R6, window_guidelines.hpp: two
+// 16-unit keys 8 apart pass the spacing test).
+constexpr double end_button_gap = 8.0;
 constexpr double glyph_size = 7.0;
 constexpr double seam_thickness = 1.0;
 constexpr double focus_inset = 2.0;
@@ -363,6 +373,29 @@ Size PageStrip::measure(Size available) {
     return result;
 }
 
+namespace {
+
+// The same main-axis extent is reserved when measuring the strip,
+// placing the buttons and bringing the active tab into view.
+double overflow_extent(Size minimum, bool across, double scale) noexcept {
+    const double asked = across ? minimum.width : minimum.height;
+    const double wanted = asked > 0.0 ? asked : stock_button_extent;
+    const double extent = std::max(button_width, wanted) * scale;
+    return extent;
+}
+
+// The strip can be arranged below its measured minimum. In that case
+// take at most a third of the band per key, reserving one logical unit
+// of tab where there is room.
+double scroll_key_extent(Size minimum, bool across, double scale, double available) noexcept {
+    const double natural = overflow_extent(minimum, across, scale);
+    const double bound = std::max(0.0, available - scale - end_button_gap * 2.0 * scale) / 3.0;
+    const double extent = std::min(natural, bound);
+    return extent;
+}
+
+} // namespace
+
 Size PageStrip::measure_intrinsic(const LayoutConstraint& constraint) {
     Size measured = Control::measure_intrinsic(constraint);
     const AvailableExtentKind kind = horizontal() ? constraint.width.kind : constraint.height.kind;
@@ -372,7 +405,9 @@ Size PageStrip::measure_intrinsic(const LayoutConstraint& constraint) {
     // The scroll policy's chrome (layout_scroll): three buttons inside the
     // edge insets. Never more than the tabs themselves need.
     const double scale = effective_text_scale();
-    const double least = (edge_inset * 2.0 + button_width * 3.0) * scale;
+    const Size minimum = control_detail::part_minimum(*this, tab_family(), "list_button");
+    const double buttons = overflow_extent(minimum, horizontal(), scale);
+    const double least = edge_inset * 2.0 * scale + buttons * 3.0 + end_button_gap * 2.0 * scale;
     if (horizontal()) {
         measured.width = std::min(measured.width, least);
     } else {
@@ -453,6 +488,7 @@ PageStrip::LayoutKey PageStrip::current_key() const {
     const Rect surface = client_rectangle();
     LayoutKey key{};
     key.surface = Size{surface.width, surface.height};
+    key.overflow_minimum = control_detail::part_minimum(*this, tab_family(), "list_button");
     key.scale = effective_text_scale();
     key.settings_revision = settings_revision_;
     key.scroll_revision = scroll_revision_;
@@ -762,11 +798,12 @@ void PageStrip::layout_scroll(bool scroll_only) const {
         return;
     }
     layout_.overflow = true;
-    const double buttons = button_width * scale;
-    const double area = std::max(0.0, available - buttons * 3.0);
+    const double buttons = scroll_key_extent(layout_.key.overflow_minimum, horizontal(), scale, available);
+    const double gap = end_button_gap * scale;
+    const double area = std::max(0.0, available - buttons * 3.0 - gap * 2.0);
     const double end = main_extent() - inset;
-    layout_.scroll_back = band_rect(end - buttons * 3.0, buttons);
-    layout_.scroll_forward = band_rect(end - buttons * 2.0, buttons);
+    layout_.scroll_back = band_rect(end - buttons * 3.0 - gap * 2.0, buttons);
+    layout_.scroll_forward = band_rect(end - buttons * 2.0 - gap, buttons);
     layout_.list_button = band_rect(end - buttons, buttons);
     layout_.list_glyph = glyph_bounds(layout_.list_button);
     layout_.last_first = first_showing(count - 1U, area);
@@ -839,7 +876,9 @@ void PageStrip::layout_shrink() const {
     const FontSpec label_font = text_font(font.read());
     const std::string widest = std::to_string(count - pinned);
     const double count_width = measure_text_extent_utf8(widest, label_font).logical_size.width;
-    const double list_width = (list_padding * 2.0 + count_glyph_gap + glyph_size) * scale + count_width;
+    const double natural_width = (list_padding * 2.0 + count_glyph_gap + glyph_size) * scale + count_width;
+    const Size minimum_list = layout_.key.overflow_minimum;
+    const double list_width = std::max(natural_width, overflow_extent(minimum_list, horizontal(), scale));
     const double end = main_extent() - inset;
     const double button_start = end - list_width;
     layout_.list_button = band_rect(button_start, list_width);
@@ -905,6 +944,7 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
     const LayoutKey previous = layout_.key;
     const bool measured_current = layout_.valid && measured_widths_current(previous, key);
     const bool scroll_only = layout_.valid && previous.surface == key.surface && previous.scale == key.scale &&
+                             previous.overflow_minimum == key.overflow_minimum &&
                              previous.set_revision == key.set_revision &&
                              previous.settings_revision == key.settings_revision &&
                              previous.page_count == key.page_count && previous.expanded == key.expanded &&
@@ -1845,7 +1885,8 @@ void PageStrip::reveal(std::size_t position) {
     }
     const double scale = placed.key.scale;
     const double available = std::max(0.0, main_extent() - edge_inset * scale * 2.0);
-    const double area = std::max(0.0, available - button_width * scale * 3.0);
+    const double buttons = scroll_key_extent(placed.key.overflow_minimum, horizontal(), scale, available);
+    const double area = std::max(0.0, available - buttons * 3.0 - end_button_gap * 2.0 * scale);
     std::size_t first = position;
     if (position >= end) {
         first = first_showing(position, area);

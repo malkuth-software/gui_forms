@@ -46,7 +46,7 @@ back, the rest over surface.
 | `order(<layer>, <layer>, ...)` | each layer is lighter than the one before: in dark by at least 0.01; in light lighter or equal, an equal one carrying a shadow |
 | `order(<state>, <state>, ...) [within(<family>)]` | each state is no lighter than the one before (deeper is darker), for the family named or else every family a user acts on (button, accent-button, command-button, choice, menu-item); the states are `rest`, `hover`, `pressed`, `selected` and `disabled` |
 | `step(<layer>, <layer>, <least>, <greatest>)` | the lightness step between the two layers lies in the bounds |
-| `near(<state>, <state>, <least>, <greatest>) [within(<family>)]` | the lightness distance between the two states lies in the bounds: a quiet hover is noticeable but no jump |
+| `near(<state>, <state>, <least>, <greatest>) [within(<family>)]` | the absolute change in Y^0.55 of the representative faces lies within the authored bounds |
 | `distinct(<layer or family>, reserved(<name>), <margin>)` | the OKLab distance between the two colors is at least the margin |
 | `contrast(ink, <layer, family or every-layer>, <ratio>)` | each family's text on its face, at rest, hover, pressed and selected (not disabled), meets at least the WCAG ratio |
 | `recede(<layer>, <layer>, ..., <step>)` | back to front, in atmospheric order: the further back a layer, the grayer its ground, each layer's OKLab chroma below the next one's by at least the step |
@@ -68,8 +68,8 @@ ground, and in dark a pressed command button or menu item is lighter than at res
 ## Seeded themes
 
 `@seed { accent: <color>; elevation-step: <number>; gold: <color>; gold-margin: <degrees>; }`
-derives the theme from one color, as the familiar theme `lodestone` is derived
-([GUI.Forms themes](themes.md)). The sheet is compiled
+derives the theme from one color using the same rules as
+`build_perceptual_theme`. The sheet is compiled
 again onto the theme its seed derives, whose base declares the 26 built-in color roles
 from the seed (light, and dark under `@media (prefers-color-scheme: dark)`), so `role()`
 reads the seed's colors, reserves the derived gold and states the seeded relations.

@@ -79,8 +79,8 @@ HostScrollMove classify_host_scroll_move(const PresentScrollPlan& plan,
         // reported rectangle lies inside their union exactly when its
         // overlaps with them add up to its own area.
         std::uint64_t inside = 0U;
-        for (std::size_t band = 0U; band < plan.exposed_count; ++band) {
-            inside += present_rect_intersection(reported, plan.exposed[band]).area();
+        for (const PresentRect& band : plan.exposed) {
+            inside += present_rect_intersection(reported, band).area();
         }
         if (inside != reported.area()) {
             return HostScrollMove::partial;

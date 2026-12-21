@@ -387,6 +387,7 @@ public:
     [[nodiscard]] Event<ListViewLabelEdit&>& after_label_edit() noexcept { return after_label_edit_; }
 
     void arrange(Rect final_bounds) override;
+    [[nodiscard]] Insets visual_outsets() const noexcept override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_preview(KeyEvent& event) override;
     void on_text_input(TextInputEvent& event) override;

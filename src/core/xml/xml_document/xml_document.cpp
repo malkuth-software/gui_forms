@@ -16,6 +16,8 @@
 #include <atomic>
 #endif
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -619,27 +621,25 @@ void xml_write_element(stxlib::xml::Writer& writer, const XmlElement& element) {
     // Fixed frames, no allocation: a level past them is past every writer
     // depth that writes kept trees, which refuses it first (depth_exceeded),
     // and the walk stops at the first failure.
-    std::array<KeptFrame, kept_tree_depth> open{};
-    std::size_t open_count = 0U;
+    // A push past them refuses (the frame is not kept, as before).
+    stxlib::InlineVector<KeptFrame, kept_tree_depth> open{};
     open_kept(writer, element);
     if (!element.children.empty()) {
-        open[0] = KeptFrame{&element, 0U};
-        open_count = 1U;
+        static_cast<void>(open.push(KeptFrame{&element, 0U}));
     }
-    while (open_count != 0U && writer.error() == stxlib::xml::Error::none) {
-        KeptFrame& frame = open[open_count - 1U];
+    while (!open.empty() && writer.error() == stxlib::xml::Error::none) {
+        KeptFrame& frame = *open.last();
         const std::vector<XmlElement>& children = (*frame.element).children;
         if (frame.next_child == children.size()) {
             writer.end_element();
-            --open_count;
+            open.remove_last();
             continue;
         }
         const XmlElement& child = children[frame.next_child];
         ++frame.next_child;
         open_kept(writer, child);
-        if (!child.children.empty() && open_count < kept_tree_depth) {
-            open[open_count] = KeptFrame{&child, 0U};
-            ++open_count;
+        if (!child.children.empty()) {
+            static_cast<void>(open.push(KeptFrame{&child, 0U}));
         }
     }
 }

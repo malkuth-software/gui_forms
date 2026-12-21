@@ -66,7 +66,8 @@ private:
                                 {.id = 30, .label = "Full", .accessible_name = "Full ring"}});
         (*ring_row_).bind(ring_);
         ChoiceGroup& chips = *document_.gallery_choices_ring_chips;
-        chips.set_items({{.id = 10, .glyph = "◔", .accessible_name = "Canary ring"},
+        // Open, half and full circles all have bundled faces.
+        chips.set_items({{.id = 10, .glyph = "○", .accessible_name = "Canary ring"},
                          {.id = 20, .glyph = "◑", .accessible_name = "Staged ring"},
                          {.id = 30, .glyph = "●", .accessible_name = "Full ring"}});
         chips.bind(ring_);

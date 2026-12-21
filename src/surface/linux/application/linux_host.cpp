@@ -5,6 +5,7 @@
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
 #include "linux_identity_icon.hpp"
+#include "../services/linux_printing.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1875,6 +1876,10 @@ void NativeWindow::action(ActionKind kind) {
     first_show_copy_pending = false;
     visible = false;
     XUnmapWindow(runtime.display, xid);
+    // The host state: this adapter unmapped it.
+    if (runtime.windowing) {
+      (*runtime.windowing).report_shown(window_id, false);
+    }
   }
   if (kind == ActionKind::fullscreen) {
     Atom type{};
@@ -1966,6 +1971,11 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   // first-frame-show: the first-frame gate (first_frame_show.hpp) calls
   // this once the first frame is in the SHM raster; Expose copies it.
   XMapRaised(runtime.display, xid);
+  // The host state: this adapter mapped it (a restore or the fallback's
+  // remap of a mapped window is no show and does not pass here).
+  if (runtime.windowing) {
+    (*runtime.windowing).report_shown(window_id, true);
+  }
   // Order of events (first_frame_show.hpp): the map, then the Expose burst
   // (copied from the raster when it holds the first frame), MapNotify
   // (the model learns it is visible), FocusIn from the window manager
@@ -2096,13 +2106,14 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
   // disabled by a modal window, which drops the event, as pointer input.
   const Point position{device_position.x / scale(), device_position.y / scale()};
   const Point delta{device_delta.x / scale(), device_delta.y / scale()};
-  GestureEvent gesture = next_pinch_event(pinch, stage, cancelled, position, absolute_scale,
-                                          delta_angle_clockwise, delta, modifiers(modifier_state),
-                                          runtime.server_time_nanoseconds(time));
-  if (modal) {
+  std::optional<GestureEvent> gesture = next_pinch_event(pinch, stage, cancelled, position, absolute_scale,
+                                                         delta_angle_clockwise, delta, modifiers(modifier_state),
+                                                         runtime.server_time_nanoseconds(time));
+  // No gesture for an update or end whose begin the window never heard.
+  if (modal || !gesture) {
         return;
     }
-    static_cast<void>(dispatch(std::move(gesture)));
+    static_cast<void>(dispatch(std::move(*gesture)));
 }
 // The touch rules' measures: the slop from the desktop's drag rectangle
 // (twice the mouse's, for a finger's jitter) and the double-tap time from
@@ -2173,11 +2184,11 @@ void NativeWindow::lose_touch_contacts() {
   }
 }
 int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
-  if (!touch_tracker.hold_pending) {
+  if (!touch_tracker.hold) {
         return -1;
     }
-    if (now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
-    const std::uint64_t left = touch_tracker.hold_deadline_nanoseconds - now_nanoseconds;
+    if (now_nanoseconds < (*touch_tracker.hold).deadline_nanoseconds) {
+    const std::uint64_t left = (*touch_tracker.hold).deadline_nanoseconds - now_nanoseconds;
     const std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
     return static_cast<int>(std::min<std::uint64_t>(milliseconds, static_cast<std::uint64_t>(
                                                                       std::numeric_limits<int>::max())));
@@ -3906,6 +3917,12 @@ HostCapabilities linux_capabilities() {
   if (policy.host_scroll) {
         capabilities.available = capabilities.available | HostCapability::host_scroll;
     }
+  // Printing where the host's print command is (Services::print_sheets_impl,
+  // linux_printing.cpp): `lp` on PATH at startup. Its questions are asked
+  // by PrintDialog's panel, so no print_dialog.
+  if (gui_forms::host::detail::lp_on_path()) {
+    capabilities.available = capabilities.available | HostCapability::printing;
+  }
 #endif
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
   // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).

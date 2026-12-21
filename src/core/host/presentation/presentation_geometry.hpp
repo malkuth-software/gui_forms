@@ -10,6 +10,8 @@
 // write only the target pixels named. Tested on every platform
 // (tests/presentation_shim_tests.cpp).
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -121,8 +123,8 @@ struct PresentScrollPlan final {
     PresentRect area{};
     PresentRect source{};
     PresentRect destination{};
-    std::array<PresentRect, 2> exposed{};
-    std::size_t exposed_count{};
+    // The bands the move uncovers (at most two; a push past them refuses).
+    stxlib::InlineVector<PresentRect, 2> exposed{};
 
     [[nodiscard]] bool moves() const noexcept { return !destination.empty(); }
 };

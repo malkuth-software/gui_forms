@@ -16,7 +16,7 @@ gui_forms::HelpProvider
    A component that attaches help text and help topics to controls and routes F1.
 
    .. gf-preview:: controls/help_provider
-      :alt: A HelpProvider as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HelpProvider as the stock specimen shows it, in GUI.Theme.
 
    A help provider stores, for each control, a help string, a keyword for a help
    topic and a :cpp:enum:`HelpNavigator <gui_forms::HelpNavigator>` saying how to look it up. When the user presses

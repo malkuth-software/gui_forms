@@ -193,6 +193,11 @@ void AnimationTimer::schedule(const std::shared_ptr<State>& shared) {
     }
     if (window == nullptr || !(*owner).effectively_visible()) {
         state.waiting_for_paint = true;
+        if (window != nullptr) {
+            // A hidden owner can already have a retained picture. Its
+            // next appearance must call note_painted, even at the same size.
+            (*owner).invalidate(Dirty::paint);
+        }
         return;
     }
     // The first tick counts the paint that started the timer (or the one
@@ -222,9 +227,16 @@ void AnimationTimer::on_tick(const std::shared_ptr<State>& shared, FrameTime now
         state.waiting_for_paint = false;
         return;
     }
-    if (!state.painted_since_tick || !(*owner).effectively_visible()) {
+    const bool shown = (*owner).effectively_visible();
+    if (!state.painted_since_tick || !shown) {
         state.request.disconnect();
         state.waiting_for_paint = true;
+        // Leave one description owed on the hidden owner. Replaying
+        // the old chunk on return would never enter its paint callback
+        // and the timer would remain parked indefinitely.
+        if (!shown && (*owner).attached_window() != nullptr) {
+            (*owner).invalidate(Dirty::paint);
+        }
         return;
     }
     const std::shared_ptr<const Tick> tick = state.tick;

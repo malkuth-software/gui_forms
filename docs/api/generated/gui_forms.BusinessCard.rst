@@ -16,7 +16,7 @@ gui_forms::BusinessCard
    The program's business card: its vendor, product and version, website and copyright, on a card drawn through the theme, lying in a page or held in the hand.
 
    .. gf-preview:: controls/business_card
-      :alt: A BusinessCard as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BusinessCard as the stock specimen shows it, in GUI.Theme.
 
    The card's text is the process's identity, set once with
    ``set_program_identity``: the vendor large, a rule, the product and version,

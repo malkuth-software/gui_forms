@@ -16,7 +16,7 @@ gui_forms::FlagsValueEditor
    A drop-down field that edits a flags enumeration as a list of check boxes.
 
    .. gf-preview:: controls/flags_value_editor
-      :alt: A FlagsValueEditor as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FlagsValueEditor as the stock specimen shows it, in GUI.Theme.
 
    A flags value editor shows the names of the flags set in its :cpp:member:`value <gui_forms::FlagsValueEditor::value>`, such
    as "Top, Left", in a field with a drop-down arrow. Opening it shows a list
@@ -292,7 +292,7 @@ gui_forms::FlagsValueEditor
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 

@@ -16,7 +16,7 @@ gui_forms::Ribbon
    A ribbon: the File tab and core tabs over a command plane of groups.
 
    .. gf-preview:: controls/ribbon
-      :alt: A Ribbon as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Ribbon as the stock specimen shows it, in GUI.Theme.
 
    A ribbon shows a tab row that is always visible
    (the File tab, then the core tabs) over the command plane of the selected
@@ -926,6 +926,10 @@ gui_forms::Ribbon
       what you draw and replays it in later frames until the control is
       invalidated again, so draw the whole control each time; the rectangle
       it passes is the whole local area. The base version draws nothing.
+
+   .. cpp:function:: Insets visual_outsets() const noexcept override
+
+      Overrides ``Control::visual_outsets``: Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override: the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
 

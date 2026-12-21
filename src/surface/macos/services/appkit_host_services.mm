@@ -6,6 +6,7 @@
 
 #include "macos_host.hpp"
 #include "appkit_clipboard_image.hpp"
+#include "appkit_printing.hpp"
 #include "appkit_drag_release.hpp"
 #include "appkit_status_items.hpp"
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -987,6 +988,18 @@ protected:
     // The address goes to Launch Services, which opens it in the user's
     // browser or mail program and returns at once (HostServices::open_url
     // validated it: an http, https or mailto address).
+    // Printing through AppKit's print system (appkit_printing.mm): its
+    // print panel asks for the printer, copies and paper.
+    gui_forms::HostPrintResult print_sheets_impl(const gui_forms::HostPrintRequest& request) override {
+        const gui_forms::HostPrintResult printed = gui_forms::host::detail::print_appkit_sheets(request);
+        return printed;
+    }
+
+    gui_forms::HostPrintResult show_page_setup_impl() override {
+        const gui_forms::HostPrintResult accepted = gui_forms::host::detail::run_appkit_page_setup();
+        return accepted;
+    }
+
     HostServiceStatus open_url_impl(std::string_view url_utf8) override {
         NSString* const text = [[NSString alloc] initWithBytes:url_utf8.data()
                                                         length:url_utf8.size()
@@ -1071,6 +1084,10 @@ protected:
         return {};
     }
 #endif
+
+    void end_composition_impl() noexcept override {
+        gui_forms::host::detail::abandon_macos_marked_text(backdrop_view_);
+    }
 
     HostServiceStatus warp_pointer_impl(gui_forms::Point position) override {
         NSView* const view = backdrop_view_;

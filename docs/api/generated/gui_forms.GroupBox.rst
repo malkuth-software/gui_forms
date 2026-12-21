@@ -16,7 +16,7 @@ gui_forms::GroupBox
    A framed group of controls with a caption.
 
    .. gf-preview:: controls/group_box
-      :alt: A GroupBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A GroupBox as the stock specimen shows it, in GUI.Theme.
 
    A group box draws a frame with a caption in its top-left corner around
    related controls, such as a set of radio buttons. Children are added and

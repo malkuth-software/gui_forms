@@ -16,7 +16,7 @@ gui_forms::ToolStrip
    A command strip of buttons, labels, separators and drop-down buttons.
 
    .. gf-preview:: controls/tool_strip
-      :alt: A ToolStrip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ToolStrip as the stock specimen shows it, in GUI.Theme.
 
    A tool strip lays out a row of items described by :cpp:class:`ToolStripItemSpec <gui_forms::ToolStripItemSpec>`
    records: buttons, labels, separators, drop-down buttons that open a menu,

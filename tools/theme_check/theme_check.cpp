@@ -4,7 +4,7 @@
 // sheet fails the build instead of Application::create. Shipped in the SDK
 // and run by gui_forms_add_theme_check (cmake/GUIFormsThemes.cmake).
 //
-//   gui_forms_theme_check [--base gui-forms|windows-professional]
+//   gui_forms_theme_check [--base gui-theme|gui-forms|windows-professional]
 //                         [--warnings-as-errors] [--stamp <file>]
 //                         [--library <package directory>]...
 //                         [--controls <declarations file>]...
@@ -35,7 +35,7 @@
 //
 // Each directory holds a package's theme.json and the files its manifest
 // names (every "path" field); the packages are one cascade in command-line
-// order, onto the base (gui-forms unless named), with the stock control
+// order, onto the base (gui-theme unless named), with the stock control
 // types and the built-in effects.
 //
 // An `@import` of another package resolves as it does at run time: against
@@ -127,7 +127,7 @@ struct DeclaredVocabulary final {
 };
 
 void print_usage() {
-    std::cerr << "usage: gui_forms_theme_check [--base gui-forms|windows-professional] [--warnings-as-errors]\n"
+    std::cerr << "usage: gui_forms_theme_check [--base gui-theme|gui-forms|windows-professional] [--warnings-as-errors]\n"
                  "                             [--stamp <file>] [--library <package directory>]...\n"
                  "                             [--controls <declarations file>]... <package directory>...\n"
                  "       gui_forms_theme_check --depth [--base ...] [--library <package directory>]...\n"
@@ -162,7 +162,9 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
         } else if (word == "--base" && has_value) {
             ++index;
             const std::string_view base = words[index];
-            if (base == "gui-forms") {
+            if (base == "gui-theme") {
+                arguments.base = ThemeBase::gui_theme;
+            } else if (base == "gui-forms") {
                 arguments.base = ThemeBase::gui_forms;
             } else if (base == "windows-professional") {
                 arguments.base = ThemeBase::windows_professional;

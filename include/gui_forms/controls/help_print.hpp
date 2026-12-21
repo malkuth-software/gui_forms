@@ -14,9 +14,9 @@ namespace gui_forms {
 // for paper (every section open, links followed by their target's title in
 // brackets), broken into sheets only between lines, and each sheet carries
 // a header: the program's name at the left and the page's title at the
-// right, over a rule, and a footer with the sheet number. Sending sheets to
-// a printer is the host's print path, which GUI.Forms does not have yet:
-// the program paints each sheet onto the painter its print path gives it.
+// right, over a rule, and a footer with the sheet number. HelpBookViewer's
+// Print sends the sheets to the host's print facility through PrintDialog
+// (HostServices::print_sheets), painting each as the facility asks for it.
 struct GUI_FORMS_API HelpPrintOptions final {
     // The sheet in logical units (US Letter at 96 per inch by default).
     Size sheet{816.0, 1056.0};
@@ -45,8 +45,8 @@ struct GUI_FORMS_API HelpPrintPlan final {
 // must be attached to a window (its text needs the window's fonts).
 GUI_FORMS_API void plan_help_print(HelpBook& book, const HelpPrintOptions& options, HelpPrintPlan& plan);
 
-// Paints sheet `sheet` of `plan` with its top left at `origin`: header,
-// content band and footer. Nothing for a sheet out of range.
+// Paints sheet `sheet` of `plan` with its top left at `origin`: white paper,
+// header, content band and footer. Nothing for a sheet out of range.
 GUI_FORMS_API void paint_help_print_sheet(Painter& painter, const HelpBook& book, const HelpPrintPlan& plan, std::size_t sheet,
                             const HelpPrintOptions& options, Point origin);
 

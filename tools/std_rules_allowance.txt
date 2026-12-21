@@ -24,7 +24,6 @@ numeric-text src/controls/gallery/pages/live-surfaces.cpp 1
 numeric-text src/controls/gallery/pages/lookups-and-pickers.cpp 1
 numeric-text src/controls/gallery/pages/media-and-motion.cpp 1
 numeric-text src/controls/gallery/pages/navigation-patterns.cpp 1
-numeric-text src/controls/gallery/pages/perceptual-depth.cpp 1
 numeric-text src/controls/gallery/pages/semantic-feedback.cpp 1
 numeric-text src/controls/gallery/pages/tabs-and-pages.cpp 1
 numeric-text src/controls/gallery/pages/text-and-input.cpp 3

@@ -52,7 +52,7 @@ namespace gui_forms {
 //
 // To assistive technology it is a meter with the value as its range value
 // (GaugeBase). Theme: `lcd-film` on the `face` part, `lcd-ink` on `scale`,
-// `lcd-needle` on `needle` and `lcd-glass` on `glass` (gui.material's base
+// `lcd-needle` on `needle` and `lcd-glass` on `glass` (GUI.Theme's package
 // sets them); under a theme that selects no lcd-film, lcd-ink or
 // lcd-needle for it, and in forced high contrast, it is drawn plainly.
 class GUI_FORMS_API LcdGauge final : public GaugeBase, public LcdGaugeCapabilities<LcdGauge> {

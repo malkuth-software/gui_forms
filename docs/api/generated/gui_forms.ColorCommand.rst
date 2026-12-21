@@ -16,7 +16,7 @@ gui_forms::ColorCommand
    The value command of a color picker: a shared Command, a color and the recent colors.
 
    .. gf-preview:: controls/color_command
-      :alt: A ColorCommand as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ColorCommand as the stock specimen shows it, in GUI.Theme.
 
    A color command is a ribbon value command (owner decision RB-13). It holds a
    shared :cpp:class:`Command <gui_forms::Command>`, whose identity and state it shares, and adds a typed

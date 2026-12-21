@@ -1,0 +1,17 @@
+{
+  "format": "gui-forms-theme/1",
+  "name": "candy",
+  "title": "Candy",
+  "deprecated": true,
+  "order": 90,
+  "version": "1.0.0",
+  "engine": ">=0.3",
+  "floor": {
+    "path": "floor.css",
+    "sha256": "210ed4136e0d297b07ac0cf5dcd944e4312f6b161340963512a0ea2d9847609c"
+  },
+  "sheet": {
+    "path": "parts.css",
+    "sha256": "500972fa4817366accc7035a2f5531810ae316286f26854ce0b305d0c506ca9e"
+  }
+}

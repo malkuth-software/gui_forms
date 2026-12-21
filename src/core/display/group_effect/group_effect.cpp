@@ -4,8 +4,10 @@
 
 #include "../../engine/primitives/kernel/pixel_kernel.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
+#include "../../engine/primitives/material/material_primitive.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -189,11 +191,18 @@ GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffec
         return GroupEffectStatus::refused;
     }
     const PaintGroupEffect& stages = *effect;
-    const std::uint32_t half = engine_primitives::box_blur_half(stages.blur, placement.scale.value);
-    const std::size_t margin = static_cast<std::size_t>(half) * 3U;
+    const MaterialDropShadow* const shadow = stages.drop_shadow.value();
+    const double scale = placement.scale.value;
+    if (shadow != nullptr && !(scale >= minimum_device_scale && scale <= maximum_device_scale)) {
+        return GroupEffectStatus::refused;
+    }
+    const std::uint32_t half = engine_primitives::box_blur_half(stages.blur, scale);
+    const double shadow_blur = shadow != nullptr ? (*shadow).blur_radius : 0.0;
+    const std::uint32_t shadow_half = engine_primitives::box_blur_half(shadow_blur, scale);
+    const std::size_t margin = static_cast<std::size_t>(std::max(half, shadow_half)) * 3U;
     const bool blur_fits = static_cast<std::size_t>(image.width) + 2U * margin <= maximum_blur_side &&
                            static_cast<std::size_t>(image.height) + 2U * margin <= maximum_blur_side;
-    if (half != 0U && !blur_fits) {
+    if ((half != 0U || shadow != nullptr) && !blur_fits) {
         return GroupEffectStatus::refused;
     }
     // The mask first, so that a refused bake leaves the image untouched.
@@ -208,6 +217,14 @@ GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffec
         const bool drawn =
             draw_group_mask(stages.vector_mask, image.width, image.height, vector_mask_frame(placement), work.vector_mask);
         if (!drawn) {
+            return GroupEffectStatus::refused;
+        }
+    }
+    if (shadow != nullptr) {
+        const DeviceExtent extent{image.width, image.height};
+        const PartRasterView view{image.pixels, extent, image.row_bytes};
+        const std::size_t spread = static_cast<std::size_t>(std::floor(stages.shadow_spread * scale + 0.5));
+        if (!engine_primitives::apply_alpha_shadow(*shadow, scale, spread, view, work.blur)) {
             return GroupEffectStatus::refused;
         }
     }

@@ -16,7 +16,7 @@ gui_forms::TimelineStrip
    Labels beside a scroll bar at their content positions (dates, section names), pushed by the subject; follows only the bar's range and value, and shows the section at the thumb while dragging.
 
    .. gf-preview:: controls/timeline_strip
-      :alt: A TimelineStrip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TimelineStrip as the stock specimen shows it, in GUI.Theme.
 
    *Status:* provisional.
 

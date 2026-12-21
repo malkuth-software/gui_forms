@@ -7,7 +7,7 @@
   ],
   "abi": {
     "major": 1,
-    "minor": 9
+    "minor": 10
   },
   "targets": [
     "x86_64-w64-windows-gnu",
@@ -24,7 +24,7 @@
     },
     {
       "name": "GF_ABI_MINOR",
-      "value": 9,
+      "value": 10,
       "type": "uint32"
     },
     {
@@ -250,6 +250,11 @@
     {
       "name": "GF_TABLE_SETTINGS",
       "value": 28,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_TABLE_AUDIO",
+      "value": 29,
       "type": "uint32"
     },
     {
@@ -3638,11 +3643,6 @@
       "type": "uint32"
     },
     {
-      "name": "GF_SETTINGS_ITEM_BOOKMARKS",
-      "value": 4,
-      "type": "uint32"
-    },
-    {
       "name": "GF_SETTINGS_VALUE_BOOLEAN",
       "value": 0,
       "type": "uint32"
@@ -3695,6 +3695,166 @@
     {
       "name": "GF_SETTINGS_MAXIMUM_RECENT_FILES",
       "value": 64,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_AUTOMATIC",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_NULL",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_PULSE",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_ALSA",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_WASAPI",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_CORE_AUDIO",
+      "value": 5,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_WEB_AUDIO",
+      "value": 6,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_OSS",
+      "value": 7,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_BACKEND_HAIKU",
+      "value": 8,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_DIRECTION_PLAYBACK",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_DIRECTION_CAPTURE",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_FORMAT_S16",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_FORMAT_S24_PACKED",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_FORMAT_S24_IN_32",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_FORMAT_S32",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_FORMAT_F32",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_STREAM_STOPPED",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_STREAM_RUNNING",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_STREAM_DRAINING",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_STREAM_LOST",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_STREAM_FAILED",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_NOTICE_STATE_CHANGED",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_NOTICE_DEVICE_LOST",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_NOTICE_DEVICE_CHANGED",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_NOTICE_SERVER_LOST",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_CARRY_ON",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_DRAIN",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_ABORT",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_MINIMUM_RATE",
+      "value": 44100,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_MAXIMUM_RATE",
+      "value": 192000,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_MAXIMUM_CHANNELS",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_AUDIO_MAXIMUM_BLOCK_FRAMES",
+      "value": 8192,
       "type": "uint32"
     },
     {
@@ -4391,6 +4551,34 @@
     },
     {
       "name": "gf_settings_issue",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_audio_stream",
+      "type": "uint64_t"
+    },
+    {
+      "name": "gf_audio_backend",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_audio_direction",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_audio_sample_format",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_audio_stream_state",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_audio_notice_kind",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_audio_block_answer",
       "type": "uint32_t"
     },
     {
@@ -20098,7 +20286,7 @@
     {
       "name": "gf_settings_table",
       "kind": "table",
-      "size": 320,
+      "size": 296,
       "align": 8,
       "fields": [
         {
@@ -20734,97 +20922,9 @@
           "since": "1.8"
         },
         {
-          "name": "bookmark_count",
-          "type": "function",
-          "offset": 200,
-          "size": 8,
-          "signature": {
-            "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "settings",
-                "type": "gf_object"
-              },
-              {
-                "name": "name",
-                "type": "gf_utf8_view"
-              },
-              {
-                "name": "count",
-                "type": "uint64_t*"
-              }
-            ]
-          },
-          "since": "1.8"
-        },
-        {
-          "name": "bookmark_at",
-          "type": "function",
-          "offset": 208,
-          "size": 8,
-          "signature": {
-            "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "settings",
-                "type": "gf_object"
-              },
-              {
-                "name": "name",
-                "type": "gf_utf8_view"
-              },
-              {
-                "name": "index",
-                "type": "uint64_t"
-              },
-              {
-                "name": "buffer",
-                "type": "char*"
-              },
-              {
-                "name": "capacity",
-                "type": "uint64_t"
-              },
-              {
-                "name": "required",
-                "type": "uint64_t*"
-              }
-            ]
-          },
-          "since": "1.8"
-        },
-        {
-          "name": "set_bookmarks",
-          "type": "function",
-          "offset": 216,
-          "size": 8,
-          "signature": {
-            "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "settings",
-                "type": "gf_object"
-              },
-              {
-                "name": "name",
-                "type": "gf_utf8_view"
-              },
-              {
-                "name": "ids",
-                "type": "const gf_utf8_view*"
-              },
-              {
-                "name": "count",
-                "type": "uint64_t"
-              }
-            ]
-          },
-          "since": "1.8"
-        },
-        {
           "name": "save",
           "type": "function",
-          "offset": 224,
+          "offset": 200,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20840,7 +20940,7 @@
         {
           "name": "reload_if_changed",
           "type": "function",
-          "offset": 232,
+          "offset": 208,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20860,7 +20960,7 @@
         {
           "name": "finish",
           "type": "function",
-          "offset": 240,
+          "offset": 216,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20876,7 +20976,7 @@
         {
           "name": "conflict_count",
           "type": "function",
-          "offset": 248,
+          "offset": 224,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20896,7 +20996,7 @@
         {
           "name": "resolve_conflicts",
           "type": "function",
-          "offset": 256,
+          "offset": 232,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20916,7 +21016,7 @@
         {
           "name": "conflict_copy_count",
           "type": "function",
-          "offset": 264,
+          "offset": 240,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20936,7 +21036,7 @@
         {
           "name": "adopt_conflict_copies",
           "type": "function",
-          "offset": 272,
+          "offset": 248,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20952,7 +21052,7 @@
         {
           "name": "discard_conflict_copies",
           "type": "function",
-          "offset": 280,
+          "offset": 256,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20968,7 +21068,7 @@
         {
           "name": "diagnostic_count",
           "type": "function",
-          "offset": 288,
+          "offset": 264,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -20988,7 +21088,7 @@
         {
           "name": "diagnostic_at",
           "type": "function",
-          "offset": 296,
+          "offset": 272,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21024,7 +21124,7 @@
         {
           "name": "follow_activation",
           "type": "function",
-          "offset": 304,
+          "offset": 280,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21044,7 +21144,7 @@
         {
           "name": "stop_following",
           "type": "function",
-          "offset": 312,
+          "offset": 288,
           "size": 8,
           "signature": {
             "returns": "gf_status",
@@ -21056,6 +21156,831 @@
             ]
           },
           "since": "1.8"
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_device",
+      "kind": "extensible",
+      "size": 56,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "backend",
+          "type": "gf_audio_backend",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "direction",
+          "type": "gf_audio_direction",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "is_default",
+          "type": "uint32_t",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "channels",
+          "type": "uint32_t",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "rate",
+          "type": "uint32_t",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "id",
+          "type": "gf_utf8_view",
+          "offset": 24,
+          "size": 16
+        },
+        {
+          "name": "name",
+          "type": "gf_utf8_view",
+          "offset": 40,
+          "size": 16
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_stream_config",
+      "kind": "extensible",
+      "size": 80,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "rate",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "output_channels",
+          "type": "uint32_t",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "input_channels",
+          "type": "uint32_t",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "block_frames",
+          "type": "uint32_t",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "backend",
+          "type": "gf_audio_backend",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "buffering_nanoseconds",
+          "type": "int64_t",
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "output_device",
+          "type": "gf_utf8_view",
+          "offset": 32,
+          "size": 16
+        },
+        {
+          "name": "input_device",
+          "type": "gf_utf8_view",
+          "offset": 48,
+          "size": 16
+        },
+        {
+          "name": "application_name",
+          "type": "gf_utf8_view",
+          "offset": 64,
+          "size": 16
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_block",
+      "kind": "extensible",
+      "size": 56,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "frames",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "position",
+          "type": "uint64_t",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "now_nanoseconds",
+          "type": "int64_t",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "output_time_nanoseconds",
+          "type": "int64_t",
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "input_time_nanoseconds",
+          "type": "int64_t",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "output_underflow",
+          "type": "uint32_t",
+          "offset": 40,
+          "size": 4
+        },
+        {
+          "name": "input_overflow",
+          "type": "uint32_t",
+          "offset": 44,
+          "size": 4
+        },
+        {
+          "name": "input_underflow",
+          "type": "uint32_t",
+          "offset": 48,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 52,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_notice",
+      "kind": "extensible",
+      "size": 16,
+      "align": 4,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "kind",
+          "type": "gf_audio_notice_kind",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "state",
+          "type": "gf_audio_stream_state",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "direction",
+          "type": "gf_audio_direction",
+          "offset": 12,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_stream_callbacks",
+      "kind": "extensible",
+      "size": 40,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "context",
+          "type": "void*",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "process",
+          "type": "function",
+          "offset": 16,
+          "size": 8,
+          "signature": {
+            "returns": "gf_audio_block_answer",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "block",
+                "type": "const gf_audio_block*"
+              },
+              {
+                "name": "input",
+                "type": "const float*"
+              },
+              {
+                "name": "output",
+                "type": "float*"
+              }
+            ]
+          }
+        },
+        {
+          "name": "changed",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "void",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "notice",
+                "type": "const gf_audio_notice*"
+              }
+            ]
+          }
+        },
+        {
+          "name": "release",
+          "type": "function",
+          "offset": 32,
+          "size": 8,
+          "signature": {
+            "returns": "void",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_stream_facts",
+      "kind": "extensible",
+      "size": 48,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "backend",
+          "type": "gf_audio_backend",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "output_rate",
+          "type": "uint32_t",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "input_rate",
+          "type": "uint32_t",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "output_format",
+          "type": "gf_audio_sample_format",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "input_format",
+          "type": "gf_audio_sample_format",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "output_channels",
+          "type": "uint32_t",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "input_channels",
+          "type": "uint32_t",
+          "offset": 28,
+          "size": 4
+        },
+        {
+          "name": "output_latency_nanoseconds",
+          "type": "int64_t",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "input_latency_nanoseconds",
+          "type": "int64_t",
+          "offset": 40,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_stream_counters",
+      "kind": "extensible",
+      "size": 64,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "blocks",
+          "type": "uint64_t",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "frames",
+          "type": "uint64_t",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "output_underflows",
+          "type": "uint64_t",
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "input_overflows",
+          "type": "uint64_t",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "input_underflows",
+          "type": "uint64_t",
+          "offset": 40,
+          "size": 8
+        },
+        {
+          "name": "device_losses",
+          "type": "uint64_t",
+          "offset": 48,
+          "size": 8
+        },
+        {
+          "name": "device_changes",
+          "type": "uint64_t",
+          "offset": 56,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "gf_audio_table",
+      "kind": "table",
+      "size": 136,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "abi_minor",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "backend_built",
+          "type": "function",
+          "offset": 8,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "backend",
+                "type": "gf_audio_backend"
+              },
+              {
+                "name": "built",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "backend_name",
+          "type": "function",
+          "offset": 16,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "backend",
+                "type": "gf_audio_backend"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "list_devices",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "backend",
+                "type": "gf_audio_backend"
+              },
+              {
+                "name": "devices",
+                "type": "gf_audio_device*"
+              },
+              {
+                "name": "device_capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "device_count",
+                "type": "uint64_t*"
+              },
+              {
+                "name": "text_buffer",
+                "type": "char*"
+              },
+              {
+                "name": "text_capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "text_required",
+                "type": "uint64_t*"
+              },
+              {
+                "name": "truncated",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "open_stream",
+          "type": "function",
+          "offset": 32,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "config",
+                "type": "const gf_audio_stream_config*"
+              },
+              {
+                "name": "callbacks",
+                "type": "const gf_audio_stream_callbacks*"
+              },
+              {
+                "name": "stream",
+                "type": "gf_audio_stream*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "open_blocking_stream",
+          "type": "function",
+          "offset": 40,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "config",
+                "type": "const gf_audio_stream_config*"
+              },
+              {
+                "name": "stream",
+                "type": "gf_audio_stream*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "start",
+          "type": "function",
+          "offset": 48,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "stop",
+          "type": "function",
+          "offset": 56,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "abort",
+          "type": "function",
+          "offset": 64,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "close",
+          "type": "function",
+          "offset": 72,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "state",
+          "type": "function",
+          "offset": 80,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "state",
+                "type": "gf_audio_stream_state*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "facts",
+          "type": "function",
+          "offset": 88,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "facts",
+                "type": "gf_audio_stream_facts*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "counters",
+          "type": "function",
+          "offset": 96,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "counters",
+                "type": "gf_audio_stream_counters*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "write",
+          "type": "function",
+          "offset": 104,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "frames",
+                "type": "const float*"
+              },
+              {
+                "name": "frame_count",
+                "type": "uint64_t"
+              },
+              {
+                "name": "timeout_nanoseconds",
+                "type": "int64_t"
+              },
+              {
+                "name": "written",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "read",
+          "type": "function",
+          "offset": 112,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "frames",
+                "type": "float*"
+              },
+              {
+                "name": "frame_count",
+                "type": "uint64_t"
+              },
+              {
+                "name": "timeout_nanoseconds",
+                "type": "int64_t"
+              },
+              {
+                "name": "read",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "writable_frames",
+          "type": "function",
+          "offset": 120,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "frames",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.10"
+        },
+        {
+          "name": "readable_frames",
+          "type": "function",
+          "offset": 128,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "stream",
+                "type": "gf_audio_stream"
+              },
+              {
+                "name": "frames",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.10"
         }
       ]
     },

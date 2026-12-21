@@ -91,6 +91,56 @@ std::optional<DirectRefusal> DirectAcquire::refusal() const noexcept {
     return *refusal;
 }
 
+DirectGrant::DirectGrant(DirectGrant&& other) noexcept
+    : issuer_(other.issuer_), serial_(other.serial_), buffer_(other.buffer_) {
+    other.issuer_ = nullptr;
+    other.serial_ = 0U;
+    other.buffer_ = DirectBuffer{};
+}
+
+DirectGrant& DirectGrant::operator=(DirectGrant&& other) noexcept {
+    if (this == &other) {
+        return *this;
+    }
+    end();
+    issuer_ = other.issuer_;
+    serial_ = other.serial_;
+    buffer_ = other.buffer_;
+    other.issuer_ = nullptr;
+    other.serial_ = 0U;
+    other.buffer_ = DirectBuffer{};
+    return *this;
+}
+
+DirectGrant::~DirectGrant() { end(); }
+
+void DirectGrant::end() noexcept {
+    if (issuer_ != nullptr) {
+        (*issuer_).end_unpresented(serial_);
+    }
+    issuer_ = nullptr;
+    serial_ = 0U;
+    buffer_ = DirectBuffer{};
+}
+
+DirectWrite DirectWrite::granted(DirectGrant&& grant) noexcept {
+    DirectWrite result(std::variant<DirectGrant, DirectRefusal>(std::in_place_index<0>, std::move(grant)));
+    return result;
+}
+
+DirectWrite DirectWrite::refused(DirectRefusal refusal) noexcept {
+    DirectWrite result(std::variant<DirectGrant, DirectRefusal>(std::in_place_index<1>, refusal));
+    return result;
+}
+
+std::optional<DirectRefusal> DirectWrite::refusal() const noexcept {
+    const DirectRefusal* const refusal = std::get_if<DirectRefusal>(&state_);
+    if (refusal == nullptr) {
+        return std::nullopt;
+    }
+    return *refusal;
+}
+
 PresentationCopyPath::~PresentationCopyPath() = default;
 PresentationDirectPath::~PresentationDirectPath() = default;
 
@@ -157,7 +207,9 @@ PresentPolicy present_policy_from_environment() noexcept {
 PresentationShim::PresentationShim(PresentationCopyPath* copy, std::unique_ptr<PresentationDirectPath> direct,
                                    PresentTrace* trace) noexcept
     : copy_(copy), direct_(std::move(direct)), trace_(trace) {
-    state_ = direct_ ? DirectState::ready : DirectState::absent;
+    if (direct_) {
+        state_ = DirectReady{};
+    }
 }
 
 PresentationShim::~PresentationShim() { release_direct(); }
@@ -178,45 +230,43 @@ void PresentationShim::record(PresentTraceEvent event, PresentPath path, std::ui
 }
 
 void PresentationShim::consider_resume(PresentExtent extent) noexcept {
-    if (state_ == DirectState::paused) {
-        if (pause_left_ > 0U) {
-            --pause_left_;
+    if (DirectPaused* const paused = std::get_if<DirectPaused>(&state_)) {
+        if ((*paused).left > 0U) {
+            --(*paused).left;
         }
-        if (pause_left_ > 0U) {
+        if ((*paused).left > 0U) {
             return;
         }
-        state_ = DirectState::ready;
+        state_ = DirectReady{};
         record(PresentTraceEvent::resume, PresentPath::none, 0U, 0U, 0U);
         return;
     }
-    if (state_ == DirectState::waiting_resize && extent != refused_extent_) {
-        state_ = DirectState::ready;
+    const DirectWaitingResize* const waiting = std::get_if<DirectWaitingResize>(&state_);
+    if (waiting != nullptr && extent != (*waiting).refused) {
+        state_ = DirectReady{};
         record(PresentTraceEvent::resume, PresentPath::none, 0U, 0U, 0U);
     }
 }
 
 void PresentationShim::apply_refusal(DirectRefusal refusal, PresentExtent extent) noexcept {
-    if (state_ == DirectState::absent || state_ == DirectState::disabled) {
+    if (direct_is_off()) {
         return;
     }
     switch (refusal) {
     case DirectRefusal::extent:
-        state_ = DirectState::waiting_resize;
-        refused_extent_ = extent;
+        state_ = DirectWaitingResize{extent};
         return;
     case DirectRefusal::resources:
     case DirectRefusal::busy:
-        state_ = DirectState::paused;
-        pause_left_ = retry_frames;
+        state_ = DirectPaused{retry_frames};
         return;
     case DirectRefusal::lost:
         ++counters_.losses;
         ++consecutive_losses_;
         if (consecutive_losses_ >= maximum_consecutive_losses) {
-            state_ = DirectState::disabled;
+            state_ = DirectDisabled{};
         } else {
-            state_ = DirectState::paused;
-            pause_left_ = retry_frames;
+            state_ = DirectPaused{retry_frames};
         }
         return;
     case DirectRefusal::unsupported:
@@ -224,11 +274,18 @@ void PresentationShim::apply_refusal(DirectRefusal refusal, PresentExtent extent
         break;
     }
     // Unsupported, and the fallback for an unknown refusal: off for good.
-    state_ = DirectState::disabled;
+    state_ = DirectDisabled{};
+}
+
+void PresentationShim::end_unpresented(const std::uint64_t serial) noexcept {
+    if (outstanding_grant_ != 0U && serial == outstanding_grant_) {
+        outstanding_grant_ = 0U;
+    }
 }
 
 void PresentationShim::release_direct() noexcept {
-    holding_ = false;
+    // Any grant out is stale from here.
+    outstanding_grant_ = 0U;
     if (!direct_ || !direct_holds_) {
         return;
     }
@@ -259,7 +316,7 @@ PresentReport PresentationShim::present(const PresentFrame& frame) {
         return report;
     }
     consider_resume(extent);
-    if (state_ == DirectState::ready) {
+    if (direct_is_ready()) {
         const std::optional<PresentReport> direct = present_direct(frame);
         if (direct.has_value()) {
             return *direct;
@@ -331,8 +388,8 @@ std::optional<PresentReport> PresentationShim::present_direct(const PresentFrame
             ++counters_.scrolls_moved;
             counters_.pixels_moved += plan.destination.area();
             record(PresentTraceEvent::scroll, PresentPath::direct, 0U, 1U, plan.destination.area());
-            for (std::size_t band = 0U; band < plan.exposed_count; ++band) {
-                needed.add(plan.exposed[band]);
+            for (const presentation::PresentRect& band : plan.exposed) {
+                needed.add(band);
             }
         } else {
             ++counters_.scrolls_refused;
@@ -414,8 +471,7 @@ std::optional<PresentReport> PresentationShim::present_direct(const PresentFrame
     }
     // Failed, and the fallback for an unknown outcome: the copy path shows
     // this frame and the direct path rests.
-    state_ = DirectState::paused;
-    pause_left_ = retry_frames;
+    state_ = DirectPaused{retry_frames};
     release_direct();
     ++counters_.fallbacks;
     record(PresentTraceEvent::fallback, PresentPath::none, static_cast<std::uint8_t>(FallbackReason::failed), 0U, 0U);
@@ -444,8 +500,8 @@ PresentReport PresentationShim::present_copy(const PresentFrame& frame, bool who
             ++counters_.scrolls_moved;
             counters_.pixels_moved += plan.destination.area();
             record(PresentTraceEvent::scroll, PresentPath::copy, 0U, 1U, plan.destination.area());
-            for (std::size_t band = 0U; band < plan.exposed_count; ++band) {
-                copied.add(plan.exposed[band]);
+            for (const presentation::PresentRect& band : plan.exposed) {
+                copied.add(band);
             }
         } else {
             ++counters_.scrolls_refused;
@@ -479,18 +535,18 @@ PresentReport PresentationShim::present_copy(const PresentFrame& frame, bool who
     return report;
 }
 
-DirectAcquire PresentationShim::acquire_for_writing(PresentExtent extent) {
+DirectWrite PresentationShim::acquire_for_writing(PresentExtent extent) {
     ++frame_;
     ++counters_.frames;
-    if (!direct_ || state_ == DirectState::disabled) {
+    if (!direct_ || std::holds_alternative<DirectDisabled>(state_)) {
         record(PresentTraceEvent::refuse, PresentPath::direct, static_cast<std::uint8_t>(DirectRefusal::unsupported),
                0U, 0U);
-        return DirectAcquire::refused(DirectRefusal::unsupported);
+        return DirectWrite::refused(DirectRefusal::unsupported);
     }
-    if (pending_ || holding_) {
+    if (pending_ || outstanding_grant_ != 0U) {
         record(PresentTraceEvent::refuse, PresentPath::direct, static_cast<std::uint8_t>(DirectRefusal::busy), 0U,
                0U);
-        return DirectAcquire::refused(DirectRefusal::busy);
+        return DirectWrite::refused(DirectRefusal::busy);
     }
     const DirectAcquire acquired = (*direct_).acquire(extent);
     const DirectBuffer* const granted = acquired.buffer();
@@ -505,31 +561,33 @@ DirectAcquire PresentationShim::acquire_for_writing(PresentExtent extent) {
             ++counters_.losses;
             release_direct();
         }
-        return DirectAcquire::refused(refusal);
+        return DirectWrite::refused(refusal);
     }
     direct_holds_ = true;
-    holding_ = true;
-    held_ = *granted;
+    DirectBuffer held = *granted;
     // A new size: the grant's contents are unknown whatever age the path
     // reports, and the old size's history is forgotten.
     if (extent != direct_extent_) {
         history_.reset();
-        held_.age = 0U;
+        held.age = 0U;
     }
-    record(PresentTraceEvent::acquire, PresentPath::direct, trace_detail(held_.age), 0U, 0U);
-    return DirectAcquire::granted(held_);
+    ++grants_made_;
+    outstanding_grant_ = grants_made_;
+    record(PresentTraceEvent::acquire, PresentPath::direct, trace_detail(held.age), 0U, 0U);
+    return DirectWrite::granted(DirectGrant(this, outstanding_grant_, held));
 }
 
-PresentScrollResult PresentationShim::scroll_written(const PresentScroll& scroll) {
+PresentScrollResult PresentationShim::scroll_written(DirectGrant& grant, const PresentScroll& scroll) {
     PresentScrollResult result{};
-    if (!holding_) {
+    if (!live(grant)) {
         return result;
     }
-    result.plan = plan_present_scroll(scroll, held_.extent);
+    const DirectBuffer& held = grant.buffer_;
+    result.plan = plan_present_scroll(scroll, held.extent);
     if (result.plan.area.empty()) {
         return result;
     }
-    result.moved = held_.age == 1U && result.plan.moves() && move_present_pixels(target_of(held_), result.plan);
+    result.moved = held.age == 1U && result.plan.moves() && move_present_pixels(target_of(held), result.plan);
     if (result.moved) {
         ++counters_.scrolls_moved;
         counters_.pixels_moved += result.plan.destination.area();
@@ -541,11 +599,11 @@ PresentScrollResult PresentationShim::scroll_written(const PresentScroll& scroll
     return result;
 }
 
-void PresentationShim::decline_scroll(const PresentScroll& scroll) {
-    if (!holding_) {
+void PresentationShim::decline_scroll(const DirectGrant& grant, const PresentScroll& scroll) {
+    if (!live(grant)) {
         return;
     }
-    const PresentScrollPlan plan = plan_present_scroll(scroll, held_.extent);
+    const PresentScrollPlan plan = plan_present_scroll(scroll, grant.buffer_.extent);
     if (plan.area.empty()) {
         return;
     }
@@ -553,15 +611,20 @@ void PresentationShim::decline_scroll(const PresentScroll& scroll) {
     record(PresentTraceEvent::scroll_refused, PresentPath::direct, 0U, 0U, plan.area.area());
 }
 
-PresentOutcome PresentationShim::present_written(std::span<const PresentRect> damage) {
-    if (!holding_) {
+PresentOutcome PresentationShim::present_written(DirectGrant&& grant, std::span<const PresentRect> damage) {
+    // Consumed whatever happens: the caller's grant is empty from here.
+    DirectGrant taken(std::move(grant));
+    if (!live(taken)) {
         return PresentOutcome::failed;
     }
-    const std::size_t count = clip_present_damage(damage, held_.extent, present_rects_);
+    const DirectBuffer held = taken.buffer_;
+    // Ended here, not by the grant's destructor.
+    taken.issuer_ = nullptr;
+    outstanding_grant_ = 0U;
+    const std::size_t count = clip_present_damage(damage, held.extent, present_rects_);
     const std::span<const PresentRect> rects(present_rects_.data(), count);
     const std::uint64_t pixels = present_rects_area(rects);
     record(PresentTraceEvent::damage, PresentPath::direct, 0U, trace_count(count), pixels);
-    holding_ = false;
     // Nothing to show: the grant ends unpresented, which a held buffer
     // allows (its contents are what the caller left).
     const PresentOutcome outcome = count > 0U ? (*direct_).present(rects) : PresentOutcome::presented;
@@ -571,7 +634,7 @@ PresentOutcome PresentationShim::present_written(std::span<const PresentRect> da
     case PresentOutcome::presented:
     case PresentOutcome::pending:
         history_.record(rects);
-        direct_extent_ = held_.extent;
+        direct_extent_ = held.extent;
         last_path_ = PresentPath::direct;
         pending_ = outcome == PresentOutcome::pending;
         ++counters_.direct_frames;
@@ -597,7 +660,8 @@ void PresentationShim::notify_lost() {
     }
     record(PresentTraceEvent::lost, PresentPath::direct, 0U, 0U, 0U);
     history_.reset();
-    apply_refusal(DirectRefusal::lost, refused_extent_);
+    // A loss is not about an extent.
+    apply_refusal(DirectRefusal::lost, PresentExtent{});
     release_direct();
     loss_fallback_pending_ = true;
 }
@@ -612,13 +676,13 @@ void PresentationShim::notify_released() {
 
 PresentShimSnapshot PresentationShim::snapshot() const noexcept {
     PresentShimSnapshot snapshot = counters_;
-    snapshot.next_path = state_ == DirectState::ready ? PresentPath::direct : PresentPath::copy;
-    snapshot.direct_disabled = state_ == DirectState::disabled;
+    snapshot.next_path = direct_is_ready() ? PresentPath::direct : PresentPath::copy;
+    snapshot.direct_disabled = std::holds_alternative<DirectDisabled>(state_);
     return snapshot;
 }
 
 bool PresentationShim::direct_available() const noexcept {
-    const bool available = direct_ && state_ != DirectState::absent && state_ != DirectState::disabled;
+    const bool available = direct_ && !direct_is_off();
     return available;
 }
 

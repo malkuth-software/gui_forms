@@ -16,7 +16,7 @@ gui_forms::SplitterPanel
    One of the two panes of a :cpp:class:`SplitContainer <gui_forms::SplitContainer>`, which holds that pane's content.
 
    .. gf-preview:: controls/splitter_panel
-      :alt: A SplitterPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SplitterPanel as the stock specimen shows it, in GUI.Theme.
 
    A splitter panel is created by its :cpp:class:`SplitContainer <gui_forms::SplitContainer>` and reached through
    ``first_panel`` or ``second_panel`` on the container; you do not create one
@@ -116,7 +116,7 @@ gui_forms::SplitterPanel
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 

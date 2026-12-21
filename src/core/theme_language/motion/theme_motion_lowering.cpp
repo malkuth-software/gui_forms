@@ -5,6 +5,7 @@
 #include "../source_text/theme_source_text.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/detail/algorithm/binary_search.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1247,15 +1248,16 @@ void fail_at(MotionLoweringProblem& problem, DiagnosticCode code, std::uint32_t 
 const PrimitiveParameterDeclaration* track_parameter(const KeyframeTrack& track, const PrimitiveDescriptor* primitive,
                                                      bool animated, std::uint32_t token,
                                                      MotionLoweringProblem& problem) {
-    const stxlib::Optional<std::size_t> found =
-        primitive == nullptr ? stxlib::Optional<std::size_t>::none() : find_parameter(*primitive, track.property);
+    const stxlib::Optional<PrimitiveParameterIndex> found =
+        primitive == nullptr ? stxlib::Optional<PrimitiveParameterIndex>::none()
+                             : find_parameter(*primitive, track.property);
     if (found.absent()) {
         fail_at(problem, DiagnosticCode::value_form_not_admitted, token,
                 track.property + ": keyframes move opacity, scale, translate and the parameters of the rule's "
                                  "primitive");
         return nullptr;
     }
-    const PrimitiveParameterDeclaration& parameter = (*primitive).parameters[(*found.value())];
+    const PrimitiveParameterDeclaration& parameter = (*primitive).parameters[(*found.value()).value()];
     if (parameter.kind != PrimitiveParameterKind::number || (animated && !parameter.animated)) {
         fail_at(problem, DiagnosticCode::value_wrong_kind, token, animated ? "an animated parameter" : "a number parameter");
         return nullptr;
@@ -1727,8 +1729,9 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
             delay = written.delays[index % written.delays.size()];
         }
         if (target.kind == TransitionTargetKind::parameter) {
-            const stxlib::Optional<std::size_t> found =
-                primitive == nullptr ? stxlib::Optional<std::size_t>::none() : find_parameter(*primitive, target.name);
+            const stxlib::Optional<PrimitiveParameterIndex> found =
+                primitive == nullptr ? stxlib::Optional<PrimitiveParameterIndex>::none()
+                                     : find_parameter(*primitive, target.name);
             if (found.absent()) {
                 problem.code = DiagnosticCode::value_form_not_admitted;
                 problem.token = target.token;
@@ -1736,7 +1739,7 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
                                                "parameters of the rule's primitive";
                 return MotionLoweringOutcome::refused;
             }
-            const PrimitiveParameterDeclaration& parameter = (*primitive).parameters[(*found.value())];
+            const PrimitiveParameterDeclaration& parameter = (*primitive).parameters[(*found.value()).value()];
             if (parameter.kind != PrimitiveParameterKind::number || !parameter.animated) {
                 problem.code = DiagnosticCode::value_wrong_kind;
                 problem.token = target.token;
@@ -1759,6 +1762,7 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
 }
 
 MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const MachineOrigin> origins,
+                                        std::span<const std::size_t> instant_rules,
                                         MotionLoweringProblem& problem) {
     std::vector<bool> absorbed(origins.size(), false);
     std::vector<DeclarationPosition> absorbed_declarations{};
@@ -1836,6 +1840,15 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
         for (Refinement& refinement : refinements.mutable_view()) {
             PresentationState state = std::move(refinement.state);
             state.when = sheet.rules[refinement.rule].selector.states;
+            // A refining rule with transition:none still supplies the
+            // target of the enclosing machine. Enter it at that target,
+            // leaving the base curve available again on exit. A separate
+            // keyframe animation keeps its own entry and intermediate stops.
+            const bool animation = !refinement.declaration && origins[refinement.origin].animated;
+            if (!animation && detail::binary_search_contains(instant_rules, refinement.rule)) {
+                state.enter_from.set(state.target);
+                state.enter_from_em = state.target_em;
+            }
             states.push_back(std::move(state));
             if (refinement.declaration) {
                 absorbed_declarations.push_back(DeclarationPosition{refinement.rule, refinement.position});

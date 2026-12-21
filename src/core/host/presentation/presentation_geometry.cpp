@@ -167,8 +167,7 @@ PresentScrollPlan plan_present_scroll(const PresentScroll& scroll, PresentExtent
     const std::int64_t dy = scroll.dy;
     // An offset of the area's size or more moves nothing into the area.
     if (magnitude(dx) >= width || magnitude(dy) >= height) {
-        plan.exposed[0] = area;
-        plan.exposed_count = 1U;
+        static_cast<void>(plan.exposed.push(area));
         return plan;
     }
     // From here every edge plus its offset stays inside the area, so the
@@ -183,22 +182,18 @@ PresentScrollPlan plan_present_scroll(const PresentScroll& scroll, PresentExtent
                               static_cast<std::int32_t>(plan.destination.bottom - dy)};
     // The band the rows left, full width.
     if (dy > 0) {
-        plan.exposed[plan.exposed_count] = PresentRect{area.left, area.top, area.right, plan.destination.top};
-        ++plan.exposed_count;
+        static_cast<void>(plan.exposed.push(PresentRect{area.left, area.top, area.right, plan.destination.top}));
     } else if (dy < 0) {
-        plan.exposed[plan.exposed_count] = PresentRect{area.left, plan.destination.bottom, area.right, area.bottom};
-        ++plan.exposed_count;
+        static_cast<void>(plan.exposed.push(PresentRect{area.left, plan.destination.bottom, area.right, area.bottom}));
     }
     // The band the columns left, over the destination's rows only, so the
     // two bands do not overlap.
     if (dx > 0) {
-        plan.exposed[plan.exposed_count] =
-            PresentRect{area.left, plan.destination.top, plan.destination.left, plan.destination.bottom};
-        ++plan.exposed_count;
+        static_cast<void>(plan.exposed.push(
+            PresentRect{area.left, plan.destination.top, plan.destination.left, plan.destination.bottom}));
     } else if (dx < 0) {
-        plan.exposed[plan.exposed_count] =
-            PresentRect{plan.destination.right, plan.destination.top, area.right, plan.destination.bottom};
-        ++plan.exposed_count;
+        static_cast<void>(plan.exposed.push(
+            PresentRect{plan.destination.right, plan.destination.top, area.right, plan.destination.bottom}));
     }
     return plan;
 }

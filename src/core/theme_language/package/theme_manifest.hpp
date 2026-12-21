@@ -55,7 +55,10 @@
 
 namespace gui_forms::theme_language {
 
-inline constexpr std::string_view theme_manifest_format = "gui-forms-theme/1";
+// The manifest format this engine writes, and the one before it, which it
+// still reads: /2 adds `variants`, which /1 may not name.
+inline constexpr std::string_view theme_manifest_format = "gui-forms-theme/2";
+inline constexpr std::string_view theme_manifest_format_previous = "gui-forms-theme/1";
 inline constexpr std::string_view theme_manifest_file = "theme.json";
 // The most bytes one manifest takes.
 inline constexpr std::size_t maximum_manifest_bytes = 64U * 1024U;
@@ -66,6 +69,7 @@ inline constexpr std::size_t maximum_package_name_bytes = 64U;
 inline constexpr std::size_t maximum_manifest_resources = 256U;
 inline constexpr std::size_t maximum_manifest_published_values = 64U;
 inline constexpr std::size_t maximum_manifest_coverage = 256U;
+inline constexpr std::size_t maximum_manifest_variants = 8U;
 // A file of the package and the hash its bytes must have.
 struct ThemePackageFile final {
     std::string path{};
@@ -97,6 +101,19 @@ struct ThemeManifestResource final {
     }
 };
 
+// A variant of the package: a sheet, named and hashed like the main one,
+// that a compile layers over the main sheet when it asks for the variant
+// (`variants: {"color": {"path": "color.css", "sha256": ...}}`; the
+// `color` variant is GuiThemeMode::color's).
+struct ThemeManifestVariant final {
+    std::string name{};
+    ThemePackageFile file{};
+
+    friend bool operator==(const ThemeManifestVariant& left, const ThemeManifestVariant& right) noexcept {
+        return left.name == right.name && left.file == right.file;
+    }
+};
+
 struct ThemeManifest final {
     std::string name{};
     // The title a program shows for the theme; empty where the manifest
@@ -105,6 +122,9 @@ struct ThemeManifest final {
     // Where the built-in registry lists the theme (built_in_themes), lowest
     // first; none lists it after every ordered theme.
     std::optional<std::uint32_t> order{};
+    // Kept for compatibility: resolved by id, never offered by the
+    // built-in registry (`"deprecated": true`; absent, false).
+    bool deprecated{};
     // The colour the theme is written in, `#rrggbb`; empty for none.
     std::string accent{};
     std::string version{};
@@ -124,15 +144,18 @@ struct ThemeManifest final {
     std::vector<ThemeManifestResource> resources{};
     std::vector<std::string> published_values{};
     std::vector<std::string> coverage{};
+    // In the manifest's order; names unique.
+    std::vector<ThemeManifestVariant> variants{};
 
     friend bool operator==(const ThemeManifest& left, const ThemeManifest& right) noexcept {
         return left.name == right.name && left.title == right.title && left.order == right.order &&
-               left.accent == right.accent &&
+               left.deprecated == right.deprecated && left.accent == right.accent &&
                left.version == right.version && left.engine == right.engine &&
                left.author == right.author && left.provenance == right.provenance && left.sheet == right.sheet &&
                left.floor == right.floor && left.floor_dark == right.floor_dark &&
                left.imports == right.imports && left.resources == right.resources &&
-               left.published_values == right.published_values && left.coverage == right.coverage;
+               left.published_values == right.published_values && left.coverage == right.coverage &&
+               left.variants == right.variants;
     }
 };
 

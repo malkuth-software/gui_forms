@@ -16,7 +16,7 @@ gui_forms::GridPanel
    A container that lays its children out as a CSS grid container: items placed in rows and columns of sized tracks, by line, by area name or automatically.
 
    .. gf-preview:: controls/grid_panel
-      :alt: A GridPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A GridPanel as the stock specimen shows it, in GUI.Theme.
 
    A grid layout panel places its visible children in a grid of columns and
    rows, as CSS Grid Layout does. The template lists size the explicit tracks:
@@ -586,7 +586,7 @@ gui_forms::GridPanel
 
       *Protected.*
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: bool paints_scrolled_content() const noexcept override
 

@@ -231,7 +231,6 @@ holds one directory, `gui-forms-sdk-<version>/`, containing:
   | Path | Source | Pinned in |
   |---|---|---|
   | `stx/` | the stx repository: `stx_skia/`, the stx libraries and the data it keeps (the Unicode data and the Noto fallback fonts) | `stx.lock` |
-  | `third_party/miniaudio/` | miniaudio | `cmake/Audio.cmake` |
 
 - `SDK_MANIFEST.json`, which names the build entry point (`"build":
   "tools/build_sdk.py"`) and the top directory. It also gives each vendored

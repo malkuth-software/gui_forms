@@ -23,11 +23,22 @@ The overlay is switchable while the program runs; nothing is rebuilt.
 | Whole program (C++) | `Application::set_invalidation_overlay(true)`. Every window and popup window that has no setting of its own shows it, including windows opened later, until it is turned off or the program ends. The free function `set_invalidation_overlay_default(bool)` is the same switch without an `Application`. |
 | One window (C++) | `Window::set_invalidation_overlay(stxlib::Optional<bool>::of(true))`, `::of(false)`, or `stxlib::Optional<bool>::none()` to follow the program's switch again. A window's own setting wins over the program's. |
 | C ABI | `gf_diagnostics_table.set_invalidation_overlay(1)` (C ABI 1.2 and later); `invalidation_overlay(&enabled)` reads it. Any thread. |
-| Gallery | The diagnostics panel's **Show invalidation** check box, for the Gallery window. |
+| Gallery | Hold **D** and double-click the blue check mark with the secondary mouse button. Repeat to turn off live redraws. **Diagnostics → Show invalidation** controls the same switch. |
 
 A window applies a change from its next damage or paint. While the overlay is
 off it costs one relaxed atomic load per damage record and per paint, and
 the window keeps no overlay storage.
+
+A primary click on the check mark opens [the business card](business-card.md).
+On the card itself, hold **D** and right-click the vendor name **once**.
+Escape closes the card and leaves the overlay in its new state. A Gallery
+window that follows the program switch continues to follow it. If a host
+has explicitly set a window override, the badge and the checkbox change
+that window's override.
+
+**Show layout outlines** is independent. It shows allocated bounds even
+when nothing changes. The invalidation overlay shows what the host has
+presented again.
 
 ### Reading the outlines
 

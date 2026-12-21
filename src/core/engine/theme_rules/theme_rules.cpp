@@ -194,12 +194,13 @@ std::optional<RuleDiagnosticKind> primitive_defect(const EnginePrimitive& primit
 // Why a parameter declaration cannot be used, or none; `index` is set to the
 // parameter's position when it can.
 std::optional<RuleDiagnosticKind> parameter_defect(const PrimitiveDescriptor& descriptor,
-                                                   const RuleDeclaration& declaration, std::size_t& index) noexcept {
-    const stxlib::Optional<std::size_t> found = find_parameter(descriptor, declaration.property);
+                                                   const RuleDeclaration& declaration,
+                                                   PrimitiveParameterIndex& index) noexcept {
+    const stxlib::Optional<PrimitiveParameterIndex> found = find_parameter(descriptor, declaration.property);
     if (found.absent()) {
         return RuleDiagnosticKind::unknown_parameter;
     }
-    const PrimitiveParameterDeclaration& parameter = descriptor.parameters[(*found.value())];
+    const PrimitiveParameterDeclaration& parameter = descriptor.parameters[(*found.value()).value()];
     // A choice is named, and only a choice is.
     const bool choice = parameter.kind == PrimitiveParameterKind::choice;
     if ((declaration.kind == RuleValueKind::name) != choice) {
@@ -545,7 +546,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                     diagnostic(RuleDiagnosticKind::parameter_without_primitive, index, rule, declaration.property));
                 continue;
             }
-            std::size_t parameter = 0U;
+            PrimitiveParameterIndex parameter{};
             const std::optional<RuleDiagnosticKind> defect =
                 parameter_defect((*compiled.primitive).descriptor(), declaration, parameter);
             if (defect) {
@@ -594,7 +595,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                 value.dpx = declaration.number_dpx;
             } else if (declaration.kind == RuleValueKind::name) {
                 const PrimitiveParameterDeclaration& declared =
-                    (*compiled.primitive).descriptor().parameters[parameter];
+                    (*compiled.primitive).descriptor().parameters[parameter.value()];
                 value.value.kind = PrimitiveParameterKind::choice;
                 value.value.number = static_cast<double>(find_choice(declared, declaration.name).take());
             } else {
@@ -856,7 +857,7 @@ constexpr stx::Array<std::string_view, recipe_field_count> recipe_field_names{
     "stripe_lean", "stripe_direction", "stripe_speed", "stripe_colour", "stripe_ground_colour", "stripe_gloss",
     "stripe_reduced_motion", "fill_colour", "stroke_colour", "stroke_dash", "stroke_gap", "halo_width",
     "halo_colour", "corner_radius", "grid_spacing", "grid_band", "texture_layers", "flow_style",
-    "flow_speed", "flow_spacing", "ring_style",
+    "flow_speed", "flow_spacing", "ring_style", "focus_mark_width", "focus_mark_inset", "focus_mark_share",
 };
 
 } // namespace
@@ -923,6 +924,9 @@ ColourPosition recipe_field_colour_position(RecipeField field) noexcept {
     case RecipeField::flow_speed:
     case RecipeField::flow_spacing:
     case RecipeField::ring_style:
+    case RecipeField::focus_mark_width:
+    case RecipeField::focus_mark_inset:
+    case RecipeField::focus_mark_share:
     case RecipeField::count:
     default: return ColourPosition::none;
     }
@@ -1074,6 +1078,9 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
                declaration.needle_shape == NeedleShape::dot;
     case RecipeField::ring_style:
         return declaration.ring_style == RingStyle::dots || declaration.ring_style == RingStyle::arc;
+    case RecipeField::focus_mark_width: return in_range(declaration.number, 0.0, maximum_focus_mark_width);
+    case RecipeField::focus_mark_inset: return in_range(declaration.number, 0.0, maximum_focus_mark_inset);
+    case RecipeField::focus_mark_share: return in_range(declaration.number, 0.0, 0.5);
     case RecipeField::block_size:
     case RecipeField::minimum_inline_size:
     case RecipeField::minimum_block_size:
@@ -1102,7 +1109,8 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
         const bool placed = in_range(offset.x, -maximum_text_shadow_offset, maximum_text_shadow_offset) &&
                             in_range(offset.y, -maximum_text_shadow_offset, maximum_text_shadow_offset);
         const bool blurred = in_range(declaration.shadow_blur, 0.0, maximum_text_shadow_blur);
-        return placed && blurred;
+        const double spread = declaration.shadow_spread.value_or(0.0);
+        return placed && blurred && in_range(spread, 0.0, maximum_text_shadow_spread);
     }
     case RecipeField::font_family:
         return (declaration.font_role == FontRole::control || declaration.font_role == FontRole::content ||
@@ -1337,8 +1345,8 @@ void CompiledThemeRules::add_style_values(LibraryVector<RuleDiagnostic>& diagnos
 void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, CompiledRule& compiled) {
     // The recipe's fields are the control's: a selector naming a part or a
-    // role sets none, except on a named part the text colours (its text,
-    // muted text and glyphs: Theme::resolve with the part's name), its font
+    // role sets none, except on a named part the text fields (ink,
+    // muted ink, glyphs and shadow), its font
     // (Theme::resolve_font with the part's name), the dial and scrim fields
     // and its metrics and shape (RecipeField::block_size on), which are a
     // named part's own geometry; and on an inner focus cue (row_focus,
@@ -1356,9 +1364,9 @@ void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagno
             diagnostics.push_back(diagnostic(RuleDiagnosticKind::recipe_field_invalid, index, rule, {}));
             continue;
         }
-        const bool text_colour = declaration.field == RecipeField::text ||
-                                 declaration.field == RecipeField::muted_text || declaration.field == RecipeField::glyph ||
-                                 declaration.field == RecipeField::fill_text;
+        const bool text_field = declaration.field == RecipeField::text ||
+                                declaration.field == RecipeField::muted_text || declaration.field == RecipeField::glyph ||
+                                declaration.field == RecipeField::fill_text || declaration.field == RecipeField::text_shadow;
         const bool font = declaration.field >= RecipeField::font_family &&
                           declaration.field <= RecipeField::letter_spacing;
         const bool part_field = declaration.field >= RecipeField::block_size;
@@ -1369,7 +1377,7 @@ void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagno
                                                   declaration.field == RecipeField::outline_colour ||
                                                   declaration.field == RecipeField::outline_width ||
                                                   declaration.field == RecipeField::outline_offset);
-        if (on_role || (on_named_part && !text_colour && !font && !part_field && !part_geometry && !cue_outline)) {
+        if (on_role || (on_named_part && !text_field && !font && !part_field && !part_geometry && !cue_outline)) {
             diagnostics.push_back(diagnostic(RuleDiagnosticKind::recipe_field_on_part, index, rule, name));
             continue;
         }
@@ -1489,13 +1497,13 @@ void CompiledThemeRules::add_transitions(LibraryVector<RuleDiagnostic>& diagnost
                 continue;
             }
             const PrimitiveDescriptor& descriptor = (*compiled.primitive).descriptor();
-            const stxlib::Optional<std::size_t> found = find_parameter(descriptor, transition.property);
+            const stxlib::Optional<PrimitiveParameterIndex> found = find_parameter(descriptor, transition.property);
             if (found.absent()) {
                 diagnostics.push_back(
                     diagnostic(RuleDiagnosticKind::transition_property_unknown, index, rule, transition.property));
                 continue;
             }
-            const PrimitiveParameterDeclaration& declared = descriptor.parameters[(*found.value())];
+            const PrimitiveParameterDeclaration& declared = descriptor.parameters[(*found.value()).value()];
             if (declared.kind != PrimitiveParameterKind::number || !declared.animated) {
                 diagnostics.push_back(diagnostic(RuleDiagnosticKind::transition_property_not_animated, index, rule,
                                                  transition.property));
@@ -2151,7 +2159,7 @@ private:
         Cursor& cursor = cursors_[static_cast<std::size_t>(set)];
         cursor.rules = rules;
         cursor.picked = &found.sets[static_cast<std::size_t>(set)];
-        cursor.end = (*cursor.picked).scan ? rules.size() : (*cursor.picked).count;
+        cursor.end = (*cursor.picked).scan ? rules.size() : (*cursor.picked).picks.count();
     }
 
     [[nodiscard]] static bool has_rules(const Cursor& cursor) noexcept { return cursor.next < cursor.end; }
@@ -2161,7 +2169,7 @@ private:
         if ((*cursor.picked).scan) {
             return cursor.rules[cursor.next];
         }
-        return cursor.rules[(*cursor.picked).picks[cursor.next]];
+        return cursor.rules[(*cursor.picked).picks.view()[cursor.next]];
     }
 
     // The next rule of the merge, or null after the last; taken_ tells
@@ -2735,7 +2743,7 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
             continue;
         }
         for (const CompiledDeclaration& declaration : rule.parameters) {
-            result.parameters.values[declaration.parameter] = declaration.value;
+            result.parameters[declaration.parameter] = declaration.value;
             result.expressions[declaration.parameter] = declaration.expression ? &declaration.program : nullptr;
             result.parameter_em[declaration.parameter] = declaration.em;
             result.parameter_dpx[declaration.parameter] = declaration.dpx;
@@ -2743,7 +2751,7 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
         }
     }
     result.inputs_read = declared_input_bits(descriptor);
-    for (std::size_t index = 0; index < result.parameters.count; ++index) {
+    for (const PrimitiveParameterIndex index : PrimitiveParameterIndices(result.parameters.count)) {
         if (result.parameter_em[index] != 0.0) {
             result.parameters_read_em = true;
         }
@@ -2769,7 +2777,8 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
     const CompiledTransition* face = nullptr;
     const CompiledTransition* across = nullptr;
     const CompiledTransition* down = nullptr;
-    std::array<const CompiledTransition*, maximum_primitive_parameters> parameters{};
+    // By parameter: a compiled transition's parameter is a found index.
+    PrimitiveParameterArray<const CompiledTransition*> parameters{};
     const bool primitive = result.outcome == Outcome::primitive;
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
@@ -2837,7 +2846,7 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
         result.transitions[result.transition_count] = down;
         result.transition_count = result.transition_count + 1U;
     }
-    for (std::size_t index = 0; index < result.parameters.count; ++index) {
+    for (const PrimitiveParameterIndex index : PrimitiveParameterIndices(result.parameters.count)) {
         if (parameters[index] == nullptr || result.transition_count >= maximum_part_transitions) {
             continue;
         }

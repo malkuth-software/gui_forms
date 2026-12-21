@@ -16,7 +16,7 @@ gui_forms::ContentSurface
    A region whose pixels a consumer renders itself, on its own thread, with its own engine and fonts.
 
    .. gf-preview:: controls/content_surface
-      :alt: A ContentSurface as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ContentSurface as the stock specimen shows it, in GUI.Theme.
 
    Interface text uses GUI.Forms' bundled families only; content may use any
    font, rendered by the consumer into its own surface. A content surface is

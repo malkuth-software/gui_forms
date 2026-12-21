@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.editor.document" design-size="1000 660">
+  <flex-panel id="gallery.editor.flow" margin="0" padding="10 14" auto-scroll="false"
+      style="flex-direction: column; row-gap: 15px">
+    <grid-panel id="gallery.editor.panes" margin="0" auto-scroll="false" style="grid-template-columns: 354px 1fr; gap: 20px">
+      <flex-panel id="gallery.editor.settings" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 14px">
+        <group-box id="gallery.editor.type" text="Text">
+          <flex-panel id="gallery.editor.type-flow" margin="0" dock="fill" auto-scroll="false" padding="12 15"
+              style="flex-direction: column; row-gap: 14px">
+            <grid-panel id="gallery.editor.format" margin="0" auto-scroll="false"
+                style="grid-template-columns: 83px 1fr; gap: 12px 8px; align-items: center">
+              <label id="gallery.editor.face-label" text="Typeface"/>
+              <combo-box id="gallery.editor.face" accessible-name="Typeface" items="Body Control Monospaced" selected-index="0"/>
+              <label id="gallery.editor.size-label" text="Size"/>
+              <numeric-up-down id="gallery.editor.size" accessible-name="Type size"/>
+              <label id="gallery.editor.weight-label" text="Weight"/>
+              <combo-box id="gallery.editor.weight" accessible-name="Weight" items="Regular Bold" selected-index="0"/>
+            </grid-panel>
+            <flex-panel id="gallery.editor.alignment" margin="0" auto-scroll="false"
+                style="flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 14px">
+              <label id="gallery.editor.for-title" text="Title"/>
+              <radio-button id="gallery.editor.left" group-name="editor-alignment" text="Left" checked="true"/>
+              <radio-button id="gallery.editor.centre" group-name="editor-alignment" text="Centre"/>
+              <radio-button id="gallery.editor.right" group-name="editor-alignment" text="Right"/>
+            </flex-panel>
+          </flex-panel>
+        </group-box>
+        <group-box id="gallery.editor.editing" text="Editing">
+          <flex-panel id="gallery.editor.options" margin="0" dock="fill" auto-scroll="false" padding="12 15"
+              style="flex-direction: column; row-gap: 12px">
+            <check-box id="gallery.editor.wrap" text="Wrap long lines" checked="true"/>
+            <check-box id="gallery.editor.crlf" text="Use CRLF for new line breaks"/>
+            <check-box id="gallery.editor.lock" text="Read only" indicator-style="toggle"/>
+          </flex-panel>
+        </group-box>
+        <button id="gallery.editor.defaults" text="Restore defaults" item-style="align-self: flex-start; min-width: 150px"/>
+      </flex-panel>
+      <flex-panel id="gallery.editor.live" margin="0" auto-scroll="false" style="flex-direction: column; row-gap: 10px">
+        <label id="gallery.editor.title" text="Crossing notes.txt" classes="pane-heading"/>
+        <text-box id="gallery.editor.sample" multiline="true" accessible-name="Crossing notes" item-style="height: 356px"/>
+        <label id="gallery.editor.stats" text="" classes="muted body"/>
+        <label id="gallery.editor.hint" text="" text-wrapping="word" classes="body muted" item-style="height: 38px"/>
+      </flex-panel>
+    </grid-panel>
+    <flex-panel id="gallery.editor.actions" margin="0" auto-scroll="false"
+        style="flex-direction: row; align-items: center; column-gap: 12px">
+      <label id="gallery.editor.status" text="" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <button id="gallery.editor.revert" text="Revert" item-style="min-width: 102px"/>
+      <button id="gallery.editor.apply" text="Apply" visual-style="accent" item-style="min-width: 116px"/>
+    </flex-panel>
+  </flex-panel>
+</scaled-panel>

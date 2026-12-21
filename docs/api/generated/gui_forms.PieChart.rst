@@ -16,7 +16,7 @@ gui_forms::PieChart
    A pie or doughnut chart: one slice per value, each a share of the total, with share labels and a legend.
 
    .. gf-preview:: controls/pie_chart
-      :alt: A PieChart as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PieChart as the stock specimen shows it, in GUI.Theme.
 
    A pie chart shows records described by :cpp:class:`PieSlice <gui_forms::PieSlice>`: a stable ID, a label, a
    value and an optional color. Slices run clockwise from :cpp:member:`start_angle <gui_forms::PieChart::start_angle>` in the

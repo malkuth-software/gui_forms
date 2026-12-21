@@ -16,7 +16,7 @@ gui_forms::ObjectView
    A view of many items, shown as a grid of icons or as rows with details columns.
 
    .. gf-preview:: controls/object_view
-      :alt: A ObjectView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ObjectView as the stock specimen shows it, in GUI.Theme.
 
    An object view presents a collection such as the contents of a folder or a
    set of search results. Each item is an :cpp:class:`ObjectViewItem <gui_forms::ObjectViewItem>` with a string ID, a
@@ -599,7 +599,7 @@ gui_forms::ObjectView
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_context_menu_requested(ContextMenuRequest& request) override
 

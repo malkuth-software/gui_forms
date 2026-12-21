@@ -3,6 +3,7 @@
 #include "gui_forms/binding/number_format/number_format.hpp"
 #include "../../core/collections/array.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -417,41 +418,37 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
     // Candidates in device order: negative decades outwards-in, zero,
     // positive decades inwards-out; each kept only when far enough from the
     // last kept.
-    std::array<double, 2U * 40U + 1U> candidates{};
-    std::size_t count = 0U;
+    stxlib::InlineVector<double, 2U * 40U + 1U> candidates{};
     for (int exponent = first + 39; exponent >= first; --exponent) {
         const double value = -engine_exp10(static_cast<double>(exponent));
         if (value < domain.minimum || value > domain.maximum) {
             continue;
         }
-        candidates[count] = value;
-        count = count + 1U;
+        static_cast<void>(candidates.push(value));
     }
     if (domain.contains(0.0)) {
-        candidates[count] = 0.0;
-        count = count + 1U;
+        static_cast<void>(candidates.push(0.0));
     }
     for (std::int32_t exponent = first; exponent <= first + 39; ++exponent) {
         const double value = engine_exp10(static_cast<double>(exponent));
         if (value < domain.minimum || value > domain.maximum) {
             continue;
         }
-        candidates[count] = value;
-        count = count + 1U;
+        static_cast<void>(candidates.push(value));
     }
     std::array<std::int64_t, maximum_major_ticks> ordinals{};
     double last_device = std::numeric_limits<double>::quiet_NaN();
-    for (std::size_t index = 0U; index < count; ++index) {
-        const double device = mapping.forward(candidates[index]);
+    for (std::size_t index = 0U; index < candidates.count(); ++index) {
+        const double device = mapping.forward(candidates.view()[index]);
         if (!std::isnan(last_device) && std::fabs(device - last_device) < request.minimum_spacing) {
             continue;
         }
         const std::size_t slot = out.major_count;
-        if (!add_major(out, candidates[index], device)) {
+        if (!add_major(out, candidates.view()[index], device)) {
             return TickOutcome::truncated;
         }
         ordinals[slot] = static_cast<std::int64_t>(slot);
-        label_number(out.major[slot].label, candidates[index], first < 0 ? -first : 0, scratch);
+        label_number(out.major[slot].label, candidates.view()[index], first < 0 ? -first : 0, scratch);
         last_device = device;
     }
     out.step = 1.0;

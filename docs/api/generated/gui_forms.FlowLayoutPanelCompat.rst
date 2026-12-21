@@ -16,7 +16,7 @@ gui_forms::FlowLayoutPanelCompat
    For Windows Forms migration: Windows Forms' FlowLayoutPanel, laying its children out one after another in wrapping lines.
 
    .. gf-preview:: controls/flow_layout_panel_compat
-      :alt: A FlowLayoutPanelCompat as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FlowLayoutPanelCompat as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`FlowLayoutPanelCompat <gui_forms::FlowLayoutPanelCompat>` exists so that a Windows Forms design keeps its
    layout: an imported ``FlowLayoutPanel`` becomes this container, with its own

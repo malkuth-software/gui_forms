@@ -198,7 +198,7 @@ HostServiceStatus NotifyIcon::show_balloon_tip(std::string title, std::string me
         status_ = {HostServiceError::unsupported};
         return status_;
     }
-    if (!(*services).snapshot().capabilities.supports(HostCapability::notification_area_messages)) {
+    if (!(*services).supports(HostCapability::notification_area_messages)) {
         status_ = {HostServiceError::unsupported};
         return status_;
     }
@@ -261,7 +261,7 @@ void NotifyIcon::show_menu() {
         return;
     }
     HostServices& services = *services_;
-    if (!services.snapshot().capabilities.supports(HostCapability::notification_area_menus)) {
+    if (!services.supports(HostCapability::notification_area_menus)) {
         return;
     }
     const std::span<const MenuItemSpec> specs = (*context_menu.read()).items();

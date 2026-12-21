@@ -34,6 +34,11 @@ gui_forms::DockLayout
 
    :Properties:
 
+      **user_docking_locked** : ``bool``
+         While locked, transactions of user origin that move panels are refused;
+         selection, ratios and floating frames still change, and the program's
+         own transactions are unaffected.
+
       **state** : ``DockLayoutState``, read-only
          The whole layout as records (:cpp:class:`DockLayoutState <gui_forms::DockLayoutState>`): nodes sorted by ID, the
          main site's root, floating sites, auto-hidden stacks and panel records.
@@ -94,6 +99,8 @@ gui_forms::DockLayout
         - Fills a vector with every panel in a stack, in tree order, saying whether it is selected and whether it is docked, floating or auto-hidden.
       * - :cpp:func:`minimum_size <gui_forms::DockLayout::minimum_size>`
         - The smallest size a subtree can take, from its panels' minimum sizes and the seam thickness.
+      * - :cpp:func:`maximum_size <gui_forms::DockLayout::maximum_size>`
+        - The largest size of a node's subtree along its splits, from its panels' descriptor maximums: infinity where nothing bounds it (a panel whose maximum is zero there, a document stack, the document area).
       * - :cpp:func:`arrange <gui_forms::DockLayout::arrange>`
         - Lays out a subtree in a rectangle with ``solve_dock_split``, giving every node its rectangle.
       * - :cpp:func:`restore_xml <gui_forms::DockLayout::restore_xml>`
@@ -104,8 +111,6 @@ gui_forms::DockLayout
         - What the main site accepts: tools, documents, dock groups.
       * - :cpp:func:`set_floating_site_restrictions <gui_forms::DockLayout::set_floating_site_restrictions>`
         - What every floating site accepts.
-      * - :cpp:func:`set_user_docking_locked <gui_forms::DockLayout::set_user_docking_locked>`
-        - While locked, transactions of user origin that move panels are refused; selection, ratios and floating frames still change, and the program's own transactions are unaffected.
       * - :cpp:func:`set_main_window_frame <gui_forms::DockLayout::set_main_window_frame>`
         - Records the main window's frame, monitor and maximized state, to be saved and restored with the layout.
       * - :cpp:func:`set_application_version <gui_forms::DockLayout::set_application_version>`
@@ -231,6 +236,16 @@ gui_forms::DockLayout
 
    .. rubric:: Properties
 
+   .. cpp:function:: bool user_docking_locked() const noexcept
+
+      While locked, transactions of user origin that move panels are refused;
+      selection, ratios and floating frames still change, and the program's
+      own transactions are unaffected.
+
+   .. cpp:function:: void set_user_docking_locked(bool locked) noexcept
+
+      Sets :cpp:func:`user_docking_locked <gui_forms::DockLayout::user_docking_locked>`; see the property's description above.
+
    .. cpp:function:: const DockLayoutState& state() const noexcept
 
       The whole layout as records (:cpp:class:`DockLayoutState <gui_forms::DockLayoutState>`): nodes sorted by ID, the
@@ -330,6 +345,10 @@ gui_forms::DockLayout
       The smallest size a subtree can take, from its panels' minimum sizes and
       the seam thickness.
 
+   .. cpp:function:: Size maximum_size(DockNodeId node, double seam) const
+
+      The largest size of a node's subtree along its splits, from its panels' descriptor maximums: infinity where nothing bounds it (a panel whose maximum is zero there, a document stack, the document area). A stack takes its largest panel's; a split adds its children along its axis plus seam, and takes the larger across it.
+
    .. cpp:function:: void arrange(DockNodeId root, Rect bounds, double seam, std::vector<DockArrangedNode>& out) const
 
       Lays out a subtree in a rectangle with ``solve_dock_split``, giving every
@@ -351,12 +370,6 @@ gui_forms::DockLayout
    .. cpp:function:: void set_floating_site_restrictions(const DockSiteRestrictions& restrictions)
 
       What every floating site accepts.
-
-   .. cpp:function:: void set_user_docking_locked(bool locked) noexcept
-
-      While locked, transactions of user origin that move panels are refused;
-      selection, ratios and floating frames still change, and the program's
-      own transactions are unaffected.
 
    .. cpp:function:: void set_main_window_frame(const DockWindowFrame& frame)
 

@@ -16,7 +16,7 @@ gui_forms::ToggleSwitch
    A switch for a setting that takes effect as soon as it is turned, such as "Wi-Fi" on or off.
 
    .. gf-preview:: controls/toggle_switch
-      :alt: A ToggleSwitch as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ToggleSwitch as the stock specimen shows it, in GUI.Theme.
 
    The control draws a rounded track with a thumb at its start (off) or its
    end (on), the label after it and, when given, the state text after the

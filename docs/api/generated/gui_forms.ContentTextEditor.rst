@@ -16,7 +16,7 @@ gui_forms::ContentTextEditor
    Editable text a consumer lays out and renders itself, edited by GUI.Forms.
 
    .. gf-preview:: controls/content_text_editor
-      :alt: A ContentTextEditor as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ContentTextEditor as the stock specimen shows it, in GUI.Theme.
 
    The content editing mode: the consumer shapes and draws the text with its
    own engine and fonts, and GUI.Forms keeps the editing logic. The editor
@@ -425,7 +425,7 @@ gui_forms::ContentTextEditor
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 

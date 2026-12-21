@@ -16,7 +16,7 @@ gui_forms::BindingSource
    A list of rows with a current position, to which controls are bound.
 
    .. gf-preview:: controls/binding_source
-      :alt: A BindingSource as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BindingSource as the stock specimen shows it, in GUI.Theme.
 
    A binding source shows the data that a form edits: the rows of a
    :cpp:class:`BindingProvider <gui_forms::BindingProvider>`, each with a stable ID, a value per column of the

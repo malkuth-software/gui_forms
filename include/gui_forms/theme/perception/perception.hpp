@@ -11,26 +11,18 @@
 
 namespace gui_forms {
 
-// Perceptual depth: the color rules a
-// theme derived from a seed is built by, and the relations it is checked
-// against. The study behind them is kept outside the repository (the theme
-// perception study's RESEARCH.md and DESIGN.md); what the owner ruled:
+// The seeded generator retains its historical fit for compatibility.
+// The reading reference was #82B361 on #111111 (7.71:1). The same
+// ink on pure black (8.57:1) is a separate palette example. A single
+// reading observation cannot calibrate a universal comfort function.
 //
-// - Contrast dominates. Text sits a constant perceived-lightness distance
-//   from its ground, |Y_ground^0.55 - Y_text^0.55| = 0.577 (fitted to the
-//   owner's four reference pairs), never below WCAG 2's 4.5:1.
-// - On light grounds, comfort asks for more: about 6:1 (the owner on white:
-//   7:1 for green at 10 % luminance, any hue tolerable at 15 % with 35 %
-//   saturation).
-// - On dark grounds, the reference is the owner's green on black, #82B361
-//   at 37.8 % luminance (8.6:1), found by narrowing what strains the eyes
-//   least: light text goes no brighter than that, so it never glares.
-// - Text hue is the theme's (the seed accent's), not an opponent or
-//   complementary hue, at HSL saturation 35 % (25 % for reds, which the
-//   owner found never comfortable when saturated).
-// - The reserved active gold is itself derived and moves for contrast, so
-//   the seed accent is kept apart from the gold as it resolves, not from a
-//   fixed color.
+// The generator uses a target separation of 0.577 on Y^0.55 and a
+// 4.5:1 contrast floor. On light grounds it aims for about 6:1.
+// On dark grounds it limits ink luminance unless the floor needs more.
+// It starts from the seed hue, with HSL saturation of 35% (25% for
+// reds), and separates the accent from the resolved active gold.
+// These are generation parameters. Reported contrast measures how
+// colours separate, without predicting the reader's preference.
 //
 // Everything here is a pure function of its arguments, computed when a
 // theme is built (on a change of seed), never per frame.

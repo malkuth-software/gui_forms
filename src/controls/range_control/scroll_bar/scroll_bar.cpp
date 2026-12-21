@@ -858,8 +858,8 @@ Rect arrow_mark_bounds(Rect button) noexcept {
         return Rect{};
     }
     const double half = scroll_arrow_mark_extent * 0.5;
-    const Rect mark{std::floor(button.x + button.width * 0.5) - half,
-                    std::floor(button.y + button.height * 0.5) - half,
+    const Rect mark{button.x + button.width * 0.5 - half,
+                    button.y + button.height * 0.5 - half,
                     scroll_arrow_mark_extent, scroll_arrow_mark_extent};
     return mark;
 }

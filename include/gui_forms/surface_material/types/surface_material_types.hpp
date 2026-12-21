@@ -352,7 +352,8 @@ enum class MaterialRimReliefMode : std::uint8_t {
 // face's moved about 12% in OKLab lightness. The engine's material
 // primitive draws it over the fills and under the inset shadows; the
 // built-in path, paint_surface_material, draws none. `band` lies in (0,
-// SurfaceMaterial::maximum_rim_band], `strength` in [0, 1].
+// SurfaceMaterial::maximum_rim_band], `strength` in [0, 1]. GUI.Theme
+// draws no rim relief; it stays for the compatibility packages.
 struct GUI_FORMS_API MaterialRimRelief final {
     MaterialRimReliefMode mode{MaterialRimReliefMode::sunk};
     double band{6.0};

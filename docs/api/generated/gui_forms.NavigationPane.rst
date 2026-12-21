@@ -16,7 +16,7 @@ gui_forms::NavigationPane
    An Outlook-style navigation pane: the selected page's content above a stack of large page buttons.
 
    .. gf-preview:: controls/navigation_pane
-      :alt: A NavigationPane as the stock specimen shows it, in the windows-professional theme.
+      :alt: A NavigationPane as the stock specimen shows it, in GUI.Theme.
 
    A navigation pane owns a :cpp:class:`PageSet <gui_forms::PageSet>`. Its header shows the selected page's
    title with a collapse button; below it the selected page's control fills the

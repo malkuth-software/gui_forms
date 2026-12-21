@@ -915,27 +915,28 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
 void PlotEngine::lay_out_legend(Painter& painter, const Control& owner, std::span<const PlotEngineSeries> series,
                                 const bool shown) {
     legend_count_ = 0U;
+    legend_series_.clear();
     legend_frame_ = Rect{};
     if (!shown) {
         return;
     }
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
-    std::array<double, legend_capacity> widths{};
-    std::size_t count = 0U;
-    for (std::size_t index = 0U; index < series.size() && count < legend_capacity; ++index) {
+    // A push past legend_capacity refuses: the first labelled series are shown.
+    stxlib::InlineVector<double, legend_capacity> widths{};
+    for (std::size_t index = 0U; index < series.size() && !widths.full(); ++index) {
         if (series[index].label.empty()) {
             continue;
         }
-        widths[count] = painter.measure_text_utf8(series[index].label, label_font).width;
-        legend_series_[count] = index;
-        count = count + 1U;
+        static_cast<void>(widths.push(painter.measure_text_utf8(series[index].label, label_font).width));
+        static_cast<void>(legend_series_.push(index));
     }
-    if (count == 0U) {
+    if (widths.empty()) {
         return;
     }
     const plots::LegendStyle style{};
-    const plots::LegendLayout laid = plots::layout_legend(style, layout_.plot, std::span<const double>(widths.data(), count),
-                                                          std::span<plots::LegendEntryLayout>(legend_entries_.data(), count));
+    const std::span<const double> measured(widths.begin(), widths.count());
+    const std::span<plots::LegendEntryLayout> entries(legend_entries_.data(), widths.count());
+    const plots::LegendLayout laid = plots::layout_legend(style, layout_.plot, measured, entries);
     legend_count_ = laid.entry_count;
     legend_frame_ = laid.frame;
 }
@@ -956,7 +957,7 @@ void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomySta
     part.role = PartRole::legend_entry;
     part.font = label_font;
     for (std::size_t entry = 0U; entry < legend_count_; ++entry) {
-        const std::size_t position = legend_series_[entry];
+        const std::size_t position = legend_series_.view()[entry];
         const bool hidden = series[position].hidden;
         const Color color = series_color(owner, position);
         painter.fill_rect(legend_entries_[entry].swatch, hidden ? with_alpha(color, hidden_alpha) : color);
@@ -1034,7 +1035,7 @@ PlotEngineOutcome PlotEngine::pointer(const PointerEvent& event, Point local, st
         const std::size_t entry = plots::legend_entry_at(legend_entries(), local);
         if (event.button == PointerButton::primary && entry < legend_count_) {
             outcome.handled = true;
-            outcome.legend_toggle = legend_series_[entry];
+            outcome.legend_toggle = legend_series_.view()[entry];
             return outcome;
         }
         if (zone.kind == plots::PlotZoneKind::outside) {

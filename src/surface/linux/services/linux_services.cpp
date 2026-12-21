@@ -5,6 +5,7 @@
 #include "../application/linux_host_internal.hpp"
 #include "../application/linux_identity_icon.hpp"
 #include "x11_foreign_window.hpp"
+#include "linux_printing.hpp"
 #include <X11/Xatom.h>
 #include <X11/Xproto.h>
 #include <X11/Xutil.h>
@@ -643,6 +644,17 @@ void Services::release_relative_pointer() noexcept {
   XFlush(display);
 }
 
+void Services::end_composition_impl() noexcept {
+  XIC const input = window_.input;
+  if (input == nullptr) {
+    return;
+  }
+  char *const pending = Xutf8ResetIC(input);
+  if (pending != nullptr) {
+    XFree(pending);
+  }
+}
+
 HostServiceStatus Services::warp_pointer_impl(Point position) {
   Display *const display = window_.runtime.display;
   const double scale = window_.scale();
@@ -667,6 +679,16 @@ HostServiceStatus Services::warp_pointer_impl(Point position) {
 // quoted in the script, so it is never parsed as shell text (open_url has
 // already refused spaces and control characters). Exit 127 from the shell:
 // no xdg-open on PATH.
+HostPrintResult Services::print_sheets_impl(const HostPrintRequest &request) {
+  const HostPrintResult printed = gui_forms::host::detail::print_lp_sheets(request);
+  return printed;
+}
+
+HostPrintersResult Services::list_printers_impl() {
+  HostPrintersResult listed = gui_forms::host::detail::list_lp_printers();
+  return listed;
+}
+
 HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
   char shell_path[] = "/bin/sh";
   char command_flag[] = "-c";
@@ -786,23 +808,23 @@ HostClipboardImageResult Services::read_clipboard_image_impl() {
                                    runtime.atom("application/x-gui-forms-rgba"));
     }
     if (!bytes.empty()) {
-        return detail::decode_clipboard_image(bytes, runtime.clipboard_generation,
+        return gui_forms::detail::decode_clipboard_image(bytes, runtime.clipboard_generation,
                                           false);
     }
     bytes = runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
                                  runtime.atom("image/png"));
   if (!bytes.empty()) {
-        return detail::decode_clipboard_png(bytes, runtime.clipboard_generation);
+        return gui_forms::detail::decode_clipboard_png(bytes, runtime.clipboard_generation);
     }
     return HostClipboardImageResult::nothing_read(runtime.clipboard_generation);
 }
 HostServiceStatus Services::write_clipboard_image_impl(HostImageView image) {
   Runtime &runtime = window_.runtime;
-  std::vector<std::byte> png = detail::encode_clipboard_png(image);
+  std::vector<std::byte> png = gui_forms::detail::encode_clipboard_png(image);
   if (png.empty()) {
         return {HostServiceError::backend_failure};
     }
-    runtime.clipboard_image = detail::copy_host_image(image);
+    runtime.clipboard_image = gui_forms::detail::copy_host_image(image);
   runtime.clipboard_png = std::move(png);
   runtime.clipboard_text.clear();
   runtime.clipboard_owner = window_.xid;
@@ -958,7 +980,7 @@ void Runtime::selection_request(const XSelectionRequestEvent &request) {
                 bytes = clipboard_png;
             } else if (request.target == atom("application/x-gui-forms-bgra") &&
                clipboard_image.width != 0) {
-                bytes = detail::encode_clipboard_image(clipboard_image.view());
+                bytes = gui_forms::detail::encode_clipboard_image(clipboard_image.view());
             }
             if (!bytes.empty()) {
                 answered = true;
@@ -1070,7 +1092,7 @@ std::vector<std::byte> Runtime::read_selection(NativeWindow &window,
         }
         if (target == atom("application/x-gui-forms-bgra") &&
         clipboard_image.width != 0) {
-            return detail::encode_clipboard_image(clipboard_image.view());
+            return gui_forms::detail::encode_clipboard_image(clipboard_image.view());
         }
         if (target == atom("UTF8_STRING")) {
       std::vector<std::byte> result(clipboard_text.size());

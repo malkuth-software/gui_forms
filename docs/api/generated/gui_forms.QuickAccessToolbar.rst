@@ -16,7 +16,7 @@ gui_forms::QuickAccessToolbar
    The Quick Access Toolbar of a ribbon window: a small strip of command buttons the user chooses.
 
    .. gf-preview:: controls/quick_access_toolbar
-      :alt: A QuickAccessToolbar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A QuickAccessToolbar as the stock specimen shows it, in GUI.Theme.
 
    A Quick Access Toolbar is a :cpp:class:`ToolStrip <gui_forms::ToolStrip>` of flat command buttons with a
    customize button at its end. The application declares up to 20 commands with

@@ -115,6 +115,20 @@ public:
     // The addresses open_url accepted, oldest first; nothing is opened.
     [[nodiscard]] const std::vector<std::string>& opened_urls() const& noexcept { return opened_urls_; }
     const std::vector<std::string>& opened_urls() const&& = delete;
+    // The simulated print facility, which has a dialog of its own
+    // (print_dialog): each job print_sheets accepted, its every sheet
+    // rendered at one device pixel a logical unit, oldest first; nothing is
+    // printed. After cancel_next_print the next job is cancelled as a user
+    // would cancel the dialog (completed false), with nothing rendered.
+    struct PrintedJob final {
+        std::string title{};
+        Size sheet{};
+        std::vector<HostImage> sheets{};
+    };
+    [[nodiscard]] const std::vector<PrintedJob>& printed_jobs() const& noexcept { return printed_jobs_; }
+    const std::vector<PrintedJob>& printed_jobs() const&& = delete;
+    void cancel_next_print() noexcept { cancel_next_print_ = true; }
+    [[nodiscard]] std::size_t page_setups() const noexcept { return page_setups_; }
     // The simulated drag to other programs: start_drag_impl keeps the
     // request (drag_source_request, empty until a drag starts) and the
     // drag runs until the test ends it with the effect a destination took
@@ -142,6 +156,8 @@ protected:
     [[nodiscard]] HostServiceStatus open_url_impl(std::string_view url_utf8) override;
     [[nodiscard]] HostServiceStatus start_drag_impl(std::uint64_t session_id,
                                                     const HostDragSourceRequest& request) override;
+    [[nodiscard]] HostPrintResult print_sheets_impl(const HostPrintRequest& request) override;
+    [[nodiscard]] HostPrintResult show_page_setup_impl() override;
 #endif
 #if !defined(GUI_FORMS_HIGH_INTEGRITY) || defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
     [[nodiscard]] HostClipboardTextResult read_clipboard_text_impl() override;
@@ -188,6 +204,9 @@ private:
     HostRelativePointerRequest relative_pointer_request_{};
     std::optional<Point> last_pointer_warp_{};
     std::vector<std::string> opened_urls_{};
+    std::vector<PrintedJob> printed_jobs_{};
+    bool cancel_next_print_{};
+    std::size_t page_setups_{};
     std::optional<HostDragSourceRequest> drag_source_request_{};
     std::uint64_t drag_source_session_{};
     bool fail_next_drag_source_{};

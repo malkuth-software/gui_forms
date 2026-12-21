@@ -264,9 +264,11 @@ From C
 ### The focus ring
 
 The window draws the focus ring, not the control. GUI.Forms takes the window's MCP sign
-(the outer band's sweep, `WindowBandState::sweeping`) and makes it small: a sapphire
-stroke around the active control with two gold glints that taper both ways, on opposite
-corners. The ring sits above every plane and overlay. It follows the control's `focus`
+(the outer band's sweep, `WindowBandState::sweeping`) and makes it small: a blue
+(#0088FF, macOS 26's system blue) stroke around the active control with two gold glints
+that taper both ways, on opposite corners. The blue and the gold are fixed: no theme sets
+them and they do not follow the accent colour. The ring sits above every plane and
+overlay. It follows the control's `focus`
 part, or its client rectangle when the control declares none.
 
 - **Never invalidates.** The ring is computed at the settle from committed layout. A move
@@ -286,11 +288,13 @@ part, or its client rectangle when the control declares none.
   out of view has no ring.
 - **No room in the control.** A control keeps no visual outset for an outer focus ring
   it does not draw, so focus damages nothing outside the control's box.
-- **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels
-  outside the part at every display scale. Both are `dpx` lengths the theme sets: a
-  floor sheet's `@structure` writes `focus-ring: <width> <offset>`
-  (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`). No text scale or
-  text class factor reaches them.
+- **Logical lengths.** The stroke is 3 units wide and lies 2 units outside the part, its
+  outer edge 5 units out, scaled with the window; the gap keeps it from reading as the
+  control's border. The stroke is a whole number of device pixels, its outer edge on a
+  device pixel. The gold glints are as wide as the stroke. Both lengths are `px` lengths
+  the theme may set: a floor sheet's `@structure` writes `focus-ring: <width> <offset>`
+  (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`, a width above 0 and
+  an offset from 0, each up to 16px). No text scale or text class factor reaches them.
 - **Soft pulse.** The gold breathes once every two seconds, stepped at 24 frames a second
   by an ambient wake that damages only the ring. Reduced motion, ambient motion off and
   an occluded window hold it still at full gold.

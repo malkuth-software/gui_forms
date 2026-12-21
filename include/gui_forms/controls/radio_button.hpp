@@ -19,6 +19,7 @@ public:
         return checked_changed_;
     }
 
+    [[nodiscard]] Size measure(Size available) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] Insets visual_outsets() const noexcept override;
     void on_activate() override;

@@ -386,7 +386,7 @@ back as on a Linux desktop without one, and tests that need it skip with
 exit code 77), and the accessibility bus where at-spi2 is installed. The
 sysroot must carry X11, ATK and GIO. The appliance's base has none, so the
 host is built only when `GUI_FORMS_FREEBSD_X11=1` says the sysroot carries
-them. Audio uses miniaudio's OSS backend (`sound(4)`).
+them. Audio uses stxlib::audio's OSS backend (`sound(4)`).
 
 The test hosts are STXlib's FreeBSD appliance set up to run tests: a
 Raspberry Pi 4 on the LAN for arm64, and an amd64 VM on the build host for

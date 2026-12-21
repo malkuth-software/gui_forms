@@ -28,6 +28,7 @@
 #include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/components/notify_icon/notify_icon.hpp"
 #include "gui_forms/components/open_file_dialog/open_file_dialog.hpp"
+#include "gui_forms/components/print_dialog/print_dialog.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
 #include "gui_forms/components/save_file_dialog/save_file_dialog.hpp"
 #include "gui_forms/components/thread_exception_dialog/thread_exception_dialog.hpp"
@@ -618,11 +619,12 @@ struct EnumerationChoices<HatchStyle> {
 template <>
 struct EnumerationChoices<HelpLinkKind> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 4> choices{{
+    static constexpr std::array<EnumerationChoice, 5> choices{{
         {"topic", static_cast<std::int64_t>(HelpLinkKind::topic)},
         {"popup", static_cast<std::int64_t>(HelpLinkKind::popup)},
         {"external", static_cast<std::int64_t>(HelpLinkKind::external)},
         {"image", static_cast<std::int64_t>(HelpLinkKind::image)},
+        {"show", static_cast<std::int64_t>(HelpLinkKind::show)},
     }};
 };
 
@@ -636,6 +638,22 @@ struct EnumerationChoices<HelpNavigator> {
         {"find", static_cast<std::int64_t>(HelpNavigator::find)},
         {"associate_index", static_cast<std::int64_t>(HelpNavigator::associate_index)},
         {"keyword_index", static_cast<std::int64_t>(HelpNavigator::keyword_index)},
+    }};
+};
+
+template <>
+struct EnumerationChoices<HostServiceError> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 9> choices{{
+        {"none", static_cast<std::int64_t>(HostServiceError::none)},
+        {"unsupported", static_cast<std::int64_t>(HostServiceError::unsupported)},
+        {"wrong_thread", static_cast<std::int64_t>(HostServiceError::wrong_thread)},
+        {"invalid_argument", static_cast<std::int64_t>(HostServiceError::invalid_argument)},
+        {"invalid_utf8", static_cast<std::int64_t>(HostServiceError::invalid_utf8)},
+        {"too_large", static_cast<std::int64_t>(HostServiceError::too_large)},
+        {"modal_limit", static_cast<std::int64_t>(HostServiceError::modal_limit)},
+        {"backend_failure", static_cast<std::int64_t>(HostServiceError::backend_failure)},
+        {"after_shutdown", static_cast<std::int64_t>(HostServiceError::after_shutdown)},
     }};
 };
 
@@ -1127,6 +1145,16 @@ struct EnumerationChoices<PopupCloseReason> {
 };
 
 template <>
+struct EnumerationChoices<PrintDialogOutcome> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 3> choices{{
+        {"accepted", static_cast<std::int64_t>(PrintDialogOutcome::accepted)},
+        {"cancelled", static_cast<std::int64_t>(PrintDialogOutcome::cancelled)},
+        {"failed", static_cast<std::int64_t>(PrintDialogOutcome::failed)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<ProceduralPattern> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 9> choices{{
@@ -1546,6 +1574,7 @@ void read_field(EventFields& fields, std::string_view name, HelpPrintRequest& va
 void append_field(EventFields& fields, std::string_view name, const HelpRequestEvent& value);
 void read_field(EventFields& fields, std::string_view name, HelpRequestEvent& value);
 void append_field(EventFields& fields, std::string_view name, const HelpSectionToggle& value);
+void append_field(EventFields& fields, std::string_view name, const HostServiceStatus& value);
 void append_field(EventFields& fields, std::string_view name, const HostedDocumentRequest& value);
 void read_field(EventFields& fields, std::string_view name, HostedDocumentRequest& value);
 void append_field(EventFields& fields, std::string_view name, const HostedRecoveryOffer& value);
@@ -1639,6 +1668,7 @@ void append_field(EventFields& fields, std::string_view name, const PortRef& val
 void append_field(EventFields& fields, std::string_view name, const PresentationSettings& value);
 void append_field(EventFields& fields, std::string_view name, const PreviewKeyDownEventArgs& value);
 void read_field(EventFields& fields, std::string_view name, PreviewKeyDownEventArgs& value);
+void append_field(EventFields& fields, std::string_view name, const PrintDialogResult& value);
 void append_field(EventFields& fields, std::string_view name, const ProceduralFill& value);
 void append_field(EventFields& fields, std::string_view name, const PropertyEditorInputError& value);
 void append_field(EventFields& fields, std::string_view name, const PropertyEnumValue& value);
@@ -2667,6 +2697,12 @@ inline void append_field(EventFields& fields, std::string_view name, const HelpS
     fields.leave(prefix);
 }
 
+inline void append_field(EventFields& fields, std::string_view name, const HostServiceStatus& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "error", value.error);
+    fields.leave(prefix);
+}
+
 inline void append_field(EventFields& fields, std::string_view name, const HostedDocumentRequest& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "request", value.request);
@@ -3495,6 +3531,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Prese
     append_field(fields, "colour_scheme", value.colour_scheme);
     append_field(fields, "minimum_content_scale", value.minimum_content_scale);
     append_field(fields, "assistive_technology_active", value.assistive_technology_active);
+    append_field(fields, "show_diagnostics", value.show_diagnostics);
     fields.leave(prefix);
 }
 
@@ -3515,6 +3552,14 @@ inline void read_field(EventFields& fields, std::string_view name, PreviewKeyDow
     read_field(fields, "modifiers", value.modifiers);
     read_field(fields, "repeat", value.repeat);
     read_field(fields, "is_input_key", value.is_input_key);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const PrintDialogResult& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "outcome", value.outcome);
+    append_field(fields, "status", value.status);
+    append_field(fields, "page_setup", value.page_setup);
     fields.leave(prefix);
 }
 
@@ -3793,8 +3838,8 @@ inline void read_field(EventFields& fields, std::string_view name, SplitterMoveE
 
 inline void append_field(EventFields& fields, std::string_view name, const SubSurfaceStopped& value) {
     const EventFieldPrefix prefix = fields.enter(name);
-    append_field(fields, "state", value.state);
-    append_field(fields, "failure", value.failure);
+    append_field(fields, "state", value.state());
+    append_field(fields, "failure", value.failure());
     fields.leave(prefix);
 }
 
@@ -4346,24 +4391,6 @@ inline SubscriptionToken connect_binding_source_binding_complete(Component& sour
     return token;
 }
 
-inline SubscriptionToken connect_help_book_viewer_bookmarks_changed(Component& source, const EventSink& sink) {
-    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
-    if (typed == nullptr) {
-        return SubscriptionToken{};
-    }
-    SubscriptionToken token = subscribe_forwarded((*typed).bookmarks_changed(), sink);
-    return token;
-}
-
-inline SubscriptionToken connect_help_book_system_bookmarks_changed(Component& source, const EventSink& sink) {
-    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
-    if (typed == nullptr) {
-        return SubscriptionToken{};
-    }
-    SubscriptionToken token = subscribe_forwarded((*typed).bookmarks_changed(), sink);
-    return token;
-}
-
 inline SubscriptionToken connect_help_book_viewer_built_in_language_requested(Component& source, const EventSink& sink) {
     HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
     if (typed == nullptr) {
@@ -4787,6 +4814,15 @@ inline SubscriptionToken connect_backstage_view_close_requested(Component& sourc
     return token;
 }
 
+inline SubscriptionToken connect_help_book_viewer_close_requested(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).close_requested(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_hosted_document_close_requested(Component& source, const EventSink& sink) {
     HostedDocument* typed = dynamic_cast<HostedDocument*>(&source);
     if (typed == nullptr) {
@@ -4843,6 +4879,15 @@ inline SubscriptionToken connect_task_dialog_closed(Component& source, const Eve
 
 inline SubscriptionToken connect_about_dialog_closed(Component& source, const EventSink& sink) {
     AboutDialog* typed = dynamic_cast<AboutDialog*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).closed(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_print_dialog_closed(Component& source, const EventSink& sink) {
+    PrintDialog* typed = dynamic_cast<PrintDialog*>(&source);
     if (typed == nullptr) {
         return SubscriptionToken{};
     }
@@ -5238,6 +5283,24 @@ inline SubscriptionToken connect_binding_source_disposed_event(Component& source
         return SubscriptionToken{};
     }
     SubscriptionToken token = subscribe_forwarded((*typed).disposed_event(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_system_docked_close_requested(Component& source, const EventSink& sink) {
+    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).docked_close_requested(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_system_docked_shown(Component& source, const EventSink& sink) {
+    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).docked_shown(), sink);
     return token;
 }
 
@@ -6610,6 +6673,15 @@ inline SubscriptionToken connect_master_detail_view_presentation_changed(Compone
     return token;
 }
 
+inline SubscriptionToken connect_help_book_system_presentation_changed(Component& source, const EventSink& sink) {
+    HelpBookSystem* typed = dynamic_cast<HelpBookSystem*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).presentation_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_window_presentation_changed(Component& source, const EventSink& sink) {
     WindowHandle* holder = dynamic_cast<WindowHandle*>(&source);
     if (holder == nullptr) {
@@ -6620,6 +6692,15 @@ inline SubscriptionToken connect_window_presentation_changed(Component& source, 
         return SubscriptionToken{};
     }
     SubscriptionToken token = subscribe_forwarded((*typed).presentation_changed(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_viewer_presentation_requested(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).presentation_requested(), sink);
     return token;
 }
 
@@ -7235,6 +7316,15 @@ inline SubscriptionToken connect_virtual_rows_view_selection_changed(Component& 
     return token;
 }
 
+inline SubscriptionToken connect_help_book_viewer_show_requested(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).show_requested(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_pie_chart_slice_activated(Component& source, const EventSink& sink) {
     PieChart* typed = dynamic_cast<PieChart*>(&source);
     if (typed == nullptr) {
@@ -7327,6 +7417,15 @@ inline SubscriptionToken connect_command_state_changed(Component& source, const 
 
 inline SubscriptionToken connect_content_surface_status_changed(Component& source, const EventSink& sink) {
     ContentSurface* typed = dynamic_cast<ContentSurface*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).status_changed(), sink);
+    return token;
+}
+
+inline SubscriptionToken connect_help_book_viewer_status_changed(Component& source, const EventSink& sink) {
+    HelpBookViewer* typed = dynamic_cast<HelpBookViewer*>(&source);
     if (typed == nullptr) {
         return SubscriptionToken{};
     }
@@ -7861,7 +7960,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 409> event_connectors{{
+inline constexpr std::array<EventConnector, 415> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -7885,8 +7984,6 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"before_label_edit", "ListView", &connect_list_view_before_label_edit},
     {"binding_complete", "Binding", &connect_binding_binding_complete},
     {"binding_complete", "BindingSource", &connect_binding_source_binding_complete},
-    {"bookmarks_changed", "HelpBookViewer", &connect_help_book_viewer_bookmarks_changed},
-    {"bookmarks_changed", "HelpBookSystem", &connect_help_book_system_bookmarks_changed},
     {"built_in_language_requested", "HelpBookViewer", &connect_help_book_viewer_built_in_language_requested},
     {"button_clicked", "ButtonTextBox", &connect_button_text_box_button_clicked},
     {"button_clicked", "TaskDialog", &connect_task_dialog_button_clicked},
@@ -7934,6 +8031,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"close_answered", "HostedDocument", &connect_hosted_document_close_answered},
     {"close_requested", "HelpBook", &connect_help_book_close_requested},
     {"close_requested", "BackstageView", &connect_backstage_view_close_requested},
+    {"close_requested", "HelpBookViewer", &connect_help_book_viewer_close_requested},
     {"close_requested", "HostedDocument", &connect_hosted_document_close_requested},
     {"closed", "FontDialog", &connect_font_dialog_closed},
     {"closed", "Callout", &connect_callout_closed},
@@ -7941,6 +8039,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"closed", "ModalLayer", &connect_modal_layer_closed},
     {"closed", "TaskDialog", &connect_task_dialog_closed},
     {"closed", "AboutDialog", &connect_about_dialog_closed},
+    {"closed", "PrintDialog", &connect_print_dialog_closed},
     {"closed", "ThreadExceptionDialog", &connect_thread_exception_dialog_closed},
     {"closing", "ModalLayer", &connect_modal_layer_closing},
     {"collection_changed", "BindingContext", &connect_binding_context_collection_changed},
@@ -7984,6 +8083,8 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"dismiss_requested", "AnchoredOverlayLayer", &connect_anchored_overlay_layer_dismiss_requested},
     {"dismissed", "ToastNotification", &connect_toast_notification_dismissed},
     {"disposed_event", "BindingSource", &connect_binding_source_disposed_event},
+    {"docked_close_requested", "HelpBookSystem", &connect_help_book_system_docked_close_requested},
+    {"docked_shown", "HelpBookSystem", &connect_help_book_system_docked_shown},
     {"document_closing", "DockWorkspace", &connect_dock_workspace_document_closing},
     {"double_click", "Control", &connect_control_double_click},
     {"double_click", "NotifyIcon", &connect_notify_icon_double_click},
@@ -8133,7 +8234,9 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"popup_requested", "HelpBookViewer", &connect_help_book_viewer_popup_requested},
     {"position_changed", "BindingSource", &connect_binding_source_position_changed},
     {"presentation_changed", "MasterDetailView", &connect_master_detail_view_presentation_changed},
+    {"presentation_changed", "HelpBookSystem", &connect_help_book_system_presentation_changed},
     {"presentation_changed", "Window", &connect_window_presentation_changed},
+    {"presentation_requested", "HelpBookViewer", &connect_help_book_viewer_presentation_requested},
     {"preview_cancelled", "GalleryCommand", &connect_gallery_command_preview_cancelled},
     {"preview_key_down", "Control", &connect_control_preview_key_down},
     {"preview_requested", "GalleryCommand", &connect_gallery_command_preview_requested},
@@ -8202,6 +8305,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"selection_changed", "RibbonGallery", &connect_ribbon_gallery_selection_changed},
     {"selection_changed", "TreeListView", &connect_tree_list_view_selection_changed},
     {"selection_changed", "VirtualRowsView", &connect_virtual_rows_view_selection_changed},
+    {"show_requested", "HelpBookViewer", &connect_help_book_viewer_show_requested},
     {"slice_activated", "PieChart", &connect_pie_chart_slice_activated},
     {"sort_changed", "TreeListView", &connect_tree_list_view_sort_changed},
     {"sort_compare", "DataGridView", &connect_data_grid_view_sort_compare},
@@ -8213,6 +8317,7 @@ inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"state_changed", "NavigationPane", &connect_navigation_pane_state_changed},
     {"state_changed", "Command", &connect_command_state_changed},
     {"status_changed", "ContentSurface", &connect_content_surface_status_changed},
+    {"status_changed", "HelpBookViewer", &connect_help_book_viewer_status_changed},
     {"status_changed", "HostedDocument", &connect_hosted_document_status_changed},
     {"step_clicked", "StepIndicator", &connect_step_indicator_step_clicked},
     {"stopped", "SubSurfaceHost", &connect_sub_surface_host_stopped},

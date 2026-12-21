@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3821 | 694 | 1590 | 1005 | 2716 |
+| 3834 | 694 | 1590 | 1031 | 2755 |
 
 ## GUI.Forms types
 
@@ -84,7 +84,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ContainerControl` | `ContainerControl` | 18 | 0 | 8 | 5 | 15 |
 | `UserControl` | `UserControl` | 5 | 1 | 2 | 3 | 3 |
 | `CompositeControl` | GUI.Forms-only | 11 | 0 | 0 | 2 | 13 |
-| `TabControl` | `TabControl` | 26 | 8 | 14 | 4 | 7 |
+| `TabControl` | `TabControl` | 27 | 8 | 14 | 3 | 7 |
 | `PageStrip` | GUI.Forms-only | 30 | 0 | 0 | 7 | 37 |
 | `PageView` | GUI.Forms-only | 8 | 0 | 0 | 1 | 9 |
 | `NavigationPane` | GUI.Forms-only | 19 | 0 | 0 | 2 | 21 |
@@ -123,12 +123,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Ribbon` | GUI.Forms-only | 50 | 0 | 0 | 5 | 55 |
 | `ContextMenu` | `ContextMenuStrip` | 10 | 0 | 0 | 0 | 5 |
 | `DockWorkspace` | GUI.Forms-only | 67 | 0 | 0 | 19 | 86 |
-| `Command` | GUI.Forms-only | 15 | 0 | 0 | 4 | 19 |
+| `Command` | GUI.Forms-only | 16 | 0 | 0 | 6 | 22 |
 | `FontCommand` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
 | `ColorCommand` | GUI.Forms-only | 8 | 0 | 0 | 0 | 8 |
 | `GalleryCommand` | GUI.Forms-only | 12 | 0 | 0 | 0 | 12 |
 | `AnchoredOverlayLayer` | GUI.Forms-only | 3 | 0 | 0 | 1 | 4 |
 | `FontDialog` | `FontDialog` | 19 | 1 | 13 | 2 | 15 |
+| `PrintDialog` | `PrintDialog` | 6 | 0 | 11 | 2 | 8 |
 | `TaskDialog` | `TaskDialog` | 23 | 0 | 1 | 1 | 21 |
 | `ThreadExceptionDialog` | `ThreadExceptionDialog` | 7 | 0 | 1 | 1 | 3 |
 | `LcdGauge` | GUI.Forms-only | 8 | 0 | 0 | 0 | 8 |
@@ -154,7 +155,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `DrawingSurface` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `RasterCanvas` | GUI.Forms-only | 8 | 0 | 0 | 2 | 10 |
 | `NodeCanvas` | GUI.Forms-only | 55 | 0 | 0 | 14 | 69 |
-| `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
+| `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 2 | 14 |
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
 | `HostedDocument` | GUI.Forms-only | 20 | 0 | 0 | 11 | 31 |
@@ -170,9 +171,9 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ImageList` | `ImageList` | 18 | 0 | 6 | 5 | 18 |
 | `ErrorProvider` | `ErrorProvider` | 21 | 0 | 1 | 6 | 6 |
 | `HelpProvider` | `HelpProvider` | 18 | 0 | 0 | 1 | 6 |
-| `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 14 | 35 |
-| `HelpBookViewer` | GUI.Forms-only | 28 | 0 | 0 | 14 | 42 |
-| `HelpBookSystem` | `Help` | 36 | 0 | 0 | 9 | 42 |
+| `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 19 | 40 |
+| `HelpBookViewer` | GUI.Forms-only | 31 | 0 | 0 | 23 | 54 |
+| `HelpBookSystem` | `Help` | 37 | 0 | 0 | 15 | 49 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 17 | 0 | 4 | 5 | 3 |
 | `BindingSource` | `BindingSource` | 58 | 2 | 20 | 18 | 21 |
@@ -181,7 +182,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 328 | 27 | 52 | 55 | 322 |
+| `Window` | `Form` | 330 | 27 | 52 | 56 | 325 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -211,7 +212,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ToolStripTextBox` | supported | `ToolStripItemSpec` with `ToolStripItemKind::text_box`; its `TextBox` from `ToolStrip::text_box` | 30 | 14 | 6 | 3 | 0 |
 | `ToolStripProgressBar` | supported | `ToolStripItemSpec` with `ToolStripItemKind::progress_bar`; its `ProgressBar` from `ToolStrip::progress_bar` | 15 | 2 | 3 | 1 | 0 |
 | `ToolStripStatusLabel` | supported | `ToolStripItemSpec` with `ToolStripItemKind::label` on a `StatusStrip` | 2 | 1 | 2 | 1 | 0 |
-| `ToolStripMenuItem` | supported | `MenuItemSpec` (struct in context_menu.hpp); a menu strip's top level is `MenuStripItemSpec` | 4 | 3 | 3 | 3 | 0 |
+| `ToolStripMenuItem` | supported | `MenuItemSpec` (struct in context_menu.hpp); a menu strip's top level is `MenuStripItemSpec` | 3 | 3 | 3 | 4 | 0 |
 | `ToolStripOverflow` | supported | the strip's overflow menu (`ToolStrip::show_overflow`, `ToolStrip::overflow_item_ids`) | 0 | 0 | 1 | 0 | 0 |
 | `CommonDialog` | supported | The dialog components (`ColorDialog`, `FolderBrowserDialog`, `FontDialog`, `OpenFileDialog`, `SaveFileDialog`), with no shared base | 0 | 3 | 3 | 3 | 0 |
 | `FileDialog` | supported | `OpenFileDialog` and `SaveFileDialog`, which each declare the file dialog members, with no shared base | 7 | 1 | 8 | 7 | 0 |
@@ -222,7 +223,6 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `MdiClient` | excluded | MDI is a presentation of the window's docking document area (`Window::mdi_children`); there is no MDI client control. | 0 | 0 | 3 | 0 | 0 |
 | `PrintPreviewControl` | excluded | GUI.Forms has no printing support. | 0 | 0 | 13 | 0 | 0 |
 | `PrintPreviewDialog` | excluded | GUI.Forms has no printing support. | 0 | 0 | 66 | 0 | 0 |
-| `PrintDialog` | excluded | GUI.Forms has no printing support. | 0 | 0 | 11 | 0 | 0 |
 | `PageSetupDialog` | excluded | GUI.Forms has no printing support. | 0 | 0 | 12 | 0 | 0 |
 | `ComponentEditorPage` | excluded | GUI.Forms has no designer host. | 0 | 0 | 0 | 0 | 0 |
 | `NativeWindow` | unclassified | w-review: a platform-extension review row under ADR-001 | 0 | 0 | 0 | 13 | 0 |
@@ -321,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 753 |
+| `untested` | 779 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

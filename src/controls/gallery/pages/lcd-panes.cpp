@@ -14,13 +14,13 @@
 #include <string_view>
 
 // The lcd-panes page: the LCD pane and the LCD needle gauge (owner,
-// 2026-11-29; theme-perception/LCD-PANE.md) in gui.material, whose base
+// 2026-11-29; theme-perception/LCD-PANE.md) in GUI.Theme, whose package
 // sets every number the two draw with. The page shows the pane with its
 // lamp off and on, each lamp mode (timed, with a button that notes
 // activity; slow blink; flash), the green lamp, and dots set under the
 // text as a level bar and a battery icon; then the gauge at several values
-// with its lamp off and on. Each LCD control takes gui.material as its
-// theme override, so the page reads the same under any Gallery theme.
+// with its lamp off and on. Each LCD control takes GUI.Theme (Depth) as
+// its theme override, so the page reads the same under any Gallery theme.
 namespace gui_forms::gallery::pages {
 namespace {
 
@@ -107,9 +107,9 @@ public:
     void build() {
         Surface& body = *body_;
         add_page_heading(body, "lcd", "LCD PANES",
-                         "A reflective dot-matrix pane and a needle gauge on the same pearly film, in gui.material: "
+                         "A reflective dot-matrix pane and a needle gauge on the same pearly film, in GUI.Theme: "
                          "the lamp off and on, each lamp mode, and the gauge at several values.");
-        const std::shared_ptr<const Theme> material = familiar_theme(FamiliarTheme::gui_material);
+        const std::shared_ptr<const Theme> material = familiar_theme(FamiliarTheme::gui_theme);
         std::size_t next_pane_samples_position = 0;
         for (const PaneSample& pane_samples_item : pane_samples.view()) {
             const std::size_t index = next_pane_samples_position;
@@ -137,7 +137,7 @@ public:
         (*tall).text = "LINK  GOOD\nCH 14  -62 dBm";
         (*tall).backlight = LcdBacklight::on;
         (*tall).set_theme_override(material);
-        // The grid of a 280 x 96 pane under gui.material's default ink: 133
+        // The grid of a 280 x 96 pane under GUI.Theme's default ink: 133
         // columns by 41 rows (the pane less its glass margin, at the pitch).
         (*tall).set_icon_dots(bar_and_battery(133U, 41U, 7U));
         body.add_at(tall, {pane_columns[0], tall_y + caption_gap, pane_width, tall_pane_height});

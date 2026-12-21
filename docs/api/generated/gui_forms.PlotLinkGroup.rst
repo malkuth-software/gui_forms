@@ -16,7 +16,7 @@ gui_forms::PlotLinkGroup
    A group of :cpp:class:`PlotView <gui_forms::PlotView>` controls whose first x axes, first y axes or both share one range, such as linked subplots or a plot and its overview.
 
    .. gf-preview:: controls/plot_link_group
-      :alt: A PlotLinkGroup as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PlotLinkGroup as the stock specimen shows it, in GUI.Theme.
 
    When a member's view changes (by a gesture, a key, ``PlotView::set_x_range``,
    ``PlotView::set_y_range`` or ``PlotView::fit_view`` on it), the group sets the

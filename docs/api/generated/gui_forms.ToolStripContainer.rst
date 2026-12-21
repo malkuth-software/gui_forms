@@ -16,7 +16,7 @@ gui_forms::ToolStripContainer
    Four ToolStripPanels around a content panel.
 
    .. gf-preview:: controls/tool_strip_container
-      :alt: A ToolStripContainer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ToolStripContainer as the stock specimen shows it, in GUI.Theme.
 
    A tool strip container frames a window's content with strip panels on its
    top, bottom, left and right. The top and bottom panels span the width and

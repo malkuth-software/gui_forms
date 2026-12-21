@@ -56,14 +56,14 @@ Theme engine 0.3 (T2): the primitives a theme's rules may select, the atoms each
 | Primitive | Since | Paints | Reads | Cost per device pixel | Parameters |
 |---|---|---|---|---|---|
 | `bulge` | 0.1 | `face` | `pressed`, `active_tool` | 320 | `amplitude`, `exponent`, `light_colour`, `light_peak`, `shade_colour`, `shade_peak`, `crown_colour`, `crown_peak`, `gold_light_colour`, `gold_light_peak`, `gold_shade_colour`, `gold_shade_peak`, `gold_crown_colour`, `gold_crown_peak`, `gold` |
-| `dithered_bulge` | 0.1 | `face`, `actuator` | `pressed`, `active_tool` | 90 | `amplitude`, `exponent`, `lit_1`, `lit_2`, `lit_3`, `shaded_1`, `shaded_2`, `shaded_3`, `lit_gain`, `shade_gain`, `crown_gain`, `gold_lit_1`, `gold_lit_2`, `gold_lit_3`, `gold_body_1`, `gold_body_2`, `gold_body_3`, `gold_shaded_1`, `gold_shaded_2`, `gold_shaded_3`, `gold`, `gold_plate_top`, `gold_plate_bottom`, `gold_plate_border` |
+| `dithered_bulge` | 0.1 | `face`, `actuator`, `selection` | `pressed`, `active_tool` | 90 | `amplitude`, `exponent`, `lit_1`, `lit_2`, `lit_3`, `shaded_1`, `shaded_2`, `shaded_3`, `lit_gain`, `shade_gain`, `crown_gain`, `gold_lit_1`, `gold_lit_2`, `gold_lit_3`, `gold_body_1`, `gold_body_2`, `gold_body_3`, `gold_shaded_1`, `gold_shaded_2`, `gold_shaded_3`, `gold`, `gold_plate_top`, `gold_plate_bottom`, `gold_plate_border` |
 | `pill_plate` | 0.2 | `face`, `actuator`, `thumb`, `chip` | `hot`, `pressed`, `disabled`, `preselect` | 256 | `shape`, `corner_radius`, `face_top`, `face_bottom`, `border`, `upper_line`, `lower_line`, `contact_shadow`, `hot_face_top`, `hot_face_bottom`, `hot_border`, `pressed_face_top`, `pressed_face_bottom`, `pressed_upper_line`, `pressed_lower_line`, `disabled_face_top`, `disabled_face_bottom`, `disabled_border`, `disabled_upper_line`, `perimeter`, `text_padding` |
 | `gold_plate` | 0.2 | `face`, `actuator`, `chip` | `pressed` | 192 | `shape`, `corner_radius`, `face_top`, `face_bottom`, `border`, `pressed_face_top`, `pressed_face_bottom`, `upper_line`, `left_line`, `lower_line`, `text_padding` |
 | `inset_well` | 0.2 | `well`, `track`, `plot` | none | 160 | `shape`, `corner_radius`, `face_top`, `face_bottom`, `border`, `inner_shade`, `outer_highlight`, `text_padding` |
 | `etched_divider` | 0.2 | `divider`, `graticule`, `axis`, `tick`, `grid_major`, `grid_minor`, `crosshair` | none | 32 | `shade_line`, `light_line` |
 | `seam_line` | 0.2 | `seam` | none | 16 | `line` |
 | `grip` | 0.2 | `grip` | none | 16 | `dot` |
-| `material` | 0.2 | `region`, `face`, `actuator`, `well`, `track`, `thumb`, `chip`, `plot` | `hot`, `pressed`, `captured`, `selected`, `checked`, `current`, `open`, `active_tool`, `focus_visible`, `preselect`, `disabled`, `unavailable` | 512 | `recipe`, `shape` |
+| `material` | 0.2 | `region`, `face`, `actuator`, `well`, `track`, `thumb`, `chip`, `plot`, `selection` | `hot`, `pressed`, `captured`, `selected`, `checked`, `current`, `open`, `active_tool`, `focus_visible`, `preselect`, `disabled`, `unavailable` | 512 | `recipe`, `shape` |
 | `overlay_shadow` | 0.2 | `shadow` | none | 512 | none |
 | `sheen` | 0.2 | `sheen` | none | 16 | `colour`, `width`, `rest` |
 | `glass` | 0.2 | `region`, `face`, `well`, `plot` | none | 48 | `blur`, `tint`, `corner`, `recipe`, `layers` |
@@ -72,6 +72,7 @@ Theme engine 0.3 (T2): the primitives a theme's rules may select, the atoms each
 | `lcd_ink` | 0.3 | `trace`, `graticule` | none | 96 | `ink`, `ink_opacity`, `pitch`, `lit_share`, `coverage`, `ghost`, `ghost_lamp`, `shadow_x`, `shadow_y`, `shadow_blur`, `shadow`, `shadow_fade`, `edge`, `edge_lamp`, `ink_drop`, `leak`, `font_dots`, `line_dots`, `margin_x`, `margin_y`, `glass_margin` |
 | `lcd_glass` | 0.3 | `sheen` | none | 160 | `bezel`, `bezel_shade`, `style`, `band`, `window`, `window_x`, `window_width`, `window_y`, `window_height`, `window_lean`, `mullion`, `transom`, `window_blur`, `window_falloff`, `wash`, `scatter`, `haze` |
 | `lcd_needle` | 0.3 | `indicator` | none | 400 | `blade`, `blade_shade`, `blade_flank`, `ridge`, `tip_deepen`, `boss`, `boss_sectors`, `boss_rings`, `boss_bevel`, `cap_steel`, `cap_dome`, `cap_slot`, `long_x`, `long_y`, `long_blur`, `long_shadow`, `tight_x`, `tight_y`, `tight_blur`, `tight_shadow`, `shadow_fade`, `sweep` |
+| `dithered_plate` | 0.3 | `face`, `actuator`, `selection` | `pressed` | 90 | `plate_top`, `plate_bottom`, `plate_border`, `plate_pressed_top`, `plate_pressed_bottom`, `lit_1`, `lit_2`, `lit_3`, `body_1`, `body_2`, `body_3`, `shaded_1`, `shaded_2`, `shaded_3`, `plate_backing` |
 
 Bounded expressions: at most 64 operations and a stack of 16, from `constant`, `input`, `state`, `parameter`, `negate`, `add`, `subtract`, `multiply`, `divide`, `minimum`, `maximum`, `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`, `clamp`, `mix`, `smoothstep`, `choose`.
 
@@ -1391,7 +1392,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `label` | label |  |  |
 | `focus` | focus |  |  |
 
-States: `normal`, `hot`, `pressed`, `checked`, `indeterminate`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`.
+States: `normal`, `hot`, `pressed`, `checked`, `indeterminate`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`. Application-defined: `toggle`.
 
 Properties beyond every control's: `check_state` (enumeration), `checked` (boolean), `content_padding` (insets), `font` (font), `image` (image), `indicator_style` (enumeration), `text` (text), `text_alignment` (enumeration), `three_state` (boolean).
 
@@ -1414,7 +1415,7 @@ Properties beyond every control's: `check_state` (enumeration), `checked` (boole
 | `label` | label |  |  |
 | `focus` | focus |  |  |
 
-States: `normal`, `hot`, `pressed`, `checked`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`. Application-defined: `lamp`.
+States: `normal`, `hot`, `pressed`, `checked`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`. Application-defined: `lamp`, `toggle`.
 
 Properties beyond every control's: `checked` (boolean), `content_padding` (insets), `font` (font), `group_name` (text), `image` (image), `indicator_style` (enumeration), `lamp_color` (color), `text` (text), `text_alignment` (enumeration).
 
@@ -2383,6 +2384,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `vertical_increment_arrow` | actuator | `button` | hot, pressed |
 | `scroll_corner` | face |  |  |
 | `focus` | focus |  |  |
+| `face` | face |  |  |
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
@@ -2411,6 +2413,7 @@ Properties it provides to its children: `item_style` (text).
 | `vertical_increment_arrow` | actuator | `button` | hot, pressed |
 | `scroll_corner` | face |  |  |
 | `focus` | focus |  |  |
+| `face` | face |  |  |
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
@@ -2439,6 +2442,7 @@ Properties it provides to its children: `area` (text), `cell` (point), `item_sty
 | `vertical_increment_arrow` | actuator | `button` | hot, pressed |
 | `scroll_corner` | face |  |  |
 | `focus` | focus |  |  |
+| `face` | face |  |  |
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
@@ -3364,6 +3368,12 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `apply` | `FontSpec` |
 | `closed` | `FontDialogResult` |
 
+## `print_dialog` (PrintDialog, component)
+
+| Interaction | Payload |
+|---|---|
+| `closed` | `PrintDialogResult` |
+
 ## `task_dialog` (TaskDialog, control)
 
 | Part | Role | Reuses | Own states |
@@ -4059,8 +4069,11 @@ Properties beyond every control's: none.
 | `navigated` | `std::string` |
 | `external_link` | `HelpLinkActivation`, by reference |
 | `popup_requested` | `HelpLinkActivation`, by reference |
+| `show_requested` | `HelpLinkActivation`, by reference |
 | `print_requested` | `HelpPrintRequest`, by reference |
-| `bookmarks_changed` | `std::vector<std::string>` |
+| `status_changed` | `std::string` |
+| `presentation_requested` | none |
+| `close_requested` | none |
 | `built_in_language_requested` | none |
 
 ## `help_book_system` (HelpBookSystem, component)
@@ -4069,7 +4082,9 @@ Properties beyond every control's: none.
 |---|---|
 | `external_link` | `HelpLinkActivation`, by reference |
 | `print_requested` | `HelpPrintRequest`, by reference |
-| `bookmarks_changed` | `std::vector<std::string>` |
+| `presentation_changed` | none |
+| `docked_close_requested` | none |
+| `docked_shown` | none |
 
 ## `semantic_feedback` (SemanticFeedback, component)
 

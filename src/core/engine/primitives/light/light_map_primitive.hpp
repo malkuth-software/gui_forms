@@ -44,7 +44,7 @@ namespace gui_forms::engine_primitives {
 //   frosted back) or dialog_cancel (white plastic over red lamps), each
 //   shipped up and down (<stem>_up, <stem>_down), both with their legends;
 //   key (the OK key's acrylic body, bezel and coil with no legend, up and
-//   down: gui.material's illuminated buttons, which draw their own text);
+//   down, for a button that draws its own text);
 //   bezel (edge lighting alone: clear edge-lit acrylic, brightest at the
 //   rim and falling off inward, black where its light does not reach, so
 //   it is laid over a face with over_material, which screens it on; shipped

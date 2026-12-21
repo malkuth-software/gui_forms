@@ -1353,6 +1353,19 @@ content-surface::part(veil):state(interrupted) {
 content-surface::part(caption):state(interrupted) {
   color: #ffffff;
 }
+
+/* Layout lengths. The controls' own sizes are GUI.Theme's; this theme
+   keeps the sizes it had before they moved there.
+   A 1px floor leaves a row or key at its text-derived size. */
+ribbon::part(tab-rail) { height: 24px; }
+ribbon::part(tab) { gap: 2px; margin-top: 0; margin-bottom: 0; }
+ribbon::part(tab):state(selected) { margin-top: 0; margin-bottom: 0; }
+ribbon::part(application-button) { margin-top: 0; }
+ribbon::part(group-divider) { min-width: 1px; }
+ribbon::part(command-face) { min-height: 22px; }
+list-view::part(cell), tree-list-view::part(row) { min-height: 1px; }
+page-strip::part(list-button) { min-width: 1px; min-height: 1px; }
+ribbon-gallery::part(more-button) { min-width: 1px; }
 )css";
 
 } // namespace gui_forms::detail

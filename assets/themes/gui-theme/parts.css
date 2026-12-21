@@ -1,0 +1,1591 @@
+/* Depth is independent of system and program accent hints. Color
+   adds the chart for its own keys, ribbon and choice marks. */
+* { --frame: #326cb4; }
+* {
+  --caption: oklch(from var(--frame) 0.888 0.042 h);
+  --pearl: oklch(from var(--frame) 0.931 0.022 calc(h + 13));
+  --frame-line: oklch(from var(--frame) 0.634 0.046 h);
+}
+
+/* Edges remain addressable by meaning in forced colours. */
+:root {
+  color-roles: accent-input from focus,
+      accent-family from focus,
+      group-line from ordinary-line,
+      choice-down-line from selection-line,
+      rating-mark from selection-line,
+      hot-rating from selection-line,
+      choice-mark from selection-line, choice-shade from selection-line,
+      title-start from dark-line,
+      rail-start from chrome-middle,
+      worktop-end from chrome-middle,
+      selected-body from selection-line,
+      text-band from selection-line,
+      strip-edge from ordinary-line,
+      tab-edge from ordinary-line,
+      blueprint-ink from ordinary-line,
+      blueprint-warning from dark-line,
+      tab-active-edge from selection-line,
+      scroll-edge from ordinary-line,
+      scroll-hot-edge from selection-line,
+      scroll-down-edge from selection-line,
+      disabled-edge from ordinary-line,
+      button-edge from dark-line,
+      hot-edge from selection-line,
+      down-edge from selection-line,
+      track-edge from dark-line,
+      panel-edge from ordinary-line,
+      neutral-edge from dark-line,
+      frame-edge from ordinary-line,
+      success-edge from dark-line,
+      folder-shadow from shadow, error-edge from dark-line,
+      print-ink from ink-on-paper;
+  group-line: #c0c9d5;
+  choice-down-line: #12336f;
+  rating-mark: #265ba6;
+  hot-rating: #377dc5;
+  accent-input: #326cb4;
+  accent-family: var(--frame);
+  choice-mark: #15704d;
+  choice-shade: #ffdf8c;
+  title-start: #f0f0f0;
+  rail-start: #93add0;
+  worktop-end: #f0f0f0;
+  selected-body: #b9bec6;
+  text-band: #397ed854;
+  chrome-highlight: #ffffff;
+  ordinary-line: #6384b2;
+  dark-line: #626975;
+  selection-line: #336fb3;
+  on-accent-on-accent: #ffffff on #255fa6;
+  ink-on-paper: #1b2c43 on #fffefb;
+  ink-on-chrome: #3e4853 on #f0f0f0;
+
+  /* Public colour pairs read by program sheets, including Plan Paint.
+     Signals and document colours do not follow the interaction dye. */
+  muted-ink-on-paper: #4a545f on #ffffff;
+  ink-on-soft-paper: #1b2733 on #f8fbff;
+  ink-on-chrome-low: #153765 on #a3c1ec;
+  ink-on-near-white-stock: #1b2733 on #f4f4f5;
+  selection-ink-on-selection: #1b2c43 on #cfe2fa;
+  ink-on-gold: #153765 on #ffcf66;
+  signal-on-paper: #b4413c on #ffffff;
+  success-on-paper: #2e7d4f on #ffffff;
+  pending-ink-on-tint: #6d5200 on #fff4d6;
+  invalid-ink-on-tint: #9b1c1c on #fde4e1;
+  disabled-ink-on-chrome: #596671 on #f0f0f0;
+  disabled-ink-on-paper: #627997 on #ffffff;
+  command-link-ink-on-paper: #19528b on #ffffff;
+  chrome: #cadefb;
+  chrome-middle: #a5c4f1;
+  chrome-low: #769fdf;
+  shadow: #294b77;
+  focus: #1b2733;
+  reserved: active-gold role(ink-on-gold background);
+
+  strip-edge: #a0b6d5;
+  tab-edge: #7d98ba;
+  blueprint-ink: #e8f2ff;
+  blueprint-warning: #ffb4a8;
+  tab-active-edge: #6e86a8;
+  scroll-edge: #7897c5;
+  scroll-hot-edge: #4773ac;
+  scroll-down-edge: #335b91;
+  disabled-edge: #b4c3d7;
+  button-edge: #6384b2;
+  hot-edge: #3a78c2;
+  down-edge: #2f6db6;
+  track-edge: #426897;
+  panel-edge: #91aacd;
+  neutral-edge: #59759b;
+  frame-edge: #496c9f;
+  success-edge: #165520;
+  folder-shadow: #18386173;
+  error-edge: #6e1619;
+  color-scheme: light dark;
+}
+
+@relations {
+  text-on-layers: contrast(ink, every-layer, 4.5);
+  quiet-hover: near(rest, hover, 0, 0.14);
+  accent-apart: distinct(accent, reserved(active-gold), 0.03);
+}
+
+/* Command chrome deepens towards the foot. Menus take less
+   pigment and the status strip has a flat ground under one line. */
+tool-strip::part(face), quick-access-toolbar::part(face), binding-navigator::part(face) {
+  background: linear-gradient(to bottom, #f5f9ff, #e5f0ff 41%, #d8e8fc 62%, #c6dcf7);
+  border: 1px solid role(strip-edge);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 #ffffffb0;
+}
+menu-strip::part(face) {
+  background: linear-gradient(to bottom, #f5f9ff, #deebfd);
+  border: none;
+}
+status-strip::part(face) {
+  background: #eef3fa;
+  border: none;
+  box-shadow: inset 0 1px 0 #c3d3e8;
+}
+tool-strip-panel::part(face) {
+  background: linear-gradient(to bottom, #f7faff, var(--pearl));
+  border: none;
+}
+
+/* Plan Paint's blue rail, four command-plane stops and paired
+   keylines. The white tab meets the light end of the same gradient. */
+ribbon::part(tab-rail) {
+  background: role(rail-start);
+  border: none;
+}
+ribbon::part(command-plane) {
+  background: linear-gradient(to bottom, #e8f2ff, #cadefb 28%, #a5c4f1 62%, #769fdf);
+  border: none;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 #496c9f, 0 1px 1.5px #182b4340, 0 4px 6px #1b27333b;
+}
+ribbon::part(tab) {
+  /* Plan Paint seats a closed tab just below the rail's top edge.
+     The edge light and the cast shadow already describe the overlap. */
+  background-color: #9bb6da;
+  background-image: linear-gradient(to bottom, rgba(34, 70, 116, 0.15), rgba(0, 0, 0, 0) 72%);
+  border: none;
+  border-radius: 4px 4px 0 0;
+  taper: 5px role(frame-edge);
+  edge-shadow: 10px role(folder-shadow);
+  box-shadow: inset 0 1px 0 #ffffff80;
+}
+ribbon::part(tab):hover { background-color: #acc6e7; }
+ribbon::part(tab):state(selected) {
+  background: linear-gradient(to bottom, #ffffff, #e8f2ff);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+ribbon::part(tab-label):state(selected) { font-weight: 700; }
+
+/* The Help key is a separate action on the rail. A program that owns
+   its own Help button can give it the same role with ribbon-help. */
+@media (prefers-color-scheme: light) {
+  ribbon::part(help-button), button.ribbon-help::part(face) {
+    background: linear-gradient(to bottom, #f6faff, #d6e7fc 46%, #c4dcfb 51%, #adcaf0 88%, #c7dffb);
+  }
+  ribbon::part(help-button):hover, button.ribbon-help:hover::part(face) {
+    background: linear-gradient(to bottom, #ffffff, #e5f2ff 45%, #cce5ff 51%, #abd1fa 90%, #cfebff);
+  }
+  ribbon::part(help-button):active, button.ribbon-help:active::part(face),
+  button.ribbon-help:state(selected)::part(face) {
+    background: linear-gradient(to bottom, #98b5da, #b5cceb);
+  }
+  ribbon:disabled::part(help-button), button.ribbon-help:disabled::part(face) {
+    background: #edf0f4;
+  }
+}
+ribbon::part(application-button) {
+  background: linear-gradient(to bottom, #528be0, #173f88);
+  border: none;
+  border-radius: 4px 4px 0 0;
+}
+ribbon::part(group-region), ribbon::part(group-caption) {
+  background: #ffffff00;
+  border: none;
+  box-shadow: none;
+}
+ribbon::part(group-divider) {
+  primitive: etched-divider;
+  shade-line: rgb(53 75 111 / 67%);
+  light-line: rgb(255 255 255 / 88%);
+}
+
+ribbon-gallery::part(well) {
+  background: #ffffff;
+  border: 1px solid role(strip-edge);
+  border-radius: 2px;
+}
+backstage-view::part(column) {
+  background: linear-gradient(to bottom, #e8f2ff, #cadefb);
+  box-shadow: inset -1px 0 0 #6384b2;
+}
+
+/* The full channel includes the end targets. The narrow lip opposite
+   the shaded wall catches the light just before the returning edge.
+   Each target picks up its own face on hover. */
+h-scroll-bar, v-scroll-bar { glyph-color: role(ink-on-chrome foreground); }
+h-scroll-bar::role(track), v-scroll-bar::role(track) {
+  border: none;
+  border-radius: 0;
+  keylines: none;
+  box-shadow: none;
+}
+h-scroll-bar::role(actuator), v-scroll-bar::role(actuator) {
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+  keylines: none;
+}
+@media (prefers-color-scheme: light) {
+  h-scroll-bar::role(track) {
+    background: linear-gradient(to bottom, #a8b1bd, #c4cad3 14%, #d6dbe2 43%, #e1e5eb 76%, #dce0e6 93%, #c3cbd4);
+  }
+  v-scroll-bar::role(track) {
+    background: linear-gradient(to right, #a8b1bd, #c4cad3 14%, #d6dbe2 43%, #e1e5eb 76%, #dce0e6 93%, #c3cbd4);
+  }
+  h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
+    border: 1px solid role(scroll-edge);
+    border-radius: 3px;
+    keylines: role(chrome-highlight) oklch(from role(chrome-highlight) l c h / 0.45) oklch(from role(chrome-highlight) l c h / 0.42) role(chrome-highlight);
+    box-shadow: none;
+  }
+  v-scroll-bar::part(thumb) {
+    background: linear-gradient(to right, #f5faff, #d9e9fe 35%, #c9def9 48%, #b7d1f3 52%, #aec8ec 78%, #cde1f9);
+  }
+  h-scroll-bar::part(thumb) {
+    background: linear-gradient(to bottom, #f5faff, #d9e9fe 35%, #c9def9 48%, #b7d1f3 52%, #aec8ec 78%, #cde1f9);
+  }
+  v-scroll-bar::part(thumb):hover {
+    background: linear-gradient(to right, #ffffff, #dfedff 46%, #bcdcff 53%, #92bdf2 79%, #c3dfff);
+    border-color: role(scroll-hot-edge);
+  }
+  h-scroll-bar::part(thumb):hover {
+    background: linear-gradient(to bottom, #ffffff, #dfedff 46%, #bcdcff 53%, #92bdf2 79%, #c3dfff);
+    border-color: role(scroll-hot-edge);
+  }
+  h-scroll-bar::role(actuator):hover, v-scroll-bar::role(actuator):hover {
+    background: linear-gradient(to bottom, #f3f9ff, #b8d7fc);
+    border: 1px solid role(scroll-hot-edge);
+    box-shadow: inset 0 1px 0 #ffffff;
+  }
+  h-scroll-bar::part(thumb):active, h-scroll-bar::role(actuator):active {
+    background: linear-gradient(to bottom, #6c94ce, #a4c4ec 38%, #cce1fd 80%, #e5efff);
+    border: 1px solid role(scroll-down-edge);
+  }
+  v-scroll-bar::part(thumb):active, v-scroll-bar::role(actuator):active {
+    background: linear-gradient(to right, #6c94ce, #a4c4ec 38%, #cce1fd 80%, #e5efff);
+    border: 1px solid role(scroll-down-edge);
+  }
+  h-scroll-bar:disabled::part(thumb), v-scroll-bar:disabled::part(thumb) {
+    background: #edf0f3;
+    border-color: role(disabled-edge);
+    keylines: none;
+  }
+  h-scroll-bar:disabled, v-scroll-bar:disabled { glyph-color: role(ordinary-line); }
+
+
+  /* A short bevel, one cross-light and a clean tip pointing at the
+     scale. The tip is the index; the centre of the face stays clear. */
+  track-bar::part(thumb) {
+    background: linear-gradient(to right, #41669963, #ffffff53 14%, #ffffff00 53%, #3354812b 88%, #29466d73),
+                linear-gradient(to bottom, #ffffff, #dfedff 39%, #afcef5 44%, #8fb3df 63%, #547db4 71%, #294c7b);
+    border: 1px solid role(scroll-hot-edge);
+  }
+}
+
+/* A menu gutter a soft band graded across
+   behind the icons and check marks, with a light rule along its edge. */
+menu-strip::part(gutter) {
+  background: linear-gradient(to right, #f3f8ff, #e0edfb 85%, #d3e4f7);
+  box-shadow: inset -1px 0 0 #bbccdf;
+}
+
+/* Title strips (Office 2003): column headers, property groups, list
+   groups, the navigation pane's header, docking captions and the task
+   dialog's bands carry a soft vertical gradient with a crisp foot line. */
+list-view::part(column-header), tree-list-view::part(column-header), data-grid-view::part(column-header),
+object-view::part(column-header) {
+  background: linear-gradient(to bottom, #ffffff, #eff5fd 50%, #dee9f7);
+  box-shadow: inset -1px 0 0 #b2c4db, inset 0 -1px 0 #9cb3cf, inset 1px 1px 0 #ffffff;
+}
+list-view::part(column-header):hover, tree-list-view::part(column-header):hover,
+data-grid-view::part(column-header):hover, object-view::part(column-header):hover {
+  background: linear-gradient(to bottom, #f6faff, #dcebfb);
+}
+property-list::part(group-header), list-view::part(group-band) {
+  background: linear-gradient(to bottom, #f7faff, var(--pearl));
+  border: none;
+  box-shadow: inset 0 -1px 0 #cececc;
+}
+navigation-pane::part(header) {
+  background: linear-gradient(to bottom, #eef5ff, var(--caption));
+  box-shadow: inset 0 -1px 0 #bdbdbb;
+}
+navigation-pane::part(nav-page-face):hover {
+  background: linear-gradient(to bottom, #f9fcff, #c3dafa);
+}
+dock-site::part(caption) {
+  background: linear-gradient(to bottom, #f6faff, var(--caption));
+  border: 1px solid role(panel-edge);
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+dock-site::part(caption-accent) {
+  background: linear-gradient(to bottom, #b6d8fb, #658ecc);
+}
+dock-site::part(seam-bar) {
+  background: #eaeae8;
+}
+dock-site::part(flyout-face) {
+  background: #fdfdfb;
+  border: 1px solid role(panel-edge);
+  box-shadow: 0 2px 6px #2a2a2840;
+}
+dock-site::part(tile) {
+  background: linear-gradient(to bottom, #ffffff, #f0f0ee);
+  border: 1px solid role(neutral-edge);
+  border-radius: 2px;
+}
+splitter::part(face), split-container::part(seam) {
+  background: #ededeb;
+}
+task-dialog::part(caption-band) {
+  background: linear-gradient(to bottom, #ffffff, #f5f5f3);
+}
+task-dialog::part(button-band), task-dialog::part(footnote-band) {
+  background: #f5f5f3;
+  box-shadow: inset 0 1px 0 #d9d9d7;
+}
+window {
+  band-lit-color: var(--frame-line);
+}
+
+@media (prefers-color-scheme: dark) {
+  tool-strip::part(face), quick-access-toolbar::part(face), binding-navigator::part(face) {
+    background: linear-gradient(to bottom, #404c67, #333e57 48%, #293246 52%, #313d54);
+    border-color: role(panel-edge);
+    box-shadow: inset 0 1px 0 #ffffff1c, 0 1px 0 #ffffff0c;
+  }
+  menu-strip::part(face) {
+    background: linear-gradient(to bottom, #30394e, #283044);
+    box-shadow: inset 0 -1px 0 #1d1d1b;
+  }
+  status-strip::part(face) {
+    background: linear-gradient(to bottom, role(rail-start), oklch(from var(--frame) 0.290 0.031 h));
+    box-shadow: inset 0 1px 0 #4c4c4a;
+  }
+  tab-control::part(tab):hover, page-strip::part(tab):hover, ribbon::part(tab):hover {
+    background: linear-gradient(to bottom, #506080, #374865);
+    border-color: role(hot-edge);
+  }
+  ribbon-gallery::part(well) {
+    background: #161718;
+    border-color: role(panel-edge);
+  }
+  backstage-view::part(column) {
+    background: linear-gradient(to bottom, #30394e, #252e42);
+  }
+  h-scroll-bar::role(track) {
+    background: linear-gradient(to bottom, #080c15, #101624 14%, #1a2030 43%, #23293a 76%, #1e2532 93%, #151b2b);
+  }
+  v-scroll-bar::role(track) {
+    background: linear-gradient(to right, #080c15, #101624 14%, #1a2030 43%, #23293a 76%, #1e2532 93%, #151b2b);
+  }
+  h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
+    border: 1px solid role(scroll-edge);
+    border-radius: 3px;
+    keylines: none;
+    box-shadow: none;
+  }
+  h-scroll-bar::part(thumb) {
+    background: linear-gradient(to bottom, #586480eb, #3a445ceb 48%, #283044eb 52%, #343e54eb);
+  }
+  v-scroll-bar::part(thumb) {
+    background: linear-gradient(to right, #586480eb, #3a445ceb 48%, #283044eb 52%, #343e54eb);
+  }
+  h-scroll-bar::role(actuator):hover, v-scroll-bar::role(actuator):hover {
+    background: linear-gradient(to bottom, #707e9ef5, #4c5874f5 48%, #364058f5 52%, #46526cf5);
+    border: 1px solid role(scroll-hot-edge);
+  }
+  h-scroll-bar::part(thumb):hover {
+    background: linear-gradient(to bottom, #707e9ef5, #4c5874f5 48%, #364058f5 52%, #46526cf5);
+    border-color: role(hot-edge);
+  }
+  v-scroll-bar::part(thumb):hover {
+    background: linear-gradient(to right, #707e9ef5, #4c5874f5 48%, #364058f5 52%, #46526cf5);
+    border-color: role(hot-edge);
+  }
+  h-scroll-bar::part(thumb):active, h-scroll-bar::role(actuator):active {
+    background: linear-gradient(to bottom, #283044eb, #283044eb 48%, #3a445ceb 52%, #586480eb);
+  }
+  v-scroll-bar::part(thumb):active, v-scroll-bar::role(actuator):active {
+    background: linear-gradient(to right, #283044eb, #283044eb 48%, #3a445ceb 52%, #586480eb);
+  }
+  h-scroll-bar:disabled::part(thumb), v-scroll-bar:disabled::part(thumb) {
+    background: #30343e;
+    border-color: role(disabled-edge);
+  }
+
+  menu-strip::part(gutter) {
+    background: linear-gradient(to right, #3c4760, #30394e 85%, #283044);
+    box-shadow: inset -1px 0 0 #4c4c4a;
+  }
+  :family(choice)::role(actuator), numeric-up-down::role(actuator),
+  domain-up-down::role(actuator) {
+    background: linear-gradient(to bottom, #586480eb, #3a445ceb 48%, #283044eb 52%, #343e54eb);
+    border-color: role(button-edge);
+  }
+  :family(choice)::role(actuator):hover, numeric-up-down::role(actuator):hover, domain-up-down::role(actuator):hover {
+    background: linear-gradient(to bottom, #415572, #36475f);
+    border-color: role(hot-edge);
+  }
+  :family(choice)::role(actuator):active, :family(choice)::role(actuator):open, numeric-up-down::role(actuator):active, domain-up-down::role(actuator):active {
+    background: linear-gradient(to bottom, #2b3a50, #33445c);
+    border-color: role(hot-edge);
+  }
+  :family(choice)::role(actuator):disabled, numeric-up-down:disabled::role(actuator), domain-up-down:disabled::role(actuator) {
+    background: #30394a;
+    border-color: role(strip-edge);
+  }
+  track-bar::part(thumb) {
+    background: linear-gradient(to bottom, #a2bae3, #5b7fb5 48%, #2e4c7e 52%, #49689e 72%, #adc4e6);
+    border-color: role(neutral-edge);
+  }
+  list-view::part(column-header), tree-list-view::part(column-header), data-grid-view::part(column-header),
+  object-view::part(column-header) {
+    background: linear-gradient(to bottom, #404c67, #333e57 48%, #293246 52%, #313d54);
+    box-shadow: inset -1px 0 0 #161d2d, inset 0 -1px 0 #161d2d, inset 1px 1px 0 #ffffff14;
+  }
+  list-view::part(column-header):hover, tree-list-view::part(column-header):hover,
+  data-grid-view::part(column-header):hover, object-view::part(column-header):hover {
+    background: linear-gradient(to bottom, #526789, #394d6e);
+  }
+  property-list::part(group-header), list-view::part(group-band) {
+    background: linear-gradient(to bottom, #374058, #293248);
+    box-shadow: inset 0 -1px 0 #51514f;
+  }
+  navigation-pane::part(header) {
+    background: linear-gradient(to bottom, #3e4964, #30394e);
+    box-shadow: inset 0 -1px 0 #575755;
+  }
+  navigation-pane::part(nav-page-face):hover {
+    background: linear-gradient(to bottom, #385a89, #2e4668);
+  }
+  dock-site::part(caption) {
+    background: linear-gradient(to bottom, #404c67, #333e57 48%, #293246 52%, #313d54);
+    border-color: role(tab-edge);
+    box-shadow: inset 0 1px 0 #ffffff14;
+  }
+  dock-site::part(caption-accent) {
+    background: linear-gradient(to bottom, #5f8bc8, #325898);
+  }
+  dock-site::part(seam-bar) {
+    background: #383836;
+  }
+  dock-site::part(flyout-face) {
+    background: #343432;
+    border-color: role(panel-edge);
+    box-shadow: 0 2px 6px #00000080;
+  }
+  dock-site::part(tile) {
+    background: linear-gradient(to bottom, #434341, #383836);
+    border-color: role(neutral-edge);
+  }
+  splitter::part(face), split-container::part(seam) {
+    background: #383836;
+  }
+  task-dialog::part(caption-band) {
+    background: linear-gradient(to bottom, #30394e, #283044);
+  }
+  task-dialog::part(button-band), task-dialog::part(footnote-band) {
+    background: #30302e;
+    box-shadow: inset 0 1px 0 #4c4c4a;
+  }
+  window {
+    band-lit-color: oklch(from var(--frame) 0.724 0.088 h);
+  }
+}
+/* Indicator lamps (follow-up 4): an Office 2003 bezel. The lens is dark
+   glass off; on and error light only the lens, the only saturated colour
+   here. */
+indicator-lamp::part(bezel) {
+  background: linear-gradient(to bottom, #c3d3e8, #f3f7fc);
+  border: 1px solid role(scroll-edge);
+}
+indicator-lamp::part(lens) {
+  background: radial-gradient(circle at 40% 35%, #7f8893, #2e343b 70%);
+  border: 1px solid role(track-edge);
+}
+indicator-lamp::part(lens):state(on) {
+  background: radial-gradient(circle at 40% 35%, #dcf7d9, #2e9e3e 50%, #1b6a26);
+  border: 1px solid role(success-edge);
+  box-shadow: inset 0 0 2px #dcf7d9b0;
+}
+indicator-lamp::part(lens):state(error) {
+  background: radial-gradient(circle at 40% 35%, #fbdcdd, #d13438 50%, #8a1d20);
+  border: 1px solid role(error-edge);
+  box-shadow: inset 0 0 2px #fbdcddb0;
+}
+/* The pinpoint: a tiny status light, no bezel. Out, a muted Office 2003
+   blue-grey dot; lit, the lamp's colour, flat, with a pale core. */
+indicator-lamp::part(lens):state(pinpoint) {
+  background: #9aabc2;
+  border: none;
+  box-shadow: inset 0 0 1px #ffffff50;
+}
+indicator-lamp::part(lens):state(on):state(pinpoint) {
+  background: radial-gradient(circle at 50% 50%, #dcf7d9, #2e9e3e 60%);
+  border: none;
+  box-shadow: inset 0 0 1px #dcf7d980;
+}
+indicator-lamp::part(lens):state(error):state(pinpoint) {
+  background: radial-gradient(circle at 50% 50%, #fbdcdd, #d13438 60%);
+  border: none;
+  box-shadow: inset 0 0 1px #fbdcdd80;
+}
+/* A radio choice drawn with lamps (RadioButton's lamp look): the well is
+   the lamp's Office 2003 bezel and the mark its lens, dark glass until the
+   option is chosen, then lit green. */
+radio-button::part(well):state(lamp), radio-button:checked::part(well):state(lamp) {
+  background: linear-gradient(to bottom, #c3d3e8, #f3f7fc);
+  border: 1px solid role(scroll-edge);
+}
+radio-button::part(indicator):state(lamp) {
+  background: radial-gradient(circle at 40% 35%, #7f8893, #2e343b 70%);
+  border: 1px solid role(track-edge);
+}
+radio-button:checked::part(indicator):state(lamp) {
+  background: radial-gradient(circle at 40% 35%, #dcf7d9, #2e9e3e 50%, #1b6a26);
+  border: 1px solid role(success-edge);
+  box-shadow: inset 0 0 2px #dcf7d9b0;
+}
+/* A content surface whose frame is not current (ContentSurface: stale,
+   abandoned or failed, the interrupted state) keeps its last frame under a
+   veil of black at three eighths, legible beneath it, with the status
+   caption in white over it. High contrast covers the frame in its plate
+   and writes the caption in its text colour instead. */
+content-surface::part(veil):state(interrupted) {
+  scrim-color: rgb(0 0 0 / 38%);
+}
+content-surface::part(caption):state(interrupted) {
+  color: role(on-accent-on-accent foreground);
+}
+
+.print-ink { color: role(ink-on-paper foreground); }
+.title-text { font-size: 15px; font-weight: 700; }
+.pane-heading { font-size: 14px; font-weight: 700; }
+button.navigation-key::part(face) { border-radius: 14px; }
+@media (prefers-color-scheme: light) {
+  button.navigation-key::part(face) {
+    background: linear-gradient(to bottom, #ffffff, #dce8f5 50%, #c3d6ec 51%, #d9e6f4);
+    keylines: none;
+    box-shadow: 0 1px 1px #2a2a2833;
+  }
+  button.navigation-key::part(face):hover {
+    background: linear-gradient(to bottom, #fbfdff, #d5e7f9 50%, #b8d3f0 51%, #c5dcf5);
+    border-color: role(down-edge);
+  }
+  button.navigation-key::part(face):active {
+    background: linear-gradient(to bottom, #a3bfdd, #e1effd);
+    box-shadow: inset 0 2px 2px #143f7140;
+  }
+  button.navigation-key:disabled::part(face) {
+    background: linear-gradient(to bottom, #fafaf9, #ececea);
+    border-color: role(panel-edge);
+    box-shadow: none;
+  }
+  button.navigation-key { glyph-color: role(selection-line); }
+  button.navigation-key:disabled { glyph-color: role(ordinary-line); }
+}
+
+
+.page-title { font-size: 17px; font-weight: 700; }
+
+@media (prefers-color-scheme: light) {
+  /* An editor owns one outline. Its actuator seats against the well.
+     Calendar, flags, checked, lookup and popup editors expose this role. */
+  :family(choice)::role(actuator), numeric-up-down::role(actuator), domain-up-down::role(actuator) {
+    background: linear-gradient(to bottom, #f6faff, #d5e6fc 47%, #bed7fa 51%, #cfe3fb);
+    border: 1px solid role(scroll-edge);
+    keylines: role(chrome-highlight) oklch(from role(chrome-highlight) l c h / 0.39) oklch(from role(chrome-highlight) l c h / 0.39) role(chrome-highlight);
+    box-shadow: none;
+  }
+  :family(choice)::role(actuator):hover, numeric-up-down::role(actuator):hover,
+  domain-up-down::role(actuator):hover {
+    background: linear-gradient(to bottom, #ffffff, #d9edff 47%, #b1d4fe 52%, #cce5ff);
+    border-color: role(hot-edge);
+  }
+  :family(choice)::role(actuator):active, :family(choice)::role(actuator):open,
+  numeric-up-down::role(actuator):active, domain-up-down::role(actuator):active {
+    background: linear-gradient(to bottom, #94b6e0, #d1e3fc);
+    border-color: role(down-edge);
+    keylines: none;
+    box-shadow: inset 0 2px 2px #35528252;
+  }
+  :family(choice)::role(actuator):disabled, numeric-up-down:disabled::role(actuator),
+  domain-up-down:disabled::role(actuator) {
+    background: #edf0f4;
+    border-color: role(disabled-edge);
+    keylines: none;
+    box-shadow: none;
+  }
+}
+check-box::part(well) { border-radius: 3px; }
+radio-button::part(well) { border-radius: 8px; }
+/* Round the exposed end only. A single key and a split column
+   share the actuator material but have different corner ownership. */
+:family(choice)::part(drop-down), :family(choice)::part(actuator) {
+  border-radius: 0 4px 4px 0;
+}
+numeric-up-down::part(increment-arrow), domain-up-down::part(up-arrow), date-time-picker::part(increment-arrow) {
+  border-radius: 0 4px 0 0;
+}
+numeric-up-down::part(decrement-arrow), domain-up-down::part(down-arrow), date-time-picker::part(decrement-arrow) {
+  border-radius: 0 0 4px 0;
+}
+list-box::part(well), list-view::part(well), .choice-list::role(well) {
+  border-radius: 5px;
+}
+@media (prefers-color-scheme: light) {
+  .choice-list::role(well) {
+    border: 1px solid role(ordinary-line);
+    box-shadow: inset 0 1px 2px #192a441c;
+  }
+}
+check-box::part(indicator):checked, check-box::part(indicator):state(indeterminate),
+radio-button::part(indicator):checked {
+  glyph-color: role(choice-mark);
+}
+check-box:disabled::part(indicator), radio-button:disabled::part(indicator) {
+  color: role(disabled-edge);
+  glyph-color: role(disabled-edge);
+}
+button:default::part(face) {
+  box-shadow: 0 1px 0 #162d53ac, 0 3px 4px #152c4e63;
+}
+button:default:active::part(face) {
+  box-shadow: inset 0 2px 3px #0c1e4385, inset 0 -1px 0 #ffffff7d;
+}
+button:default:disabled::part(face) { box-shadow: none; }
+
+/* A numbered marker takes the progress track until reached and
+   the progress fill at the current step. Completed steps have a
+   check in a much quieter seat. Their connecting line stays lit. */
+wizard::part(caption) { font-weight: 700; }
+wizard::part(divider), step-indicator::part(divider) {
+  border: 1px solid role(group-line);
+}
+step-indicator::part(divider):state(selected) {
+  border: 1px solid role(rating-mark);
+}
+step-indicator::part(chip) { border-radius: 12px; }
+step-indicator::part(chip):checked {
+  background: role(text-band);
+  border: 1px solid role(rating-mark);
+  keylines: none;
+  box-shadow: inset 0 1px 1px #10234c18;
+}
+step-indicator::part(glyph):checked { glyph-color: role(rating-mark); }
+step-indicator::part(caption):state(selected) { font-weight: 700; }
+step-indicator::part(caption):checked { font-weight: 400; }
+
+/* The width of the wedge does not change while it travels. */
+track-bar::part(thumb) {
+  border-radius: 2px;
+  clip-path: path(box 12 12, "M1.5 0 H10.5 Q12 0 12 1.5 V6.5 L6 12 L0 6.5 V1.5 Q0 0 1.5 0 Z");
+  keylines: none;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: light) {
+  track-bar::part(track) {
+    background: #ccd9eb;
+    border: none;
+    border-radius: 3px;
+    keylines: none;
+    box-shadow: inset 0 1px 1px #28365439;
+  }
+  track-bar::part(fill) {
+    background: role(selection-line);
+    border: none;
+    border-radius: 2px;
+    box-shadow: none;
+    keylines: none;
+  }
+}
+
+/* This theme chooses a fine command face. The control supplies states.
+   The pressed rule settles at once even if the pointer has just arrived. */
+ribbon::part(command-face), ribbon::part(command-arrow), ribbon::part(group-button),
+ribbon::part(tab-hover), ribbon-gallery::part(item-face) {
+  primitive: dithered-bulge;
+  amplitude: 0;
+  transition: amplitude follow(75ms);
+}
+ribbon::part(command-face):hover, ribbon::part(command-arrow):hover,
+ribbon::part(group-button):hover, ribbon::part(tab-hover):hover,
+ribbon-gallery::part(item-face):hover {
+  primitive: dithered-bulge;
+  amplitude: 1;
+}
+ribbon::part(command-face):active, ribbon::part(command-arrow):active,
+ribbon::part(group-button):active, ribbon::part(tab-hover):active,
+ribbon-gallery::part(item-face):active {
+  primitive: dithered-bulge;
+  amplitude: 1;
+  transition: none;
+}
+menu-strip::part(menu-item):open, menu-strip::part(menu-item):active,
+menu-strip::part(menu-item):state(selected) {
+  primitive: material;
+  transition: none;
+}
+
+/* The same gallery control can stand on its own or in a ribbon.
+   Only a gallery on that blue plane carries the active tool plate. */
+ribbon-gallery::part(item-face):state(selected),
+tool-strip::part(item-face):checked {
+  primitive: material;
+  transition: none;
+  background: linear-gradient(to bottom, #c5ddf8, #e6f3ff);
+  border: 1px solid role(scroll-hot-edge);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px #25476545;
+}
+
+/* A text range is a continuous band, even across short lines.
+   Only item faces, rows and cells take the travelling field below.
+   Match highlighting inside a row is also a run of characters. */
+:family(selection)::role(selection):state(selected),
+:family(selection)::role(selection):hover {
+  primitive: material;
+  background: role(text-band);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  keylines: none;
+}
+
+/* Keep a choice on paper while the pointer looks elsewhere. Only
+   the row under the pointer gets the scoop. A menu command has no
+   persistent choice. The ribbon owns its own command lighting. */
+list-view::part(text):state(selected), list-box::part(label):state(selected),
+checked-list-box::part(label):state(selected) {
+  font-weight: 700;
+}
+.choice-list::part(label):state(selected) { font-weight: 700; }
+:family(selection)::role(face):state(selected),
+:family(selection)::part(row):state(selected),
+:family(selection)::part(property-row):state(selected),
+:family(selection)::part(cell):state(selected),
+:family(selection)::part(cell-selection):state(selected) {
+  primitive: material;
+  background: role(text-band);
+  border: none;
+  border-bottom: 1px solid role(ordinary-line);
+  border-radius: 0;
+  keylines: none;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: light) {
+  :family(selection)::role(face):hover,
+  :family(selection)::part(row):hover,
+  :family(selection)::part(property-row):hover,
+  :family(selection)::part(cell):hover,
+  :family(selection)::part(cell-selection):hover,
+  menu-strip::part(menu-item):hover,
+  :family(menu-item)::role(selection):hover {
+    primitive: dithered-plate;
+    plate-backing: 0;
+    lit-1: #cfdef6;
+    lit-2: #e4efff;
+    lit-3: #f8fbff;
+    shaded-1: #8fb7ea;
+    shaded-2: #538ad2;
+    shaded-3: #285da6;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  list-view::part(text):hover, list-view::part(sub-item-text):hover, list-box::part(label):hover {
+    text-shadow: 0 0 3px #ffffffb0 spread(1px);
+  }
+  tool-strip::part(item-face):hover { primitive: dithered-bulge; }
+  ribbon::part(command-face):checked, ribbon ribbon-gallery::part(item-face):state(selected) {
+    primitive: dithered-plate;
+    transition: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    ink-on-chrome: #e4ebf5 on #242526;
+    ink-on-chrome-low: #e4ebf5 on #182c51;
+    selection-ink-on-selection: #eaeae8 on #233e60;
+    disabled-ink-on-chrome: #a4abba on #242526;
+    chrome: #385a9c;
+    chrome-middle: #2a4986;
+    chrome-low: #182c51;
+    shadow: #040915;
+    focus: #e4ebf5;
+    choice-mark: #e4ebf5;
+    choice-shade: #ffe2a0;
+    group-line: #546176;
+    choice-down-line: #89addd;
+    rating-mark: #91bbff;
+    hot-rating: #bdd9ff;
+    title-start: #242526;
+    rail-start: #283048e4;
+    folder-shadow: #020a1bab;
+    worktop-end: #242526;
+    selected-body: #213e65;
+    text-band: #5899ed68;
+    strip-edge: #555864;
+    tab-edge: #747883;
+    tab-active-edge: #80a1c2;
+    scroll-edge: #ffffff5c;
+    scroll-hot-edge: #8cb5e8;
+    scroll-down-edge: #99c6ef;
+    disabled-edge: #434755;
+    button-edge: #878891;
+    hot-edge: #78afe6;
+    down-edge: #90c4f6;
+    track-edge: #262b31;
+    panel-edge: #575f70;
+    neutral-edge: #888886;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  tool-strip-panel::part(face) {
+    background: linear-gradient(to bottom, #393b41, #2a2d33);
+    border: none;
+    box-shadow: 0 2px 2px #080c1670;
+  }
+  ribbon::part(command-face):checked, ribbon ribbon-gallery::part(item-face):state(selected) {
+    primitive: dithered-plate;
+    transition: none;
+    plate-top: #fff4d6;
+    plate-bottom: #f2c766;
+    plate-border: #8a6a22;
+  }
+  ribbon::part(command-label):checked, ribbon ribbon-gallery::part(item-label):state(selected) {
+    color: role(ink-on-paper foreground);
+  }
+}
+
+/* The thumb of a composite switch stays light on both positions
+   of the fixed track, in either scheme. */
+:family(choice)::role(thumb) {
+  background: linear-gradient(to bottom, #ffffff, #f0f5fd);
+  border: 1px solid role(ordinary-line);
+  box-shadow: 0 1px 1px #12233a60;
+  keylines: none;
+}
+
+/* Shared surfaces and marks. GroupBox alone draws the interrupted
+   frame, keeping its caption gap clear. */
+list-view::part(check), checked-list-box::part(check) {
+  glyph-color: role(choice-mark);
+}
+rating::part(item) { glyph-color: role(ordinary-line); }
+rating::part(item):state(selected) { glyph-color: role(rating-mark); }
+rating::part(item):state(selected):hover { glyph-color: role(hot-rating); }
+rating:disabled::part(item) { glyph-color: role(disabled-edge); }
+check-box::part(indicator):state(toggle), radio-button::part(indicator):state(toggle),
+toggle-switch::part(thumb) {
+  color: role(chrome-highlight);
+}
+tab-control::part(tab-label):state(selected), page-strip::part(tab-label):state(selected),
+tree-view::part(label):state(selected) { font-weight: 700; }
+page-strip::part(rail), tab-control::part(face) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+tab-control::part(display) {
+  background: #ffffff;
+  border: 1px solid role(ordinary-line);
+  border-radius: 0 4px 4px 4px;
+  box-shadow: none;
+}
+group-box::part(face) {
+  background: #ffffff;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  keylines: none;
+}
+group-box::part(edge) {
+  border: 1px solid role(group-line);
+}
+group-box::part(caption) { background: transparent; }
+
+@media (prefers-color-scheme: light) {
+  /* Segments share one track and one movable active face. */
+  choice-group::part(track) {
+    background: linear-gradient(to bottom, #dde7f4, #f8fbff);
+    border: 1px solid role(ordinary-line);
+    border-radius: 6px;
+    keylines: none;
+    box-shadow: inset 0 1px 2px #23334b3a;
+  }
+  choice-group::part(selection) {
+    background: linear-gradient(to bottom, #b6d1f2, #c9e1fc 38%, #e6f2ff);
+    border: 1px solid role(scroll-hot-edge);
+    border-radius: 4px;
+    keylines: none;
+    box-shadow: inset 0 2px 2px #263f683b;
+  }
+  /* The cap slides on a coloured track. It is never screened. */
+  check-box::part(well):state(toggle), radio-button::part(well):state(toggle),
+  toggle-switch::part(track) {
+    background: linear-gradient(to bottom, #91aaca, #bdd4ee);
+    border: 1px solid role(scroll-hot-edge);
+    keylines: none;
+    box-shadow: inset 0 1px 2px #2648734a;
+  }
+  check-box:checked::part(well):state(toggle), radio-button:checked::part(well):state(toggle),
+  toggle-switch::part(track):checked {
+    background: linear-gradient(to bottom, #174482, #2861ad 45%, #3877c4);
+    border-color: role(choice-down-line);
+    box-shadow: inset 0 1px 2px #102e615c;
+  }
+  check-box:disabled::part(well):state(toggle), radio-button:disabled::part(well):state(toggle),
+  toggle-switch:disabled::part(track) {
+    background: role(disabled-edge);
+    border-color: role(ordinary-line);
+    box-shadow: none;
+  }
+
+  /* Folders keep their own surfaces, including inside a narrow navigator. */
+  tab-control::part(tab), page-strip::part(tab) {
+    primitive: material;
+    background: linear-gradient(to bottom, #e9f1fb, #c6d7ee 94%, #a9bed9);
+    border: 1px solid role(ordinary-line);
+    border-radius: 4px 4px 0 0;
+    keylines: none;
+    box-shadow: inset 0 1px 0 #ffffffbd;
+  }
+  tab-control::part(tab):hover, page-strip::part(tab):hover {
+    background: linear-gradient(to bottom, #fcfdff, #d5e9ff);
+    border-color: role(tab-active-edge);
+  }
+  tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
+    primitive: material;
+    background: #ffffff;
+    border: 1px solid role(ordinary-line);
+    border-radius: 4px 4px 0 0;
+    box-shadow: inset 0 2px 0 #7199d2;
+  }
+  /* Spinner positions use the same white paper as an unlit ring. */
+  spinner::role(track), progress-ring::part(track) {
+    background: #f6f9fd;
+    border: 1px solid role(scroll-edge);
+    keylines: none;
+    box-shadow: none;
+  }
+  spinner::part(activity), progress-ring::part(fill), progress-ring::part(activity) {
+    background: linear-gradient(to bottom, #528be0, #2358a4 57%, #183f87);
+    border: 1px solid role(frame-edge);
+    box-shadow: none;
+  }
+}
+
+/* At night the ink and paper trade places while their roles stay put. */
+@media (prefers-color-scheme: dark) {
+  /* Night separates the fixed material from the light on its edges.
+     Depth keeps the capsule faces and uses its own cool blue light. */
+  button::part(glyph), ribbon::part(help-label) {
+    color: role(ink-on-chrome foreground);
+    glyph-color: role(ink-on-chrome foreground);
+  }
+  button.navigation-key { glyph-color: role(hot-rating); }
+  button.navigation-key::part(glyph) {
+    glyph-color: role(hot-rating);
+  }
+  button.navigation-key:hover { glyph-color: role(chrome-highlight); }
+  button.navigation-key:disabled { glyph-color: role(disabled-ink-on-chrome foreground); }
+  button:disabled::part(glyph), button.navigation-key:disabled::part(glyph) {
+    glyph-color: role(disabled-ink-on-chrome foreground);
+  }
+  list-box::part(well), list-view::part(well), tree-view::part(face),
+  :family(editor)::role(well), :family(choice)::role(well) { background: #161718; }
+  group-box::part(face) { background: #2e2f30; }
+  tab-control::part(display) { background: #232a35; }
+  tab-control::part(tab), page-strip::part(tab) {
+    primitive: material;
+    background: linear-gradient(to bottom, #465977, #384860);
+    border: 1px solid role(ordinary-line);
+    border-radius: 4px 4px 0 0;
+    box-shadow: inset 0 1px 0 #ffffff36;
+  }
+  tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
+    background: #232a35;
+    box-shadow: inset 0 2px 0 #9dbfee;
+  }
+  /* A cool return at the foot keeps the closed tabs behind the
+     active sheet. The Help key keeps the capsule's reflection. */
+  ribbon::part(tab-rail) {
+    background: linear-gradient(to bottom, #283048e4, #101422ec);
+    box-shadow: inset 0 1px 0 #a7c3fb31;
+  }
+  ribbon::part(tab) {
+    background: linear-gradient(to bottom, #232d42, #343e54 72%);
+    taper: 5px role(scroll-edge);
+    edge-shadow: 10px role(folder-shadow);
+  }
+  ribbon::part(application-button) {
+    background: linear-gradient(to bottom, #476abc, #2a4ea8 48%, #17347f 52%, #3a5fbd);
+  }
+  ribbon::part(tab):state(selected) { background: linear-gradient(to bottom, #526eae, #385a9c); }
+  ribbon::part(command-plane) {
+    background: linear-gradient(to bottom, #385a9c, #2a4986 28%, #1c3564 68%, #182c51);
+    box-shadow: inset 0 -1px 0 #708cc64f, 0 1px 1.5px #03081682, 0 4px 6px #04091599;
+  }
+  choice-group::part(selection), ribbon-gallery::part(item-face):state(selected), tool-strip::part(item-face):checked {
+    background: linear-gradient(to bottom, #355b89, #213d6a 48%, #1c355d 52%, #315480);
+    border: 1px solid role(scroll-hot-edge);
+    border-radius: 4px;
+    keylines: none;
+    box-shadow: inset 0 1px 0 #ffffff22;
+  }
+  check-box::part(well):state(toggle), radio-button::part(well):state(toggle),
+  toggle-switch::part(track) {
+    background: linear-gradient(to bottom, #1a2233, #334058);
+    border: 1px solid role(dark-line);
+    keylines: none;
+    box-shadow: inset 0 1px 2px #00000050;
+  }
+  check-box:checked::part(well):state(toggle), radio-button:checked::part(well):state(toggle),
+  toggle-switch::part(track):checked {
+    background: linear-gradient(to bottom, #17347f, #2958ae 48%, #407ac4);
+    border-color: role(choice-down-line);
+  }
+  :family(selection)::role(face):hover,
+  :family(selection)::part(row):hover,
+  :family(selection)::part(property-row):hover,
+  :family(selection)::part(cell):hover,
+  :family(selection)::part(cell-selection):hover,
+  menu-strip::part(menu-item):hover,
+  :family(menu-item)::role(selection):hover {
+    primitive: dithered-plate;
+    plate-backing: 0;
+    lit-1: #34547f;
+    lit-2: #2f4465;
+    lit-3: #263448;
+    shaded-1: #477dbf;
+    shaded-2: #5ca5ff;
+    shaded-3: #abd6ff;
+  }
+}
+
+/* Recess only the actual list. PictureBox requires no tray. */
+@media (prefers-color-scheme: light) {
+  list-box::part(well), list-view::part(well), tree-view::part(face) {
+    border: 1px solid role(ordinary-line);
+    box-shadow: inset 1px 2px 3px #21344938, 0 1px 0 #ffffff;
+  }
+}
+
+/* Paint the spaces between the strips. Protect the actual sampled
+   colours from the editor's lighting and the control's hover wash. */
+color-picker::part(region) {
+  primitive: material;
+  background: #f5f5f6;
+  border: 1px solid role(ordinary-line);
+  border-radius: 2px;
+  box-shadow: none;
+}
+color-picker::part(field), color-picker::part(hue-track),
+color-picker::part(alpha-track), color-picker::part(swatch), color-value-editor::part(swatch) {
+  box-shadow: none;
+  keylines: none;
+  border-radius: 0;
+}
+color-picker::part(field-thumb), color-picker::part(field-thumb):active {
+  background: radial-gradient(circle closest-side, #ffffff00 50%, #111c37b0 55%, #ffffff 60%, #ffffff 78%, #1b2733 83%);
+  border: none;
+  box-shadow: none;
+  keylines: none;
+  border-radius: 5px;
+}
+color-picker::part(hue-thumb), color-picker::part(alpha-thumb),
+color-picker::part(hue-thumb):active, color-picker::part(alpha-thumb):active {
+  background: linear-gradient(to right, #ffffff, #f1f4fa 14%, #202842 22%, #202842 78%, #f1f4fa 86%, #ffffff);
+  border: 1px solid role(dark-line);
+  clip-path: path(box 18 6, "M0 0 H2 L6 3 L2 6 H0 Z M18 0 H16 L12 3 L16 6 H18 Z");
+  border-radius: 0;
+  keylines: none;
+  box-shadow: none;
+}
+
+* {
+  font-family: Selawik;
+  font-size: 12.5px;
+}
+
+/* Keep the control role for the command and heading typeface. Object
+   labels use the compact text measure of the two-line icon cell. */
+button, group-box { font-family: Selawik, control; }
+object-view { font-size: 11px; }
+
+/* The active title and Backstage belong to the command plane. Paper
+   stays distinguishable from the list of places at its left. */
+.window-frame {
+  background: role(chrome);
+  border: none;
+}
+.window-frame.active {
+  background: linear-gradient(to bottom, role(chrome), role(chrome-middle));
+  box-shadow: inset 0 1px 0 #ffffff88, inset 0 -1px 0 role(chrome-low);
+}
+.window-frame label { color: role(ink-on-chrome); }
+backstage-view::part(page) { background: #ffffff; border: none; }
+@media (prefers-color-scheme: dark) {
+  backstage-view::part(page) { background: #242526; }
+}
+
+radial-gauge, dial { glyph-color: role(ink-on-chrome foreground); }
+dial::part(needle) {
+  needle-shape: line;
+  stroke-width: 3px;
+}
+
+/* The card is a printed object. Its material and lettering travel
+   together through a turn, independently of the host colour. */
+business-card::part(stock) {
+  background: pattern(paper-fibre, #e9e3d2, #d6cdb4, 48px);
+  border: 1px solid oklch(from role(ordinary-line) 0.806 0.039 88);
+  box-shadow: inset 0 1px 0 #f7f3e8;
+}
+business-card::part(vendor-name), business-card::part(product) {
+  color: oklch(from role(ink-on-paper foreground) 0.22 0.008 77);
+}
+business-card::part(vendor-name):hover {
+  color: oklch(from role(ink-on-paper foreground) 0.493 0.100 74);
+}
+business-card::part(close-mark) {
+  glyph-color: role(ink-on-paper foreground);
+}
+business-card::part(close-mark):hover {
+  glyph-color: role(signal-on-paper foreground);
+}
+business-card::part(website) {
+  color: role(command-link-ink-on-paper foreground);
+}
+business-card::part(copyright) {
+  muted-color: role(muted-ink-on-paper foreground);
+}
+business-card::part(rule) {
+  background: #8c836f;
+  border: none;
+}
+business-card::part(remark) {
+  color: oklch(from role(ink-on-paper foreground) 0.95 0.015 91);
+}
+
+/* Danger is a signal in both schemes. Keep the warning glyph readable
+   over the lit area even when the action colour is also warm. */
+button::part(face):state(danger) {
+  background: radial-gradient(circle at 50% 65%, #f3bdb3, #f8e7e4 80%);
+  border-color: role(signal-on-paper foreground);
+  glow: #e2412c 4px;
+  glow-placement: over;
+}
+button::part(label):state(danger) {
+  color: role(invalid-ink-on-tint foreground);
+}
+
+/* Diagram paper and its ink are content. Use the blueprint and
+   slate variants' own light links, selection halos and alarm colours. */
+node-canvas::part(region) {
+  fill-color: #fbfcfd;
+  grid-spacing: 16px;
+  grid-band: 6px;
+}
+node-canvas::part(grid-minor) {
+  stroke-color: oklch(from role(ordinary-line) l c h / 0.22);
+  stroke-width: 1px;
+}
+node-canvas::part(grid-major) {
+  stroke-color: oklch(from role(ordinary-line) l c h / 0.45);
+}
+node-canvas.blue::part(region) {
+  fill-color: #1f4f8f;
+}
+node-canvas.blue::part(grid-minor) {
+  stroke-color: oklch(from role(chrome-highlight) l c h / 0.16);
+}
+node-canvas.blue::part(grid-major) {
+  stroke-color: oklch(from role(chrome-highlight) l c h / 0.34);
+}
+node-canvas.green::part(region) {
+  fill-color: #e9f2e4;
+}
+node-canvas.green::part(grid-minor) {
+  stroke-color: oklch(from role(success-on-paper foreground) l c h / 0.2);
+}
+node-canvas.green::part(grid-major) {
+  stroke-color: oklch(from role(success-on-paper foreground) l c h / 0.42);
+}
+node-canvas.grey::part(region) {
+  fill-color: #8a8f96;
+}
+node-canvas.grey::part(grid-minor) {
+  stroke-color: oklch(from role(ink-on-near-white-stock foreground) l c h / 0.18);
+}
+node-canvas.grey::part(grid-major) {
+  stroke-color: oklch(from role(ink-on-near-white-stock foreground) l c h / 0.36);
+}
+/* The blue canvas needs pale links and a warm selection.
+   On grey the links take the ink and the selection turns white. */
+node-canvas.blue::part(link), node-canvas.blue::part(dashed-link) {
+  stroke-color: role(blueprint-ink);
+}
+node-canvas.blue::part(link):hover, node-canvas.blue::part(dashed-link):hover {
+  stroke-color: role(chrome-highlight);
+}
+node-canvas.blue::part(link):state(selected), node-canvas.blue::part(dashed-link):state(selected) {
+  stroke-color: role(ink-on-gold background);
+  halo: 4px oklch(from role(ink-on-gold background) l c h / 0.35);
+}
+node-canvas.blue::part(link):invalid, node-canvas.blue::part(dashed-link):invalid {
+  stroke-color: role(blueprint-warning);
+}
+node-canvas.blue::part(port) {
+  stroke-color: role(frame-edge);
+}
+node-canvas.blue::part(node-selection) {
+  stroke-color: role(ink-on-gold background);
+}
+node-canvas.blue::part(marquee) {
+  fill-color: rgb(255 255 255 / 14%);
+  stroke-color: role(chrome-highlight);
+}
+node-canvas.grey::part(link), node-canvas.grey::part(dashed-link) {
+  stroke-color: role(ink-on-near-white-stock foreground);
+}
+node-canvas.grey::part(link):hover, node-canvas.grey::part(dashed-link):hover {
+  stroke-color: role(ink-on-near-white-stock foreground);
+}
+node-canvas.grey::part(link):state(selected), node-canvas.grey::part(dashed-link):state(selected) {
+  stroke-color: role(chrome-highlight);
+  halo: 4px oklch(from role(chrome-highlight) l c h / 0.35);
+}
+node-canvas.grey::part(link):invalid, node-canvas.grey::part(dashed-link):invalid {
+  stroke-color: role(invalid-ink-on-tint foreground);
+}
+node-canvas.grey::part(port) {
+  stroke-color: role(ink-on-near-white-stock foreground);
+}
+node-canvas.grey::part(node-selection) {
+  stroke-color: role(chrome-highlight);
+}
+node-canvas.grey::part(marquee) {
+  fill-color: rgb(255 255 255 / 18%);
+  stroke-color: role(chrome-highlight);
+}
+node-canvas::part(node) {
+  fill-color: #ffffff;
+  stroke-color: role(ordinary-line);
+  stroke-width: 1px;
+  corner-radius: 6px;
+}
+node-canvas::part(node):hover {
+  stroke-color: role(frame-edge);
+}
+node-canvas::part(node):state(selected) {
+  stroke-color: role(selection-line);
+}
+node-canvas::part(node):disabled {
+  fill-color: #f4f4f5;
+  stroke-color: role(disabled-edge);
+}
+node-canvas::part(node-header) {
+  fill-color: #cadefb;
+  stroke-color: role(chrome-middle);
+  stroke-width: 1px;
+  corner-radius: 6px;
+  color: role(ink-on-chrome-low foreground);
+}
+node-canvas::part(node-header):hover {
+  fill-color: #d2e4fb;
+}
+node-canvas::part(node-header):state(selected) {
+  fill-color: #a5c4f1;
+}
+node-canvas::part(node-header):disabled {
+  fill-color: #becfe4;
+  color: role(disabled-ink-on-paper foreground);
+}
+node-canvas::part(node-selection) {
+  stroke-color: role(selection-line);
+  stroke-width: 2px;
+  corner-radius: 8px;
+}
+node-canvas::part(port) {
+  fill-color: #ffffff;
+  stroke-color: role(frame-edge);
+  stroke-width: 1.5px;
+}
+node-canvas::part(port):hover {
+  fill-color: #ffcf66;
+}
+node-canvas::part(port):state(drop-accepted) {
+  fill-color: #2e7d4f;
+}
+node-canvas::part(port):state(drop-rejected) {
+  fill-color: #fde4e1;
+  stroke-color: role(invalid-ink-on-tint foreground);
+}
+node-canvas::part(link), node-canvas::part(dashed-link) {
+  stroke-color: role(frame-edge);
+  stroke-width: 2px;
+}
+node-canvas::part(link) {
+  flow: dots;
+  flow-speed: 48;
+  flow-spacing: 16px;
+}
+node-canvas::part(dashed-link) {
+  stroke-dash: 6px 4px;
+}
+node-canvas::part(link):hover, node-canvas::part(dashed-link):hover {
+  stroke-color: role(selection-line);
+  stroke-width: 2.5px;
+}
+node-canvas::part(link):state(selected), node-canvas::part(dashed-link):state(selected) {
+  stroke-color: role(selection-line);
+  halo: 4px oklch(from role(selection-line) l c h / 0.3);
+}
+node-canvas::part(link):invalid, node-canvas::part(dashed-link):invalid {
+  stroke-color: role(signal-on-paper foreground);
+  stroke-dash: 2px 3px;
+}
+node-canvas::part(lamp) {
+  fill-color: #becfe4;
+  stroke-color: role(frame-edge);
+  stroke-width: 1px;
+}
+node-canvas::part(lamp):checked {
+  fill-color: #3fae5a;
+  stroke-color: role(success-on-paper foreground);
+}
+node-canvas::part(lamp):invalid {
+  fill-color: #d9463e;
+  stroke-color: role(invalid-ink-on-tint foreground);
+}
+node-canvas::part(marquee) {
+  fill-color: rgb(47 105 190 / 12%);
+  stroke-color: role(selection-line);
+  stroke-width: 1px;
+  stroke-dash: 4px 3px;
+}
+node-canvas.blue::part(link-preview) {
+  stroke-color: role(blueprint-ink);
+}
+node-canvas.blue::part(knife) {
+  stroke-color: role(blueprint-warning);
+}
+node-canvas.blue::part(port-label), node-canvas.grey::part(port-label) {
+  color: role(on-accent-on-accent foreground);
+}
+node-canvas.grey::part(link-preview) {
+  stroke-color: role(ink-on-near-white-stock foreground);
+}
+
+/* Diagram inks and their paper form pairs. A powered indicator still
+   carries its signal. Ports and paths in the dark need light edges. */
+@media (prefers-color-scheme: dark) {
+  node-canvas::part(region) { fill-color: #121928; }
+  node-canvas.green::part(region) { fill-color: #11251e; }
+  node-canvas.grey::part(region) { fill-color: #272b36; }
+  node-canvas::part(grid-minor) { stroke-color: oklch(from role(ink-on-chrome foreground) l c h / 0.11); }
+  node-canvas::part(grid-major) { stroke-color: oklch(from role(ink-on-chrome foreground) l c h / 0.23); }
+  node-canvas::part(node) {
+    fill-color: #242e40;
+    stroke-color: role(panel-edge);
+  }
+  node-canvas::part(node-header) {
+    fill-color: #344c72;
+    stroke-color: role(tab-active-edge);
+    color: role(ink-on-chrome foreground);
+  }
+  node-canvas::part(node-header):hover { fill-color: #426089; }
+  node-canvas::part(node-header):state(selected) { fill-color: #365f94; }
+  node-canvas::part(node):disabled, node-canvas::part(node-header):disabled {
+    fill-color: #252d3e;
+    stroke-color: role(disabled-edge);
+    color: role(disabled-ink-on-chrome foreground);
+  }
+  /* Keep the unpowered lamp below either signal in brightness. */
+  node-canvas::part(lamp) { fill-color: #454749; }
+  node-canvas::part(port-label) { color: role(ink-on-chrome foreground); }
+  node-canvas::part(link), node-canvas::part(dashed-link), node-canvas.grey::part(link),
+  node-canvas.grey::part(dashed-link) { stroke-color: role(tab-active-edge); }
+  node-canvas::part(node-selection), node-canvas::part(port), node-canvas::part(link):state(selected),
+  node-canvas::part(dashed-link):state(selected) { stroke-color: role(hot-edge); }
+  node-canvas::part(link):hover, node-canvas::part(dashed-link):hover,
+  node-canvas.grey::part(link):hover, node-canvas.grey::part(dashed-link):hover {
+    stroke-color: role(ink-on-chrome foreground);
+  }
+  node-canvas::part(link):invalid, node-canvas::part(dashed-link):invalid,
+  node-canvas.grey::part(link):invalid, node-canvas.grey::part(dashed-link):invalid {
+    stroke-color: oklch(from role(signal-on-paper foreground) 0.802 0.114 h);
+  }
+}
+
+/* The LCD pane and needle gauge (owner, 2026-11-29; theme-perception/
+   LCD-PANE.md): a reflective pager film, its dots and its glass, the same
+   in both schemes (a display, not chrome). Every number the two draw with
+   is set here; units are logical (study pixels at scale 2 halved), shares
+   are 0 to 1. The lamp never passes half ("the 'half' level is the
+   ceiling, never brighter"), whatever a sheet asks. The controls give the
+   generators only their dots or scale, value, lamp level and colour. */
+lcd-pane::part(backing), lcd-gauge::part(face) {
+  primitive: lcd-film;
+  /* Study 1's backing, each layer a texture generator: the base, the
+     upper-left light falling ~10%, the grain (+-2.5%) half a unit fine
+     (the study's pixel at scale 2, the same size at every scale; hashed
+     per cell, never tiled), the 5-px streak (+-1.75%), the 6-px pearly
+     mottle (+-1.5%) with its warm/cool drift. */
+  base: #b8c4af;
+  sheen: 0.10;
+  sheen-across: 0.55;
+  sheen-down: 0.75;
+  grain: 0.05;
+  grain-size: 0.5;
+  streak: 0.035;
+  streak-run: 2.5;
+  mottle: 0.03;
+  mottle-cell: 3;
+  pearl: 0.012;
+  /* The lamp: aqua by default, hottest at the lower edge with soft hot
+     spots; the ceiling is the "half" level. */
+  lamp-colour: #6bdbd6;
+  lamp-ceiling: 0.5;
+  lamp-floor: 0.30;
+  lamp-rise: 0.36;
+  lamp-reach: 0.55;
+  lamp-spots: 0.10;
+  lamp-spot-width: 0.10;
+  lamp-corner: 0.22;
+  lamp-dim: 0.25;
+  /* Its motion: a slow blink's period, a flash's rate (under 3 Hz), the
+     timed lamp's hold and fade, in seconds. */
+  blink-period: 2.4;
+  flash-rate: 2;
+  timed-hold: 6;
+  timed-fade: 1.5;
+}
+lcd-pane::part(dots), lcd-gauge::part(scale) {
+  primitive: lcd-ink;
+  /* The dots: 3 lit + 1 gap at scale 2 (pitch 2, lit share 0.75), the ink
+     rgb(19, 24, 22) at 90%, a dot lit where a glyph covers over half. */
+  ink: #131816;
+  ink-opacity: 0.90;
+  pitch: 2;
+  lit-share: 0.75;
+  coverage: 0.5;
+  /* The ghost lattice, 3%, showing more as the lamp rises. */
+  ghost: 0.03;
+  ghost-lamp: 0.03;
+  /* The shadow: 2 right, 3 down at scale 2, blur ~1.3, 30%, fading as the
+     lamp rises. */
+  shadow-x: 1;
+  shadow-y: 1.5;
+  shadow-blur: 0.65;
+  shadow: 0.30;
+  shadow-fade: 0.85;
+  /* The soft edge (under half a pixel), softer and passing a little lamp
+     as it rises. */
+  edge: 0.225;
+  edge-lamp: 0.175;
+  ink-drop: 0.02;
+  leak: 0.08;
+  /* The text grid: Portsmouth Mono 13 dots high, lines 15 apart, the
+     margins in dots, and the glass margin round the active area. */
+  font-dots: 13;
+  line-dots: 15;
+  margin-x: 2;
+  margin-y: 3;
+  glass-margin: 7;
+}
+lcd-pane::part(glass) {
+  primitive: lcd-glass;
+  /* The bezel's shade, top and left (~9 px to 34% at scale 2), and the
+     window: two panes with a mullion, leaning, ~15% at its peak, with a
+     haze. Light only adds. */
+  bezel: 4.5;
+  bezel-shade: 0.34;
+  style: window;
+  band: 0.06;
+  window: 0.15;
+  window-x: 0.56;
+  window-width: 0.30;
+  window-y: 0.36;
+  window-height: 0.52;
+  window-lean: 2.6;
+  mullion: 0.045;
+  transom: 0.05;
+  window-blur: 2.5;
+  window-falloff: 0.45;
+  wash: 0.025;
+  scatter: 0.30;
+  haze: 0.012;
+}
+lcd-gauge::part(glass) {
+  primitive: lcd-glass;
+  /* Glass C: the scattered window light over the gauge's face. */
+  bezel: 5.5;
+  bezel-shade: 0.34;
+  style: scatter;
+  band: 0.06;
+  window: 0.15;
+  window-x: 0.56;
+  window-width: 0.30;
+  window-y: 0.36;
+  window-height: 0.52;
+  window-lean: 2.6;
+  mullion: 0.045;
+  transom: 0.05;
+  window-blur: 2.5;
+  window-falloff: 0.45;
+  wash: 0.03;
+  scatter: 0.30;
+  haze: 0.012;
+}
+lcd-gauge::part(needle) {
+  primitive: lcd-needle;
+  /* The pressure-gauge needle: the tapered red blade, its shading, flanks,
+     ridge and deepening tip; the turned black boss with two bright
+     sectors, rings and a bevel; the slotted steel cap screw. */
+  blade: #cc2117;
+  blade-shade: 0.78;
+  blade-flank: 0.34;
+  ridge: 0.42;
+  tip-deepen: 0.18;
+  boss: 0.13;
+  boss-sectors: 0.34;
+  boss-rings: 7;
+  boss-bevel: 0.32;
+  cap-steel: 0.5;
+  cap-dome: 0.42;
+  cap-slot: 0.62;
+  /* Its shadows, in study pixels: the long soft one (~10, 14, blur 4.6)
+     and the tight one, fading as the lamp rises. */
+  long-x: 10;
+  long-y: 14;
+  long-blur: 4.6;
+  long-shadow: 0.38;
+  tight-x: 3;
+  tight-y: 4;
+  tight-blur: 1.2;
+  tight-shadow: 0.20;
+  shadow-fade: 0.85;
+  /* The scale's half sweep, in degrees. */
+  sweep: 58;
+}
+
+/* The keyboard position inside a list or grid: the window rings the
+   focused control, so the focused row or cell takes a 2-unit bar at its
+   leading edge, inset from top and bottom by 4 units or a quarter of its
+   height, whichever is less, in the focus colour. */
+::part(row-focus), ::part(cell-focus) {
+  focus-mark: 2px 4px 25%;
+}
+
+/* A proof's caption is set on the board around the paper, which is dark
+   in the dark scheme: there it takes the dark floor's text colour, named
+   print-ink (on the board's ground) so forced colours remap it as text. */
+@media (prefers-color-scheme: dark) {
+  :root { print-ink: #eaeae8 on #1b2c43; }
+  .print-ink { color: role(print-ink foreground); }
+}

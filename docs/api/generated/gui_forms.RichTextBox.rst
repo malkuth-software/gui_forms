@@ -16,7 +16,7 @@ gui_forms::RichTextBox
    A rich text field whose document is markdown, shown styled as it is edited.
 
    .. gf-preview:: controls/rich_text_box
-      :alt: A RichTextBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RichTextBox as the stock specimen shows it, in GUI.Theme.
 
    A rich text box holds markdown source, the ``stx_rtf2md`` dialect that
    ``parse_markdown`` reads, and shows it styled in place: headings large and
@@ -452,7 +452,7 @@ gui_forms::RichTextBox
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 

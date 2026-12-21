@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace gui_forms {
@@ -167,7 +168,7 @@ public:
     [[nodiscard]] double extent() const noexcept { return extent_; }
     [[nodiscard]] Control& owner() const noexcept { return *owner_; }
     // Whether a clock holds this value's record (it is moving on it).
-    [[nodiscard]] bool enlisted() const noexcept { return clock_ != nullptr; }
+    [[nodiscard]] bool enlisted() const noexcept { return enlistment_.has_value(); }
 
 private:
     friend class MotionClock;
@@ -230,10 +231,16 @@ private:
     double current_{};
     double velocity_{};
     bool moving_{};
-    // The clock holding this value's record while it moves, and the record.
-    // Both are cleared by the clock when it releases the record.
-    MotionClock* clock_{};
-    MotionRecordHandle record_{};
+    // The clock holding this value's record while it moves, and the record:
+    // one optional, set by the clock's enlist and cleared when it releases
+    // the record (state-machine audit sweep: never a clock without its
+    // record, or a record without its clock).
+    struct Enlistment final {
+        MotionClock* clock{};
+        MotionRecordHandle record{};
+    };
+    [[nodiscard]] MotionClock* enlisted_clock() const noexcept { return enlistment_ ? (*enlistment_).clock : nullptr; }
+    std::optional<Enlistment> enlistment_{};
 };
 
 } // namespace gui_forms

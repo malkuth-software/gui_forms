@@ -16,7 +16,7 @@ gui_forms::RadialGauge
    A dial gauge: a 270-degree scale arc lit from the minimum to the value, with a needle at the value, scale marks, alarm arcs and the value as text.
 
    .. gf-preview:: controls/radial_gauge
-      :alt: A RadialGauge as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RadialGauge as the stock specimen shows it, in GUI.Theme.
 
    The arc runs clockwise from the lower left (the minimum) over twelve
    o'clock to the lower right (the maximum). Scale marks lie outside it every

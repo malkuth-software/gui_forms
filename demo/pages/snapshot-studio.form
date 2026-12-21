@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A version browser. The picture is document content, never a control face. -->
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.snap.document" design-size="1000 660">
+  <flex-panel id="gallery.snap.flow" margin="0" auto-scroll="false" style="flex-direction: column">
+    <flex-panel id="gallery.snap.title" margin="0" auto-scroll="false" padding="5 14"
+        style="flex-direction: row; align-items: center; justify-content: center">
+      <label id="gallery.snap.name" margin="0" classes="title-text" text="North Shore.png   –   Snapshots"/>
+    </flex-panel>
+    <ribbon id="gallery.snap.ribbon" margin="0" accessible-name="Snapshot commands"/>
+    <flex-panel id="gallery.snap.navigation" margin="0" auto-scroll="false" padding="5 12"
+        style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px">
+      <button id="gallery.snap.back" classes="navigation-key" accessible-name="Older version" item-style="width: 28px; height: 28px"/>
+      <button id="gallery.snap.forward" classes="navigation-key" accessible-name="Newer version" item-style="width: 28px; height: 28px"/>
+      <combo-box id="gallery.snap.folder" accessible-name="Version filter"
+          items="'Documents   /   Illustrations   /   North Shore' 'Named versions' 'This morning'" selected-index="0" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <label id="gallery.snap.date" margin="0" text="Friday, 18 December 2026"/>
+    </flex-panel>
+    <grid-panel id="gallery.snap.workspace" margin="0" auto-scroll="false" padding="12 12 6 12"
+        style="grid-template-columns: 354px 1fr; column-gap: 16px; align-items: start">
+      <flex-panel id="gallery.snap.history" margin="0" auto-scroll="false" style="flex-direction: column">
+        <flex-panel id="gallery.snap.active" margin="0" auto-scroll="false" padding="5 10"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between">
+          <label id="gallery.snap.heading" margin="0" text="Version history" classes="pane-heading"/>
+          <label id="gallery.snap.count" margin="0" text="11 saved"/>
+        </flex-panel>
+        <list-view id="gallery.snap.list" classes="history-list" margin="0 5 5 5" accessible-name="Saved versions" item-style="height: 284px"/>
+      </flex-panel>
+      <flex-panel id="gallery.snap.preview" padding="0 0 2 0" margin="0" auto-scroll="false" style="flex-direction: column; align-items: center">
+        <flex-panel id="gallery.snap.caption" margin="0" auto-scroll="false" padding="5 10"
+            item-style="align-self: stretch" style="flex-direction: row; align-items: center; justify-content: space-between">
+          <label id="gallery.snap.version" margin="0" text="Warmer sky" classes="pane-heading"/>
+          <label id="gallery.snap.type" margin="0" text="Preview"/>
+        </flex-panel>
+        <flex-panel id="gallery.snap.proofs" margin="0" padding="14 0" auto-scroll="false"
+            item-style="align-self: stretch; height: 284px"
+            style="flex-direction: row; justify-content: center; align-items: center; column-gap: 12px">
+          <picture-box id="gallery.snap.original" margin="0" accessible-name="Current picture"
+              visible="false" size-mode="zoom" item-style="width: 264px; height: 166px"/>
+          <picture-box id="gallery.snap.picture" margin="0" accessible-name="Two sailboats on a mountain lake"
+              size-mode="zoom" item-style="width: 408px; height: 256px"/>
+        </flex-panel>
+      </flex-panel>
+    </grid-panel>
+    <flex-panel id="gallery.snap.actions" margin="0" auto-scroll="false" padding="7 16"
+        style="flex-direction: row; align-items: center; column-gap: 12px">
+      <check-box id="gallery.snap.copy" text="Keep a copy of the current version" checked="true"/>
+      <label id="gallery.snap.message" margin="0" text="Original preserved" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <button id="gallery.snap.cancel" text="Revert" item-style="min-width: 104px"/>
+      <button id="gallery.snap.restore" text="Restore" visual-style="accent" item-style="min-width: 122px"/>
+    </flex-panel>
+    <flex-panel id="gallery.snap.status" margin="0" auto-scroll="false" padding="4 14"
+        style="flex-direction: row; align-items: center; column-gap: 24px">
+      <label id="gallery.snap.watch" margin="0" text="Watching Documents"/>
+      <label id="gallery.snap.time" margin="0" text="18 Dec  ·  11:42 am"/>
+      <label id="gallery.snap.size" margin="0" text="3,880 × 2,440   ·   4.8 MB" item-style="flex-grow: 1; flex-basis: 0px"/>
+      <combo-box id="gallery.snap.zoom" accessible-name="Picture fit" items="'Fit to window' 'Actual pixels' 'Stretch to frame'" selected-index="0" item-style="min-width: 160px"/>
+    </flex-panel>
+  </flex-panel>
+</scaled-panel>

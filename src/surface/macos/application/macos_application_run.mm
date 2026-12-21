@@ -287,6 +287,7 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         [popupPanel setFloatingPanel:NO];
         [popupPanel setBecomesKeyOnlyIfNeeded:YES];
         [popupPanel setHasShadow:NO];
+        [popupPanel setAcceptsMouseMovedEvents:splash ? NO : YES];
         if (splash) {
             // A Splash takes no input (owner, 2026-11-08): clicks pass to the
             // windows beneath it. A tooltip stands above the program's
@@ -470,8 +471,8 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     }
     [view collectDamage];
     report_native_frame(id);
-    window_created(id, entry.options.initially_visible);
-    if (entry.options.initially_visible && !floating) {
+    const bool shows = window_created(id, entry.options.initially_visible);
+    if (shows && !floating) {
         const bool takesKey = primary == YES ||
             (popup.present() && ((*popup.value())).focus == gui_forms::HostPopupFocus::takes_focus);
         // Shown once its first frame is presented off screen, or at the
@@ -578,6 +579,7 @@ HostServiceStatus MacApplicationRun::run_modal_impl(gui_forms::HostWindowId wind
     if (owner_slot != nullptr && (*owner_slot).window.visible) {
         // first-frame-show: the owner is visible already.
         [(*owner_slot).window makeKeyAndOrderFront:nil];
+        mac_confirm_window_shown((*owner_slot).window);
         [(*owner_slot).window makeFirstResponder:(*owner_slot).view];
     }
     // Releases that waited for the nested loop to end (reclaim).
@@ -739,6 +741,8 @@ HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId
     // AppKit keeps child windows above their parents.
     // first-frame-show: an ordering among windows shown already.
     [target orderWindow:NSWindowAbove relativeTo:topmost.windowNumber];
+    // An ordering may order a hidden window in.
+    mac_confirm_window_shown(target);
     return {};
 }
 
@@ -779,6 +783,7 @@ HostServiceStatus MacApplicationRun::hide_impl(gui_forms::HostWindowId window) {
     // A first show still waiting is cancelled: the window stays off screen.
     [(*found).view cancelFirstShow];
     [(*found).window orderOut:nil];
+    mac_confirm_window_shown((*found).window);
     return {};
 }
 
@@ -847,6 +852,13 @@ void mac_run_report_minimized(MacApplicationRun* run, gui_forms::HostWindowId wi
         return;
     }
     (*run).report_minimized(window, minimized);
+}
+
+void mac_run_report_shown(MacApplicationRun* run, gui_forms::HostWindowId window, bool shown) noexcept {
+    if (run == nullptr) {
+        return;
+    }
+    (*run).report_shown(window, shown);
 }
 
 void mac_run_hidden_on_close(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept {

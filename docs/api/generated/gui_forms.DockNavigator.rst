@@ -16,7 +16,7 @@ gui_forms::DockNavigator
    The two-list window switcher of docking: the active tool windows beside the active files.
 
    .. gf-preview:: controls/dock_navigator
-      :alt: A DockNavigator as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DockNavigator as the stock specimen shows it, in GUI.Theme.
 
    A navigator shows two lists side by side, "Active Tool Windows" and "Active
    Files", each in most-recently-active order, with one current row. A

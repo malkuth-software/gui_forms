@@ -50,6 +50,9 @@ gui_forms::HostServices
          Whether a lease from :cpp:func:`begin_cursor_hidden <gui_forms::HostServices::begin_cursor_hidden>` is active. False off the UI
          thread.
 
+      **print_settings** : ``HostPrintSettings``, read-only
+         The settings the last job without the host's dialog printed with, or the defaults; PrintDialog's panel starts from them.
+
       **sound_cue_coalescing_window** : ``std::chrono::nanoseconds``
          The interval within which a repeated sound cue plays once. The default
          is 50 ms; zero turns coalescing off. Setting it accepts zero to 5
@@ -109,6 +112,8 @@ gui_forms::HostServices
         - Ends an active cursor lease with ``cause`` and restores the cursor.
       * - :cpp:func:`warp_pointer <gui_forms::HostServices::warp_pointer>`
         - Moves the pointer to ``position``, window logical units (capability pointer_warp).
+      * - :cpp:func:`end_composition <gui_forms::HostServices::end_composition>`
+        - Ends the platform input method's open composition, sending nothing more for it (the window calls it when focus leaves the control the composition opened in: that control keeps its marked text as typed, so a commit from the platform would type it twice, into the control that has focus now).
       * - :cpp:func:`open_url <gui_forms::HostServices::open_url>`
         - Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened.
       * - :cpp:func:`read_clipboard_text <gui_forms::HostServices::read_clipboard_text>`
@@ -125,6 +130,14 @@ gui_forms::HostServices
         - Copies an image to the native clipboard before returning.
       * - :cpp:func:`show_dialog <gui_forms::HostServices::show_dialog>`
         - Shows a message, open-file, save-file, folder or color dialog and returns when it closes (capability ``dialogs``).
+      * - :cpp:func:`print_sheets <gui_forms::HostServices::print_sheets>`
+        - Prints ``request.source``'s sheets through the host's print facility (capability printing) and returns when the job is handed to it or the user cancelled the host's dialog (completed false).
+      * - :cpp:func:`show_page_setup <gui_forms::HostServices::show_page_setup>`
+        - The host's page setup dialog (capability print_dialog); what it sets applies to the next print_sheets.
+      * - :cpp:func:`list_printers <gui_forms::HostServices::list_printers>`
+        - The printers the host's facility names (capability printing, without print_dialog: ``lp``'s, from ``lpstat -a``).
+      * - :cpp:func:`remember_print_settings <gui_forms::HostServices::remember_print_settings>`
+        - Keeps ``settings`` as print_settings() (the panel's page setup).
       * - :cpp:func:`play_sound_cue <gui_forms::HostServices::play_sound_cue>`
         - Plays a semantic sound cue (capability ``sound_cues``).
       * - :cpp:func:`add_tray_icon <gui_forms::HostServices::add_tray_icon>`
@@ -223,6 +236,10 @@ gui_forms::HostServices
       Whether a lease from :cpp:func:`begin_cursor_hidden <gui_forms::HostServices::begin_cursor_hidden>` is active. False off the UI
       thread.
 
+   .. cpp:function:: const HostPrintSettings& print_settings() const noexcept
+
+      The settings the last job without the host's dialog printed with, or the defaults; PrintDialog's panel starts from them.
+
    .. cpp:function:: std::chrono::nanoseconds sound_cue_coalescing_window() const noexcept
 
       The interval within which a repeated sound cue plays once. The default
@@ -318,6 +335,10 @@ gui_forms::HostServices
 
       Moves the pointer to ``position``, window logical units (capability pointer_warp). invalid_argument for a position that is not finite.
 
+   .. cpp:function:: void end_composition() noexcept
+
+      Ends the platform input method's open composition, sending nothing more for it (the window calls it when focus leaves the control the composition opened in: that control keeps its marked text as typed, so a commit from the platform would type it twice, into the control that has focus now). No capability: a host with no composition, or none open, does nothing. Window thread.
+
    .. cpp:function:: HostServiceStatus open_url(std::string_view url_utf8)
 
       Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened. Refused, changing nothing: unsupported without open_url; invalid_argument for an address that is not valid UTF-8, is longer than maximum_url_bytes, holds a space or a control character, or does not begin "https://", "http://" (each with something after it) or "mailto:" (with an address after it). No other scheme reaches the platform: a file, a program or a custom handler is never opened this way. UI thread.
@@ -365,6 +386,22 @@ gui_forms::HostServices
       name) is reported as ``backend_failure``. While a GUI.Forms MCP call is
       running, the dialog is not shown: a message dialog takes the call's
       answer, and a file, folder or color dialog returns an empty result.
+
+   .. cpp:function:: HostPrintResult print_sheets(const HostPrintRequest& request)
+
+      Prints ``request.source``'s sheets through the host's print facility (capability printing) and returns when the job is handed to it or the user cancelled the host's dialog (completed false). With print_dialog the facility asks for the printer, copies and paper itself; without it the request's settings say them, and are kept as print_settings() once the job is handed over. Refused, printing nothing: unsupported without printing (always in a high-integrity build); invalid_argument for no source, a sheet count of 0 or above maximum_print_sheets, a sheet size that is not finite and positive or is above maximum_print_sheet_side, or (without print_dialog) settings valid_print_settings refuses; invalid_utf8 or too_large for a title that is not valid UTF-8 or is above maximum_print_title_bytes; backend_failure when the facility fails or a sheet does not render. UI thread.
+
+   .. cpp:function:: HostPrintResult show_page_setup()
+
+      The host's page setup dialog (capability print_dialog); what it sets applies to the next print_sheets. completed is whether it was accepted. Unsupported without print_dialog: PrintDialog asks in its panel there.
+
+   .. cpp:function:: HostPrintersResult list_printers()
+
+      The printers the host's facility names (capability printing, without print_dialog: ``lp``'s, from ``lpstat -a``). Unsupported elsewhere.
+
+   .. cpp:function:: bool remember_print_settings(const HostPrintSettings& settings)
+
+      Keeps ``settings`` as print_settings() (the panel's page setup). False, keeping nothing, for settings valid_print_settings refuses.
 
    .. cpp:function:: HostServiceStatus play_sound_cue(const HostSoundCueRequest& request)
 
@@ -559,6 +596,12 @@ gui_forms::HostServices
       Adapter: moves the pointer to a finite position in window logical
       units. The default refuses as ``unsupported``.
 
+   .. cpp:function:: virtual void end_composition_impl() noexcept
+
+      *Protected.*
+
+      Discards the platform's open composition with no result sent; marked text the host keeps is cleared first, so an end notice the platform sends afterwards finds none. The default does nothing.
+
    .. cpp:function:: virtual HostServiceStatus open_url_impl(std::string_view url_utf8)
 
       *Protected.*
@@ -625,6 +668,24 @@ gui_forms::HostServices
 
       Adapter, required: runs one validated dialog request in a native modal
       loop.
+
+   .. cpp:function:: virtual HostPrintResult print_sheets_impl(const HostPrintRequest& request)
+
+      *Protected.*
+
+      Printing adapters: called with a validated request on a host that advertises printing (settings validated too without print_dialog), on the UI thread. The defaults refuse as unsupported.
+
+   .. cpp:function:: virtual HostPrintResult show_page_setup_impl()
+
+      *Protected.*
+
+      Called on a host that advertises print_dialog.
+
+   .. cpp:function:: virtual HostPrintersResult list_printers_impl()
+
+      *Protected.*
+
+      Called on a host that advertises printing without print_dialog.
 
    .. cpp:function:: virtual bool run_nested_turns_impl(NestedTurnCondition settled, const void* context)
 
@@ -753,6 +814,18 @@ gui_forms::HostServices
    .. cpp:member:: constexpr std::size_t maximum_dialog_paths
 
       Default: ``64U``.
+
+   .. cpp:member:: constexpr std::size_t maximum_print_sheets
+
+      Default: ``10000U``.
+
+   .. cpp:member:: constexpr std::size_t maximum_print_title_bytes
+
+      Default: ``255U``.
+
+   .. cpp:member:: constexpr double maximum_print_sheet_side
+
+      200 inches in logical units. Default: ``19200.0``.
 
    .. cpp:member:: constexpr std::uint32_t maximum_nested_modal_depth
 

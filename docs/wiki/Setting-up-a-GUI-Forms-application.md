@@ -178,7 +178,7 @@ button::part(face):hover { scale: 1.02; transition: scale 90ms ease; }
 
 ```json
 {
-  "format": "gui-forms-theme/1",
+  "format": "gui-forms-theme/2",
   "name": "notes",
   "version": "1.0.0",
   "engine": ">=0.3",
@@ -196,8 +196,9 @@ themes/notes/notes.theme.css` prints it. Change the sheet, change the hash.
   (`#notes\.entry`, with the dot escaped), a class (`.status`), a part
   (`::part(face)`), a state (`:hover`), a control family
   (`:family(accent-button)`) and up to eight ancestors.
-- The package compiles onto a **base**: GUI.Forms' own theme in this
-  tutorial. Its dark variant is derived from your light colours.
+- The package compiles onto a **base**: GUI.Theme in this tutorial. The
+  base's authored night palette covers the stock controls; give your own
+  roles their dark pairs under `@media (prefers-color-scheme: dark)`.
 
 See [Themes](https://gui-forms.readthedocs.io/en/latest/user/themes.html) and
 [The theme language](https://gui-forms.readthedocs.io/en/latest/user/theme-language.html).

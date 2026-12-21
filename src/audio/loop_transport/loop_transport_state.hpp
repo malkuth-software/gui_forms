@@ -1,7 +1,7 @@
 #pragma once
 #include "gui_forms/audio/audio.hpp"
 #include "scheduler.hpp"
-#include "miniaudio.h"
+#include "../mixer_state.hpp"
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -10,20 +10,14 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
-struct AudioEngineState;
-struct AudioLoopTransportState;
-// Concrete engine bridge remains in audio.cpp where its owner is complete.
-AudioLoopStatus loop_engine_status(const AudioEngineState& engine) noexcept;
-void release_loop_slot(AudioEngineState& engine, AudioLoopTransportState& transport, std::size_t slot) noexcept;
-struct LoopDataSource final {
-    ma_data_source_base base{}; // Foreign API requires this first member.
-    AudioLoopTransportState* owner{};
-};
+// The engine's side (loop_engine_status, release_loop_slot, loop_rendition)
+// is mixer_state.hpp's: the mixer pulls a transport as one more source.
 enum class LoopSlotOwner { free, published, retired };
 enum class LoopReceiptOwner { free, queued, callback, terminal };
 struct LoopPayload final {
     std::atomic<LoopSlotOwner> owner{LoopSlotOwner::free};
     // Assigned/released only by control; descriptor immutable until retirement.
+    // The clip at the engine's rate (the program's clip when the rates agree).
     std::shared_ptr<const AudioClip> clip{};
     const float* samples{};
     audio_experiment::ClipShape shape{};
@@ -46,25 +40,29 @@ struct AudioLoopTransportState final : public LibraryAllocated {
     ~AudioLoopTransportState();
     std::shared_ptr<AudioEngineState> engine{};
     std::size_t engine_slot{};
-    LoopDataSource source{};
-    ma_sound sound{};
-    ma_engine* native_engine{}; // Borrowed while engine owns this graph.
-    bool source_initialized{}, sound_initialized{}; // Control thread only.
     const stxlib::ThreadIdentity control_thread;
     const std::uint64_t epoch;
     std::atomic<bool> closing{};
     std::atomic<AudioLoopStatus> failure{AudioLoopStatus::ok};
     std::atomic<std::uint64_t> rendered_frame{};
-    std::array<LoopPayload, 32> payloads{};
+    std::array<LoopPayload, audio_experiment::LoopScheduler::payload_capacity> payloads{};
     std::array<LoopReceiptCell, 64> receipts{};
     std::array<LoopCommandCell, 16> commands{};
     std::atomic<std::uint64_t> written{}, read{};
     std::uint64_t next_id{1}; // Control thread only; zero means exhausted.
     std::size_t receipt_cursor{};
     audio_experiment::LoopScheduler scheduler; // Callback exclusive until detach.
-    std::array<std::size_t, 32> payload_map{}; // Model index to actual slot.
+    // One slot table (state-machine audit H10): the model plays the
+    // transport's own slot (LoopScheduler::change_in), so a plan's index is
+    // a slot of `payloads`. The payload it names, or null for no_payload or
+    // a slot the model does not hold. Callback only.
+    [[nodiscard]] const LoopPayload* planned(std::size_t index) const noexcept {
+        const bool held = index < payloads.size() &&
+                          scheduler.payload_phase(index) != audio_experiment::PayloadPhase::free;
+        return held ? &payloads[index] : nullptr;
+    }
     std::array<AudioLoopPhase, 64> last_phase{}; // Callback-only publication cache.
-    [[nodiscard]] AudioLoopStatus initialize(ma_engine& native_engine);
+    [[nodiscard]] AudioLoopStatus initialize() noexcept;
     [[nodiscard]] AudioLoopStatus status() const noexcept;
     [[nodiscard]] AudioLoopCommand enqueue(LoopCommandCell command,
                                           std::shared_ptr<const AudioClip> clip = {});
@@ -78,8 +76,9 @@ struct AudioLoopTransportState final : public LibraryAllocated {
 };
 #ifdef GUI_FORMS_AUDIO_TESTING
 void audio_loop_test_engine_failure(AudioEngineState& engine, AudioStatus failure);
-// Simulates the engine's private render thread; caller keeps engine alive until
-// joined and never overlaps any public offline render or native device use.
+// Simulates the engine's mixer thread: mixes the transport's engine into
+// `samples`. The caller keeps the engine alive until joined and never overlaps
+// a public offline render or device use.
 AudioLoopStatus audio_loop_test_native_render(AudioLoopTransport& transport, std::span<float> samples);
 #endif
 }

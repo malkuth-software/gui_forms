@@ -1,0 +1,27 @@
+{
+  "format": "gui-forms-theme/2",
+  "name": "gui-theme",
+  "title": "GUI.Theme",
+  "order": 1,
+  "version": "1.0.0",
+  "engine": ">=0.3",
+  "accent": "#326cb4",
+  "floor": {
+    "path": "floor.css",
+    "sha256": "c7a02d48ed1b0ba42d349b12dd0f86b820e3823b62b3135f03f813f3398aeb09"
+  },
+  "sheet": {
+    "path": "parts.css",
+    "sha256": "b7f2c5605b9919eb730f4b615356b532c9ec388d4554f35b198643fe17b7db7a"
+  },
+  "floor-dark": {
+    "path": "floor-dark.css",
+    "sha256": "8b22ba67434a6451c853c76ba1f29894012d83be91871feb8fd11e005b10c45e"
+  },
+  "variants": {
+    "color": {
+      "path": "color.css",
+      "sha256": "a90a844078947ae6d36c3c3ec6cae5d290b243021c23c66d64d1cf6591e73025"
+    }
+  }
+}

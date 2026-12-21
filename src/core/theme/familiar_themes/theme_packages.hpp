@@ -37,6 +37,8 @@ struct EmbeddedThemePackage final {
     bool ordered{};
     std::uint32_t accent{};
     bool has_accent{};
+    // The manifest's `deprecated`: resolved by id, not offered.
+    bool deprecated{};
 };
 
 // Every package in assets/themes, by id (cmake/embed_theme_packages.cmake).
@@ -45,5 +47,10 @@ struct EmbeddedThemePackage final {
 // The built-in package `id` (its manifest and every file it names), or an
 // empty package (no manifest) where no package of that id ships.
 [[nodiscard]] ThemePackage built_in_theme_package(std::string_view id);
+
+// The built-in package `id`'s variant `variant` (its manifest's
+// `variants`), verified against its hash; empty where the package or the
+// variant is absent or does not verify.
+[[nodiscard]] std::string built_in_theme_variant(std::string_view id, std::string_view variant);
 
 } // namespace gui_forms::detail

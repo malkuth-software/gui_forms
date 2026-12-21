@@ -16,7 +16,7 @@ gui_forms::TextBox
    An editable text field: one line by default, or a plain-text document with :cpp:member:`multiline <gui_forms::TextBox::multiline>`.
 
    .. gf-preview:: controls/text_box
-      :alt: A TextBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TextBox as the stock specimen shows it, in GUI.Theme.
 
    The user clicks to place the caret, drags or uses Shift with the arrow keys
    to select, types to replace the selection, and uses the usual editing and
@@ -793,7 +793,7 @@ gui_forms::TextBox
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_text_input(TextInputEvent& event) override
 

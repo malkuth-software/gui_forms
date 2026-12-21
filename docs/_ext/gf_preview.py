@@ -1,6 +1,6 @@
 """The preview directive: one captured image of a control or a feature.
 
-Previews are captured headless in the windows-professional theme at scale 2
+Previews are captured headless in GUI.Theme (Depth, light) at scale 2
 (tools/capture_previews.py) and kept outside this repository, in the
 previews repository, one folder per GUI.Forms commit. docs/conf.py reads the
 pinned capture (docs/previews.json) into two settings: ``gf_media``, the
@@ -8,7 +8,7 @@ folder's address (the {{ gf_media }} substitution), and ``gf_previews``,
 each stored image's pixel size. A page names an image and its alt text:
 
     ```{gf-preview} controls/button
-    :alt: A Button in the windows-professional theme.
+    :alt: A Button in GUI.Theme.
     ```
 
 (``.. gf-preview:: controls/button`` with the same option in
@@ -29,16 +29,18 @@ NAME = re.compile(r"[a-z0-9][a-z0-9_.-]*(?:/[a-z0-9][a-z0-9_.-]*)*")
 
 
 def preview_size(entry: Mapping[str, object]) -> tuple[int, int] | None:
-    """The shown size (half the stored pixel size, at least 1), or None for an
-    entry without a usable size."""
+    """The shown size (the stored pixel size over its capture scale, 2 unless
+    the entry names another: a page captured again at scale 1 to fit the
+    budget), at least 1; or None for an entry without a usable size."""
     try:
         width = int(entry.get("width", 0))
         height = int(entry.get("height", 0))
+        scale = int(entry.get("scale", 2))
     except (TypeError, ValueError):
         return None
-    if width <= 0 or height <= 0:
+    if width <= 0 or height <= 0 or scale <= 0:
         return None
-    return max(1, width // 2), max(1, height // 2)
+    return max(1, width // scale), max(1, height // scale)
 
 
 def preview_html(name: str, alt: str, media: str, previews: Mapping[str, Mapping[str, object]],

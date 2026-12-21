@@ -7,12 +7,15 @@
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
+#include "../../panel/input_control_utilities.hpp"
 #include "gui_forms/anatomy.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/typography/types/typography_types.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/host/services/host_services.hpp"
 
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/syntax.hpp>
 #include <algorithm>
@@ -20,6 +23,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -29,6 +33,15 @@
 
 namespace gui_forms {
 namespace {
+
+// A count in decimal, as STXlib writes numbers (the C locale's digits,
+// no locale state).
+[[nodiscard]] std::string decimal(const std::uint64_t value) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    return std::string(digits.data(), digits.count());
+}
+
 
 // Plan Paint's paper (help system study, section 3), in logical units.
 constexpr double paper_left = 12.0;
@@ -114,6 +127,8 @@ struct LayoutRun final {
     bool link{};
     bool own{};
     bool chip{};
+    // A Show me mark's link (an own run), or no_text.
+    std::size_t mark_link{no_text};
     // A chip run's padding before and after its text.
     double lead{};
     double trail{};
@@ -124,10 +139,26 @@ struct LayoutRun final {
 }
 
 [[nodiscard]] std::size_t trailing_space_start(std::string_view text, std::size_t begin, std::size_t end) noexcept {
-    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\n' || text[end - 1U] == '\t')) {
-        --end;
+    // Bytes begin to end, cut without substr, which has a failure to report.
+    std::string_view range{};
+    if (begin < end && begin < text.size()) {
+        range = text;
+        range.remove_prefix(begin);
+        if (end - begin < range.size()) {
+            range.remove_suffix(range.size() - (end - begin));
+        }
     }
-    return end;
+    const std::size_t kept = range.find_last_not_of(" \n\t");
+    return kept == std::string_view::npos ? begin : begin + kept + 1U;
+}
+
+// How far apart two pieces' baselines may be and still share a line: the
+// layout puts a line's baselines on whole units, so any real difference is
+// at least one.
+constexpr double same_baseline_tolerance = 0.5;
+
+[[nodiscard]] bool same_baseline(double first, double second) noexcept {
+    return std::fabs(first - second) < same_baseline_tolerance;
 }
 
 // Whether byte `index` of `text` starts a code point (it is not a UTF-8
@@ -288,6 +319,9 @@ void HelpBook::show_page(HelpPageModel page, std::string_view anchor) {
     current_match_ = 0U;
     pending_reveal_ = false;
     pending_anchor_.clear();
+    selection_anchor_ = 0U;
+    selection_caret_ = 0U;
+    selecting_ = false;
     relayout();
     static_cast<void>(scroll_to(Point{0.0, 0.0}));
     if (!anchor.empty()) {
@@ -386,6 +420,14 @@ void HelpBook::set_labels(HelpBookLabels labels) {
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
+void HelpBook::set_right_to_left(bool right_to_left) {
+    if (right_to_left_ == right_to_left) {
+        return;
+    }
+    right_to_left_ = right_to_left;
+    relayout();
+}
+
 void HelpBook::set_highlight(std::vector<std::string> folded_words) {
     highlight_ = std::move(folded_words);
     relayout();
@@ -426,9 +468,10 @@ std::size_t HelpBook::find(std::string_view query, bool match_case) {
             }
             std::size_t at = 0U;
             while (at + query.size() <= text.size()) {
+                const std::string_view window = text.substr(at, query.size());
                 std::size_t matched = 0U;
                 while (matched < query.size() &&
-                       fold_ascii(text[at + matched], match_case) == fold_ascii(query[matched], match_case)) {
+                       fold_ascii(window[matched], match_case) == fold_ascii(query[matched], match_case)) {
                     ++matched;
                 }
                 if (matched == query.size()) {
@@ -673,8 +716,9 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
         layout_run.chip = run.code && !run.line_break && !run.text.empty();
         joined.append(layout_run.text);
         runs.push_back(layout_run);
+        const std::size_t next_run = run_index + 1U;
         const bool link_ends = run.link.present() &&
-                               (index + 1U == flow.run_count || page_.runs[run_index + 1U].link != run.link);
+                               (index + 1U == flow.run_count || page_.runs[next_run].link != run.link);
         if (mode.print && link_ends) {
             const HelpPageLink& link = page_.links[(*run.link.value())];
             if (!link.target_title.empty()) {
@@ -689,6 +733,20 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
                 joined.append(suffix.text);
                 runs.push_back(suffix);
             }
+        }
+        if (!mode.print && link_ends && page_.links[(*run.link.value())].kind == HelpLinkKind::show &&
+            !labels_.show_me.empty()) {
+            // The Show me mark, held to the link by a no-break space.
+            LayoutRun mark{};
+            laid.marker_texts.push_back("\xC2\xA0" + labels_.show_me);
+            mark.text = std::string_view(laid.marker_texts.back());
+            mark.font = flow.base;
+            mark.joined_start = joined.size();
+            mark.own = true;
+            mark.run = laid.marker_texts.size() - 1U;
+            mark.mark_link = (*run.link.value());
+            joined.append(mark.text);
+            runs.push_back(mark);
         }
     }
     // marker_texts may have grown: the views of own runs point into strings
@@ -707,7 +765,8 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
         }
         const double padding = std::round(run.font.size * chip_padding_factor);
         const std::size_t after = run.joined_start + run.text.size();
-        run.lead = run.joined_start > 0U && opening_punctuation(joined[run.joined_start - 1U]) ? 0.0 : padding;
+        const std::string_view before = std::string_view(joined).substr(0U, run.joined_start);
+        run.lead = !before.empty() && opening_punctuation(before.back()) ? 0.0 : padding;
         run.trail = after < joined.size() && closing_punctuation(joined[after]) ? 0.0 : padding;
     }
     std::vector<LineBreakOpportunity> opportunities(joined.size(), LineBreakOpportunity::prohibited);
@@ -743,6 +802,10 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
         double baseline{};
         double chip_above{};
         double chip_below{};
+        // A right-to-left book: the line's words run from the right edge
+        // leftward (each piece mirrored in the line), so prose reads in
+        // the language's order and ends ragged on the left.
+        bool mirrored{};
 
         void operator()(double& line_top, double& x, std::size_t& first) const {
             const std::size_t end = (*laid).pieces.size();
@@ -759,7 +822,11 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
             }
             for (std::size_t piece = first; piece < end; ++piece) {
                 LaidPiece& laid_piece = (*laid).pieces[piece];
-                laid_piece.bounds.x += shift;
+                if (mirrored) {
+                    laid_piece.bounds.x = left + width - (laid_piece.bounds.x - left) - laid_piece.bounds.width;
+                } else {
+                    laid_piece.bounds.x += shift;
+                }
                 laid_piece.bounds.y = line_top;
                 laid_piece.bounds.height = height;
                 laid_piece.baseline = line_top + baseline;
@@ -775,9 +842,12 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
                     continue;
                 }
                 std::size_t last = piece;
-                while (last + 1U < end && (*laid).pieces[last + 1U].chip &&
-                       (*laid).pieces[last + 1U].run == start.run) {
-                    ++last;
+                for (std::size_t next = piece + 1U; next < end; ++next) {
+                    const LaidPiece& following = (*laid).pieces[next];
+                    if (!following.chip || following.run != start.run) {
+                        break;
+                    }
+                    last = next;
                 }
                 const LaidPiece& finish = (*laid).pieces[last];
                 // A side without padding (punctuation hugs it, or the line
@@ -795,14 +865,22 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
             first = end;
         }
     };
+    // Rounding both halves independently can eat the gap between
+    // adjacent code spans at fractional body sizes. Keep two units of
+    // air above and below a line without moving the text baseline.
+    const double above = std::round(code_size * chip_above_factor);
+    const double below = std::round(code_size * chip_below_factor);
+    const double excess = std::max(0.0, above + below - std::max(1.0, line_height - 4.0));
+    const double trim = std::min(above, std::ceil(excess * 0.5));
     const LineCloser close_line{flow.alignment,
                                 &laid,
                                 flow.left,
                                 flow.width,
                                 metrics.height,
                                 metrics.baseline,
-                                std::round(code_size * chip_above_factor),
-                                std::round(code_size * chip_below_factor)};
+                                above - trim,
+                                std::max(0.0, below - (excess - trim)),
+                                right_to_left_ && flow.wraps && flow.alignment == MarkdownAlignment::left};
     // The width of joined bytes `from` to `to`, over the runs they cross,
     // a chip run's padding counted at its ends.
     struct SpanWidth final {
@@ -835,17 +913,21 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
     bool line_open = false;
     while (position < joined.size()) {
         // The segment up to the next break opportunity.
-        std::size_t end = position + 1U;
-        while (end < joined.size() && opportunities[end - 1U] != LineBreakOpportunity::allowed &&
-               opportunities[end - 1U] != LineBreakOpportunity::mandatory) {
-            ++end;
+        // `last` is the segment's last byte, the one a break may follow.
+        std::size_t last = position;
+        while (last + 1U < joined.size() && opportunities[last] != LineBreakOpportunity::allowed &&
+               opportunities[last] != LineBreakOpportunity::mandatory) {
+            ++last;
         }
-        bool forced = opportunities[end - 1U] == LineBreakOpportunity::mandatory;
+        std::size_t end = last + 1U;
+        bool forced = opportunities[last] == LineBreakOpportunity::mandatory;
         std::size_t content_end = trailing_space_start(joined, position, end);
-        std::size_t visible_end = end;
-        while (visible_end > position && line_end_byte(joined[visible_end - 1U])) {
-            --visible_end;
+        // The segment less the line ends it closes with.
+        std::string_view visible = std::string_view(joined).substr(position, end - position);
+        while (!visible.empty() && line_end_byte(visible.back())) {
+            visible.remove_suffix(1U);
         }
+        std::size_t visible_end = position + visible.size();
         // The segment's content width (its trailing spaces hang), summed
         // over the runs it crosses, decides whether it fits.
         double content_width = span_width(position, std::min(content_end, visible_end));
@@ -897,6 +979,7 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
             if (run.own) {
                 piece.kind = PieceKind::label;
                 piece.own = run.run;
+                piece.mark_link = run.mark_link;
                 piece.begin = begin - run_begin;
                 piece.end = stop - run_begin;
             } else {
@@ -1050,8 +1133,11 @@ void HelpBook::lay_out_table(std::size_t first, std::size_t end, const LayoutFon
     for (std::size_t index = first; index < end; ++index) {
         const HelpPageBlock& row = page_.blocks[index];
         const FontSpec& row_font = row.header ? header : text;
-        for (std::size_t column = 0U; column < row.cell_count; ++column) {
-            const HelpPageCell& cell = page_.cells[row.first_cell + column];
+        const std::span<const HelpPageCell> row_cells = std::span<const HelpPageCell>(page_.cells).subspan(
+            row.first_cell, row.cell_count);
+        for (std::size_t column = 0U; column < row_cells.size(); ++column) {
+            // invalidation: row_cells is a const view taken again each row; nothing below changes page_.cells
+            const HelpPageCell& cell = row_cells[column];
             double line = 0.0;
             double word = 0.0;
             double longest = 0.0;
@@ -1115,7 +1201,7 @@ void HelpBook::lay_out_table(std::size_t first, std::size_t end, const LayoutFon
         widths[column] = std::floor(widths[column]);
         used += widths[column];
     }
-    widths[columns - 1U] = std::max(2.0 * cell_padding_x, std::floor(width - used));
+    widths.back() = std::max(2.0 * cell_padding_x, std::floor(width - used));
     double y = top;
     for (std::size_t index = first; index < end; ++index) {
         const HelpPageBlock& row = page_.blocks[index];
@@ -1137,9 +1223,11 @@ void HelpBook::lay_out_table(std::size_t first, std::size_t end, const LayoutFon
         }
         double row_bottom = y + std::round(text.size * body_line_factor) + 2.0 * cell_padding_y;
         x = left;
+        const std::span<const HelpPageCell> row_cells = std::span<const HelpPageCell>(page_.cells).subspan(
+            row.first_cell, row.cell_count);
         for (std::size_t column = 0U; column < columns; ++column) {
-            if (column < row.cell_count) {
-                const HelpPageCell& cell = page_.cells[row.first_cell + column];
+            if (column < row_cells.size()) {
+                const HelpPageCell& cell = row_cells[column];
                 RunFlow flow{};
                 flow.first_run = cell.first_run;
                 flow.run_count = cell.run_count;
@@ -1391,7 +1479,7 @@ void HelpBook::lay_out_block(std::size_t block_index, const LayoutFonts& fonts, 
         // The marker hangs in the indent: a bullet, or the item's number,
         // on the first line's baseline.
         const double item_indent = list_indent * static_cast<double>(block.level + 1U);
-        std::string marker = block.marker == MarkdownListMarker::ordered ? std::to_string(block.ordinal) + "." : "\xE2\x80\xA2";
+        std::string marker = block.marker == MarkdownListMarker::ordered ? decimal(block.ordinal) + "." : "\xE2\x80\xA2";
         const double marker_height = std::round(base.size * line_factor);
         const LineBoxMetrics metrics =
             line_box_metrics(resolve_text_layout_utf8(" ", base), stxlib::Optional<double>::of(marker_height));
@@ -1510,7 +1598,8 @@ void HelpBook::lay_out(double width, LayoutMode mode, LaidOut& laid) const {
         } else {
             lay_out_block(index, fonts, paper_left, content_width, top, mode, laid);
         }
-        previous = &page_.blocks[next - 1U];
+        const std::size_t group_last = next - 1U;
+        previous = &page_.blocks[group_last];
         index = next;
     }
     top += block_gap;
@@ -1565,6 +1654,7 @@ void HelpBook::relayout() {
     if (focused != nullptr && *focused >= layout_.stops.size()) {
         focused_stop_.reset();
     }
+    index_laid_text();
 }
 
 void HelpBook::relayout_if_changed() {
@@ -1925,6 +2015,26 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 marker.key.set(PartKey{"highlight", {}, piece_index});
                 paint_part(painter, *this, marker);
             }
+            if (!mode.print && selection_anchor_ != selection_caret_ && index < piece_starts_.size()) {
+                // The selected part of this piece's text.
+                const std::size_t low = std::min(selection_anchor_, selection_caret_);
+                const std::size_t high = std::max(selection_anchor_, selection_caret_);
+                const std::size_t start = piece_starts_[index];
+                const std::size_t end = start + text.size();
+                if (end > low && start < high) {
+                    const std::size_t from = std::max(low, start) - start;
+                    const std::size_t to = std::min(high, end) - start;
+                    const double before = text_width(text.substr(0U, from), piece.font);
+                    const double width = text_width(text.substr(from, to - from), piece.font);
+                    PartPaint selected{};
+                    selected.family = ControlVisualRole::selection;
+                    selected.role = PartRole::selection;
+                    selected.bounds = Rect{bounds.x + before, bounds.y, width, bounds.height};
+                    selected.states.insert(AnatomyState::selected);
+                    selected.key.set(PartKey{"text_selection", {}, piece_index});
+                    paint_part(painter, *this, selected);
+                }
+            }
             if (marks_matches && piece.own == no_text) {
                 // The find marks under this piece's text: its run's matches
                 // that overlap it, the current one with a ring.
@@ -1972,6 +2082,15 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
             // Text is the body part, a coloured token its own part, and a
             // link the link item's text (below).
             part.key.set(PartKey{token.empty() ? std::string_view{"body"} : token, {}, piece_index});
+            if (piece.mark_link != no_text) {
+                // The Show me mark: in the link's family, hot with it.
+                part.family = ControlVisualRole::link;
+                part.tone = PartTextTone::secondary;
+                if (holds(hovered_link_, piece.mark_link)) {
+                    part.states.insert(AnatomyState::hot);
+                }
+                part.key.set(PartKey{"show_mark", "link", stxlib::Optional<std::size_t>::of(piece.mark_link)});
+            }
             if (piece.kind == PieceKind::link) {
                 const std::size_t link = (*page_.runs[piece.run].link.value());
                 const bool was_visited = visited(page_.links[link].target);
@@ -2082,6 +2201,9 @@ stxlib::Optional<std::size_t> HelpBook::link_at(Point local) const noexcept {
         return stxlib::Optional<std::size_t>::none();
     }
     for (const LaidPiece& piece : layout_.pieces) {
+        if (piece.mark_link != no_text && piece.bounds.contains(content)) {
+            return stxlib::Optional<std::size_t>::of(piece.mark_link);
+        }
         if (piece.kind != PieceKind::link || !piece.bounds.contains(content)) {
             continue;
         }
@@ -2261,6 +2383,14 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
     }
     // The pointer in the book's own coordinates, where its links are.
     const Point local = arguments.location;
+    const Point offset = content_offset();
+    const Point content{local.x - offset.x, local.y - offset.y};
+    if (arguments.action == PointerAction::move && selecting_) {
+        // A drag extends the selection; it repaints only.
+        set_selection(selection_anchor_, offset_at(content));
+        arguments.handled = true;
+        return;
+    }
     if (arguments.action == PointerAction::move) {
         const stxlib::Optional<std::size_t> link = link_at(local);
         const stxlib::Optional<std::size_t> section =
@@ -2293,7 +2423,31 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
         if (pressed_link_.present() || pressed_section_.present() || close_hovered_) {
             arguments.handled = true;
             invalidate(Dirty::paint);
+            return;
         }
+        // Away from the links, bars and close box: a selection.
+        const std::size_t at = offset_at(content);
+        if (arguments.clicks >= 3U) {
+            select_line_at(at);
+        } else if (arguments.clicks == 2U) {
+            select_word_at(at);
+        } else if (has_modifier(arguments.modifiers, Modifier::shift)) {
+            set_selection(selection_anchor_, at);
+            selecting_ = true;
+        } else {
+            set_selection(at, at);
+            selecting_ = true;
+        }
+        if (selecting_) {
+            set_pointer_capture(true);
+        }
+        arguments.handled = true;
+        return;
+    }
+    if (arguments.action == PointerAction::up && selecting_) {
+        selecting_ = false;
+        set_pointer_capture(false);
+        arguments.handled = true;
         return;
     }
     if (arguments.action == PointerAction::up) {
@@ -2323,10 +2477,315 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
     }
 }
 
+// --- Selection --------------------------------------------------------------
+
+namespace {
+
+[[nodiscard]] bool selection_continuation(char c) noexcept {
+    return (static_cast<unsigned char>(c) & 0xC0U) == 0x80U;
+}
+
+// The start of the UTF-8 character holding byte `at` of `text`.
+[[nodiscard]] std::size_t character_start(std::string_view text, std::size_t at) noexcept {
+    std::size_t start = std::min(at, text.size());
+    while (start > 0U && start < text.size() && selection_continuation(text[start])) {
+        --start;
+    }
+    return start;
+}
+
+// The byte after the UTF-8 character that starts at `at`.
+[[nodiscard]] std::size_t next_character(std::string_view text, std::size_t at) noexcept {
+    std::size_t next = std::min(at + 1U, text.size());
+    while (next < text.size() && selection_continuation(text[next])) {
+        ++next;
+    }
+    return next;
+}
+
+// A byte of a word for a double click: ASCII letters, digits and '_', and
+// every byte of a non-ASCII character (a word of any script).
+[[nodiscard]] bool selection_word_byte(char c) noexcept {
+    const unsigned char byte = static_cast<unsigned char>(c);
+    return byte >= 0x80U || (byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') ||
+           (byte >= 'a' && byte <= 'z') || byte == '_';
+}
+
+} // namespace
+
+void HelpBook::index_laid_text() {
+    const std::size_t count = layout_.pieces.size();
+    piece_starts_.assign(count, 0U);
+    piece_blocks_.assign(count, 0U);
+    piece_cells_.assign(count, no_text);
+    std::size_t offset = 0U;
+    for (std::size_t index = 0U; index < count; ++index) {
+        piece_starts_[index] = offset;
+        offset += piece_text(layout_, index).size();
+    }
+    laid_text_size_ = offset;
+    for (std::size_t laid = 0U; laid < layout_.blocks.size(); ++laid) {
+        const LaidBlock& block = layout_.blocks[laid];
+        const std::size_t end = std::min(block.first_piece + block.piece_count, count);
+        for (std::size_t piece = block.first_piece; piece < end; ++piece) {
+            piece_blocks_[piece] = laid;
+            if (page_.blocks[block.block].kind != HelpPageBlockKind::table_row) {
+                continue;
+            }
+            // The cell is the cell box the piece's middle stands in.
+            const Rect& bounds = layout_.pieces[piece].bounds;
+            const double middle = bounds.x + bounds.width / 2.0;
+            std::size_t cell = 0U;
+            const std::size_t boxes_end = std::min(block.first_box + block.box_count, layout_.boxes.size());
+            for (std::size_t box = block.first_box; box < boxes_end; ++box) {
+                const LaidBox& held = layout_.boxes[box];
+                if (held.kind != BoxKind::table_cell && held.kind != BoxKind::table_header) {
+                    continue;
+                }
+                if (middle >= held.bounds.x && middle < held.bounds.x + held.bounds.width) {
+                    piece_cells_[piece] = cell;
+                    break;
+                }
+                ++cell;
+            }
+        }
+    }
+    selection_anchor_ = std::min(selection_anchor_, laid_text_size_);
+    selection_caret_ = std::min(selection_caret_, laid_text_size_);
+}
+
+std::size_t HelpBook::piece_at(std::size_t offset) const noexcept {
+    if (piece_starts_.empty()) {
+        return 0U;
+    }
+    const std::vector<std::size_t>::const_iterator after =
+        std::upper_bound(piece_starts_.begin(), piece_starts_.end(), offset);
+    const std::size_t index = static_cast<std::size_t>(after - piece_starts_.begin());
+    return index == 0U ? 0U : index - 1U;
+}
+
+std::size_t HelpBook::offset_at(Point content) const {
+    const std::size_t count = std::min(layout_.pieces.size(), piece_starts_.size());
+    if (count == 0U) {
+        return 0U;
+    }
+    // The piece under the point, else the nearest: first by line, then
+    // along it.
+    std::size_t best = 0U;
+    double best_vertical = std::numeric_limits<double>::infinity();
+    double best_horizontal = std::numeric_limits<double>::infinity();
+    for (std::size_t index = 0U; index < count; ++index) {
+        const Rect& bounds = layout_.pieces[index].bounds;
+        double vertical = 0.0;
+        if (content.y < bounds.y) {
+            vertical = bounds.y - content.y;
+        } else if (content.y >= bounds.y + bounds.height) {
+            vertical = content.y - (bounds.y + bounds.height) + 0.5;
+        }
+        double horizontal = 0.0;
+        if (content.x < bounds.x) {
+            horizontal = bounds.x - content.x;
+        } else if (content.x > bounds.x + bounds.width) {
+            horizontal = content.x - (bounds.x + bounds.width);
+        }
+        if (vertical < best_vertical || (vertical == best_vertical && horizontal < best_horizontal)) {
+            best = index;
+            best_vertical = vertical;
+            best_horizontal = horizontal;
+        }
+    }
+    const LaidPiece& piece = layout_.pieces[best];
+    const std::string_view text = piece_text(layout_, best);
+    const double into = content.x - piece.bounds.x;
+    if (into <= 0.0) {
+        return piece_starts_[best];
+    }
+    if (into >= piece.bounds.width) {
+        return piece_starts_[best] + text.size();
+    }
+    // The character boundary nearest the point, character by character
+    // (a piece is one line's stretch of one run).
+    std::size_t before = 0U;
+    double before_width = 0.0;
+    while (before < text.size()) {
+        const std::size_t next = next_character(text, before);
+        const double next_width = text_width(text.substr(0U, next), piece.font);
+        if (next_width >= into) {
+            const bool nearer_next = next_width - into < into - before_width;
+            return piece_starts_[best] + (nearer_next ? next : before);
+        }
+        before = next;
+        before_width = next_width;
+    }
+    return piece_starts_[best] + text.size();
+}
+
+void HelpBook::set_selection(std::size_t anchor_at, std::size_t caret) {
+    const std::size_t clamped_anchor = std::min(anchor_at, laid_text_size_);
+    const std::size_t clamped_caret = std::min(caret, laid_text_size_);
+    if (clamped_anchor == selection_anchor_ && clamped_caret == selection_caret_) {
+        return;
+    }
+    selection_anchor_ = clamped_anchor;
+    selection_caret_ = clamped_caret;
+    // A selection only repaints: the layout does not depend on it.
+    invalidate(Dirty::paint);
+}
+
+void HelpBook::select_all() { set_selection(0U, laid_text_size_); }
+
+void HelpBook::clear_selection() { set_selection(selection_caret_, selection_caret_); }
+
+// A word: the run of word bytes about `offset` within its piece; a click
+// on a space or a mark selects that character.
+void HelpBook::select_word_at(std::size_t offset) {
+    if (piece_starts_.empty()) {
+        return;
+    }
+    const std::size_t index = piece_at(offset);
+    const std::string_view text = piece_text(layout_, index);
+    std::size_t local = std::min(offset - piece_starts_[index], text.size());
+    if (local == text.size() && local > 0U) {
+        local = character_start(text, local - 1U);
+    }
+    if (local >= text.size() || !selection_word_byte(text[local])) {
+        const std::size_t begin = character_start(text, local);
+        const std::size_t end = begin < text.size() ? next_character(text, begin) : begin;
+        set_selection(piece_starts_[index] + begin, piece_starts_[index] + end);
+        return;
+    }
+    std::string_view before = text.substr(0U, local);
+    while (!before.empty() && selection_word_byte(before.back())) {
+        before.remove_suffix(1U);
+    }
+    const std::size_t begin = before.size();
+    std::size_t end = local;
+    while (end < text.size() && selection_word_byte(text[end])) {
+        ++end;
+    }
+    set_selection(piece_starts_[index] + begin, piece_starts_[index] + end);
+}
+
+// A line: every piece of the block on the line's baseline.
+void HelpBook::select_line_at(std::size_t offset) {
+    if (piece_starts_.empty()) {
+        return;
+    }
+    const std::size_t index = piece_at(offset);
+    const double baseline = layout_.pieces[index].baseline;
+    const std::size_t block = piece_blocks_[index];
+    std::size_t first = index;
+    while (first > 0U) {
+        const std::size_t before = first - 1U;
+        if (piece_blocks_[before] != block || !same_baseline(layout_.pieces[before].baseline, baseline)) {
+            break;
+        }
+        first = before;
+    }
+    std::size_t last = index;
+    for (std::size_t after = index + 1U; after < piece_starts_.size(); ++after) {
+        if (piece_blocks_[after] != block || !same_baseline(layout_.pieces[after].baseline, baseline)) {
+            break;
+        }
+        last = after;
+    }
+    set_selection(piece_starts_[first], piece_starts_[last] + piece_text(layout_, last).size());
+}
+
+std::string HelpBook::selected_text() const {
+    std::string text;
+    const std::size_t low = std::min(selection_anchor_, selection_caret_);
+    const std::size_t high = std::max(selection_anchor_, selection_caret_);
+    const std::size_t count = std::min(layout_.pieces.size(), piece_starts_.size());
+    if (low == high || count == 0U) {
+        return text;
+    }
+    std::size_t previous = no_text;
+    for (std::size_t index = piece_at(low); index < count; ++index) {
+        const std::string_view piece = piece_text(layout_, index);
+        const std::size_t start = piece_starts_[index];
+        const std::size_t end = start + piece.size();
+        if (start >= high) {
+            break;
+        }
+        if (end <= low) {
+            continue;
+        }
+        if (previous != no_text) {
+            // What joins two pieces: a tab per cell passed in a table row; a
+            // line break between lines of code and between table rows; a
+            // space where prose wrapped; a blank line between other blocks.
+            const std::size_t block = piece_blocks_[index];
+            const std::size_t before_block = piece_blocks_[previous];
+            const HelpPageBlockKind kind = page_.blocks[layout_.blocks[block].block].kind;
+            const HelpPageBlockKind before_kind = page_.blocks[layout_.blocks[before_block].block].kind;
+            const bool same_line = layout_.pieces[index].baseline == layout_.pieces[previous].baseline;
+            std::string_view joint{};
+            std::size_t tabs = 0U;
+            if (block == before_block) {
+                if (piece_cells_[index] != no_text && piece_cells_[previous] != no_text &&
+                    piece_cells_[index] > piece_cells_[previous]) {
+                    tabs = piece_cells_[index] - piece_cells_[previous];
+                } else if (!same_line) {
+                    joint = kind == HelpPageBlockKind::code ? std::string_view("\n") : std::string_view(" ");
+                }
+            } else if (kind == HelpPageBlockKind::table_row && before_kind == HelpPageBlockKind::table_row) {
+                joint = "\n";
+                tabs = piece_cells_[index] != no_text ? piece_cells_[index] : 0U;
+            } else {
+                joint = "\n\n";
+            }
+            if (tabs > 0U || joint.find('\n') != std::string_view::npos) {
+                while (!text.empty() && text.back() == ' ') {
+                    text.pop_back();
+                }
+            }
+            const bool spaced = joint == " " && ((!text.empty() && text.back() == ' ') ||
+                                                 (!piece.empty() && piece.front() == ' '));
+            if (!spaced) {
+                text.append(joint);
+            }
+            text.append(tabs, '\t');
+        }
+        const std::size_t from = std::max(low, start) - start;
+        const std::size_t to = std::min(high, end) - start;
+        text.append(piece.substr(from, to - from));
+        previous = index;
+    }
+    return text;
+}
+
+bool HelpBook::copy() {
+    const std::string text = selected_text();
+    if (text.empty()) {
+        return false;
+    }
+    Window* const host = window();
+    HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
+    if (services == nullptr) {
+        return false;
+    }
+    const HostServiceStatus written = (*services).write_clipboard_text(text);
+    return written.accepted();
+}
+
 void HelpBook::on_key_down(KeyEventArgs& arguments) {
     ScrollableControl::on_key_down(arguments);
     if (arguments.handled) {
         return;
+    }
+    if (input_control_detail::command_modifier(arguments.modifiers) &&
+        !has_modifier(arguments.modifiers, Modifier::shift) && !has_modifier(arguments.modifiers, Modifier::alt)) {
+        if (arguments.physical_key == PhysicalKey::a) {
+            select_all();
+            arguments.handled = true;
+            return;
+        }
+        if (arguments.physical_key == PhysicalKey::c) {
+            static_cast<void>(copy());
+            arguments.handled = true;
+            return;
+        }
     }
     const Rect viewport = viewport_rectangle();
     const bool shift = has_modifier(arguments.modifiers, Modifier::shift);
@@ -2408,12 +2867,13 @@ std::vector<SemanticNode> HelpBook::semantic_virtual_children() const {
         const HelpPageBlock& block = page_.blocks[laid_block.block];
         if (block.kind == HelpPageBlockKind::heading) {
             SemanticNode heading{};
-            heading.stable_id = prefix + ".heading-" + std::to_string(laid_block.block);
+            heading.stable_id = prefix + ".heading-" + decimal(laid_block.block);
             // A collapsible section's heading is still a heading; it takes
             // expand or collapse and reports expanded while open.
             heading.role = SemanticRole::heading;
-            for (std::size_t run = 0U; run < block.run_count; ++run) {
-                heading.name.append(page_.runs[block.first_run + run].text);
+            for (const HelpPageRun& run :
+                 std::span<const HelpPageRun>(page_.runs).subspan(block.first_run, block.run_count)) {
+                heading.name.append(run.text);
             }
             heading.level.set(block.level);
             heading.bounds = Rect{laid_block.bounds.x + offset.x, laid_block.bounds.y + offset.y,
@@ -2431,7 +2891,7 @@ std::vector<SemanticNode> HelpBook::semantic_virtual_children() const {
         }
         if (block.kind == HelpPageBlockKind::image && block.image.present()) {
             SemanticNode image{};
-            image.stable_id = prefix + ".image-" + std::to_string(laid_block.block);
+            image.stable_id = prefix + ".image-" + decimal(laid_block.block);
             image.role = SemanticRole::image;
             image.name = page_.images[(*block.image.value())].alternative;
             image.bounds = Rect{laid_block.bounds.x + offset.x, laid_block.bounds.y + offset.y,
@@ -2445,7 +2905,7 @@ std::vector<SemanticNode> HelpBook::semantic_virtual_children() const {
             continue;
         }
         SemanticNode link{};
-        link.stable_id = prefix + ".link-" + std::to_string(stop.index);
+        link.stable_id = prefix + ".link-" + decimal(stop.index);
         link.role = SemanticRole::link;
         for (const LaidPiece& piece : layout_.pieces) {
             if (piece.kind == PieceKind::link && page_.runs[piece.run].link == stxlib::Optional<std::size_t>::of(stop.index)) {
@@ -2637,7 +3097,7 @@ std::string HelpBook::realized_item_stable_id(std::size_t item) const {
         throw std::out_of_range("HelpBook realized item is past the focus stops");
     }
     const FocusStop& stop = layout_.stops[item];
-    const std::string id = (stop.section ? "topic-" : "link-") + std::to_string(stop.index);
+    const std::string id = (stop.section ? "topic-" : "link-") + decimal(stop.index);
     return id;
 }
 

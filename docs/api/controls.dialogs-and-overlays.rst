@@ -15,6 +15,8 @@ Anchored overlays, tooltips, owned dialogs and the host's file and color dialogs
      - A transparent full-window overlay that shows one overlay control next to an anchor control.
    * - :cpp:class:`FontDialog <gui_forms::FontDialog>`
      - A dialog for choosing one of GUI.Forms' bundled fonts.
+   * - :cpp:class:`PrintDialog <gui_forms::PrintDialog>`
+     - Printing for every program: a program's sheets go to the host's print facility, Windows Forms' :cpp:class:`PrintDialog <gui_forms::PrintDialog>` and ``PageSetupDialog`` in one.
    * - :cpp:class:`TaskDialog <gui_forms::TaskDialog>`
      - A message dialog of pages: heading, text, icon, buttons, choices, details and progress.
    * - :cpp:class:`ThreadExceptionDialog <gui_forms::ThreadExceptionDialog>`
@@ -45,6 +47,7 @@ Anchored overlays, tooltips, owned dialogs and the host's file and color dialogs
 
    generated/gui_forms.AnchoredOverlayLayer
    generated/gui_forms.FontDialog
+   generated/gui_forms.PrintDialog
    generated/gui_forms.TaskDialog
    generated/gui_forms.ThreadExceptionDialog
    generated/gui_forms.Callout
@@ -163,6 +166,10 @@ Related types
      - The owner's half of a shown owned dialog or callout (FontDialog, TaskDialog, Callout): the layer in the owner's window that holds the presented control (or, for a native presentation, holds the owner's input while the panel is elsewhere), the overlay lease that keeps the layer in that window, the subscription to the lease's revocation, and the focus scope begun in that window.
    * - :cpp:class:`PresentationPopup <gui_forms::PresentationPopup>`
      - The native half of a dialog presented in a native popup window (DialogSurface::native_popup): the root in the popup window that holds the panel, the popup's lease, and the subscription to the popup's closing.
+   * - :cpp:class:`PrintDialogLabels <gui_forms::PrintDialogLabels>`
+     - What the print settings panel says, in the program's language.
+   * - :cpp:class:`PrintDialogResult <gui_forms::PrintDialogResult>`
+     -  
    * - :cpp:class:`ProgramIdentity <gui_forms::ProgramIdentity>`
      - The program's identity, as the business card shows it.
    * - :cpp:class:`RibbonToolTipAutoPopDelayCapability <gui_forms::RibbonToolTipAutoPopDelayCapability>`
@@ -1283,6 +1290,94 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PrintDialogLabels final
+
+   ``#include <gui_forms/components/print_dialog/print_dialog.hpp>`` (:src:`source <include/gui_forms/components/print_dialog/print_dialog.hpp>`)
+
+   What the print settings panel says, in the program's language. English by default.
+
+   .. cpp:member:: std::string print_caption
+
+      Default: ``{"Print"}``.
+
+   .. cpp:member:: std::string page_setup_caption
+
+      Default: ``{"Page Setup"}``.
+
+   .. cpp:member:: std::string paper_hint
+
+      Default: ``{"Paper size and margins in millimetres. Each sheet is centred to fit."}``.
+
+   .. cpp:member:: std::string width
+
+      Default: ``{"Width"}``.
+
+   .. cpp:member:: std::string height
+
+      Default: ``{"Height"}``.
+
+   .. cpp:member:: std::string margin
+
+      Default: ``{"Margin"}``.
+
+   .. cpp:member:: std::string a4
+
+      Default: ``{"A4"}``.
+
+   .. cpp:member:: std::string letter
+
+      Default: ``{"Letter"}``.
+
+   .. cpp:member:: std::string swap_orientation
+
+      Default: ``{"Swap orientation"}``.
+
+   .. cpp:member:: std::string printer
+
+      Default: ``{"Printer"}``.
+
+   .. cpp:member:: std::string default_printer
+
+      Default: ``{"Default printer"}``.
+
+   .. cpp:member:: std::string copies
+
+      Default: ``{"Copies"}``.
+
+   .. cpp:member:: std::string ok
+
+      Default: ``{"OK"}``.
+
+   .. cpp:member:: std::string print
+
+      Default: ``{"Print"}``.
+
+   .. cpp:member:: std::string cancel
+
+      Default: ``{"Cancel"}``.
+
+   .. cpp:member:: std::string margins_too_large
+
+      Default: ``{"The margins must leave room for the sheet."}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PrintDialogResult final
+
+   ``#include <gui_forms/components/print_dialog/print_dialog.hpp>`` (:src:`source <include/gui_forms/components/print_dialog/print_dialog.hpp>`)
+
+   .. cpp:member:: PrintDialogOutcome outcome
+
+      Default: ``{PrintDialogOutcome::cancelled}``.
+
+   .. cpp:member:: HostServiceStatus status
+
+   .. cpp:member:: bool page_setup
+
+      Whether it closed a page setup (page_setup) rather than a print.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: ProgramIdentity final
 
    ``#include <gui_forms/components/business_card/business_card.hpp>`` (:src:`source <include/gui_forms/components/business_card/business_card.hpp>`)
@@ -2358,6 +2453,18 @@ Enumerations
    .. cpp:enumerator:: below
 
    .. cpp:enumerator:: above
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: PrintDialogOutcome
+
+   ``#include <gui_forms/components/print_dialog/print_dialog.hpp>`` (:src:`source <include/gui_forms/components/print_dialog/print_dialog.hpp>`)
+
+   .. cpp:enumerator:: accepted
+
+   .. cpp:enumerator:: cancelled
+
+   .. cpp:enumerator:: failed
 
 .. cpp:namespace:: gui_forms
 

@@ -237,7 +237,7 @@ std::vector<std::string> sample_items() {
 std::shared_ptr<Command> make_command(std::string_view id, std::string_view text, std::string_view shortcut) {
     const std::shared_ptr<Command> command = gui_forms::detail::make_library_shared<Command>(std::string(id), std::string(text));
     if (!shortcut.empty()) {
-        (*command).set_shortcut(std::string(shortcut));
+        (*command).set_declared_shortcut(std::string(shortcut));
     }
     return command;
 }

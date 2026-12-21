@@ -365,5 +365,11 @@ void read_condition(const JsonValue& arguments, NodeCondition& condition);
 // Registers the core's own inspect sections in `tools`.
 void register_core_inspect_sections(ToolRegistry& tools);
 
+// The tool name a command with stable ID `stable_id` is served under
+// ("command_" and the ID, the tool alphabet's way), and whether `name` is a
+// built-in tool's: for the MCP skills (src/controls/automation/skills).
+[[nodiscard]] std::string model_command_tool_name(std::string_view stable_id);
+[[nodiscard]] bool model_built_in_tool(std::string_view name) noexcept;
+
 } // namespace detail
 } // namespace gui_forms::automation

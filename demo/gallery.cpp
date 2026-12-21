@@ -1,6 +1,7 @@
 #include "gallery.hpp"
 
 #include "gallery_assets.hpp"
+#include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gallery_controls.hpp"
 #include "gallery_pages.hpp"
 #include "gallery_theme_package.hpp"
@@ -15,7 +16,6 @@
 #include "gui_forms/controls/picture_box.hpp"
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/image_list/image_list/image_list.hpp"
-#include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
 #include <algorithm>
 #include <array>
@@ -307,36 +307,34 @@ void require_clean_gallery_theme(bool succeeded, std::span<const ThemeCompileDia
     throw std::logic_error(finding);
 }
 
-// Without an application (tests): compiles the Gallery's project theme
-// (demo/themes/gallery) into the window's resources and selects it for every
-// window sharing them.
-void select_gallery_theme(Window& window) {
-    const std::shared_ptr<ApplicationResources> resources = window.resources();
-    const ThemeLibrary library{};
-    // The stock anatomies name the parts the sheet selects (::part(face)).
-    ThemeCompileOptions options{};
-    options.controls = stock_control_anatomies();
-    options.effects = &built_in_effect_registry();
-    const ThemeCompileResult result =
-        (*resources).compile_theme_package(gallery_theme_package(), library, options);
-    require_clean_gallery_theme(result.succeeded(), result.diagnostics());
-    (*resources).set_theme(result.theme());
-}
-
 }  // namespace
 
 std::optional<ThemeBase> gallery_theme_base(std::string_view id) noexcept
 {
-    if (id.empty()) {
+    if (id.empty() || id == "gui-theme") {
         return default_theme_base;
     }
-    if (id == "gui-forms") {
+    if (id == "gui-forms" || id == "gui-prototype") {
         return ThemeBase::gui_forms;
     }
     if (id == "windows-professional") {
         return ThemeBase::windows_professional;
     }
     return std::nullopt;
+}
+
+ThemeCompileResult compile_gallery_theme(ApplicationResources& resources, const GuiThemeSeed& seed) {
+    ThemeCompileOptions options{};
+    options.controls = stock_control_anatomies();
+    options.effects = &built_in_effect_registry();
+    options.accent_seeding.derivation = ThemeAccentDerivation::gui_theme;
+    options.accent_seeding.mode = seed.mode;
+    const bool color = seed.mode == GuiThemeMode::color;
+    options.accent_seeding.follows_host = color && seed.follows_host;
+    options.system_colours.accent.set(color ? seed.accent : GuiThemeSeed{}.accent);
+    const ThemeLibrary library{};
+    ThemeCompileResult built = resources.compile_theme_package(gallery_theme_package(), library, options);
+    return built;
 }
 
 std::unique_ptr<Application> create_gallery_application(ThemeBase base)
@@ -367,11 +365,13 @@ std::unique_ptr<Window> make_gallery()
     (*context).pages.initialize_component((*context).model);
     // The window is the form (demo/gallery.form): made from its generated
     // class, it joins the current application and takes the theme the
-    // program set there (create_gallery_application, FD-5). With none
-    // (tests), it compiles the Gallery theme into its own resources.
+    // program set there. With no application it inherits the same default.
     std::unique_ptr<GalleryWindow> window = std::make_unique<GalleryWindow>((*context).model);
     if ((*window).application() == nullptr) {
-        select_gallery_theme(*window);
+        const std::shared_ptr<ApplicationResources> resources = (*window).resources();
+        const ThemeCompileResult built = compile_gallery_theme(*resources, GuiThemeSeed{});
+        require_clean_gallery_theme(built.succeeded(), built.diagnostics());
+        (*resources).set_theme(built.theme());
     }
     (*context).attach(*window);
     GalleryContext& gallery = *context;

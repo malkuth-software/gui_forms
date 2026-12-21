@@ -16,7 +16,7 @@ gui_forms::ComboBox
    A field that shows one selected item and drops down a list of the others.
 
    .. gf-preview:: controls/combo_box
-      :alt: A ComboBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ComboBox as the stock specimen shows it, in GUI.Theme.
 
    A combo box takes the space of one line and opens an overlay list when the
    user clicks it or presses F4, Alt+Down or Space. Choosing a row in the
@@ -548,7 +548,7 @@ gui_forms::ComboBox
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 

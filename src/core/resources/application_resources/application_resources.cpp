@@ -297,10 +297,9 @@ const HostHighContrast* ApplicationResources::host_high_contrast(const Theme& th
     return records;
 }
 
-// A program theme derived from an accent that follows the host (lodestone,
-// candy, gui.material; ThemeDefinition::accent_seeding) is rebuilt from the host's accent:
-// the shade of its derivation nearest the system accent, candy keeping its
-// tint. Nothing happens while the host reports no accent.
+// Follow the host only for a theme that opted in. Its derivation maps
+// the hint to a palette when the hint changes. A manual choice or an
+// absent host hint leaves the program's colours in force.
 bool ApplicationResources::install_host_accent_theme() {
     if (!program_theme_ || system_colour_hints_.accent.absent()) {
         return false;
@@ -312,8 +311,15 @@ bool ApplicationResources::install_host_accent_theme() {
     std::shared_ptr<const Theme> rebuilt{};
     if (seeding.derivation == ThemeAccentDerivation::candy) {
         rebuilt = build_candy_theme(host_accent_candy(system_colour_hints_, seeding.tint_strength)).build.theme;
-    } else if (seeding.derivation == ThemeAccentDerivation::gui_material) {
-        rebuilt = build_gui_material_theme(host_accent_gui_material(system_colour_hints_)).build.theme;
+    } else if (seeding.derivation == ThemeAccentDerivation::gui_theme) {
+        // Only a bare stock package can be rebuilt from the hint alone.
+        // A project on this base owns its additional sheets and applies
+        // them again on system_colour_hints_changed.
+        if ((*program_theme_).id() != familiar_theme_id(FamiliarTheme::gui_theme)) {
+            return false;
+        }
+        const GuiThemeSeed seed{.accent = *system_colour_hints_.accent.value(), .mode = seeding.mode};
+        rebuilt = build_gui_theme(seed).build.theme;
     } else {
         rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
     }
@@ -348,8 +354,9 @@ void ApplicationResources::note_theme_variant_missing(const Theme& theme, Colour
     theme_language::ThemeDiagnostic warning{};
     warning.code = theme_language::DiagnosticCode::theme_variant_missing;
     warning.file = "theme:" + std::string(theme.id());
-    warning.detail = std::string(colour_scheme_name(scheme)) + "; shown in gui-forms " +
-                     std::string(colour_scheme_name(scheme));
+    // The fallback is the default theme (SurfaceRoot::scheme_theme).
+    warning.detail = std::string(colour_scheme_name(scheme)) + "; shown in " + std::string((*default_theme()).id()) +
+                     " " + std::string(colour_scheme_name(scheme));
     theme_language::ThemeDiagnosticList list{};
     list.add(std::move(warning));
     theme_language::write_theme_diagnostics(list, stderr);

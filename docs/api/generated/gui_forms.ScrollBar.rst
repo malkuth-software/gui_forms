@@ -16,7 +16,7 @@ gui_forms::ScrollBar
    A standalone scroll bar that sets a value within a range.
 
    .. gf-preview:: controls/scroll_bar
-      :alt: A ScrollBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ScrollBar as the stock specimen shows it, in GUI.Theme.
 
    A scroll bar has an arrow button at each end and a thumb that slides along
    the track between them. The user moves the value by clicking or holding an

@@ -15,9 +15,10 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr stx::Array<std::string_view, 16> manifest_keys{
+constexpr stx::Array<std::string_view, 18> manifest_keys{
     "format", "name",  "title",     "order",   "accent",    "version",          "engine",   "author",
     "provenance", "sheet", "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
+    "deprecated", "variants",
 };
 
 // Whether `text` is a colour as `#rrggbb`, lowercase.
@@ -135,6 +136,7 @@ private:
     [[nodiscard]] bool read_resources(const JsonValue& value);
     [[nodiscard]] bool read_published_values(const JsonValue& value);
     [[nodiscard]] bool read_coverage(const JsonValue& value);
+    [[nodiscard]] bool read_variants(const JsonValue& value);
 
     const JsonValue& root_;
     ThemeManifest& manifest_;
@@ -236,8 +238,13 @@ bool ManifestReader::read_rest() {
     if (!read_text(root_, "format", "format", maximum_manifest_text_bytes, true, format)) {
         return false;
     }
-    if (format != theme_manifest_format) {
+    const bool current_format = format == theme_manifest_format;
+    if (!current_format && format != theme_manifest_format_previous) {
         return invalid("format");
+    }
+    // Variants came with format 2.
+    if (!current_format && root_.find("variants") != nullptr) {
+        return invalid("variants");
     }
     if (!read_text(root_, "name", "name", maximum_package_name_bytes, true, manifest_.name)) {
         return false;
@@ -258,6 +265,16 @@ bool ManifestReader::read_rest() {
             return invalid("order");
         }
         manifest_.order = value;
+    }
+    // A theme kept for saved settings and existing programs: the built-in
+    // registry resolves it by id and does not offer it (built_in_themes).
+    manifest_.deprecated = false;
+    const JsonValue* const deprecated = root_.find("deprecated");
+    if (deprecated != nullptr) {
+        if ((*deprecated).kind != JsonKind::boolean) {
+            return invalid("deprecated");
+        }
+        manifest_.deprecated = (*deprecated).boolean;
     }
     // The colour the theme is written in, where a build derives palettes
     // from one (the built-in registry's packages).
@@ -327,6 +344,33 @@ bool ManifestReader::read_rest() {
     const JsonValue* const coverage = root_.find("coverage");
     if (coverage != nullptr && !read_coverage(*coverage)) {
         return false;
+    }
+    manifest_.variants.clear();
+    const JsonValue* const variants = root_.find("variants");
+    if (variants != nullptr && !read_variants(*variants)) {
+        return false;
+    }
+    return true;
+}
+
+// `variants`: an object of at most maximum_manifest_variants sheets by
+// name, each a file with its hash as `sheet` is.
+bool ManifestReader::read_variants(const JsonValue& value) {
+    if (value.kind != JsonKind::object || value.items.size() > maximum_manifest_variants) {
+        return invalid("variants");
+    }
+    for (std::size_t index = 0U; index < value.items.size(); ++index) {
+        const std::string& name = value.names[index];
+        const std::string path = "variants." + clipped_theme_detail(name);
+        if (!package_name_valid(name)) {
+            return invalid(path);
+        }
+        ThemeManifestVariant variant{};
+        variant.name = name;
+        if (!read_file(value.items[index], path, variant.file)) {
+            return false;
+        }
+        manifest_.variants.push_back(std::move(variant));
     }
     return true;
 }

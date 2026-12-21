@@ -16,7 +16,7 @@ gui_forms::Badge
    A small count or dot, such as the number of unread messages beside a mailbox.
 
    .. gf-preview:: controls/badge
-      :alt: A Badge as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Badge as the stock specimen shows it, in GUI.Theme.
 
    In count mode the badge draws an accent pill holding :cpp:member:`count <gui_forms::Badge::count>`. Once the
    count passes :cpp:member:`maximum <gui_forms::Badge::maximum>` the pill shows the maximum followed by ``+`` (``99+``

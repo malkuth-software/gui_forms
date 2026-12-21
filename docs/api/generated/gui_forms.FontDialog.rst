@@ -16,7 +16,7 @@ gui_forms::FontDialog
    A dialog for choosing one of GUI.Forms' bundled fonts.
 
    .. gf-preview:: controls/font_dialog
-      :alt: A FontDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FontDialog as the stock specimen shows it, in GUI.Theme.
 
    A font dialog lists the bundled faces by the role they serve (Portsmouth
    Rapids for controls, Carlito for content, Cousine for monospace), the styles
@@ -309,7 +309,7 @@ gui_forms::FontDialog
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 

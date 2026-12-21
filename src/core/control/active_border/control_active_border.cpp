@@ -83,6 +83,27 @@ bool Control::on_active_border_tick(FrameTime now) {
     return true;
 }
 
+// The diagnostic line belongs to the retained drawing of the control.
+// It needs no extra child, hit region, timer, layout inset or damage
+// outside the allocation. Forced colours keep their own focus cues.
+void Control::paint_layout_outline(Painter& painter) const {
+    const SurfaceRoot* const root = attached_root();
+    if (root == nullptr) {
+        return;
+    }
+    const PresentationSettings& settings = (*root).presentation_settings();
+    if (settings.high_contrast || !settings.show_diagnostics.value_or(product::structure(*this).show_diagnostics)) {
+        return;
+    }
+    if (arranged_bounds_.width <= 1.0 || arranged_bounds_.height <= 1.0) {
+        return;
+    }
+    const Rect line{0.5, 0.5, arranged_bounds_.width - 1.0, arranged_bounds_.height - 1.0};
+    const Color ink = settings.colour_scheme == ColourScheme::dark
+        ? Color::rgba(207, 225, 246, 62) : Color::rgba(53, 76, 104, 45);
+    painter.stroke_rect(line, ink, 1.0);
+}
+
 void Control::paint_active_border(Painter& painter) {
     if (!active_border_) {
         return;

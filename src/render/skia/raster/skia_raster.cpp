@@ -149,7 +149,7 @@ BundledDecoded decode_bundled_image(const ImageId image) {
 // the first caller's id is every caller's. An image no theme names is never
 // decoded: the first-paint audit (2026-12-05) found the table built in full
 // at every program's first frame, 125 to 150 ms and 37 MB on the M4, for
-// images only the candy and gui.material themes draw.
+// images only the candy theme draws.
 using HeldBundledDecoded = gui_forms::detail::ProcessStatic<const BundledDecoded>;
 static_assert(std::is_trivially_destructible_v<HeldBundledDecoded>);
 
@@ -2200,10 +2200,11 @@ public:
     // framebuffer's life, so only the framebuffer's death ends the views.
     gui_forms::detail::BorrowLender lender;
 #if GUI_FORMS_CHECKED_BORROWS
-    // Allocate the check record during construction, where allocation
-    // failure can reach the factory's caller. The buffer is never resized
-    // after publication. Keep querying the raster for its current address.
-    gui_forms::detail::BorrowStamp pixel_stamp{lender.stamp()};
+    // Allocate the record at construction, where failure reaches
+    // the factory's caller. A sub-surface can then take ownership
+    // of the framebuffer on another thread. Each pixels() call
+    // stamps its own borrow on the thread that holds it now.
+    SkiaFramebuffer() { static_cast<void>(lender.stamp()); }
 #endif
     bool begin(const ImageRegistry& images, Rect damage) override {
         if (!raster.synchronize_images(images)) {
@@ -2218,11 +2219,7 @@ public:
     Painter& painter() noexcept override { return raster; }
     BorrowedMutableSpan<std::byte> pixels() noexcept override {
         std::byte* const bytes = static_cast<std::byte*>(const_cast<void*>(raster.pixels()));
-#if GUI_FORMS_CHECKED_BORROWS
-        BorrowedMutableSpan<std::byte> view(bytes, raster.byte_size(), pixel_stamp);
-#else
         BorrowedMutableSpan<std::byte> view = gui_forms::detail::lend_mutable_view(bytes, raster.byte_size(), lender);
-#endif
         return view;
     }
     std::size_t row_bytes() const noexcept override { return raster.row_bytes(); }
@@ -3208,7 +3205,10 @@ void SkiaRaster::stroke_rounded_rect(Rect rect, double radius, Color color,
         SkPaint paint = make_paint(color);
         // The stroke is centred on the edges. Snapped, it is the ring between
         // its snapped outer and inner bounds, in device space as a rounded
-        // fill snaps its bounds; the corners keep their antialiasing.
+        // fill snaps its bounds; the corners keep their antialiasing. A
+        // square corner stays square outside too, as
+        // stroke_rounded_rect_corners draws it: a paint list draws this call
+        // through that one, so both give the same pixels.
         const double half = width * 0.5;
         const SnapTransform transform = (*impl_).snap_transform_of(*canvas);
         SkRect outer{};
@@ -3218,7 +3218,7 @@ void SkiaRaster::stroke_rounded_rect(Rect rect, double radius, Color color,
             snapped_device_rect(transform, outset_rect(rect, -half), inner);
         if (snapped) {
             const double bounded = std::clamp(radius, 0.0, std::max(0.0, std::min(rect.width, rect.height) * 0.5));
-            const SkVector outer_radii = device_radii(transform, bounded + half, outer);
+            const SkVector outer_radii = device_radii(transform, bounded > 0.0 ? bounded + half : 0.0, outer);
             const SkRRect outer_shape = SkRRect::MakeRectXY(outer, outer_radii.x(), outer_radii.y());
             (*canvas).save();
             (*canvas).resetMatrix();

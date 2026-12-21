@@ -16,7 +16,7 @@ gui_forms::VirtualRowsView
    A list of a very large number of owner-drawn rows of varying height.
 
    .. gf-preview:: controls/virtual_rows_view
-      :alt: A VirtualRowsView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A VirtualRowsView as the stock specimen shows it, in GUI.Theme.
 
    The view keeps no row records. It keeps the row count and each row's height
    in a height-indexed order-statistic tree, and asks the application to

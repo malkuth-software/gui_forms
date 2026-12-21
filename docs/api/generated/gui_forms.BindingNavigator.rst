@@ -16,7 +16,7 @@ gui_forms::BindingNavigator
    A ToolStrip that moves through a BindingSource.
 
    .. gf-preview:: controls/binding_navigator
-      :alt: A BindingNavigator as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BindingNavigator as the stock specimen shows it, in GUI.Theme.
 
    A binding navigator is a tool strip with the standard record controls:
    first, previous, a position text box, the record count, next, last, add and

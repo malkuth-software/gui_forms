@@ -16,7 +16,7 @@ gui_forms::PageView
    A row of tabs over the selected page's content, in the strip or the document preset.
 
    .. gf-preview:: controls/page_view
-      :alt: A PageView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PageView as the stock specimen shows it, in GUI.Theme.
 
    A page view owns a :cpp:class:`PageSet <gui_forms::PageSet>` and shows it through a child :cpp:class:`PageStrip <gui_forms::PageStrip>`, with
    the selected page's control in the content area beside it: below a strip at

@@ -1,5 +1,7 @@
 #include "touch_hid_descriptor.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 
 namespace gui_forms::host::touch_detail {
@@ -71,8 +73,8 @@ struct HidLocalUsage final {
 };
 
 struct HidLocals final {
-  std::array<HidLocalUsage, hid_usage_list_limit> usages{};
-  std::size_t usage_count{};
+  // A push past hid_usage_list_limit refuses.
+  stxlib::InlineVector<HidLocalUsage, hid_usage_list_limit> usages{};
   HidLocalUsage minimum{};
   HidLocalUsage maximum{};
   bool has_minimum{};
@@ -188,7 +190,7 @@ private:
         return false;
       }
       HidCollection collection{};
-      collection.usage = locals_.usage_count > 0U ? resolved(locals_.usages[0], globals_.usage_page) : 0U;
+      collection.usage = locals_.usages.empty() ? 0U : resolved(*locals_.usages.begin(), globals_.usage_page);
       collection.kind = unsigned_data(data);
       ++next_instance_;
       collection.instance = next_instance_;
@@ -234,18 +236,16 @@ private:
       globals_.report_count = unsigned_data(data);
       break;
     case global_push:
-      if (stack_count_ >= stack_.size()) {
+      if (!stack_.push(globals_)) {
         return false;
       }
-      stack_[stack_count_] = globals_;
-      ++stack_count_;
       break;
     case global_pop:
-      if (stack_count_ == 0U) {
+      if (stack_.empty()) {
         return false;
       }
-      --stack_count_;
-      globals_ = stack_[stack_count_];
+      globals_ = *stack_.last();
+      stack_.remove_last();
       break;
     default:
       // Physical range, units and the reserved tags change nothing read.
@@ -259,11 +259,9 @@ private:
     usage.value = unsigned_data(data);
     usage.extended = data.size() == 4U;
     if (tag == local_usage) {
-      if (locals_.usage_count >= locals_.usages.size()) {
+      if (!locals_.usages.push(usage)) {
         return false;
       }
-      locals_.usages[locals_.usage_count] = usage;
-      ++locals_.usage_count;
     } else if (tag == local_usage_minimum) {
       locals_.minimum = usage;
       locals_.has_minimum = true;
@@ -276,10 +274,11 @@ private:
 
   [[nodiscard]] std::uint32_t usage_at(std::uint32_t index) const noexcept {
     const std::uint32_t page = globals_.usage_page;
-    if (locals_.usage_count > 0U) {
-      const std::size_t last = locals_.usage_count - 1U;
+    const stxlib::View<HidLocalUsage> usages = locals_.usages.view();
+    if (usages.count() > 0U) {
+      const std::size_t last = usages.count() - 1U;
       const std::size_t chosen = std::min<std::size_t>(index, last);
-      return resolved(locals_.usages[chosen], page);
+      return resolved(usages[chosen], page);
     }
     if (locals_.has_minimum) {
       const std::uint32_t first = resolved(locals_.minimum, page);
@@ -348,8 +347,8 @@ private:
   }
 
   HidGlobals globals_{};
-  std::array<HidGlobals, hid_global_stack_limit> stack_{};
-  std::size_t stack_count_{};
+  // A push past hid_global_stack_limit refuses.
+  stxlib::InlineVector<HidGlobals, hid_global_stack_limit> stack_{};
   HidLocals locals_{};
   std::vector<HidCollection> collections_{};
   std::uint32_t next_instance_{};

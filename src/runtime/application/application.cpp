@@ -43,8 +43,18 @@
 #include "../../host/hosted/hosted_host.hpp"
 #endif
 
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
+#include "gui_forms/platform/surface_host.hpp"
+#include "../../host/framebuffer/framebuffer_host.hpp"
+#endif
+#if defined(GUI_FORMS_APPLICATION_HAIKU)
+#include "gui_forms/platform/surface_host.hpp"
+#include "../../host/haiku/haiku_host.hpp"
+#endif
+
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
-    defined(GUI_FORMS_APPLICATION_LINUX)
+    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY) || \
+    defined(GUI_FORMS_APPLICATION_HAIKU)
 #include "../../host/offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
 #endif
@@ -65,7 +75,9 @@ bool on_main_thread() noexcept {
     return result;
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || defined(GUI_FORMS_APPLICATION_LINUX)
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
+    defined(GUI_FORMS_APPLICATION_LINUX) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY) || \
+    defined(GUI_FORMS_APPLICATION_HAIKU)
 // The application's bundled font set as its host's run finds it (the
 // host's source, the same set the run then holds), for the core fonts'
 // start at Application::create (core_font_start.hpp).
@@ -80,11 +92,17 @@ std::shared_ptr<detail::BundledFontSet> application_font_set() {
     return set;
 }
 
+// The source, taken in a constant initializer: installing it passes a
+// pointer and calls nothing, so what the source throws stays with its call
+// in CoreFontStart::start (Application::create), never with this noexcept
+// install.
+constexpr detail::CoreFontSource application_font_source = &application_font_set;
+
 // Installs application_font_set before main, so Application::create finds
 // it: this unit is linked wherever the program calls Application::run.
 // Const, written once at static initialisation.
 [[nodiscard]] bool install_application_font_source() noexcept {
-    detail::install_core_font_source(&application_font_set);
+    detail::install_core_font_source(application_font_source);
     return true;
 }
 [[maybe_unused]] const bool core_font_source_installed = install_application_font_source();
@@ -130,7 +148,7 @@ struct CallbackFailure final {
 
     void stop() noexcept {
         const std::shared_ptr<detail::ApplicationWindowState> state = primary.lock();
-        if (!state || (*state).closed || !(*state).request_close) {
+        if (!state || (*state).closed() || !(*state).request_close) {
             return;
         }
         // Failure shutdown consumes this request. Swap into an active owner
@@ -142,7 +160,7 @@ struct CallbackFailure final {
         } catch (...) {
             // Native delivery may fail. Preserve a retry only while the same
             // open state has no replacement request; never revive closed state.
-            if (!(*state).closed && !(*state).request_close) {
+            if (!(*state).closed() && !(*state).request_close) {
                 request_close.swap((*state).request_close);
             }
         }
@@ -166,8 +184,8 @@ void route_to_floating_policy(const std::shared_ptr<detail::ApplicationWindowSta
 // moving them in can only run out of memory).
 void adopt_host_visibility(const std::shared_ptr<detail::ApplicationWindowState>& state,
                            std::function<void()>& show, std::function<void()>& hide) {
-    (*state).show = std::move(show);
-    (*state).hide = std::move(hide);
+    (*state).show = detail::HostVisibility{state, true, std::move(show)};
+    (*state).hide = detail::HostVisibility{state, false, std::move(hide)};
 }
 
 struct WindowBridge final {
@@ -186,7 +204,7 @@ struct WindowBridge final {
             return;
         }
         notified = true;
-        (*state).ready = true;
+        (*state).mark_ready();
         try {
             // The window's identity in the run, for frames and ordering.
             detail::register_run_window(state);
@@ -220,7 +238,7 @@ struct HostReady final {
 struct DispatchPending final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const noexcept {
-        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) {
+        if ((*(*bridge).state).closed() || (*(*bridge).failure).exception) {
             return;
         }
         try {
@@ -259,7 +277,7 @@ struct TitleReady final {
 struct RestoreFocus final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const {
-        if ((*(*bridge).state).closed || (*bridge).model == nullptr) {
+        if ((*(*bridge).state).closed() || (*bridge).model == nullptr) {
             return;
         }
         static_cast<void>((*(*bridge).model).restore_focus());
@@ -275,7 +293,7 @@ struct ClientSizeReady final {
 struct FrameChanged final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()(const HostWindowFrameEvent& event) const noexcept {
-        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) {
+        if ((*(*bridge).state).closed() || (*(*bridge).failure).exception) {
             return;
         }
         try {
@@ -302,7 +320,7 @@ struct Closing final {
 struct Closed final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const noexcept {
-        if ((*(*bridge).state).closed) {
+        if ((*(*bridge).state).closed()) {
             return;
         }
         detail::unregister_run_window(*(*bridge).state);
@@ -328,7 +346,7 @@ public:
     // bridge, so a closed window's late callbacks still find theirs.
     void prune() noexcept {
         for (std::size_t index = windows.size(); index > 0U; --index) {
-            if (!(*(*windows[index - 1U]).state).closed) {
+            if (!(*(*windows[index - 1U]).state).closed()) {
                 continue;
             }
             windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));
@@ -354,7 +372,8 @@ void adopt_show_ceiling(host::WindowsHostOptions& options, std::chrono::millisec
     static_cast<void>(ceiling);
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB)
+#if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB) || \
+    defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) || defined(GUI_FORMS_APPLICATION_HAIKU)
 void adopt_show_ceiling(host::SurfaceHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
     static_cast<void>(options);
     static_cast<void>(ceiling);
@@ -573,11 +592,11 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
     if (checked.error != SplashscreenError::unsupported) {
         return checked;
     }
-    // Valid here: show_on checked the artwork before refusing the null surface.
-    const std::optional<Size> size = detail::splashscreen_size(options);
     std::unique_ptr<detail::SplashscreenSurface> surface{};
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
     defined(GUI_FORMS_APPLICATION_LINUX)
+    // Valid here: show_on checked the artwork before refusing the null surface.
+    const std::optional<Size> size = detail::splashscreen_size(options);
     // A help launch (--mcp-help, --mcp, --help) never starts the native host:
     // no panel, so on macOS no sharedApplication before the help is
     // answered. The splashscreen is refused as unsupported.
@@ -596,7 +615,18 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
 }
 
 HostCapabilities Application::capabilities() {
-#if defined(GUI_FORMS_APPLICATION_MACOS)
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) && !defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    // A run on the framebuffer offers the framebuffer's, not X11's.
+    if (host::framebuffer_requested()) {
+        const HostCapabilities framebuffer = host::framebuffer_capabilities();
+        return framebuffer;
+    }
+#endif
+#if defined(GUI_FORMS_APPLICATION_HAIKU)
+    const HostCapabilities result = host::haiku_capabilities();
+#elif defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    const HostCapabilities result = host::framebuffer_capabilities();
+#elif defined(GUI_FORMS_APPLICATION_MACOS)
     const HostCapabilities result = host::macos_capabilities();
 #elif defined(GUI_FORMS_APPLICATION_WINDOWS)
     const HostCapabilities result = host::windows_capabilities();
@@ -695,6 +725,40 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
             WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
         application.windowing_ended = WindowingEnded{run_state};
         result.native_exit_code = host::run_hosted_application(std::move(hosted), std::move(application));
+        ran_hosted = true;
+    }
+#endif
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
+    // The framebuffer, the Application's only host or asked for
+    // (GUI_FORMS_HOST=framebuffer) where the X11 host is built beside it.
+#if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
+    const bool framebuffer_run = !ran_hosted;
+#else
+    const bool framebuffer_run = !ran_hosted && host::framebuffer_requested();
+#endif
+    if (framebuffer_run) {
+        std::vector<host::SurfaceApplicationWindow> surface_windows{};
+        prepare(windows, bridges, failure, run_state, surface_windows);
+        host::SurfaceApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code =
+            host::run_framebuffer_application(std::move(surface_windows), std::move(application));
+        ran_hosted = true;
+    }
+#endif
+#if defined(GUI_FORMS_APPLICATION_HAIKU)
+    // Haiku: the window manager in one Application Kit window, the
+    // Application's only host (src/host/haiku).
+    if (!ran_hosted) {
+        std::vector<host::SurfaceApplicationWindow> surface_windows{};
+        prepare(windows, bridges, failure, run_state, surface_windows);
+        host::SurfaceApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code = host::run_haiku_application(std::move(surface_windows), std::move(application));
         ran_hosted = true;
     }
 #endif

@@ -1958,7 +1958,7 @@ public static unsafe class Layout
         {
             gf_settings_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_settings_table size", sizeof(gf_settings_table), 320);
+            failures += expect(output, "gf_settings_table size", sizeof(gf_settings_table), 296);
             failures += expect(output, "gf_settings_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_settings_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_settings_table.open offset", (long)((byte*)&value.open - start), 8);
@@ -1985,21 +1985,133 @@ public static unsafe class Layout
             failures += expect(output, "gf_settings_table.add_recent_file offset", (long)((byte*)&value.add_recent_file - start), 176);
             failures += expect(output, "gf_settings_table.remove_recent_file offset", (long)((byte*)&value.remove_recent_file - start), 184);
             failures += expect(output, "gf_settings_table.clear_recent_files offset", (long)((byte*)&value.clear_recent_files - start), 192);
-            failures += expect(output, "gf_settings_table.bookmark_count offset", (long)((byte*)&value.bookmark_count - start), 200);
-            failures += expect(output, "gf_settings_table.bookmark_at offset", (long)((byte*)&value.bookmark_at - start), 208);
-            failures += expect(output, "gf_settings_table.set_bookmarks offset", (long)((byte*)&value.set_bookmarks - start), 216);
-            failures += expect(output, "gf_settings_table.save offset", (long)((byte*)&value.save - start), 224);
-            failures += expect(output, "gf_settings_table.reload_if_changed offset", (long)((byte*)&value.reload_if_changed - start), 232);
-            failures += expect(output, "gf_settings_table.finish offset", (long)((byte*)&value.finish - start), 240);
-            failures += expect(output, "gf_settings_table.conflict_count offset", (long)((byte*)&value.conflict_count - start), 248);
-            failures += expect(output, "gf_settings_table.resolve_conflicts offset", (long)((byte*)&value.resolve_conflicts - start), 256);
-            failures += expect(output, "gf_settings_table.conflict_copy_count offset", (long)((byte*)&value.conflict_copy_count - start), 264);
-            failures += expect(output, "gf_settings_table.adopt_conflict_copies offset", (long)((byte*)&value.adopt_conflict_copies - start), 272);
-            failures += expect(output, "gf_settings_table.discard_conflict_copies offset", (long)((byte*)&value.discard_conflict_copies - start), 280);
-            failures += expect(output, "gf_settings_table.diagnostic_count offset", (long)((byte*)&value.diagnostic_count - start), 288);
-            failures += expect(output, "gf_settings_table.diagnostic_at offset", (long)((byte*)&value.diagnostic_at - start), 296);
-            failures += expect(output, "gf_settings_table.follow_activation offset", (long)((byte*)&value.follow_activation - start), 304);
-            failures += expect(output, "gf_settings_table.stop_following offset", (long)((byte*)&value.stop_following - start), 312);
+            failures += expect(output, "gf_settings_table.save offset", (long)((byte*)&value.save - start), 200);
+            failures += expect(output, "gf_settings_table.reload_if_changed offset", (long)((byte*)&value.reload_if_changed - start), 208);
+            failures += expect(output, "gf_settings_table.finish offset", (long)((byte*)&value.finish - start), 216);
+            failures += expect(output, "gf_settings_table.conflict_count offset", (long)((byte*)&value.conflict_count - start), 224);
+            failures += expect(output, "gf_settings_table.resolve_conflicts offset", (long)((byte*)&value.resolve_conflicts - start), 232);
+            failures += expect(output, "gf_settings_table.conflict_copy_count offset", (long)((byte*)&value.conflict_copy_count - start), 240);
+            failures += expect(output, "gf_settings_table.adopt_conflict_copies offset", (long)((byte*)&value.adopt_conflict_copies - start), 248);
+            failures += expect(output, "gf_settings_table.discard_conflict_copies offset", (long)((byte*)&value.discard_conflict_copies - start), 256);
+            failures += expect(output, "gf_settings_table.diagnostic_count offset", (long)((byte*)&value.diagnostic_count - start), 264);
+            failures += expect(output, "gf_settings_table.diagnostic_at offset", (long)((byte*)&value.diagnostic_at - start), 272);
+            failures += expect(output, "gf_settings_table.follow_activation offset", (long)((byte*)&value.follow_activation - start), 280);
+            failures += expect(output, "gf_settings_table.stop_following offset", (long)((byte*)&value.stop_following - start), 288);
+        }
+        {
+            gf_audio_device value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_device size", sizeof(gf_audio_device), 56);
+            failures += expect(output, "gf_audio_device.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_device.backend offset", (long)((byte*)&value.backend - start), 4);
+            failures += expect(output, "gf_audio_device.direction offset", (long)((byte*)&value.direction - start), 8);
+            failures += expect(output, "gf_audio_device.is_default offset", (long)((byte*)&value.is_default - start), 12);
+            failures += expect(output, "gf_audio_device.channels offset", (long)((byte*)&value.channels - start), 16);
+            failures += expect(output, "gf_audio_device.rate offset", (long)((byte*)&value.rate - start), 20);
+            failures += expect(output, "gf_audio_device.id offset", (long)((byte*)&value.id - start), 24);
+            failures += expect(output, "gf_audio_device.name offset", (long)((byte*)&value.name - start), 40);
+        }
+        {
+            gf_audio_stream_config value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_stream_config size", sizeof(gf_audio_stream_config), 80);
+            failures += expect(output, "gf_audio_stream_config.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_stream_config.rate offset", (long)((byte*)&value.rate - start), 4);
+            failures += expect(output, "gf_audio_stream_config.output_channels offset", (long)((byte*)&value.output_channels - start), 8);
+            failures += expect(output, "gf_audio_stream_config.input_channels offset", (long)((byte*)&value.input_channels - start), 12);
+            failures += expect(output, "gf_audio_stream_config.block_frames offset", (long)((byte*)&value.block_frames - start), 16);
+            failures += expect(output, "gf_audio_stream_config.backend offset", (long)((byte*)&value.backend - start), 20);
+            failures += expect(output, "gf_audio_stream_config.buffering_nanoseconds offset", (long)((byte*)&value.buffering_nanoseconds - start), 24);
+            failures += expect(output, "gf_audio_stream_config.output_device offset", (long)((byte*)&value.output_device - start), 32);
+            failures += expect(output, "gf_audio_stream_config.input_device offset", (long)((byte*)&value.input_device - start), 48);
+            failures += expect(output, "gf_audio_stream_config.application_name offset", (long)((byte*)&value.application_name - start), 64);
+        }
+        {
+            gf_audio_block value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_block size", sizeof(gf_audio_block), 56);
+            failures += expect(output, "gf_audio_block.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_block.frames offset", (long)((byte*)&value.frames - start), 4);
+            failures += expect(output, "gf_audio_block.position offset", (long)((byte*)&value.position - start), 8);
+            failures += expect(output, "gf_audio_block.now_nanoseconds offset", (long)((byte*)&value.now_nanoseconds - start), 16);
+            failures += expect(output, "gf_audio_block.output_time_nanoseconds offset", (long)((byte*)&value.output_time_nanoseconds - start), 24);
+            failures += expect(output, "gf_audio_block.input_time_nanoseconds offset", (long)((byte*)&value.input_time_nanoseconds - start), 32);
+            failures += expect(output, "gf_audio_block.output_underflow offset", (long)((byte*)&value.output_underflow - start), 40);
+            failures += expect(output, "gf_audio_block.input_overflow offset", (long)((byte*)&value.input_overflow - start), 44);
+            failures += expect(output, "gf_audio_block.input_underflow offset", (long)((byte*)&value.input_underflow - start), 48);
+            failures += expect(output, "gf_audio_block.reserved offset", (long)((byte*)&value.reserved - start), 52);
+        }
+        {
+            gf_audio_notice value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_notice size", sizeof(gf_audio_notice), 16);
+            failures += expect(output, "gf_audio_notice.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_notice.kind offset", (long)((byte*)&value.kind - start), 4);
+            failures += expect(output, "gf_audio_notice.state offset", (long)((byte*)&value.state - start), 8);
+            failures += expect(output, "gf_audio_notice.direction offset", (long)((byte*)&value.direction - start), 12);
+        }
+        {
+            gf_audio_stream_callbacks value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_stream_callbacks size", sizeof(gf_audio_stream_callbacks), 40);
+            failures += expect(output, "gf_audio_stream_callbacks.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_stream_callbacks.reserved offset", (long)((byte*)&value.reserved - start), 4);
+            failures += expect(output, "gf_audio_stream_callbacks.context offset", (long)((byte*)&value.context - start), 8);
+            failures += expect(output, "gf_audio_stream_callbacks.process offset", (long)((byte*)&value.process - start), 16);
+            failures += expect(output, "gf_audio_stream_callbacks.changed offset", (long)((byte*)&value.changed - start), 24);
+            failures += expect(output, "gf_audio_stream_callbacks.release offset", (long)((byte*)&value.release - start), 32);
+        }
+        {
+            gf_audio_stream_facts value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_stream_facts size", sizeof(gf_audio_stream_facts), 48);
+            failures += expect(output, "gf_audio_stream_facts.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_stream_facts.backend offset", (long)((byte*)&value.backend - start), 4);
+            failures += expect(output, "gf_audio_stream_facts.output_rate offset", (long)((byte*)&value.output_rate - start), 8);
+            failures += expect(output, "gf_audio_stream_facts.input_rate offset", (long)((byte*)&value.input_rate - start), 12);
+            failures += expect(output, "gf_audio_stream_facts.output_format offset", (long)((byte*)&value.output_format - start), 16);
+            failures += expect(output, "gf_audio_stream_facts.input_format offset", (long)((byte*)&value.input_format - start), 20);
+            failures += expect(output, "gf_audio_stream_facts.output_channels offset", (long)((byte*)&value.output_channels - start), 24);
+            failures += expect(output, "gf_audio_stream_facts.input_channels offset", (long)((byte*)&value.input_channels - start), 28);
+            failures += expect(output, "gf_audio_stream_facts.output_latency_nanoseconds offset", (long)((byte*)&value.output_latency_nanoseconds - start), 32);
+            failures += expect(output, "gf_audio_stream_facts.input_latency_nanoseconds offset", (long)((byte*)&value.input_latency_nanoseconds - start), 40);
+        }
+        {
+            gf_audio_stream_counters value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_stream_counters size", sizeof(gf_audio_stream_counters), 64);
+            failures += expect(output, "gf_audio_stream_counters.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_stream_counters.reserved offset", (long)((byte*)&value.reserved - start), 4);
+            failures += expect(output, "gf_audio_stream_counters.blocks offset", (long)((byte*)&value.blocks - start), 8);
+            failures += expect(output, "gf_audio_stream_counters.frames offset", (long)((byte*)&value.frames - start), 16);
+            failures += expect(output, "gf_audio_stream_counters.output_underflows offset", (long)((byte*)&value.output_underflows - start), 24);
+            failures += expect(output, "gf_audio_stream_counters.input_overflows offset", (long)((byte*)&value.input_overflows - start), 32);
+            failures += expect(output, "gf_audio_stream_counters.input_underflows offset", (long)((byte*)&value.input_underflows - start), 40);
+            failures += expect(output, "gf_audio_stream_counters.device_losses offset", (long)((byte*)&value.device_losses - start), 48);
+            failures += expect(output, "gf_audio_stream_counters.device_changes offset", (long)((byte*)&value.device_changes - start), 56);
+        }
+        {
+            gf_audio_table value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_audio_table size", sizeof(gf_audio_table), 136);
+            failures += expect(output, "gf_audio_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_audio_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
+            failures += expect(output, "gf_audio_table.backend_built offset", (long)((byte*)&value.backend_built - start), 8);
+            failures += expect(output, "gf_audio_table.backend_name offset", (long)((byte*)&value.backend_name - start), 16);
+            failures += expect(output, "gf_audio_table.list_devices offset", (long)((byte*)&value.list_devices - start), 24);
+            failures += expect(output, "gf_audio_table.open_stream offset", (long)((byte*)&value.open_stream - start), 32);
+            failures += expect(output, "gf_audio_table.open_blocking_stream offset", (long)((byte*)&value.open_blocking_stream - start), 40);
+            failures += expect(output, "gf_audio_table.start offset", (long)((byte*)&value.start - start), 48);
+            failures += expect(output, "gf_audio_table.stop offset", (long)((byte*)&value.stop - start), 56);
+            failures += expect(output, "gf_audio_table.abort offset", (long)((byte*)&value.abort - start), 64);
+            failures += expect(output, "gf_audio_table.close offset", (long)((byte*)&value.close - start), 72);
+            failures += expect(output, "gf_audio_table.state offset", (long)((byte*)&value.state - start), 80);
+            failures += expect(output, "gf_audio_table.facts offset", (long)((byte*)&value.facts - start), 88);
+            failures += expect(output, "gf_audio_table.counters offset", (long)((byte*)&value.counters - start), 96);
+            failures += expect(output, "gf_audio_table.write offset", (long)((byte*)&value.write - start), 104);
+            failures += expect(output, "gf_audio_table.read offset", (long)((byte*)&value.read - start), 112);
+            failures += expect(output, "gf_audio_table.writable_frames offset", (long)((byte*)&value.writable_frames - start), 120);
+            failures += expect(output, "gf_audio_table.readable_frames offset", (long)((byte*)&value.readable_frames - start), 128);
         }
         {
             gf_windows_paint_endpoint_table value = default;

@@ -447,6 +447,9 @@ private:
     // any of these differ.
     struct LayoutKey final {
         Size surface{};
+        // The three end buttons share one size set by the list button.
+        // A theme switch can move them without changing the strip's box.
+        Size overflow_minimum{};
         double scale{};
         std::uint64_t set_revision{};
         std::uint64_t settings_revision{};
@@ -460,6 +463,7 @@ private:
 
         friend bool operator==(const LayoutKey& left, const LayoutKey& right) noexcept {
             const bool equal = left.surface == right.surface && left.scale == right.scale &&
+                               left.overflow_minimum == right.overflow_minimum &&
                                left.set_revision == right.set_revision &&
                                left.settings_revision == right.settings_revision &&
                                left.scroll_revision == right.scroll_revision &&

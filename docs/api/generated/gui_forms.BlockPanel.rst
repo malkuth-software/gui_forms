@@ -16,7 +16,7 @@ gui_forms::BlockPanel
    A container that lays its children out as a CSS block formatting context: blocks stacked with collapsing margins, and runs of inline items broken into lines.
 
    .. gf-preview:: controls/block_panel
-      :alt: A BlockPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BlockPanel as the stock specimen shows it, in GUI.Theme.
 
    A block flow panel lays its visible children out as CSS normal flow does.
    Each child is a block item or an inline item, as its item layout says. A
@@ -392,7 +392,7 @@ gui_forms::BlockPanel
 
       *Protected.*
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: bool paints_scrolled_content() const noexcept override
 

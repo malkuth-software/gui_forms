@@ -120,7 +120,7 @@ ABI: `themes.theme_request`) says what the request did.
 The options stay in the process's arguments: the platform hands a program its argument
 vector before any library code runs, and GUI.Forms does not rewrite it. A program that
 parses its own arguments takes them without the theme options from `program_arguments`. The Gallery's own option
-for its base is `--theme-base gui-forms|windows-professional`.
+for its base is `--theme-base gui-theme|gui-forms|windows-professional`; GUI.Theme is the default.
 
 ## See also
 

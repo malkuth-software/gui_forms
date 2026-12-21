@@ -16,7 +16,7 @@ gui_forms::Binding
    A two-way connection between one property of a control and one field of a :cpp:class:`BindingSource <gui_forms::BindingSource>`.
 
    .. gf-preview:: controls/binding
-      :alt: A Binding as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Binding as the stock specimen shows it, in GUI.Theme.
 
    A binding keeps a control property, such as a text box's ``Text`` or a check
    box's ``Checked``, in step with a field of the source's current record. It

@@ -307,9 +307,16 @@ protected:
                                              std::uint64_t) override;
   HostServiceStatus set_relative_pointer_impl(const HostRelativePointerRequest &request) override;
   HostServiceStatus warp_pointer_impl(Point position) override;
+  // Xutf8ResetIC: the input method's pending preedit is dropped (its
+  // string freed, not sent).
+  void end_composition_impl() noexcept override;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
   HostServiceStatus open_url_impl(std::string_view url_utf8) override;
+  // Printing through `lp` (linux_printing.cpp); the request's settings come
+  // from PrintDialog's panel.
+  HostPrintResult print_sheets_impl(const HostPrintRequest &request) override;
+  HostPrintersResult list_printers_impl() override;
 #endif
 #if !defined(GUI_FORMS_HIGH_INTEGRITY) || defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
   HostClipboardTextResult read_clipboard_text_impl() override;

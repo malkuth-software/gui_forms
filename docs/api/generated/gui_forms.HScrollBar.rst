@@ -16,7 +16,7 @@ gui_forms::HScrollBar
    A scroll bar that runs horizontally.
 
    .. gf-preview:: controls/h_scroll_bar
-      :alt: A HScrollBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HScrollBar as the stock specimen shows it, in GUI.Theme.
 
    HScrollBar is a :cpp:class:`ScrollBar <gui_forms::ScrollBar>` created with :cpp:enumerator:`Orientation::horizontal <gui_forms::Orientation::horizontal>`, for
    content your own control scrolls from side to side. Everything else,

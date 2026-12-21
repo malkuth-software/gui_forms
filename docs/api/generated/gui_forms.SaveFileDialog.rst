@@ -16,7 +16,7 @@ gui_forms::SaveFileDialog
    The host's dialog for choosing where to save a file.
 
    .. gf-preview:: controls/save_file_dialog
-      :alt: A SaveFileDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SaveFileDialog as the stock specimen shows it, in GUI.Theme.
 
    A save file dialog asks the user for a path to save to, as Windows Forms'
    SaveFileDialog does. It holds its settings (a title, a starting directory, a

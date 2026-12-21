@@ -16,7 +16,7 @@ gui_forms::DateTimePicker
    A field that shows a date and time and lets the user pick a date from a drop-down calendar.
 
    .. gf-preview:: controls/date_time_picker
-      :alt: A DateTimePicker as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DateTimePicker as the stock specimen shows it, in GUI.Theme.
 
    A date-time picker shows its :cpp:member:`value <gui_forms::DateTimePicker::value>` as text in one of four formats and
    opens a month calendar when the user clicks it or presses F4. The arrow keys
@@ -449,7 +449,7 @@ gui_forms::DateTimePicker
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 

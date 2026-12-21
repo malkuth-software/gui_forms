@@ -16,7 +16,7 @@ gui_forms::MaskedTextBox
    A text box that takes input through a mask.
 
    .. gf-preview:: controls/masked_text_box
-      :alt: A MaskedTextBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A MaskedTextBox as the stock specimen shows it, in GUI.Theme.
 
    A masked text box shows a fixed pattern, such as ``(000) 000-0000`` for a
    telephone number, in its :cpp:func:`editor <gui_forms::MaskedTextBox::editor>` text box: each position the user fills

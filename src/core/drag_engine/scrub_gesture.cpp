@@ -3,6 +3,8 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "../failure/fail_fast.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -220,8 +222,8 @@ void ScrubGesture::announce_drag(const DragFrame& frame, DragAnnouncement& annou
     const bool running_now = frame.end == DragEnd::none;
     const bool committed = frame.end == DragEnd::free;
     const double shown = running_now || committed ? state_.value : range_.start;
-    std::array<char, 96> text{};
-    const std::size_t length = (*target_).describe_scrub(shown, std::span<char>(text.data(), 80U));
+    std::array<char, 80> described{};
+    const std::size_t length = std::min((*target_).describe_scrub(shown, std::span<char>(described)), described.size());
     std::string_view suffix{};
     if (committed) {
         suffix = ", done";
@@ -229,15 +231,15 @@ void ScrubGesture::announce_drag(const DragFrame& frame, DragAnnouncement& annou
     if (!committed && !running_now) {
         suffix = ", restored";
     }
-    std::size_t total = std::min(length, std::size_t{80U});
-    for (const char character : suffix) {
-        if (total >= text.size()) {
-            break;
-        }
-        text[total] = character;
-        ++total;
+    // The description, then the suffix; a push past the text refuses.
+    stxlib::InlineVector<char, 96> text{};
+    for (const char character : std::span<const char>(described.data(), length)) {
+        static_cast<void>(text.push(character));
     }
-    announcement.assign(std::string_view(text.data(), total));
+    for (const char character : suffix) {
+        static_cast<void>(text.push(character));
+    }
+    announcement.assign(std::string_view(text.begin(), text.count()));
 }
 
 void ScrubGesture::end_drag(const DragOutcome& outcome) {

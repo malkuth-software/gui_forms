@@ -475,8 +475,8 @@ MotionValue::MotionValue(Control& owner, MotionCurve curve, double initial) noex
 }
 
 MotionValue::~MotionValue() {
-    if (clock_ != nullptr) {
-        (*clock_).release(*this);
+    if (MotionClock* const enlisted_on = enlisted_clock()) {
+        (*enlisted_on).release(*this);
     }
 }
 
@@ -516,18 +516,18 @@ MotionValue::Sample MotionValue::state_at(FrameTime now) const noexcept {
 MotionStart MotionValue::begin(const Segment& next, double position, double velocity) {
     SurfaceRoot* const window = (*owner_).attached_surface_root();
     if (window == nullptr) {
-        if (clock_ != nullptr) {
-            (*clock_).release(*this);
+        if (MotionClock* const enlisted_on = enlisted_clock()) {
+            (*enlisted_on).release(*this);
         }
         segment_ = next;
         moving_ = true;
         stop();
         return MotionStart::detached;
     }
-    MotionClock& clock = (*window).motion_clock();
-    if (clock.suppressed() || (next.seconds <= 0.0 && next.delay <= FrameInterval::zero())) {
-        if (clock_ != nullptr) {
-            (*clock_).release(*this);
+    MotionClock& window_clock = (*window).motion_clock();
+    if (window_clock.suppressed() || (next.seconds <= 0.0 && next.delay <= FrameInterval::zero())) {
+        if (MotionClock* const enlisted_on = enlisted_clock()) {
+            (*enlisted_on).release(*this);
         }
         segment_ = next;
         moving_ = true;
@@ -536,7 +536,7 @@ MotionStart MotionValue::begin(const Segment& next, double position, double velo
         return MotionStart::finished;
     }
     // Enlisting may throw; nothing has changed yet.
-    clock.enlist(*this);
+    window_clock.enlist(*this);
     segment_ = next;
     current_ = position;
     velocity_ = velocity;
@@ -621,8 +621,8 @@ MotionStart MotionValue::adopt(const MotionValue& source) {
 }
 
 void MotionValue::finish() noexcept {
-    if (clock_ != nullptr) {
-        (*clock_).release(*this);
+    if (MotionClock* const enlisted_on = enlisted_clock()) {
+        (*enlisted_on).release(*this);
     }
     stop();
 }

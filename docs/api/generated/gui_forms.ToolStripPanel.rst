@@ -16,7 +16,7 @@ gui_forms::ToolStripPanel
    A band along one edge that holds ToolStrips.
 
    .. gf-preview:: controls/tool_strip_panel
-      :alt: A ToolStripPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ToolStripPanel as the stock specimen shows it, in GUI.Theme.
 
    A tool strip panel stacks the strips joined to it in rows: across a top or
    bottom panel, or as columns down a left or right panel, whose strips turn

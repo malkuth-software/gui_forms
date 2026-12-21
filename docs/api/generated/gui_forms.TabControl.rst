@@ -16,7 +16,7 @@ gui_forms::TabControl
    A set of pages shown one at a time, chosen from a row of tabs.
 
    .. gf-preview:: controls/tab_control
-      :alt: A TabControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TabControl as the stock specimen shows it, in GUI.Theme.
 
    A tab control holds :cpp:class:`TabPage <gui_forms::TabPage>` controls and shows the selected one in its
    display area, with a tab for every page along one edge. The user selects a
@@ -513,7 +513,7 @@ gui_forms::TabControl
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 
@@ -606,7 +606,7 @@ gui_forms::TabControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabControl``. Members declared here and by the counterpart: 26 supported, 8 deferred, 14 excluded, 4 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabControl``. Members declared here and by the counterpart: 27 supported, 8 deferred, 14 excluded, 3 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -792,7 +792,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 26 su
    * - method
      - ``SelectTab``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - method
      - ``UpdateTabSelection``
      - none

@@ -3,6 +3,7 @@
 #include "gui_forms/application.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 
 #include <memory>
 #include <optional>
@@ -17,17 +18,15 @@ inline constexpr Size gallery_default_size {1280.0, 820.0};
 inline constexpr Size gallery_minimum_size {980.0, 680.0};
 inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
 
-// The Gallery program's application (APP_WINDOW_RULES_DESIGN A.5): its
-// project theme (demo/themes/gallery) compiled once onto the base. The
-// package is embedded and checked at build time, so a refusal or any finding
-// is a defect of the build: std::logic_error, naming the first. Each
-// gallery_main makes it before anything else.
-// `base` is the theme the project sheet is compiled onto (the --theme-base
-// option; gallery_theme_base).
+// Compile the Gallery's feature classes over the selected treatment.
+// A failure returns diagnostics and leaves the installed theme alone.
+[[nodiscard]] ThemeCompileResult compile_gallery_theme(ApplicationResources& resources, const GuiThemeSeed& seed);
+
+// Gallery startup uses the same program sheet on the chosen base.
 [[nodiscard]] std::unique_ptr<Application> create_gallery_application(ThemeBase base = default_theme_base);
 
-// The base a --theme-base id names: "gui-forms" or "windows-professional"; empty
-// is the default base. Empty optional for any other id.
+// An empty id or "gui-theme" chooses the current base. Accept the
+// compatibility bases by name. Unknown ids have no value.
 [[nodiscard]] std::optional<ThemeBase> gallery_theme_base(std::string_view id) noexcept;
 
 // Builds the control gallery: the window generated from demo/gallery.form
@@ -36,8 +35,7 @@ inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
 // pages and the page builders), and the diagnostics overlay. The window
 // owns the model and the program state through its root, so callers own
 // only the Window. It joins the current application
-// (create_gallery_application) and takes its theme; with none (tests) it
-// compiles the Gallery theme into its own resources.
+// (create_gallery_application) and takes its theme, or the process default.
 [[nodiscard]] std::unique_ptr<Window> make_gallery();
 
 // Hands the Gallery the run's handle to its window when the program runs

@@ -30,7 +30,7 @@
 #include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "style_epoch.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
-#include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/theme/theme_overrides/theme_overrides.hpp"
@@ -46,6 +46,7 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <atomic>
@@ -370,8 +371,11 @@ BindingValue current_enum_property_value_impl(
 // answer that pass stored is reused instead of measuring the subtree again.
 // An extent the cache cannot key (not finite) is measured uncached.
 // recursion-bound: maximum_control_tree_depth; stack 0 bytes per level (inlined into its caller at -O3)
-[[nodiscard]] Size measure_child_cached(Control& child, Size available) {
-    const LayoutConstraint constraint = layout_constraint_at_most(available);
+[[nodiscard]] Size measure_child_cached(Control& child, Size available, bool spans_width = false) {
+    LayoutConstraint constraint = layout_constraint_at_most(available);
+    if (spans_width) {
+        constraint.width = definite_extent(constraint.width.extent);
+    }
     if (valid_layout_constraint(constraint)) {
         const Size cached = child.measure_for_layout(constraint);
         return cached;
@@ -467,7 +471,7 @@ PropertyDescriptor assignable_descriptor(PropertyDescriptor descriptor, bool ass
 // (the default and fallback themes, the detached key map and locale) runs
 // behind the fail-fast gate, where running out of memory is a defect.
 const Theme* fallback_theme() {
-    const Theme& fallback = *gui_forms_theme_build().theme;
+    const Theme& fallback = *familiar_theme_build(FamiliarTheme::gui_theme).theme;
     return &fallback;
 }
 
@@ -3935,12 +3939,13 @@ std::size_t Control::measure_subtree_height(Control& root) noexcept {
         // The frame's subtree height found so far, in levels.
         std::size_t height{1U};
     };
-    std::array<HeightFrame, maximum_control_tree_depth> frames{};
-    frames[0] = HeightFrame{&root, 0U, 1U};
-    std::size_t depth = 1U;
+    // A push past the depth limit refuses: deeper than any tree attach_child
+    // builds, and the caller refuses on the height returned then.
+    stxlib::InlineVector<HeightFrame, maximum_control_tree_depth> frames{};
+    static_cast<void>(frames.push(HeightFrame{&root, 0U, 1U}));
     std::size_t result = 1U;
-    while (depth > 0U) {
-        HeightFrame& frame = frames[depth - 1U];
+    while (!frames.empty()) {
+        HeightFrame& frame = *frames.last();
         const ChildList& children = (*frame.control).children_;
         if (frame.next_child < children.size()) {
             Control* const child = children[frame.next_child].get();
@@ -3953,21 +3958,18 @@ std::size_t Control::measure_subtree_height(Control& root) noexcept {
                 frame.height = std::max(frame.height, std::size_t{2U});
                 continue;
             }
-            if (depth == frames.size()) {
-                // Deeper than any tree attach_child builds: the caller
-                // refuses on this height.
+            if (!frames.push(HeightFrame{child, 0U, 1U})) {
                 return maximum_control_tree_depth + 1U;
             }
-            frames[depth] = HeightFrame{child, 0U, 1U};
-            ++depth;
             continue;
         }
-        (*frame.control).subtree_height_bound_ = frame.height;
-        result = frame.height;
-        --depth;
-        if (depth > 0U) {
-            HeightFrame& below = frames[depth - 1U];
-            below.height = std::max(below.height, frame.height + 1U);
+        const HeightFrame done = frame;
+        (*done.control).subtree_height_bound_ = done.height;
+        result = done.height;
+        frames.remove_last();
+        HeightFrame* const below = frames.last();
+        if (below != nullptr) {
+            (*below).height = std::max((*below).height, done.height + 1U);
         }
     }
     return result;
@@ -6383,7 +6385,12 @@ void Control::arrange(Rect final_bounds) {
             (*child).dock.read() == DockStyle::none) {
             continue;
         }
-        const Size desired = measure_child_cached(*child, {remaining.width, remaining.height});
+        // An auto-sized top or bottom child will be given the remaining
+        // width. A fit-content width here could make a wrapping child
+        // reserve two rows while the arranged strip needs only one.
+        const DockStyle edge = (*child).dock.read();
+        const bool spans_width = (*child).auto_size.read() && (edge == DockStyle::top || edge == DockStyle::bottom);
+        const Size desired = measure_child_cached(*child, {remaining.width, remaining.height}, spans_width);
         if (!is_alive()) {
             return;
         }

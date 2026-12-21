@@ -121,8 +121,7 @@ enum class PartMark : std::uint8_t {
     back,
     // Rating's item (gui-study item 35): a five-pointed star, point up,
     // filling the largest square in the box, its inner points at 0.38 of
-    // its outer radius and its height centred. Provisional drawing in glyph
-    // ink; its look is T4's.
+    // its outer radius and its height centred.
     star,
     count,
 };
@@ -253,6 +252,19 @@ public:
 
 } // namespace detail
 
+// The part a part is drawn inside (PartPaint::inside): its bounds, its
+// drawn states and its anatomy name. Where that part's material, in the
+// drawn part's family, rounds a leading corner (top left or bottom left),
+// the drawn part is clipped to its inner contour: its bounds less its
+// border's width, its corners less the same. A part whose leading corners
+// are square is drawn unclipped. An InfoBanner's severity keyline runs to
+// the frame this way, each end meeting the face's arc.
+struct GUI_FORMS_API PartInside final {
+    Rect bounds{};
+    AnatomyStateSet states{};
+    std::string_view part{};
+};
+
 // One part to paint, in the control's local coordinates. `text`, `image` and
 // `mark` are read only by roles that show them (label, caption and content;
 // icon and image; glyph and indicator). `text` is lent for the call
@@ -268,6 +280,9 @@ struct GUI_FORMS_API PartPaint final {
     AnatomyStateSet states{};
     ControlVisualRole family{ControlVisualRole::panel};
     PartMark mark{PartMark::none};
+    // The empty position in a row of stars or dots. Its outline stays
+    // legible on the same paper as the filled mark, even in forced colours.
+    bool hollow_mark{};
     BorrowedText text{};
     FontSpec font{};
     PartTextAlignment alignment{PartTextAlignment::start};
@@ -389,6 +404,9 @@ struct GUI_FORMS_API PartPaint final {
     // The arc and needle roles' angles (PartArc), or none, when neither
     // draws. Every other role ignores them.
     stxlib::Optional<PartArc> arc{};
+    // The part this one is drawn inside, clipped to its inner contour
+    // (PartInside), or none.
+    stxlib::Optional<PartInside> inside{};
     // The baked light planes the part is composited from (PartLightPlanes),
     // or none. Such a part is drawn as the bake's light, room · R +
     // Σ color · power · L_i toned (engine_light::composite_light_planes),

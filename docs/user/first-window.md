@@ -77,7 +77,7 @@ from pathlib import Path
 
 sheet = Path("themes/greeter/greeter.theme.css")
 manifest = {
-    "format": "gui-forms-theme/1",
+    "format": "gui-forms-theme/2",
     "name": "greeter",
     "version": "1.0.0",
     "engine": ">=0.3",

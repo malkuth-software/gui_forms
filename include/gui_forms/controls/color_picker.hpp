@@ -84,7 +84,9 @@ public:
     static constexpr double track_width = 14.0;
     static constexpr double part_gap = 6.0;
     static constexpr double swatch_height = 18.0;
-    static constexpr double inset = 2.0;
+    // A 10-unit marker centred at an endpoint still needs its full
+    // five-unit radius and a unit of space inside the outer edge.
+    static constexpr double inset = 6.0;
 
     [[nodiscard]] Size measure(Size available) override;
     void on_paint(Painter& painter, Rect local_damage) override;

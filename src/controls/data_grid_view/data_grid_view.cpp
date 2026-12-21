@@ -1072,7 +1072,7 @@ void DataGridView::drop_missing_rows(stxlib::Optional<std::size_t> former_curren
     if (pressed_content_.present() && find_row(((*pressed_content_.value())).row_id).absent()) {
         pressed_content_.reset();
     }
-    if (pressed_cell_.present() && find_row(((*pressed_cell_.value())).row_id).absent()) {
+    if (pressed_cell_.present() && find_row((*pressed_cell_.value()).key.row_id).absent()) {
         pressed_cell_.reset();
     }
     SelectedCells::iterator visited = visited_links_.begin();
@@ -1960,7 +1960,7 @@ void DataGridView::remove_virtual_rows(std::vector<DataGridViewRowId> ids) {
         if (pressed_content_.present() && ((*pressed_content_.value())).row_id == row.value) {
             pressed_content_.reset();
         }
-        if (pressed_cell_.present() && ((*pressed_cell_.value())).row_id == row.value) {
+        if (pressed_cell_.present() && (*pressed_cell_.value()).key.row_id == row.value) {
             pressed_cell_.reset();
         }
         visited_links_.erase(row.value);
@@ -4488,8 +4488,8 @@ void DataGridView::rekey_row(const std::string& from, const std::string& to) {
     if (pressed_content_.present() && ((*pressed_content_.value())).row_id == from) {
         ((*pressed_content_.value())).row_id = to;
     }
-    if (pressed_cell_.present() && ((*pressed_cell_.value())).row_id == from) {
-        ((*pressed_cell_.value())).row_id = to;
+    if (pressed_cell_.present() && (*pressed_cell_.value()).key.row_id == from) {
+        (*pressed_cell_.value()).key.row_id = to;
     }
     const RowIdSet::iterator row = selected_rows_.find(from);
     if (row != selected_rows_.end()) {
@@ -5468,8 +5468,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             return;
         }
         const DataGridViewCellAddress cell{(*moved).row, (*moved).column};
-        pressed_cell_.set(key_of(cell));
-        pressed_cell_double_ = event.click_count >= 2U;
+        pressed_cell_.set(PressedCell{key_of(cell), event.click_count >= 2U});
         if (gesture != SelectionGesture::replace) {
             return;
         }
@@ -5551,10 +5550,9 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             }
         }
         if (pressed_cell_.present()) {
-            const CellKey pressed = (*pressed_cell_.value());
-            const bool twice = pressed_cell_double_;
+            const CellKey pressed = (*pressed_cell_.value()).key;
+            const bool twice = (*pressed_cell_.value()).twice;
             pressed_cell_.reset();
-            pressed_cell_double_ = false;
             // Read again: click_content ran the program's handlers.
             const HitResult released = hit_test(local);
             const stxlib::Optional<DataGridViewCellAddress> at = address_of(pressed);

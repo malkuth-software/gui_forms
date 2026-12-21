@@ -16,7 +16,7 @@ gui_forms::ResponsiveTrackPanel
    A container that divides one axis into tracks which shrink, grow and collapse in an order you set.
 
    .. gf-preview:: controls/responsive_track_panel
-      :alt: A ResponsiveTrackPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ResponsiveTrackPanel as the stock specimen shows it, in GUI.Theme.
 
    A responsive track panel lays its children out in a single row or column of
    tracks. Each track is fixed, sized to its content, or takes a weighted share

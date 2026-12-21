@@ -16,7 +16,7 @@ gui_forms::CommandOverflowPanel
    A horizontal row of command groups that hides whole groups, in an order you set, when the row is too narrow.
 
    .. gf-preview:: controls/command_overflow_panel
-      :alt: A CommandOverflowPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CommandOverflowPanel as the stock specimen shows it, in GUI.Theme.
 
    A command overflow panel lays its children out left to right as command
    groups, usually panels of buttons. When the row cannot fit every group, the

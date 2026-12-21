@@ -128,9 +128,8 @@ void clear_destination(const PartRasterView& destination) noexcept {
 }
 
 constexpr PartRole painted_roles[] = {PartRole::face};
-// The dithered form also paints an actuator: a ribbon split's arrow half,
-// which hovers as the soft dither as its face does.
-constexpr PartRole dithered_roles[] = {PartRole::face, PartRole::actuator};
+// A split arrow and a hot row can rise through the same clear dots.
+constexpr PartRole dithered_roles[] = {PartRole::face, PartRole::actuator, PartRole::selection};
 constexpr AnatomyState read_states[] = {AnatomyState::pressed, AnatomyState::active_tool};
 
 // Whether the bulge is drawn in gold (reference §2, "Active tool"): the
@@ -312,6 +311,44 @@ static_assert(sizeof(dithered_parameters) / sizeof(dithered_parameters[0]) == di
 constexpr PrimitiveDescriptor dithered_descriptor{
     "dithered_bulge", EngineVersion{0, 1}, dithered_roles, read_states, dithered_parameters,
     PrimitiveCost{90U, 64U, 250U}, Insets{}, 3U,
+};
+
+// A standing plate always has its full relief. Its two face pairs
+// support both a warm tool and a cool selection under pressure. No
+// amplitude input is admitted, so the ordinary static bake limit applies.
+enum PlateParameter : std::size_t {
+    plate_top, plate_bottom, plate_border, plate_pressed_top, plate_pressed_bottom,
+    plate_lit_1, plate_lit_2, plate_lit_3,
+    plate_body_1, plate_body_2, plate_body_3,
+    plate_shaded_1, plate_shaded_2, plate_shaded_3,
+    plate_backing,
+    plate_parameter_count,
+};
+
+constexpr PrimitiveParameterDeclaration plate_parameters[] = {
+    {"plate_top", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 237, 186, 255}},
+    {"plate_bottom", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 207, 102, 255}},
+    {"plate_border", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {196, 147, 50, 255}},
+    {"plate_pressed_top", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {246, 193, 91, 255}},
+    {"plate_pressed_bottom", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 226, 151, 255}},
+    {"lit_1", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 234, 176, 255}},
+    {"lit_2", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 244, 212, 255}},
+    {"lit_3", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 252, 240, 255}},
+    {"body_1", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {250, 205, 104, 255}},
+    {"body_2", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 220, 140, 255}},
+    {"body_3", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 232, 178, 255}},
+    {"shaded_1", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {232, 172, 62, 255}},
+    {"shaded_2", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {206, 142, 40, 255}},
+    {"shaded_3", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {170, 112, 24, 255}},
+    {"plate_backing", PrimitiveParameterKind::number, 0.0, 1.0, 1.0, {}},
+};
+static_assert(std::size(plate_parameters) == plate_parameter_count);
+static_assert(plate_parameter_count <= maximum_primitive_parameters);
+constexpr PartRole plate_roles[] = {PartRole::face, PartRole::actuator, PartRole::selection};
+constexpr AnatomyState plate_states[] = {AnatomyState::pressed};
+constexpr PrimitiveDescriptor plate_descriptor{
+    "dithered_plate", EngineVersion{0, 3}, plate_roles, plate_states, plate_parameters,
+    dithered_descriptor.cost, Insets{}, 3U,
 };
 
 // What the dithered form's preparation derives (reference §3, "Rescaled
@@ -559,8 +596,13 @@ struct GoldPlate final {
     Color face_bottom{};
 };
 
-GoldPlate gold_plate(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target, bool pressed,
-                     DeviceExtent extent) noexcept {
+struct PlateColours final {
+    Color top{};
+    Color bottom{};
+    Color border{};
+};
+
+GoldPlate gold_plate(const PlateColours& colours, const PrimitiveTarget& target, DeviceExtent extent) noexcept {
     GoldPlate plate{};
     plate.width = extent.width;
     plate.height = extent.height;
@@ -580,9 +622,9 @@ GoldPlate gold_plate(const PrimitiveParameterBlock& parameters, const PrimitiveT
     // The radius is at most 64 · 8 device pixels, so its ceiling fits.
     const std::uint32_t reach = static_cast<std::uint32_t>(std::ceil(std::max(0.0, radius)));
     plate.corner = std::min(reach, half);
-    plate.border = parameters.values[dithered_plate_border].colour;
-    plate.face_top = pressed ? gold_plate_pressed_top : parameters.values[dithered_plate_top].colour;
-    plate.face_bottom = pressed ? gold_plate_pressed_bottom : parameters.values[dithered_plate_bottom].colour;
+    plate.border = colours.border;
+    plate.face_top = colours.top;
+    plate.face_bottom = colours.bottom;
     return plate;
 }
 
@@ -753,15 +795,17 @@ bool DitheredBulgePrimitive::blank(const PrimitiveParameterBlock& parameters) co
     return flat;
 }
 
+namespace {
+
+constexpr ToneGains plate_gains{2.2, 1.0, 0.85, 0.25};
+
 // The preparation visits every dot of the lattice once, at amplitude 1, and
 // keeps the largest tone on each side and the largest crown. It reads the
 // part's size and scale (the lattice), the pressed state (bulge or dent),
 // the exponent and the gains; it never reads the amplitude, so a rise
 // reuses one preparation from 0 to 1.
-void DitheredBulgePrimitive::derive(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
-                                    std::span<double> values) const noexcept {
+void prepare_dots(const ToneGains& gains, const PrimitiveTarget& target, std::span<double> values) noexcept {
     const bool dent = target.states.contains(AnatomyState::pressed);
-    const ToneGains gains = tone_gains(parameters);
     const BulgeFields fields = bulge_fields(target.logical_size, dent);
     const DitherLattice lattice = dither_lattice(target);
     ToneExtremes extremes{};
@@ -780,39 +824,24 @@ void DitheredBulgePrimitive::derive(const PrimitiveParameterBlock& parameters, c
     values[prepared_crown_extreme] = extremes.crown;
 }
 
-void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
-                                  std::span<const double> prepared, const PartRasterView& destination) const noexcept {
-    // Amplitude 0 is the flat plane in every variant (reference §2: a ribbon
-    // button is flat at rest). Without this exit the gold form would still
-    // show its plate and its body colour.
-    const double amplitude = parameters.values[dithered_amplitude].number;
-    if (amplitude == 0.0) {
-        clear_destination(destination);
-        return;
-    }
-
-    // Choose the variant and read every parameter before the lattice loop.
+void draw_dots(const PrimitiveTarget& target, std::span<const double> prepared, const PartRasterView& destination,
+               const DitherPalette& palette, const ToneGains& gains, double amplitude, const PlateColours* colours) noexcept {
+    // The plate fills the part before the dots. A plain bulge overlays
+    // the original face and therefore starts transparent.
     const bool dent = target.states.contains(AnatomyState::pressed);
-    const bool gold = gold_variant(target, parameters.values[dithered_gold].number);
-    // The gold form's plate writes every pixel; the plain form's dots lie on
-    // the clear plane. The gold dots stay inside the plate's face: the first
-    // dot starts at k ≥ the keyline, so only the far ends need the limit.
-    const GoldPlate plate = gold_plate(parameters, target, dent, destination.extent);
+    const bool gold = colours != nullptr;
+    GoldPlate plate{};
     std::uint32_t column_limit = destination.extent.width;
     std::uint32_t row_limit = destination.extent.height;
     if (gold) {
+        plate = gold_plate(*colours, target, destination.extent);
         fill_gold_plate(plate, destination);
         column_limit = plate.width - plate.line;
         row_limit = plate.height - plate.line;
     } else {
         clear_destination(destination);
     }
-    const ToneGains gains = tone_gains(parameters);
     const BulgeFields fields = bulge_fields(target.logical_size, dent);
-    const DitherPalette palette{palette_steps(parameters, dithered_lit_1), palette_steps(parameters, dithered_shaded_1),
-                                palette_steps(parameters, dithered_gold_lit_1),
-                                palette_steps(parameters, dithered_gold_body_1),
-                                palette_steps(parameters, dithered_gold_shaded_1)};
     const ToneExtremes extremes{prepared[prepared_positive_extreme], prepared[prepared_negative_extreme],
                                 prepared[prepared_crown_extreme]};
     const DitherLattice lattice = dither_lattice(target);
@@ -859,6 +888,66 @@ void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, con
             }
         }
     }
+}
+
+} // namespace
+
+void DitheredBulgePrimitive::derive(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+                                    std::span<double> values) const noexcept {
+    prepare_dots(tone_gains(parameters), target, values);
+}
+
+void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+                                  std::span<const double> prepared, const PartRasterView& destination) const noexcept {
+    // At zero a rising tool has no plate and no dots.
+    const double amplitude = parameters.values[dithered_amplitude].number;
+    if (amplitude == 0.0) {
+        clear_destination(destination);
+        return;
+    }
+    const bool pressed = target.states.contains(AnatomyState::pressed);
+    const bool gold = gold_variant(target, parameters.values[dithered_gold].number);
+    const PlateColours colours{
+        pressed ? gold_plate_pressed_top : parameters.values[dithered_plate_top].colour,
+        pressed ? gold_plate_pressed_bottom : parameters.values[dithered_plate_bottom].colour,
+        parameters.values[dithered_plate_border].colour};
+    const DitherPalette palette{palette_steps(parameters, dithered_lit_1), palette_steps(parameters, dithered_shaded_1),
+                                palette_steps(parameters, dithered_gold_lit_1),
+                                palette_steps(parameters, dithered_gold_body_1),
+                                palette_steps(parameters, dithered_gold_shaded_1)};
+    const ToneGains gains = tone_gains(parameters);
+    draw_dots(target, prepared, destination, palette, gains, amplitude, gold ? &colours : nullptr);
+}
+
+const PrimitiveDescriptor& DitheredPlatePrimitive::descriptor() const noexcept {
+    return plate_descriptor;
+}
+
+void DitheredPlatePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget& target,
+                                   std::span<double> values) const noexcept {
+    prepare_dots(plate_gains, target, values);
+}
+
+void DitheredPlatePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
+                                 std::span<const double> prepared, const PartRasterView& destination) const noexcept {
+    const bool pressed = target.states.contains(AnatomyState::pressed);
+    const PlateColours colours{parameters.values[pressed ? plate_pressed_top : plate_top].colour,
+                               parameters.values[pressed ? plate_pressed_bottom : plate_bottom].colour,
+                               parameters.values[plate_border].colour};
+    DitherPalette palette{};
+    // A row has the same two slopes as a command at full height.
+    // Leave its paper visible. With no rise to animate it uses the
+    // ordinary static bake budget, even across a wide details view.
+    if (parameters.values[plate_backing].number < 0.5) {
+        palette.lit = palette_steps(parameters, plate_lit_1);
+        palette.shaded = palette_steps(parameters, plate_shaded_1);
+        draw_dots(target, prepared, destination, palette, plate_gains, 1.0, nullptr);
+        return;
+    }
+    palette.gold_lit = palette_steps(parameters, plate_lit_1);
+    palette.gold_body = palette_steps(parameters, plate_body_1);
+    palette.gold_shaded = palette_steps(parameters, plate_shaded_1);
+    draw_dots(target, prepared, destination, palette, plate_gains, 1.0, &colours);
 }
 
 } // namespace gui_forms::engine_primitives

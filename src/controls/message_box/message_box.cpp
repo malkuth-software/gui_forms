@@ -5,6 +5,9 @@
 #include "gui_forms/components/file_dialog_types/file_dialog_types.hpp"
 #include "gui_forms/window.hpp"
 #include "../../core/surface_root/access/surface_lifetime_access.hpp"
+#include "../../core/collections/array.hpp"
+
+#include <stxlib/inline_vector.hpp>
 
 #include <array>
 #include <cstddef>
@@ -56,10 +59,20 @@ namespace {
 
 // One button set's buttons, then Help where the box shows it, in the order
 // the default button counts them.
-struct ButtonOrder final {
-    std::array<HostDialogChoice, 4> choices{};
-    std::size_t count{};
-};
+using ButtonOrder = stxlib::InlineVector<HostDialogChoice, 4>;
+
+// The buttons written, the absent ones `none`.
+[[nodiscard]] ButtonOrder order_of(const HostDialogChoice first, const HostDialogChoice second = HostDialogChoice::none,
+                                   const HostDialogChoice third = HostDialogChoice::none) noexcept {
+    ButtonOrder order{};
+    const stx::Array<HostDialogChoice, 3> written{first, second, third};
+    for (const HostDialogChoice choice : written) {
+        if (choice != HostDialogChoice::none) {
+            static_cast<void>(order.push(choice));
+        }
+    }
+    return order;
+}
 
 [[nodiscard]] bool buttons_known(HostMessageButtons buttons) noexcept {
     return buttons == HostMessageButtons::ok || buttons == HostMessageButtons::ok_cancel ||
@@ -87,30 +100,23 @@ struct ButtonOrder final {
 [[nodiscard]] ButtonOrder button_order(HostMessageButtons buttons, bool help_button) noexcept {
     ButtonOrder order;
     if (buttons == HostMessageButtons::ok) {
-        order.choices = {HostDialogChoice::ok, HostDialogChoice::none, HostDialogChoice::none, HostDialogChoice::none};
-        order.count = 1U;
+        order = order_of(HostDialogChoice::ok);
     } else if (buttons == HostMessageButtons::ok_cancel) {
-        order.choices = {HostDialogChoice::ok, HostDialogChoice::cancel, HostDialogChoice::none, HostDialogChoice::none};
-        order.count = 2U;
+        order = order_of(HostDialogChoice::ok, HostDialogChoice::cancel);
     } else if (buttons == HostMessageButtons::yes_no) {
-        order.choices = {HostDialogChoice::yes, HostDialogChoice::no, HostDialogChoice::none, HostDialogChoice::none};
-        order.count = 2U;
+        order = order_of(HostDialogChoice::yes, HostDialogChoice::no);
     } else if (buttons == HostMessageButtons::yes_no_cancel) {
-        order.choices = {HostDialogChoice::yes, HostDialogChoice::no, HostDialogChoice::cancel, HostDialogChoice::none};
-        order.count = 3U;
+        order = order_of(HostDialogChoice::yes, HostDialogChoice::no, HostDialogChoice::cancel);
     } else if (buttons == HostMessageButtons::retry_cancel) {
-        order.choices = {HostDialogChoice::retry, HostDialogChoice::cancel, HostDialogChoice::none, HostDialogChoice::none};
-        order.count = 2U;
+        order = order_of(HostDialogChoice::retry, HostDialogChoice::cancel);
     } else if (buttons == HostMessageButtons::abort_retry_ignore) {
-        order.choices = {HostDialogChoice::abort, HostDialogChoice::retry, HostDialogChoice::ignore, HostDialogChoice::none};
-        order.count = 3U;
+        order = order_of(HostDialogChoice::abort, HostDialogChoice::retry, HostDialogChoice::ignore);
     } else {
-        order.choices = {HostDialogChoice::cancel, HostDialogChoice::try_again, HostDialogChoice::continue_, HostDialogChoice::none};
-        order.count = 3U;
+        order = order_of(HostDialogChoice::cancel, HostDialogChoice::try_again, HostDialogChoice::continue_);
     }
     if (help_button) {
-        order.choices[order.count] = HostDialogChoice::help;
-        ++order.count;
+        // At most three buttons before: Help is the fourth at most.
+        static_cast<void>(order.push(HostDialogChoice::help));
     }
     return order;
 }
@@ -119,11 +125,13 @@ struct ButtonOrder final {
 [[nodiscard]] HostDialogChoice default_choice(HostMessageButtons buttons, bool help_button,
                                               MessageBoxDefaultButton button) noexcept {
     const ButtonOrder order = button_order(buttons, help_button);
+    // Every set shows at least one button.
+    const stxlib::View<HostDialogChoice> shown = order.view();
     std::size_t position = static_cast<std::size_t>(button);
-    if (position >= order.count) {
+    if (position >= shown.count()) {
         position = 0U;
     }
-    return order.choices[position];
+    return shown[position];
 }
 
 [[nodiscard]] DialogResult dialog_result(HostDialogChoice choice) noexcept {

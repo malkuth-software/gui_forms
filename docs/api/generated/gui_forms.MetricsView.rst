@@ -16,7 +16,7 @@ gui_forms::MetricsView
    A diagnostic panel that shows the window's runtime counters.
 
    .. gf-preview:: controls/metrics_view
-      :alt: A MetricsView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A MetricsView as the stock specimen shows it, in GUI.Theme.
 
    A metrics view draws a dark card with a title and one or two lines read from
    the window's :cpp:class:`MetricsSnapshot <gui_forms::MetricsSnapshot>`: the number of controls, paint passes, reused

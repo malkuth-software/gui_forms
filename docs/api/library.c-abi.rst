@@ -16,6 +16,8 @@ Types
 
    * - :cpp:class:`ApplicationTable <gui_forms::abi::ApplicationTable>`
      - gf_application_table, negotiated as GF_TABLE_APPLICATION.
+   * - :cpp:class:`AudioTable <gui_forms::abi::AudioTable>`
+     - gf_audio_table, negotiated as GF_TABLE_AUDIO.
    * - :cpp:class:`AutomationTable <gui_forms::abi::AutomationTable>`
      - gf_automation_table, negotiated as GF_TABLE_AUTOMATION.
    * - :cpp:class:`BindingsTable <gui_forms::abi::BindingsTable>`
@@ -88,6 +90,22 @@ Types
      - gf_application_config (C ABI 1.1) is what application.create makes the library's application with: the theme base, up to 16 packages compiled after it, and the presentation source.
    * - :cpp:class:`gf_application_table <gf_application_table>`
      - gf_abi::application: generated from include/gui_forms/c/gf_abi_application.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
+   * - :cpp:class:`gf_audio_block <gf_audio_block>`
+     - One block of a callback stream.
+   * - :cpp:class:`gf_audio_device <gf_audio_device>`
+     - One device (an output record): id and name point into the caller's text buffer.
+   * - :cpp:class:`gf_audio_notice <gf_audio_notice>`
+     -  
+   * - :cpp:class:`gf_audio_stream_callbacks <gf_audio_stream_callbacks>`
+     - A callback stream's program side.
+   * - :cpp:class:`gf_audio_stream_config <gf_audio_stream_config>`
+     - How a stream opens.
+   * - :cpp:class:`gf_audio_stream_counters <gf_audio_stream_counters>`
+     - A stream's counters (an output record); they only grow.
+   * - :cpp:class:`gf_audio_stream_facts <gf_audio_stream_facts>`
+     - What the device granted (an output record), fixed while the stream stays on its device.
+   * - :cpp:class:`gf_audio_table <gf_audio_table>`
+     - gf_abi::audio: generated from include/gui_forms/c/gf_abi_audio.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines.
    * - :cpp:class:`gf_automation_inspect_call <gf_automation_inspect_call>`
      - One inspect request, lent to a section's inspect callback (UI thread): the window's stable ID, the stable ID of the node the call named (empty for none), the call's arguments, and text, the token inspect_append fills, valid until the callback returns; afterwards inspect_append refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9).
    * - :cpp:class:`gf_automation_inspect_section <gf_automation_inspect_section>`
@@ -539,6 +557,101 @@ Types
    .. cpp:function:: gf_status set_program_identity(const gf_program_identity* identity) const noexcept
 
       Since 1.5. Sets the program's identity (set_program_identity), read by every business card; validated whole, so a refusal leaves the previous identity. UI thread. GF_STATUS_INVALID_ARGUMENT for a null or short record, a non-zero reserved field, text that is not UTF-8 or a website that is neither empty nor an https:// address. Calls ``gf_application_table.set_program_identity``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+.. cpp:namespace:: gui_forms::abi
+
+.. cpp:class:: AudioTable
+
+   ``#include <gui_forms/c/gf_abi.hpp>`` (:src:`source <include/gui_forms/c/gf_abi.hpp>`)
+
+   gf_audio_table, negotiated as GF_TABLE_AUDIO.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: AudioTable() noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const gf_audio_table& c_table() const noexcept
+
+      The negotiated :cpp:class:`gf_audio_table <gf_audio_table>` the methods call.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static gf_status negotiate(AudioTable& output) noexcept
+
+      Negotiates the table at the header's version into output; a refusal leaves output serving nothing.
+
+   .. cpp:function:: static AudioTable adopt(const gf_audio_table& adopted_table) noexcept
+
+      A table the caller negotiated through gf_abi_get_table.
+
+   .. cpp:function:: gf_status backend_built(gf_audio_backend backend, uint32_t* built) const noexcept
+
+      Whether this build has the backend's code (it may still find no server or device). AUTOMATIC and NULL are always built. Calls ``gf_audio_table.backend_built``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status backend_name(gf_audio_backend backend, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
+
+      The backend's name ("pulse", "wasapi", ...; "unknown" outside the set). Calls ``gf_audio_table.backend_name``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status list_devices(gf_audio_backend backend, gf_audio_device* devices, uint64_t device_capacity, uint64_t* device_count, char* text_buffer, uint64_t text_capacity, uint64_t* text_required, uint32_t* truncated) const noexcept
+
+      One snapshot of the backend's devices, playback and capture (AUTOMATIC: the backend a stream would open). devices receives up to device_capacity output records of at least the 1.10 size, their text in text_buffer; device_count receives the number of devices and text_required the text's size; when either buffer is short, the call gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else. truncated receives 1 when the backend had more devices than it lists (64). Calls ``gf_audio_table.list_devices``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status open_stream(const gf_audio_stream_config* config, const gf_audio_stream_callbacks* callbacks, gf_audio_stream* stream) const noexcept
+
+      Opens a callback stream, stopped, over config and callbacks; the callbacks' context is borrowed until release runs. Calls ``gf_audio_table.open_stream``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status open_blocking_stream(const gf_audio_stream_config* config, gf_audio_stream* stream) const noexcept
+
+      Opens a blocking stream, stopped: the library's own handler moves frames between the device and two rings of buffering each. Calls ``gf_audio_table.open_blocking_stream``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status start(gf_audio_stream stream) const noexcept
+
+      STOPPED to RUNNING. GF_STATUS_REMOVED once LOST or FAILED. Calls ``gf_audio_table.start``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status stop(gf_audio_stream stream) const noexcept
+
+      Plays what is queued, then stops; returns once stopped. Calls ``gf_audio_table.stop``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status abort(gf_audio_stream stream) const noexcept
+
+      A callback stream only: stops at once, dropping queued output; returns once process is no longer called. Calls ``gf_audio_table.abort``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status close(gf_audio_stream stream) const noexcept
+
+      Stops at once and ends the token; a callback stream's release runs before it returns. Calls ``gf_audio_table.close``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status state(gf_audio_stream stream, gf_audio_stream_state* state) const noexcept
+
+      Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_audio_table.state``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status facts(gf_audio_stream stream, gf_audio_stream_facts* facts) const noexcept
+
+      facts: an output record of at least the 1.10 size. Calls ``gf_audio_table.facts``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status counters(gf_audio_stream stream, gf_audio_stream_counters* counters) const noexcept
+
+      Requires not_null(counters), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_audio_table.counters``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status write(gf_audio_stream stream, const float* frames, uint64_t frame_count, int64_t timeout_nanoseconds, uint64_t* written) const noexcept
+
+      A blocking stream only: queues frame_count interleaved frames, waiting while the ring is full until all are queued or the timeout passes (a negative one is no wait); written receives the frames queued, also when the call fails part way. Calls ``gf_audio_table.write``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status read(gf_audio_stream stream, float* frames, uint64_t frame_count, int64_t timeout_nanoseconds, uint64_t* read) const noexcept
+
+      A blocking stream only: reads up to frame_count interleaved frames, waiting until all are read or the timeout passes. Calls ``gf_audio_table.read``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status writable_frames(gf_audio_stream stream, uint64_t* frames) const noexcept
+
+      A blocking stream only: the frames that move now without waiting. Calls ``gf_audio_table.writable_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status readable_frames(gf_audio_stream stream, uint64_t* frames) const noexcept
+
+      Requires not_null(frames), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Calls ``gf_audio_table.readable_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -2954,6 +3067,256 @@ Types
    .. cpp:member:: uint32_t abi_minor
 
       the library's minor, set by gf_abi_get_table
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_block
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   One block of a callback stream. Times are nanoseconds on one monotonic clock: when the block was asked for, and estimates of when its first output frame is heard and its first input frame was captured (equal to now where the backend cannot say). The flags cover the blocks since the last one.
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t frames
+
+   .. cpp:member:: uint64_t position
+
+   .. cpp:member:: int64_t now_nanoseconds
+
+   .. cpp:member:: int64_t output_time_nanoseconds
+
+   .. cpp:member:: int64_t input_time_nanoseconds
+
+   .. cpp:member:: uint32_t output_underflow
+
+   .. cpp:member:: uint32_t input_overflow
+
+   .. cpp:member:: uint32_t input_underflow
+
+   .. cpp:member:: uint32_t reserved
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_device
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   One device (an output record): id and name point into the caller's text buffer. id is stable while the device exists (the Pulse sink or source name, ALSA "hw:<card>,<device>", the WASAPI endpoint id, the CoreAudio device UID, the OSS device path): store it, not the name or a position. channels is at most GF_AUDIO_MAXIMUM_CHANNELS; rate is 0 where the host does not say.
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_audio_backend backend
+
+   .. cpp:member:: gf_audio_direction direction
+
+   .. cpp:member:: uint32_t is_default
+
+   .. cpp:member:: uint32_t channels
+
+   .. cpp:member:: uint32_t rate
+
+   .. cpp:member:: gf_utf8_view id
+
+   .. cpp:member:: gf_utf8_view name
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_notice
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_audio_notice_kind kind
+
+   .. cpp:member:: gf_audio_stream_state state
+
+   .. cpp:member:: gf_audio_direction direction
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_stream_callbacks
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   A callback stream's program side. process runs on the stream's audio thread for each block, with input holding frames \* input_channels samples (null without input) and output frames \* output_channels samples, zeroed (null without output); changed (may be null) runs there between blocks. Neither may block, allocate, take a lock held long, or unwind out. release (may be null) runs once, after the last call, when the stream closes or its open fails.
+
+
+   .. rubric:: Methods
+
+   .. cpp:member:: gf_audio_block_answer (*process)(void* context, const gf_audio_block* block, const float* input, float* output)
+
+   .. cpp:member:: void (*changed)(void* context, const gf_audio_notice* notice)
+
+   .. cpp:member:: void (*release)(void* context)
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t reserved
+
+   .. cpp:member:: void* context
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_stream_config
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   How a stream opens. rate 0 means 48000; 0 output channels opens a capture-only stream, 0 input channels a playback-only one; block_frames 0 lets the device choose each block (at most GF_AUDIO_MAXIMUM_BLOCK_FRAMES), otherwise every block has exactly that many; buffering_nanoseconds 0 means 100 ms. An empty device is the default device, followed when it changes. application_name is what sound servers that list clients show.
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t rate
+
+   .. cpp:member:: uint32_t output_channels
+
+   .. cpp:member:: uint32_t input_channels
+
+   .. cpp:member:: uint32_t block_frames
+
+   .. cpp:member:: gf_audio_backend backend
+
+   .. cpp:member:: int64_t buffering_nanoseconds
+
+   .. cpp:member:: gf_utf8_view output_device
+
+   .. cpp:member:: gf_utf8_view input_device
+
+   .. cpp:member:: gf_utf8_view application_name
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_stream_counters
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   A stream's counters (an output record); they only grow.
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t reserved
+
+   .. cpp:member:: uint64_t blocks
+
+   .. cpp:member:: uint64_t frames
+
+   .. cpp:member:: uint64_t output_underflows
+
+   .. cpp:member:: uint64_t input_overflows
+
+   .. cpp:member:: uint64_t input_underflows
+
+   .. cpp:member:: uint64_t device_losses
+
+   .. cpp:member:: uint64_t device_changes
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_stream_facts
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   What the device granted (an output record), fixed while the stream stays on its device. Latencies are the device's plus the library's buffering.
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: gf_audio_backend backend
+
+   .. cpp:member:: uint32_t output_rate
+
+   .. cpp:member:: uint32_t input_rate
+
+   .. cpp:member:: gf_audio_sample_format output_format
+
+   .. cpp:member:: gf_audio_sample_format input_format
+
+   .. cpp:member:: uint32_t output_channels
+
+   .. cpp:member:: uint32_t input_channels
+
+   .. cpp:member:: int64_t output_latency_nanoseconds
+
+   .. cpp:member:: int64_t input_latency_nanoseconds
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_audio_table
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   gf_abi::audio: generated from include/gui_forms/c/gf_abi_audio.ic.toml by tools/ic_declarations.py; edit the declaration, not these lines. Thread: any, unless a call says otherwise. Identity: generational; a stale one: returns GF_STATUS_STALE_HANDLE, unchanged.
+
+
+   .. rubric:: Methods
+
+   .. cpp:member:: gf_status (*backend_built)(gf_audio_backend backend, uint32_t* built)
+
+      Whether this build has the backend's code (it may still find no server or device). AUTOMATIC and NULL are always built.
+
+   .. cpp:member:: gf_status (*backend_name)(gf_audio_backend backend, char* buffer, uint64_t capacity, uint64_t* required)
+
+      The backend's name ("pulse", "wasapi", ...; "unknown" outside the set).
+
+   .. cpp:member:: gf_status (*list_devices)(gf_audio_backend backend, gf_audio_device* devices, uint64_t device_capacity, uint64_t* device_count, char* text_buffer, uint64_t text_capacity, uint64_t* text_required, uint32_t* truncated)
+
+      One snapshot of the backend's devices, playback and capture (AUTOMATIC: the backend a stream would open). devices receives up to device_capacity output records of at least the 1.10 size, their text in text_buffer; device_count receives the number of devices and text_required the text's size; when either buffer is short, the call gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else. truncated receives 1 when the backend had more devices than it lists (64).
+
+   .. cpp:member:: gf_status (*open_stream)(const gf_audio_stream_config* config, const gf_audio_stream_callbacks* callbacks, gf_audio_stream* stream)
+
+      Opens a callback stream, stopped, over config and callbacks; the callbacks' context is borrowed until release runs.
+
+   .. cpp:member:: gf_status (*open_blocking_stream)(const gf_audio_stream_config* config, gf_audio_stream* stream)
+
+      Opens a blocking stream, stopped: the library's own handler moves frames between the device and two rings of buffering each.
+
+   .. cpp:member:: gf_status (*start)(gf_audio_stream stream)
+
+      STOPPED to RUNNING. GF_STATUS_REMOVED once LOST or FAILED.
+
+   .. cpp:member:: gf_status (*stop)(gf_audio_stream stream)
+
+      Plays what is queued, then stops; returns once stopped.
+
+   .. cpp:member:: gf_status (*abort)(gf_audio_stream stream)
+
+      A callback stream only: stops at once, dropping queued output; returns once process is no longer called.
+
+   .. cpp:member:: gf_status (*close)(gf_audio_stream stream)
+
+      Stops at once and ends the token; a callback stream's release runs before it returns.
+
+   .. cpp:member:: gf_status (*state)(gf_audio_stream stream, gf_audio_stream_state* state)
+
+      Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: gf_status (*facts)(gf_audio_stream stream, gf_audio_stream_facts* facts)
+
+      facts: an output record of at least the 1.10 size.
+
+   .. cpp:member:: gf_status (*counters)(gf_audio_stream stream, gf_audio_stream_counters* counters)
+
+      Requires not_null(counters), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: gf_status (*write)(gf_audio_stream stream, const float* frames, uint64_t frame_count, int64_t timeout_nanoseconds, uint64_t* written)
+
+      A blocking stream only: queues frame_count interleaved frames, waiting while the ring is full until all are queued or the timeout passes (a negative one is no wait); written receives the frames queued, also when the call fails part way.
+
+   .. cpp:member:: gf_status (*read)(gf_audio_stream stream, float* frames, uint64_t frame_count, int64_t timeout_nanoseconds, uint64_t* read)
+
+      A blocking stream only: reads up to frame_count interleaved frames, waiting until all are read or the timeout passes.
+
+   .. cpp:member:: gf_status (*writable_frames)(gf_audio_stream stream, uint64_t* frames)
+
+      A blocking stream only: the frames that move now without waiting.
+
+   .. cpp:member:: gf_status (*readable_frames)(gf_audio_stream stream, uint64_t* frames)
+
+      Requires not_null(frames), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
+
+   .. cpp:member:: uint32_t struct_size
+
+   .. cpp:member:: uint32_t abi_minor
 
 .. cpp:namespace:: 0
 
@@ -8966,18 +9329,6 @@ Types
 
       Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
 
-   .. cpp:member:: gf_status (*bookmark_count)(gf_object settings, gf_utf8_view name, uint64_t* count)
-
-      Help bookmarks: stable ids.
-
-   .. cpp:member:: gf_status (*bookmark_at)(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required)
-
-      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged.
-
-   .. cpp:member:: gf_status (*set_bookmarks)(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count)
-
-      Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.
-
    .. cpp:member:: gf_status (*save)(gf_object settings)
 
       Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds, GF_STATUS_INVALID_STATE for a newer program's file. Changes stay for the next save.
@@ -11033,14 +11384,6 @@ Types
 
       Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.clear_recent_files``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
-   .. cpp:function:: gf_status bookmark_count(gf_object settings, gf_utf8_view name, uint64_t* count) const noexcept
-
-      Help bookmarks: stable ids. Calls ``gf_settings_table.bookmark_count``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status bookmark_at(gf_object settings, gf_utf8_view name, uint64_t index, char* buffer, uint64_t capacity, uint64_t* required) const noexcept
-
-      Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged. Calls ``gf_settings_table.bookmark_at``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
    .. cpp:function:: gf_status save(gf_object settings) const noexcept
 
       Writes every file with a change; GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds, GF_STATUS_INVALID_STATE for a newer program's file. Changes stay for the next save. Calls ``gf_settings_table.save``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
@@ -11112,10 +11455,6 @@ Types
    .. cpp:function:: gf_status set_window_placement(gf_object settings, gf_utf8_view name, const gf_window_placement* placement) const noexcept
 
       Keeps placement (a positive, finite rectangle). Calls ``gf_settings_table.set_window_placement``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status set_bookmarks(gf_object settings, gf_utf8_view name, const gf_utf8_view* ids, uint64_t count) const noexcept
-
-      Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged. Calls ``gf_settings_table.set_bookmarks``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 

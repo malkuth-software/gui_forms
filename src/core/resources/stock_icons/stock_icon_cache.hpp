@@ -22,6 +22,11 @@ namespace gui_forms::detail {
                                                                     std::uint32_t side, DeviceScale scale,
                                                                     Color colour);
 
+// Centre a single control mark by its ink and keep its geometry until
+// the final transform. Image content retains its own view box instead.
+void paint_stock_glyph(Painter& painter, const Control& control, ImageId symbol, Rect slot, Color ink,
+                       double opacity);
+
 // The raster of `vectors` `side` pixels square for `scale` in `colour`:
 // from the cache, else coloured from cached coverage, else rasterized.
 // Null as coloured_stock_icon is, or when `vectors` is null.

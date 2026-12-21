@@ -1,3 +1,4 @@
+#include "../../disclosure_geometry.hpp"
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/combo_box.hpp"
@@ -1029,8 +1030,7 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     divider.states = declared.divider.drawn_state_set();
     divider.key.set(PartKey{"divider", {}, {}});
     paint_part(painter, *this, divider);
-    // The 7 x 4 arrow, which flips and moves when the list is open, drawn
-    // in its 8-unit square.
+    // One disclosure footprint in the open and closed states.
     PartPaint disclosure;
     disclosure.family = ControlVisualRole::choice;
     disclosure.role = PartRole::disclosure;
@@ -1395,26 +1395,15 @@ void ComboBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     // The one-unit divider stroked on the button's left edge.
     const Rect divider{bounds.width - button_width - 0.5, 1.0, 1.0,
                        std::max(0.0, bounds.height - 2.0)};
-    // The 7 x 4 arrow, which flips and moves when the list is open.
-    const double center_x = bounds.width - button_width * 0.5;
-    const double center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
-    const double arrow_top = presentation_.is_open() ? std::floor(center_y) - 2.0
-                                           : std::floor(center_y) - 1.0;
-    const Rect arrow{std::floor(center_x) - 3.0, arrow_top, 7.0, 4.0};
+    const Rect arrow = detail::field_disclosure(button);
     // Mirrored as on_paint mirrors them.
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     record.content = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(content, bounds) : content);
     record.divider = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(divider, bounds) : divider);
     record.drop_down = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(button, bounds) : button);
     record.disclosure = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(arrow, bounds) : arrow);
-    // Where and in which states on_paint draws them: every part in the
-    // control's states, the focus ring focus visible; the arrow in its
-    // 8-unit square (the mark draws half its side in rows, so the square is
-    // placed to put the rows on the published arrow); the field's text in
-    // its line box on the field's baseline, ending left of the button.
-    const double square_top = presentation_.is_open() ? std::floor(center_y) - 3.0 : std::floor(center_y) - 4.0;
-    const Rect square{std::floor(center_x) - 4.0, square_top, 8.0, 8.0};
-    record.disclosure.drawn.set(mirrored ? horizontally_mirrored(square, bounds) : square);
+    // The drawn and published arrow use one rectangle. The text uses
+    // its baseline and ends before the attached button.
     std::string_view field_text{};
     if (!editor_) {
         field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());

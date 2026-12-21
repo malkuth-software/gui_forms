@@ -6,14 +6,20 @@
 #include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
 #include "gui_forms/controls/ribbon.hpp"
+#include "gui_forms/controls/tab_control.hpp"
+#include "gui_forms/controls/tab_page.hpp"
 #include "gui_forms/help/help_page/help_page.hpp"
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#if defined(GUI_FORMS_MCP)
+#include "../../automation/model_extensions/model_help_tools.hpp"
+#endif
 
 #include <stxlib/optional.hpp>
 #include <array>
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <functional>
 #include <limits>
@@ -231,13 +237,26 @@ bool HelpKeyCallback::operator()() const {
 HelpBookSystem::HelpBookSystem(HelpBookSystemOptions options)
     : options_(std::move(options)), locale_(options_.built_in_language), window_(options_.stable_id + ".window") {
     on(window_.created(), *this, &HelpBookSystem::on_window_viewer_created);
+    // The help book's model tools (helpbook_open, helpbook_show,
+    // helpbook_search) serve the first system made; a later one finds the
+    // names taken. A build without the automation has none.
+#if defined(GUI_FORMS_MCP)
+    static_cast<void>(automation::register_model_help_tools(automation::model_tool_registry(), *this));
+#endif
 }
 
 HelpBookSystem::~HelpBookSystem() {
+#if defined(GUI_FORMS_MCP)
+    automation::withdraw_model_help_tools(automation::model_tool_registry(), *this);
+#endif
     cancel_help_mode();
     close_popup();
     attachments_.clear();
-    window_.close();
+    // Behind the fail-fast gate: destroying the help window runs its
+    // closed callback, and the destructor has no caller to hand a failure
+    // to; a throw there ends the process (STXC-EXC) instead of leaving
+    // this destructor.
+    gui_forms::detail::call_failing_fast("help_book_system.teardown.close_window", &HelpBookWindow::close, window_);
 }
 
 void HelpBookSystem::refresh_catalog() { catalog_.adopt_locale(locale_); }
@@ -323,34 +342,71 @@ void HelpBookSystem::add_topics(std::span<const HelpTopicRecord> topics) {
     compiled_once_ = false;
 }
 
-const HelpBookCompileResult& HelpBookSystem::compile() {
-    static_cast<void>(refresh_program_values());
-    std::vector<HelpSkeletonNode> skeleton;
+void HelpBookSystem::gather_compile_inputs(std::vector<HelpSkeletonNode>& skeleton,
+                                           std::vector<HelpTopicPlacement>& topics) {
     for (const Attachment& attachment : attachments_) {
         append_help_skeleton(*attachment.window, skeleton);
     }
-    std::vector<HelpTopicPlacement> topics;
     collect_declared_topics(topics);
     put_declared_topics(catalog_.built_in());
     for (const std::span<const HelpTopicRecord> table : (*window_.state_).topic_tables) {
         append_topic_records(table, topics);
         put_topic_records(table, catalog_.built_in());
     }
-    compiled_ = compile_helpbook_section(catalog_, skeleton, topics, options_.compile);
-    section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(compiled_.section);
+}
+
+const HelpBookCompileResult& HelpBookSystem::compile() {
+    static_cast<void>(refresh_program_values());
+    std::vector<HelpSkeletonNode> skeleton;
+    std::vector<HelpTopicPlacement> topics;
+    gather_compile_inputs(skeleton, topics);
+    // The language's plural suffixes for the search unless the program gave
+    // its own; the span reads locale_, which outlives the call.
+    HelpBookCompileOptions compile_options = options_.compile;
+    if (compile_options.plural_suffixes.empty()) {
+        compile_options.plural_suffixes = locale_.plural_suffixes();
+    }
+    // The windows attached now are not the program's whole structure (its
+    // dialogs, tabs not built yet); the build pass checks Show me links.
+    compile_options.structure_is_complete = false;
+    compiled_ = compile_helpbook_section(catalog_, skeleton, topics, compile_options);
+    // The section moves out of the result (its index reads its text in
+    // place, so it is never copied); the result keeps the rejections.
+    section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(std::move(compiled_.section));
+    compiled_.section = HelpBookSection{};
     compiled_revision_ = catalog_.revision();
     compiled_once_ = true;
     external_section_ = false;
+    compiled_skeleton_ = std::move(skeleton);
+    compiled_topics_ = std::move(topics);
+    compile_built_in();
     ++counters_.compiles;
     counters_.rejections = compiled_.rejections.size();
     if (embedded_viewer_) {
         (*embedded_viewer_).set_section(section_);
+        apply_direction(*embedded_viewer_);
+    }
+    if (docked_viewer_ && docked_viewer_ != embedded_viewer_) {
+        (*docked_viewer_).set_section(section_);
+        apply_direction(*docked_viewer_);
     }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
     if (window_viewer) {
         (*window_viewer).set_section(section_);
+        apply_direction(*window_viewer);
     }
     return compiled_;
+}
+
+void HelpBookSystem::apply_direction(HelpBookViewer& viewer) const {
+    // The language in force: the translation's unless the built-in one is
+    // asked for or none is loaded.
+    const bool translated = !locale_.built_in_only() && !locale_.translation_info().language.empty();
+    const LocaleFileInfo& info = translated ? locale_.translation_info() : locale_.built_in_info();
+    const std::shared_ptr<HelpBook> book = viewer.book();
+    if (book) {
+        (*book).set_right_to_left(info.direction == LocaleDirection::right_to_left);
+    }
 }
 
 void HelpBookSystem::set_section(std::shared_ptr<const HelpBookSection> section) {
@@ -359,9 +415,64 @@ void HelpBookSystem::set_section(std::shared_ptr<const HelpBookSection> section)
     if (embedded_viewer_) {
         (*embedded_viewer_).set_section(section_);
     }
+    if (docked_viewer_ && docked_viewer_ != embedded_viewer_) {
+        (*docked_viewer_).set_section(section_);
+    }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
     if (window_viewer) {
         (*window_viewer).set_section(section_);
+    }
+}
+
+// The built-in language's book, compiled from a copy of the catalog that
+// resolves only the built-in layer, with the built-in language's plural
+// suffixes and the last compile's structure: what a translation, the
+// user's overrides or the built-in-only switch change does not reach it,
+// so the model help tools read the same bytes in every language and on
+// every launch. Made with each compile, so it is never stale and never
+// walks the windows on its own.
+std::shared_ptr<const HelpBookSection> HelpBookSystem::built_in_section() {
+    if (external_section_) {
+        return section_;
+    }
+    static_cast<void>(section());
+    if (!built_in_compiled_ || built_in_revision_ != compiled_revision_) {
+        compile_built_in();
+    }
+    return built_in_section_;
+}
+
+void HelpBookSystem::compile_built_in() {
+    HelpCatalog built_in = catalog_;
+    built_in.set_built_in_only(true);
+    HelpBookCompileOptions compile_options = options_.compile;
+    compile_options.plural_suffixes = locale_.built_in_info().plural_suffixes;
+    HelpBookCompileResult result =
+        compile_helpbook_section(built_in, compiled_skeleton_, compiled_topics_, compile_options);
+    // The digest of the built-in text: the generation moves only when it
+    // does. The header's catalog facts are left out of it: the catalog's
+    // revision moves with every compile and every layer loaded, and its
+    // language is the translation's while one is loaded, though neither
+    // reaches the built-in bytes.
+    HelpBookSection& built = result.section;
+    const std::uint64_t catalog_revision = built.catalog_revision;
+    std::string language = std::move(built.language);
+    built.catalog_revision = 0U;
+    built.language.clear();
+    std::vector<std::byte> bytes;
+    write_helpbook_section(built, bytes);
+    built.catalog_revision = catalog_revision;
+    built.language = std::move(language);
+    built_in_section_ = gui_forms::detail::make_library_shared<const HelpBookSection>(std::move(built));
+    built_in_revision_ = compiled_revision_;
+    built_in_compiled_ = true;
+    std::uint64_t digest = 0xCBF29CE484222325ULL;
+    for (const std::byte byte : bytes) {
+        digest = (digest ^ static_cast<std::uint64_t>(byte)) * 0x100000001B3ULL;
+    }
+    if (digest != built_in_digest_ || built_in_generation_ == 0U) {
+        built_in_digest_ = digest;
+        ++built_in_generation_;
     }
 }
 
@@ -394,10 +505,12 @@ void HelpBookSystem::attach(Window& window, ApplicationWindowHandle handle, std:
     attachment.window = &window;
     attachment.handle = handle;
     attachment.window_id = std::move(window_id);
-    attachment.help_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::none},
-                                                      HelpKeyCallback{this, &window, false});
-    attachment.help_mode_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::shift},
-                                                           HelpKeyCallback{this, &window, true});
+    if (options_.help_keys) {
+        attachment.help_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::none},
+                                                          HelpKeyCallback{this, &window, false});
+        attachment.help_mode_key = window.register_accelerator(*this, KeyGesture{PhysicalKey::f1, Modifier::shift},
+                                                               HelpKeyCallback{this, &window, true});
+    }
     attachments_.push_back(std::move(attachment));
     // The window's structure joins the contents on the next use.
     compiled_once_ = false;
@@ -413,11 +526,12 @@ void HelpBookSystem::detach(Window& window) noexcept {
     if (anchor && (*anchor).attached_window() == &window) {
         close_popup();
     }
-    for (std::size_t index = 0U; index < attachments_.size(); ++index) {
-        if (attachments_[index].window != &window) {
+    for (std::vector<Attachment>::iterator attachment = attachments_.begin(); attachment != attachments_.end();
+         ++attachment) {
+        if ((*attachment).window != &window) {
             continue;
         }
-        attachments_.erase(attachments_.begin() + static_cast<std::ptrdiff_t>(index));
+        attachments_.erase(attachment);
         compiled_once_ = false;
         return;
     }
@@ -452,20 +566,88 @@ void HelpBookSystem::wire_viewer(HelpBookViewer& viewer) {
     on(viewer.external_link(), *this, &HelpBookSystem::on_viewer_external);
     on(viewer.popup_requested(), *this, &HelpBookSystem::on_viewer_popup);
     on(viewer.print_requested(), *this, &HelpBookSystem::on_viewer_print);
-    on(viewer.bookmarks_changed(), *this, &HelpBookSystem::on_viewer_bookmarks);
+    on(viewer.show_requested(), *this, &HelpBookSystem::on_viewer_show);
+    on(viewer.presentation_requested(), *this, &HelpBookSystem::on_viewer_presentation);
+    on(viewer.close_requested(), *this, &HelpBookSystem::on_viewer_close);
     on(viewer.built_in_language_requested(), *this, &HelpBookSystem::on_viewer_built_in_language);
     viewer.set_labels(options_.labels);
     viewer.set_images(options_.images);
     viewer.set_home(options_.home);
-    viewer.set_bookmarks(to_public(bookmarks_));
+    viewer.set_presentation_switch_visible(docked_viewer_ != nullptr);
     viewer.set_section(section());
+    apply_direction(viewer);
 }
 
-void HelpBookSystem::on_window_viewer_created(HelpBookViewer& viewer) { wire_viewer(viewer); }
+void HelpBookSystem::on_window_viewer_created(HelpBookViewer& viewer) {
+    wire_viewer(viewer);
+    viewer.set_presentation(HelpViewerPresentation::window);
+}
+
+void HelpBookSystem::offer_docked_viewer(std::shared_ptr<HelpBookViewer> viewer) {
+    if (viewer == docked_viewer_) {
+        return;
+    }
+    if (presentation_ == HelpViewerPresentation::docked) {
+        static_cast<void>(set_presentation(HelpViewerPresentation::window));
+    }
+    docked_viewer_ = std::move(viewer);
+    if (docked_viewer_) {
+        wire_viewer(*docked_viewer_);
+        (*docked_viewer_).set_presentation(HelpViewerPresentation::docked);
+    }
+    const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
+    if (window_viewer) {
+        (*window_viewer).set_presentation_switch_visible(docked_viewer_ != nullptr);
+    }
+}
+
+HelpViewerPresentation HelpBookSystem::presentation() const noexcept { return presentation_; }
+
+// The swap carries the shown viewer's history (adopt_history), so the
+// page, Back and Forward survive it; the window closes when help docks and
+// opens when it leaves the dock.
+bool HelpBookSystem::set_presentation(HelpViewerPresentation presentation) {
+    if (presentation != HelpViewerPresentation::window && presentation != HelpViewerPresentation::docked) {
+        return false;
+    }
+    if (presentation == presentation_) {
+        return true;
+    }
+    if (presentation == HelpViewerPresentation::docked) {
+        if (!docked_viewer_) {
+            return false;
+        }
+        const std::shared_ptr<HelpBookViewer> from = window_.viewer();
+        // Wired when offered: shown here without wiring again.
+        embedded_viewer_ = docked_viewer_;
+        if (from) {
+            (*docked_viewer_).adopt_history(*from);
+        }
+        presentation_ = presentation;
+        window_.close();
+    } else {
+        const std::shared_ptr<HelpBookViewer> from = docked_viewer_;
+        embedded_viewer_.reset();
+        presentation_ = presentation;
+        const std::shared_ptr<HelpBookViewer> to = present();
+        if (to && from) {
+            (*to).adopt_history(*from);
+        }
+    }
+    gui_forms::detail::call_out_last(presentation_changed_);
+    return true;
+}
 
 std::shared_ptr<HelpBookViewer> HelpBookSystem::present() {
     if (embedded_viewer_) {
-        return embedded_viewer_;
+        // Held before the call-out: its handler may end this system.
+        std::shared_ptr<HelpBookViewer> viewer = embedded_viewer_;
+        // A page goes to the docked book: the program shows its panel when
+        // it is hidden (F1, a ribbon tooltip's F1, helpbook_open).
+        if (presentation_ == HelpViewerPresentation::docked && embedded_viewer_ == docked_viewer_) {
+            gui_forms::detail::call_out_last(docked_shown_);
+        }
+        return viewer;
     }
     for (const Attachment& attachment : attachments_) {
         if (!attachment.handle.active()) {
@@ -551,6 +733,28 @@ bool HelpBookSystem::show_help_for(const Control& control) {
         return false;
     }
     return show(target.page, target.anchor);
+}
+
+bool HelpBookSystem::show_naming_page(std::string_view stable_id) {
+    const std::shared_ptr<const HelpBookSection> held = section();
+    if (!held) {
+        return false;
+    }
+    const HelpBookSection& book = *held;
+    // In contents order: the first page whose links name the control.
+    for (const HelpContentsNode& node : book.contents.nodes) {
+        const stxlib::Optional<std::size_t> record = book.find(node.stable_id);
+        if (record.absent()) {
+            continue;
+        }
+        for (const HelpLinkEntry& link : book.links) {
+            if (link.record == *record.value() && link.target == stable_id &&
+                (link.kind == HelpLinkKind::show || link.kind == HelpLinkKind::topic)) {
+                return show(node.stable_id, stable_id);
+            }
+        }
+    }
+    return false;
 }
 
 bool HelpBookSystem::show_contents() {
@@ -955,6 +1159,12 @@ void HelpBookSystem::on_ribbon_help(const RibbonToolTipHelpRequest& request) {
     if (!request.item_id.empty() && show(request.item_id)) {
         return;
     }
+    // A command with no page of its own: the first page that names it, at
+    // the line that does (F1 on Pencil opens the page whose prose says
+    // "Click [Pencil](tool-2)").
+    if (!request.item_id.empty() && show_naming_page(request.item_id)) {
+        return;
+    }
     for (const Attachment& attachment : attachments_) {
         const Control::Ptr target = (*attachment.window).find(request.target_stable_id);
         if (!target) {
@@ -995,25 +1205,244 @@ void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
 
 void HelpBookSystem::on_viewer_print(HelpPrintRequest& request) { gui_forms::detail::call_out_last(print_requested_, request); }
 
-void HelpBookSystem::on_viewer_bookmarks(const std::vector<std::string>& bookmarks) {
-    bookmarks_ = to_library(bookmarks);
-    // A copy (A-gf-abi-02-F7): the C ABI's collection field borrows the
-    // argument for the whole callback, and a handler may change bookmarks_.
-    const std::vector<std::string> published = to_public(bookmarks_);
-    gui_forms::detail::call_out_last(bookmarks_changed_, published);
-}
-
 void HelpBookSystem::on_viewer_built_in_language() { use_built_in_language(true); }
 
-void HelpBookSystem::set_bookmarks(std::vector<std::string> stable_ids) {
-    bookmarks_ = to_library(std::move(stable_ids));
-    if (embedded_viewer_) {
-        (*embedded_viewer_).set_bookmarks(to_public(bookmarks_));
+void HelpBookSystem::on_viewer_show(HelpLinkActivation& activation) {
+    const HelpShowResult result = show_control(activation.target);
+    activation.handled = result.found;
+}
+
+void HelpBookSystem::on_viewer_presentation() {
+    const HelpViewerPresentation next = presentation_ == HelpViewerPresentation::window
+                                            ? HelpViewerPresentation::docked
+                                            : HelpViewerPresentation::window;
+    static_cast<void>(set_presentation(next));
+}
+
+void HelpBookSystem::on_viewer_close() { gui_forms::detail::call_out_last(docked_close_requested_); }
+
+// --- Show me -------------------------------------------------------------------------------------
+
+namespace {
+
+// How long Show me lends the ring when no input takes it back first.
+constexpr FrameInterval show_me_duration = std::chrono::seconds(4);
+// The deepest a tree walk looks for a ribbon.
+constexpr std::size_t maximum_show_depth = 256U;
+
+struct RibbonItem final {
+    std::shared_ptr<Ribbon> ribbon{};
+    std::string virtual_item{};
+    std::size_t tab{};
+    std::string tab_text{};
+    std::string text{};
+};
+
+// `text` without its mnemonic marks ("&Home" is "Home", "&&" is "&").
+[[nodiscard]] std::string without_mnemonic(std::string_view text) {
+    std::string plain;
+    plain.reserve(text.size());
+    for (std::size_t index = 0U; index < text.size(); ++index) {
+        if (text[index] == '&' && index + 1U < text.size()) {
+            ++index;
+        }
+        plain.push_back(text[index]);
     }
-    const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
-    if (window_viewer) {
-        (*window_viewer).set_bookmarks(to_public(bookmarks_));
+    return plain;
+}
+
+[[nodiscard]] std::string ribbon_node(std::string_view ribbon_id, std::string_view kind, std::string_view id) {
+    std::string identity(ribbon_id);
+    identity.push_back('.');
+    identity.append(kind);
+    identity.push_back('.');
+    identity.append(id);
+    return identity;
+}
+
+// The ribbon item (a tab, a group or a command) `stable_id` names in
+// `ribbon`'s definition, if any.
+[[nodiscard]] bool find_in_ribbon(const std::shared_ptr<Ribbon>& ribbon, std::string_view stable_id, RibbonItem& found) {
+    const std::string ribbon_id((*ribbon).stable_id().value());
+    const std::span<const RibbonTabSpec> tabs = (*ribbon).tabs();
+    for (std::size_t tab = 0U; tab < tabs.size(); ++tab) {
+        const RibbonTabSpec& spec = tabs[tab];
+        found.ribbon = ribbon;
+        found.tab = tab;
+        found.tab_text = without_mnemonic(spec.text);
+        if (spec.stable_id == stable_id) {
+            found.virtual_item = ribbon_node(ribbon_id, "tab", spec.stable_id);
+            found.text = found.tab_text;
+            return true;
+        }
+        for (const RibbonGroupSpec& group : spec.groups) {
+            if (group.stable_id == stable_id) {
+                found.virtual_item = ribbon_node(ribbon_id, "group", group.stable_id);
+                found.text = group.caption;
+                return true;
+            }
+            for (const RibbonCommandSpec& command : group.commands) {
+                if (command.stable_id == stable_id) {
+                    found.virtual_item = ribbon_node(ribbon_id, "command", command.stable_id);
+                    found.text = without_mnemonic(command.text);
+                    return true;
+                }
+            }
+        }
     }
+    return false;
+}
+
+// Walks `control`'s subtree for a ribbon whose definition names
+// `stable_id`.
+[[nodiscard]] bool find_ribbon_item(const Control::Ptr& control, std::string_view stable_id, std::size_t depth,
+                                    RibbonItem& found) {
+    if (!control || depth > maximum_show_depth) {
+        return false;
+    }
+    const std::shared_ptr<Ribbon> ribbon = std::dynamic_pointer_cast<Ribbon>(control);
+    if (ribbon && find_in_ribbon(ribbon, stable_id, found)) {
+        return true;
+    }
+    for (const Control::Ptr& child : (*control).children()) {
+        if (find_ribbon_item(child, stable_id, depth + 1U, found)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+HelpBookSystem::ShownTarget HelpBookSystem::find_shown_target(std::string_view stable_id) const {
+    ShownTarget target{};
+    if (stable_id.empty()) {
+        return target;
+    }
+    for (const Attachment& attachment : attachments_) {
+        Window& window = *attachment.window;
+        const Control::Ptr control = window.find(stable_id);
+        if (control) {
+            target.window = &window;
+            target.window_id = attachment.window_id;
+            target.control = control;
+            // The name assistive technology reads for it.
+            target.title = (*control).semantic_descriptor().name;
+            return target;
+        }
+    }
+    for (const Attachment& attachment : attachments_) {
+        Window& window = *attachment.window;
+        RibbonItem item{};
+        if (find_ribbon_item(window.root(), stable_id, 0U, item)) {
+            target.window = &window;
+            target.window_id = attachment.window_id;
+            target.control = item.ribbon;
+            target.virtual_item = std::move(item.virtual_item);
+            target.ribbon_tab = stxlib::Optional<std::size_t>::of(item.tab);
+            target.ribbon_tab_text = std::move(item.tab_text);
+            target.title = std::move(item.text);
+            return target;
+        }
+    }
+    return target;
+}
+
+// Selects each tab page above the control and the ribbon tab of a ribbon
+// item; expands nothing that would run the program's code and invokes
+// nothing. Answers where it is, innermost last ("Home tab").
+std::string HelpBookSystem::reveal_path(const ShownTarget& target, std::string_view stable_id) {
+    static_cast<void>(stable_id);
+    std::string where;
+    const std::size_t* const ribbon_tab = target.ribbon_tab.value();
+    if (ribbon_tab != nullptr) {
+        Ribbon& ribbon = static_cast<Ribbon&>(*target.control);
+        const std::span<const RibbonTabSpec> tabs = ribbon.tabs();
+        const bool available = *ribbon_tab < tabs.size() &&
+                               (tabs[*ribbon_tab].tab_set.empty() ||
+                                ribbon.tab_set_availability(tabs[*ribbon_tab].tab_set) !=
+                                    RibbonTabSetAvailability::not_available) &&
+                               tabs[*ribbon_tab].enabled;
+        if (available && ribbon.selected_tab.read() != stxlib::Optional<std::size_t>::of(*ribbon_tab)) {
+            ribbon.selected_tab = stxlib::Optional<std::size_t>::of(*ribbon_tab);
+        }
+        if (!target.ribbon_tab_text.empty()) {
+            where = target.ribbon_tab_text + " tab";
+        }
+        return where;
+    }
+    // Up from the control: each tab page on the way is selected in its
+    // tab control, outermost last, so the words read inside out.
+    std::vector<std::string> pages;
+    Control::Ptr child = target.control;
+    Control::Ptr parent = child ? (*child).parent() : Control::Ptr{};
+    std::size_t steps = 0U;
+    while (parent && steps < maximum_show_depth) {
+        const std::shared_ptr<TabPage> page = std::dynamic_pointer_cast<TabPage>(parent);
+        const Control::Ptr above = (*parent).parent();
+        // The page's tab control: its parent, or the control whose page
+        // host holds it, a few levels up.
+        std::shared_ptr<TabControl> tabs{};
+        Control::Ptr holder = page ? above : Control::Ptr{};
+        for (std::size_t level = 0U; holder && !tabs && level < 3U; ++level) {
+            tabs = std::dynamic_pointer_cast<TabControl>(holder);
+            holder = (*holder).parent();
+        }
+        if (page && tabs) {
+            if ((*tabs).selected_tab.read() != page) {
+                (*tabs).selected_tab = page;
+            }
+            if (!(*page).text.read().empty()) {
+                pages.push_back(without_mnemonic((*page).text.read()) + " tab");
+            }
+        }
+        child = parent;
+        parent = above;
+        ++steps;
+    }
+    // Outermost first: the pages were met walking up.
+    for (std::vector<std::string>::const_reverse_iterator page_name = pages.crbegin(); page_name != pages.crend();
+         ++page_name) {
+        if (!where.empty()) {
+            where += ", ";
+        }
+        where += *page_name;
+    }
+    return where;
+}
+
+HelpShowResult HelpBookSystem::show_control(std::string_view stable_id) {
+    HelpShowResult result{};
+    result.stable_id = std::string(stable_id);
+    const ShownTarget target = find_shown_target(stable_id);
+    const std::shared_ptr<HelpBookViewer> viewer = active_viewer();
+    if (target.window == nullptr || !target.control) {
+        return result;
+    }
+    result.found = true;
+    result.window_id = target.window_id;
+    // The book's title for the control when it has one, else its own.
+    const std::shared_ptr<const HelpBookSection> held = section();
+    result.title = target.title;
+    if (held) {
+        const stxlib::Optional<std::size_t> record = (*held).find(stable_id);
+        if (record.present() && !(*held).records[(*record.value())].title.empty()) {
+            result.title = (*held).records[(*record.value())].title;
+        }
+    }
+    if (result.title.empty()) {
+        result.title = result.stable_id;
+    }
+    result.where = reveal_path(target, stable_id);
+    result.announcement = result.where.empty() ? result.title : result.title + ", " + result.where;
+    // The ring is lent at the next settle, after the tab just selected
+    // lays out; the window's own focus stays where it is.
+    (*target.window).point_out(target.control, show_me_duration, target.virtual_item);
+    if (viewer) {
+        (*viewer).set_status(result.announcement);
+    }
+    ++counters_.controls_shown;
+    return result;
 }
 
 HelpBookSystemSnapshot HelpBookSystem::snapshot() const noexcept {
@@ -1027,10 +1456,12 @@ HelpBookSystemSnapshot HelpBookSystem::snapshot() const noexcept {
 namespace {
 
 // The events HelpBookSystem adds to those of Component, in declaration order.
-constexpr stx::Array<InteractionDeclaration, 3> help_book_system_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> help_book_system_interactions{{
     {.name = "external_link", .payload = "HelpLinkActivation", .mutable_payload = true},
     {.name = "print_requested", .payload = "HelpPrintRequest", .mutable_payload = true},
-    {.name = "bookmarks_changed", .payload = "std::vector<std::string>", .mutable_payload = false},
+    {.name = "presentation_changed", .payload = "", .mutable_payload = false},
+    {.name = "docked_close_requested", .payload = "", .mutable_payload = false},
+    {.name = "docked_shown", .payload = "", .mutable_payload = false},
 }};
 
 } // namespace

@@ -12,7 +12,7 @@ namespace gui_forms::engine_primitives {
 // LCD controls' theme settings, one record each (engine_lcd::
 // LcdFilmSettings and the others, field for field, the same names and
 // defaults): a theme dresses LcdPane and LcdGauge by selecting them on the
-// controls' parts, as gui.material does,
+// controls' parts, as GUI.Theme does,
 //   lcd-pane::part(backing) { primitive: lcd-film; lamp-colour: #6bdbd6; }
 // and the controls paint each part with paint_part, passing what a theme
 // cannot know as the part's generator inputs (lcd_film.hpp, "what the

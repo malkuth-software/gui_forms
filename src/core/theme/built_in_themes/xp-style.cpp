@@ -16,6 +16,6 @@ const FamiliarThemeBuild& build_xp_style() {
 
 extern const CodeThemeRegistration built_in_theme_registration_xp_style;
 constexpr CodeThemeRegistration built_in_theme_registration_xp_style{
-    .id = "xp-style", .title = "XP style", .order = 40U, .build = build_xp_style};
+    .id = "xp-style", .title = "XP style", .order = 40U, .build = build_xp_style, .deprecated = true};
 
 } // namespace gui_forms::detail

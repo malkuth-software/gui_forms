@@ -16,7 +16,7 @@ gui_forms::CheckBox
    A box with a caption that the user checks and unchecks.
 
    .. gf-preview:: controls/check_box
-      :alt: A CheckBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CheckBox as the stock specimen shows it, in GUI.Theme.
 
    A check box presents an independent on/off choice, or with :cpp:member:`three_state <gui_forms::CheckBox::three_state>` a
    third "indeterminate" value for mixed selections. Clicking it, pressing Space
@@ -261,6 +261,13 @@ gui_forms::CheckBox
       after that a click updates the value and a change to the value updates
       the box. ``bind(Command&)`` connects the box to a command instead, which
       replaces any value binding.
+
+   .. cpp:function:: Size measure(Size available) override
+
+      Overrides ``Control::measure``: Override to report the size the control wants within the available
+      size. The base version returns the requested size, or with ``auto_size``
+      the extent of the visible children, limited to the available size and
+      then clamped to the minimum and maximum sizes.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 

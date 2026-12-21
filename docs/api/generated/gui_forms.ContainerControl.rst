@@ -16,7 +16,7 @@ gui_forms::ContainerControl
    The base class for containers that manage focus and validation for their descendants.
 
    .. gf-preview:: controls/container_control
-      :alt: A ContainerControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ContainerControl as the stock specimen shows it, in GUI.Theme.
 
    A container control is a scrolling container, like a :cpp:class:`Panel <gui_forms::Panel>`, that also
    knows which of its descendants has focus and how validation runs when focus

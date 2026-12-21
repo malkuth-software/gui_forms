@@ -13,6 +13,15 @@
 // page body from it.
 namespace gui_forms::gallery::pages {
 
+[[nodiscard]] ShorePictures snapshot_artwork(PageContext& context);
+void add_snapshot_studio(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_playback_desk(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_print_workshop(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_open_file(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_mail_desk(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_picture_properties(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_editor_preferences(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+
 // control-spectrum
 void add_control_spectrum(const std::shared_ptr<Surface>& page,
                           const std::shared_ptr<PageContext>& context);
@@ -172,7 +181,7 @@ void add_lookups_and_pickers(const std::shared_ptr<Surface>& page, const std::sh
 void add_media_and_motion(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_navigation_patterns(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_dashboard_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
-// lcd-panes: the LCD pane and the LCD needle gauge in gui.material.
+// lcd-panes: the LCD pane and the LCD needle gauge in GUI.Theme.
 void add_lcd_panes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_authoring_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_workspaces_and_themes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
@@ -200,8 +209,15 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr stx::Array<PageBuilderEntry, gallery_has_bridge_panels ? 61U : 57U> page_builders{{
+inline constexpr stx::Array<PageBuilderEntry, gallery_has_bridge_panels ? 68U : 64U> page_builders{{
     {"control-spectrum", &add_control_spectrum},
+    {"snapshot-studio", &add_snapshot_studio},
+    {"playback-desk", &add_playback_desk},
+    {"print-workshop", &add_print_workshop},
+    {"open-file", &add_open_file},
+    {"mail-desk", &add_mail_desk},
+    {"picture-properties", &add_picture_properties},
+    {"editor-preferences", &add_editor_preferences},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
     {"animation-laboratory", &add_animation},

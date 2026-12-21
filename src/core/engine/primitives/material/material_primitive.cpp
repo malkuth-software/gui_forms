@@ -21,6 +21,7 @@
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <stdexcept>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <limits>
@@ -63,7 +64,8 @@ static_assert(recipe_names.size() == static_cast<std::size_t>(ControlVisualRole:
               "one choice per recipe role, then the family's");
 
 constexpr PartRole material_roles[] = {PartRole::region, PartRole::face,  PartRole::actuator, PartRole::well,
-                                   PartRole::track,  PartRole::thumb, PartRole::chip, PartRole::plot};
+                                   PartRole::track,  PartRole::thumb, PartRole::chip, PartRole::plot,
+                                      PartRole::selection};
 
 // The states part_visual_context reads to choose the recipe's state. The
 // raster is also redrawn whenever the material lent for the state differs.
@@ -261,15 +263,15 @@ struct MaterialLook final {
     // corners: there its coverage is exactly 1 without its signed distance.
     Rect wide_interior{};
     Rect tall_interior{};
-    std::array<ResolvedShadow, maximum_outer> outer{};
-    std::size_t outer_count{};
-    std::array<ResolvedShadow, SurfaceMaterial::maximum_shadows> inset{};
-    std::size_t inset_count{};
+    // Each list holds at most its capacity: a push past it refuses, so a
+    // material with more layers than the bake draws cannot pass the storage
+    // (valid_surface_material refuses it before a bake).
+    stxlib::InlineVector<ResolvedShadow, maximum_outer> outer{};
+    stxlib::InlineVector<ResolvedShadow, SurfaceMaterial::maximum_shadows> inset{};
     // The fills that draw: a solid fill of alpha 0 composites nothing and is
     // left out (blending a zero unit over a pixel leaves its bytes as they
     // are). Each keeps its index among the material's fills (`image`).
-    std::array<ResolvedFill, SurfaceMaterial::maximum_fill_layers> fills{};
-    std::size_t fill_count{};
+    stxlib::InlineVector<ResolvedFill, SurfaceMaterial::maximum_fill_layers> fills{};
     // Whether any layer reads the box's coverage; when none does, the pixel
     // loop does not compute it.
     bool reads_inside{};
@@ -287,16 +289,13 @@ struct MaterialLook final {
     PartShape border_inner_shape{};
     BorderPath border_path{};
     // The border's single edges, then the keylines.
-    std::array<ResolvedBand, maximum_bands> bands{};
-    std::size_t band_count{};
+    stxlib::InlineVector<ResolvedBand, maximum_bands> bands{};
     // A rounded box's single edges, then its keylines, as rings.
-    std::array<ResolvedRing, maximum_rings> rings{};
-    std::size_t ring_count{};
+    stxlib::InlineVector<ResolvedRing, maximum_rings> rings{};
     // The mask's layers (E9.6), bottom first, each evaluated at each pixel
     // centre moved into the box, so that outside the box it extends at its
     // edge value; an image layer's variant is MaterialImages' mask_layer.
-    std::array<ResolvedMask, SurfaceMaterial::maximum_mask_layers> masks{};
-    std::size_t mask_count{};
+    stxlib::InlineVector<ResolvedMask, SurfaceMaterial::maximum_mask_layers> masks{};
 };
 
 // An image mask's variant slot (E9.6), after the fills'.
@@ -578,11 +577,10 @@ ResolvedFill resolve_fill(const MaterialFillLayer& layer, Rect box, double scale
 }
 
 void add_band(MaterialLook& look, Rect band, Color colour, bool clipped) noexcept {
-    if (band.width <= 0.0 || band.height <= 0.0 || look.band_count == maximum_bands) {
+    if (band.width <= 0.0 || band.height <= 0.0) {
         return;
     }
-    look.bands[look.band_count] = ResolvedBand{band, colour, clipped};
-    look.band_count = look.band_count + 1U;
+    static_cast<void>(look.bands.push(ResolvedBand{band, colour, clipped}));
 }
 
 // The ring between `outline` grown in `box` by -`inset` and by
@@ -603,11 +601,7 @@ std::optional<ResolvedRing> rounded_ring(const MaterialOutline& outline, Rect bo
 }
 
 void add_ring(MaterialLook& look, const ResolvedRing& ring) noexcept {
-    if (look.ring_count == maximum_rings) {
-        return;
-    }
-    look.rings[look.ring_count] = ring;
-    look.ring_count = look.ring_count + 1U;
+    static_cast<void>(look.rings.push(ring));
 }
 
 std::size_t edge_index(MaterialEdge edge) noexcept {
@@ -751,8 +745,7 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
             if (resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0) {
                 continue;
             }
-            look.outer[look.outer_count] = resolved;
-            look.outer_count = look.outer_count + 1U;
+            static_cast<void>(look.outer.push(resolved));
             continue;
         }
         resolved.shape = Rect{box.x + offset_x + spread, box.y + offset_y + spread, box.width - spread * 2.0,
@@ -761,8 +754,7 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         resolved.outline = hole.shape;
         resolved.radius = hole.radius;
         resolved.solid = resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0;
-        look.inset[look.inset_count] = resolved;
-        look.inset_count = look.inset_count + 1U;
+        static_cast<void>(look.inset.push(resolved));
     }
     for (const MaterialGlow& glow : material.glows) {
         const double spread = glow.spread * scale;
@@ -780,8 +772,7 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         if (resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0) {
             continue;
         }
-        look.outer[look.outer_count] = resolved;
-        look.outer_count = look.outer_count + 1U;
+        static_cast<void>(look.outer.push(resolved));
     }
     // A dithered bake keeps its gradients between bytes for the dither's
     // threshold (StopEncoding).
@@ -792,27 +783,26 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         if (layer.kind == MaterialFillKind::solid && layer.color.alpha == 0U) {
             continue;
         }
-        look.fills[look.fill_count] = resolve_fill(layer, box, scale);
-        look.fills[look.fill_count].image = index;
-        look.fills[look.fill_count].stop_encoding = stop_encoding;
-        look.fills[look.fill_count].stucco_cell = material.stucco * scale;
-        look.fill_count = look.fill_count + 1U;
+        ResolvedFill resolved = resolve_fill(layer, box, scale);
+        resolved.image = index;
+        resolved.stop_encoding = stop_encoding;
+        resolved.stucco_cell = material.stucco * scale;
+        static_cast<void>(look.fills.push(resolved));
         if (layer.blend != MaterialBlendMode::normal) {
             look.face_blends = true;
         }
     }
-    // A valid material holds at most maximum_mask_layers layers.
-    const std::size_t mask_count = std::min(material.masks.size(), look.masks.size());
-    for (std::size_t index = 0U; index < mask_count; ++index) {
-        const MaterialMaskLayer& layer = material.masks[index];
-        ResolvedMask& resolved = look.masks[index];
+    // A valid material holds at most maximum_mask_layers layers; a push
+    // past them refuses.
+    for (const MaterialMaskLayer& layer : material.masks) {
+        ResolvedMask resolved{};
         resolved.fill = resolve_fill(layer.source, box, scale);
         resolved.fill.image = mask_layer;
         resolved.fill.stop_encoding = stop_encoding;
         resolved.mode = layer.mode;
         resolved.composite = layer.composite;
+        static_cast<void>(look.masks.push(resolved));
     }
-    look.mask_count = mask_count;
     if (material.border.present()) {
         const double width = (*material.border.value()).width * scale;
         look.border = true;
@@ -901,15 +891,15 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         }
     }
     bool over_glows = false;
-    for (std::size_t index = 0U; index < look.outer_count; ++index) {
-        if (look.outer[index].over) {
+    for (const ResolvedShadow& shadow : look.outer) {
+        if (shadow.over) {
             over_glows = true;
         }
     }
-    look.reads_inside = look.fill_count > 0U || look.inset_count > 0U || look.border || over_glows ||
-                        look.ring_count > 0U || material.rim_relief.has_value();
-    for (std::size_t index = 0U; index < look.band_count; ++index) {
-        if (look.bands[index].clipped) {
+    look.reads_inside = !look.fills.empty() || !look.inset.empty() || look.border || over_glows ||
+                        !look.rings.empty() || material.rim_relief.has_value();
+    for (const ResolvedBand& band : look.bands) {
+        if (band.clipped) {
             look.reads_inside = true;
         }
     }
@@ -1628,45 +1618,50 @@ double outer_coverage(const ResolvedShadow& shadow, double across, double down, 
 // baked the integral down and whether it is a corner row, filled once per
 // row. Empty `across` (its storage could not be allocated) makes each pixel
 // evaluate its terms itself, to the same bytes.
+// An outer layer's place among MaterialLook::outer, by type below its capacity.
+using OuterIndex = stx::Index<maximum_outer>;
+
 struct OuterIntegrals final {
     std::vector<double> across;
     std::vector<std::uint8_t> corner_columns;
     std::size_t width{};
-    std::array<double, maximum_outer> down{};
-    std::array<bool, maximum_outer> corner_rows{};
+    // By the outer layer's index (OuterIndex: below maximum_outer by type).
+    stx::Array<double, maximum_outer> down{};
+    stx::Array<bool, maximum_outer> corner_rows{};
 };
 
 void fill_columns(const MaterialLook& look, std::size_t width, OuterIntegrals& integrals) noexcept {
     integrals.width = width;
-    if (look.outer_count == 0U) {
+    if (look.outer.empty()) {
         return;
     }
     try {
-        integrals.across.assign(look.outer_count * width, 0.0);
-        integrals.corner_columns.assign(look.outer_count * width, std::uint8_t{0U});
+        integrals.across.assign(look.outer.count() * width, 0.0);
+        integrals.corner_columns.assign(look.outer.count() * width, std::uint8_t{0U});
     } catch (...) {
         integrals.across.clear();
         integrals.corner_columns.clear();
         return;
     }
-    for (std::size_t index = 0U; index < look.outer_count; ++index) {
-        const ResolvedShadow& shadow = look.outer[index];
-        const std::size_t first = index * width;
+    std::size_t first = 0U;
+    for (const ResolvedShadow& shadow : look.outer) {
         for (std::size_t column = 0U; column < width; ++column) {
             const double centre_x = static_cast<double>(column) + 0.5;
             integrals.across[first + column] = across_integral(shadow, centre_x);
             const bool corner = beyond_straight(shadow.shape.x, shadow.shape.right(), shadow.radius, centre_x);
             integrals.corner_columns[first + column] = corner ? std::uint8_t{1U} : std::uint8_t{0U};
         }
+        first = first + width;
     }
 }
 
 void fill_row(const MaterialLook& look, std::uint32_t row, OuterIntegrals& integrals) noexcept {
     const double centre_y = static_cast<double>(row) + 0.5;
-    for (std::size_t index = 0U; index < look.outer_count; ++index) {
-        const ResolvedShadow& shadow = look.outer[index];
+    OuterIndex index{};
+    for (const ResolvedShadow& shadow : look.outer) {
         integrals.down[index] = down_integral(shadow, centre_y);
         integrals.corner_rows[index] = beyond_straight(shadow.shape.y, shadow.shape.bottom(), shadow.radius, centre_y);
+        index = index.following();
     }
 }
 
@@ -2095,12 +2090,12 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
     const double centre_y = static_cast<double>(y) + 0.5;
     const bool cached = !integrals.across.empty();
     // The over glows' coverage, by their index among the outer layers.
-    std::array<double, maximum_outer> over_coverage{};
-    for (std::size_t index = 0U; index < look.outer_count; ++index) {
-        const ResolvedShadow& shadow = look.outer[index];
+    stx::Array<double, maximum_outer> over_coverage{};
+    OuterIndex index{};
+    for (const ResolvedShadow& shadow : look.outer) {
         double coverage = 0.0;
         if (cached) {
-            const std::size_t at = index * integrals.width + static_cast<std::size_t>(x);
+            const std::size_t at = index.value() * integrals.width + static_cast<std::size_t>(x);
             coverage = outer_coverage(shadow, integrals.across[at], integrals.down[index],
                                       integrals.corner_columns[at] != 0U, integrals.corner_rows[index], centre_x,
                                       centre_y);
@@ -2118,6 +2113,7 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
         } else {
             blend_over(result, premultiply(shadow.colour, coverage));
         }
+        index = index.following();
     }
     if (!look.reads_inside) {
         return finished(look, result);
@@ -2127,16 +2123,15 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
         if (look.face_blends) {
             // The fills gathered into one face, then over the shadows.
             Unit face{};
-            for (std::size_t index = 0U; index < look.fill_count; ++index) {
-                const ResolvedFill& fill = look.fills[index];
+            for (const ResolvedFill& fill : look.fills) {
                 const Unit layer = fill_colour(fill, images, static_cast<std::size_t>(x),
                                                static_cast<std::size_t>(y), centre_x, centre_y, inside);
                 join_layer(face, layer, fill.blend);
             }
             blend_over(result, face);
         } else {
-            for (std::size_t index = 0U; index < look.fill_count; ++index) {
-                blend_over(result, fill_colour(look.fills[index], images, static_cast<std::size_t>(x),
+            for (const ResolvedFill& fill : look.fills) {
+                blend_over(result, fill_colour(fill, images, static_cast<std::size_t>(x),
                                                static_cast<std::size_t>(y), centre_x, centre_y, inside));
             }
         }
@@ -2149,8 +2144,7 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
                 blend_over(result, premultiply(*dot, inside));
             }
         }
-        for (std::size_t index = 0U; index < look.inset_count; ++index) {
-            const ResolvedShadow& shadow = look.inset[index];
+        for (const ResolvedShadow& shadow : look.inset) {
             const double shaded = shadow.solid ? 1.0 : 1.0 - blurred_coverage(shadow, centre_x, centre_y);
             blend_over(result, premultiply(shadow.colour, shaded * inside));
         }
@@ -2163,9 +2157,8 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
         }
         // A rounded box's edge and keyline rings, each pixel in its nearest
         // edge's colour.
-        const std::size_t nearest = look.ring_count > 0U ? nearest_edge(look.box, centre_x, centre_y) : 0U;
-        for (std::size_t index = 0U; index < look.ring_count; ++index) {
-            const ResolvedRing& ring = look.rings[index];
+        const std::size_t nearest = !look.rings.empty() ? nearest_edge(look.box, centre_x, centre_y) : 0U;
+        for (const ResolvedRing& ring : look.rings) {
             if (!ring.colours[nearest]) {
                 continue;
             }
@@ -2177,8 +2170,7 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
     }
     const double px = static_cast<double>(x);
     const double py = static_cast<double>(y);
-    for (std::size_t index = 0U; index < look.band_count; ++index) {
-        const ResolvedBand& band = look.bands[index];
+    for (const ResolvedBand& band : look.bands) {
         const double across = interval_overlap(px, band.band.x, band.band.right());
         const double down = interval_overlap(py, band.band.y, band.band.bottom());
         const double clip = band.clipped ? inside : 1.0;
@@ -2186,12 +2178,14 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
     }
     // Over glows: light added to the finished face, within the box.
     if (inside > 0.0) {
-        for (std::size_t index = 0U; index < look.outer_count; ++index) {
-            const ResolvedShadow& shadow = look.outer[index];
+        OuterIndex over_index{};
+        for (const ResolvedShadow& shadow : look.outer) {
+            const OuterIndex at = over_index;
+            over_index = over_index.following();
             if (!shadow.over) {
                 continue;
             }
-            add_light(result, premultiply(shadow.colour, over_coverage[index] * inside));
+            add_light(result, premultiply(shadow.colour, over_coverage[at] * inside));
         }
     }
     return finished(look, result);
@@ -2204,21 +2198,25 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
 struct PartFilters final {
     bool shadow{};
     std::uint32_t shadow_half{};
+    std::size_t spread_pixels{};
     std::int64_t shadow_x{};
     std::int64_t shadow_y{};
     Color shadow_colour{};
     std::uint32_t blur_half{};
 };
 
+void set_shadow_filter(PartFilters& filters, const MaterialDropShadow& shadow, double scale) noexcept {
+    filters.shadow = true;
+    filters.shadow_half = box_blur_half(shadow.blur_radius, scale);
+    filters.shadow_x = static_cast<std::int64_t>(std::floor(shadow.offset.x * scale + 0.5));
+    filters.shadow_y = static_cast<std::int64_t>(std::floor(shadow.offset.y * scale + 0.5));
+    filters.shadow_colour = shadow.color;
+}
+
 PartFilters part_filters(const SurfaceMaterial& material, double scale) noexcept {
     PartFilters filters{};
     if (material.drop_shadow.present()) {
-        const MaterialDropShadow& shadow = (*material.drop_shadow.value());
-        filters.shadow = true;
-        filters.shadow_half = box_blur_half(shadow.blur_radius, scale);
-        filters.shadow_x = static_cast<std::int64_t>(std::floor(shadow.offset.x * scale + 0.5));
-        filters.shadow_y = static_cast<std::int64_t>(std::floor(shadow.offset.y * scale + 0.5));
-        filters.shadow_colour = shadow.color;
+        set_shadow_filter(filters, *material.drop_shadow.value(), scale);
     }
     filters.blur_half = box_blur_half(material.filter_blur, scale);
     return filters;
@@ -2272,11 +2270,56 @@ bool make_room(const PartRasterView& destination, std::uint32_t half, std::size_
     return true;
 }
 
-// Draws the drop shadow beneath the destination's pixels: their alpha,
-// blurred, moved by the offset, in the shadow's colour.
-void add_drop_shadow(const PartFilters& filters, const PartRasterView& destination, BoxBlurWork& work) noexcept {
+std::uint32_t higher_alpha(std::uint32_t left, std::uint32_t right) noexcept {
+    return std::max(left, right);
+}
+
+// The source and target are disjoint spans of equal length. Take the
+// maximum of the centre and its two neighbours `distance` away. The
+// ends have one neighbour or none. The second transform may overwrite
+// its first input in place, never the source of a later comparison.
+void extend_alpha(std::span<const std::uint32_t> source, std::span<std::uint32_t> target,
+                  std::size_t distance) noexcept {
+    const std::size_t edge = std::min(distance, source.size());
+    const std::size_t overlap = source.size() - edge;
+    const std::span<const std::uint32_t> leading = source.first(overlap);
+    const std::span<const std::uint32_t> shifted = source.last(overlap);
+    const std::span<const std::uint32_t> trailing = source.last(edge);
+    const std::span<std::uint32_t> end = target.last(edge);
+    std::transform(leading.begin(), leading.end(), shifted.begin(), target.begin(), higher_alpha);
+    std::copy(trailing.begin(), trailing.end(), end.begin());
+    const std::span<std::uint32_t> previous = target.last(overlap);
+    std::transform(previous.begin(), previous.end(), leading.begin(), previous.begin(), higher_alpha);
+}
+
+// Square dilation of the single alpha lane, with the blur's own two
+// images. At an edge, a sample may travel only towards the interior.
+// From radius r the next step d must therefore cover every distance
+// by [0, r] and [d, d + r] on each side independently. Taking d at
+// most r + 1 leaves no holes and never needs an intermediate outside
+// the image. Vertical neighbours are whole rows apart, so a single pass
+// suffices across the entire buffer. No padding or edge tests inside.
+void spread_alpha(BoxBlurWork& work, std::size_t columns, std::size_t rows, std::size_t radius) noexcept {
+    const std::span<std::uint32_t> first = work.first;
+    const std::span<std::uint32_t> second = work.second;
+    std::size_t grown = 0U;
+    while (grown < radius) {
+        const std::size_t step = std::min(radius - grown, grown + 1U);
+        for (std::size_t row = 0U; row < rows; ++row) {
+            const std::size_t start = row * columns;
+            extend_alpha(first.subspan(start, columns), second.subspan(start, columns), step);
+        }
+        extend_alpha(second, first, step * columns);
+        grown += step;
+    }
+}
+
+// Draw the drop shadow beneath the destination. Only the alpha grows.
+// The three-box pass needs the centre and its margin, all held in
+// work.first. Beyond that image the original alpha is zero.
+bool add_drop_shadow(const PartFilters& filters, const PartRasterView& destination, BoxBlurWork& work) noexcept {
     if (!make_room(destination, filters.shadow_half, 1U, work)) {
-        return;
+        return false;
     }
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
@@ -2284,6 +2327,7 @@ void add_drop_shadow(const PartFilters& filters, const PartRasterView& destinati
     const std::size_t columns = width + margin * 2U;
     const std::size_t rows = height + margin * 2U;
     load_grown(destination, margin, 1U, work.first);
+    spread_alpha(work, columns, rows, filters.spread_pixels);
     blur_three_boxes(work, columns, rows, 1U, filters.shadow_half);
     // The blurred alpha is width × height pixels at the start of `first`,
     // one lane a pixel.
@@ -2320,6 +2364,7 @@ void add_drop_shadow(const PartFilters& filters, const PartRasterView& destinati
             store(destination, offset, shadowed);
         }
     }
+    return true;
 }
 
 // Blurs the destination's pixels, every channel.
@@ -2359,7 +2404,7 @@ void apply_part_filters(const SurfaceMaterial& material, const PrimitiveTarget& 
     }
     BoxBlurWork work{};
     if (filters.shadow) {
-        add_drop_shadow(filters, destination, work);
+        static_cast<void>(add_drop_shadow(filters, destination, work));
     }
     if (filters.blur_half > 0U) {
         blur_destination(filters, destination, work);
@@ -2578,11 +2623,11 @@ void join_mask_weights(MaterialMaskComposite composite, const MaskRun& layer, st
 // image layer whose variant was not lent leaves the raster unmasked, as
 // the built-in path draws it.
 void apply_mask(const MaterialLook& look, const MaterialImages& images, const PartRasterView& destination) noexcept {
-    if (look.mask_count == 0U) {
+    if (look.masks.empty()) {
         return;
     }
-    for (std::size_t index = 0U; index < look.mask_count; ++index) {
-        const bool image = look.masks[index].fill.kind == MaterialFillKind::image;
+    for (const ResolvedMask& mask : look.masks) {
+        const bool image = mask.fill.kind == MaterialFillKind::image;
         if (image && images.layers[mask_layer].variant == nullptr) {
             return;
         }
@@ -2593,10 +2638,15 @@ void apply_mask(const MaterialLook& look, const MaterialImages& images, const Pa
         const std::size_t start = static_cast<std::size_t>(row) * destination.row_bytes;
         for (std::uint32_t first = 0U; first < destination.extent.width; first = first + static_cast<std::uint32_t>(mask_run)) {
             const std::size_t count = std::min<std::size_t>(mask_run, destination.extent.width - first);
-            mask_layer_weights(look, look.masks[0], images, row, first, count, combined);
-            for (std::size_t index = 1U; index < look.mask_count; ++index) {
-                mask_layer_weights(look, look.masks[index], images, row, first, count, layer);
-                join_mask_weights(look.masks[index].composite, layer, count, combined);
+            bool first_layer = true;
+            for (const ResolvedMask& mask : look.masks) {
+                if (first_layer) {
+                    mask_layer_weights(look, mask, images, row, first, count, combined);
+                    first_layer = false;
+                    continue;
+                }
+                mask_layer_weights(look, mask, images, row, first, count, layer);
+                join_mask_weights(mask.composite, layer, count, combined);
             }
             for (std::size_t index = 0U; index < count; ++index) {
                 const std::size_t column = static_cast<std::size_t>(first) + index;
@@ -2677,6 +2727,15 @@ std::uint64_t fill_weight(const MaterialFillLayer& layer, const MaterialEffortWe
 
 } // namespace
 
+bool apply_alpha_shadow(const MaterialDropShadow& shadow, double scale, std::size_t spread_pixels,
+                        const PartRasterView& destination, BoxBlurWork& work) noexcept {
+    PartFilters filters{};
+    set_shadow_filter(filters, shadow, scale);
+    filters.spread_pixels = spread_pixels;
+    const bool drawn = add_drop_shadow(filters, destination, work);
+    return drawn;
+}
+
 double gaussian_integral(double u) noexcept {
     // Φ(u) = 1/2 + v · P(v²), v = u / 3.5, P fitted by least squares to the
     // exact integral (maximum error 3.8e-4). Beyond ±3.5 it is exactly 0 or
@@ -2726,8 +2785,7 @@ double corner_span(double start, double end, const ResolvedShadow& shadow, std::
 // columns times its rows, rounded up to a whole pixel.
 std::uint64_t corner_pixels(const MaterialLook& look, DeviceExtent extent) noexcept {
     std::uint64_t pixels = 0U;
-    for (std::size_t index = 0U; index < look.outer_count; ++index) {
-        const ResolvedShadow& shadow = look.outer[index];
+    for (const ResolvedShadow& shadow : look.outer) {
         if (shadow.radius <= 0.0) {
             continue;
         }
@@ -3019,8 +3077,10 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
         reach_at_least(reach, inner, inner, width * 2.0 + 1.0);
     }
     const MaterialBorderEdges& edges = material.border_edges;
-    // Rounded single edges and keylines are rings, reaching in as a border.
-    if (radius > 0.0 && !edges.empty()) {
+    // Rounded single edges and keylines are rings. Even a lone top
+    // keyline reaches in by its full depth on the neighbouring sides
+    // before the straight run begins.
+    if (radius > 0.0 && (!edges.empty() || !material.keylines.empty())) {
         double depth = 0.0;
         if (edges.top.present()) {
             depth = std::max(depth, (*edges.top.value()).width * scale);

@@ -40,7 +40,7 @@ Related types
    * - :cpp:class:`Brush <gui_drawing::Brush>`
      - Brush is the disposable renderer-neutral base whose only rendering contract is an immutable BrushSnapshot.
    * - :cpp:class:`BrushPlacement <gui_forms::graphics::BrushPlacement>`
-     -  
+     - Maps brush texels into local, drawing, surface or stroke coordinates with an affine transform.
    * - :cpp:class:`BrushSnapshot <gui_drawing::BrushSnapshot>`
      - BrushSnapshot is the complete renderer-neutral union record for solid, hatch, gradient, path-gradient, or texture recipes.
    * - :cpp:class:`BundledFontFace <gui_drawing::BundledFontFace>`
@@ -128,7 +128,7 @@ Related types
    * - :cpp:class:`GraphicsPath <gui_drawing::GraphicsPath>`
      - GraphicsPath is a bounded retained vector-geometry state machine with explicit figure boundaries, line/quadratic/cubic/polygon/rectangle/ellipse/arc/pie vocabulary, affine transformation, hit testing, cloning, bounds, and immutable snapshots.
    * - :cpp:class:`GraphicsPick <gui_forms::graphics::GraphicsPick>`
-     -  
+     - Identifies the graphical node that was hit and the point in its local coordinates.
    * - :cpp:class:`GraphicsPresented <gui_forms::graphics::GraphicsPresented>`
      -  
    * - :cpp:class:`GraphicsPresenter <gui_forms::graphics::GraphicsPresenter>`
@@ -292,7 +292,7 @@ Related types
    * - :cpp:class:`PenBand <gui_forms::graphics::PenBand>`
      - A cosmetic pen measures width, phase and intervals in device pixels.
    * - :cpp:class:`PenPattern <gui_forms::graphics::PenPattern>`
-     -  
+     - Describes the dashes, phase and colored bands of a stroke.
    * - :cpp:class:`PenSnapshot <gui_drawing::PenSnapshot>`
      - PenSnapshot carries immutable color, width, dash vocabulary, and optional custom dash sequence.
    * - :cpp:class:`PointF <gui_drawing::PointF>`
@@ -561,6 +561,8 @@ Related types
 .. cpp:struct:: BrushPlacement final
 
    ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Maps brush texels into local, drawing, surface or stroke coordinates with an affine transform.
 
    .. cpp:member:: BrushSpace space
 
@@ -1902,6 +1904,8 @@ Related types
 .. cpp:struct:: GraphicsPick final
 
    ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Identifies the graphical node that was hit and the point in its local coordinates.
 
    .. cpp:member:: GraphicsNodeId id
 
@@ -4280,6 +4284,8 @@ Related types
 .. cpp:struct:: PenPattern final
 
    ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+   Describes the dashes, phase and colored bands of a stroke. Cosmetic strokes use device pixels.
 
    .. cpp:member:: bool cosmetic
 

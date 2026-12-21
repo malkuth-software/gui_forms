@@ -16,7 +16,7 @@ gui_forms::EmptyState
    What a list, a page or a search shows when it has nothing to show, such as "No messages" in an empty mailbox.
 
    .. gf-preview:: controls/empty_state
-      :alt: A EmptyState as the stock specimen shows it, in the windows-professional theme.
+      :alt: A EmptyState as the stock specimen shows it, in GUI.Theme.
 
    The control draws a column centered in itself: the :cpp:member:`image <gui_forms::EmptyState::image>`, the :cpp:member:`title <gui_forms::EmptyState::title>`,
    the :cpp:member:`description <gui_forms::EmptyState::description>` and the optional action control, each only when it has

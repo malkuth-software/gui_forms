@@ -6,6 +6,7 @@
 
 #include "../failure/abi_failure.hpp"
 #include "../registry/abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "../ic/abi_diagnostics_ic_checks.hpp"
 
 #include "../../../core/failure/failure_snapshot.hpp"
@@ -71,7 +72,10 @@ static_assert(GF_SHADOW_FRAME_KIND_POSTED_CALLBACK == static_cast<std::uint32_t>
 static_assert(GF_SHADOW_FRAME_SUBJECT_TRUNCATED == static_cast<std::uint32_t>(ShadowFrameFlags::subject_truncated));
 static_assert(GF_SHADOW_FRAME_NAME_TRUNCATED == static_cast<std::uint32_t>(ShadowFrameFlags::name_truncated));
 
-// One frame as the C record, its unused text bytes zero.
+// One frame as the C record, its unused text bytes zero. The texts are
+// copied whole, by the fields' own extent (equal by the static_asserts
+// above): the frame's bytes past its sizes are zero, so no size field
+// decides how far a copy writes.
 gf_shadow_frame c_frame(const ShadowFrame& frame) noexcept {
     gf_shadow_frame record{};
     record.kind = static_cast<gf_shadow_frame_kind>(frame.kind);
@@ -79,10 +83,11 @@ gf_shadow_frame c_frame(const ShadowFrame& frame) noexcept {
     record.table_id = frame.interface_id;
     record.slot_index = frame.function_index;
     record.sequence = frame.sequence;
-    record.subject_size = frame.subject_size;
-    record.name_size = frame.name_size;
-    std::memcpy(record.subject, frame.subject.data(), frame.subject_size);
-    std::memcpy(record.name, frame.name.data(), frame.name_size);
+    record.subject_size = static_cast<std::uint32_t>(frame.subject.size());
+    record.name_size = static_cast<std::uint32_t>(frame.name.size());
+    // Whole fields: their sizes are the texts' capacities (static_asserts above).
+    std::memcpy(record.subject, frame.subject.bytes().data(), sizeof(record.subject));
+    std::memcpy(record.name, frame.name.bytes().data(), sizeof(record.name));
     return record;
 }
 
@@ -183,9 +188,9 @@ gf_status GF_CALL diagnostics_failure_snapshot(gf_failure_snapshot* snapshot, gf
     for (std::uint32_t index = 0U; index < source.frame_count; ++index) {
         frames[index] = c_frame(source.frames[index]);
     }
-    if (source.message_size != 0U) {
-        std::memcpy(message_buffer, source.message.data(), source.message_size);
-    }
+    // It fits: the size was checked above.
+    CallerBuffer output(message_buffer, message_capacity);
+    static_cast<void>(output.append(std::string_view(source.message.data(), source.message_size)));
     gf_failure_snapshot complete{};
     complete.struct_size = sizeof(gf_failure_snapshot);
     complete.status = source.status;

@@ -53,20 +53,20 @@ struct GUI_FORMS_API BasicControlStyle final {
     }
 };
 
-// A text shadow (E9.6, CSS `text-shadow`): the text's glyphs, moved by
-// `offset` logical units (each axis within ±maximum_text_shadow_offset),
-// blurred by `blur_radius` (the shadows' blur-radius convention, 0 to
-// maximum_text_shadow_blur; both limits are the theme rules') and drawn in
-// `color` under the glyphs. Data only in T2: the theme carries it, and the
-// text stage (M4/M9) draws it, with a first-party blur so that it is the
-// same on every host.
+// A text shadow follows the glyphs' coverage. The shadow alone grows
+// by `spread` before the blur (radius 2σ), then moves by `offset`.
+// All three distances are in logical units. Part painting records one
+// glyph run. Without group effects a painter can only displace a sharp
+// copy. Forced colours omit all text shadows.
 struct GUI_FORMS_API ControlTextShadow final {
     Point offset{};
     double blur_radius{};
     Color color{Color::rgba(0, 0, 0, 0)};
+    double spread{};
 
     friend bool operator==(const ControlTextShadow& left, const ControlTextShadow& right) noexcept {
-        return left.offset == right.offset && left.blur_radius == right.blur_radius && left.color == right.color;
+        return left.offset == right.offset && left.blur_radius == right.blur_radius &&
+               left.color == right.color && left.spread == right.spread;
     }
 };
 // A part's metrics and shape as a theme sets them (RecipeField::block_size
@@ -176,10 +176,17 @@ struct GUI_FORMS_API ControlVisualRecipe final {
     // square dots one focus width across, one every two widths, on the
     // ring's square path (a dotted ring ignores the corner radius).
     bool dotted_focus{};
+    // An inner focus cue's mark in place of its ring (RecipeField::
+    // focus_mark_width): a bar `focus_mark_width` wide at the part's
+    // leading edge, inset at top and bottom by min(focus_mark_inset,
+    // focus_mark_share x the part's height); width 0 draws the ring.
+    double focus_mark_width{};
+    double focus_mark_inset{};
+    double focus_mark_share{};
     double default_width{2.0};
     Point visual_offset{};
     Point pressed_content_offset{1.0, 1.0};
-    // The shadow under the recipe's text, if any (E9.6, data only).
+    // The shadow under the recipe's text, if any (E9.6).
     stxlib::Optional<ControlTextShadow> text_shadow{};
     // The part's metrics and shape, where a rule naming the part sets them.
     ControlPartMetrics part_metrics{};
@@ -210,6 +217,8 @@ struct GUI_FORMS_API ControlVisualRecipe final {
         left.focus_offset == right.focus_offset &&
         left.authored_focus_outline == right.authored_focus_outline &&
         left.dotted_focus == right.dotted_focus &&
+        left.focus_mark_width == right.focus_mark_width && left.focus_mark_inset == right.focus_mark_inset &&
+        left.focus_mark_share == right.focus_mark_share &&
         left.default_width == right.default_width &&
         left.visual_offset == right.visual_offset &&
         left.pressed_content_offset == right.pressed_content_offset &&
@@ -226,6 +235,8 @@ struct GUI_FORMS_API ControlVisualRecipe final {
                left.focus_offset == right.focus_offset &&
                left.authored_focus_outline == right.authored_focus_outline &&
                left.dotted_focus == right.dotted_focus &&
+               left.focus_mark_width == right.focus_mark_width && left.focus_mark_inset == right.focus_mark_inset &&
+               left.focus_mark_share == right.focus_mark_share &&
                left.default_width == right.default_width &&
                left.visual_offset == right.visual_offset &&
                left.pressed_content_offset == right.pressed_content_offset &&
@@ -514,6 +525,10 @@ struct GUI_FORMS_API ThemeSpacingTokens final {
 // The farthest a split seam's dotted grip reaches
 // (ThemeGeometryTokens::splitter_grip_reach), in logical units.
 inline constexpr double maximum_splitter_grip_reach = 256.0;
+// The widest the window's focus ring's stroke, and the farthest its gap
+// outside the focused part (ThemeGeometryTokens::focus_ring_width and
+// focus_ring_offset), in logical units.
+inline constexpr double maximum_focus_ring_length = 16.0;
 struct GUI_FORMS_API ThemeGeometryTokens final {
     double compact_control_height{24.0};
     double control_height{30.0};
@@ -534,11 +549,15 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
     // the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a
     // ScrollableControl; their button extent then reads as zero).
     bool scroll_arrows{true};
-    // The window's focus ring (gui-study item 26) in physical lengths
-    // (`dpx`, gui-study item 25): its stroke's width and its gap outside
-    // the focused part, each a whole number of device pixels from 1 to 64
-    // (admitted_physical_length) that stays that many at every scale. The
-    // floor sheet's `focus-ring: <width> <offset>`.
+    // In a single-choice list the current choice keeps its label when the
+    // pointer lends the highlight to another row. Multi-selection keeps
+    // every selection visible.
+    bool selection_follows_pointer{};
+    // The window's focus ring (gui-study item 26) in logical units (owner
+    // ruling, 2026-12-17: a device-pixel ring was too thin): its stroke's
+    // width, above 0, and its gap outside the focused part, from 0, each up
+    // to maximum_focus_ring_length, scaled with the window. The floor
+    // sheet's `focus-ring: <width> <offset>`, 3px 2px by default.
     double focus_ring_width{3.0};
     double focus_ring_offset{2.0};
     friend constexpr bool operator==(const ThemeGeometryTokens& left,
@@ -555,6 +574,7 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
                left.content_minimum == right.content_minimum &&
                left.compact_breakpoint == right.compact_breakpoint &&
                left.scroll_arrows == right.scroll_arrows &&
+               left.selection_follows_pointer == right.selection_follows_pointer &&
                left.focus_ring_width == right.focus_ring_width &&
                left.focus_ring_offset == right.focus_ring_offset;
     }
@@ -595,13 +615,17 @@ struct GUI_FORMS_API ThemeStructureTokens final {
     // The state derivation's table (gui-study item 27): every unset state
     // slot of every family follows it.
     StateLayerTable state_layers;
+    // Paint an inset line at the bounds of each control. A window may
+    // mask this default in either direction without changing layout.
+    bool show_diagnostics{};
     friend constexpr bool operator==(const ThemeStructureTokens& left,
                                      const ThemeStructureTokens& right) noexcept {
         return left.spacing == right.spacing &&
                left.geometry == right.geometry &&
                left.typography == right.typography &&
                left.motion == right.motion &&
-               left.state_layers == right.state_layers;
+               left.state_layers == right.state_layers &&
+               left.show_diagnostics == right.show_diagnostics;
     }
 };
 // The accent ramp a theme offers parts that carry an AccentIndex (design
@@ -687,19 +711,23 @@ struct GUI_FORMS_API ThemeWindowBackdrop final {
 enum class ThemeDarkVariant : std::uint8_t { none, derived, authored };
 
 // Which accent derivation made a theme (ThemeDefinition::accent_seeding).
-enum class ThemeAccentDerivation : std::uint8_t { none, lodestone, candy, gui_material };
+enum class ThemeAccentDerivation : std::uint8_t { none, lodestone, candy, gui_theme };
+
+// One GUI.Theme package and two interaction treatments. A host accent
+// change preserves the choice made by the application.
+enum class GuiThemeMode : std::uint8_t { depth, color };
 
 struct GUI_FORMS_API ThemeAccentSeeding final {
     ThemeAccentDerivation derivation{ThemeAccentDerivation::none};
-    // candy's tint strength, 0 to 1; not read for lodestone or
-    // gui.material.
+    // Candy's tint strength, 0 to 1. Other derivations ignore it.
     double tint_strength{};
     // Whether the theme takes the host's accent; false for a theme built
     // from a color the program or its user chose.
     bool follows_host{};
+    GuiThemeMode mode{GuiThemeMode::depth};
     friend bool operator==(const ThemeAccentSeeding& left, const ThemeAccentSeeding& right) noexcept {
         return left.derivation == right.derivation && left.tint_strength == right.tint_strength &&
-               left.follows_host == right.follows_host;
+               left.follows_host == right.follows_host && left.mode == right.mode;
     }
 };
 
@@ -758,9 +786,8 @@ struct GUI_FORMS_API ThemeDefinition final {
     // which derivation, candy's tint strength, and whether it follows the
     // host's accent. ApplicationResources rebuilds such a program theme
     // from the accent the host reports, when it first reports one and at
-    // each change (system_colour_hints_changed), so the theme is the shade
-    // of its derivation nearest the system accent. `none` for every other
-    // theme.
+    // each change (system_colour_hints_changed). The package chooses
+    // how to interpret the hint. `none` for every other theme.
     ThemeAccentSeeding accent_seeding{};
     friend bool operator==(const ThemeDefinition& left,
                            const ThemeDefinition& right) noexcept(noexcept(

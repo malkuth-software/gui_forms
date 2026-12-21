@@ -16,7 +16,7 @@ gui_forms::TextBlock
    Read-only text laid out as CSS lays out the text of a block, for use inside the layout panels.
 
    .. gf-preview:: controls/text_block
-      :alt: A TextBlock as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TextBlock as the stock specimen shows it, in GUI.Theme.
 
    A text block shows its text in lines, the way a browser shows the text of a
    ``<div>``. Runs of spaces, tabs and line ends collapse to one space, and

@@ -102,18 +102,19 @@ private:
 //   and authored dark, and its parts sheet (named
 //   `windows-professional/parts.css` in diagnostics) placed first in the
 //   cascade, so the package's sheets override it.
-// - gui_forms: GUI.Forms' own theme, `gui-forms`: its recipes, and its light
+// - gui_theme: GUI.Theme in Depth. Its packaged floor supplies both schemes.
+//   Its sheet is the base origin below the application's own rules.
+// - gui_forms: the compatibility base `gui-forms`: its recipes, and its light
 //   sheet (gui_forms_light_sheet(), named `gui-forms/light.css` in
 //   diagnostics) placed first in the cascade, so the package's sheets
 //   override it and may read its color roles; its dark variant is derived
 //   by rule, so the package's colors, written in light terms, darken by the
 //   same rule in a dark window.
-enum class ThemeBase : std::uint8_t { windows_professional, gui_forms };
+enum class ThemeBase : std::uint8_t { windows_professional, gui_forms, gui_theme };
 
-// The base of the process default theme (default_compiled_theme()), the
-// one place that chooses it: gui-forms, as default_theme() (stage T4
-// phase 6, owner decision 2026-11-08).
-inline constexpr ThemeBase default_theme_base = ThemeBase::gui_forms;
+// The base of the process default theme (default_compiled_theme()). The
+// first two values remain stable for applications naming an older base.
+inline constexpr ThemeBase default_theme_base = ThemeBase::gui_theme;
 
 // What a compilation reads besides the package.
 struct GUI_FORMS_API ThemeCompileOptions final {
@@ -133,11 +134,9 @@ struct GUI_FORMS_API ThemeCompileOptions final {
     // and compile_user_theme pass the resources' (system_colour_hints)
     // where these are empty.
     SystemColourHints system_colours{};
-    // The theme the sheets compile onto: the process default's base
-    // (default_theme_base, gui-forms) unless the caller chooses
-    // windows_professional. With gui_forms, `controls` names the stock
-    // control types too: the light sheet's rules for a type outside it are
-    // warnings that drop them, named for `gui-forms/light.css`.
+    // A package without a floor inherits GUI.Theme unless the caller
+    // requests a compatibility base. Supply the stock control anatomies
+    // alongside project types so the base sheet can name its parts.
     ThemeBase base{default_theme_base};
     // The effects a sheet's `effect` may name (EP-3), borrowed for the call;
     // usually built_in_effect_registry(). A name it does not hold refuses

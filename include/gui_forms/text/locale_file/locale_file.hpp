@@ -226,7 +226,18 @@ struct GUI_FORMS_API LocaleFileInfo final {
     std::string version{};
     // `direction`: "ltr" (the default) or "rtl".
     LocaleDirection direction{LocaleDirection::left_to_right};
+    // `plural-suffixes`: the endings that make a word plural, separated by
+    // spaces ("s es"), for the help search (HelpIndexSource): a word and
+    // the word with one added or taken away are read as one. Absent is
+    // empty, and an empty list reads every word exactly: nothing guesses a
+    // language's plurals. At most 16, each at most 16 bytes; a file with
+    // more or longer ones keeps the first that fit and notes the attribute
+    // as ignored.
+    std::vector<std::string> plural_suffixes{};
 };
+
+inline constexpr std::size_t locale_maximum_plural_suffixes = 16U;
+inline constexpr std::size_t locale_maximum_plural_suffix_bytes = 16U;
 
 // Whether `tag` has the language tag shape LocaleFileInfo::language states.
 [[nodiscard]] GUI_FORMS_API bool valid_language_tag(std::string_view tag) noexcept;
@@ -340,6 +351,13 @@ public:
     [[nodiscard]] std::string_view built_in_language() const& noexcept { return built_in_language_; }
     std::string_view built_in_language() const&& = delete;
     [[nodiscard]] const LocaleFileInfo& translation_info() const noexcept { return translation_info_; }
+    // The built-in file's info, as its last load_built_in read it.
+    [[nodiscard]] const LocaleFileInfo& built_in_info() const noexcept { return built_in_info_; }
+    // The plural suffixes of the language that resolves: the translation's
+    // while one is set and built_in_only() is false, else the built-in
+    // file's.
+    [[nodiscard]] std::span<const std::string> plural_suffixes() const& noexcept;
+    std::span<const std::string> plural_suffixes() const&& = delete;
     // The translation's language while one is set, else the built-in one.
     [[nodiscard]] std::string_view current_language() const& noexcept;
     std::string_view current_language() const&& = delete;
@@ -381,6 +399,7 @@ private:
     LocaleLayer translation_{};
     LocaleLayer user_{};
     LibraryString built_in_language_{};
+    LocaleFileInfo built_in_info_{};
     LocaleFileInfo translation_info_{};
     std::uint64_t revision_{};
     bool built_in_only_{};

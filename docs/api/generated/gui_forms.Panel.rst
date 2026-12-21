@@ -16,7 +16,7 @@ gui_forms::Panel
    A plain surface that holds and arranges child controls.
 
    .. gf-preview:: controls/panel
-      :alt: A Panel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Panel as the stock specimen shows it, in GUI.Theme.
 
    A panel groups controls on a themed background. Its children are placed by
    their requested bounds, ``dock`` and ``anchor``, and with ``auto_scroll`` on the
@@ -244,7 +244,7 @@ gui_forms::Panel
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_attached_to_window() override
 
@@ -307,11 +307,11 @@ gui_forms::Panel
 
       The scrollable parts, the face, and the edge when a border style is set.
 
-   .. cpp:function:: bool face_selected_by_rule() const noexcept
+   .. cpp:function:: bool face_selected_by_rule() const
 
       *Protected.*
 
-      Whether a theme rule selects a primitive for the face (G3): then the rule, not the recipe, decides what the face draws.
+      Whether a theme rule selects a primitive for the face (G3): then the rule, not the recipe, decides what the face draws. Resolves the face's plan, so it is asked where painting may throw, and records the answer for paint_depends_on_size.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 

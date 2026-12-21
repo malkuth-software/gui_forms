@@ -1,14 +1,17 @@
 // The focus ring (gui-study item 26, owner's words of 2026-12-15): the MCP
-// effect that draws around a window, made small, gold and sapphire, drawn
+// effect that draws around a window, made small, gold and blue, drawn
 // around the focused control as a non-invalidating animation on top of the
-// controls.
+// controls. Its blue is #0088FF, macOS 26's system blue (owner ruling,
+// 2026-12-21, option A of work/focus-ring-blue/choices.html); it and the
+// gold are the ring's own, fixed: no theme sets them and they never follow
+// the accent colour (owner, 2026-12-21: for consistency).
 //
 // The MCP effect is the window's outer band in WindowBandState::sweeping
 // (gui_forms/presentation/band/window_band.hpp; painted by
 // surface_root_band.cpp's paint_band_pattern, set by the automation
 // presenter's sign_appearance): a rest stroke along the outline with a
 // glint fading over three layers. The ring is that pattern on the focused
-// control's outline: a sapphire stroke with two gold glints, tapered both
+// control's outline: a blue stroke with two gold glints, tapered both
 // ways over the same three layers, on opposite corners. Its motion is a
 // soft pulse of the gold, not a sweep, so it never draws the eye round the
 // window.
@@ -41,14 +44,18 @@
 // control capture is the control's own paint and has none
 // (FrameSequence::capture_control).
 //
-// Lengths. Its width and offset are physical, the `dpx` length kind of
-// gui-study item 25: whole device pixels at the window's scale, read from
-// the theme (ThemeGeometryTokens::focus_ring_width and focus_ring_offset,
-// the floor sheet's `focus-ring: <width> <offset>`, 3dpx and 2dpx by
-// default). No text scale or text class factor reaches them. The gold
-// glints are a fixed hairline (owner ruling, 2026-12-15: the pulse makes it
-// visible): one device pixel at every scale, 1x, 2x or fractional, on the
-// stroke's centre line; no theme sets it.
+// Lengths. Its width and offset are logical units, scaled with the window
+// (owner ruling, 2026-12-17, on the b82 Gallery: the device-pixel ring was
+// "too thin" and "too similar to the button itself"), read from the theme
+// (ThemeGeometryTokens::focus_ring_width and focus_ring_offset, the floor
+// sheet's `focus-ring: <width> <offset>`, 3px and 2px by default): a
+// 3-unit stroke whose outer edge lies 5 units outside the control, so a gap
+// of the ground keeps it from reading as the control's own border. The
+// stroke is a whole number of device pixels wide, at least one, and its
+// outer edge is snapped to a device pixel, so both its edges land on
+// pixels. No text scale or text class factor reaches them. The gold glints
+// are as wide as the stroke and cover it where they run: a hairline glint
+// on the thick ring was too faint to draw the eye.
 //
 // Cost. The pulse is an ambient wake at focus_ring_frames_per_second that
 // damages the ring's rectangle only, which the overlay plane repaints from
@@ -61,7 +68,10 @@
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
+#include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -78,8 +88,11 @@
 #include <memory>
 #include <numbers>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/math.hpp>
 #include <stxlib/require.hpp>
 #include <stxlib/rounding.hpp>
@@ -93,12 +106,21 @@ struct SurfaceRoot::FocusRingWake final {
     void operator()(FrameTime now) const { (*root).focus_ring_due(now); }
 };
 
+// Show me's deadline target: the window whose ring goes back to focus.
+struct SurfaceRoot::PointOutWake final {
+    SurfaceRoot* root{};
+
+    void operator()(FrameTime now) const { (*root).point_out_due(now); }
+};
+
 namespace {
 
-// The colours: sapphire under the gold of perception's reserved active
-// gold (PerceptualPalette::reserved_gold), so the ring reads as the window's
-// own active sign.
-constexpr Color focus_ring_sapphire = Color::rgba(15, 82, 186);
+// The colours, fixed (owner, 2026-12-21: not the theme's, not the accent):
+// macOS 26's system blue under the gold of perception's reserved active gold
+// (PerceptualPalette::reserved_gold), so the ring reads as the window's own
+// active sign. The blue replaces the sapphire (15, 82, 186), which read dim
+// when still (owner, 2026-12-17: "about twice as bright").
+constexpr Color focus_ring_blue = Color::rgba(0x00, 0x88, 0xFF);
 constexpr Color focus_ring_gold = Color::rgba(255, 207, 102);
 
 // The pulse: one breath every two seconds, the gold between
@@ -146,24 +168,16 @@ FrameTime next_focus_ring_step(const FrameTime start, const FrameTime now) noexc
 // `radius` (0 keeps it square), clockwise from the end of the top-left
 // corner, closed: a move, four corners, a close.
 struct RingOutline final {
-    stx::Array<PaintPathVerb, 6> verbs{};
-    stx::Array<Point, 13> points{};
-    std::size_t verb_count{};
-    std::size_t point_count{};
+    // The outline is a move, four corners and a close: at most six verbs and
+    // thirteen points, which the capacities hold; a push past them refuses.
+    stxlib::InlineVector<PaintPathVerb, 6> verbs{};
+    stxlib::InlineVector<Point, 13> points{};
 
-    void append(PaintPathVerb verb) {
-        STXLIB_REQUIRE(verb_count < verbs.size(), "focus ring verb capacity");
-        verbs.data()[verb_count] = verb;
-        ++verb_count;
-    }
-    void append(Point point) {
-        STXLIB_REQUIRE(point_count < points.size(), "focus ring point capacity");
-        points.data()[point_count] = point;
-        ++point_count;
-    }
+    void append(PaintPathVerb verb) { static_cast<void>(verbs.push(verb)); }
+    void append(Point point) { static_cast<void>(points.push(point)); }
     [[nodiscard]] PaintPathView view() const& noexcept {
-        const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verb_count),
-                                 std::span<const Point>(points.data(), point_count)};
+        const PaintPathView path{std::span<const PaintPathVerb>(verbs.begin(), verbs.count()),
+                                 std::span<const Point>(points.begin(), points.count())};
         return path;
     }
     PaintPathView view() const&& = delete;
@@ -232,6 +246,103 @@ stxlib::Optional<Rect> focus_part_bounds(const Control& control) {
     return stxlib::Optional<Rect>::of(geometry.bounds);
 }
 
+// Read the part whose face occupies the focus box. A round button can
+// have a very different profile from the theme's ordinary key.
+double focus_radius(const Control& control, const Rect box, const double fallback) {
+    const ControlAnatomy& anatomy = control.anatomy();
+    if (anatomy.parts.size() > maximum_control_parts) {
+        return fallback;
+    }
+    PartGeometryBuffer buffer{};
+    buffer.count = anatomy.parts.size();
+    control.fill_part_geometry(std::span<PartGeometry>(buffer.geometry.data(), buffer.count));
+    for (std::size_t index = 0U; index < buffer.count; ++index) {
+        const PartGeometry& shape = buffer.geometry[index];
+        const PartDeclaration& declared = anatomy.parts[index];
+        if (!shape.present || shape.bounds != box) {
+            continue;
+        }
+        PartPaint face;
+        switch (declared.role) {
+        case PartRole::face:
+        case PartRole::thumb: face.family = ControlVisualRole::button; break;
+        case PartRole::well: face.family = ControlVisualRole::editor; break;
+        case PartRole::track: face.family = ControlVisualRole::choice; break;
+        // Every other role is not a control's face: no ring face from this part.
+        case PartRole::region:
+        case PartRole::shadow:
+        case PartRole::edge:
+        case PartRole::keyline:
+        case PartRole::perimeter:
+        case PartRole::sheen:
+        case PartRole::seam:
+        case PartRole::divider:
+        case PartRole::caption:
+        case PartRole::cap:
+        case PartRole::fill:
+        case PartRole::actuator:
+        case PartRole::indicator:
+        case PartRole::activity:
+        case PartRole::glyph:
+        case PartRole::icon:
+        case PartRole::label:
+        case PartRole::content:
+        case PartRole::caret:
+        case PartRole::disclosure:
+        case PartRole::grip:
+        case PartRole::chip:
+        case PartRole::focus:
+        case PartRole::preselect:
+        case PartRole::selection:
+        case PartRole::validation:
+        case PartRole::drop:
+        case PartRole::image:
+        case PartRole::plot:
+        case PartRole::graticule:
+        case PartRole::trace:
+        case PartRole::axis:
+        case PartRole::tick:
+        case PartRole::tick_label:
+        case PartRole::grid_major:
+        case PartRole::grid_minor:
+        case PartRole::legend:
+        case PartRole::legend_entry:
+        case PartRole::marker:
+        case PartRole::crosshair:
+        case PartRole::annotation:
+        case PartRole::color_scale:
+        case PartRole::series:
+        case PartRole::arc:
+        case PartRole::needle:
+        case PartRole::beak:
+        case PartRole::scrim:
+        case PartRole::node:
+        case PartRole::header:
+        case PartRole::port:
+        case PartRole::link:
+        case PartRole::lamp:
+        case PartRole::marquee:
+        case PartRole::count:
+            continue;
+        default: continue; // Not a PartRole value: no ring face.
+        }
+        face.role = declared.role;
+        face.bounds = box;
+        face.states = control.anatomy_states();
+        face.key.set(PartKey{declared.name, {}, {}});
+        const ControlVisualContext context = part_visual_context(control, face.states);
+        const SurfaceMaterial& floor = product::floor_recipe(control, face.family, context).material;
+        const ThemeEngine::PartPlan plan = product::part_plan(control, face);
+        if (plan.drawing != ThemeEngine::PartDrawing::primitive || !plan.resolution.materials_authored) {
+            return floor.corner_radius;
+        }
+        SurfaceMaterial material{};
+        assemble_material(floor, plan.resolution.materials, Size{box.width, box.height}, material);
+        return material.corner_radius;
+    }
+    return fallback;
+}
+
 // The part of `rect` (window coordinates) inside every ancestor's client
 // rectangle, or none: what the user sees of the control. The ring goes
 // around this, so it marks what can be seen, not what a clip hides; a
@@ -266,11 +377,89 @@ Rect SurfaceRoot::focus_ring_reach() const noexcept {
     return reach;
 }
 
+void SurfaceRoot::point_out(const Control::Ptr& control, FrameInterval duration, std::string_view virtual_item) {
+    point_out_wake_.disconnect();
+    const SurfaceRoot* const owner =
+        control ? static_cast<const SurfaceRoot*>((*control).attached_surface_root()) : nullptr;
+    if (!control || !(*control).is_alive() || owner != this) {
+        clear_pointed_out();
+        return;
+    }
+    pointed_out_ = control;
+    pointed_out_item_.assign(virtual_item);
+    pointing_out_ = true;
+    const FrameInterval held = duration > FrameInterval::zero() ? duration : FrameInterval::zero();
+    // Ambient: the deadline never holds the window from settling.
+    point_out_wake_ = request_ambient_wake(motion_clock_.now() + held, PointOutWake{this});
+    refresh_focus_ring();
+}
+
+void SurfaceRoot::clear_pointed_out() {
+    point_out_wake_.disconnect();
+    if (!pointing_out_) {
+        return;
+    }
+    pointing_out_ = false;
+    pointed_out_.reset();
+    pointed_out_item_.clear();
+    refresh_focus_ring();
+}
+
+Control::Ptr SurfaceRoot::pointing_out() const noexcept {
+    const Control::Ptr pointed = pointed_out_.lock();
+    return pointed;
+}
+
+void SurfaceRoot::point_out_due(FrameTime now) {
+    static_cast<void>(now);
+    clear_pointed_out();
+}
+
+namespace {
+
+// The bounds of the virtual node `stable_id` among `nodes` and below,
+// bounded by the virtual depth the window admits. Borrows from `nodes`.
+const SemanticNode* find_virtual_node(std::vector<SemanticNode>&& nodes, std::string_view stable_id,
+                                      std::size_t depth) = delete;
+[[nodiscard]] const SemanticNode* find_virtual_node(const std::vector<SemanticNode>& nodes, std::string_view stable_id,
+                                                    std::size_t depth) {
+    if (depth > maximum_virtual_semantic_depth) {
+        return nullptr;
+    }
+    for (const SemanticNode& node : nodes) {
+        if (node.stable_id == stable_id) {
+            return &node;
+        }
+        const SemanticNode* const below = find_virtual_node(node.children, stable_id, depth + 1U);
+        if (below != nullptr) {
+            return below;
+        }
+    }
+    return nullptr;
+}
+
+[[nodiscard]] stxlib::Optional<Rect> virtual_item_bounds(const Control& control, std::string_view stable_id) {
+    const std::vector<SemanticNode> nodes = control.semantic_virtual_children();
+    const SemanticNode* const node = find_virtual_node(nodes, stable_id, 0U);
+    if (node == nullptr || (*node).bounds.empty() || !(*node).bounds.finite()) {
+        return stxlib::Optional<Rect>::none();
+    }
+    return stxlib::Optional<Rect>::of((*node).bounds);
+}
+
+} // namespace
+
 void SurfaceRoot::refresh_focus_ring() {
     FocusRingRecord next = focus_ring_;
     next.shown = false;
-    const Control::Ptr active = active_control();
-    const bool candidate = focus_ring_.enabled && focus_cue_visible() && theme_ != nullptr && active &&
+    // Show me lends the ring to its control while it lives here; else the
+    // ring is focus's, shown only with the focus cue.
+    const Control::Ptr pointed = pointed_out_.lock();
+    const SurfaceRoot* const pointed_root =
+        pointed ? static_cast<const SurfaceRoot*>((*pointed).attached_surface_root()) : nullptr;
+    const bool pointing = pointed && (*pointed).is_alive() && pointed_root == this && (*pointed).effectively_visible();
+    const Control::Ptr active = pointing ? pointed : active_control();
+    const bool candidate = focus_ring_.enabled && (pointing || focus_cue_visible()) && theme_ != nullptr && active &&
                            (*active).is_alive() && (*active).effectively_visible();
     if (candidate) {
         ControlVisualContext context;
@@ -281,33 +470,44 @@ void SurfaceRoot::refresh_focus_ring() {
         // The house shape and the theme's say: a theme whose keys take no
         // focus outline (`outline-style: none`, focus width 0) draws no ring.
         const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::button, context);
-        // Physical lengths (`dpx`): the theme's counts of device pixels, one
-        // device pixel being 1 / the window's scale in logical units.
+        // Logical lengths, the stroke made a whole number of device pixels
+        // (one at the least), one device pixel being 1 / the window's scale.
         const double scale = scale_ > 0.0 && std::isfinite(scale_) ? scale_ : 1.0;
         const ThemeGeometryTokens& geometry = (*theme_).structure().geometry;
-        const double width = geometry.focus_ring_width / scale;
-        const double offset = geometry.focus_ring_offset / scale;
+        const double width = std::max(std::round(geometry.focus_ring_width * scale), 1.0) / scale;
+        const double offset = geometry.focus_ring_offset;
         const stxlib::Optional<Rect> part = focus_part_bounds(*active);
         const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
-        const Rect placed = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
+        // Show me's virtual item: its node's bounds, in window coordinates.
+        const stxlib::Optional<Rect> item = pointing && !pointed_out_item_.empty()
+                                                ? virtual_item_bounds(*active, pointed_out_item_)
+                                                : stxlib::Optional<Rect>::none();
+        const Rect placed = item.present()
+                                ? *item.value()
+                                : frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
         const stxlib::Optional<Rect> seen = !placed.empty() && placed.finite()
                                                 ? visible_through_ancestors(*active, placed)
                                                 : stxlib::Optional<Rect>::none();
         if (recipe.focus_width > 0.0 && seen.present()) {
             const Rect shown = *seen.value();
-            // Snapped to device pixels, so the stroke's edges land on them.
-            const double outset = offset + width * 0.5;
-            const double left = std::round((shown.x - outset) * scale) / scale;
-            const double top = std::round((shown.y - outset) * scale) / scale;
-            const double right = std::round((shown.x + shown.width + outset) * scale) / scale;
-            const double bottom = std::round((shown.y + shown.height + outset) * scale) / scale;
+            // The stroke's outer edge snapped to device pixels, so with its
+            // whole-pixel width both its edges land on them; the centre line
+            // lies half the width inside.
+            const double outer = offset + width;
+            const double half = width * 0.5;
+            const double left = std::round((shown.x - outer) * scale) / scale + half;
+            const double top = std::round((shown.y - outer) * scale) / scale + half;
+            const double right = std::round((shown.x + shown.width + outer) * scale) / scale - half;
+            const double bottom = std::round((shown.y + shown.height + outer) * scale) / scale - half;
+            const double outset = offset + half;
             next.line = Rect{left, top, std::max(right - left, 0.0), std::max(bottom - top, 0.0)};
             const double limit = std::min(next.line.width, next.line.height) * 0.5;
-            next.radius = std::clamp(recipe.material.corner_radius + outset, 0.0, std::max(limit, 0.0));
+            const double radius = focus_radius(*active, local, recipe.material.corner_radius);
+            next.radius = std::clamp(radius + outset, 0.0, std::max(limit, 0.0));
             next.width = width;
-            next.glint_width = 1.0 / scale;
+            next.glint_width = width;
             next.solid = context.high_contrast;
-            next.sapphire = context.high_contrast ? recipe.focus_ring : focus_ring_sapphire;
+            next.blue = context.high_contrast ? recipe.focus_ring : focus_ring_blue;
             next.gold = context.high_contrast ? recipe.focus_ring : focus_ring_gold;
             next.shown = !next.line.empty();
         }
@@ -319,7 +519,7 @@ void SurfaceRoot::refresh_focus_ring() {
     const bool moved = next.shown != focus_ring_.shown || !(next.line == focus_ring_.line) ||
                        next.radius != focus_ring_.radius || next.width != focus_ring_.width ||
                        next.glint_width != focus_ring_.glint_width ||
-                       !(next.sapphire == focus_ring_.sapphire) || !(next.gold == focus_ring_.gold) ||
+                       !(next.blue == focus_ring_.blue) || !(next.gold == focus_ring_.gold) ||
                        next.gold_share != focus_ring_.gold_share;
     if (moved) {
         // The old ring's pixels and the new ring's, in the overlay plane:
@@ -337,7 +537,7 @@ void SurfaceRoot::refresh_focus_ring() {
     focus_ring_.radius = next.radius;
     focus_ring_.width = next.width;
     focus_ring_.glint_width = next.glint_width;
-    focus_ring_.sapphire = next.sapphire;
+    focus_ring_.blue = next.blue;
     focus_ring_.gold = next.gold;
     focus_ring_.solid = next.solid;
     focus_ring_.pulsing = next.pulsing;
@@ -390,7 +590,7 @@ void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> pai
     StrokeStyle base{};
     base.width = focus_ring_.width;
     base.join = StrokeJoin::round;
-    base.color = focus_ring_.sapphire;
+    base.color = focus_ring_.blue;
     for (const Rect& rectangle : painted) {
         const Rect area = Rect::intersection(rectangle, reach);
         if (area.empty()) {

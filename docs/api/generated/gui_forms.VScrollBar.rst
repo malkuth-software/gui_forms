@@ -16,7 +16,7 @@ gui_forms::VScrollBar
    A scroll bar that runs vertically.
 
    .. gf-preview:: controls/v_scroll_bar
-      :alt: A VScrollBar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A VScrollBar as the stock specimen shows it, in GUI.Theme.
 
    VScrollBar is a :cpp:class:`ScrollBar <gui_forms::ScrollBar>` created with :cpp:enumerator:`Orientation::vertical <gui_forms::Orientation::vertical>`, for
    content your own control scrolls up and down. Everything else, including

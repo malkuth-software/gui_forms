@@ -11,6 +11,8 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/plot_series_item_custom.hpp"
 #include "gui_forms/controls/plot_values.hpp"
+
+#include <stxlib/inline_vector.hpp>
 #include "gui_forms/plots/axis/axis.hpp"
 #include "gui_forms/plots/decimation/decimation.hpp"
 #include "gui_forms/plots/mark_painters/mark_painters.hpp"
@@ -227,7 +229,8 @@ private:
     std::optional<Point> crosshair_{};
     // The legend as last painted: entries, and the series position of each.
     std::array<plots::LegendEntryLayout, 32> legend_entries_{};
-    std::array<std::size_t, 32> legend_series_{};
+    // The series of each legend entry (a push past 32 refuses).
+    stxlib::InlineVector<std::size_t, 32> legend_series_{};
     std::size_t legend_count_{};
     Rect legend_frame_{};
     // A primary press that may still become a click (no drag yet).

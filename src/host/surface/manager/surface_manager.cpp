@@ -2,6 +2,7 @@
 // its windows as desk layers, input from the host's records, and the scene
 // composed into the host's surface.
 #include "surface_manager_internal.hpp"
+#include "../../touch/touch_hold_ring_dispatch.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -258,8 +259,8 @@ struct WindowTitle final {
     }
 };
 
-// A framed window's client size is changed in the surface; the primary
-// window's is the surface's, decided by the host.
+// A framed window's client size is changed in the surface; an unframed
+// primary window's is the surface's, decided by the host.
 struct WindowClientSize final {
     std::weak_ptr<NativeWindow> owner{};
     const stxlib::ThreadIdentity thread{stxlib::current_thread()};
@@ -855,19 +856,39 @@ void NativeWindow::set_visible(bool shown) {
     }
     visible = shown;
     runtime.desk.set_visible(window_id, shown);
+    // The host state: this adapter showed or hid the layer (a dialog's
+    // layer has no record, and changes nothing there).
+    if (runtime.windowing) {
+        (*runtime.windowing).report_shown(window_id, shown);
+    }
     static_cast<void>(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
     if (closed) {
         return;
     }
     runtime.scene_changed();
     if (shown) {
+        // Paint first, then display: the desk composes the layer, and it
+        // takes the keyboard, once its first frame is painted
+        // (first_frame_shown).
         damage.add({0.0, 0.0, content.width, content.height});
-        const bool takes_focus = entry.popup.absent() || ((*entry.popup.value())).focus == HostPopupFocus::takes_focus;
-        if (takes_focus) {
-            runtime.activate(window_id, true);
-        }
-    } else if (runtime.desk.active() == window_id || active) {
+        return;
+    }
+    if (runtime.desk.active() == window_id || active) {
         runtime.activate_topmost();
+    }
+    if (runtime.windowing) {
+        (*runtime.windowing).report_native_frame(*this);
+    }
+}
+
+void NativeWindow::first_frame_shown() {
+    runtime.scene_changed();
+    const bool takes_focus = entry.popup.absent() || ((*entry.popup.value())).focus == HostPopupFocus::takes_focus;
+    if (takes_focus) {
+        runtime.activate(window_id, true);
+    }
+    if (closed) {
+        return;
     }
     if (runtime.windowing) {
         (*runtime.windowing).report_native_frame(*this);
@@ -941,6 +962,67 @@ void NativeWindow::pointer(PointerEvent event) {
         return;
     }
     update_cursor(position);
+}
+
+void NativeWindow::touch(const touch_detail::TouchSampleAction action, const std::uint32_t contact, const Point local,
+                         const Modifier modifiers, const std::uint64_t time_nanoseconds) {
+    if (closed) {
+        return;
+    }
+    touch_detail::TouchContactSample sample{};
+    sample.pointer_id = contact;
+    sample.kind = touch_detail::TouchContactKind::touch;
+    sample.in_contact = action != touch_detail::TouchSampleAction::up;
+    sample.position = local;
+    sample.timestamp_nanoseconds = time_nanoseconds;
+    // The rules' own measures: the surface has no desktop settings to
+    // widen them.
+    touch_detail::TouchSettings settings{};
+    settings.gestures_requested = (*entry.model).gesture_input_requested();
+    // A window a modal blocks settles nothing and gets none of the
+    // contact's events; the rules still follow the contact.
+    const bool blocked = runtime.desk.blocked(window_id);
+    if (!blocked && touch_detail::touch_contact_settles(touch_tracker, action, sample)) {
+        sample.touch_action = (*entry.model).settle_touch_action(local);
+    }
+    const touch_detail::TouchReport report =
+        touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers);
+    if (blocked) {
+        if (report.ring_phase == touch_detail::TouchRingPhase::closed) {
+            (*entry.model).close_touch_hold_ring();
+        }
+        return;
+    }
+    for (std::size_t index = 0U; index < report.pointer_count; ++index) {
+        static_cast<void>(dispatch(report.pointers[index]));
+        if (closed) {
+            return;
+        }
+    }
+    if (report.has_gesture) {
+        static_cast<void>(dispatch(report.gesture));
+        if (closed) {
+            return;
+        }
+    }
+    touch_detail::dispatch_touch_hold_ring(*entry.model, report);
+    if (report.has_context) {
+        static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+    }
+}
+
+void NativeWindow::touch_hold_service(const std::uint64_t now_nanoseconds) {
+    if (closed || !touch_tracker.hold.has_value() || now_nanoseconds < (*touch_tracker.hold).deadline_nanoseconds) {
+        return;
+    }
+    const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
+    if (runtime.desk.blocked(window_id)) {
+        return;
+    }
+    touch_detail::dispatch_touch_hold_ring(*entry.model, report);
+    if (report.has_context && !closed) {
+        static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+    }
 }
 
 HostWindowFrame NativeWindow::frame() const {
@@ -1092,8 +1174,9 @@ void NativeWindow::update() {
     for (std::size_t index = 0U; index < pending_copies.size(); ++index) {
         screen.add(pending_copies[index].clip);
     }
-    // A hidden or minimised window keeps its damage until it is shown.
-    if (!visible || !runtime.desk.shown(window_id) || screen.empty()) {
+    // A hidden or minimised window keeps its damage until it is shown. A
+    // window waiting for its first frame paints; the desk shows it after.
+    if (!visible || !runtime.desk.paints(window_id) || screen.empty()) {
         live_frames.clear();
         return;
     }
@@ -1187,6 +1270,12 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     const bool acknowledged = report_presented(receipt, elapsed, copied);
     if (receipt.absent()) {
         return;
+    }
+    if (runtime.desk.frame_painted(window_id)) {
+        first_frame_shown();
+        if (closed) {
+            return;
+        }
     }
     const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
     const bool shown = acknowledged || (lease.surface_epoch == (*receipt.value()).surface_epoch &&
@@ -1364,6 +1453,7 @@ Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::B
     extent = Size{std::max(1.0, start.extent.width), std::max(1.0, start.extent.height)};
     scale = std::isfinite(start.scale) && start.scale > 0.0 ? start.scale : 1.0;
     desk.set_extent(extent);
+    desk.set_primary_framed(start.primary_framed);
     layers_.reserve(4U * HostWindowing::maximum_windows + 1U);
     device_rects_.reserve(maximum_compose_rects);
     policy_ = host.presentation_policy();
@@ -1600,6 +1690,11 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
             deadline = armed;
         }
     }
+    // A touch hold coming due (the ring completes, the context menu opens).
+    const std::optional<std::chrono::steady_clock::time_point> hold = touch_deadline();
+    if (hold.has_value() && (!deadline.has_value() || *hold < *deadline)) {
+        deadline = hold;
+    }
     // The capsule's animation, only while it runs.
     if (capsule.animating()) {
         const std::chrono::steady_clock::time_point frame = std::chrono::steady_clock::now() + capsule_frame_interval;
@@ -1663,6 +1758,7 @@ void Runtime::step() {
         records_.pop_front();
         gui_forms::detail::call_failing_fast("surface.input_record", &Runtime::handle, *this, record);
     }
+    gui_forms::detail::call_failing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
     advance_capsule();
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     bool wanted = false;
@@ -1986,10 +2082,9 @@ void Runtime::compose() {
         presenter_ = std::make_unique<presentation::PresentationShim>(
             nullptr, std::make_unique<SurfaceHostDirectPath>(host), host.presentation_trace());
     }
-    const presentation::DirectAcquire acquired =
+    presentation::DirectWrite acquired =
         (*presenter_).acquire_for_writing(presentation::PresentExtent{width, height});
-    const presentation::DirectBuffer* const granted = acquired.buffer();
-    if (granted == nullptr) {
+    if (acquired.grant() == nullptr) {
         // Tried again on the next turn; the scrolling windows' rectangles and
         // clips wait with the rest.
         for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
@@ -2006,13 +2101,15 @@ void Runtime::compose() {
         for (std::size_t index = 0U; index < waiting.size(); ++index) {
             surface_damage_.add(waiting[index]);
         }
-        view_ = SurfaceView{};
         scene_dirty_ = true;
         return;
     }
-    view_ = SurfaceView{stxlib::byte_view<std::uint8_t>((*granted).pixels), (*granted).row_bytes, width, height};
+    // The grant is the only name of the buffer's pixels: compose writes
+    // through it, and present_written consumes it (state-machine audit B7).
+    presentation::DirectGrant grant(std::move(*acquired.grant()));
+    const presentation::DirectBuffer& granted = grant.buffer();
     // A new surface holds nothing yet.
-    if ((*granted).age == 0U) {
+    if (granted.age == 0U) {
         surface_damage_.add({0.0, 0.0, extent.width, extent.height});
     }
     build_layers();
@@ -2024,7 +2121,7 @@ void Runtime::compose() {
             surface_device_rects(surface_damage_.rectangles(), scale, width, height, foreign);
         const std::span<const SurfaceDeviceRect> foreign_rects(foreign.data(), foreign_count);
         for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
-            compose_scrolls(*scrolling_[index], foreign_rects);
+            compose_scrolls(*scrolling_[index], foreign_rects, grant);
         }
         const std::span<const Rect> painted = scrolling_damage_.rectangles();
         for (std::size_t index = 0U; index < painted.size(); ++index) {
@@ -2038,7 +2135,7 @@ void Runtime::compose() {
     cursor_composed_ = cursor_rect();
     snap_composed_ = snap_preview_rect();
     device_rects_.assign(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(count));
-    const SurfaceTarget target{view_.pixels, view_.row_bytes, view_.width, view_.height};
+    const SurfaceTarget target{stxlib::byte_view<std::uint8_t>(granted.pixels), granted.row_bytes, width, height};
     const SurfacePixel background = surface_opaque_pixel(desk.theme().background);
     for (std::size_t index = 0U; index < device_rects_.size(); ++index) {
         surface_compose(target, device_rects_[index], background, layers_);
@@ -2056,7 +2153,7 @@ void Runtime::compose() {
     }
     // Nothing to show ends the grant unpresented (present_written with no
     // rectangle does not reach the host).
-    const presentation::PresentOutcome outcome = (*presenter_).present_written(present_rects_);
+    const presentation::PresentOutcome outcome = (*presenter_).present_written(std::move(grant), present_rects_);
     if (present_rects_.empty()) {
         surface_damage_.clear();
         return;
@@ -2088,9 +2185,11 @@ void Runtime::compose() {
     }
 }
 
-void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign) {
-    const SurfaceDeviceRect surface{0, 0, static_cast<std::int32_t>(view_.width),
-                                    static_cast<std::int32_t>(view_.height)};
+void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
+                              presentation::DirectGrant& grant) {
+    const presentation::PresentExtent granted = grant.buffer().extent;
+    const SurfaceDeviceRect surface{0, 0, static_cast<std::int32_t>(granted.width),
+                                    static_cast<std::int32_t>(granted.height)};
     // The window's client layer: an opaque copy of its raster, and the
     // layers composed after it (which may cover the copies' areas).
     std::size_t client_layer = layers_.size();
@@ -2143,12 +2242,11 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
         }
         bool moved = false;
         if (eligible) {
-            const presentation::PresentScrollResult result = (*presenter_).scroll_written(scroll);
+            const presentation::PresentScrollResult result = (*presenter_).scroll_written(grant, scroll);
             moved = result.moved;
             if (moved) {
                 moved_areas_.push_back(area);
-                for (std::size_t band = 0U; band < result.plan.exposed_count; ++band) {
-                    const presentation::PresentRect exposed = result.plan.exposed[band];
+                for (const presentation::PresentRect exposed : result.plan.exposed) {
                     surface_damage_.add(Rect{static_cast<double>(exposed.left) / scale,
                                              static_cast<double>(exposed.top) / scale,
                                              static_cast<double>(exposed.right - exposed.left) / scale,
@@ -2156,7 +2254,7 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
                 }
             }
         } else {
-            (*presenter_).decline_scroll(scroll);
+            (*presenter_).decline_scroll(grant, scroll);
         }
         if (!moved) {
             movable = false;
@@ -2221,6 +2319,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
         break;
     case SurfaceInputKind::wheel:
         handle_wheel(record);
+        break;
+    case SurfaceInputKind::touch:
+        handle_touch(record);
         break;
     case SurfaceInputKind::key:
         handle_key(record);
@@ -2581,6 +2682,147 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
     (*target).pointer(std::move(event));
 }
 
+namespace {
+
+// A touch contact's record as the pointer's (the one contact that steers
+// the pointer on a frame part or a tab): the primary button.
+SurfaceInputRecord touch_as_pointer(const SurfaceInputRecord& record, const SurfacePointerAction action) {
+    SurfaceInputRecord pointer{};
+    pointer.kind = SurfaceInputKind::pointer;
+    pointer.action = action;
+    pointer.button = PointerButton::primary;
+    pointer.modifiers = record.modifiers;
+    pointer.position = record.position;
+    pointer.time = record.time;
+    return pointer;
+}
+
+touch_detail::TouchSampleAction touch_sample_action(const SurfacePointerAction action) noexcept {
+    switch (action) {
+    case SurfacePointerAction::down:
+        return touch_detail::TouchSampleAction::down;
+    case SurfacePointerAction::up:
+        return touch_detail::TouchSampleAction::up;
+    case SurfacePointerAction::cancel:
+        return touch_detail::TouchSampleAction::capture_lost;
+    // move, and the actions a host never sends for a contact.
+    default:
+        return touch_detail::TouchSampleAction::update;
+    }
+}
+
+} // namespace
+
+void Runtime::handle_touch(const SurfaceInputRecord& record) {
+    const SurfacePointerAction action = record.action;
+    // The contact's route; a down below may change the routes, and returns
+    // before `found` is read again.
+    std::vector<TouchRoute>::iterator found = touch_routes.end();
+    for (std::vector<TouchRoute>::iterator at = touch_routes.begin(); at != touch_routes.end(); ++at) {
+        if ((*at).contact == record.contact) {
+            found = at;
+        }
+    }
+    if (action == SurfacePointerAction::down) {
+        if (found != touch_routes.end()) {
+            // A down for a contact still followed: the one before ended
+            // unreported, so it ends here as cancelled.
+            SurfaceInputRecord ended = record;
+            ended.action = SurfacePointerAction::cancel;
+            handle_touch(ended);
+        }
+        const SurfaceDeskHit hit = desk.hit(record.position);
+        if (!hit.window.valid()) {
+            return;
+        }
+        if (hit.part != SurfaceDeskPart::client || desk.blocked(hit.window)) {
+            // Frame parts, tabs and a blocked window: the pointer's
+            // handling, for one contact at a time.
+            for (const TouchRoute& route : touch_routes) {
+                if (route.pointer) {
+                    return;
+                }
+            }
+            touch_routes.push_back(TouchRoute{record.contact, hit.window, true});
+            handle_pointer(touch_as_pointer(record, SurfacePointerAction::move));
+            handle_pointer(touch_as_pointer(record, SurfacePointerAction::down));
+            return;
+        }
+        // A passive popup never takes the keyboard from its owner.
+        const NativeWindow* pressed = window(hit.window);
+        if (pressed == nullptr) {
+            return;
+        }
+        const bool passive = (*pressed).entry.popup.present() &&
+                             ((*(*pressed).entry.popup.value())).focus != HostPopupFocus::takes_focus;
+        activate(hit.window, !passive);
+        NativeWindow* target = window(hit.window);
+        if (target == nullptr || (*target).closed) {
+            return;
+        }
+        touch_routes.push_back(TouchRoute{record.contact, hit.window, false});
+        (*target).touch(touch_detail::TouchSampleAction::down, record.contact, hit.local, record.modifiers, now_ns());
+        return;
+    }
+    if (found == touch_routes.end()) {
+        return;
+    }
+    const TouchRoute route = *found;
+    if (action == SurfacePointerAction::up || action == SurfacePointerAction::cancel) {
+        touch_routes.erase(found);
+    }
+    if (route.pointer) {
+        handle_pointer(touch_as_pointer(record, action));
+        if (action == SurfacePointerAction::up || action == SurfacePointerAction::cancel) {
+            // A finger does not hover once lifted, except over the window
+            // capsule: its close is a sequence of presses that leaving it
+            // disarms, so a lift there stays until the next press or move.
+            const SurfaceDeskPart lifted = desk.hit(record.position).part;
+            const bool on_capsule = action == SurfacePointerAction::up &&
+                                    (lifted == SurfaceDeskPart::capsule_left || lifted == SurfaceDeskPart::capsule_help ||
+                                     lifted == SurfaceDeskPart::capsule_right);
+            if (!on_capsule) {
+                handle_pointer(touch_as_pointer(record, SurfacePointerAction::leave));
+            }
+        }
+        return;
+    }
+    NativeWindow* target = window(route.window);
+    const std::optional<Rect> content = desk.content(route.window);
+    if (target == nullptr || !content.has_value()) {
+        return;
+    }
+    const Point local{record.position.x - (*content).x, record.position.y - (*content).y};
+    (*target).touch(touch_sample_action(action), record.contact, local, record.modifiers, now_ns());
+}
+
+std::optional<std::chrono::steady_clock::time_point> Runtime::touch_deadline() const {
+    std::optional<std::chrono::steady_clock::time_point> deadline{};
+    const std::uint64_t now = now_ns();
+    for (const std::shared_ptr<NativeWindow>& candidate : windows) {
+        const touch_detail::TouchTracker& tracker = (*candidate).touch_tracker;
+        if ((*candidate).closed || !tracker.hold.has_value()) {
+            continue;
+        }
+        const std::uint64_t left =
+            (*tracker.hold).deadline_nanoseconds > now ? (*tracker.hold).deadline_nanoseconds - now : 0U;
+        const std::chrono::steady_clock::time_point due =
+            std::chrono::steady_clock::now() + std::chrono::nanoseconds(static_cast<std::int64_t>(left));
+        if (!deadline.has_value() || due < *deadline) {
+            deadline = due;
+        }
+    }
+    return deadline;
+}
+
+void Runtime::service_touch_holds() {
+    const std::uint64_t now = now_ns();
+    const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+    for (const std::shared_ptr<NativeWindow>& candidate : snapshot) {
+        (*candidate).touch_hold_service(now);
+    }
+}
+
 void Runtime::handle_wheel(const SurfaceInputRecord& record) {
     const SurfaceDeskHit hit = desk.hit(record.position);
     if (!hit.window.valid() || hit.part != SurfaceDeskPart::client || desk.blocked(hit.window)) {
@@ -2606,52 +2848,41 @@ void Runtime::handle_key(const SurfaceInputRecord& record) {
     // A layered host's key comes back to it when nothing handled it (the
     // frame program resumes it: the sub-surface input rule); a press the
     // capsule or a window took does not.
-    struct ReturnUnhandled final {
-        SurfaceHost& host;
-        const SurfaceInputRecord& record;
-        bool handled{};
-        ReturnUnhandled(SurfaceHost& returned_to, const SurfaceInputRecord& returned) noexcept
-            : host(returned_to), record(returned) {}
-        ReturnUnhandled(const ReturnUnhandled&) = delete;
-        ReturnUnhandled& operator=(const ReturnUnhandled&) = delete;
-        ReturnUnhandled(ReturnUnhandled&&) = delete;
-        ReturnUnhandled& operator=(ReturnUnhandled&&) = delete;
-        ~ReturnUnhandled() {
-            if (record.sequence != 0U && !handled) {
-                host.key_unhandled(record);
-            }
-        }
-    };
-    ReturnUnhandled unhandled{host, record};
+    const bool handled = route_key(record);
+    if (record.sequence != 0U && !handled) {
+        host.key_unhandled(record);
+    }
+}
+
+// The key to the capsule or the keyboard window; true when one took it.
+bool Runtime::route_key(const SurfaceInputRecord& record) {
     NativeWindow* target = keyboard_window();
     if (target == nullptr) {
-        return;
+        return false;
     }
     // The capsule's keyboard: Alt+Space focuses the active window's capsule;
     // while it has the keyboard it takes each press it knows, and the
     // releases.
     if (capsule.keyboard() && capsule.window() == (*target).window_id) {
         if (!record.down) {
-            return;
+            return false;
         }
         const WindowCapsuleOutcome outcome = capsule.key(record.physical_key, record.modifiers);
         capsule_outcome(outcome);
         if (outcome.handled) {
-            unhandled.handled = true;
-            return;
+            return true;
         }
         target = keyboard_window();
         if (target == nullptr) {
-            return;
+            return false;
         }
     }
     const bool capsule_key = record.down && !record.repeat && record.physical_key == PhysicalKey::space &&
                              record.modifiers == Modifier::alt &&
                              desk.capsule((*target).window_id).width > 0.0;
     if (capsule_key) {
-        unhandled.handled = true;
         capsule_outcome(capsule.focus((*target).window_id));
-        return;
+        return true;
     }
     KeyEvent key;
     key.action = record.down ? KeyAction::down : KeyAction::up;
@@ -2659,16 +2890,16 @@ void Runtime::handle_key(const SurfaceInputRecord& record) {
     key.modifiers = record.modifiers;
     key.repeat = record.repeat;
     const HostDispatchResult result = (*target).dispatch(key);
-    unhandled.handled = result.handled;
     if ((*target).closed) {
-        return;
+        return result.handled;
     }
     const bool context_key = record.down && !result.handled && !key.repeat &&
                              surface_requests_keyboard_context(key.physical_key, key.modifiers);
     if (context_key) {
-        unhandled.handled = true;
         static_cast<void>((*target).dispatch(HostContextRequestEvent{ContextRequestOrigin::keyboard, Point{}}));
+        return true;
     }
+    return result.handled;
 }
 
 void Runtime::handle_text(const SurfaceInputRecord& record, bool composition) {
@@ -2713,8 +2944,8 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
         if (candidate.closed) {
             continue;
         }
-        // The desk keeps every layer's frame top reachable; the primary
-        // window fills the surface, a maximised one all of it.
+        // The desk keeps every layer's frame top reachable; an unframed
+        // primary window fills the surface, a maximised one all of it.
         const std::optional<Rect> placed = desk.content(candidate.window_id);
         if (placed.has_value() && *placed != candidate.content) {
             candidate.apply_content(*placed);

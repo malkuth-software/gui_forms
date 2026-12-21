@@ -74,12 +74,16 @@ Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
     for (DirtyBitset& bits : marks_) {
         bits.reserve(capacity);
     }
-    for (DirtyBitset& bits : frame_bits_) {
+    for (DirtyBitset& bits : describe_index_) {
         bits.reserve(capacity);
     }
+    present_index_.reserve(capacity);
+    resolve_owed_.reserve(capacity);
     for (DirtyBitset& bits : shown_bits_) {
         bits.reserve(capacity);
     }
+    describe_.reserve(capacity);
+    present_.reserve(capacity);
     records_.reserve(capacity);
     generations_.reserve(capacity);
     runtime_ids_.reserve(capacity);
@@ -92,6 +96,8 @@ Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
     runtime_ids_.push_back(runtime_id);
     responses_.push_back(ResizeAxes::none);
     touches_.push_back(PendingTouch{});
+    describe_.push_back(DescribeState::current);
+    present_.push_back(PresentRequest::none);
     ++live_;
     const Slot made{index, 0U};
     return made;
@@ -115,14 +121,44 @@ void Segment::refresh_pending_kinds() noexcept {
     pending_kinds_ = kinds;
 }
 
-void Segment::refresh_frame_kinds() noexcept {
-    std::uint8_t kinds = 0U;
-    for (std::size_t bit = 0U; bit < frame_bit_count; ++bit) {
-        if (frame_bits_[bit].any()) {
-            kinds = static_cast<std::uint8_t>(kinds | (1U << bit));
-        }
+namespace {
+
+// The index bitset of a description state other than current.
+[[nodiscard]] constexpr std::size_t describe_index_of(const DescribeState state) noexcept {
+    switch (state) {
+    case DescribeState::owed: return 0U;
+    case DescribeState::deferred: return 1U;
+    case DescribeState::next: return 2U;
+    case DescribeState::current: return 3U;
     }
-    frame_kinds_ = kinds;
+    return 3U;
+}
+
+} // namespace
+
+void Segment::set_describe(const std::uint32_t index, const DescribeState state) noexcept {
+    const DescribeState was = describe_[index];
+    if (was == state) {
+        return;
+    }
+    const std::size_t from = describe_index_of(was);
+    if (from < describe_index_.size()) {
+        describe_index_[from].reset(index);
+    }
+    const std::size_t to = describe_index_of(state);
+    if (to < describe_index_.size()) {
+        describe_index_[to].set(index);
+    }
+    describe_[index] = state;
+}
+
+void Segment::set_present(const std::uint32_t index, const PresentRequest request) noexcept {
+    if (request == PresentRequest::none) {
+        present_index_.reset(index);
+    } else {
+        present_index_.set(index);
+    }
+    present_[index] = request;
 }
 
 void Segment::release(Slot slot) noexcept {
@@ -137,10 +173,9 @@ void Segment::release(Slot slot) noexcept {
         bits.reset(slot.index);
     }
     // No frame owes a released slot anything, and it is no one's to show.
-    for (DirtyBitset& bits : frame_bits_) {
-        bits.reset(slot.index);
-    }
-    refresh_frame_kinds();
+    set_describe(slot.index, DescribeState::current);
+    set_present(slot.index, PresentRequest::none);
+    resolve_owed_.reset(slot.index);
     for (DirtyBitset& bits : shown_bits_) {
         bits.reset(slot.index);
     }
@@ -316,53 +351,126 @@ void Segment::clear_marks(SlotMark mark) noexcept {
     marks_[static_cast<std::size_t>(mark)].clear();
 }
 
-void Segment::set_frame_bit(Slot slot, FrameBit bit) noexcept {
+void Segment::owe_description(Slot slot, const DescribeTiming timing) noexcept {
     if (!live(slot)) {
         return;
     }
-    const std::size_t kind = static_cast<std::size_t>(bit);
-    frame_bits_[kind].set(slot.index);
-    frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ | (1U << kind));
-}
-
-void Segment::reset_frame_bit(Slot slot, FrameBit bit) noexcept {
-    if (!live(slot)) {
+    if (timing == DescribeTiming::this_frame) {
+        set_describe(slot.index, DescribeState::owed);
         return;
     }
-    const std::size_t kind = static_cast<std::size_t>(bit);
-    if (!frame_bits_[kind].test(slot.index)) {
-        return;
-    }
-    frame_bits_[kind].reset(slot.index);
-    if (!frame_bits_[kind].any()) {
-        frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
+    // Owed this frame already: described after the mark, nothing more.
+    if (describe_[slot.index] != DescribeState::owed) {
+        set_describe(slot.index, DescribeState::next);
     }
 }
 
-bool Segment::frame_bit(Slot slot, FrameBit bit) const noexcept {
+void Segment::defer_description(Slot slot) noexcept {
     if (!live(slot)) {
+        return;
+    }
+    set_describe(slot.index, DescribeState::deferred);
+}
+
+bool Segment::reveal_description(Slot slot, const DescribeTiming timing) noexcept {
+    if (!live(slot) || describe_[slot.index] != DescribeState::deferred) {
         return false;
     }
-    const bool set_bit = frame_bits_[static_cast<std::size_t>(bit)].test(slot.index);
-    return set_bit;
+    set_describe(slot.index, DescribeState::current);
+    owe_description(slot, timing);
+    return true;
 }
 
-bool Segment::frame_bits_pending(FrameBit bit) const noexcept {
-    const bool any = (frame_kinds_ & (1U << static_cast<std::size_t>(bit))) != 0U;
+void Segment::description_made(Slot slot) noexcept {
+    if (!live(slot)) {
+        return;
+    }
+    const DescribeState state = describe_[slot.index];
+    if (state == DescribeState::owed || state == DescribeState::deferred) {
+        set_describe(slot.index, DescribeState::current);
+    }
+}
+
+DescribeState Segment::describe_state(Slot slot) const noexcept {
+    if (!live(slot)) {
+        return DescribeState::current;
+    }
+    return describe_[slot.index];
+}
+
+bool Segment::descriptions_pending(const DescribeState state) const noexcept {
+    const std::size_t at = describe_index_of(state);
+    const bool any = at < describe_index_.size() && describe_index_[at].any();
     return any;
 }
 
-std::size_t Segment::take_frame_bits(FrameBit bit, std::vector<std::uint32_t>& indices) {
-    const std::size_t kind = static_cast<std::size_t>(bit);
-    const std::size_t appended = frame_bits_[kind].take(indices);
-    frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
+std::size_t Segment::take_descriptions(const DescribeState state, std::vector<std::uint32_t>& indices) {
+    const std::size_t at = describe_index_of(state);
+    if (at >= describe_index_.size()) {
+        return 0U;
+    }
+    const std::size_t first = indices.size();
+    const std::size_t appended = describe_index_[at].take(indices);
+    // The index is clear now; the values follow it.
+    for (std::size_t position = first; position < indices.size(); ++position) {
+        describe_[indices[position]] = DescribeState::current;
+    }
     return appended;
 }
 
-void Segment::clear_frame_bits(FrameBit bit) noexcept {
-    const std::size_t kind = static_cast<std::size_t>(bit);
-    frame_bits_[kind].clear();
-    frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
+void Segment::owe_presentation(Slot slot, const PresentRequest request) noexcept {
+    if (!live(slot) || request == PresentRequest::none) {
+        return;
+    }
+    const PresentRequest held = present_[slot.index];
+    set_present(slot.index, static_cast<std::uint8_t>(request) > static_cast<std::uint8_t>(held) ? request : held);
+}
+
+void Segment::drop_presentation(Slot slot) noexcept {
+    if (!live(slot)) {
+        return;
+    }
+    set_present(slot.index, PresentRequest::none);
+}
+
+PresentRequest Segment::presentation(Slot slot) const noexcept {
+    if (!live(slot)) {
+        return PresentRequest::none;
+    }
+    return present_[slot.index];
+}
+
+bool Segment::presentations_pending() const noexcept { return present_index_.any(); }
+
+std::size_t Segment::take_presentations(std::vector<std::uint32_t>& indices, std::vector<PresentRequest>& kinds) {
+    const std::size_t first = indices.size();
+    kinds.resize(first);
+    kinds.reserve(first + present_index_.count());
+    const std::size_t appended = present_index_.take(indices);
+    for (std::size_t position = first; position < indices.size(); ++position) {
+        kinds.push_back(present_[indices[position]]);
+        present_[indices[position]] = PresentRequest::none;
+    }
+    return appended;
+}
+
+void Segment::owe_resolve(Slot slot) noexcept {
+    if (!live(slot)) {
+        return;
+    }
+    resolve_owed_.set(slot.index);
+}
+
+bool Segment::resolve_owed(Slot slot) const noexcept {
+    const bool owed = live(slot) && resolve_owed_.test(slot.index);
+    return owed;
+}
+
+bool Segment::resolves_pending() const noexcept { return resolve_owed_.any(); }
+
+std::size_t Segment::take_resolves(std::vector<std::uint32_t>& indices) {
+    const std::size_t appended = resolve_owed_.take(indices);
+    return appended;
 }
 
 void Segment::set_shown_bit(Slot slot, ShownBit bit, const bool value) noexcept {

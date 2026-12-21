@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "include/gui_forms/c/gf_abi_settings.ic.toml",
-    "sha256": "f79ab97c2b1a207f3139026f0844d4e74d9e9a83035b8c424ca15d59e67f70e9"
+    "sha256": "0cdbe6f39b5d9cf6eb0aa8ade5acf7c9d74e159ad3b05190eaa85e5d0861bf25"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
@@ -155,25 +155,6 @@
       "id": "gf_abi.settings.recent_file_count.refusal.recent_file_count_count",
       "kind": "refusal-leaves",
       "statement": "Unless not_null(count), recent_file_count changes nothing observable.",
-      "level": "none",
-      "tool": null,
-      "premises": [],
-      "status": "open"
-    },
-    {
-      "id": "gf_abi.settings.bookmark_count.requires.bookmark_count_count",
-      "kind": "entry-check",
-      "statement": "bookmark_count runs only when not_null(count); otherwise returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
-      "level": "none",
-      "tool": null,
-      "premises": [],
-      "status": "open",
-      "evidence": "generated check gui_forms::abi1::ic_settings::admits_bookmark_count_count, called in src/abi/stable/tables/abi_settings.cpp"
-    },
-    {
-      "id": "gf_abi.settings.bookmark_count.refusal.bookmark_count_count",
-      "kind": "refusal-leaves",
-      "statement": "Unless not_null(count), bookmark_count changes nothing observable.",
       "level": "none",
       "tool": null,
       "premises": [],

@@ -16,7 +16,7 @@ gui_forms::RasterCanvas
    A zoomable, pannable view of a bitmap that the application owns and edits.
 
    .. gf-preview:: controls/raster_canvas
-      :alt: A RasterCanvas as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RasterCanvas as the stock specimen shows it, in GUI.Theme.
 
    A raster canvas presents a ``gui_drawing::Bitmap``, such as a paint document, a
    sprite or a captured image. The canvas does the presentation: it uploads the

@@ -7,6 +7,11 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     endif()
 endif()
 project(GUIForms VERSION 1.0.6 LANGUAGES C CXX)
+# Haiku declares its BSD and GNU extensions only under _DEFAULT_SOURCE,
+# which _GNU_SOURCE implies (bsd/features.h).
+if(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+    add_compile_definitions(_GNU_SOURCE)
+endif()
 # The compilation database: tools/api_reference.py --build compiles the
 # public headers with one unit's flags from it, and the clang-tidy and STXC
 # gates read it. On for a top-level tree unless it is turned off by name
@@ -160,9 +165,7 @@ if(GUI_FORMS_CHECKED_BORROWS)
     endif()
 endif()
 
-option(GUI_FORMS_BUILD_AUDIO "Build portable PCM audio service" OFF)
-set(GUI_FORMS_AUDIO_VORBIS_BACKEND "stx" CACHE STRING "Ogg decoder: stx (default) or stb")
-set_property(CACHE GUI_FORMS_AUDIO_VORBIS_BACKEND PROPERTY STRINGS stx stb)
+option(GUI_FORMS_BUILD_AUDIO "Build GUIForms::Audio: devices, streams, clips and the mixer over stxlib::audio" OFF)
 option(GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT "Build the development audio loop transport" OFF)
 # gui_forms.a661 (cmake/A661.cmake): ARINC 661 definition files. Not in a
 # high-integrity build.
@@ -203,6 +206,13 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
 option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer (Linux, FreeBSD)" OFF)
+# The framebuffer host (src/host/framebuffer; docs/user/running-on-a-framebuffer.md):
+# GUI.Forms' window manager on STXlib's display surface, /dev/fb0 with the
+# virtual terminal and evdev input, on Linux and FreeBSD. With the X11 host
+# it joins that Application, chosen at run time (GUI_FORMS_HOST=framebuffer);
+# alone, it is the Application's only host.
+option(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST
+       "Build the framebuffer host (Linux, FreeBSD): the framebuffer, virtual terminal and evdev through STXlib" OFF)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -614,7 +624,10 @@ foreach(_gf_manifest IN LISTS _gf_theme_manifests)
     list(APPEND GUI_FORMS_THEME_PACKAGES ${_gf_theme})
 endforeach()
 list(SORT GUI_FORMS_THEME_PACKAGES)
-set(GUI_FORMS_THEME_PACKAGE_FILES)
+# Keep the original C++ seed builder callable without listing its
+# compatibility package as a current stock theme.
+file(GLOB GUI_FORMS_THEME_PACKAGE_FILES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/assets/compatibility/candy/*)
 foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
     file(GLOB _gf_theme_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
     list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
@@ -665,6 +678,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/themes
         "-DTHEMES=${_gf_theme_names}"
+        "-DCOMPATIBILITY=${CMAKE_CURRENT_SOURCE_DIR}/assets/compatibility/candy"
         -DOUTPUT=${GUI_FORMS_THEME_PACKAGE_RECORDS}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
     DEPENDS ${GUI_FORMS_THEME_PACKAGE_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
@@ -866,7 +880,7 @@ add_library(gui_forms_core STATIC
     src/core/help/help_records/help_records.cpp
     src/core/help/help_contents/help_contents.cpp
     src/core/help/helpbook_section/helpbook_section.cpp
-    src/core/help/help_search/help_search.cpp
+    src/core/help/help_index/help_index.cpp
     src/core/help/help_page/help_page.cpp
     src/core/text/markdown/rtf_conversion.cpp
     src/core/text/text_store/text_store.cpp
@@ -1026,6 +1040,7 @@ add_library(gui_forms_core STATIC
     src/core/host/types/host_services_snapshot/host_services_snapshot.cpp
     src/core/host/types/host_session_snapshot/host_session_snapshot.cpp
     src/core/host/services/host_services.cpp
+    src/core/host/printing/host_printing.cpp
     src/core/host/presentation/presentation_geometry.cpp
     src/core/host/presentation/presentation_trace.cpp
     src/core/host/presentation/presentation_shim.cpp
@@ -1156,6 +1171,15 @@ if(WIN32)
     target_sources(gui_forms_core PRIVATE src/surface/windows/diagnostics/stack_text_windows.cpp)
 else()
     target_sources(gui_forms_core PRIVATE src/surface/posix/diagnostics/stack_text_posix.cpp)
+    # FreeBSD's backtrace and backtrace_symbols are in libexecinfo, not libc.
+    # A program takes its archive, so a stripped base without
+    # libexecinfo.so.1 (the Pi appliance) runs it; the archive is not
+    # position independent, so a shared library (the C ABI's) takes the
+    # shared one. It reads symbols with libelf, which the base keeps.
+    if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+        target_link_libraries(gui_forms_core PRIVATE
+            "$<IF:$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>,-l:libexecinfo.a,execinfo>" elf)
+    endif()
 endif()
 # stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
 # opens the embedded font pack (cmake/FontPack.cmake); no stx_fontpack type is public.
@@ -1675,6 +1699,8 @@ add_library(gui_forms_controls STATIC
     src/controls/message_box/message_box.cpp
     src/controls/thread_exception_dialog/thread_exception_dialog.cpp
     src/controls/about_dialog/about_dialog.cpp
+    src/controls/print_dialog/print_dialog.cpp
+    src/controls/print_dialog/print_settings_panel.cpp
     src/controls/business_card/business_card.cpp
     src/controls/business_card/card_turn.cpp
     src/controls/callout/callout.cpp
@@ -1952,6 +1978,21 @@ if(GUI_FORMS_BUILD_FORM_COMPILER)
             FILE GUIFormsThemeCheckTargets.cmake
             NAMESPACE GUIForms::
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+    # The helpbook compiler (help plan stage 4): a program's help compiled
+    # and checked at build time (gui_forms_embed_helpbook,
+    # cmake/GUIFormsHelpbook.cmake), so a broken link fails the build.
+    # Built and installed with the form compiler, the SDK's other
+    # build-time tools.
+    add_executable(gui_forms_helpbook_compiler tools/helpbook_compiler/helpbook_compiler.cpp)
+    target_link_libraries(gui_forms_helpbook_compiler PRIVATE gui_forms_controls)
+    set_target_properties(gui_forms_helpbook_compiler PROPERTIES EXPORT_NAME helpbook_compiler)
+    add_executable(GUIForms::helpbook_compiler ALIAS gui_forms_helpbook_compiler)
+    install(TARGETS gui_forms_helpbook_compiler EXPORT GUIFormsHelpbookCompilerTargets
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(EXPORT GUIFormsHelpbookCompilerTargets
+            FILE GUIFormsHelpbookCompilerTargets.cmake
+            NAMESPACE GUIForms::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
     # GUI.Forms application identity's icon tool
     # (cmake/GUIFormsApplicationIdentity.cmake): the .ico, .icns, hicolor
     # sizes and compiled-in identity from one SVG or PNG source, drawn with
@@ -1978,6 +2019,8 @@ install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmak
 # a cross-compiled SDK's form compiler and theme check are target programs.
 install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)
 include(cmake/GUIFormsThemes.cmake)
+include(cmake/GUIFormsHelpbook.cmake)
+install(FILES cmake/GUIFormsHelpbook.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 install(FILES cmake/GUIFormsThemes.cmake cmake/GUIFormsThemeEmbed.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 # gui_forms_application_identity(): a program's icon, name, version, vendor
@@ -2331,6 +2374,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/application/application_menu.mm
         src/surface/macos/services/appkit_host_services.mm
         src/surface/macos/services/appkit_clipboard_image.mm
+        src/surface/macos/services/appkit_printing.mm
         src/surface/macos/services/appkit_status_items.mm
         src/surface/macos/compositor/macos_compositor.mm
         src/host/macos/locale/icu_date_pattern.cpp
@@ -2456,6 +2500,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         src/surface/linux/settings/xsettings_watch.cpp
         src/surface/linux/application/linux_event_wait.cpp
         src/surface/linux/services/linux_services.cpp
+        src/surface/linux/services/linux_printing.cpp
         src/surface/linux/services/x11_foreign_window.cpp
         src/surface/linux/services/x11_tray_icons.cpp
         # XDND drops: not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -2535,6 +2580,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
         list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
     endif()
+    if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
+        # The framebuffer host, chosen at run time (GUI_FORMS_HOST=framebuffer).
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1)
+        list(APPEND _gf_application_archives gui_forms_host_framebuffer)
+    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2567,7 +2617,14 @@ if(GUI_FORMS_ENABLE_SKIA)
         src/host/surface/manager/surface_windowing.cpp
         src/host/surface/manager/surface_services.cpp
         src/host/surface/manager/surface_dialogs.cpp)
-    target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia)
+    # The touch rules (src/host/touch) the manager runs for a touch screen's
+    # contacts. The native hosts compile them into their own archives; this
+    # one is ordinary, so a program whose host has them takes nothing of it,
+    # and the others (the browser, the framebuffer, the tests) take it.
+    add_library(gui_forms_touch_rules STATIC src/host/touch/touch_contact_rules.cpp)
+    target_link_libraries(gui_forms_touch_rules PUBLIC gui_forms_core)
+    target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia
+        gui_forms_touch_rules)
     if(NOT EMSCRIPTEN)
         # A program a frame program runs as one of its documents
         # (src/host/hosted): the window manager's layered mode over the
@@ -2576,6 +2633,79 @@ if(GUI_FORMS_ENABLE_SKIA)
         add_library(gui_forms_host_hosted STATIC src/host/hosted/hosted_host.cpp)
         target_link_libraries(gui_forms_host_hosted PUBLIC gui_forms_host_surface gui_forms_hosted_client)
     endif()
+endif()
+
+if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
+    if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD") OR NOT GUI_FORMS_ENABLE_SKIA)
+        message(FATAL_ERROR "The framebuffer host requires Linux or FreeBSD and the private CPU Skia adapter")
+    endif()
+    add_library(gui_forms_host_framebuffer STATIC src/host/framebuffer/framebuffer_host.cpp)
+    target_link_libraries(gui_forms_host_framebuffer PUBLIC gui_forms_host_surface gui_forms_core gui_forms_controls
+        gui_forms_skia PRIVATE stxlib::boundary stxlib::state)
+    set_target_properties(gui_forms_host_framebuffer PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(NOT GUI_FORMS_ENABLE_LINUX_HOST)
+        # The framebuffer is the Application's only host: it carries what a
+        # native host provides (the fonts' lookup, the sealed font pages).
+        target_sources(gui_forms_host_framebuffer PRIVATE src/host/framebuffer/framebuffer_platform.cpp
+            $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
+        add_library(gui_forms_application STATIC src/runtime/application_bundle.cpp
+            src/runtime/application/application.cpp src/runtime/offscreen/offscreen_raster_create.cpp
+            src/runtime/stxlib_state_probe.cpp)
+        add_library(GUIForms::Application ALIAS gui_forms_application)
+        set_target_properties(gui_forms_application PROPERTIES EXPORT_NAME Application OUTPUT_NAME gui_forms_application)
+        target_include_directories(gui_forms_application PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1
+            GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY=1 GUI_FORMS_APPLICATION_SKIA=1 GUI_FORMS_APPLICATION_HOSTED=1)
+        set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
+            gui_forms_host_surface gui_forms_touch_rules gui_forms_host_hosted gui_forms_hosted_client
+            gui_forms_host_framebuffer gui_forms_skia)
+        if(TARGET gui_forms_text_engine)
+            list(APPEND _gf_application_archives gui_forms_text_engine)
+        endif()
+        set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${CMAKE_DL_LIBS})
+        gui_forms_application_library(gui_forms_application
+            ARCHIVES ${_gf_application_archives} LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
+        gui_forms_install_bundled_fonts()
+    endif()
+endif()
+
+# The Haiku host (src/host/haiku): the window manager in one Application Kit
+# window, the Application's only host on Haiku. Cross-built on the Linux
+# build host (cmake/llvm-haiku.cmake).
+if(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+    if(NOT GUI_FORMS_ENABLE_SKIA)
+        message(FATAL_ERROR "The Haiku host requires the private CPU Skia adapter")
+    endif()
+    # framebuffer_platform.cpp is the bundled fonts' lookup every host
+    # without a native one carries (GUI_FORMS_FONT_DIR, then the source
+    # tree), shared with the framebuffer host.
+    add_library(gui_forms_host_haiku STATIC src/host/haiku/haiku_host.cpp
+        src/host/framebuffer/framebuffer_platform.cpp $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
+    target_link_libraries(gui_forms_host_haiku PUBLIC gui_forms_host_surface gui_forms_core gui_forms_controls
+        gui_forms_skia PRIVATE stxlib::boundary stxlib::state)
+    set_target_properties(gui_forms_host_haiku PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    add_library(gui_forms_application STATIC src/runtime/application_bundle.cpp
+        src/runtime/application/application.cpp src/runtime/offscreen/offscreen_raster_create.cpp
+        src/runtime/stxlib_state_probe.cpp)
+    add_library(GUIForms::Application ALIAS gui_forms_application)
+    set_target_properties(gui_forms_application PROPERTIES EXPORT_NAME Application OUTPUT_NAME gui_forms_application)
+    target_include_directories(gui_forms_application PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HAIKU=1
+        GUI_FORMS_APPLICATION_SKIA=1)
+    set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
+        gui_forms_host_surface gui_forms_touch_rules gui_forms_host_haiku gui_forms_skia)
+    if(TARGET gui_forms_text_engine)
+        list(APPEND _gf_application_archives gui_forms_text_engine)
+    endif()
+    # libbe: the Application and Interface Kits.
+    set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES be)
+    gui_forms_application_library(gui_forms_application
+        ARCHIVES ${_gf_application_archives} LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
+    gui_forms_install_bundled_fonts()
 endif()
 
 if(GUI_FORMS_ENABLE_WEB_HOST)
@@ -2614,7 +2744,7 @@ if(GUI_FORMS_ENABLE_WEB_HOST)
     target_compile_definitions(gui_forms_application PRIVATE
         GUI_FORMS_APPLICATION_WEB=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
-        gui_forms_host_surface gui_forms_host_web gui_forms_skia)
+        gui_forms_host_surface gui_forms_touch_rules gui_forms_host_web gui_forms_skia)
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2636,6 +2766,7 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
         src/surface/windows/services/windows_clipboard_image.cpp
         src/surface/windows/services/windows_notify_icons.cpp
         src/surface/windows/services/windows_drag_drop.cpp
+        src/surface/windows/services/windows_printing.cpp
         # Toast notifications: not compiled in a high-integrity build.
         $<$<NOT:$<BOOL:${GUI_FORMS_HIGH_INTEGRITY}>>:src/surface/windows/services/windows_toast_notifications.cpp>
         src/surface/windows/locale/windows_date_pattern.cpp
@@ -2735,13 +2866,15 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_dialogs.cpp
         src/controls/automation/core/automation_router.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
+        src/controls/automation/model_extensions/model_help_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
         src/controls/automation/model_extensions/diagnostic_sections.cpp
         src/controls/automation/console/console_log.cpp
         src/controls/automation/console/console_overlay.cpp
         src/controls/automation/console/console_screen.cpp
         src/controls/automation/presenter/stock_presenter.cpp
-        src/controls/automation/help/automation_help.cpp)
+        src/controls/automation/help/automation_help.cpp
+        src/controls/automation/skills/model_skills.cpp)
     # The help's topics (automation_help.hpp): GUI.Forms' own pages on
     # talking to a program and the user guide's contents, embedded at build
     # time so every program answers `help mcp` with the documentation itself.
@@ -2853,7 +2986,7 @@ foreach(_gf_archive IN ITEMS
         gui_forms_text_masks_impl gui_forms_sealed_pages_objects gui_forms_dib_frame_store_objects
         gui_forms_skia gui_drawing_skia gui_forms_host_macos gui_forms_host_linux
         gui_forms_windows_host_objects gui_forms_host_windows gui_forms_host_surface gui_forms_host_web
-        gui_forms_automation)
+        gui_forms_touch_rules gui_forms_host_framebuffer gui_forms_automation)
     if(TARGET ${_gf_archive})
         gui_forms_application_archive(${_gf_archive})
     endif()
@@ -2865,6 +2998,13 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # Complete Showcase live one per file under src/controls/gallery/pages/.
     # All of them stay under the public-controls-only policy test below.
     set(gui_forms_gallery_page_sources
+        src/controls/gallery/pages/snapshot-studio.cpp
+        src/controls/gallery/pages/playback-desk.cpp
+        src/controls/gallery/pages/print-workshop.cpp
+        src/controls/gallery/pages/open-file.cpp
+        src/controls/gallery/pages/mail-desk.cpp
+        src/controls/gallery/pages/picture-properties.cpp
+        src/controls/gallery/pages/editor-preferences.cpp
         src/controls/gallery/pages/control-spectrum.cpp
         src/controls/gallery/pages/controls-inspection.cpp
         src/controls/gallery/pages/ranges-and-progress.cpp
@@ -3075,6 +3215,39 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/input-and-rules.form
         CLASS InputAndRulesDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/input-and-rules.cpp)
+    # Original Gallery content and command images. The window loads
+    # these through its public PNG registry, with no runtime file access.
+    foreach(asset shore dawn dusk shore_small dawn_small dusk_small new compare export open print preview)
+        set(snapshot_png "${CMAKE_CURRENT_SOURCE_DIR}/demo/assets/snapshots/${asset}.png")
+        set(snapshot_inc "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms/snapshot_${asset}.inc")
+        add_custom_command(OUTPUT "${snapshot_inc}"
+            COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${snapshot_png}" "-DNAME=${asset}.png"
+                    "-DOUTPUT=${snapshot_inc}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_text_file.cmake"
+            DEPENDS "${snapshot_png}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_text_file.cmake"
+            VERBATIM)
+        target_sources(gui_forms_gallery_model PRIVATE "${snapshot_inc}")
+    endforeach()
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/snapshot-studio.form
+        CLASS SnapshotStudioDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/snapshot-studio.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/playback-desk.form
+        CLASS PlaybackDeskDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/playback-desk.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/print-workshop.form
+        CLASS PrintWorkshopDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/print-workshop.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/open-file.form
+        CLASS OpenFileDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/open-file.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/mail-desk.form
+        CLASS MailDeskDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/mail-desk.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/picture-properties.form
+        CLASS PicturePropertiesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/picture-properties.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/editor-preferences.form
+        CLASS EditorPreferencesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/editor-preferences.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/theme-settings.form
         CLASS ThemeSettingsDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/theme-settings.cpp)
@@ -3317,6 +3490,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/semantic-feedback.form demo/pages/control-spectrum.form
             demo/pages/notices-and-badges.form
             demo/pages/input-and-rules.form demo/pages/theme-settings.form
+            demo/pages/snapshot-studio.form demo/pages/playback-desk.form demo/pages/print-workshop.form
+            demo/pages/open-file.form demo/pages/mail-desk.form
+            demo/pages/picture-properties.form demo/pages/editor-preferences.form
             demo/pages/spinners-and-rings.form
             demo/pages/instruments.form demo/pages/guided-tasks.form demo/pages/help-book.form
             demo/pages/retained-layout-panels.form demo/pages/responsive-layouts.form
@@ -3471,6 +3647,16 @@ if(TARGET gui_forms_application AND GUI_FORMS_BUILD_GALLERY_MODEL)
     target_link_libraries(gui_forms_preview_capture PRIVATE gui_forms_application)
 endif()
 
+# The framebuffer panel (examples/framebuffer_panel): the framebuffer host's
+# first-run check on a board (channel order, touch, keyboard). Built with the
+# host; never installed.
+# On Haiku the same program is the Haiku host's proof: one window on the
+# desktop that paints, takes the mouse and keyboard, and closes.
+if((GUI_FORMS_ENABLE_FRAMEBUFFER_HOST OR CMAKE_SYSTEM_NAME STREQUAL "Haiku") AND TARGET gui_forms_application)
+    add_executable(gui_forms_framebuffer_panel examples/framebuffer_panel/main.cpp)
+    target_link_libraries(gui_forms_framebuffer_panel PRIVATE gui_forms_application)
+endif()
+
 # gui_forms_tests' menu probe: the Gallery model under Application::run, so
 # menus open in Popup windows (gui_forms_tests tools/menu_probe.py and
 # popup_margin_probe.py drive it). Application::run is built in (not the
@@ -3537,6 +3723,9 @@ function(gui_forms_use_library_allocator target)
                    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/src/runtime/program_allocator/program_allocator_replacement.cpp")
     target_link_libraries(${target} PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
 endfunction()
+if(TARGET gui_forms_framebuffer_panel)
+    gui_forms_use_library_allocator(gui_forms_framebuffer_panel)
+endif()
 install(FILES "${GUI_FORMS_PROGRAM_ALLOCATOR_SOURCE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/program_allocator)
 # The reference custom control (examples/link_page, docs/user/custom-controls.md), as source: the
 # devkit's example app and app template build their interaction tests from these files
@@ -3746,8 +3935,6 @@ target_link_libraries(gui_forms_core PRIVATE stx_skia::blit)
 # in their own build, and stx_skia on its library, in every build: the stx
 # package is built apart (cmake/stx_package/) and does not read this option;
 # its raster pipeline's explicit fused stages are the FMA log's entries.
-# miniaudio is compiled inside src/audio/audio.cpp and so follows the option
-# with it.
 # One static test runtime for the test programs that use only the toolkit's
 # own libraries, before the options below read their links
 # (cmake/TestRuntime.cmake).
@@ -3816,6 +4003,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
                     $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=unreachable-code
                         -Werror=unreachable-code-return>>)
+                # A variable-length array is a stack object whose extent no type
+                # holds (the canary-free design, notes integrity
+                # GUI_FORMS_CANARY_FREE.md, fix 9): none is written today, and
+                # -Werror=vla keeps it so. alloca is banned by
+                # tools/check_std_rules.py.
+                target_compile_options(${gui_forms_first_party_target} PRIVATE
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=vla>>)
                 # A [[nodiscard]] result dropped is a check skipped: a
                 # delegate's call returns whether its caller survived the
                 # target (event/delegate/delegate.hpp), and the call-out

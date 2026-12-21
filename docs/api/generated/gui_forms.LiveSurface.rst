@@ -16,7 +16,7 @@ gui_forms::LiveSurface
    A thread-safe exchange that hands the newest frame from a pixel producer to the window.
 
    .. gf-preview:: controls/live_surface
-      :alt: A LiveSurface as the stock specimen shows it, in the windows-professional theme.
+      :alt: A LiveSurface as the stock specimen shows it, in GUI.Theme.
 
    A live surface carries pixels produced continuously outside the retained tree:
    a video decoder, an emulator screen, an audio visualizer. The producer
@@ -67,6 +67,8 @@ gui_forms::LiveSurface
         - Used by the window's presenter, not by applications.
       * - :cpp:func:`decline_presentation <gui_forms::LiveSurface::decline_presentation>`
         - Used by the window's presenter, not by applications.
+      * - :cpp:func:`release_presenter <gui_forms::LiveSurface::release_presenter>`
+        - For the window only, when it stops presenting the surface (its registration withdrawn or dropped): no presenter consumes the region any more, so a grant retires the previous latest frame as with no presenter yet, and a producer under inventory pacing is not starved waiting for a tick that will not come (state-machine audit E2).
       * - :cpp:func:`take_window_damage <gui_forms::LiveSurface::take_window_damage>`
         - Used by the window, not by applications.
       * - :cpp:func:`connect_presentation_wake <gui_forms::LiveSurface::connect_presentation_wake>`
@@ -249,6 +251,10 @@ gui_forms::LiveSurface
       damage of a taken frame the presenter cannot show whole, for its next
       take.
 
+   .. cpp:function:: void release_presenter() noexcept
+
+      For the window only, when it stops presenting the surface (its registration withdrawn or dropped): no presenter consumes the region any more, so a grant retires the previous latest frame as with no presenter yet, and a producer under inventory pacing is not starved waiting for a tick that will not come (state-machine audit E2). A later presenter takes the whole surface first.
+
    .. cpp:function:: Rect take_window_damage() noexcept
 
       Used by the window, not by applications. Takes the damage published
@@ -282,7 +288,7 @@ gui_forms::LiveSurface
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 1 unclassified; 13 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 2 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -337,6 +343,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 12 s
      - GUI.Forms-only
      - ``reconfigure``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``release_presenter``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``take_window_damage``

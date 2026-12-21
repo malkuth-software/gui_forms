@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -353,8 +354,7 @@ struct GUI_FORMS_API RibbonTabChange final {
 // a tab opens in a temporary popup over the document.
 //
 // Limits: no right-to-left mirroring and no two-line large labels; the
-// minimized popup has no collapsed groups' overlays, drop-down menus or
-// keyboard stops (the popup's hosted controls take focus as usual).
+// minimized popup has no nested collapsed-group overlays.
 // ic: gui_forms::Ribbon: generated from include/gui_forms/controls/ribbon.ic.toml by tools/ic_declarations.py; edit the
 // ic: declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Ribbon final : public Control, public RibbonCapabilities<Ribbon> {
@@ -505,7 +505,10 @@ public:
     // (decision 19). A click outside the popup is consumed and only closes
     // it (a click on a tab still acts); Escape closes it, and so does a
     // command or launcher run from it. The selected tab's hosted controls
-    // move into the popup while it is open. False when not minimized,
+    // move into the popup while it is open. Down from a minimized tab
+    // opens its plane. Tab and Shift+Tab visit the commands and hosted
+    // controls. Escape first dismisses any open command menu.
+    // False when not minimized,
     // without a selected tab, a window, or while disabled.
     bool show_plane_popup();
     void close_plane_popup() noexcept;
@@ -596,6 +599,7 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] Insets visual_outsets() const noexcept override;
     void on_pointer_preview(PointerEvent& event) override;
     void on_focus_changed(bool focused) override;
     // Semantics and accessibility only: on_focus_changed repaints the key
@@ -739,6 +743,9 @@ private:
     friend class RibbonGroupOverlay;
     friend class RibbonApplicationMenu;
 
+    // Takes measure's document-area answer (measured_plane_hidden_).
+    void apply_plane_hiding();
+
     // A command's position in the selected tab: its group and its place.
     struct CommandAddress final {
         std::size_t group{};
@@ -750,13 +757,18 @@ private:
     };
     // Which part of a command a point or a press is on.
     enum class CommandZone : std::uint8_t { none, main, arrow };
-    // A keyboard stop: the File tab, a tab, a command of the selected tab, a
-    // group's dialog launcher, or a collapsed group's button.
-    enum class StopKind : std::uint8_t { application, tab, command, launcher, group_button };
+    // The pinned row contains File, the tabs and optional Help. A plane
+    // contains commands, group launchers and collapsed group buttons.
+    enum class StopKind : std::uint8_t { application, tab, command, launcher, group_button, help };
     struct Stop final {
         StopKind kind{StopKind::tab};
         std::size_t index{};
         CommandAddress command{};
+
+        [[nodiscard]] constexpr bool on_tab_row() const noexcept {
+            const bool row = kind == StopKind::application || kind == StopKind::tab || kind == StopKind::help;
+            return row;
+        }
 
         friend constexpr bool operator==(const Stop& left, const Stop& right) noexcept {
             return left.kind == right.kind && left.index == right.index && left.command == right.command;
@@ -778,6 +790,13 @@ private:
         std::size_t index{};
         CommandAddress command{};
         CommandZone zone{CommandZone::none};
+    };
+    // A primary press: the part pressed (never Kind::none), as Hit names it.
+    // A tab pressed while tabs_activate_on_release holds selects on the
+    // release over the same tab.
+    struct Press final {
+        Hit part{};
+        bool activates_on_release{};
     };
     // Where everything sits, from one layout pass: the ribbon's own view
     // (the tab row and the selected tab's plane at one ladder entry), or the
@@ -927,6 +946,13 @@ private:
         double application{};
         std::vector<double> tabs;
         double row_height{};
+        // Each compact command's face and each row of a hosted field, and
+        // the pitch from one stacked row to the next: a face under 24 units
+        // stands apart from its neighbours (up to 2 units, so the pitch is
+        // 24). A large command spans the three rows. The tab row has its
+        // own metric above.
+        double command_height{};
+        double command_pitch{};
         double plane_height{};
         double padding{};
         double application_padding{};
@@ -1099,6 +1125,14 @@ private:
     [[nodiscard]] static bool holds(const stxlib::Optional<std::size_t>& held, std::size_t value) noexcept;
     [[nodiscard]] static bool holds(const stxlib::Optional<CommandAddress>& held, CommandAddress value) noexcept;
     [[nodiscard]] static bool holds(const stxlib::Optional<Stop>& held, const Stop& value) noexcept;
+    // The kind of part pressed (Kind::none without a press), and whether the
+    // part of `kind` at `index` (a tab, launcher or group button) or the
+    // command at `address` is the one pressed.
+    [[nodiscard]] Hit::Kind pressed_kind() const noexcept;
+    [[nodiscard]] bool pressed_at(Hit::Kind kind, std::size_t index) const noexcept;
+    [[nodiscard]] bool command_pressed(CommandAddress address) const noexcept;
+    // Drops the press when its part is one of `kinds`.
+    void drop_press(std::initializer_list<Hit::Kind> kinds) noexcept;
     [[nodiscard]] Control::Ptr hosted_control(std::string_view command_id, RibbonCommandKind kind) const;
     [[nodiscard]] Control::Ptr make_hosted(const RibbonCommandSpec& command) const;
     void configure_hosted(const RibbonCommandSpec& command, Control& control) const;
@@ -1237,19 +1271,11 @@ private:
     bool application_open_{};
     stxlib::Optional<CommandAddress> open_command_{};
     Hit hot_{};
-    stxlib::Optional<CommandAddress> pressed_command_{};
-    CommandZone pressed_zone_{CommandZone::none};
-    stxlib::Optional<std::size_t> pressed_launcher_{};
-    // The tab pressed while tabs_activate_on_release holds, until the release.
-    stxlib::Optional<std::size_t> pressed_tab_{};
-    // The tab under any primary press, until the release: its hover layer
-    // shows the dithered dent while the pointer stays on it.
-    stxlib::Optional<std::size_t> held_tab_{};
-    stxlib::Optional<std::size_t> pressed_group_{};
-    Hit::Kind pressed_scroll_{Hit::Kind::none};
-    bool application_pressed_{};
-    // The help button was pressed and the release has not come yet.
-    bool help_pressed_{};
+    // The part under the primary press, until the release (state-machine
+    // audit: one choice, in place of a field per part kind, so two parts
+    // can never show pressed at once). A tab's hover layer shows the
+    // dithered dent while the pointer stays on it.
+    stxlib::Optional<Press> pressed_{};
     // The hosted Quick Access Toolbar and its watches (set_quick_access_toolbar).
     std::shared_ptr<QuickAccessToolbar> quick_access_{};
     SubscriptionToken quick_access_placed_{};
@@ -1275,6 +1301,9 @@ private:
     // Whether the plane scrolls, latched by arrange with scroll_hysteresis.
     bool scroll_latched_{};
     bool plane_hidden_{};
+    // The document-area rule's answer from the last measure, which arrange
+    // takes (measure only measures: it changes no state of the ribbon).
+    bool measured_plane_hidden_{};
 
     // The group overlay: its content control and layer (made on first use),
     // the overlay lease and focus scope while open, and the open group with

@@ -1,6 +1,7 @@
 #include "../../client_spanning_bounds.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "drop_down_layer.hpp"
+#include "gui_forms/controls/v_scroll_bar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -16,11 +17,17 @@
 namespace gui_forms {
 
 DropDownList::DropDownList(StableId id) : ListBox(std::move(id)) {
+    // This private specialization is absent from the public control
+    // catalogue. Give the theme the same named hook in either host.
+    static_cast<void>(add_class("choice-list"));
     paint_declared_parts(typeid(DropDownList));
 }
 
 void DropDownList::initialize_control_tree() {
-    scrollbar_ = make_control<ScrollBar>(StableId(std::string(stable_id().value()) + ".scrollbar"));
+    scrollbar_ = make_control<VScrollBar>(StableId(std::string(stable_id().value()) + ".scrollbar"));
+    // This bar belongs to the list. It shares the other views' vertical
+    // bar skin and leaves keyboard navigation with the current row.
+    (*scrollbar_).focusable = false;
     (*scrollbar_).set_paint_plane(PaintPlane::overlay);
     (*scrollbar_).accessible_name = "Scroll choices";
     scroll_subscription_ = (*scrollbar_).value_changed().subscribe(
@@ -61,6 +68,7 @@ void DropDownList::scroll_changed(double value) {
 void DropDownList::drop_down_pointer(MouseEventArgs& arguments) {
     if ((*scrollbar_).visible.read() && (*scrollbar_).absolute_bounds().contains(arguments.window_position) &&
         arguments.action != PointerAction::wheel) {
+        list_pointer_left();
         return;
     }
     list_pointer(arguments);

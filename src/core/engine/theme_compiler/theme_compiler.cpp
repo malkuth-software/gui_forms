@@ -22,6 +22,7 @@
 #include "../../theme_language/package/theme_package.hpp"
 #include "../theme_recipes/theme_recipes.hpp"
 #include "../../theme/familiar_themes/perceptual_sheets.hpp"
+#include "../../theme/familiar_themes/theme_packages.hpp"
 #include "../../theme/familiar_themes/windows_professional_floor.hpp"
 #include "../../theme/familiar_themes/windows_professional_sheets.hpp"
 #include "../../theme/theme/theme_access.hpp"
@@ -83,6 +84,10 @@ struct ThemeLibraryAccess final {
 };
 
 namespace {
+
+// The manifest variant a compile asks for: `color` in GuiThemeMode::color,
+// none in Depth.
+constexpr std::string_view color_variant = "color";
 
 using theme_language::DiagnosticCode;
 using theme_language::ThemeDiagnostic;
@@ -617,23 +622,59 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
                                    std::string_view seeded_sheet = {}, std::uint64_t* operations = nullptr) {
     // `operations`, where given, gains the compiler's work: the floor's
     // evaluation and every sheet compiled (detail::compile_theme_package_counted).
-    // The base's sheet as the first sheet of the cascade: GUI.Forms' own
-    // theme's light sheet, or windows-professional's parts sheet (owner,
-    // 2026-11-10). A pack with no manifest entries of its own, held here
-    // for the whole compilation (`order` borrows it); it also names the
-    // theme's findings when there is no root.
+    // A package with its own floor (runtime themes, owner 2026-11-29): its
+    // floor is evaluated into the definition the sheets compile over, as a
+    // familiar theme's is, and the closure compiled again onto it with the
+    // content parts' rules as its base sheet (the familiar build's).
+    if (seeded_definition == nullptr && !roots.empty() && (*roots.back()).manifest.floor.has_value()) {
+        const VerifiedThemePack& owner = *roots.back();
+        const std::string floor_file = owner.manifest.name + "/" + (*owner.manifest.floor).path;
+        const std::string dark_file =
+            owner.manifest.floor_dark.has_value() ? owner.manifest.name + "/" + (*owner.manifest.floor_dark).path
+                                                  : std::string{};
+        // The floor reads the host's colour hints as the sheets do, so a
+        // package that follows the accent follows it in its floor too.
+        detail::FloorTheme floor = detail::evaluate_floor_theme(owner.manifest.name, floor_file, owner.floor,
+                                                                dark_file, owner.floor_dark, nullptr,
+                                                                options.system_colours);
+        if (operations != nullptr) {
+            *operations += floor.operations;
+        }
+        if (!floor.evaluated || floor.definition == nullptr) {
+            return ThemeCompileResult::refused(std::move(floor.diagnostics));
+        }
+        ThemeCompileResult again =
+            compile_closure(roots, index, images, shares, options, set, id, icons, floor.definition.get(),
+                            std::string(detail::content_parts_sheet), operations);
+        return again;
+    }
+    // The base is the first origin. Take GUI.Theme's verified source
+    // and recipes together, so a project inherits exactly what a bare
+    // window draws. A floor or seed above supplies its own base instead.
     const bool onto_gui_forms = options.base == ThemeBase::gui_forms;
     VerifiedThemePack base_pack{};
-    base_pack.manifest.name = onto_gui_forms ? "gui-forms" : "windows-professional";
-    base_pack.manifest.sheet.path = onto_gui_forms ? "light.css" : "parts.css";
-    base_pack.sheet = onto_gui_forms ? std::string(gui_forms_light_sheet())
-                                     : std::string(detail::windows_professional_parts_sheet);
-    // A sheet with `@seed` is compiled again onto the theme its seed
-    // derives (perceptual depth): that theme's sheet is the base.
+    const ThemeDefinition* base_definition = seeded_definition;
     if (seeded_definition != nullptr) {
         base_pack.manifest.name = "seed";
         base_pack.manifest.sheet.path = "seed.css";
         base_pack.sheet = std::string(seeded_sheet);
+    } else if (options.base == ThemeBase::gui_theme) {
+        const Theme& base = *familiar_theme_build(FamiliarTheme::gui_theme).theme;
+        base_pack.manifest.name = "gui-theme";
+        base_pack.manifest.sheet.path = "parts.css";
+        base_pack.sheet = detail::ThemeAccess::source(base).text;
+        // The Color variant comes from the package's own manifest, verified
+        // as any package's (assets/themes/gui-theme/color.css).
+        if (options.accent_seeding.derivation == ThemeAccentDerivation::gui_theme &&
+            options.accent_seeding.mode == GuiThemeMode::color) {
+            base_pack.sheet.append(detail::built_in_theme_variant("gui-theme", color_variant));
+        }
+        base_definition = &base.definition();
+    } else {
+        base_pack.manifest.name = onto_gui_forms ? "gui-forms" : "windows-professional";
+        base_pack.manifest.sheet.path = onto_gui_forms ? "light.css" : "parts.css";
+        base_pack.sheet = onto_gui_forms ? std::string(gui_forms_light_sheet())
+                                         : std::string(detail::windows_professional_parts_sheet);
     }
     std::vector<const VerifiedThemePack*> order{};
     order.push_back(&base_pack);
@@ -764,36 +805,10 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
                                                   .colour_authority = onto_gui_forms && roots.empty(),
                                                   .colour_authority_end = colour_authority_end,
                                                   .effects = options.effects};
-    // A package with its own floor (runtime themes, owner 2026-11-29): its
-    // floor is evaluated into the definition the sheets compile over, as a
-    // familiar theme's is, and the closure compiled again onto it with the
-    // content parts' rules as its base sheet (the familiar build's).
-    if (seeded_definition == nullptr && !roots.empty() && (*roots.back()).manifest.floor.has_value()) {
-        const VerifiedThemePack& owner = *roots.back();
-        const std::string floor_file = owner.manifest.name + "/" + (*owner.manifest.floor).path;
-        const std::string dark_file =
-            owner.manifest.floor_dark.has_value() ? owner.manifest.name + "/" + (*owner.manifest.floor_dark).path
-                                                  : std::string{};
-        // The floor reads the host's colour hints as the sheets do, so a
-        // package that follows the accent follows it in its floor too.
-        detail::FloorTheme floor = detail::evaluate_floor_theme(owner.manifest.name, floor_file, owner.floor,
-                                                                dark_file, owner.floor_dark, nullptr,
-                                                                options.system_colours);
-        if (operations != nullptr) {
-            *operations += floor.operations;
-        }
-        if (!floor.evaluated || floor.definition == nullptr) {
-            return ThemeCompileResult::refused(std::move(floor.diagnostics));
-        }
-        ThemeCompileResult again =
-            compile_closure(roots, index, images, shares, options, set, id, icons, floor.definition.get(),
-                            std::string(detail::content_parts_sheet), operations);
-        return again;
-    }
     // The base's recipes, some 100 KB held out of line.
     std::unique_ptr<ThemeDefinition> definition(new ThemeDefinition(
-        seeded_definition != nullptr
-            ? *seeded_definition
+        base_definition != nullptr
+            ? *base_definition
             : (onto_gui_forms ? gui_forms_theme_definition() : detail::windows_professional_floor_definition())));
     (*definition).rule_set = set;
     (*definition).primitives = options.primitives;
@@ -864,6 +879,7 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     std::shared_ptr<detail::ThemeSourceRecord> record = gui_forms::detail::make_library_shared<detail::ThemeSourceRecord>();
     (*record).text = text;
     (*record).file = closure_file;
+    (*record).base_end = colour_authority_end;
     compiler.keep_parse((*record).parse);
     for (const ClosureSegment& segment : segments) {
         (*record).sheets.push_back(detail::ThemeSourceSheet{
@@ -1167,6 +1183,25 @@ std::size_t ThemeLibrary::size() const noexcept {
     return state_ == nullptr ? 0U : (*state_).index.size();
 }
 
+namespace {
+
+// Layers the variant the compile asks for over the pack's main sheet, once
+// it has passed its integrity checks: the same sheet limits, parser,
+// cascade and diagnostics apply. A pack without that variant is unchanged.
+void layer_variant(VerifiedThemePack& pack, const ThemeCompileOptions& options) {
+    if (options.accent_seeding.mode != GuiThemeMode::color) {
+        return;
+    }
+    for (std::size_t index = 0U; index < pack.manifest.variants.size(); ++index) {
+        if (pack.manifest.variants[index].name == color_variant) {
+            pack.sheet.append(pack.variants[index]);
+            return;
+        }
+    }
+}
+
+} // namespace
+
 ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library,
                                          ImageRegistry& images, const ThemeCompileOptions& options) {
     theme_language::ThemePackageBytes bytes{};
@@ -1180,6 +1215,7 @@ ThemeCompileResult compile_theme_package(const ThemePackage& package, const Them
         theme_language::ThemePackageOutcome::verified) {
         return refusal(problem);
     }
+    layer_variant(root, options);
     const theme_language::InstalledThemeIndex empty{};
     const theme_language::InstalledThemeIndex& index =
         library.size() == 0U ? empty : ThemeLibraryAccess::index(library);
@@ -1205,6 +1241,7 @@ ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, Im
         theme_language::ThemePackageOutcome::verified) {
         return refusal(problem);
     }
+    layer_variant(root, options);
     const theme_language::InstalledThemeIndex empty{};
     ThemeImageShares unshared{};
     const VerifiedThemePack* const roots[] = {&root};
@@ -1253,6 +1290,7 @@ ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages
             theme_language::ThemePackageOutcome::verified) {
             return refusal(problem);
         }
+        layer_variant(verified[position], options);
         roots.push_back(&verified[position]);
     }
     const theme_language::InstalledThemeIndex empty{};
@@ -1267,10 +1305,11 @@ ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages
 }
 
 std::shared_ptr<const Theme> default_compiled_theme() {
-    // Built once, on the first call's thread (C++ makes the initialization
-    // thread-safe), and never recompiled.
-    static const std::shared_ptr<const Theme> theme =
-        default_theme_base == ThemeBase::gui_forms ? gui_forms_theme() : default_theme();
+    // default_theme_base is gui_theme, whose build default_theme() holds:
+    // made once by familiar_theme_build on the first call (thread-safe) and
+    // never recompiled, so every call returns the same theme.
+    static_assert(default_theme_base == ThemeBase::gui_theme);
+    const std::shared_ptr<const Theme> theme = default_theme();
     return theme;
 }
 
@@ -1739,6 +1778,7 @@ bool append_theme_readers(const ThemeRecompile& recompile, const ControlAnatomy&
                                                   .form = theme_language::ThemeSheetForm::sheet,
                                                   .inline_definitions_from = static_cast<std::uint32_t>(from),
                                                   .inline_declarations = recompile.declarations,
+                                                  .colour_authority_end = record.base_end,
                                                   // The theme's own parse: only the style's rules
                                                   // after it are tokenized and parsed.
                                                   .prefix_parse = &record.parse};
@@ -1967,6 +2007,7 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
                                                   .images = images,
                                                   .requires_engine = record.requires_engine,
                                                   .form = theme_language::ThemeSheetForm::sheet,
+                                                  .colour_authority_end = record.base_end,
                                                   // The look may name the application's font families;
                                                   // only the theme's definitions the look reads are kept.
                                                   .admit_app_fonts = true};
@@ -2120,6 +2161,8 @@ detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string
         }
     }
     definition.structure.geometry.scroll_arrows = chosen.scroll_arrows;
+    definition.structure.geometry.selection_follows_pointer = chosen.selection_follows_pointer;
+    definition.structure.show_diagnostics = chosen.show_diagnostics;
     definition.structure.geometry.splitter_grip_reach = chosen.splitter_grip_reach;
     definition.structure.geometry.focus_ring_width = chosen.focus_ring_width;
     definition.structure.geometry.focus_ring_offset = chosen.focus_ring_offset;

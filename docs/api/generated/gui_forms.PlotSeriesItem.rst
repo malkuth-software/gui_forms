@@ -16,7 +16,7 @@ gui_forms::PlotSeriesItem
    One series of a :cpp:class:`PlotView <gui_forms::PlotView>`, declared as a child of the plot: what it draws, its legend label, the axes it is drawn against, and where its data comes from.
 
    .. gf-preview:: controls/plot_series_item
-      :alt: A PlotSeriesItem as the stock specimen shows it, in the windows-professional theme.
+      :alt: A PlotSeriesItem as the stock specimen shows it, in GUI.Theme.
 
    Data arrives in one of four ways, and each is a whole replacement: the last
    call chooses.

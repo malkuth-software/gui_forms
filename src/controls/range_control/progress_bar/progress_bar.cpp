@@ -343,7 +343,7 @@ Color role_tinted(Color colour, Color role) noexcept {
 
 } // namespace
 
-ProgressBar::RequestedEffect ProgressBar::requested_effect() const noexcept {
+ProgressBar::RequestedEffect ProgressBar::requested_effect() const {
     RequestedEffect requested{};
     // The theme's declarations for the part the effect draws over: the
     // fill, or the activity band while marquee (publish_part_geometry). A

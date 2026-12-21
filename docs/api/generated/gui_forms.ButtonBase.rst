@@ -16,7 +16,7 @@ gui_forms::ButtonBase
    The common base of every clickable control: text, image, input and the click.
 
    .. gf-preview:: controls/button_base
-      :alt: A ButtonBase as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ButtonBase as the stock specimen shows it, in GUI.Theme.
 
    :cpp:class:`ButtonBase <gui_forms::ButtonBase>` supplies what :cpp:class:`Button <gui_forms::Button>`, :cpp:class:`DropDownButton <gui_forms::DropDownButton>`, :cpp:class:`CheckBox <gui_forms::CheckBox>`,
    :cpp:class:`RadioButton <gui_forms::RadioButton>` and :cpp:class:`LinkLabel <gui_forms::LinkLabel>` share: a caption with an optional mnemonic, an
@@ -775,6 +775,12 @@ gui_forms::ButtonBase
       A leading mark takes a column of ``leading_mark_column`` (16) logical
       units at the content's inline start, which ``measure`` and ``content_box``
       reserve.
+
+   .. cpp:function:: Size measure_button(Size available, double inline_space)
+
+      *Protected.*
+
+      The inline space outside the padded label is either the two push-button margins or a choice well and its two insets.
 
    .. cpp:function:: void paint_themed_button(Painter& painter, ControlVisualRole role, bool default_cue, bool command_alignment = false, bool selected = false, stxlib::Optional<AuthoredButtonColours> authored = {}) const
 

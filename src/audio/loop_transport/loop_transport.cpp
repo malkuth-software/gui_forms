@@ -40,54 +40,30 @@ void write_receipt(LoopReceiptCell& cell, const audio_experiment::Receipt& recei
         cell.owner.store(LoopReceiptOwner::terminal, std::memory_order_release);
     }
 }
-ma_result loop_read(ma_data_source* raw, void* output, ma_uint64 count, ma_uint64* read) {
-    LoopDataSource& source = *static_cast<LoopDataSource*>(raw);
-    if (output == nullptr || count > 4096) { return MA_INVALID_ARGS; }
-    (*source.owner).render(static_cast<float*>(output), static_cast<std::size_t>(count));
-    if (read != nullptr) { *read = count; }
-    return MA_SUCCESS;
+// `frames` of a clip at `from` counted at `to`, to the nearest frame.
+std::uint64_t engine_frames(const std::uint64_t frames, const std::uint32_t from, const std::uint32_t to) noexcept {
+    if (from == to || from == 0) { return frames; }
+    const std::uint64_t scaled = (frames * to + from / 2U) / from;
+    return scaled;
 }
-ma_result loop_format(ma_data_source*, ma_format* format, ma_uint32* channels,
-                     ma_uint32* rate, ma_channel* map, size_t capacity) {
-    if (format != nullptr) { *format = ma_format_f32; }
-    if (channels != nullptr) { *channels = 2; }
-    if (rate != nullptr) { *rate = 48000; }
-    if (map != nullptr && capacity >= 2) { map[0] = MA_CHANNEL_FRONT_LEFT; map[1] = MA_CHANNEL_FRONT_RIGHT; }
-    return MA_SUCCESS;
+AudioLoopStatus loop_status(const AudioStatus status) noexcept {
+    if (status == AudioStatus::quota_exceeded || status == AudioStatus::allocation_failed) {
+        return AudioLoopStatus::quota_exceeded;
+    }
+    if (status == AudioStatus::closed) { return AudioLoopStatus::closed; }
+    return AudioLoopStatus::invalid_value;
 }
-ma_result loop_cursor(ma_data_source* raw, ma_uint64* position) {
-    if (position == nullptr) { return MA_INVALID_ARGS; }
-    LoopDataSource& source = *static_cast<LoopDataSource*>(raw);
-    *position = (*source.owner).rendered_frame.load(std::memory_order_acquire);
-    return MA_SUCCESS;
-}
-const ma_data_source_vtable loop_vtable{&loop_read, nullptr, &loop_format, &loop_cursor, nullptr, nullptr, 0};
 }
 AudioLoopTransportState::AudioLoopTransportState(std::uint64_t identity)
-    : control_thread(stxlib::current_thread()), epoch(identity), scheduler(identity) {
-    payload_map.fill(32);
-}
+    : control_thread(stxlib::current_thread()), epoch(identity), scheduler(identity) {}
 AudioLoopTransportState::~AudioLoopTransportState() { close(); }
-AudioLoopStatus AudioLoopTransportState::initialize(ma_engine& engine_node) {
+AudioLoopStatus AudioLoopTransportState::initialize() noexcept {
     const bool lock_free = std::atomic<std::uint64_t>::is_always_lock_free &&
         std::atomic<LoopSlotOwner>::is_always_lock_free && std::atomic<LoopReceiptOwner>::is_always_lock_free &&
         std::atomic<AudioLoopPhase>::is_always_lock_free && std::atomic<AudioLoopStatus>::is_always_lock_free &&
         std::atomic<bool>::is_always_lock_free;
     if (!lock_free) { return AudioLoopStatus::unsupported; }
-    native_engine = &engine_node;
-    ma_data_source_config config = ma_data_source_config_init();
-    config.vtable = &loop_vtable;
-    source.owner = this;
-    const ma_result source_result = ma_data_source_init(&config, &source.base);
-    if (source_result != MA_SUCCESS) { return AudioLoopStatus::backend_error; }
-    source_initialized = true;
-    const ma_result sound_result = ma_sound_init_from_data_source(&engine_node, &source.base,
-        MA_SOUND_FLAG_NO_SPATIALIZATION | MA_SOUND_FLAG_NO_PITCH, nullptr, &sound);
-    if (sound_result != MA_SUCCESS) { return AudioLoopStatus::backend_error; }
-    sound_initialized = true;
-    const ma_result started = ma_sound_start(&sound);
-    const AudioLoopStatus result = started == MA_SUCCESS ? AudioLoopStatus::ok : AudioLoopStatus::backend_error;
-    return result;
+    return AudioLoopStatus::ok;
 }
 AudioLoopStatus AudioLoopTransportState::status() const noexcept {
     if (stxlib::current_thread() != control_thread) { return AudioLoopStatus::wrong_thread; }
@@ -137,11 +113,21 @@ AudioLoopCommand AudioLoopTransportState::enqueue(LoopCommandCell item, std::sha
         std::size_t slot{};
         while (slot < payloads.size() && payloads[slot].owner.load(std::memory_order_acquire) != LoopSlotOwner::free) { ++slot; }
         if (slot == payloads.size()) { return {AudioLoopStatus::quota_exceeded, 0}; }
+        // The clip at the engine's rate, converted once here; the change's
+        // frames count the incoming clip's, and the model counts the engine's.
+        AudioClipResult converted = loop_rendition(*engine, clip);
+        if (converted.status != AudioStatus::ok) { return {loop_status(converted.status), 0}; }
+        const std::uint32_t clip_rate = (*clip).rate();
+        const std::uint32_t engine_rate = (*converted.clip).rate();
         LoopPayload& payload = payloads[slot];
-        payload.clip = std::move(clip);
+        payload.clip = std::move(converted.clip);
         payload.samples = (*payload.clip).samples().data();
         payload.shape.frames = (*payload.clip).frames();
-        payload.shape.bar_frames = item.target;
+        const std::uint64_t bar = engine_frames(item.target, clip_rate, engine_rate);
+        payload.shape.bar_frames = std::min(std::max<std::uint64_t>(bar, 1), payload.shape.frames);
+        item.target = payload.shape.bar_frames;
+        item.timing.lead_frames = engine_frames(item.timing.lead_frames, clip_rate, engine_rate);
+        item.timing.fade_frames = engine_frames(item.timing.fade_frames, clip_rate, engine_rate);
         payload.owner.store(LoopSlotOwner::published, std::memory_order_release);
         item.payload = slot;
     }
@@ -211,12 +197,9 @@ void AudioLoopTransportState::publish_receipts() noexcept {
     }
 }
 void AudioLoopTransportState::retire_payloads() noexcept {
-    for (std::size_t i = 0; i < payload_map.size(); ++i) {
-        const audio_experiment::PayloadPhase phase = scheduler.payload_phase(i);
-        if (phase != audio_experiment::PayloadPhase::retired || payload_map[i] == 32) { continue; }
-        const std::size_t actual = payload_map[i];
-        payload_map[i] = 32;
-        payloads[actual].owner.store(LoopSlotOwner::retired, std::memory_order_release);
+    for (std::size_t i = 0; i < payloads.size(); ++i) {
+        if (scheduler.payload_phase(i) != audio_experiment::PayloadPhase::retired) { continue; }
+        payloads[i].owner.store(LoopSlotOwner::retired, std::memory_order_release);
     }
     static_cast<void>(scheduler.collect_retired());
 }
@@ -229,9 +212,9 @@ void AudioLoopTransportState::ingest() noexcept {
         last_phase[item.receipt] = AudioLoopPhase::queued;
         audio_experiment::RequestResult admitted{};
         if (item.kind == audio_experiment::CommandKind::change) {
+            // The model takes the transport's slot: one table, no map.
             const LoopPayload& payload = payloads[item.payload];
-            admitted = scheduler.change(payload.shape, item.timing);
-            if (admitted.status == audio_experiment::ScheduleStatus::ok) { payload_map[admitted.payload] = item.payload; }
+            admitted = scheduler.change_in(item.payload, payload.shape, item.timing);
         } else {
             admitted = scheduler.command(item.kind, item.gain, item.target);
         }
@@ -276,14 +259,14 @@ void AudioLoopTransportState::render(float* output, std::size_t frames) noexcept
     for (std::size_t frame = 0; frame < frames; ++frame) {
         const audio_experiment::SamplePlan plan = scheduler.next_sample();
         double left{}, right{};
-        if (plan.current != 32) {
-            const LoopPayload& payload = payloads[payload_map[plan.current]];
+        if (const LoopPayload* const current = planned(plan.current); current != nullptr) {
+            const LoopPayload& payload = *current;
             const std::size_t offset = static_cast<std::size_t>(plan.current_position) * 2;
             left = static_cast<double>(payload.samples[offset]) * plan.current_gain;
             right = static_cast<double>(payload.samples[offset + 1]) * plan.current_gain;
         }
-        if (plan.outgoing != 32) {
-            const LoopPayload& payload = payloads[payload_map[plan.outgoing]];
+        if (const LoopPayload* const outgoing = planned(plan.outgoing); outgoing != nullptr) {
+            const LoopPayload& payload = *outgoing;
             const std::size_t offset = static_cast<std::size_t>(plan.outgoing_position) * 2;
             left += static_cast<double>(payload.samples[offset]) * plan.outgoing_gain;
             right += static_cast<double>(payload.samples[offset + 1]) * plan.outgoing_gain;
@@ -298,9 +281,9 @@ void AudioLoopTransportState::render(float* output, std::size_t frames) noexcept
 }
 void AudioLoopTransportState::close() noexcept {
     closing.store(true, std::memory_order_release);
-    if (sound_initialized) { ma_sound_uninit(&sound); sound_initialized = false; }
-    if (source_initialized) { ma_data_source_uninit(&source.base); source_initialized = false; }
-    // Graph readers have detached. Only the control thread now touches model.
+    // Out of the mix, and the block in flight over: only the control thread
+    // now touches the model.
+    if (engine) { release_loop_slot(*engine, *this, engine_slot); }
     scheduler.shutdown();
     for (LoopReceiptCell& cell : receipts) {
         const LoopReceiptOwner owner = cell.owner.load(std::memory_order_acquire);
@@ -315,7 +298,6 @@ void AudioLoopTransportState::close() noexcept {
         payload.clip.reset(); payload.samples = nullptr;
         payload.owner.store(LoopSlotOwner::free, std::memory_order_release);
     }
-    if (engine) { release_loop_slot(*engine, *this, engine_slot); }
 }
 AudioLoopTransport::AudioLoopTransport() = default;
 AudioLoopTransport::~AudioLoopTransport() = default;
@@ -323,8 +305,11 @@ AudioLoopTransport::AudioLoopTransport(AudioLoopTransport&&) noexcept = default;
 AudioLoopTransport& AudioLoopTransport::operator=(AudioLoopTransport&&) noexcept = default;
 AudioLoopCommand AudioLoopTransport::change(std::shared_ptr<const AudioClip> clip, AudioLoopChange timing) {
     if (!state_) { return {}; }
+    // Lead up to ten seconds and fade up to one, of the clip's own frames.
     if (!clip || timing.bar_frames == 0 || timing.bar_frames > (*clip).frames() ||
-        timing.lead_frames > 480000 || timing.fade_frames > 48000) { return {AudioLoopStatus::invalid_value, 0}; }
+        timing.lead_frames > 10ULL * (*clip).rate() || timing.fade_frames > (*clip).rate()) {
+        return {AudioLoopStatus::invalid_value, 0};
+    }
     LoopCommandCell command{};
     command.kind = audio_experiment::CommandKind::change;
     command.target = timing.bar_frames;
@@ -374,11 +359,11 @@ struct AudioLoopTransportTestAccess final {
         audio_loop_test_engine_failure(*(*transport.state_).engine, failure);
     }
     static AudioLoopStatus render(AudioLoopTransport& transport, std::span<float> samples) {
-        if (!transport.state_ || samples.size() % 2 != 0) { return AudioLoopStatus::invalid_value; }
-        ma_engine* engine_node = (*transport.state_).native_engine;
-        const ma_result rendered = ma_engine_read_pcm_frames(engine_node, samples.data(), samples.size() / 2, nullptr);
-        const AudioLoopStatus result = rendered == MA_SUCCESS ? AudioLoopStatus::ok : AudioLoopStatus::backend_error;
-        return result;
+        if (!transport.state_ || samples.size() % 2 != 0 || !(*transport.state_).engine) {
+            return AudioLoopStatus::invalid_value;
+        }
+        (*(*transport.state_).engine).mix(samples);
+        return AudioLoopStatus::ok;
     }
 };
 void audio_loop_test_fail(AudioLoopTransport& transport, AudioStatus failure) {

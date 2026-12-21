@@ -36,6 +36,35 @@ using namespace input_control_detail;
 
 namespace {
 
+// Selection geometry stays per cluster for the public layout queries.
+// For paint, adjacent clusters form one band. Compositing each cluster
+// separately would leave faint seams on fractional advances. A bidi
+// run may move in either direction or leave real gaps between spans.
+std::size_t join_selection_bands(std::vector<Rect>& boxes) noexcept {
+    std::size_t count = 0U;
+    for (const Rect box : boxes) {
+        if (box.empty()) {
+            continue;
+        }
+        if (count > 0U) {
+            Rect& last = boxes[count - 1U]; // index: the last box kept, count > 0 checked above
+            // One coordinate conversion and an addition can round the
+            // shared edge on opposite sides of its layout position.
+            constexpr double slack = 8.0 * std::numeric_limits<double>::epsilon();
+            const double scale = std::max({1.0, std::abs(last.right()), std::abs(box.right())});
+            const double tolerance = scale * slack;
+            const bool same_line = std::abs(box.y - last.y) <= slack && std::abs(box.height - last.height) <= slack;
+            if (same_line && box.x <= last.right() + tolerance && last.x <= box.right() + tolerance) {
+                last = Rect::united(last, box);
+                continue;
+            }
+        }
+        boxes[count] = box;
+        ++count;
+    }
+    return count;
+}
+
 // The device extent of a logical one at `scale`, rounded outward; zero when
 // it is empty or does not fit (as ContentSurface sizes its region).
 [[nodiscard]] std::uint32_t editor_device_extent(double logical, double scale) noexcept {
@@ -1037,8 +1066,9 @@ void ContentTextEditor::on_paint(Painter& painter, Rect local_damage) {
     if (!paints_selection() || !layout_current()) {
         return;
     }
-    const std::vector<Rect> highlight = selection_rectangles();
-    for (std::size_t line = 0U; line < highlight.size(); ++line) {
+    std::vector<Rect> highlight = selection_rectangles();
+    const std::size_t bands = join_selection_bands(highlight);
+    for (std::size_t line = 0U; line < bands; ++line) {
         PartPaint plate;
         plate.family = ControlVisualRole::selection;
         plate.role = PartRole::selection;

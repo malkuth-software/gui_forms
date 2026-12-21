@@ -163,8 +163,10 @@ private:
 
     // One worker's scratch per task slot, the calling thread's first.
     std::vector<std::unique_ptr<FrameWorker>> workers_{};
-    // A segment's tasks, sorted by level and order, reused.
-    std::vector<FrameTask> tasks_{};
+    // A segment's tasks, sorted by level and order, reused. FrameTask is
+    // incomplete here: no brace initializer, which in libstdc++ (Haiku)
+    // instantiates the vector's destructor at the declaration.
+    std::vector<FrameTask> tasks_;
     // Per batch item: whether a kernel draws it, and its input's index in
     // inputs_ (frame_no_input otherwise). Reused across draws.
     std::vector<std::uint8_t> takes_{};

@@ -863,12 +863,18 @@ private:
         double first{};
         double first_minimum{};
         double second_minimum{};
+        // The largest sizes along the split; infinity bounds nothing.
+        double first_maximum{};
+        double second_maximum{};
     };
     // A subtree's minimum size; `present` is false when every stack in it is
     // collapsed (it then takes no space).
     struct Extent final {
         bool present{};
         Size minimum{};
+        // The largest size it may take along a split in each dimension;
+        // infinity bounds nothing (DockPanelDescriptor::maximum_size).
+        Size maximum{};
     };
     struct CaptionGeometry final {
         Rect caption{};
@@ -926,6 +932,7 @@ private:
     void finish_layout_pass(const PreviousPass& previous, Size surface, bool focus_was_inside);
     [[nodiscard]] Extent extent_of(DockNodeId node, std::span<const DockNodeId> collapsed) const;
     [[nodiscard]] Size stack_minimum(const DockNode& node) const;
+    [[nodiscard]] Size stack_maximum(const DockNode& node) const;
     [[nodiscard]] std::vector<DockNodeId> plan_collapse(Size available) const;
     void place(DockNodeId node, Rect bounds, std::span<const DockNodeId> collapsed);
     [[nodiscard]] CaptionGeometry caption_geometry(Rect caption, bool pin, bool close) const;
@@ -1357,11 +1364,22 @@ private:
     Hit hot_{};
     Hit pressed_{};
     std::size_t keyboard_seam_{};
-    // The seam drag: the seam and the pointer's offset from the first
-    // child's end along the axis.
-    bool seam_captured_{};
-    std::size_t drag_seam_{};
-    double drag_offset_{};
+    // The resize drag under way (state-machine audit: one choice, so a seam
+    // and the flyout's grip are never dragged at once): none, a seam (the
+    // seam and the pointer's offset from the first child's end along the
+    // axis) or the flyout's grip (the extent and the pointer where it
+    // started).
+    struct SeamDrag final {
+        std::size_t seam{};
+        double offset{};
+    };
+    struct GripDrag final {
+        double start_extent{};
+        Point origin{};
+    };
+    std::variant<std::monostate, SeamDrag, GripDrag> resize_drag_{};
+    [[nodiscard]] const SeamDrag* seam_drag() const noexcept { return std::get_if<SeamDrag>(&resize_drag_); }
+    [[nodiscard]] const GripDrag* grip_drag() const noexcept { return std::get_if<GripDrag>(&resize_drag_); }
     // The window whose focus the site follows and whose regions it set.
     Window* followed_window_{};
     std::vector<Control::WeakPtr> registered_regions_{};
@@ -1464,10 +1482,6 @@ private:
     // A side tab's press opened the flyout: the strip's focus that follows
     // is sent on into it, until the release.
     bool flyout_focus_pending_{};
-    // The grip drag: the extent and the pointer where it started.
-    bool grip_captured_{};
-    double grip_start_extent_{};
-    Point grip_origin_{};
     // Kept for its storage: the tree arranged without collapsing, to find
     // the edge of each collapsed stack.
     std::vector<DockArrangedNode> arranged_scratch_{};

@@ -5,6 +5,7 @@
 #include "gui_forms/scheduler.hpp"
 
 #include <chrono>
+#include <cstdint>
 
 namespace gui_forms {
 
@@ -113,10 +114,15 @@ private:
     double visible_origin_{3.0};
     double visible_width_{3.0};
     bool collapsed_{};
-    bool near_{};
-    bool hot_{};
-    bool dragging_{};
-    bool actuator_pressed_{};
+    // Where the pointer is (state-machine audit: hot was only ever set with
+    // near): away (outside the window), near (in it) or over (within the
+    // grip's reach).
+    enum class Reach : std::uint8_t { away, near, over };
+    Reach reach_{Reach::away};
+    // What holds the grip: nothing, the seam drag the drag engine runs, or a
+    // press on the collapse tab (the owner starts neither during the other).
+    enum class Hold : std::uint8_t { none, dragging, actuator_pressed };
+    Hold hold_{Hold::none};
     bool focused_{};
     FrameInterval transition_duration_{std::chrono::milliseconds(90)};
     AnimationTimeline transition_timeline_;

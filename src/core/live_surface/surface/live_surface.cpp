@@ -325,6 +325,14 @@ void LiveSurface::decline_presentation(const void* const presenter, const LiveSu
     state.presentation_region = Rect::united(state.presentation_region, frame.damage());
 }
 
+void LiveSurface::release_presenter() noexcept {
+    if (!state_) {
+        return;
+    }
+    const stxlib::ScopedLock lock((*state_).mutex);
+    (*state_).presenter = nullptr;
+}
+
 namespace {
 
 // The tag of the frame acquire_latest() would return: the published one, or

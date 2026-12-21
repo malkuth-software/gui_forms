@@ -16,7 +16,7 @@ gui_forms::ColorDialog
    The host's dialog for choosing a color.
 
    .. gf-preview:: controls/color_dialog
-      :alt: A ColorDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ColorDialog as the stock specimen shows it, in GUI.Theme.
 
    A color dialog asks the user for a color, as Windows Forms' ColorDialog
    does. It holds its settings (a title, the color it starts with and whether

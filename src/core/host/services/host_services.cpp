@@ -677,6 +677,171 @@ HostServiceStatus HostServices::open_url_impl(std::string_view) {
 }
 #endif
 
+namespace {
+
+// Marks a print job or page setup running for its call, however it ends.
+class PrintingScope final {
+public:
+    explicit PrintingScope(bool& running) noexcept : running_(running) { running_ = true; }
+    ~PrintingScope() { running_ = false; }
+    PrintingScope(const PrintingScope&) = delete;
+    PrintingScope& operator=(const PrintingScope&) = delete;
+    PrintingScope(PrintingScope&&) = delete;
+    PrintingScope& operator=(PrintingScope&&) = delete;
+
+private:
+    bool& running_;
+};
+
+} // namespace
+
+HostPrintResult HostServices::print_sheets(const HostPrintRequest& request) {
+    HostPrintResult result{};
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    // Not compiled (cmake/HighIntegrity.cmake): the capability is never
+    // reported, so this refuses as unsupported.
+    static_cast<void>(request);
+    result.status = validate_request(HostCapability::printing);
+    return result;
+#else
+    result.status = validate_request(HostCapability::printing);
+    if (!result.status.accepted()) {
+        return result;
+    }
+    const bool own_dialog = supports(HostCapability::print_dialog);
+    const bool sheet_valid = std::isfinite(request.sheet.width) && std::isfinite(request.sheet.height) &&
+                             request.sheet.width > 0.0 && request.sheet.height > 0.0 &&
+                             request.sheet.width <= maximum_print_sheet_side &&
+                             request.sheet.height <= maximum_print_sheet_side;
+    if (request.source == nullptr || !sheet_valid || (!own_dialog && !valid_print_settings(request.settings))) {
+        result.status = reject(HostServiceError::invalid_argument);
+        return result;
+    }
+    const std::size_t sheets = (*request.source).sheet_count();
+    if (sheets == 0U || sheets > maximum_print_sheets) {
+        result.status = reject(HostServiceError::invalid_argument);
+        return result;
+    }
+    if (request.title.size() > maximum_print_title_bytes) {
+        result.status = reject(HostServiceError::too_large);
+        return result;
+    }
+    if (!valid_utf8(request.title)) {
+        result.status = reject(HostServiceError::invalid_utf8);
+        return result;
+    }
+    if (printing_) {
+        result.status = reject(HostServiceError::modal_limit);
+        return result;
+    }
+    // The host's dialog is modal: no pointer interaction runs across it.
+    revoke_cursor_interaction(CursorError::denied);
+    {
+        const PrintingScope running(printing_);
+        result = print_sheets_impl(request);
+    }
+    if (!result.status.accepted()) {
+        ++snapshot_.rejected_requests;
+        result.completed = false;
+        return result;
+    }
+    if (result.completed && !own_dialog) {
+        print_settings_ = request.settings;
+    }
+    return result;
+#endif
+}
+
+HostPrintResult HostServices::show_page_setup() {
+    HostPrintResult result{};
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    result.status = validate_request(HostCapability::print_dialog);
+    return result;
+#else
+    result.status = validate_request(HostCapability::print_dialog);
+    if (!result.status.accepted()) {
+        return result;
+    }
+    if (printing_) {
+        result.status = reject(HostServiceError::modal_limit);
+        return result;
+    }
+    revoke_cursor_interaction(CursorError::denied);
+    {
+        const PrintingScope running(printing_);
+        result = show_page_setup_impl();
+    }
+    if (!result.status.accepted()) {
+        ++snapshot_.rejected_requests;
+        result.completed = false;
+    }
+    return result;
+#endif
+}
+
+HostPrintersResult HostServices::list_printers() {
+    HostPrintersResult result{};
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    result.status = validate_request(HostCapability::printing);
+    return result;
+#else
+    result.status = validate_request(HostCapability::printing);
+    if (!result.status.accepted()) {
+        return result;
+    }
+    if (supports(HostCapability::print_dialog)) {
+        result.status = reject(HostServiceError::unsupported);
+        return result;
+    }
+    result = list_printers_impl();
+    if (!result.status.accepted()) {
+        ++snapshot_.rejected_requests;
+        result.printers.clear();
+        return result;
+    }
+    // Only names a job could be printed with.
+    std::vector<std::string> kept;
+    kept.reserve(result.printers.size());
+    for (std::string& name : result.printers) {
+        HostPrintSettings probe{};
+        probe.printer = name;
+        if (!name.empty() && valid_print_settings(probe)) {
+            kept.push_back(std::move(name));
+        }
+    }
+    result.printers = std::move(kept);
+    return result;
+#endif
+}
+
+bool HostServices::remember_print_settings(const HostPrintSettings& settings) {
+    if (!valid_print_settings(settings)) {
+        return false;
+    }
+    print_settings_ = settings;
+    return true;
+}
+
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+HostPrintResult HostServices::print_sheets_impl(const HostPrintRequest&) {
+    HostPrintResult refused{};
+    refused.status.error = HostServiceError::unsupported;
+    return refused;
+}
+
+HostPrintResult HostServices::show_page_setup_impl() {
+    HostPrintResult refused{};
+    refused.status.error = HostServiceError::unsupported;
+    return refused;
+}
+
+HostPrintersResult HostServices::list_printers_impl() {
+    HostPrintersResult refused{};
+    refused.status.error = HostServiceError::unsupported;
+    return refused;
+}
+#endif
+
 HostServiceStatus HostServices::set_relative_pointer_impl(const HostRelativePointerRequest&) {
     return {HostServiceError::unsupported};
 }
@@ -684,6 +849,10 @@ HostServiceStatus HostServices::set_relative_pointer_impl(const HostRelativePoin
 HostServiceStatus HostServices::warp_pointer_impl(Point) {
     return {HostServiceError::unsupported};
 }
+
+void HostServices::end_composition() noexcept { end_composition_impl(); }
+
+void HostServices::end_composition_impl() noexcept {}
 
 HostClipboardTextResult HostServices::read_clipboard_text() {
 #if defined(GUI_FORMS_HIGH_INTEGRITY) && !defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)

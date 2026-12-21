@@ -16,7 +16,7 @@ gui_forms::DockWorkspace
    A docking workspace: the layout, the panels and their factories, and which panel and document are active.
 
    .. gf-preview:: controls/dock_workspace
-      :alt: A DockWorkspace as the stock specimen shows it, in the windows-professional theme.
+      :alt: A DockWorkspace as the stock specimen shows it, in GUI.Theme.
 
    A workspace owns a :cpp:class:`DockLayout <gui_forms::DockLayout>` and, for every panel the program registers,
    its title and a factory that builds its content the first time the panel is

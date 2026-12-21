@@ -3,6 +3,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../support/drawing_support.hpp"
 #include "../support/remap_lookup.hpp"
+#include <stxlib/inline_vector.hpp>
 #include <cstddef>
 #include <cstdint>
 
@@ -228,25 +229,30 @@ std::unique_ptr<Bitmap> Bitmap::thumbnail(std::uint32_t width,
         return result;
     }
     constexpr std::uint32_t strip = 256;
-    stx::Array<std::uint32_t, strip> offsets{};
+    // The strip's source byte offsets: a push past the strip refuses, so
+    // the map never passes its storage.
+    stxlib::InlineVector<std::uint32_t, strip> offsets{};
     for (std::uint32_t first = 0; first < width; first += strip) {
         const std::uint32_t count = std::min(strip, width - first);
+        offsets.clear();
         for (std::uint32_t x = 0; x < count; ++x) {
             const std::uint64_t position = static_cast<std::uint64_t>(first + x) * source.width;
-            offsets.elements[x] = 4U * static_cast<std::uint32_t>(position / width);
+            static_cast<void>(offsets.push(4U * static_cast<std::uint32_t>(position / width)));
         }
         for (std::uint32_t y = 0; y < height; ++y) {
             const std::size_t source_y = static_cast<std::size_t>(
                 (static_cast<std::uint64_t>(y) * source.height) / height);
             const std::byte* const row = source.data() + source_y * source.row_bytes;
             std::byte* const output = target.data() + y * target.row_bytes + 4U * first;
-            for (std::uint32_t x = 0; x < count; ++x) {
-                const std::byte* const pixel = row + offsets.elements[x];
+            std::byte* written = output;
+            for (const std::uint32_t offset : offsets) {
+                const std::byte* const pixel = row + offset;
                 const std::byte alpha = pixel[3];
-                output[4U * x] = std::min(pixel[0], alpha);
-                output[4U * x + 1U] = std::min(pixel[1], alpha);
-                output[4U * x + 2U] = std::min(pixel[2], alpha);
-                output[4U * x + 3U] = alpha;
+                written[0] = std::min(pixel[0], alpha);
+                written[1] = std::min(pixel[1], alpha);
+                written[2] = std::min(pixel[2], alpha);
+                written[3] = alpha;
+                written += 4U;
             }
         }
     }

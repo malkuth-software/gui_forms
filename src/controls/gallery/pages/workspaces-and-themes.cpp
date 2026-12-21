@@ -2,6 +2,7 @@
 #include "demo_parts.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/commands/gallery_command/gallery_command.hpp"
+#include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/dock_site.hpp"
@@ -31,9 +32,9 @@
 // - Workspaces: one DockWorkspace with named layouts saved for three
 //   tasks (coding, debugging, writing) and switched by a ChoiceGroup; "Save
 //   as Custom" keeps the arrangement the user made (WorkspaceManager).
-// - Theme gallery: a RibbonGallery of the familiar themes; hovering an item
-//   previews it on a group of sample controls (set_theme_override) and a
-//   click keeps it (the skin gallery).
+// - Theme gallery: a drop-down RibbonGallery of the familiar themes under a
+//   button; hovering an item previews it on a group of sample controls
+//   (set_theme_override) and a click keeps it (the skin gallery).
 // - AI chat panel: a transcript, a prompt box and a reply that streams in
 //   word by word from a local canned responder, which needs no service. The
 //   full chat stress demonstrator lives in the demonstrators repository
@@ -125,6 +126,7 @@ public:
         on((*theme_command_).preview_requested(), *this, &WorkspacesAndThemesPage::on_theme_preview);
         on((*theme_command_).preview_cancelled(), *this, &WorkspacesAndThemesPage::on_theme_cancel);
         on((*theme_command_).value_changed(), *this, &WorkspacesAndThemesPage::on_theme_value);
+        on((*theme_button_).clicked(), *this, &WorkspacesAndThemesPage::on_theme_button);
         on((*chat_send_).clicked(), *this, &WorkspacesAndThemesPage::on_chat_send);
         on((*chat_prompt_).committed(), *this, &WorkspacesAndThemesPage::on_chat_send);
     }
@@ -224,13 +226,12 @@ private:
         body.add_at(box, {640.0, 92.0, 336.0, 300.0});
         theme_command_ = gui_forms::detail::make_library_shared<GalleryCommand>(
             gui_forms::detail::make_library_shared<Command>("gallery.workspaces.themes.command", "Theme"));
-        theme_gallery_ = make_control<RibbonGallery>(StableId("gallery.workspaces.themes.gallery"));
+        theme_gallery_ =
+            make_control<RibbonGallery>(StableId("gallery.workspaces.themes.gallery"), RibbonGalleryForm::drop_down);
         (*theme_gallery_).accessible_name = "Themes";
-        (*theme_gallery_).item_size = Size{100.0, 26.0};
+        (*theme_gallery_).item_size = Size{140.0, 18.0};
         (*theme_gallery_).show_labels = true;
-        (*theme_gallery_).visible_rows = 2U;
-        (*theme_gallery_).set_column_range(2U, 3U);
-        (*theme_gallery_).columns = 3U;
+        (*theme_gallery_).set_drop_down_size(3U, 2U);
         std::vector<RibbonGalleryCategory> categories{{"familiar", "Familiar themes"}};
         std::vector<RibbonGalleryItem> items{};
         for (const BuiltInTheme& theme : built_in_themes()) {
@@ -239,7 +240,8 @@ private:
         }
         (*theme_gallery_).set_items(std::move(categories), std::move(items));
         (*theme_gallery_).command = theme_command_;
-        (*box).add_at(theme_gallery_, {12.0, 28.0, 312.0, 64.0});
+        theme_button_ = make_control<Button>(StableId("gallery.workspaces.themes.choose"), "Choose a theme");
+        (*box).add_at(theme_button_, {12.0, 40.0, 160.0, 28.0});
 
         theme_sample_ = group("gallery.workspaces.themes.sample", "Preview", {312.0, 160.0});
         (*box).add_at(theme_sample_, {12.0, 100.0, 312.0, 160.0});
@@ -258,6 +260,15 @@ private:
         (*theme_sample_).add_at(track, {12.0, 108.0, 288.0, 28.0});
         theme_label_ = label("gallery.workspaces.themes.value", "Kept: the Gallery's own theme", 10.0, 400, "muted");
         (*box).add_at(theme_label_, {12.0, 266.0, 312.0, 22.0});
+    }
+
+    // The button opens the gallery under it, and closes it again.
+    void on_theme_button(ButtonBase&) {
+        if ((*theme_gallery_).overlay_open()) {
+            (*theme_gallery_).close_overlay();
+            return;
+        }
+        static_cast<void>((*theme_gallery_).open_overlay(theme_button_));
     }
 
     void on_theme_preview(const GalleryPreview& preview) {
@@ -407,6 +418,7 @@ private:
 
     std::shared_ptr<GalleryCommand> theme_command_;
     std::shared_ptr<RibbonGallery> theme_gallery_;
+    std::shared_ptr<Button> theme_button_;
     std::shared_ptr<LayoutGroup> theme_sample_;
     std::shared_ptr<Label> theme_label_;
     std::string kept_theme_{};

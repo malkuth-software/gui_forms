@@ -152,6 +152,10 @@ void gf_kit_automation(gf_kit* kit);
  * slot, in a scratch folder, with no window running except for the grid and
  * dock layouts. */
 void gf_kit_settings(gf_kit* kit);
+/* Device audio (GF_TABLE_AUDIO, since 1.10) on the null backend: the
+ * refusals, the device list, a callback stream and a blocking stream. It
+ * loads its own table, which a library built without audio lacks. */
+void gf_kit_audio(gf_kit* kit);
 /* A dock workspace's panels and layout (GF_TABLE_DOCKING), with no window
  * running. */
 void gf_kit_docking(gf_kit* kit);

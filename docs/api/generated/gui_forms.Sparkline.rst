@@ -16,7 +16,7 @@ gui_forms::Sparkline
    A word-sized trend line: the newest values drawn as one line across the control, with a dot on the newest.
 
    .. gf-preview:: controls/sparkline
-      :alt: A Sparkline as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Sparkline as the stock specimen shows it, in GUI.Theme.
 
    A sparkline keeps the newest :cpp:member:`capacity <gui_forms::Sparkline::capacity>` values in a ring and draws them
    across its bounds, the newest at the right, scaled to their own minimum and

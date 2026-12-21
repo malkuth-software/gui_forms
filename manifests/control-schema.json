@@ -52,7 +52,7 @@
       {
         "name": "dithered_bulge",
         "introduced": "0.1",
-        "roles": ["face", "actuator"],
+        "roles": ["face", "actuator", "selection"],
         "states_read": ["pressed", "active_tool"],
         "inputs_read": [],
         "cost": {"per_device_pixel": 90, "fixed": 64, "preparation_per_device_pixel": 250},
@@ -197,7 +197,7 @@
       {
         "name": "material",
         "introduced": "0.2",
-        "roles": ["region", "face", "actuator", "well", "track", "thumb", "chip", "plot"],
+        "roles": ["region", "face", "actuator", "well", "track", "thumb", "chip", "plot", "selection"],
         "states_read": ["hot", "pressed", "captured", "selected", "checked", "current", "open", "active_tool", "focus_visible", "preselect", "disabled", "unavailable"],
         "inputs_read": [],
         "cost": {"per_device_pixel": 512, "fixed": 64, "preparation_per_device_pixel": 0},
@@ -403,6 +403,32 @@
           {"name": "tight_shadow", "kind": "number", "minimum": 0, "maximum": 1, "default": 0.2, "animated": false},
           {"name": "shadow_fade", "kind": "number", "minimum": 0, "maximum": 2, "default": 0.85, "animated": false},
           {"name": "sweep", "kind": "number", "minimum": 5, "maximum": 175, "default": 58, "animated": false}
+        ]
+      },
+      {
+        "name": "dithered_plate",
+        "introduced": "0.3",
+        "roles": ["face", "actuator", "selection"],
+        "states_read": ["pressed"],
+        "inputs_read": [],
+        "cost": {"per_device_pixel": 90, "fixed": 64, "preparation_per_device_pixel": 250},
+        "outsets": [0, 0, 0, 0],
+        "parameters": [
+          {"name": "plate_top", "kind": "colour", "default": "#ffedbaff", "animated": false},
+          {"name": "plate_bottom", "kind": "colour", "default": "#ffcf66ff", "animated": false},
+          {"name": "plate_border", "kind": "colour", "default": "#c49332ff", "animated": false},
+          {"name": "plate_pressed_top", "kind": "colour", "default": "#f6c15bff", "animated": false},
+          {"name": "plate_pressed_bottom", "kind": "colour", "default": "#ffe297ff", "animated": false},
+          {"name": "lit_1", "kind": "colour", "default": "#ffeab0ff", "animated": false},
+          {"name": "lit_2", "kind": "colour", "default": "#fff4d4ff", "animated": false},
+          {"name": "lit_3", "kind": "colour", "default": "#fffcf0ff", "animated": false},
+          {"name": "body_1", "kind": "colour", "default": "#facd68ff", "animated": false},
+          {"name": "body_2", "kind": "colour", "default": "#ffdc8cff", "animated": false},
+          {"name": "body_3", "kind": "colour", "default": "#ffe8b2ff", "animated": false},
+          {"name": "shaded_1", "kind": "colour", "default": "#e8ac3eff", "animated": false},
+          {"name": "shaded_2", "kind": "colour", "default": "#ce8e28ff", "animated": false},
+          {"name": "shaded_3", "kind": "colour", "default": "#aa7018ff", "animated": false},
+          {"name": "plate_backing", "kind": "number", "minimum": 0, "maximum": 1, "default": 1, "animated": false}
         ]
       }
     ],
@@ -5580,7 +5606,7 @@
         {"name": "focus", "role": "focus", "composed_from": null, "states": []}
       ],
       "states": ["normal", "hot", "pressed", "checked", "indeterminate", "enabled", "disabled", "focused", "focus_visible", "open", "closed"],
-      "custom_states": [],
+      "custom_states": ["toggle"],
       "item_systems": [],
       "properties": [
         {"name": "accessible_description", "kind": "text", "category": "Accessibility", "enumeration": null, "choices": [], "readable": true, "writable": true, "bindable": false, "nullable": false, "serialization": "visible"},
@@ -5695,7 +5721,7 @@
         {"name": "focus", "role": "focus", "composed_from": null, "states": []}
       ],
       "states": ["normal", "hot", "pressed", "checked", "enabled", "disabled", "focused", "focus_visible", "open", "closed"],
-      "custom_states": ["lamp"],
+      "custom_states": ["lamp", "toggle"],
       "item_systems": [],
       "properties": [
         {"name": "accessible_description", "kind": "text", "category": "Accessibility", "enumeration": null, "choices": [], "readable": true, "writable": true, "bindable": false, "nullable": false, "serialization": "visible"},
@@ -9360,7 +9386,8 @@
         {"name": "vertical_thumb", "role": "thumb", "composed_from": null, "states": ["hot", "pressed", "captured"]},
         {"name": "vertical_increment_arrow", "role": "actuator", "composed_from": "button", "states": ["hot", "pressed"]},
         {"name": "scroll_corner", "role": "face", "composed_from": null, "states": []},
-        {"name": "focus", "role": "focus", "composed_from": null, "states": []}
+        {"name": "focus", "role": "focus", "composed_from": null, "states": []},
+        {"name": "face", "role": "face", "composed_from": null, "states": []}
       ],
       "states": ["normal", "pressed", "captured", "enabled", "disabled", "focused", "focus_visible"],
       "custom_states": [],
@@ -9480,7 +9507,8 @@
         {"name": "vertical_thumb", "role": "thumb", "composed_from": null, "states": ["hot", "pressed", "captured"]},
         {"name": "vertical_increment_arrow", "role": "actuator", "composed_from": "button", "states": ["hot", "pressed"]},
         {"name": "scroll_corner", "role": "face", "composed_from": null, "states": []},
-        {"name": "focus", "role": "focus", "composed_from": null, "states": []}
+        {"name": "focus", "role": "focus", "composed_from": null, "states": []},
+        {"name": "face", "role": "face", "composed_from": null, "states": []}
       ],
       "states": ["normal", "pressed", "captured", "enabled", "disabled", "focused", "focus_visible"],
       "custom_states": [],
@@ -9602,7 +9630,8 @@
         {"name": "vertical_thumb", "role": "thumb", "composed_from": null, "states": ["hot", "pressed", "captured"]},
         {"name": "vertical_increment_arrow", "role": "actuator", "composed_from": "button", "states": ["hot", "pressed"]},
         {"name": "scroll_corner", "role": "face", "composed_from": null, "states": []},
-        {"name": "focus", "role": "focus", "composed_from": null, "states": []}
+        {"name": "focus", "role": "focus", "composed_from": null, "states": []},
+        {"name": "face", "role": "face", "composed_from": null, "states": []}
       ],
       "states": ["normal", "pressed", "captured", "enabled", "disabled", "focused", "focus_visible"],
       "custom_states": [],
@@ -13156,6 +13185,14 @@
       ]
     },
     {
+      "id": "print_dialog",
+      "type": "PrintDialog",
+      "kind": "component",
+      "interactions": [
+        {"name": "closed", "payload": "PrintDialogResult", "mutable_payload": false}
+      ]
+    },
+    {
       "id": "task_dialog",
       "type": "TaskDialog",
       "kind": "control",
@@ -16134,8 +16171,11 @@
         {"name": "navigated", "payload": "std::string", "mutable_payload": false},
         {"name": "external_link", "payload": "HelpLinkActivation", "mutable_payload": true},
         {"name": "popup_requested", "payload": "HelpLinkActivation", "mutable_payload": true},
+        {"name": "show_requested", "payload": "HelpLinkActivation", "mutable_payload": true},
         {"name": "print_requested", "payload": "HelpPrintRequest", "mutable_payload": true},
-        {"name": "bookmarks_changed", "payload": "std::vector<std::string>", "mutable_payload": false},
+        {"name": "status_changed", "payload": "std::string", "mutable_payload": false},
+        {"name": "presentation_requested", "payload": "", "mutable_payload": false},
+        {"name": "close_requested", "payload": "", "mutable_payload": false},
         {"name": "built_in_language_requested", "payload": "", "mutable_payload": false}
       ]
     },
@@ -16146,7 +16186,9 @@
       "interactions": [
         {"name": "external_link", "payload": "HelpLinkActivation", "mutable_payload": true},
         {"name": "print_requested", "payload": "HelpPrintRequest", "mutable_payload": true},
-        {"name": "bookmarks_changed", "payload": "std::vector<std::string>", "mutable_payload": false}
+        {"name": "presentation_changed", "payload": "", "mutable_payload": false},
+        {"name": "docked_close_requested", "payload": "", "mutable_payload": false},
+        {"name": "docked_shown", "payload": "", "mutable_payload": false}
       ]
     },
     {

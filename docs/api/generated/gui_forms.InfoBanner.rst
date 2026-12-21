@@ -16,7 +16,7 @@ gui_forms::InfoBanner
    A message strip across a form or a page, such as "Changes saved" or "Connection lost; retrying".
 
    .. gf-preview:: controls/info_banner
-      :alt: A InfoBanner as the stock specimen shows it, in the windows-professional theme.
+      :alt: A InfoBanner as the stock specimen shows it, in GUI.Theme.
 
    The banner draws its severity's icon and a keyline along its start edge,
    then the :cpp:member:`title <gui_forms::InfoBanner::title>` and the :cpp:member:`message <gui_forms::InfoBanner::message>` on a line each, then the optional action

@@ -16,7 +16,7 @@ gui_forms::HelpBook
    The help topic pane: one help page on paper, with its title over a rule, collapsible sections under topic bars, callouts, links and PNG images, tables, definition lists, code colored by token, signatures and linked cards, with find in page.
 
    .. gf-preview:: controls/help_book
-      :alt: A HelpBook as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HelpBook as the stock specimen shows it, in GUI.Theme.
 
    The book shows a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>` and scrolls vertically. It never opens a
    link itself: it raises :cpp:func:`link_activated <gui_forms::HelpBook::link_activated>`, and the control or program that
@@ -40,6 +40,8 @@ gui_forms::HelpBook
          Whether the close mark shows at the upper left, as in a docked book.
          :cpp:func:`set_close_visible <gui_forms::HelpBook::set_close_visible>` changes it.
 
+      **right_to_left** : ``bool``
+
       **labels** : ``HelpBookLabels``
          The words the book shows for its callouts and its close mark
          (:cpp:class:`HelpBookLabels <gui_forms::HelpBookLabels>`: ``Note``, ``Tip``, ``Caution`` and ``Close help`` by
@@ -51,6 +53,10 @@ gui_forms::HelpBook
 
       **find_position** : ``std::size_t``, read-only
          The current match, counted from 1, or 0 when there is none.
+
+      **has_selection** : ``bool``, read-only
+
+      **selected_text** : ``std::string``, read-only
 
       **focused_stop** : ``stxlib::Optional<std::size_t>``, read-only
          The link or topic bar keyboard focus is on, as an index into the book's
@@ -126,6 +132,12 @@ gui_forms::HelpBook
         - Makes the previous match current, wrapping from the first to the last, and scrolls it into view, opening the sections around it.
       * - :cpp:func:`clear_find <gui_forms::HelpBook::clear_find>`
         - Drops every find mark: :cpp:func:`find_count <gui_forms::HelpBook::find_count>` and :cpp:func:`find_position <gui_forms::HelpBook::find_position>` become 0.
+      * - :cpp:func:`select_all <gui_forms::HelpBook::select_all>`
+        - The selection (see above).
+      * - :cpp:func:`clear_selection <gui_forms::HelpBook::clear_selection>`
+        -  
+      * - :cpp:func:`copy <gui_forms::HelpBook::copy>`
+        -  
       * - :cpp:func:`mark_visited <gui_forms::HelpBook::mark_visited>`
         - Adds one topic target to the visited set and repaints; nothing when it is already there.
       * - :cpp:func:`visited <gui_forms::HelpBook::visited>`
@@ -212,6 +224,12 @@ gui_forms::HelpBook
 
       Sets :cpp:func:`close_visible <gui_forms::HelpBook::close_visible>`; see the property's description above.
 
+   .. cpp:function:: bool right_to_left() const noexcept
+
+   .. cpp:function:: void set_right_to_left(bool right_to_left)
+
+      The page's language reads right to left (its locale file's direction="rtl"): prose lines run from the right edge. Code, tables and centred or right-aligned cells keep their own order.
+
    .. cpp:function:: const HelpBookLabels& labels() const noexcept
 
       The words the book shows for its callouts and its close mark
@@ -230,6 +248,10 @@ gui_forms::HelpBook
    .. cpp:function:: std::size_t find_position() const noexcept
 
       The current match, counted from 1, or 0 when there is none.
+
+   .. cpp:function:: bool has_selection() const noexcept
+
+   .. cpp:function:: std::string selected_text() const
 
    .. cpp:function:: stxlib::Optional<std::size_t> focused_stop() const noexcept
 
@@ -333,6 +355,14 @@ gui_forms::HelpBook
 
       Drops every find mark: :cpp:func:`find_count <gui_forms::HelpBook::find_count>` and :cpp:func:`find_position <gui_forms::HelpBook::find_position>` become 0.
 
+   .. cpp:function:: void select_all()
+
+      The selection (see above). selected_text is empty when nothing is selected; copy is false then, or when the book has no window or the window no host services, or the host refused.
+
+   .. cpp:function:: void clear_selection()
+
+   .. cpp:function:: bool copy()
+
    .. cpp:function:: void mark_visited(std::string_view target)
 
       Adds one topic target to the visited set and repaints; nothing when it
@@ -418,7 +448,7 @@ gui_forms::HelpBook
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_focus_changed(bool focused) override
 
@@ -538,7 +568,7 @@ gui_forms::HelpBook
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 21 supported, 0 deferred, 0 excluded, 14 unclassified; 35 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 21 supported, 0 deferred, 0 excluded, 19 unclassified; 40 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -575,6 +605,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
      - supported
    * - property
      - GUI.Forms-only
+     - ``has_selection``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``labels``
      - unclassified (untested)
    * - property
@@ -585,6 +619,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
      - GUI.Forms-only
      - ``page``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``selected_text``
+     - unclassified (untested)
    * - event
      - GUI.Forms-only
      - ``close_requested``
@@ -613,6 +651,14 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
      - GUI.Forms-only
      - ``clear_find``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``clear_selection``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``copy``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``find``
@@ -657,6 +703,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 21 s
      - GUI.Forms-only
      - ``section_open``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``select_all``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``set_highlight``

@@ -313,10 +313,8 @@ private:
 // The Windows-familiar `windows-professional` theme's definition, a copy
 // each call.
 [[nodiscard]] GUI_FORMS_API ThemeDefinition windows_professional_theme_definition();
-// The built-in default theme: GUI.Forms' own, `gui-forms`
-// (gui_forms_theme()), built once on the first call (thread-safe). It
-// seeds ApplicationResources, a SurfaceRoot without resources and the C
-// ABI's theme reset.
+// GUI.Theme in Depth, built once on first use. Application resources,
+// detached controls and the C ABI reset all start from this build.
 [[nodiscard]] GUI_FORMS_API std::shared_ptr<const Theme> default_theme();
 
 } // namespace gui_forms

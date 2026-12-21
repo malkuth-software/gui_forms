@@ -13,6 +13,8 @@
 #include <cstring>
 #include <exception>
 #include <type_traits>
+#include <stxlib/casts.hpp>
+#include <stxlib/text.hpp>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms::automation {
@@ -275,6 +277,23 @@ ToolRegistration ToolRegistry::add_inspect_section(std::string name, std::string
     return added;
 }
 
+ModelInspectSectionRegistration ToolRegistry::add_owned_inspect_section(std::string name, std::string description,
+                                                                       InspectSectionHandler handler, void* context) {
+    const std::string kept = name;
+    std::uint64_t serial = 0U;
+    ModelInspectSectionRegistration result{};
+    result.registration =
+        add_section_unrecorded(std::move(name), std::move(description), handler, context, &serial);
+    if (result.registration != ToolRegistration::added) {
+        if (this == &model_tool_registry()) {
+            record_refusal(kept, result.registration);
+        }
+        return result;
+    }
+    result.section = ModelInspectSection(ModelInspectSection::Key{}, *this, serial);
+    return result;
+}
+
 ToolRegistration ToolRegistry::add_unrecorded(ToolSpec spec, ToolHandler handler, void* context) {
     if (!valid_tool_name(spec.name)) {
         return ToolRegistration::invalid_name;
@@ -329,16 +348,22 @@ bool ToolRegistry::others_ended(const std::uint64_t serial, const stxlib::Thread
     return true;
 }
 
-bool ToolRegistry::remove(std::string_view name) {
+bool ToolRegistry::remove(std::string_view name) { return remove_matching(name, false, nullptr); }
+
+bool ToolRegistry::remove_with_context(std::string_view name, const void* context) {
+    return remove_matching(name, true, context);
+}
+
+bool ToolRegistry::remove_matching(std::string_view name, bool match_context, const void* context) {
     const stxlib::ThreadIdentity self = stxlib::current_thread();
     stxlib::ScopedLock lock(mutex_);
     std::uint64_t serial = 0U;
-    for (std::size_t index = 0U; index < tools_.size(); ++index) {
-        if (tools_[index].spec.name != name) {
+    for (std::vector<ToolEntry>::iterator entry = tools_.begin(); entry != tools_.end(); ++entry) {
+        if ((*entry).spec.name != name || (match_context && (*entry).context != context)) {
             continue;
         }
-        serial = tools_[index].serial;
-        tools_.erase(tools_.begin() + static_cast<std::ptrdiff_t>(index));
+        serial = (*entry).serial;
+        tools_.erase(entry);
         ++generation_;
         break;
     }
@@ -364,6 +389,11 @@ bool ToolRegistry::begin_call(RunningToolCall& call) {
     const stxlib::ScopedLock lock(mutex_);
     bool registered = false;
     for (const ToolEntry& entry : tools_) {
+        if (entry.serial == call.serial) {
+            registered = true;
+        }
+    }
+    for (const InspectSectionEntry& entry : sections_) {
         if (entry.serial == call.serial) {
             registered = true;
         }
@@ -409,7 +439,8 @@ void ToolRegistry::fill_specs(std::vector<ToolSpec>& specs) const {
 }
 
 ToolRegistration ToolRegistry::add_section_unrecorded(std::string name, std::string description,
-                                                      InspectSectionHandler handler, void* context) {
+                                                      InspectSectionHandler handler, void* context,
+                                                      std::uint64_t* const serial_out) {
     if (!valid_section_name(name)) {
         return ToolRegistration::invalid_name;
     }
@@ -425,20 +456,52 @@ ToolRegistration ToolRegistry::add_section_unrecorded(std::string name, std::str
     if (sections_.size() >= maximum_inspect_sections) {
         return ToolRegistration::full;
     }
-    sections_.push_back(InspectSectionEntry{std::move(name), std::move(description), handler, context});
+    const std::uint64_t serial = next_serial_;
+    ++next_serial_;
+    sections_.push_back(InspectSectionEntry{std::move(name), std::move(description), handler, context, this, serial});
+    if (serial_out != nullptr) {
+        *serial_out = serial;
+    }
     return ToolRegistration::added;
 }
 
 bool ToolRegistry::remove_inspect_section(std::string_view name) {
-    const stxlib::ScopedLock lock(mutex_);
+    stxlib::ScopedLock lock(mutex_);
     for (std::size_t index = 0U; index < sections_.size(); ++index) {
-        if (sections_[index].name != name) {
-            continue;
+        if (sections_[index].name == name) {
+            return remove_section_at(index, lock);
         }
-        sections_.erase(sections_.begin() + static_cast<std::ptrdiff_t>(index));
-        return true;
     }
     return false;
+}
+
+bool ToolRegistry::remove_inspect_section_serial(const std::uint64_t serial) {
+    stxlib::ScopedLock lock(mutex_);
+    for (std::size_t index = 0U; index < sections_.size(); ++index) {
+        if (sections_[index].serial == serial) {
+            return remove_section_at(index, lock);
+        }
+    }
+    return false;
+}
+
+bool ToolRegistry::remove_section_at(const std::size_t index, stxlib::ScopedLock& lock) {
+    const stxlib::ThreadIdentity self = stxlib::current_thread();
+    const std::uint64_t serial = sections_[index].serial;
+    sections_.erase(sections_.begin() + static_cast<std::ptrdiff_t>(index));
+    // As remove: a section's handler running on another thread (it holds a
+    // copied entry and its context) is waited for, so the owner may free
+    // the context once this returns; the calling thread's own call is below
+    // this frame and is not waited for.
+    for (RunningToolCall* const running : running_) {
+        if ((*running).serial == serial) {
+            (*running).withdrawn.store(true, std::memory_order_release);
+        }
+    }
+    const RemoveWait wait{this, serial, self};
+    // stxc-wait: join the removed section's calls on other threads; ended by their handlers' return
+    call_ended_.wait(lock, &removal_may_return, &wait);
+    return true;
 }
 
 bool ToolRegistry::find_inspect_section(std::string_view name, InspectSectionEntry& entry) const {
@@ -461,6 +524,46 @@ void ToolRegistry::fill_inspect_sections(std::vector<InspectSectionEntry>& secti
 std::uint64_t ToolRegistry::generation() const {
     const stxlib::ScopedLock lock(mutex_);
     const std::uint64_t generation = generation_;
+    return generation;
+}
+
+ToolRegistration ToolRegistry::add_skill(RegisteredSkill skill) {
+    const stxlib::ScopedLock lock(mutex_);
+    for (const RegisteredSkill& known : skills_) {
+        if (known.name == skill.name) {
+            return ToolRegistration::duplicate;
+        }
+    }
+    if (skills_.size() >= maximum_model_skills) {
+        return ToolRegistration::full;
+    }
+    skills_.push_back(std::move(skill));
+    ++skill_generation_;
+    return ToolRegistration::added;
+}
+
+bool ToolRegistry::remove_skill(const std::string_view name) {
+    const stxlib::ScopedLock lock(mutex_);
+    std::vector<RegisteredSkill>::iterator at = skills_.begin();
+    while (at != skills_.end() && (*at).name != name) {
+        ++at;
+    }
+    if (at == skills_.end()) {
+        return false;
+    }
+    skills_.erase(at);
+    ++skill_generation_;
+    return true;
+}
+
+void ToolRegistry::fill_skills(std::vector<RegisteredSkill>& skills) const {
+    const stxlib::ScopedLock lock(mutex_);
+    skills = skills_;
+}
+
+std::uint64_t ToolRegistry::skill_generation() const {
+    const stxlib::ScopedLock lock(mutex_);
+    const std::uint64_t generation = skill_generation_;
     return generation;
 }
 
@@ -724,13 +827,104 @@ struct InspectTurn final {
 } // namespace
 
 std::string call_inspect_section(const InspectSectionEntry& entry, const InspectRequest& request) {
+    ToolRegistry* const registry = entry.registry;
+    if (registry == nullptr) {
+        const InspectTurn untracked{&entry, &request};
+        std::string text = gui_forms::detail::call_out_last_gated("automation.inspect_section_call", untracked);
+        return text;
+    }
+    // Listed while the handler runs, as a tool call is: a removal on another
+    // thread waits for it, and a section removed since its entry was copied
+    // is not called (its text is empty).
+    RunningToolCall running{};
+    running.serial = entry.serial;
+    running.thread = stxlib::current_thread();
+    const BeginToolCall begin{registry, &running};
+    const bool listed = gui_forms::detail::call_out_held_gated("automation.inspect_section_begin", begin);
+    if (!listed) {
+        return std::string{};
+    }
     const InspectTurn turn{&entry, &request};
-    std::string text = gui_forms::detail::call_out_last_gated("automation.inspect_section_call", turn);
+    std::string text = gui_forms::detail::call_out_held_gated("automation.inspect_section_call", turn);
+    (*registry).end_call(running);
     return text;
 }
 
 // ---- the public calls --------------------------------------------------------------
 
+
+namespace {
+
+bool skill_name(const std::string_view name) noexcept {
+    if (name.empty() || name.size() > 64U || name.front() == '-' || name.back() == '-') {
+        return false;
+    }
+    char previous = '\0';
+    for (const char character : name) {
+        const bool allowed = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9') ||
+                             character == '-';
+        if (!allowed || (character == '-' && previous == '-')) {
+            return false;
+        }
+        previous = character;
+    }
+    return true;
+}
+
+bool utf8_text(const std::string_view text) noexcept {
+    const bool valid = stxlib::validate_utf8(text.data(), text.size()).succeeded();
+    return valid;
+}
+
+} // namespace
+
+ModelToolRegistration register_model_skill(const ModelSkillSpec& spec) {
+    const std::string_view name = view_of(spec.name);
+    if (!skill_name(name)) {
+        return ModelToolRegistration::invalid_name;
+    }
+    const std::string_view description = view_of(spec.description);
+    const std::string_view body = view_of(spec.body);
+    if (description.empty() || !utf8_text(description) || !utf8_text(body)) {
+        return ModelToolRegistration::invalid_spec;
+    }
+    if (spec.file_count > 0U && spec.files == nullptr) {
+        return ModelToolRegistration::invalid_spec;
+    }
+    RegisteredSkill skill{};
+    skill.name.assign(name);
+    skill.description.assign(description);
+    skill.body.assign(body);
+    for (std::size_t index = 0U; index < spec.file_count; ++index) {
+        const ModelSkillFile& file = spec.files[index];
+        const std::string_view path = view_of(file.path);
+        if (path.empty() || !utf8_text(path) || (file.byte_count > 0U && file.bytes == nullptr)) {
+            return ModelToolRegistration::invalid_spec;
+        }
+        RegisteredSkillFile copied{};
+        copied.path.assign(path);
+        if (file.byte_count > 0U) {
+            copied.bytes.assign(stxlib::byte_view<const char>(file.bytes), file.byte_count);
+        }
+        skill.files.push_back(std::move(copied));
+    }
+    const ModelToolRegistration added = model_tool_registry().add_skill(std::move(skill));
+    return added;
+}
+
+bool unregister_model_skill(const char* name) {
+    const bool removed = model_tool_registry().remove_skill(view_of(name));
+    return removed;
+}
+
+std::uint64_t registered_skill_generation() {
+    const std::uint64_t generation = model_tool_registry().skill_generation();
+    return generation;
+}
+
+void fill_registered_skills(std::vector<RegisteredSkill>& skills) {
+    model_tool_registry().fill_skills(skills);
+}
 
 ModelToolRegistration register_model_tool(const ModelToolSpec& spec, ModelToolHandler handler, void* context) {
     ToolSpec copied{};
@@ -769,15 +963,39 @@ bool unregister_model_tool(const char* name) {
     return removed;
 }
 
-ModelToolRegistration register_model_inspect_section(const char* name, const char* description,
-                                                     ModelInspectHandler handler, void* context) {
-    const ModelToolRegistration added = model_tool_registry().add_inspect_section(
+ModelInspectSectionRegistration register_model_inspect_section(const char* name, const char* description,
+                                                               ModelInspectHandler handler, void* context) {
+    ModelInspectSectionRegistration added = model_tool_registry().add_owned_inspect_section(
         std::string(view_of(name)), std::string(view_of(description)), handler, context);
     return added;
 }
 
-bool unregister_model_inspect_section(const char* name) {
-    const bool removed = model_tool_registry().remove_inspect_section(view_of(name));
+ModelInspectSection& ModelInspectSection::operator=(ModelInspectSection&& other) noexcept {
+    if (this == &other) {
+        return *this;
+    }
+    static_cast<void>(withdraw());
+    registry_ = other.registry_;
+    serial_ = other.serial_;
+    other.registry_ = nullptr;
+    other.serial_ = 0U;
+    return *this;
+}
+
+ModelInspectSection::~ModelInspectSection() { static_cast<void>(withdraw()); }
+
+bool ModelInspectSection::withdraw() noexcept {
+    if (serial_ == 0U || registry_ == nullptr) {
+        return false;
+    }
+    ToolRegistry& registry = *registry_;
+    const std::uint64_t serial = serial_;
+    registry_ = nullptr;
+    serial_ = 0U;
+    // The registry never throws here (a lock, an erase, a wait); a throw is
+    // a defect, stopped at the gate.
+    const bool removed = gui_forms::detail::call_failing_fast(
+        "automation.withdraw_inspect_section", &ToolRegistry::remove_inspect_section_serial, registry, serial);
     return removed;
 }
 

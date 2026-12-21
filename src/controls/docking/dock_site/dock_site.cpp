@@ -1355,10 +1355,38 @@ Size DockSite::stack_minimum(const DockNode& node) const {
     return minimum;
 }
 
+// A stack's largest size: its largest panel's maximum, unbounded (infinity)
+// when any panel bounds nothing, with the caption and strip the minimum
+// counts added to a bounded height.
+Size DockSite::stack_maximum(const DockNode& node) const {
+    const double unbounded = std::numeric_limits<double>::infinity();
+    double width = 0.0;
+    double height = 0.0;
+    for (const DockPanelId& panel : node.panels) {
+        const DockPanelDescriptor* const descriptor = (*workspace_).layout().find_descriptor(panel);
+        const double panel_width = descriptor == nullptr ? 0.0 : (*descriptor).maximum_size.width;
+        const double panel_height = descriptor == nullptr ? 0.0 : (*descriptor).maximum_size.height;
+        width = std::isfinite(panel_width) && panel_width > 0.0 ? std::max(width, panel_width) : unbounded;
+        height = std::isfinite(panel_height) && panel_height > 0.0 ? std::max(height, panel_height) : unbounded;
+    }
+    if (node.panels.empty() || node.kind != DockNodeKind::tool_stack) {
+        const Size none{unbounded, unbounded};
+        return none;
+    }
+    if (std::isfinite(height)) {
+        height += caption_height();
+        if (node.panels.size() >= 2U) {
+            height += strip_extent(*this);
+        }
+    }
+    const Size maximum{width, height};
+    return maximum;
+}
+
 // Recurses once per dock node level: a committed tree is at most
 // dock_maximum_depth (32) deep, refused beyond by the invariant check;
 // a few hundred bytes of stack per level.
-// recursion-bound: dock_maximum_depth; stack 160 bytes per level
+// recursion-bound: dock_maximum_depth; stack 192 bytes per level
 DockSite::Extent DockSite::extent_of(DockNodeId node_id, std::span<const DockNodeId> collapsed) const {
     Extent extent{};
     const DockNode* const node = (*workspace_).layout().find_node(node_id);
@@ -1371,8 +1399,11 @@ DockSite::Extent DockSite::extent_of(DockNodeId node_id, std::span<const DockNod
         }
         extent.present = true;
         extent.minimum = stack_minimum(*node);
+        extent.maximum = stack_maximum(*node);
         return extent;
     }
+    const double unbounded = std::numeric_limits<double>::infinity();
+    extent.maximum = Size{unbounded, unbounded};
     if ((*node).kind == DockNodeKind::document_stack) {
         if (hidden_by_drag(node_id)) {
             return extent;
@@ -1383,7 +1414,8 @@ DockSite::Extent DockSite::extent_of(DockNodeId node_id, std::span<const DockNod
     }
     if ((*node).kind == DockNodeKind::document_area) {
         // The document area is always there, empty or not (decision DK-19).
-        // Its frames overlap inside it and ask for no room.
+        // Its frames overlap inside it and ask for no room, and it bounds
+        // nothing.
         extent.present = true;
         if (!((*node).first == DockNodeId{}) && !document_frames_shown()) {
             const Extent content = extent_of((*node).first, collapsed);
@@ -1402,12 +1434,18 @@ DockSite::Extent DockSite::extent_of(DockNodeId node_id, std::span<const DockNod
         return first;
     }
     extent.present = true;
+    // Along the axis the sizes add (infinity when either is unbounded);
+    // across it the larger bounds, so a maximum never squeezes a neighbour.
     if ((*node).axis == DockAxis::horizontal) {
         extent.minimum.width = first.minimum.width + seam_bar_thickness + second.minimum.width;
         extent.minimum.height = std::max(first.minimum.height, second.minimum.height);
+        extent.maximum.width = first.maximum.width + seam_bar_thickness + second.maximum.width;
+        extent.maximum.height = std::max(first.maximum.height, second.maximum.height);
     } else {
         extent.minimum.width = std::max(first.minimum.width, second.minimum.width);
         extent.minimum.height = first.minimum.height + seam_bar_thickness + second.minimum.height;
+        extent.maximum.width = std::max(first.maximum.width, second.maximum.width);
+        extent.maximum.height = first.maximum.height + seam_bar_thickness + second.maximum.height;
     }
     return extent;
 }
@@ -1539,7 +1577,10 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
     const double span = std::max(0.0, extent - seam);
     const double first_minimum = horizontal ? first.minimum.width : first.minimum.height;
     const double second_minimum = horizontal ? second.minimum.width : second.minimum.height;
-    const DockSplitSizes sizes = solve_dock_split(span, (*node).ratio, first_minimum, second_minimum);
+    const double first_maximum = horizontal ? first.maximum.width : first.maximum.height;
+    const double second_maximum = horizontal ? second.maximum.width : second.maximum.height;
+    const DockSplitSizes sizes =
+        solve_dock_split_bounded(span, (*node).ratio, first_minimum, second_minimum, first_maximum, second_maximum);
     SeamSlot record{};
     record.split = node_id;
     record.item = seam_identity(node_id);
@@ -1548,6 +1589,8 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
     record.first = sizes.first;
     record.first_minimum = first_minimum;
     record.second_minimum = second_minimum;
+    record.first_maximum = first_maximum;
+    record.second_maximum = second_maximum;
     Rect first_bounds{};
     Rect second_bounds{};
     const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
@@ -1936,7 +1979,9 @@ bool DockSite::stack_current(const StackSlot& slot) const {
 }
 
 bool DockSite::pin_shown(const StackSlot& slot) const {
-    if (workspace_ == nullptr || slot.kind != DockNodeKind::tool_stack) {
+    // A locked layout offers no pin: the user may not move its panels.
+    if (workspace_ == nullptr || slot.kind != DockNodeKind::tool_stack ||
+        (*workspace_).layout().user_docking_locked()) {
         return false;
     }
     const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
@@ -1975,7 +2020,7 @@ AnatomyStateSet DockSite::seam_states(std::size_t seam) const {
     if (hot_.zone == Zone::seam && hot_.index == seam) {
         states.insert(AnatomyState::hot);
     }
-    if (seam_captured_ && drag_seam_ == seam) {
+    if (seam_drag() != nullptr && (*seam_drag()).seam == seam) {
         states.insert(AnatomyState::captured);
     }
     if (focus_cue() && keyboard_seam_ == seam) {
@@ -2232,21 +2277,21 @@ void DockSite::set_hot(Hit hit) {
 void DockSite::begin_seam_drag(std::size_t seam, Point local) {
     const SeamSlot& slot = seams_[seam];
     const double along = slot.axis == DockAxis::horizontal ? local.x : local.y;
-    drag_offset_ = along - (slot.span_start + slot.first);
-    drag_seam_ = seam;
-    seam_captured_ = true;
+    resize_drag_ = SeamDrag{seam, along - (slot.span_start + slot.first)};
     keyboard_seam_ = seam;
     invalidate(Dirty::paint);
 }
 
 void DockSite::continue_seam_drag(Point local) {
-    if (drag_seam_ >= seams_.size()) {
+    const SeamDrag* const drag = seam_drag();
+    if (drag == nullptr || (*drag).seam >= seams_.size()) {
         return;
     }
-    const SeamSlot& slot = seams_[drag_seam_];
+    const SeamDrag held = *drag;
+    const SeamSlot& slot = seams_[held.seam];
     const double along = slot.axis == DockAxis::horizontal ? local.x : local.y;
-    const double first = along - drag_offset_ - slot.span_start;
-    static_cast<void>(set_seam_first(drag_seam_, first));
+    const double first = along - held.offset - slot.span_start;
+    static_cast<void>(set_seam_first(held.seam, first));
 }
 
 // Sets the first child's extent of a seam's split, clamped to both
@@ -2259,8 +2304,8 @@ bool DockSite::set_seam_first(std::size_t seam, double first) {
     if (slot.span <= 0.0) {
         return false;
     }
-    const DockSplitSizes sizes =
-        solve_dock_split(slot.span, first / slot.span, slot.first_minimum, slot.second_minimum);
+    const DockSplitSizes sizes = solve_dock_split_bounded(slot.span, first / slot.span, slot.first_minimum,
+                                                          slot.second_minimum, slot.first_maximum, slot.second_maximum);
     const double clamped = sizes.first;
     if (std::abs(clamped - slot.first) < 1e-6) {
         return false;
@@ -2390,7 +2435,7 @@ void DockSite::on_pointer_preview(PointerEvent& event) {
 }
 
 void DockSite::on_mouse_leave() {
-    if (!seam_captured_) {
+    if (seam_drag() == nullptr) {
         set_hot({});
     }
     Control::on_mouse_leave();
@@ -2459,7 +2504,7 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
         return;
     }
     if (arguments.action == PointerAction::move) {
-        if (seam_captured_) {
+        if (seam_drag() != nullptr) {
             continue_seam_drag(local);
             arguments.handled = true;
             return;
@@ -2471,8 +2516,8 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
         return;
     }
     if (arguments.action == PointerAction::up) {
-        if (seam_captured_) {
-            seam_captured_ = false;
+        if (seam_drag() != nullptr) {
+            resize_drag_ = std::monostate{};
             invalidate(Dirty::paint);
             arguments.handled = true;
             return;
@@ -3130,7 +3175,9 @@ bool DockSite::show_position_menu(const DockPanelId& panel, MenuOpenMode mode) {
     if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer) {
         throw std::invalid_argument("DockSite menu opening mode is invalid");
     }
-    if (workspace_ == nullptr || attached_window() == nullptr) {
+    // A locked layout offers no position menu (every item would move the
+    // panel and be refused).
+    if (workspace_ == nullptr || attached_window() == nullptr || (*workspace_).layout().user_docking_locked()) {
         return false;
     }
     const DockPanelLocation location = (*workspace_).layout().locate(panel);
@@ -3550,7 +3597,10 @@ std::vector<SemanticNode> DockSite::semantic_virtual_children() const {
         node.name = slot.axis == DockAxis::horizontal ? "Vertical seam" : "Horizontal seam";
         node.numeric_value.set(slot.first);
         node.minimum_value.set(slot.first_minimum);
-        node.maximum_value.set(std::max(slot.first_minimum, slot.span - slot.second_minimum));
+        const DockSplitSizes largest = solve_dock_split_bounded(slot.span, 1.0 - 1e-6, slot.first_minimum,
+                                                                slot.second_minimum, slot.first_maximum,
+                                                                slot.second_maximum);
+        node.maximum_value.set(std::max(slot.first_minimum, largest.first));
         const std::int64_t first_whole = stxlib::round_to_i64_saturated(slot.first);
         node.value = std::to_string(first_whole);
         node.bounds = to_window(absolute, slot.bar);
@@ -3907,7 +3957,7 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         if (hot_.zone == Zone::grip) {
             grip.insert(AnatomyState::hot);
         }
-        if (grip_captured_) {
+        if (grip_drag() != nullptr) {
             grip.insert(AnatomyState::captured);
         }
         record.flyout_grip = with_states(placed.grip, grip, flyout_grip_states);

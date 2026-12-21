@@ -19,7 +19,9 @@
 //   of T4 phase 2 (where text actually sits) replaces it;
 // - the surface around a control is the panel family's resting face over the
 //   window family's, over white paper, in the same presentation;
-// - a face holding an image or procedural layer is not measured.
+// - a stretched bundled image contributes a 4 by 4 grid and its
+//   centre. Other image placements and procedural layers remain
+//   unmeasured.
 // The rows are data for the T4 gate and the stage record; nothing here
 // changes how anything is drawn.
 
@@ -136,8 +138,8 @@ void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows);
 
 // The colour `material`'s fills make over the opaque `ground`, averaged
 // along the face (perceptual depth's layer grounds); false, leaving `face`
-// as it was, when a fill's colour is not a function of the position (an
-// image, a procedural pattern or a finish).
+// as it was, when a layer has no samples (an external image, procedural
+// pattern or finish).
 [[nodiscard]] bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& face) noexcept;
 
 // The floor a text pair holds: 4.5:1 for text and muted text, 7:1 for all
@@ -148,7 +150,7 @@ void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows);
 // against that face over the opaque `ground`, at the positions the report
 // samples: what the report's text rows read for that face over that
 // ground. Fills `ratios` (as long as `inks`) in the order of `inks`. False,
-// leaving `ratios` as they were, when a fill cannot be sampled (an image,
+// leaving `ratios` as they were, when a fill cannot be sampled (an external image,
 // a procedural pattern or a finish) or the lengths differ.
 [[nodiscard]] bool worst_text_contrast(const SurfaceMaterial& material, Color ground, std::span<const Color> inks,
                                        std::span<double> ratios) noexcept;
@@ -162,7 +164,7 @@ void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows);
 // over the surface around a control in the presentation (as the report
 // samples it) and the fill over the track, so both faces are what is drawn.
 // Both are text pairs: 4.5:1, 7:1 in high contrast. A face that cannot be
-// sampled (an image or procedural layer) leaves its row not measured.
+// sampled (an external image or procedural layer) leaves its row not measured.
 // `family` and `state` label the rows.
 struct FillTextContrast final {
     ContrastRow over_track{};

@@ -176,15 +176,15 @@ void filter_rows(std::span<const float> plane, std::size_t width, std::size_t he
             ++produced;
         }
         stx::Array<const float*, count> rows{};
-        for (std::size_t k = 0; k < count; ++k) {
-            const std::size_t row = std::clamp(y + k, Radius, height - 1U + Radius) - Radius;
-            rows.elements[k] = ring + (row % count) * width;
+        for (const stx::Index<count> k : stx::indices<count>()) {
+            const std::size_t row = std::clamp(y + k.value(), Radius, height - 1U + Radius) - Radius;
+            rows[k] = ring + (row % count) * width;
         }
         float* const dest = result + y * width;
         for (std::size_t x = 0; x < width; ++x) {
             float sum = 0.0F;
-            for (std::size_t k = 0; k < count; ++k) {
-                sum += taps[k] * rows.elements[k][x];
+            for (const stx::Index<count> k : stx::indices<count>()) {
+                sum += taps[k.value()] * rows[k][x];
             }
             dest[x] = sum;
         }

@@ -5,6 +5,7 @@
 #include "ribbon_scaling.hpp"
 
 #include "ribbon_geometry.hpp"
+#include "../basic/part_minimum.hpp"
 
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/text.hpp"
@@ -334,26 +335,41 @@ const Ribbon::RowMetrics& Ribbon::row_metrics() const {
     const ControlPartMetrics chosen = part_metrics("tab", ControlVisualRole::menu_item, selected);
     const ControlPartMetrics divider = part_metrics("group_divider", ControlVisualRole::panel, {});
     const double row = std::max(1.0, rail.block_size.value_or(tab_row_extent)) * scale;
-    const double rows = row_extent * static_cast<double>(rows_per_column);
-    const double stock_plane = plane_top_padding + rows + caption_extent + plane_bottom_padding;
+    // The command face's height (the control's own, or the theme's
+    // `min-height`) grows the whole three-row stack. A hit target and the
+    // field hosted beside it keep the same row pitch, including after the
+    // group has collapsed to a popup.
+    const Size command = control_detail::part_minimum(*this, ControlVisualRole::menu_item, "command_face");
+    const double face = std::max(row_extent, command.height > 0.0 ? command.height : command_face_height);
+    const double row_gap = std::clamp(target_extent - face, 0.0, maximum_row_gap);
+    const double pitch = face + row_gap;
+    // Three faces and the two gaps between them.
+    const double stacked = static_cast<double>(rows_per_column);
+    const double rows = face * stacked + row_gap * (stacked - 1.0);
+    const double natural = plane_top_padding + rows + caption_extent + plane_bottom_padding;
+    const double minimum = face > row_extent || row_gap > 0.0 ? natural : 1.0;
     row_metrics_.row_height = row;
-    row_metrics_.plane_height = std::max(1.0, plane.block_size.value_or(stock_plane)) * scale;
+    row_metrics_.command_height = face * scale;
+    row_metrics_.command_pitch = pitch * scale;
+    row_metrics_.plane_height = std::max(minimum, plane.block_size.value_or(natural)) * scale;
     row_metrics_.padding = rest.padding_inline.value_or(tab_padding) * scale;
     row_metrics_.application_padding = application.padding_inline.value_or(tab_padding) * scale;
     row_metrics_.gap = rest.gap.value_or(tab_gap) * scale;
     // Whole units, so the divider's pixels stay on the device grid at whole
     // scales (an etched divider's two lines would otherwise blend into one).
-    const double divider_wanted = std::round(divider.minimum_inline_size.value_or(divider_width));
+    const double divider_wanted = std::round(divider.minimum_inline_size.value_or(stock_divider_width));
     row_metrics_.divider = std::clamp(divider_wanted, divider_width, maximum_divider_width);
     // A top margin leaves at least one unit of the tab; a bottom margin
     // may be negative, running the tab below the rail into the plane.
     const double highest = std::max(0.0, row - 1.0);
-    row_metrics_.application_margins.top = std::clamp(application.margin_block_start.value_or(0.0) * scale, 0.0, highest);
+    const double application_top = application.margin_block_start.value_or(application_margin_top);
+    row_metrics_.application_margins.top = std::clamp(application_top * scale, 0.0, highest);
     row_metrics_.application_margins.bottom = application.margin_block_end.value_or(0.0) * scale;
-    row_metrics_.rest.top = std::clamp(rest.margin_block_start.value_or(0.0) * scale, 0.0, highest);
+    row_metrics_.rest.top = std::clamp(rest.margin_block_start.value_or(tab_margin_top) * scale, 0.0, highest);
     row_metrics_.rest.bottom = rest.margin_block_end.value_or(0.0) * scale;
-    row_metrics_.selected.top = std::clamp(chosen.margin_block_start.value_or(0.0) * scale, 0.0, highest);
-    row_metrics_.selected.bottom = chosen.margin_block_end.value_or(0.0) * scale;
+    const double chosen_top = chosen.margin_block_start.value_or(selected_tab_margin_top);
+    row_metrics_.selected.top = std::clamp(chosen_top * scale, 0.0, highest);
+    row_metrics_.selected.bottom = chosen.margin_block_end.value_or(selected_tab_margin_bottom) * scale;
     const double application_minimum = application.minimum_inline_size.value_or(application_minimum_width) * scale;
     const double application_width = text_width(parse_mnemonic_text(application_text.read()).display_text);
     row_metrics_.application =
@@ -532,7 +548,7 @@ Ribbon::FieldSplit Ribbon::split_field(const RibbonCommandSpec& command, Rect bo
         return split;
     }
     const double scale = effective_text_scale();
-    const double row_height = row_extent * scale;
+    const double row_height = row_metrics().command_height;
     const double field = std::min(hosted_field_width(command), bounds.width);
     if (bounds.height > row_height * 1.5) {
         split.label = {bounds.x, bounds.y, bounds.width, row_height};
@@ -715,8 +731,9 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
         const double collapsed = scaling.collapsed[group] + padding * 2.0 + row_metrics().divider;
         return collapsed;
     }
-    const double rows_height = row_extent * scale * static_cast<double>(rows_per_column);
-    const double row_height = row_extent * scale;
+    const double row_height = row_metrics().command_height;
+    const double pitch = row_metrics().command_pitch;
+    const double rows_height = row_height + pitch * static_cast<double>(rows_per_column - 1U);
     const double beside_gap = row_item_gap * scale;
     double column_x = x + padding;
     double column_width = 0.0;
@@ -735,7 +752,7 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
         const bool beside = item.beside_previous && !gallery && !large && row_end.has_value();
         if (beside) {
             const double width = scaling.commands[group][command].small_width;
-            const double y = top + static_cast<double>(column_rows - 1U) * row_height;
+            const double y = top + static_cast<double>(column_rows - 1U) * pitch;
             const double left = *row_end + beside_gap;
             commands[command] = {left, y, width, row_height};
             row_end = left + width;
@@ -770,7 +787,7 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
             continue;
         }
         const double width = scaling.commands[group][command].small_width;
-        const double y = top + static_cast<double>(column_rows) * row_height;
+        const double y = top + static_cast<double>(column_rows) * pitch;
         commands[command] = {column_x, y, width, row_height};
         row_end = column_x + width;
         column_width = std::max(column_width, width);

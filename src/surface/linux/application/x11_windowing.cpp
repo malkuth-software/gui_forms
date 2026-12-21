@@ -85,11 +85,10 @@ HostWindowAdmission X11Windowing::open(LinuxApplicationWindow entry,
         return admission;
     }
     const HostWindowId id = admission.window;
-  // A floating window is created unmapped; the floating policy maps it.
+  // Every window is created unmapped: window_created says whether this
+  // adapter maps it (below), and a floating window the floating policy maps.
   const bool initially_visible = entry.options.initially_visible;
-  if (floating) {
-        entry.options.initially_visible = false;
-    }
+  entry.options.initially_visible = false;
     std::shared_ptr<NativeWindow> window;
   try {
     window = runtime_.add(std::move(entry), owner_xid, id, !runtime);
@@ -108,13 +107,15 @@ HostWindowAdmission X11Windowing::open(LinuxApplicationWindow entry,
                        (*window).size().height};
     static_cast<void>((*window).request_frame(content));
   }
-  if (!runtime) {
-    window_created(id, initially_visible);
-    return admission;
+  if (runtime) {
+    (*window).ready();
+    report_native_frame(*window);
   }
-  (*window).ready();
-  report_native_frame(*window);
-  window_created(id, initially_visible);
+  // The first show, through the first-frame gate (NativeWindow::action);
+  // map_for_show confirms it when the window is mapped.
+  if (window_created(id, initially_visible) && !floating) {
+    (*window).action(ActionKind::show);
+  }
   return admission;
 }
 

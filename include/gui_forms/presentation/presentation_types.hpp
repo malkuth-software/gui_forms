@@ -24,7 +24,7 @@ class LiveSurface;
 // A window showing GUI.Forms' own theme because its theme has no variant
 // for the window's color scheme (Window::theme_fallback, T4 theme
 // variants): the application's theme, the scheme it lacks, and the theme
-// shown instead (`gui-forms` in that scheme). Colors the application set
+// shown instead (`gui-theme` in that scheme). Colors the application set
 // on its controls are suspended while it holds (Control::
 // application_colours_suspended).
 struct GUI_FORMS_API ThemeFallback final {
@@ -146,6 +146,9 @@ struct GUI_FORMS_API PresentationSettings final {
     // never changes layout or drawing; an application may read it to say
     // more through its semantics, or to skip work no one would read.
     bool assistive_technology_active{};
+    // Absent follows each effective theme's show-diagnostics default.
+    // A present value masks the default across the whole window.
+    stxlib::Optional<bool> show_diagnostics{};
     friend constexpr bool operator==(const PresentationSettings& left,
                                      const PresentationSettings& right) noexcept {
         return left.text_scale == right.text_scale &&
@@ -161,7 +164,8 @@ struct GUI_FORMS_API PresentationSettings final {
                left.caret == right.caret &&
                left.colour_scheme == right.colour_scheme &&
                left.minimum_content_scale == right.minimum_content_scale &&
-               left.assistive_technology_active == right.assistive_technology_active;
+               left.assistive_technology_active == right.assistive_technology_active &&
+               left.show_diagnostics == right.show_diagnostics;
     }
 };
 
@@ -186,12 +190,13 @@ struct GUI_FORMS_API PresentationOverrides final {
     stxlib::Optional<bool> ambient_motion{};
     stxlib::Optional<bool> reduced_transparency{};
     stxlib::Optional<ColourScheme> colour_scheme{};
+    stxlib::Optional<bool> show_diagnostics{};
 
     // Whether no field is set.
     [[nodiscard]] bool empty() const noexcept {
         const bool none = text_scale.absent() && high_contrast.absent() && reduced_motion.absent() &&
                           sound_enabled.absent() && ambient_motion.absent() && reduced_transparency.absent() &&
-                          colour_scheme.absent();
+                          colour_scheme.absent() && show_diagnostics.absent();
         return none;
     }
 
@@ -200,7 +205,8 @@ struct GUI_FORMS_API PresentationOverrides final {
                left.reduced_motion == right.reduced_motion && left.sound_enabled == right.sound_enabled &&
                left.ambient_motion == right.ambient_motion &&
                left.reduced_transparency == right.reduced_transparency &&
-               left.colour_scheme == right.colour_scheme;
+               left.colour_scheme == right.colour_scheme &&
+               left.show_diagnostics == right.show_diagnostics;
     }
 };
 
@@ -262,7 +268,6 @@ enum class PaintLeaseState : std::uint8_t {
     rendering,
     ready,
     occluded_dirty,
-    retired,
     rendering_dirty,
 };
 

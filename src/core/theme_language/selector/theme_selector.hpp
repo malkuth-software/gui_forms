@@ -8,6 +8,8 @@
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -116,10 +118,9 @@ namespace selector_detail {
 
 // One choice of every `:is()` argument in a compound: the simple
 // selectors it is made of, as positions in the lowering's simple
-// selector table. At most maximum_simple_selectors.
+// selector table. At most maximum_simple_selectors (a push past them refuses).
 struct Alternative final {
-    std::array<std::uint32_t, maximum_simple_selectors> simples{};
-    std::uint32_t count{};
+    stxlib::InlineVector<std::uint32_t, maximum_simple_selectors> simples{};
 };
 
 // A simple selector read from the list.

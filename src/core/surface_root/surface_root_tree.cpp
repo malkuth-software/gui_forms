@@ -55,6 +55,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/threads.hpp>
 #include <type_traits>
 #include <unordered_set>
@@ -291,7 +292,8 @@ struct VirtualNodeFrame final {
     std::size_t next{0U};
 };
 
-using VirtualNodeFrames = std::array<VirtualNodeFrame, maximum_virtual_semantic_depth>;
+// Open frames, innermost last; a push past the depth refuses.
+using VirtualNodeFrames = stxlib::InlineVector<VirtualNodeFrame, maximum_virtual_semantic_depth>;
 
 // Checks a control's virtual children before they join the snapshot, in
 // fixed storage of one frame per level (HOUSE_STYLE section 1): every
@@ -306,12 +308,12 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
     VirtualNodeFrames frames{};
     for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
-        frames[0] = VirtualNodeFrame{&roots, 0U};
-        std::size_t depth = 1U;
-        while (depth > 0U) {
-            VirtualNodeFrame& frame = frames[depth - 1U];
+        frames.clear();
+        static_cast<void>(frames.push(VirtualNodeFrame{&roots, 0U}));
+        for (VirtualNodeFrame* top = frames.last(); top != nullptr; top = frames.last()) {
+            VirtualNodeFrame& frame = *top;
             if (frame.next == (*frame.nodes).size()) {
-                --depth;
+                frames.remove_last();
                 continue;
             }
             SemanticNode& node = (*frame.nodes)[frame.next];
@@ -332,7 +334,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
                                                 "\" that is not '.'-separated segments of lowercase ASCII letters "
                                                 "and digits joined by single '-'");
                 }
-                if (!node.children.empty() && depth == frames.size()) {
+                if (!node.children.empty() && frames.full()) {
                     throw std::invalid_argument("GUI.Forms control \"" + std::string(owner.stable_id().value()) +
                                                 "\" published semantic nodes nested deeper than " +
                                                 std::to_string(maximum_virtual_semantic_depth) + " levels");
@@ -341,8 +343,7 @@ void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& 
             if (node.children.empty()) {
                 continue;
             }
-            frames[depth] = VirtualNodeFrame{&node.children, 0U};
-            ++depth;
+            static_cast<void>(frames.push(VirtualNodeFrame{&node.children, 0U}));
         }
     }
 }
@@ -1630,6 +1631,9 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
     // read once its lifetime record no longer names the window.
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
+    // Before the previous control hears it loses focus, so the host sends
+    // nothing more for the composition it ends.
+    end_composition_for_focus(control);
     if (previous) {
         focused_.reset();
         note_focused_record(nullptr);
@@ -2783,6 +2787,10 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     if (routines_running()) {
         return defer_input(DeferredInput{std::move(event)});
     }
+    // A press gives a ring Show me lent back to focus (point_out).
+    if (event.action == PointerAction::down) {
+        clear_pointed_out();
+    }
     metrics_.record_input();
     // A raiser below (a hover crossing, the route, the mouse events) may
     // close and destroy this window; each stops as soon as it has.
@@ -2797,15 +2805,15 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     }
     // A press or a wheel that is not the fling's own ends a running touch
     // fling before it is routed (window_touch_pan.cpp).
-    if (touch_pan_.flinging && !touch_pan_.dispatching) {
+    if (touch_pan_.fling && !touch_pan_.dispatching) {
         interrupt_touch_fling(event);
     }
-    if ((scroll_snap_.waiting || scroll_snap_.gliding) && !scroll_snap_.dispatching) {
+    if (scroll_snap_.snap && !scroll_snap_.dispatching) {
         interrupt_scroll_snap(event);
     }
     // A confined or locked relative pointer takes buttons and the wheel as
     // its samples (no routing, no derived clicks); free mode routes on.
-    if (relative_pointer_.active && relative_pointer_takes_pointer(event)) {
+    if (relative_pointer_.hold && relative_pointer_takes_pointer(event)) {
         return true;
     }
     // The input state sees the event before any control does.
@@ -3471,6 +3479,10 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
         return defer_input(DeferredInput{std::move(event)});
     }
     const bool key_down = event.action == KeyAction::down;
+    // A key gives a ring Show me lent back to focus (point_out).
+    if (key_down) {
+        clear_pointed_out();
+    }
     // A raiser below (key_state_changed, the popup's route, the relative
     // pointer's end, the drag, the key route) may close and destroy this
     // window: nothing of it is read once its lifetime says it is gone, and
@@ -3648,7 +3660,7 @@ bool SurfaceRoot::raise_window_key(const KeyEvent& event, bool& closed) {
     // suppress_key_press cancels the key's KeyPress and text (input order
     // rule 3; handled only ends the route), except inside a composition,
     // whose commit is the input method's.
-    if (arguments.suppress_key_press && !composition_open_) {
+    if (arguments.suppress_key_press && !composition_.present()) {
         suppress_key_text_ = true;
     }
     const bool handled = arguments.handled || arguments.suppress_key_press;
@@ -3676,7 +3688,7 @@ bool SurfaceRoot::raise_control_key(Control& control, const KeyEvent& event, boo
     // suppress_key_press cancels the key's KeyPress and text (input order
     // rule 3; handled only ends the route), except inside a composition,
     // whose commit is the input method's.
-    if (arguments.suppress_key_press && !composition_open_) {
+    if (arguments.suppress_key_press && !composition_.present()) {
         suppress_key_text_ = true;
     }
     const bool handled = arguments.handled || arguments.suppress_key_press;
@@ -3687,14 +3699,13 @@ void SurfaceRoot::release_held_keys() {
     if (!interaction_) {
         return;
     }
-    std::array<HeldKey, maximum_held_keys> released{};
-    const std::size_t count = (*interaction_).copy_held_keys(released);
+    const detail::InteractionState::HeldKeys released = (*interaction_).copy_held_keys();
     (*interaction_).deactivated();
     suppress_key_text_ = false;
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
-    for (std::size_t index = 0U; index < count; ++index) {
-        const std::uint32_t physical_key = released[index].physical_key;
+    for (const HeldKey& held : released) {
+        const std::uint32_t physical_key = held.physical_key;
         KeyStateChange change;
         change.key_code = key_code_from_physical_key(physical_key);
         change.physical_key = physical_key;
@@ -3802,9 +3813,28 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
         return true;
     }
     // An input method's marked text passes to the control untouched: no
-    // KeyPress, no suppression, until the composition commits.
-    // Open while marked text shows; committed or cancelled text closes it.
-    composition_open_ = event.composing && !event.text_utf8.empty();
+    // KeyPress, no suppression, until the composition commits. Marked text
+    // opens the composition in the focused control; the commit (text, not
+    // composing) or the cancel (composing, empty) ends it. While it is open
+    // its control receives all three, whichever control has focus.
+    const bool marked = event.composing && !event.text_utf8.empty();
+    const bool cancel = event.composing && event.text_utf8.empty();
+    const bool was_open = composition_.present();
+    Control::Ptr composer{};
+    if (const Composition* const open = composition_.value(); open != nullptr) {
+        composer = (*open).owner.lock();
+    }
+    if (marked && !was_open) {
+        composition_.set(Composition{focused_});
+        composer = focused_.lock();
+    } else if (!marked && was_open) {
+        composition_.reset();
+    }
+    // A cancel with no composition open has nothing to cancel (the host's
+    // end notice after end_composition_for_focus ended it here).
+    if (cancel && !was_open) {
+        return false;
+    }
     if (!event.composing && !event.text_utf8.empty()) {
         if (suppress_key_text_) {
             suppress_key_text_ = false;
@@ -3819,7 +3849,7 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
             press.handled) {
             return true;
         }
-        const Control::Ptr pressed_target = focused_.lock();
+        const Control::Ptr pressed_target = was_open ? composer : focused_.lock();
         if (pressed_target && eligible(pressed_target)) {
             // Counted where the event has subscribers, as before the raiser.
             if (detail::ControlTreeAccess::key_events_(*pressed_target)) {
@@ -3832,7 +3862,7 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
             }
         }
     }
-    Control::Ptr target = focused_.lock();
+    Control::Ptr target = composer ? composer : (was_open ? Control::Ptr{} : focused_.lock());
     if (!target || !eligible(target)) {
         return false;
     }
@@ -3843,13 +3873,28 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
     return event.handled;
 }
 
+void SurfaceRoot::end_composition_for_focus(const Control::Ptr& focused) noexcept {
+    const Composition* const open = composition_.value();
+    if (open == nullptr) {
+        return;
+    }
+    const Control::Ptr owner = (*open).owner.lock();
+    if (owner && owner == focused) {
+        return;
+    }
+    composition_.reset();
+    if (host_services_ != nullptr) {
+        (*host_services_).end_composition();
+    }
+}
+
 DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {
     return {deferred_inputs_.size(), maximum_deferred_inputs,
             deferred_inputs_received_, deferred_inputs_delivered_,
             deferred_input_moves_coalesced_,
             deferred_drag_overs_coalesced_, deferred_inputs_rejected_,
             deferred_inputs_abandoned_, deferred_input_faults_,
-            deferred_input_drains_, deferred_input_drain_queued_,
+            deferred_input_drains_, deferred_input_drain_queued(),
             draining_deferred_input_};
 }
 
@@ -3890,17 +3935,16 @@ bool SurfaceRoot::defer_input(DeferredInput input) {
 }
 
 void SurfaceRoot::schedule_deferred_input_drain() noexcept {
-    if (deferred_inputs_.empty() || deferred_input_drain_queued_ ||
+    if (deferred_inputs_.empty() || deferred_input_drain_queued() ||
         draining_deferred_input_ || routines_running()) {
         return;
     }
-    deferred_input_drain_queued_ = true;
     try {
         const detail::BoundMemberFunction<void (SurfaceRoot::*)()> drain(
             *this, &SurfaceRoot::drain_deferred_input);
         deferred_input_drain_operation_ = begin_invoke(drain);
     } catch (...) {
-        deferred_input_drain_queued_ = false;
+        deferred_input_drain_operation_ = {};
         ++deferred_input_faults_;
         deferred_inputs_abandoned_ += deferred_inputs_.size();
         deferred_inputs_.clear();
@@ -3910,7 +3954,6 @@ void SurfaceRoot::schedule_deferred_input_drain() noexcept {
 void SurfaceRoot::drain_deferred_input() {
     require_root_thread("deferred input drain");
     deferred_input_drain_operation_ = {};
-    deferred_input_drain_queued_ = false;
     if (routines_running()) {
         schedule_deferred_input_drain();
         return;
@@ -3965,7 +4008,6 @@ void SurfaceRoot::abandon_deferred_input() noexcept {
     deferred_input_drain_operation_ = {};
     deferred_inputs_abandoned_ += deferred_inputs_.size();
     deferred_inputs_.clear();
-    deferred_input_drain_queued_ = false;
 }
 
 void SurfaceRoot::abandon_deferred_drag() noexcept {
@@ -3979,10 +4021,9 @@ void SurfaceRoot::abandon_deferred_drag() noexcept {
         }
     }
     deferred_inputs_abandoned_ += before - deferred_inputs_.size();
-    if (deferred_inputs_.empty() && deferred_input_drain_queued_) {
+    if (deferred_inputs_.empty() && deferred_input_drain_queued()) {
         static_cast<void>(deferred_input_drain_operation_.cancel());
         deferred_input_drain_operation_ = {};
-        deferred_input_drain_queued_ = false;
     }
 }
 
@@ -4727,7 +4768,7 @@ void SurfaceRoot::revoke_focus_scopes_for_subtree(
 }
 
 void SurfaceRoot::plan_focus_succession(const Control::Ptr& removed, const Control::Ptr& focused) {
-    focus_succession_ = PendingSuccession{};
+    focus_succession_.reset();
     // The window's own root withdrawn is restore_focus's: no successor.
     if (!removed || !focused || removed == root_) {
         return;
@@ -4737,7 +4778,6 @@ void SurfaceRoot::plan_focus_succession(const Control::Ptr& removed, const Contr
     SuccessionWalk walk{};
     collect_succession_candidates(traversal_root, removed, walk);
     PendingSuccession pending{};
-    pending.owed = true;
     pending.removed_id = (*focused).runtime_id();
     pending.removed_stable_id = std::string((*focused).stable_id().value());
     if (walk.removed_seen) {
@@ -4797,12 +4837,13 @@ bool SurfaceRoot::succession_target(const Control::Ptr& control) const {
 
 bool SurfaceRoot::settle_focus_succession() {
     // Taken first: a removal the handlers make plans its own succession.
-    PendingSuccession pending = std::move(focus_succession_);
-    focus_succession_ = PendingSuccession{};
+    std::optional<PendingSuccession> owed = std::move(focus_succession_);
+    focus_succession_.reset();
     // Focus given elsewhere since the removal has settled it.
-    if (!pending.owed || focused_.lock()) {
+    if (!owed || focused_.lock()) {
         return true;
     }
+    const PendingSuccession& pending = *owed;
     FocusSuccession succession{};
     succession.removed_id = pending.removed_id;
     succession.removed_stable_id = pending.removed_stable_id;
@@ -4820,7 +4861,7 @@ bool SurfaceRoot::settle_focus_succession() {
         return false;
     }
     // A handler that gave focus itself, or removed more, has decided.
-    if (focused_.lock() || focus_succession_.owed) {
+    if (focused_.lock() || focus_succession_.has_value()) {
         return true;
     }
     const Control::Ptr chosen = succession.successor;
@@ -6301,8 +6342,8 @@ std::optional<Rect> SurfaceRoot::opaque_cover_of(const Control& control) const {
 
 bool SurfaceRoot::records_no_paint(const Control& control) const noexcept {
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
-    const bool presenting =
-        segment_.frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
+    const bool presenting = segment_.presentation(detail::ControlTreeAccess::link_slot(control)) !=
+                            detail::tracker::PresentRequest::none;
     const bool nothing = chunk && !has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint) && !presenting &&
                          (*chunk).commands().empty();
     return nothing;
@@ -6930,7 +6971,7 @@ void SurfaceRoot::settle_dirty() {
         const PendingLocalDamage pending = *next;
         const Control* const control = control_in(segment_.record_at(pending.slot));
         if (control == nullptr) {
-            pending_local_damage_.pop_front();
+            pending_local_damage_.pop_front(next);
             continue;
         }
         const ScaleFrame frame = local_frame_of(*control);
@@ -6942,7 +6983,7 @@ void SurfaceRoot::settle_dirty() {
         const DamageCauseScope cause(*this, InvalidationCause::control, control, "settle_dirty");
         add_damage(window_damage, detail::ControlTreeAccess::placed_plane(*control));
         metrics_.record_requested_damage(window_damage.area());
-        pending_local_damage_.pop_front();
+        pending_local_damage_.pop_front(next);
     }
 }
 
@@ -7010,7 +7051,7 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
     // layout; its handlers may change the tree, which settles again. Not
     // inside a semantic snapshot's own settle, where a handler could not
     // read semantics: the next settle moves focus.
-    if (focus_succession_.owed && !laying_out() && !frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
+    if (focus_succession_.has_value() && !laying_out() && !frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
         if (!settle_focus_succession()) {
             return;
         }
@@ -8254,8 +8295,7 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
         detail::ControlTreeAccess::clear_dirty(*current, Dirty::paint);
         detail::ControlTreeAccess::clear_subtree_dirty(*current, Dirty::paint);
         // Not shown: no presenting mark waits for it either (stage B).
-        segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*current),
-                                 detail::tracker::FrameBit::present_owed);
+        segment_.drop_presentation(detail::ControlTreeAccess::link_slot(*current));
     }
 }
 
@@ -8414,8 +8454,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
             frame_.paint_checkpoints.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
         }
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
-        segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control),
-                                 detail::tracker::FrameBit::describe_owed);
+        segment_.description_made(detail::ControlTreeAccess::link_slot(*control));
     }
     const double surface_scale = transient ? frame_.transient_recording_scale : scale();
     const double recording_scale = surface_scale * local_frame.scale;
@@ -8467,7 +8506,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     }
     detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
         OwnerDecorationLayer::after_content);
-    detail::ControlTreeAccess::paint_active_border(*control, recorder);
+    detail::ControlTreeAccess::paint_borders(*control, recorder);
     // The routines may have changed the geometry reports (stage C, 2.2).
     if (!transient) {
         resample_reports_after_routine(*control);
@@ -8939,9 +8978,7 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
         return;
     }
     // Asked for while the engines describe: owed to the next frame.
-    const detail::tracker::FrameBit bit =
-        describing_now() ? detail::tracker::FrameBit::describe_next : detail::tracker::FrameBit::describe_owed;
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), bit);
+    segment_.owe_description(detail::ControlTreeAccess::link_slot(control), describe_timing());
 }
 
 void SurfaceRoot::advance_frame_bits() {
@@ -8952,20 +8989,20 @@ void SurfaceRoot::advance_frame_bits() {
     // Drained (audit H1's class): a rectangle stays listed until placed.
     while (const Rect* const owed = frame_.next_frame_damage.front()) {
         add_damage_all_planes(*owed);
-        frame_.next_frame_damage.pop_front();
+        frame_.next_frame_damage.pop_front(owed);
     }
-    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) {
+    if (!segment_.descriptions_pending(detail::tracker::DescribeState::next)) {
         return;
     }
     frame_.engine_indices.clear();
-    static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_next, frame_.engine_indices));
+    static_cast<void>(segment_.take_descriptions(detail::tracker::DescribeState::next, frame_.engine_indices));
     for (const std::uint32_t index : frame_.engine_indices) {
         detail::tracker::Record* const record = segment_.record_at_index(index);
         if (record == nullptr) {
             continue;
         }
-        segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*record)),
-                               detail::tracker::FrameBit::describe_owed);
+        segment_.owe_description(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*record)),
+                                 detail::tracker::DescribeTiming::this_frame);
     }
     frame_.engine_indices.clear();
 }
@@ -8974,7 +9011,7 @@ void SurfaceRoot::note_resolve_owed(const Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
         return;
     }
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::resolve_owed);
+    segment_.owe_resolve(detail::ControlTreeAccess::link_slot(control));
 }
 
 bool SurfaceRoot::hidden_now(const Control& control) const noexcept {
@@ -9015,12 +9052,9 @@ void SurfaceRoot::write_drawn_facts(Control& control, const double frame_scale, 
         return;
     }
     segment_.set_shown_bit(slot, detail::tracker::ShownBit::out_of_view, out_of_view);
-    if (out_of_view || !segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) {
+    if (out_of_view || !segment_.reveal_description(slot, describe_timing())) {
         return;
     }
-    segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-    segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
-                                                 : detail::tracker::FrameBit::describe_owed);
     touch_paint();
 }
 
@@ -9042,12 +9076,9 @@ void SurfaceRoot::restore_deferred(Control& top) noexcept {
         if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view)) {
             continue;
         }
-        if (!segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) {
+        if (!segment_.reveal_description(slot, describe_timing())) {
             continue;
         }
-        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
-                                                     : detail::tracker::FrameBit::describe_owed);
         moved = true;
     }
     if (moved) {
@@ -9061,10 +9092,13 @@ bool SurfaceRoot::shown_for_describe(const Control& control) const noexcept {
     if (segment_.shown_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::ShownBit::out_of_view)) {
         return false;
     }
+    // Hidden is read from its inputs along the chain, not from the kept
+    // hidden bits (which only detect a change, refresh_hidden): a bit left
+    // stale by a missed write cannot defer a shown control, which the draw
+    // would then show with its old description.
     for (const Control* current = &control; current != nullptr;
          current = detail::ControlTreeAccess::parent_link_(*current)) {
-        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
-        if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden)) {
+        if (hidden_now(*current)) {
             return false;
         }
     }
@@ -9122,12 +9156,15 @@ void SurfaceRoot::note_stale_prepared_text(Control& control) {
     touch_paint();
 }
 
-void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, const Rect logical_bounds,
-                                   const PaintPlane plane) {
+void SurfaceRoot::check_frame_hole(const Control& control, const double frame_scale, const Rect logical_bounds,
+                                   const PaintPlane plane) const {
+    if (!detail::published_checking()) {
+        return;
+    }
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
-    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    const bool owed = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_owed);
-    const bool deferred = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+    const detail::tracker::DescribeState described = segment_.describe_state(detail::ControlTreeAccess::link_slot(control));
+    const bool owed = described == detail::tracker::DescribeState::owed;
+    const bool deferred = described == detail::tracker::DescribeState::deferred;
     const bool missing = chunk == nullptr || (*chunk).plane() != plane;
     const bool resized = !missing && !((*chunk).logical_bounds() == logical_bounds);
     const bool rescaled = !missing && !(detail::ControlTreeAccess::root_recorded_frame_scale(control) == frame_scale);
@@ -9140,44 +9177,25 @@ void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, c
         detail::ControlTreeAccess::initializing(control)) {
         return;
     }
-    if (detail::published_checking()) {
-        std::string message = "published checking: control '";
-        message += control.stable_id().value();
-        message += "' is drawn with no current description:";
-        if (missing) {
-            message += " no chunk for its plane;";
-        }
-        if (resized) {
-            message += " a chunk at another size;";
-        }
-        if (rescaled) {
-            message += " a chunk at another frame scale;";
-        }
-        if (owed) {
-            message += " describe_owed set;";
-        }
-        if (deferred) {
-            message += " describe_deferred set;";
-        }
-        detail::fail_fast("surface_root.frame_hole", message);
+    std::string message = "published checking: control '";
+    message += control.stable_id().value();
+    message += "' is drawn with no current description:";
+    if (missing) {
+        message += " no chunk for its plane;";
     }
-    ++frame_.frame_holes;
-    // Repaired at the next frame: the hidden bits of it and its ancestors
-    // written again from their inputs and the draw order built again (which
-    // writes the out_of_view bits), its description owed, its bounds
-    // damaged. Its chunk, if any, is shown meanwhile.
-    for (Control* current = &control; current != nullptr; current = detail::ControlTreeAccess::parent_link_(*current)) {
-        refresh_hidden(*current);
+    if (resized) {
+        message += " a chunk at another size;";
     }
-    mark_draw_order_stale();
-    segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-    segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
-    const Rect bounds = paint_damage_bounds_of(control);
-    if (!bounds.empty()) {
-        const DamageCauseScope cause(*this, InvalidationCause::control, &control, "check_frame_hole");
-        add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
+    if (rescaled) {
+        message += " a chunk at another frame scale;";
     }
-    touch_paint();
+    if (owed) {
+        message += " its description owed;";
+    }
+    if (deferred) {
+        message += " its description deferred;";
+    }
+    detail::fail_fast("surface_root.frame_hole", message);
 }
 
 // The kept draw order (the draw engine, D-2, D-2b). ------------------------
@@ -9812,9 +9830,29 @@ namespace {
 // The draw's region stack inside nested groups: the region each open
 // group's entries are tested against (the damage grown by every open
 // group's reach). Bounded by the tree's depth.
-struct DrawRegions final {
-    std::array<Rect, maximum_control_tree_depth + 2U> regions{};
-    std::size_t depth{};
+class DrawRegions final {
+public:
+    DrawRegions() noexcept { static_cast<void>(open_.push(Rect{})); }
+
+    // One region open: `base`.
+    void reset(const Rect base) noexcept {
+        open_.clear();
+        static_cast<void>(open_.push(base));
+    }
+    // The innermost open region (at least the base is open).
+    [[nodiscard]] Rect current() const noexcept { return *open_.last(); }
+    // Whether another group can open; a full stack passes the group whole.
+    [[nodiscard]] bool full() const noexcept { return open_.full(); }
+    void open(const Rect grown) noexcept { static_cast<void>(open_.push(grown)); }
+    // A group's end: back to the enclosing region; the base stays open.
+    void close() noexcept {
+        if (open_.count() > 1U) {
+            open_.remove_last();
+        }
+    }
+
+private:
+    stxlib::InlineVector<Rect, maximum_control_tree_depth + 2U> open_{};
 };
 
 } // namespace
@@ -9879,18 +9917,15 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
     // that rectangle.
     DrawRegions regions{};
     for (std::size_t rectangle = 0U; rectangle < rectangles.size(); ++rectangle) {
-        regions.depth = 0U;
-        regions.regions[0] = rectangles[rectangle];
+        regions.reset(rectangles[rectangle]);
         std::size_t index = std::max(static_cast<std::size_t>(starts[rectangle]), begin);
         while (index < end) {
             const detail::DrawHot& row = hot[index];
             ++scanned;
-            const Rect region = regions.regions[regions.depth];
+            const Rect region = regions.current();
             if (row.kind == detail::DrawEntryKind::group_end) {
                 batch_group_end();
-                if (regions.depth > 0U) {
-                    --regions.depth;
-                }
+                regions.close();
                 ++index;
                 continue;
             }
@@ -9907,7 +9942,7 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
                     owner != nullptr ? painted_content_effect(*owner) : std::shared_ptr<const PaintGroupEffect>{};
                 if (owner == nullptr || !effect ||
                     Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
-                    regions.depth + 1U >= regions.regions.size()) {
+                    regions.full()) {
                     index = row.skip;
                     continue;
                 }
@@ -9915,8 +9950,7 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
                 group.bounds = entry.group_bounds;
                 group.effect = effect;
                 batch_group_begin(region, group, true);
-                ++regions.depth;
-                regions.regions[regions.depth] = grown;
+                regions.open(grown);
                 ++index;
                 continue;
             }
@@ -10099,7 +10133,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     frame_.frame_hidden_area += counts.hidden_area;
     const std::vector<std::uint32_t>& selected = frame_plan.selected;
     DrawRegions regions{};
-    regions.regions[0] = rectangles[0];
+    regions.reset(rectangles[0]);
     std::size_t at = 0U;
     while (at < selected.size()) {
         const detail::PlanItem& item = plan.item(selected[at]);
@@ -10118,13 +10152,11 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
         if (item.window_group()) {
             if (item.kind == detail::PaintItemKind::end_group) {
                 batch_group_end();
-                if (regions.depth > 0U) {
-                    --regions.depth;
-                }
+                regions.close();
                 ++at;
                 continue;
             }
-            const Rect region = regions.regions[regions.depth];
+            const Rect region = regions.current();
             const Rect grown{region.x - entry.reach, region.y - entry.reach, region.width + 2.0 * entry.reach,
                              region.height + 2.0 * entry.reach};
             Control* const owner = draw_entry_control(entry);
@@ -10133,7 +10165,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
             const bool refused = owner == nullptr || !effect ||
                                  Rect::intersection(item.box, device_rect(region, scale_)).empty() ||
                                  Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
-                                 regions.depth + 1U >= regions.regions.size();
+                                 regions.full();
             if (refused) {
                 // The group passed whole, to its end.
                 const std::uint32_t end = item.partner;
@@ -10147,8 +10179,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
             group.bounds = entry.group_bounds;
             group.effect = effect;
             batch_group_begin(region, group, true);
-            ++regions.depth;
-            regions.regions[regions.depth] = grown;
+            regions.open(grown);
             ++at;
             continue;
         }
@@ -10163,7 +10194,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
         if (control != nullptr) {
             if (grouped) {
                 const Rect drawn =
-                    Rect::intersection(Rect::intersection(regions.regions[regions.depth], entry.clip), entry.visual);
+                    Rect::intersection(Rect::intersection(regions.current(), entry.clip), entry.visual);
                 if (!drawn.empty()) {
                     draw_planned(entry, *control, drawn, plane_index, run, painted_controls);
                 }
@@ -10514,10 +10545,11 @@ double SurfaceRoot::own_effect_reach(const Control& control) noexcept {
 
 std::shared_ptr<const PaintGroupEffect> SurfaceRoot::painted_content_effect(Control& control) {
     std::shared_ptr<const PaintGroupEffect> painted = control.shown_content_effect();
-    if (painted && presentation_settings().high_contrast && (*painted).colour_filter) {
+    if (painted && presentation_settings().high_contrast &&
+        ((*painted).colour_filter || (*painted).drop_shadow.present())) {
         if (detail::ControlTreeAccess::root_contrast_effect_source(control) != painted) {
-            // Under forced high contrast the colour stages are suppressed;
-            // the blur and masks keep their reach and shape.
+            // Suppress tint and cast shadows in forced colours. The
+            // content blur and masks keep their reach and shape.
             std::shared_ptr<const PaintGroupEffect> suppressed{};
             if ((*painted).blur > 0.0 || !(*painted).masks.empty() || (*painted).vector_mask) {
                 PaintGroupEffect copy{};

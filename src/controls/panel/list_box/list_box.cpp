@@ -1,6 +1,7 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/list_box.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "list_box_anatomy.hpp"
@@ -552,7 +553,8 @@ void ListBox::on_paint(Painter& painter, Rect) {
         }
         const std::string row_id = item_stable_id(index);
         const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
-        if (selected || hovered) {
+        const bool selected_face = declared_row.row.drawn_state_set().contains(AnatomyState::selected);
+        if (selected_face || hovered) {
             PartPaint plate;
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
@@ -572,6 +574,10 @@ void ListBox::on_paint(Painter& painter, Rect) {
         text.states = declared_row.label.drawn_state_set();
         text.text = lend_paint_text(items.read()[index]);
         text.font = row_font;
+        if (selected) {
+            const ResolvedFont chosen = product::part_font(*this, font.read(), "label", text.states);
+            text.font = effective_font(chosen.font);
+        }
         if (overridden) {
             text.authored_foreground.set(selected && focused_ ? style().highlight : style().text);
         }
@@ -585,7 +591,7 @@ void ListBox::on_paint(Painter& painter, Rect) {
             text.key.set(PartKey{"label", row_id, row_index});
             paint_part(painter, *this, text);
         }
-        if (focused_ && active_index_ == stxlib::Optional<std::size_t>::of(index)) {
+        if (focused_ && surface_focus_cue_visible() && active_index_ == stxlib::Optional<std::size_t>::of(index)) {
             PartPaint ring;
             ring.family = ControlVisualRole::selection;
             ring.role = PartRole::focus;
@@ -664,25 +670,13 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
         return;
     }
     if (arguments.action == PointerAction::move) {
-        const stxlib::Optional<std::size_t> next = index_at(arguments.window_position);
-        if (next != hovered_index_) {
-            // Only the row left and the row entered repaint (audit C9).
-            const stxlib::Optional<std::size_t> previous = hovered_index_;
-            hovered_index_ = next;
-            if (previous.present()) {
-                invalidate_row(*previous.value());
-            }
-            if (next.present()) {
-                invalidate_row(*next.value());
-            }
-        }
+        set_hovered_row(index_at(arguments.window_position));
         return;
     }
     if (arguments.action == PointerAction::wheel) {
         if (!items.read().empty() && arguments.wheel_delta.y != 0.0) {
             const std::size_t count = items.read().size();
             const std::size_t last_top = last_top_index();
-            const stxlib::Optional<std::size_t> previous_hot = hovered_index_;
             if (gui_forms::detail::precise_wheel(arguments.wheel_unit)) {
                 // A precise device's pixels move the rows that far
                 // (row_scroll.hpp): the top row and the offset into it.
@@ -717,19 +711,8 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
                     invalidate(Dirty::paint | Dirty::semantics);
                 }
             }
-            // The pointer is where the wheel turned: the item now under it
-            // is hot. When that changes the hot row, only the old and the
-            // new hot rows are repainted.
             if (is_alive()) {
-                hovered_index_ = index_at(arguments.window_position);
-                if (hovered_index_ != previous_hot) {
-                    if (previous_hot.present()) {
-                        invalidate_row(*previous_hot.value());
-                    }
-                    if (hovered_index_.present()) {
-                        invalidate_row(*hovered_index_.value());
-                    }
-                }
+                set_hovered_row(index_at(arguments.window_position));
             }
             arguments.handled = true;
         }
@@ -764,15 +747,34 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
     }
 }
 
-void ListBox::list_pointer_left() {
-    if (!eligible_for_input()) {
+void ListBox::set_hovered_row(stxlib::Optional<std::size_t> next) {
+    if (next == hovered_index_) {
         return;
     }
     const stxlib::Optional<std::size_t> previous = hovered_index_;
-    hovered_index_.reset();
+    hovered_index_ = next;
+    if (!is_alive()) {
+        return;
+    }
     if (previous.present()) {
         invalidate_row(*previous.value());
     }
+    if (next.present()) {
+        invalidate_row(*next.value());
+    }
+    // Entering or leaving the set of rows can change a third picture,
+    // the selected row's cached plate. Moving within the list cannot.
+    if (previous.present() != next.present() && selection_mode.read() == ListSelectionMode::one &&
+        !selected_.empty() && product::structure(*this).geometry.selection_follows_pointer) {
+        const std::size_t chosen = selected_.front();
+        if (previous.value_or(items.read().size()) != chosen && next.value_or(items.read().size()) != chosen) {
+            invalidate_row(chosen);
+        }
+    }
+}
+
+void ListBox::list_pointer_left() {
+    set_hovered_row(stxlib::Optional<std::size_t>::none());
 }
 
 void ListBox::on_key_down(KeyEventArgs& arguments) {
@@ -1015,9 +1017,10 @@ void ListBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect content{well_inset, well_inset, std::max(0.0, bounds.width - well_insets),
                        std::max(0.0, bounds.height - well_insets)};
     record.content = PartGeometry::from_bounds(content);
-    // The well is drawn in the control's states without hot.
+    // Only the current row takes the pointer and keyboard cues.
     AnatomyStateSet well_states = anatomy_states();
     well_states.erase(AnatomyState::hot);
+    well_states.erase(AnatomyState::focus_visible);
     record.well.drawn_states.set(well_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), list_box_detail::extra_fields, record, geometry);
@@ -1089,6 +1092,7 @@ ListBox::ItemParts ListBox::list_item_parts(std::size_t item) const {
     // inset in the row, focus visible.
     AnatomyStateSet row_states = anatomy_states();
     row_states.erase(AnatomyState::hot);
+    row_states.erase(AnatomyState::focus_visible);
     const bool selected = detail::binary_search_contains(std::span<const std::size_t>(selected_), index);
     const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(index);
     if (hovered) {
@@ -1097,8 +1101,16 @@ ListBox::ItemParts ListBox::list_item_parts(std::size_t item) const {
     if (selected) {
         row_states.insert(AnatomyState::selected);
     }
+    // The label and the semantic item keep the committed selection. Only
+    // its ground yields to a different candidate in a single-choice list.
+    AnatomyStateSet face_states = row_states;
+    if (selected && !hovered && hovered_index_.present() && selection_mode.read() == ListSelectionMode::one &&
+        !has_style_override() && !visual_context().high_contrast &&
+        product::structure(*this).geometry.selection_follows_pointer) {
+        face_states.erase(AnatomyState::selected);
+    }
     record.row.drawn.set(row);
-    record.row.drawn_states.set(row_states);
+    record.row.drawn_states.set(face_states);
     const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
     const double baseline = y + std::max(label_font.size, row_height * 0.5 + baseline_below_middle);
     const double room = std::max(0.0, row.x + row.width - label_left);

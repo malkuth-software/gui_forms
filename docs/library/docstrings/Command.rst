@@ -31,6 +31,12 @@ state
     (default true), `visible` (default true), `checked` and `checkable`
     (both default false), `default_action`, `destructive`, and a
     `generation` counter that increases with every change.
+declaration
+    What the command is declared as: the text it was made with, and the
+    description, shortcut and destructive mark the `set_declared_` setters
+    give. A model's tool for the command and the program's MCP skill are
+    made from it, never from the live state, so a live retitle such as
+    "Undo Draw" changes neither.
 
 Events
 ------
@@ -71,10 +77,11 @@ set_text
 set_description
     A longer explanation, added to the accessible description of the
     command's menu items.
-set_shortcut
+set_declared_shortcut
     The shortcut label, such as ``"Ctrl+S"``, drawn at the right of the
     command's menu items. It is only a label: use `bind_shortcut` to make
-    the key work.
+    the key work. Part of the declaration, with no live setter: it does not
+    change as the program runs.
 set_availability_reason
     Why the command is unavailable. Menu items add it to their accessible
     description while the command is disabled.
@@ -98,9 +105,17 @@ clear_checked
     Makes the command no longer checkable, which also clears `checked`.
 set_default_action
     Marks the command as the default action; menus draw its item in bold.
-set_destructive
+set_declared_destructive
     Marks the command as destructive, such as Delete; menus draw its item in
-    red.
+    red, a model's first press of it in a launch asks the user, and its tool
+    and the program's MCP skill say so. Part of the declaration, with no
+    live setter, so the question, the tool and the skill read one value.
+set_declared_text
+    Changes the declared text, and the live one. Use it for what the command
+    is; `set_text` changes only what it shows now.
+set_declared_description
+    Changes the declared description, and the live one. Use it for what the
+    command is; `set_description` changes only what it shows now.
 
 See Also
 --------
@@ -153,7 +168,7 @@ both:
 
    void example() {
        Document document;
-       document.save.set_shortcut("Ctrl+S");
+       document.save.set_declared_shortcut("Ctrl+S");
        std::shared_ptr<gf::Button> button =
            gf::make_control<gf::Button>(gf::StableId("toolbar.save"), "Save");
        (*button).bind(document.save);

@@ -16,7 +16,7 @@ gui_forms::SubSurfaceHost
    A region of a window drawn by a sub-surface: content with its own control tree on its own thread, composed into the window frame by frame.
 
    .. gf-preview:: controls/sub_surface_host
-      :alt: A SubSurfaceHost as the stock specimen shows it, in the windows-professional theme.
+      :alt: A SubSurfaceHost as the stock specimen shows it, in GUI.Theme.
 
    The host occupies the region, owns the sub-surface's thread, sizes and
    reconfigures it, and composes its :cpp:class:`LiveSurface <gui_forms::LiveSurface>` into the window. To the

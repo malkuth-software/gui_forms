@@ -1255,6 +1255,17 @@
       "doc": "api/generated/gui_forms.FontDialog.rst"
     },
     {
+      "id": "print_dialog",
+      "type": "PrintDialog",
+      "header": "gui_forms/components/print_dialog/print_dialog.hpp",
+      "category": "Dialogs and overlays",
+      "purpose": "Printing for every program: prints a program's sheets through the host's print facility, with the host's native dialog where it has one and GUI.Forms' in-window print settings panel (paper, margins, orientation, printer, copies) where it does not; reports the result through closed.",
+      "winforms": "PrintDialog",
+      "status": "provisional",
+      "gallery_page": null,
+      "doc": "api/generated/gui_forms.PrintDialog.rst"
+    },
+    {
       "id": "task_dialog",
       "type": "TaskDialog",
       "header": "gui_forms/controls/task_dialog.hpp",

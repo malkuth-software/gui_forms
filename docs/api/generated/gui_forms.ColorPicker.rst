@@ -16,7 +16,7 @@ gui_forms::ColorPicker
    A color picker: a saturation and brightness field for the current hue, a vertical hue track, an optional alpha track and a swatch of the value.
 
    .. gf-preview:: controls/color_picker
-      :alt: A ColorPicker as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ColorPicker as the stock specimen shows it, in GUI.Theme.
 
    The swatch shows the value over a checkerboard, so transparency is visible.
    :cpp:class:`ColorDialog <gui_forms::ColorDialog>`'s hosts and :cpp:class:`ColorValueEditor <gui_forms::ColorValueEditor>`'s drop-down use the picker; use
@@ -303,7 +303,7 @@ gui_forms::ColorPicker
 
    .. cpp:member:: constexpr double inset
 
-      Default: ``2.0``.
+      A 10-unit marker centred at an endpoint still needs its full five-unit radius and a unit of space inside the outer edge. Default: ``6.0``.
 
    .. cpp:member:: constexpr std::size_t color_picker_property_count
 

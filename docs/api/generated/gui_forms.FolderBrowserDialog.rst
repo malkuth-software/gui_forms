@@ -16,7 +16,7 @@ gui_forms::FolderBrowserDialog
    The host's dialog for choosing a folder.
 
    .. gf-preview:: controls/folder_browser_dialog
-      :alt: A FolderBrowserDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FolderBrowserDialog as the stock specimen shows it, in GUI.Theme.
 
    A folder browser dialog asks the user for a folder, as Windows Forms'
    FolderBrowserDialog does. It holds its settings (the text it shows and

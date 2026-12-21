@@ -16,7 +16,7 @@ gui_forms::TaskDialog
    A message dialog of pages: heading, text, icon, buttons, choices, details and progress.
 
    .. gf-preview:: controls/task_dialog
-      :alt: A TaskDialog as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TaskDialog as the stock specimen shows it, in GUI.Theme.
 
    A task dialog asks the user one question with more structure than a message
    box, as Windows Forms' TaskDialog does. A :cpp:class:`TaskDialogPage <gui_forms::TaskDialogPage>` holds a caption,

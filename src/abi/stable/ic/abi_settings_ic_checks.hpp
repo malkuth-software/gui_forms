@@ -57,12 +57,6 @@ namespace gui_forms::abi1::ic_settings {
     return result;
 }
 
-// gf_settings_table::bookmark_count: not_null(count); else returns GF_STATUS_INVALID_ARGUMENT.
-[[nodiscard]] constexpr bool admits_bookmark_count_count(const uint64_t* count) noexcept {
-    const bool result = count != nullptr;
-    return result;
-}
-
 // gf_settings_table::reload_if_changed: not_null(adopted); else returns GF_STATUS_INVALID_ARGUMENT.
 [[nodiscard]] constexpr bool admits_reload_if_changed_adopted(const uint32_t* adopted) noexcept {
     const bool result = adopted != nullptr;

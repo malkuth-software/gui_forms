@@ -32,7 +32,7 @@
 # Application::create at run time:
 #
 #   gui_forms_add_theme_check(my_app themes/base themes/my_app
-#                             [BASE gui-forms|windows-professional]
+#                             [BASE gui-theme|gui-forms|windows-professional]
 #                             [WARNINGS_AS_ERRORS]
 #                             [LIBRARY themes/palette ...]
 #                             [CONTROLS my_app.controls ...])
@@ -40,7 +40,7 @@
 # runs GUIForms::theme_check (built or installed with
 # GUI_FORMS_BUILD_FORM_COMPILER) on the package directories, one cascade in
 # their order, as ApplicationResources::compile_theme_packages compiles
-# them: onto BASE (gui-forms when omitted), with the stock control types
+# them: onto BASE (gui-theme when omitted), with the stock control types
 # and the built-in effects. <target> builds after the check, which reruns
 # when a package's files change. Warnings are printed and pass unless
 # WARNINGS_AS_ERRORS. LIBRARY names the packages an `@import` may name, as
@@ -77,8 +77,8 @@ function(gui_forms_add_theme_check target)
     endif()
     set(arguments "")
     if(CHECK_BASE)
-        if(NOT CHECK_BASE MATCHES "^(gui-forms|windows-professional)$")
-            message(FATAL_ERROR "gui_forms_add_theme_check: BASE is gui-forms or windows-professional")
+        if(NOT CHECK_BASE MATCHES "^(gui-theme|gui-forms|windows-professional)$")
+            message(FATAL_ERROR "gui_forms_add_theme_check: BASE is gui-theme, gui-forms or windows-professional")
         endif()
         list(APPEND arguments --base "${CHECK_BASE}")
     endif()

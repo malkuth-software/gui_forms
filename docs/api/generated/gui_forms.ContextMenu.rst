@@ -16,7 +16,7 @@ gui_forms::ContextMenu
    An overlay menu of commands that the application opens at a point, such as on a right-click.
 
    .. gf-preview:: controls/context_menu
-      :alt: A ContextMenu as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ContextMenu as the stock specimen shows it, in GUI.Theme.
 
    A context menu holds a tree of :cpp:class:`MenuItemSpec <gui_forms::MenuItemSpec>` items: commands, check and
    radio items, separators and submenus, each bound to a shared :cpp:class:`Command <gui_forms::Command>`. You
@@ -170,7 +170,7 @@ gui_forms::ContextMenu
           Notes() {
               (*note).set_requested_bounds({20.0, 20.0, 160.0, 32.0});
               (*root).add_child(note);
-              (*delete_note).set_destructive(true);
+              (*delete_note).set_declared_destructive(true);
               menu.set_items({
                   {"rename", gf::MenuItemKind::command, rename_note, "&Rename"},
                   {"separator", gf::MenuItemKind::separator},

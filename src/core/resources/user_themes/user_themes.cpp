@@ -411,7 +411,7 @@ void apply_package(ApplicationResources& resources, const ThemeRequest& request,
         return;
     }
     // Manifest storage is stable until all reads finish. Retain the
-    // order of the sheet, optional floors and resources without copying
+    // order of the sheet, optional floors, resources and variants without copying
     // their path strings into a second owner.
     stx::Vector<const std::string*> paths{};
     paths.append_or_throw(&manifest.sheet.path);
@@ -423,6 +423,9 @@ void apply_package(ApplicationResources& resources, const ThemeRequest& request,
     }
     for (const theme_language::ThemeManifestResource& resource : manifest.resources) {
         paths.append_or_throw(&resource.file.path);
+    }
+    for (const theme_language::ThemeManifestVariant& variant : manifest.variants) {
+        paths.append_or_throw(&variant.file.path);
     }
     for (const std::string* source : paths.view()) {
         const std::string& path = *source;

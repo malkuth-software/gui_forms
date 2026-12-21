@@ -1,4 +1,5 @@
 #include "gui_forms/integrity/sha256/sha256.hpp"
+#include "../../collections/array.hpp"
 
 #include <stxlib/casts.hpp>
 
@@ -50,18 +51,26 @@ std::uint32_t load_big_endian(const std::uint8_t* bytes) noexcept {
 
 // Section 6.2.2: folds one 64-byte block into `state`.
 void compress(State& state, const std::uint8_t* block) noexcept {
-    std::array<std::uint32_t, 64> schedule{};
-    for (std::size_t index = 0; index < 16U; ++index) {
-        schedule[index] = load_big_endian(block + index * 4U);
+    // The message schedule, indexed by its own extent: the earlier words are
+    // read at typed offsets, which stay inside it.
+    using Word = stx::Index<64>;
+    stx::Array<std::uint32_t, 64> schedule{};
+    for (const stx::Index<16> index : stx::indices<16>()) {
+        schedule[Word(index)] = load_big_endian(block + index.value() * 4U);
     }
-    for (std::size_t index = 16; index < 64U; ++index) {
-        const std::uint32_t early = schedule[index - 15U];
-        const std::uint32_t late = schedule[index - 2U];
+    for (const Word index : stx::indices<64>()) {
+        if (index.value() < 16U) {
+            continue;
+        }
+        const std::uint32_t early = schedule[Word::wrapped(index.value() - 15U)];
+        const std::uint32_t late = schedule[Word::wrapped(index.value() - 2U)];
         const std::uint32_t sigma0 =
             rotate_right(early, 7U) ^ rotate_right(early, 18U) ^ (early >> 3U);
         const std::uint32_t sigma1 =
             rotate_right(late, 17U) ^ rotate_right(late, 19U) ^ (late >> 10U);
-        schedule[index] = schedule[index - 16U] + sigma0 + schedule[index - 7U] + sigma1;
+        const std::uint32_t oldest = schedule[Word::wrapped(index.value() - 16U)];
+        const std::uint32_t middle = schedule[Word::wrapped(index.value() - 7U)];
+        schedule[index] = oldest + sigma0 + middle + sigma1;
     }
 
     // The eight working variables, named a to h as in section 6.2.2.
@@ -73,12 +82,12 @@ void compress(State& state, const std::uint8_t* block) noexcept {
     std::uint32_t f = state[5];
     std::uint32_t g = state[6];
     std::uint32_t h = state[7];
-    for (std::size_t index = 0; index < 64U; ++index) {
+    for (const Word index : stx::indices<64>()) {
         const std::uint32_t sum1 =
             rotate_right(e, 6U) ^ rotate_right(e, 11U) ^ rotate_right(e, 25U);
         const std::uint32_t choose = (e & f) ^ (~e & g);
         const std::uint32_t temporary1 =
-            h + sum1 + choose + round_constants[index] + schedule[index];
+            h + sum1 + choose + round_constants[index.value()] + schedule[index];
         const std::uint32_t sum0 =
             rotate_right(a, 2U) ^ rotate_right(a, 13U) ^ rotate_right(a, 22U);
         const std::uint32_t majority = (a & b) ^ (a & c) ^ (b & c);

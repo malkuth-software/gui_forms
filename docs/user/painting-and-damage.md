@@ -178,9 +178,11 @@ included. A capture at another scale records afresh at its own scale.
 | `detail::set_item_pieces(false)` | A `PartItemScope` is transparent: every row is drawn. | Kept rows draw what drawing them again draws. |
 | `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | After each frame a test routes through it, the whole window is repainted into a scratch raster and compared with the raster the partial paint left. | The frame's region covers every pixel the frame changed. |
 
-Set a switch before any window paints. Without published checking, a
-control the draw finds with no current description is counted
-(`frame_holes()`) and described at the next frame. `frame_engine_counts()`
+Set a switch before any window paints. A control's description and its
+presentation are one state each per control (owed, deferred, owed next
+frame; a presentation's kind), so the frame cannot hold two contradicting
+facts about one control, and the engines' shown test reads visibility from
+its inputs. `frame_engine_counts()`
 says, after `take_damage`, how many controls the frame visited, described
 and presented again.
 

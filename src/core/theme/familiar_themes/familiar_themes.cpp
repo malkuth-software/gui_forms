@@ -3,6 +3,8 @@
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
+#include "gui_forms/theme/perception/theme_depth.hpp"
+#include "../contrast/theme_contrast.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "../../engine/theme_compiler/built_in_theme.hpp"
@@ -2004,10 +2006,7 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // candy (owner, 2026-11-29): written from its flavour when built
     // (build_candy_theme), as lodestone is.
     {.id = "candy"},
-    // gui-material (owner, 2026-11-29): written from its palettes when built
-    // (build_gui_material_theme), as candy is; its sheets and their notes
-    // are its package, assets/themes/gui-material.
-    {.id = "gui-material"},
+    {.id = "gui-theme"},
 }};
 
 // A theme's evaluated floor: its definition with the floor sheet's
@@ -2196,6 +2195,77 @@ const PerceptualThemeBuild& candy_build() {
     return build.get();
 }
 
+// A package owns its palette. Read the same floors as the controls
+// and the depth report, so the seed inspector never substitutes the
+// colours a different theme would have derived from the input.
+Color package_face(const ControlVisualRecipe& recipe, Color ground) noexcept {
+    Color face = ground;
+    static_cast<void>(detail::material_face_colour(recipe.material, ground, face));
+    return face;
+}
+
+Color package_edge(const ControlVisualRecipe& recipe, Color fallback) noexcept {
+    if (recipe.material.border.present()) {
+        return (*recipe.material.border.value()).color;
+    }
+    return fallback;
+}
+
+PerceptualPalette package_palette(const Theme& theme, Color hint, bool dark) {
+    constexpr std::array<ControlVisualRole, depth_layer_count> families{
+        ControlVisualRole::window, ControlVisualRole::panel, ControlVisualRole::card, ControlVisualRole::menu_item};
+    constexpr std::array<ControlVisualContext, depth_state_count> states{{
+        {}, {.surface = ControlSurfaceState::hot}, {.surface = ControlSurfaceState::pressed},
+        {.selected = true}, {.surface = ControlSurfaceState::disabled}}};
+    PerceptualPalette palette{};
+    palette.seed_accent = hint;
+    palette.dark = dark;
+    const std::size_t back = static_cast<std::size_t>(DepthLayer::back);
+    const std::size_t surface = static_cast<std::size_t>(DepthLayer::surface);
+    const std::size_t rest = static_cast<std::size_t>(DepthState::rest);
+    // White paper backs the window. Every other layer above the
+    // surface reads the resting surface, including a clear menu item.
+    Color ground = Color::rgba(255, 255, 255);
+    for (std::size_t layer = 0U; layer < families.size(); ++layer) {
+        for (std::size_t index = 0U; index < states.size(); ++index) {
+            ControlVisualContext context = states[index];
+            context.dark = dark;
+            const ControlVisualRecipe& recipe = theme.resolve(families[layer], context);
+            DepthPlate& plate = palette.plates[layer][index];
+            plate.ground = package_face(recipe, ground);
+            plate.ink = recipe.text;
+            plate.muted_ink = recipe.muted_text;
+        }
+        if (layer == back || layer == surface) {
+            ground = palette.plates[layer][rest].ground;
+        }
+    }
+    const ControlVisualContext normal{.dark = dark};
+    const ControlVisualContext hot{.surface = ControlSurfaceState::hot, .dark = dark};
+    const ControlVisualContext down{.surface = ControlSurfaceState::pressed, .dark = dark};
+    const ControlVisualContext checked{.selected = true, .dark = dark};
+    const ControlVisualRecipe& button = theme.resolve(ControlVisualRole::button, normal);
+    const ControlVisualRecipe& action = theme.resolve(ControlVisualRole::accent_button, normal);
+    const ControlVisualRecipe& hover = theme.resolve(ControlVisualRole::accent_button, hot);
+    const ControlVisualRecipe& pressed = theme.resolve(ControlVisualRole::accent_button, down);
+    const ControlVisualRecipe& tool = theme.resolve(ControlVisualRole::command_button, checked);
+    palette.boundary = package_edge(button, button.muted_text);
+    palette.divider = button.muted_text;
+    palette.focus = button.focus_ring;
+    palette.link = theme.resolve(ControlVisualRole::link, normal).text;
+    palette.accent = package_face(action, ground);
+    palette.accent_hover = package_face(hover, ground);
+    palette.accent_pressed = package_face(pressed, ground);
+    palette.on_accent = action.text;
+    palette.accent_edge = package_edge(action, palette.accent);
+    palette.accent_hover_edge = package_edge(hover, palette.accent_hover);
+    palette.accent_pressed_edge = package_edge(pressed, palette.accent_pressed);
+    palette.gold = package_face(tool, ground);
+    palette.on_gold = tool.text;
+    palette.gold_edge = package_edge(tool, palette.gold);
+    return palette;
+}
+
 // A built-in theme package compiled with `accent` as the host's accent hint
 // (runtime themes, owner 2026-11-29): its sheets derive their colours from it
 // (`env(system-accent, ...)`), so the build is the package's own, exactly as a
@@ -2230,8 +2300,12 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     // threads, and two threads may build packages at once.
     ImageRegistry images{};
     std::uint64_t operations = 0U;
-    const ThemeCompileResult compiled =
-        detail::compile_theme_package_counted(package, images, options, operations);
+    // The Color variant is the package's (its manifest's `variants`), layered
+    // by the compile; the parts sheet kept with the build shows it too.
+    if (seeding.mode == GuiThemeMode::color) {
+        result.parts_sheet.append(detail::built_in_theme_variant(id, "color"));
+    }
+    const ThemeCompileResult compiled = detail::compile_theme_package_counted(package, images, options, operations);
     result.build.compile_operations = operations;
     const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
     result.build.diagnostics.assign(found.begin(), found.end());
@@ -2241,30 +2315,37 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
         fallback.id = std::string(id);
         result.build.theme = Theme::create(fallback);
     }
-    PerceptualSeed perceptual{};
-    perceptual.accent = accent;
-    perceptual.follows_host = false;
-    result.light = derive_perceptual_palette(perceptual, false);
-    result.dark = derive_perceptual_palette(perceptual, true);
-    result.report = std::string(id) + ": the package compiled with accent " + colour_hex(accent) +
-                    (compiled.succeeded() ? "" : " was refused; windows-professional stands in");
+    result.report = std::string(id) + "   ·   input " + colour_hex(accent);
+    if (!compiled.succeeded()) {
+        result.report.append("   ·   package refused, using windows-professional");
+    }
+    const bool charted = seeding.derivation == ThemeAccentDerivation::gui_theme;
+    if (charted) {
+        const Theme& theme = *result.build.theme;
+        result.light = package_palette(theme, accent, false);
+        result.dark = package_palette(theme, accent, true);
+        const stxlib::Optional<ThemeRoleColours> family = theme.application_role("accent-family", MediaFacts{});
+        if (family.present()) {
+            result.report.append("   ·   chart " + colour_hex((*family.value()).foreground));
+        }
+        ThemeDepthReading reading{};
+        read_theme_depth(theme, reading);
+        result.report.push_back('\n');
+        result.report.append(theme_depth_report(reading));
+    } else {
+        PerceptualSeed perceptual{};
+        perceptual.accent = accent;
+        perceptual.follows_host = false;
+        result.light = derive_perceptual_palette(perceptual, false);
+        result.dark = derive_perceptual_palette(perceptual, true);
+    }
     const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
     result.build.build_time = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
     return result;
 }
 
-// gui.material: its package, its lamps following `seed`'s accent.
-PerceptualThemeBuild build_gui_material_from(const GuiMaterialSeed& seed) {
-    ThemeAccentSeeding seeding{};
-    seeding.derivation = ThemeAccentDerivation::gui_material;
-    seeding.follows_host = seed.follows_host;
-    return build_from_package("gui-material", seed.accent, seeding);
-}
-
-// gui.material, built on first use and never changed.
-const PerceptualThemeBuild& gui_material_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const HeldPerceptualBuild build{build_gui_material_from, GuiMaterialSeed{}};
+const PerceptualThemeBuild& gui_theme_build() {
+    static const HeldPerceptualBuild build{build_gui_theme, GuiThemeSeed{}};
     return build.get();
 }
 
@@ -2279,18 +2360,15 @@ PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
     return result;
 }
 
-PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed) {
-    PerceptualThemeBuild result = build_gui_material_from(seed);
-    return result;
-}
-
-GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept {
-    GuiMaterialSeed result{};
-    const Color* const accent = hints.accent.value();
-    if (accent != nullptr) {
-        result.accent = *accent;
-    }
-    return result;
+PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed) {
+    ThemeAccentSeeding seeding{};
+    seeding.derivation = ThemeAccentDerivation::gui_theme;
+    const bool color = seed.mode == GuiThemeMode::color;
+    seeding.mode = color ? GuiThemeMode::color : GuiThemeMode::depth;
+    seeding.follows_host = color && seed.follows_host;
+    const Color input = color ? seed.accent : GuiThemeSeed{}.accent;
+    PerceptualThemeBuild built = build_from_package("gui-theme", input, seeding);
+    return built;
 }
 
 CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept {
@@ -2370,8 +2448,8 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::candy) {
             return candy_build().floor_sheet;
         }
-        if (theme == FamiliarTheme::gui_material) {
-            return gui_material_build().floor_sheet;
+        if (theme == FamiliarTheme::gui_theme) {
+            return gui_theme_build().floor_sheet;
         }
         return descriptions[index].sheet;
     } catch (const std::exception& error) {
@@ -2392,8 +2470,8 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::candy) {
             return candy_build().dark_floor_sheet;
         }
-        if (theme == FamiliarTheme::gui_material) {
-            return gui_material_build().dark_floor_sheet;
+        if (theme == FamiliarTheme::gui_theme) {
+            return gui_theme_build().dark_floor_sheet;
         }
         return descriptions[index].dark_sheet;
     } catch (const std::exception& error) {
@@ -2411,7 +2489,7 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
     case FamiliarTheme::lodestone: return lodestone_build().build;
     case FamiliarTheme::candy: return candy_build().build;
-    case FamiliarTheme::gui_material: return gui_material_build().build;
+    case FamiliarTheme::gui_theme: return gui_theme_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the
@@ -2456,6 +2534,9 @@ struct BuiltInRegistry final {
     // moves.
     BuiltInRegistry();
 
+    // One allocation keeps addresses stable across enumeration and
+    // explicit compatibility lookup. The current rows are its prefix.
+    std::size_t current_count{};
     std::vector<BuiltInTheme> themes{};
     // Parallel to `themes`: a C++ theme's build; null for a package.
     std::vector<detail::CodeThemeBuild> code_builds{};
@@ -2476,6 +2557,12 @@ bool listed_before(const std::pair<BuiltInTheme, detail::CodeThemeBuild>& left,
     return before;
 }
 
+// A row the chooser lists: any theme its registration or manifest does
+// not mark deprecated. Deprecated rows stay for explicit lookup.
+bool is_current(const std::pair<BuiltInTheme, detail::CodeThemeBuild>& row) noexcept {
+    return !row.first.deprecated;
+}
+
 BuiltInRegistry::BuiltInRegistry() {
     // Each C++ theme from its own registration, then each package from its
     // manifest; an id registered twice stands twice, which the registry's
@@ -2487,6 +2574,7 @@ BuiltInRegistry::BuiltInRegistry() {
         theme.title = (*registration).title.empty() ? (*registration).id : (*registration).title;
         theme.order = (*registration).order;
         theme.familiar = familiar_theme_named((*registration).id);
+        theme.deprecated = (*registration).deprecated;
         rows.emplace_back(theme, (*registration).build);
     }
     for (const detail::EmbeddedThemePackage& package : detail::built_in_theme_packages()) {
@@ -2496,9 +2584,13 @@ BuiltInRegistry::BuiltInRegistry() {
         theme.order = package.ordered ? package.order : unordered;
         theme.familiar = familiar_theme_named(package.id);
         theme.packaged = true;
+        theme.deprecated = package.deprecated;
         rows.emplace_back(theme, nullptr);
     }
     std::stable_sort(rows.begin(), rows.end(), listed_before);
+    using Row = std::pair<BuiltInTheme, detail::CodeThemeBuild>;
+    const std::vector<Row>::iterator first_legacy = std::stable_partition(rows.begin(), rows.end(), is_current);
+    current_count = static_cast<std::size_t>(first_legacy - rows.begin());
     for (const std::pair<BuiltInTheme, detail::CodeThemeBuild>& row : rows) {
         themes.push_back(row.first);
         code_builds.push_back(row.second);
@@ -2519,11 +2611,16 @@ const BuiltInRegistry& built_in_registry() {
 
 std::span<const BuiltInTheme> built_in_themes() {
     const BuiltInRegistry& registry = built_in_registry();
-    return std::span<const BuiltInTheme>(registry.themes);
+    const std::span<const BuiltInTheme> current(registry.themes.data(), registry.current_count);
+    return current;
 }
 
 const BuiltInTheme* built_in_theme_named(std::string_view id) {
-    for (const BuiltInTheme& theme : built_in_themes()) {
+    if (id == "gui-prototype") {
+        id = "gui-forms";
+    }
+    const BuiltInRegistry& registry = built_in_registry();
+    for (const BuiltInTheme& theme : registry.themes) {
         if (theme.id == id) {
             return &theme;
         }
@@ -2548,7 +2645,7 @@ const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme) {
     if (registry.code_builds[slot] != nullptr) {
         return registry.code_builds[slot]();
     }
-    // A package that is also a FamiliarTheme (candy, gui-material) builds
+    // A package that is also a FamiliarTheme (candy, gui-theme) builds
     // through its seeded builder.
     if (theme.familiar.present()) {
         return familiar_theme_build(*theme.familiar.value());

@@ -3,6 +3,8 @@
 
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -298,6 +300,20 @@ ExpressionCompilation EngineExpression::compile(std::span<const ExpressionInstru
     return result;
 }
 
+namespace {
+
+using EvaluationStack = stxlib::InlineVector<double, maximum_expression_stack>;
+
+// The top value, taken off; 0 from an empty stack (compile() rules that out).
+double take_top(EvaluationStack& stack) noexcept {
+    const double* const top = stack.last();
+    const double value = top == nullptr ? 0.0 : *top;
+    stack.remove_last();
+    return value;
+}
+
+} // namespace
+
 ExpressionResult EngineExpression::evaluate(const ExpressionEnvironment& environment) const noexcept {
     ExpressionResult result{};
     result.value = fallback_;
@@ -308,9 +324,9 @@ ExpressionResult EngineExpression::evaluate(const ExpressionEnvironment& environ
     }
     // compile() proved that every operation finds its operands, that the
     // depth never passes maximum_expression_stack and that one value
-    // remains, so the stack is indexed without checks.
-    std::array<double, maximum_expression_stack> stack{};
-    std::size_t depth = 0U;
+    // remains; the stack holds that bound by type besides (a push past it
+    // refuses, a take from an empty stack reads 0).
+    EvaluationStack stack{};
     for (std::size_t index = 0; index < count_; ++index) {
         const ExpressionInstruction& instruction = instructions_[index];
         const ExpressionOperation operation = instruction.operation;
@@ -327,15 +343,14 @@ ExpressionResult EngineExpression::evaluate(const ExpressionEnvironment& environ
             }
         } else {
             const std::size_t operands = expression_operand_count(operation);
-            depth = depth - operands;
             Operands taken{};
-            taken.a = stack[depth];
-            if (operands > 1U) {
-                taken.b = stack[depth + 1U];
-            }
             if (operands > 2U) {
-                taken.c = stack[depth + 2U];
+                taken.c = take_top(stack);
             }
+            if (operands > 1U) {
+                taken.b = take_top(stack);
+            }
+            taken.a = take_top(stack);
             const Applied applied = apply_operation(operation, taken);
             if (applied.division_by_zero) {
                 result.fallback = ExpressionFallback::division_by_zero;
@@ -347,10 +362,9 @@ ExpressionResult EngineExpression::evaluate(const ExpressionEnvironment& environ
             result.fallback = ExpressionFallback::not_finite;
             return result;
         }
-        stack[depth] = value;
-        depth = depth + 1U;
+        static_cast<void>(stack.push(value));
     }
-    result.value = stack[0];
+    result.value = stack.empty() ? fallback_ : *stack.begin();
     result.fallback = ExpressionFallback::none;
     return result;
 }

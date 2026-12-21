@@ -20,10 +20,10 @@
 <text x="280.0" y="352.0" font-size="14" fill="#57606a" text-anchor="middle">owed work</text>
 <text x="280.0" y="271.0" font-size="14" fill="#57606a" text-anchor="middle">Evaluation</text>
 <rect x="354.0" y="272.0" width="140.0" height="84.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
-<text x="424.0" y="292.0" font-size="14" fill="#0a3069" text-anchor="middle" font-weight="700">FrameBit</text>
-<text x="424.0" y="310.0" font-size="14" fill="#57606a" text-anchor="middle">resolve_owed,</text>
-<text x="424.0" y="328.0" font-size="14" fill="#57606a" text-anchor="middle">describe_owed,</text>
-<text x="424.0" y="346.0" font-size="14" fill="#57606a" text-anchor="middle">present_owed</text>
+<text x="424.0" y="292.0" font-size="14" fill="#0a3069" text-anchor="middle" font-weight="700">DescribeState</text>
+<text x="424.0" y="310.0" font-size="14" fill="#57606a" text-anchor="middle">resolve,</text>
+<text x="424.0" y="328.0" font-size="14" fill="#57606a" text-anchor="middle">describe,</text>
+<text x="424.0" y="346.0" font-size="14" fill="#57606a" text-anchor="middle">present owed</text>
 <rect x="516.0" y="268.0" width="132.0" height="40.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="582.0" y="293.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">resolve</text>
 <text x="582.0" y="261.0" font-size="14" fill="#57606a" text-anchor="middle">Acquisition</text>

@@ -268,14 +268,124 @@ private:
 
 using ModelInspectHandler = void (*)(void* context, const ModelInspectRequest& request, ModelInspectText& text);
 
+class ToolRegistry;
+
+// A registered inspect section, owned. Only its handle withdraws it, so an
+// owner holding a stale handle cannot remove a later section of the same
+// name (state-machine audit G2). Move-only. Destroying a registered handle
+// withdraws the section as withdraw() does; keep() gives the handle up and
+// leaves the section registered for the process's life.
+class GUI_FORMS_API ModelInspectSection final {
+public:
+    ModelInspectSection() noexcept = default;
+    ModelInspectSection(ModelInspectSection&& other) noexcept : registry_(other.registry_), serial_(other.serial_) {
+        other.registry_ = nullptr;
+        other.serial_ = 0U;
+    }
+    // Withdraws the section this handle held, then takes `other`'s.
+    ModelInspectSection& operator=(ModelInspectSection&& other) noexcept;
+    ModelInspectSection(const ModelInspectSection&) = delete;
+    ModelInspectSection& operator=(const ModelInspectSection&) = delete;
+    ~ModelInspectSection();
+
+    // Whether the handle holds a section (withdraw and keep end it).
+    [[nodiscard]] bool registered() const noexcept { return serial_ != 0U; }
+    // Withdraws the section; false when the handle holds none. No call of
+    // it starts after this begins, and this waits until its calls on other
+    // threads returned, so the owner may free the context afterwards.
+    bool withdraw() noexcept;
+    // Leaves the section registered for the process's life.
+    void keep() noexcept {
+        registry_ = nullptr;
+        serial_ = 0U;
+    }
+
+    // Made only by the registry.
+    class GUI_FORMS_API Key final {
+        friend class ToolRegistry;
+        Key() noexcept = default;
+    };
+    ModelInspectSection(Key, ToolRegistry& registry, std::uint64_t serial) noexcept
+        : registry_(&registry), serial_(serial) {}
+
+private:
+    // The registry the section is in, and its serial there; 0 for none.
+    ToolRegistry* registry_{};
+    std::uint64_t serial_{};
+};
+
+// What register_model_inspect_section did, and the section's handle when
+// it was added.
+struct GUI_FORMS_API ModelInspectSectionRegistration final {
+    ModelToolRegistration registration{ModelToolRegistration::invalid_name};
+    ModelInspectSection section{};
+};
+
 // Declares an inspect section `name` (inspect's `what`), described for the
 // model. UI thread handlers only: inspect runs on the UI thread. The texts
-// are NUL-terminated and copied.
-[[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_inspect_section(const char* name,
-                                                                                 const char* description,
-                                                                                 ModelInspectHandler handler,
-                                                                                 void* context);
-GUI_FORMS_API bool unregister_model_inspect_section(const char* name);
+// are NUL-terminated and copied. The section stays while the returned
+// handle holds it.
+[[nodiscard]] GUI_FORMS_API ModelInspectSectionRegistration register_model_inspect_section(const char* name,
+                                                                                           const char* description,
+                                                                                           ModelInspectHandler handler,
+                                                                                           void* context);
+
+// ---- skills (MCP SEP-2640) ----
+//
+// GUI.Forms serves MCP skills: skill://gui-forms/gui-forms-interface (how
+// to find, read and operate controls) and one skill for the program,
+// skill://<identity>/<name>/, generated from what the program has declared
+// already: its note (set_model_app_note) as SKILL.md's body, its commands'
+// declarations (CommandDeclaration), its own tools and its declared help
+// topics (HelpTopic). When one of those changes, the skills are made again
+// at the settle that records it and a changed skill is swapped whole. Same
+// inputs, same bytes, so a host's approval of a skill holds from run to run
+// and a live retitle changes nothing.
+//
+// A program adds a static skill of its own here: content it embeds at build
+// time, registered in code, never read from a folder at run time. It is
+// served under the program's own prefix, skill://<identity>/<name>/ (the
+// identity is the program's MCP identity, set_mcp_identity or made from the
+// program identity), so no program can claim gui-forms/ or another's
+// prefix. The server writes SKILL.md's frontmatter from `name` and
+// `description`; `body` follows it. A skill registered or withdrawn while
+// a session runs is recorded at the next settle (after a call, or a window
+// joining): the session's skills are made again and each changed one is
+// swapped whole, so the next skills/list shows it; unchanged skills keep
+// their digests.
+
+// One supporting file: `path` within the skill ("examples/sprites.md"),
+// segments of A-Z, a-z, 0-9, '-', '.', '_', '~', separated by '/'; the
+// bytes are copied.
+struct GUI_FORMS_API ModelSkillFile final {
+    const char* path{};
+    const unsigned char* bytes{};
+    std::size_t byte_count{};
+};
+
+// `name`: the skill's name and last path segment, 1 to 64 of a-z, 0-9 and
+// '-' (the Agent Skills rule). `description`: 1 to 1024 characters.
+struct GUI_FORMS_API ModelSkillSpec final {
+    const char* name{};
+    const char* description{};
+    const char* body{};
+    const ModelSkillFile* files{};
+    std::size_t file_count{};
+};
+
+// The most skills a program registers.
+inline constexpr std::size_t maximum_model_skills = 16U;
+
+// Declares a static skill; the spec is copied. invalid_name for a bad name,
+// duplicate for a name registered already, full past maximum_model_skills,
+// invalid_spec for a missing description, text that is not UTF-8 or a file
+// without a path. The skill's paths and limits (512 files, 16 MiB) are
+// checked when it is bound; a refusal there is said on standard error.
+// Any thread.
+[[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_skill(const ModelSkillSpec& spec);
+// Withdraws the skill `name`: unbound from a running session at its next
+// settle, and absent from later ones. False when none has it.
+GUI_FORMS_API bool unregister_model_skill(const char* name);
 
 } // namespace automation
 } // namespace gui_forms

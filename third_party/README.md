@@ -23,9 +23,7 @@ What stays here:
   Noto files the bundled fallback subsets are cut from (into
   `build/fallback-font-sources/`, for `tools/fallback_font_subsets.py`), and
   Noto Emoji and the Noto licences into `assets/fonts/`;
-- `SKIA_BUILD_EVIDENCE.md`, GUI.Forms' record of how its Skia builds were made;
-- miniaudio, which `cmake/Audio.cmake` fetches at its pin into
-  `third_party/miniaudio/` (ignored), for audio builds.
+- `SKIA_BUILD_EVIDENCE.md`, GUI.Forms' record of how its Skia builds were made.
 
 No Skia type may leave `src/render/skia/`. Linux accessibility dynamically
 links the system ATK/AT-SPI bridge (LGPL 2.1 or later); it does not use GTK

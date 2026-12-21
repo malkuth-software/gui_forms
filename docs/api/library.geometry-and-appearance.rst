@@ -77,7 +77,7 @@ Related types
    * - :cpp:class:`BoxLength <gui_forms::BoxLength>`
      - A length along one axis of the part's box: ``fraction`` of the box's extent on that axis plus ``units`` logical units, as CSS's <length-percentage> (a percentage, a length, or the calc() of both).
    * - :cpp:class:`BuiltInTheme <gui_forms::BuiltInTheme>`
-     - The built-in theme registry (owner, 2026-12-16: the registry accumulates the themes from a directory, so no list is kept by hand).
+     - The registry collects C++ themes and packages under assets/themes.
    * - :cpp:class:`CachedPartRaster <gui_forms::CachedPartRaster>`
      - A part's cached raster and what drew it: the primitive, every parameter (animated ones included, since they change the pixels), the target with its states restricted to those the primitive reads, and the extent.
    * - :cpp:class:`CandySeed <gui_forms::CandySeed>`
@@ -153,7 +153,7 @@ Related types
    * - :cpp:class:`ControlStripePattern <gui_forms::ControlStripePattern>`
      - A part's metrics and shape as a theme sets them (RecipeField::block_size to edge_shadow_colour), each unset where no rule sets it: the control then keeps its own metric and the part its rectangle.
    * - :cpp:class:`ControlTextShadow <gui_forms::ControlTextShadow>`
-     - A text shadow (E9.6, CSS ``text-shadow``): the text's glyphs, moved by ``offset`` logical units (each axis within ±maximum_text_shadow_offset), blurred by ``blur_radius`` (the shadows' blur-radius convention, 0 to maximum_text_shadow_blur; both limits are the theme rules') and drawn in ``color`` under the glyphs.
+     - A text shadow follows the glyphs' coverage.
    * - :cpp:class:`ControlVisualContext <gui_forms::ControlVisualContext>`
      - ControlVisualContext selects a role recipe from surface state plus selected, focused, defaulted, and high-contrast axes.
    * - :cpp:class:`ControlVisualRecipe <gui_forms::ControlVisualRecipe>`
@@ -272,8 +272,8 @@ Related types
      - A world-aligned grid (piece C17; the node canvas's blueprint background): lines ``spacing`` units apart through ``origin``, the point where world (0, 0) lies in the painter's current coordinates, so the lines move with a pan; every ``major_every``-th line counted from the origin (1: every line) is a major line in ``major``, the others are minor lines in ``minor``.
    * - :cpp:class:`GuiFormsThemeBuild <gui_forms::GuiFormsThemeBuild>`
      - The built theme and what building it measured.
-   * - :cpp:class:`GuiMaterialSeed <gui_forms::GuiMaterialSeed>`
-     - gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference).
+   * - :cpp:class:`GuiThemeSeed <gui_forms::GuiThemeSeed>`
+     - Depth uses fixed blue and gold.
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
      - A hatch: square cells ``cell`` units wide, each divided into hatch_cell_squares by hatch_cell_squares squares, with the corner of a cell at ``anchor`` (so the pattern stays put while the filled rectangle moves).
    * - :cpp:class:`HitRegion <gui_forms::HitRegion>`
@@ -458,6 +458,8 @@ Related types
      - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
      - A part's click region (T1's hand-off) as the only target in its room: its box, corners included, and nothing beyond it (a click hits what is drawn).
+   * - :cpp:class:`PartInside <gui_forms::PartInside>`
+     - The part a part is drawn inside (PartPaint::inside): its bounds, its drawn states and its anatomy name.
    * - :cpp:class:`PartItemIdentity <gui_forms::PartItemIdentity>`
      - One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
    * - :cpp:class:`PartItemScope <gui_forms::PartItemScope>`
@@ -493,7 +495,7 @@ Related types
    * - :cpp:class:`PartTransitionChannel <gui_forms::PartTransitionChannel>`
      - One property's transition on a part (E7): an engine property or the parameter at ``parameter``, the machine and the state of it the part was last painted in (state none when the part's states matched none), and the property's motion value, made the first time the part is painted with the transition.
    * - :cpp:class:`PathLocation <gui_forms::PathLocation>`
-     -  
+     - Gives a point along a measured contour together with the tangent, normal and contour index.
    * - :cpp:class:`PerceptualPalette <gui_forms::PerceptualPalette>`
      - A derived palette for one color scheme.
    * - :cpp:class:`PerceptualSeed <gui_forms::PerceptualSeed>`
@@ -514,10 +516,18 @@ Related types
      - A primitive's declared upper bound on its work: one rasterization costs at most ``per_device_pixel`` operations for each destination pixel plus ``fixed`` for the whole part, and a preparation at most ``preparation_per_device_pixel`` per device pixel of the part's box; a preparation runs once per part geometry.
    * - :cpp:class:`PrimitiveDescriptor <gui_forms::PrimitiveDescriptor>`
      - What a primitive is.
+   * - :cpp:class:`PrimitiveParameterArray <gui_forms::PrimitiveParameterArray>`
+     - One value per parameter position, indexed only by PrimitiveParameterIndex.
    * - :cpp:class:`PrimitiveParameterBlock <gui_forms::PrimitiveParameterBlock>`
      - The values of one part's parameters: ``count`` live values, one per declared parameter, in declaration order.
    * - :cpp:class:`PrimitiveParameterDeclaration <gui_forms::PrimitiveParameterDeclaration>`
      - One declared parameter.
+   * - :cpp:class:`PrimitiveParameterIndex <gui_forms::PrimitiveParameterIndex>`
+     - The position of a parameter among a primitive's declared parameters.
+   * - :cpp:class:`PrimitiveParameterIndices <gui_forms::PrimitiveParameterIndices>`
+     - The positions [0, min(count, maximum_primitive_parameters)), in order: the walk over a block's or a descriptor's parameters.
+   * - :cpp:class:`PrimitiveParameterIndices::Iterator <gui_forms::PrimitiveParameterIndices::Iterator>`
+     -  
    * - :cpp:class:`PrimitiveParameterValue <gui_forms::PrimitiveParameterValue>`
      - One parameter's value.
    * - :cpp:class:`PrimitivePreparation <gui_forms::PrimitivePreparation>`
@@ -589,7 +599,7 @@ Related types
    * - :cpp:class:`SheetStockIcon <gui_forms::SheetStockIcon>`
      - A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6).
    * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
-     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in device pixels (``focus-ring: <width> <offset>``, two ``dpx`` lengths, 3dpx 2dpx by default; gui-study items 25 and 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
+     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in logical units (``focus-ring: <width> <offset>``, two ``px`` lengths, 3px 2px by default; gui-study item 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
@@ -1074,7 +1084,7 @@ Related types
 
    ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
 
-   The built-in theme registry (owner, 2026-12-16: the registry accumulates the themes from a directory, so no list is kept by hand). It holds every theme GUI.Forms ships: those written in C++ (FamiliarTheme, without its own package) and every package in assets/themes, which the build collects by folder and embeds (cmake/embed_theme_packages.cmake), each with the id, title and order its manifest gives. Adding or removing a theme folder is the whole change: the registry, and every list a program builds from it, follows. A package that is also a FamiliarTheme (candy, gui-material, whose builds derive from an accent) keeps its FamiliarTheme, so its seeded builders still apply.
+   The registry collects C++ themes and packages under assets/themes. A package supplies its id, title and order in its manifest. A theme with a seeded builder retains that builder. A theme marks itself deprecated (its registration, or ``"deprecated": true`` in its manifest): lookup resolves it for saved settings and existing programs, and the chooser list leaves it out. No list of ids is kept in code.
 
    .. cpp:member:: std::string_view id
 
@@ -1095,6 +1105,10 @@ Related types
    .. cpp:member:: bool packaged
 
       Whether it ships as a package in assets/themes.
+
+   .. cpp:member:: bool deprecated
+
+      Kept for compatibility: built_in_theme_named finds it, built_in_themes does not list it.
 
 .. cpp:namespace:: gui_forms
 
@@ -1666,7 +1680,7 @@ Related types
 
       Default: ``{PresentationProperty::parameter}``.
 
-   .. cpp:member:: std::size_t parameter
+   .. cpp:member:: PrimitiveParameterIndex parameter
 
    .. cpp:member:: std::vector<CompiledPresentationState> states
 
@@ -1780,7 +1794,7 @@ Related types
 
    The provenance of every field of the part ``facts`` name: its primitive parameters (by position; ``parameter_count`` are the chosen primitive's, none when no rule selects one), its material fields and its recipe fields (by their positions), as resolve(), resolve_recipe_fields() and the primitive's parameters resolve them.
 
-   .. cpp:member:: std::array<FieldProvenance, maximum_primitive_parameters> parameters
+   .. cpp:member:: PrimitiveParameterArray<FieldProvenance> parameters
 
    .. cpp:member:: std::size_t parameter_count
 
@@ -1834,23 +1848,23 @@ Related types
 
       The level of the declaration that chose the primitive (or built_in); built_in when no rule did. Default: ``{CascadeLevel::built_in}``.
 
-   .. cpp:member:: std::array<const EngineExpression*, maximum_primitive_parameters> expressions
+   .. cpp:member:: PrimitiveParameterArray<const EngineExpression*> expressions
 
       The expression whose value a parameter takes, by the parameter's position, where the winning declaration of the parameter is one; null elsewhere. The expressions belong to the compiled rules.
 
-   .. cpp:member:: std::array<double, maximum_primitive_parameters> parameter_em
+   .. cpp:member:: PrimitiveParameterArray<double> parameter_em
 
       Each number parameter's em coefficient (P8c), by its position: the engine adds the part's em times it to the value, within the parameter's range. :cpp:member:`parameters_read_em <gui_forms::CompiledThemeRules::Resolution::parameters_read_em>` is whether any is not 0.
 
    .. cpp:member:: bool parameters_read_em
 
-   .. cpp:member:: std::array<double, maximum_primitive_parameters> parameter_dpx
+   .. cpp:member:: PrimitiveParameterArray<double> parameter_dpx
 
       Each number parameter's physical length in whole device pixels (gui-study item 25), by its position: the engine takes it at the part's surface scale, within the parameter's range, in place of the value. :cpp:member:`parameters_read_dpx <gui_forms::CompiledThemeRules::Resolution::parameters_read_dpx>` is whether any is not 0.
 
    .. cpp:member:: bool parameters_read_dpx
 
-   .. cpp:member:: std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins
+   .. cpp:member:: PrimitiveParameterArray<ColourOrigin> parameter_origins
 
       Where each color parameter's winning declaration took its color (EC4), by the parameter's position; none for a default.
 
@@ -2250,7 +2264,7 @@ Related types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   A text shadow (E9.6, CSS ``text-shadow``): the text's glyphs, moved by ``offset`` logical units (each axis within ±maximum_text_shadow_offset), blurred by ``blur_radius`` (the shadows' blur-radius convention, 0 to maximum_text_shadow_blur; both limits are the theme rules') and drawn in ``color`` under the glyphs. Data only in T2: the theme carries it, and the text stage (M4/M9) draws it, with a first-party blur so that it is the same on every host.
+   A text shadow follows the glyphs' coverage. The shadow alone grows by ``spread`` before the blur (radius 2σ), then moves by ``offset``. All three distances are in logical units. Part painting records one glyph run. Without group effects a painter can only displace a sharp copy. Forced colours omit all text shadows.
 
    .. cpp:member:: Point offset
 
@@ -2259,6 +2273,8 @@ Related types
    .. cpp:member:: Color color
 
       Default: ``{Color::rgba(0, 0, 0, 0)}``.
+
+   .. cpp:member:: double spread
 
 .. cpp:namespace:: gui_forms
 
@@ -2330,6 +2346,14 @@ Related types
 
       Whether the focus ring, the house ring or the authored outline, is drawn as dots (design language: the default theme's ring is dotted): square dots one focus width across, one every two widths, on the ring's square path (a dotted ring ignores the corner radius).
 
+   .. cpp:member:: double focus_mark_width
+
+      An inner focus cue's mark in place of its ring (RecipeField:: focus_mark_width): a bar :cpp:member:`focus_mark_width <gui_forms::ControlVisualRecipe::focus_mark_width>` wide at the part's leading edge, inset at top and bottom by min(focus_mark_inset, focus_mark_share x the part's height); width 0 draws the ring.
+
+   .. cpp:member:: double focus_mark_inset
+
+   .. cpp:member:: double focus_mark_share
+
    .. cpp:member:: double default_width
 
       Default: ``{2.0}``.
@@ -2342,7 +2366,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<ControlTextShadow> text_shadow
 
-      The shadow under the recipe's text, if any (E9.6, data only).
+      The shadow under the recipe's text, if any (E9.6).
 
    .. cpp:member:: ControlPartMetrics part_metrics
 
@@ -3393,13 +3417,23 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: ExpressionInputIndex final
+.. cpp:class:: ExpressionInputIndex final
 
    ``#include <gui_forms/theme/engine_expression/engine_expression.hpp>`` (:src:`source <include/gui_forms/theme/engine_expression/engine_expression.hpp>`)
 
-   The position of an input in the inputs an expression is evaluated with. Distinct from a parameter's position and from a state.
+   The position of an input in the inputs an expression is evaluated with. Distinct from a parameter's position and from a state. Made only by engine_input_position and published_value_position; its number is read, never written, so a position is one of those two or the default 0.
 
-   .. cpp:member:: std::uint8_t value
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr ExpressionInputIndex() noexcept = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr std::uint8_t value() const noexcept
+
+      The position as a number, in [0, maximum_expression_inputs) for every index the two makers give.
 
 .. cpp:namespace:: gui_forms
 
@@ -3490,7 +3524,7 @@ Related types
 
    .. cpp:member:: std::uint64_t compile_operations
 
-      The compiler's work for the floor sheet (ThemeCompileWork:: operations), a count independent of the machine.
+      Work for the light floor, any dark floor and the parts, counted in ThemeCompileWork operations independently of the machine.
 
    .. cpp:member:: std::chrono::nanoseconds build_time
 
@@ -3904,19 +3938,23 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: GuiMaterialSeed final
+.. cpp:struct:: GuiThemeSeed final
 
    ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
 
-   gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference). It colors the lamps alone; the materials are candidate 1's neutrals.
+   Depth uses fixed blue and gold. Only Color reads the accent or tracks the host. Its package assigns the lightness of each step in the chart.
 
    .. cpp:member:: Color accent
 
-      Default: ``{Color::rgba(0x48, 0xaa, 0x32)}``.
+      Default: ``{Color::rgba(0x32, 0x6c, 0xb4)}``.
 
    .. cpp:member:: bool follows_host
 
-      As PerceptualSeed::follows_host. Default: ``{true}``.
+      Default: ``{true}``.
+
+   .. cpp:member:: GuiThemeMode mode
+
+      Default: ``{GuiThemeMode::depth}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5667,7 +5705,7 @@ Related types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill color toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent color is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1].
+   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill color toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent color is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1]. GUI.Theme draws no rim relief; it stays for the compatibility packages.
 
    .. cpp:member:: MaterialRimReliefMode mode
 
@@ -6210,6 +6248,14 @@ Related types
 
       Shared read-only, so that a painter keeps its raster while the same mask returns (compared by identity).
 
+   .. cpp:member:: stxlib::Optional<MaterialDropShadow> drop_shadow
+
+      In logical units. The shadow uses the group's existing coverage, so a glyph run is recorded and rasterized exactly once.
+
+   .. cpp:member:: double shadow_spread
+
+      Grow the alpha by this radius along each axis before blurring. Zero unless the group carries a shadow. The source stays sharp.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PaintGroupMask final
@@ -6505,6 +6551,20 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PartInside final
+
+   ``#include <gui_forms/engine/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/engine/part_painting/part_painting.hpp>`)
+
+   The part a part is drawn inside (PartPaint::inside): its bounds, its drawn states and its anatomy name. Where that part's material, in the drawn part's family, rounds a leading corner (top left or bottom left), the drawn part is clipped to its inner contour: its bounds less its border's width, its corners less the same. A part whose leading corners are square is drawn unclipped. An InfoBanner's severity keyline runs to the frame this way, each end meeting the face's arc.
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: AnatomyStateSet states
+
+   .. cpp:member:: std::string_view part
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PartItemIdentity final
 
    ``#include <gui_forms/engine/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/engine/part_painting/part_painting.hpp>`)
@@ -6639,6 +6699,10 @@ Related types
 
       Default: ``{PartMark::none}``.
 
+   .. cpp:member:: bool hollow_mark
+
+      The empty position in a row of stars or dots. Its outline stays legible on the same paper as the filled mark, even in forced colours.
+
    .. cpp:member:: BorrowedText text
 
    .. cpp:member:: FontSpec font
@@ -6714,6 +6778,10 @@ Related types
    .. cpp:member:: stxlib::Optional<PartArc> arc
 
       The arc and needle roles' angles (PartArc), or none, when neither draws. Every other role ignores them.
+
+   .. cpp:member:: stxlib::Optional<PartInside> inside
+
+      The part this one is drawn inside, clipped to its inner contour (PartInside), or none.
 
    .. cpp:member:: stxlib::Optional<PartLightPlanes> light_planes
 
@@ -6941,7 +7009,7 @@ Related types
 
       Default: ``{PresentationProperty::parameter}``.
 
-   .. cpp:member:: std::size_t parameter
+   .. cpp:member:: PrimitiveParameterIndex parameter
 
    .. cpp:member:: std::uint64_t rules_serial
 
@@ -6956,6 +7024,8 @@ Related types
 .. cpp:struct:: PathLocation final
 
    ``#include <gui_forms/types/paint_path/paint_path.hpp>`` (:src:`source <include/gui_forms/types/paint_path/paint_path.hpp>`)
+
+   Gives a point along a measured contour together with the tangent, normal and contour index.
 
    .. cpp:member:: Point point
 
@@ -7229,6 +7299,14 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: template <class T> PrimitiveParameterArray final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   One value per parameter position, indexed only by PrimitiveParameterIndex.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PrimitiveParameterBlock final
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
@@ -7264,6 +7342,57 @@ Related types
    .. cpp:member:: bool animated
 
    .. cpp:member:: std::span<const std::string_view> choices
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PrimitiveParameterIndex final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   The position of a parameter among a primitive's declared parameters. Made only by find_parameter, parameter_at and a PrimitiveParameterIndices walk, each below maximum_primitive_parameters, so it indexes a PrimitiveParameterArray and a PrimitiveParameterBlock by its type. The default is position 0 (an engine property's transition names none).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr PrimitiveParameterIndex() noexcept = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr std::size_t value() const noexcept
+
+      The position as a number, below maximum_primitive_parameters.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PrimitiveParameterIndices final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+   The positions [0, min(count, maximum_primitive_parameters)), in order: the walk over a block's or a descriptor's parameters.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr explicit PrimitiveParameterIndices(std::size_t count) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr Iterator begin() const noexcept
+
+   .. cpp:function:: constexpr Iterator end() const noexcept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PrimitiveParameterIndices::Iterator final
+
+   ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr explicit Iterator(std::uint8_t at) noexcept
 
 .. cpp:namespace:: gui_forms
 
@@ -7595,7 +7724,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   One recipe field's declared value. ``initial`` is CSS's ``initial``: the floor's value, and the declaration still wins over those beneath it; its value members are not read. Otherwise, by field: - text, outline_colour, muted_text, glyph, default_outline_colour and fill_text: ``colour``; - outline_style: ``outline_style``; - outline_width and default_outline_width (0 to maximum_recipe_outline_width) and outline_offset (within ±maximum_recipe_outline_offset): ``number``, in logical units; - text_shadow: ``shadowed``, false for none; its ``shadow_offset``, ``shadow_blur`` (the shadows' blur-radius convention) and ``colour``; - font_family: ``font_role``, ``font_family`` (FontSpec::family, zero for the role's faces alone) and ``font_stack`` (FontSpec::stack, the families listed after the first; zero for none); font_style: ``italic``; - font_size (in logical units, with em_lengths in the control's own font size), font_weight and letter_spacing (logical units, with em_lengths in the resolved size): ``number``; - the canvas fields: fill_colour, stroke_colour and halo_colour ``colour``; stroke_dash, stroke_gap, halo_width, corner_radius, grid_spacing, grid_band and flow_spacing (logical units, em admitted), and flow_speed (world units a second) ``number``; flow_style ``flow_style``; texture_layers ``texture``; - ring_style: ``ring_style``.
+   One recipe field's declared value. ``initial`` is CSS's ``initial``: the floor's value, and the declaration still wins over those beneath it; its value members are not read. Otherwise, by field: - text, outline_colour, muted_text, glyph, default_outline_colour and fill_text: ``colour``; - outline_style: ``outline_style``; - outline_width and default_outline_width (0 to maximum_recipe_outline_width) and outline_offset (within ±maximum_recipe_outline_offset): ``number``, in logical units; - text_shadow: ``shadowed``, false for none; its ``shadow_offset``, ``shadow_blur`` (the shadows' blur-radius convention), ``colour`` and optional ``shadow_spread`` (growth before the blur); - font_family: ``font_role``, ``font_family`` (FontSpec::family, zero for the role's faces alone) and ``font_stack`` (FontSpec::stack, the families listed after the first; zero for none); font_style: ``italic``; - font_size (in logical units, with em_lengths in the control's own font size), font_weight and letter_spacing (logical units, with em_lengths in the resolved size): ``number``; - the canvas fields: fill_colour, stroke_colour and halo_colour ``colour``; stroke_dash, stroke_gap, halo_width, corner_radius, grid_spacing, grid_band and flow_spacing (logical units, em admitted), and flow_speed (world units a second) ``number``; flow_style ``flow_style``; texture_layers ``texture``; - ring_style: ``ring_style``.
 
    .. cpp:member:: RecipeField field
 
@@ -7642,6 +7771,10 @@ Related types
    .. cpp:member:: Point shadow_offset
 
    .. cpp:member:: double shadow_blur
+
+   .. cpp:member:: stxlib::Optional<double> shadow_spread
+
+      Keep the three-length px/em layout unless spread() was written.
 
    .. cpp:member:: ColourOrigin origin
 
@@ -8210,7 +8343,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in device pixels (``focus-ring: <width> <offset>``, two ``dpx`` lengths, 3dpx 2dpx by default; gui-study items 25 and 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
+   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in logical units (``focus-ring: <width> <offset>``, two ``px`` lengths, 3px 2px by default; gui-study item 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
 
    .. cpp:member:: bool dotted_focus
 
@@ -8223,6 +8356,12 @@ Related types
    .. cpp:member:: bool scroll_arrows
 
       Default: ``{true}``.
+
+   .. cpp:member:: bool selection_follows_pointer
+
+      In a single-choice list the current choice keeps its label when the pointer lends the highlight to another row. Multi-selection keeps every selection visible.
+
+   .. cpp:member:: bool show_diagnostics
 
    .. cpp:member:: double splitter_grip_reach
 
@@ -8859,11 +8998,15 @@ Related types
 
    .. cpp:member:: double tint_strength
 
-      candy's tint strength, 0 to 1; not read for lodestone or gui.material.
+      Candy's tint strength, 0 to 1. Other derivations ignore it.
 
    .. cpp:member:: bool follows_host
 
       Whether the theme takes the host's accent; false for a theme built from a color the program or its user chose.
+
+   .. cpp:member:: GuiThemeMode mode
+
+      Default: ``{GuiThemeMode::depth}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -8943,7 +9086,7 @@ Related types
 
    .. cpp:member:: ThemeBase base
 
-      The theme the sheets compile onto: the process default's base (default_theme_base, gui-forms) unless the caller chooses windows_professional. With gui_forms, :cpp:member:`controls <gui_forms::ThemeCompileOptions::controls>` names the stock control types too: the light sheet's rules for a type outside it are warnings that drop them, named for ``gui-forms/light.css``. Default: ``{default_theme_base}``.
+      A package without a floor inherits GUI.Theme unless the caller requests a compatibility base. Supply the stock control anatomies alongside project types so the base sheet can name its parts. Default: ``{default_theme_base}``.
 
    .. cpp:member:: const EffectRegistry* effects
 
@@ -9055,7 +9198,7 @@ Related types
 
    .. cpp:member:: ThemeAccentSeeding accent_seeding
 
-      A theme derived from an accent: which derivation, candy's tint strength, and whether it follows the host's accent. ApplicationResources rebuilds such a program theme from the accent the host reports, when it first reports one and at each change (system_colour_hints_changed), so the theme is the shade of its derivation nearest the system accent. ``none`` for every other theme.
+      A theme derived from an accent: which derivation, candy's tint strength, and whether it follows the host's accent. ApplicationResources rebuilds such a program theme from the accent the host reports, when it first reports one and at each change (system_colour_hints_changed). The package chooses how to interpret the hint. ``none`` for every other theme.
 
 .. cpp:namespace:: gui_forms
 
@@ -9254,9 +9397,13 @@ Related types
 
       Whether scroll bars draw their arrow buttons: false gives the track the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a ScrollableControl; their button extent then reads as zero). Default: ``{true}``.
 
+   .. cpp:member:: bool selection_follows_pointer
+
+      In a single-choice list the current choice keeps its label when the pointer lends the highlight to another row. Multi-selection keeps every selection visible.
+
    .. cpp:member:: double focus_ring_width
 
-      The window's focus ring (gui-study item 26) in physical lengths (``dpx``, gui-study item 25): its stroke's width and its gap outside the focused part, each a whole number of device pixels from 1 to 64 (admitted_physical_length) that stays that many at every scale. The floor sheet's ``focus-ring: <width> <offset>``. Default: ``{3.0}``.
+      The window's focus ring (gui-study item 26) in logical units (owner ruling, 2026-12-17: a device-pixel ring was too thin): its stroke's width, above 0, and its gap outside the focused part, from 0, each up to maximum_focus_ring_length, scaled with the window. The floor sheet's ``focus-ring: <width> <offset>``, 3px 2px by default. Default: ``{3.0}``.
 
    .. cpp:member:: double focus_ring_offset
 
@@ -9583,7 +9730,7 @@ Related types
 
    .. cpp:member:: std::vector<ApplicationColourRole> application_roles
 
-      The application color roles the sheet declares (``color-roles``), in declaration order; at most maximum_application_colour_roles.
+      The application color roles the sheet declares (``color-roles``), in declaration order, at most maximum_application_colour_roles per origin.
 
    .. cpp:member:: SheetDepth depth
 
@@ -9656,6 +9803,10 @@ Related types
    .. cpp:member:: StateLayerTable state_layers
 
       The state derivation's table (gui-study item 27): every unset state slot of every family follows it.
+
+   .. cpp:member:: bool show_diagnostics
+
+      Paint an inset line at the bounds of each control. A window may mask this default in either direction without changing layout.
 
 .. cpp:namespace:: gui_forms
 
@@ -10495,7 +10646,7 @@ Enumerations
 
    .. cpp:enumerator:: candy
 
-   .. cpp:enumerator:: gui_material
+   .. cpp:enumerator:: gui_theme
 
    .. cpp:enumerator:: count
 
@@ -10640,6 +10791,16 @@ Enumerations
    .. cpp:enumerator:: repeat
 
    .. cpp:enumerator:: reflect
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GuiThemeMode
+
+   ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
+
+   .. cpp:enumerator:: depth
+
+   .. cpp:enumerator:: color
 
 .. cpp:namespace:: gui_forms
 
@@ -11835,6 +11996,12 @@ Enumerations
 
    .. cpp:enumerator:: ring_style
 
+   .. cpp:enumerator:: focus_mark_width
+
+   .. cpp:enumerator:: focus_mark_inset
+
+   .. cpp:enumerator:: focus_mark_share
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -12241,7 +12408,7 @@ Enumerations
 
    .. cpp:enumerator:: candy
 
-   .. cpp:enumerator:: gui_material
+   .. cpp:enumerator:: gui_theme
 
 .. cpp:namespace:: gui_forms
 
@@ -12252,6 +12419,8 @@ Enumerations
    .. cpp:enumerator:: windows_professional
 
    .. cpp:enumerator:: gui_forms
+
+   .. cpp:enumerator:: gui_theme
 
 .. cpp:namespace:: gui_forms
 
@@ -12958,7 +13127,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t light_slice_left
 
-   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; gui.material's illuminated buttons; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's center is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its center stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
+   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's center is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its center stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
 
 .. cpp:var:: constexpr std::size_t light_slice_top
 
@@ -13278,6 +13447,14 @@ Functions, constants and aliases
 
 ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
+.. cpp:function:: stxlib::Optional<PrimitiveParameterIndex> find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept
+
+   The parameter of ``descriptor`` named ``name``, or none. The only lookup by name that makes a PrimitiveParameterIndex: a parameter past maximum_primitive_parameters is never found.
+
+.. cpp:function:: stxlib::Optional<PrimitiveParameterIndex> parameter_at(const PrimitiveDescriptor& descriptor, std::uint64_t position) noexcept
+
+   The parameter of ``descriptor`` at ``position`` (a caller's number, such as the C ABI's), or none when ``position`` is not below both the declared count and maximum_primitive_parameters.
+
 .. cpp:function:: PrimitiveParameterBlock default_parameters(const PrimitiveDescriptor& descriptor) noexcept
 
    The block of a descriptor's declared defaults.
@@ -13285,8 +13462,6 @@ Functions, constants and aliases
 .. cpp:function:: ParameterValidation validate_parameters(const PrimitiveDescriptor& descriptor, const PrimitiveParameterBlock& block) noexcept
 
    Checks every value against its declaration.
-
-.. cpp:function:: stxlib::Optional<std::size_t> find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept
 
 .. cpp:function:: ParameterAssignment set_number_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor, std::string_view name, double value) noexcept
 
@@ -13422,11 +13597,11 @@ Functions, constants and aliases
 
 .. cpp:function:: bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept
 
-   Whether ``effect`` is valid: a finite blur from 0 to the cap, and color stages and masks a material could hold (valid_surface_material), with no image mask layer, and a valid vector mask where one is set.
+   Whether ``effect`` is valid: each blur finite and from 0 to the cap, each shadow offset within maximum_paint_group_shadow_offset, and color stages and masks a material could hold (valid_surface_material), with no image mask layer, and a valid vector mask where one is set.
 
 .. cpp:function:: double paint_group_effect_reach(const PaintGroupEffect& effect) noexcept
 
-   How far, in logical units on every side, a valid effect's image reaches past the group's bounds: 1.5 × blur rounded up, plus 3, or 0 without a blur. Three boxes of half width h reach 3h device pixels, and h, rounded from √(blur² × scale² + 1) / 2 − 1/2, is at most blur × scale / 2 + 1/2; the 3 covers that half pixel's 1.5 device pixels at any scale from minimum_device_scale (1/2). A control that paints an effect group grants that overflow and invalidates its changed content grown by it, so that damage covers the blur's spread.
+   How far, in logical units on every side, a valid effect's image reaches past the group's bounds: 1.5 × blur rounded up, plus 3 for each nonzero blur, plus the spread and the furthest shifted shadow edge with rounding. Three boxes of half width h reach 3h device pixels, and h, rounded from √(blur² × scale² + 1) / 2 − 1/2, is at most blur × scale / 2 + 1/2; the 3 covers that half pixel's 1.5 device pixels at any scale from minimum_device_scale (1/2). A control that paints an effect group grants that overflow and invalidates its changed content grown by it, so that damage covers the blur's spread.
 
 .. cpp:function:: SurfaceMaterial paint_group_effect_mask_material(const PaintGroupEffect& effect)
 
@@ -13439,6 +13614,14 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double maximum_paint_group_effect_blur
 
    The largest effect blur, in logical units (glass's cap of 8 doubled for a group's larger content). Value: ``16.0``.
+
+.. cpp:var:: constexpr double maximum_paint_group_shadow_offset
+
+   Value: ``16.0``.
+
+.. cpp:var:: constexpr double maximum_paint_group_shadow_spread
+
+   Value: ``8.0``.
 
 .. cpp:namespace:: gui_forms
 
@@ -13626,7 +13809,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-theme``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -13648,9 +13831,7 @@ Functions, constants and aliases
 
    The ``candy`` theme of ``seed`` (light only): derived, written as sheets, built as the familiar themes are, and checked (``relations``, ``report``; ``light`` holds the accent's perceptual palette, ``dark`` a copy of it). Built when the flavour changes, never per frame.
 
-.. cpp:function:: PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed)
-
-   The ``gui-material`` theme of ``seed``, light and dark: derived, written as sheets, built as the familiar themes are, and checked. Built when the seed changes, never per frame.
+.. cpp:function:: PerceptualThemeBuild build_gui_theme(const GuiThemeSeed& seed)
 
 .. cpp:function:: PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept
 
@@ -13660,10 +13841,6 @@ Functions, constants and aliases
 
    A candy flavour from the host's accent, at ``tint_strength``: the host's accent colors candy as Windows' accent colors its chrome.
 
-.. cpp:function:: GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept
-
-   gui.material's accent from the host's.
-
 .. cpp:function:: const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme)
 
    The theme, built on its first call (thread-safe; later calls return the same build) and kept for the life of the program. ``theme`` is below familiar_theme_count.
@@ -13672,11 +13849,11 @@ Functions, constants and aliases
 
 .. cpp:function:: std::span<const BuiltInTheme> built_in_themes()
 
-   Every built-in theme, by order and then id. Static storage, made on the first call (thread-safe).
+   The current choices, by order and then id. Deprecated themes remain available by explicit id to existing programs. Static storage, made on the first call (thread-safe).
 
 .. cpp:function:: const BuiltInTheme* built_in_theme_named(std::string_view id)
 
-   The built-in theme ``id`` names, or null.
+   An explicit lookup includes deprecated themes for compatibility. Gui.Prototype retains the gui-forms id and accepts gui-prototype too.
 
 .. cpp:function:: const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme)
 
@@ -13934,7 +14111,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::shared_ptr<const Theme> default_theme()
 
-   The built-in default theme: GUI.Forms' own, ``gui-forms`` (gui_forms_theme()), built once on the first call (thread-safe). It seeds ApplicationResources, a SurfaceRoot without resources and the C ABI's theme reset.
+   GUI.Theme in Depth, built once on first use. Application resources, detached controls and the C ABI reset all start from this build.
 
 .. cpp:namespace:: gui_forms
 
@@ -13978,7 +14155,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr ThemeBase default_theme_base
 
-   The base of the process default theme (default_compiled_theme()), the one place that chooses it: gui-forms, as default_theme() (stage T4 phase 6, owner decision 2026-11-08). Value: ``ThemeBase::gui_forms``.
+   The base of the process default theme (default_compiled_theme()). The first two values remain stable for applications naming an older base. Value: ``ThemeBase::gui_theme``.
 
 .. cpp:var:: constexpr std::size_t maximum_theme_packages
 
@@ -14130,7 +14307,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void recipe_declaration_lengths(const RecipeDeclaration& declaration, std::vector<double>& lengths)
 
-   The lengths of a recipe declaration, into ``lengths`` (cleared first): the outline width's or offset's number; the text shadow's offset and blur.
+   The lengths of a recipe declaration, into ``lengths`` (cleared first): the outline width's or offset's number; the text shadow's offset, blur and spread where present.
 
 .. cpp:function:: void set_recipe_declaration_lengths(RecipeDeclaration& declaration, std::span<const double> lengths) noexcept
 
@@ -14180,7 +14357,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_application_colour_roles
 
-   Application color roles (owner request 2026-11-09, the product ports): roles a theme package declares beside the built-in ones, for colors its program means, such as ``syntax-keyword``. A sheet declares them in an unconditional ``:root`` block, :root { color-roles: syntax-keyword from ink-on-paper, ... } each with the built-in role it falls back to, which also gives its meaning: a pair or a single color, and the color forced high contrast shows for it unless the sheet declares a ``forced-colors`` variant. Its colors are then declared like a built-in role's, in ``:root`` and under ``@media (prefers-color-scheme: dark)`` or ``(forced-colors: active)``; a role without an unconditional declaration of its own starts from its fallback's declarations, its own after them. Rules read it with role(), and program code through Theme::application_role or Control::theme_role_colours. Names are 1 to 64 characters of lowercase ASCII letters, digits and '-', the first a letter, none a built-in role's; at most maximum_application_colour_roles in one theme. Value: ``32U``.
+   Application color roles (owner request 2026-11-09, the product ports): roles a theme package declares beside the built-in ones, for colors its program means, such as ``syntax-keyword``. A sheet declares them in an unconditional ``:root`` block, :root { color-roles: syntax-keyword from ink-on-paper, ... } each with the built-in role it falls back to, which also gives its meaning: a pair or a single color, and the color forced high contrast shows for it unless the sheet declares a ``forced-colors`` variant. Its colors are then declared like a built-in role's, in ``:root`` and under ``@media (prefers-color-scheme: dark)`` or ``(forced-colors: active)``; a role without an unconditional declaration of its own starts from its fallback's declarations, its own after them. Rules read it with role(), and program code through Theme::application_role or Control::theme_role_colours. Names are 1 to 64 characters of lowercase ASCII letters, digits and '-', the first a letter, none a built-in role's; at most maximum_application_colour_roles per origin (base and program). Value: ``48U``.
 
 .. cpp:var:: constexpr std::size_t maximum_application_colour_role_name
 
@@ -14366,6 +14543,14 @@ Functions, constants and aliases
 
    An arc or needle at most 32 logical units thick (stroke-width). Value: ``32.0``.
 
+.. cpp:var:: constexpr double maximum_focus_mark_width
+
+   A focus mark at most 16 logical units wide, inset at most 64 (focus-mark). Value: ``16.0``.
+
+.. cpp:var:: constexpr double maximum_focus_mark_inset
+
+   Value: ``64.0``.
+
 .. cpp:var:: constexpr double maximum_text_shadow_blur
 
    Value: ``8.0``.
@@ -14373,6 +14558,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double maximum_text_shadow_offset
 
    Value: ``16.0``.
+
+.. cpp:var:: constexpr double maximum_text_shadow_spread
+
+   Value: ``8.0``.
 
 .. cpp:var:: constexpr double maximum_part_metric
 
@@ -14529,6 +14718,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double maximum_splitter_grip_reach
 
    The farthest a split seam's dotted grip reaches (ThemeGeometryTokens::splitter_grip_reach), in logical units. Value: ``256.0``.
+
+.. cpp:var:: constexpr double maximum_focus_ring_length
+
+   The widest the window's focus ring's stroke, and the farthest its gap outside the focused part (ThemeGeometryTokens::focus_ring_width and focus_ring_offset), in logical units. Value: ``16.0``.
 
 .. cpp:namespace:: gui_forms
 

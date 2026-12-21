@@ -37,6 +37,16 @@ public:
     using Backplane = SurfaceRoot::EngineBackplane;
     using UnkeptAssemblyArray = std::array<UnkeptPartAssembly, unkept_part_assembly_count>;
 
+    // The window's slots for the materials one part's paint lends
+    // (SurfaceRoot::engine_run_material_count).
+    static constexpr std::size_t run_material_count = SurfaceRoot::engine_run_material_count;
+    // The window's one styled-recipe slot (SurfaceRoot::borrow_engine_paint_recipe):
+    // null while lent; returned when that part's paint ends.
+    [[nodiscard]] static ControlVisualRecipe* borrow_paint_recipe(const SurfaceRoot& root) noexcept {
+        ControlVisualRecipe* result = root.borrow_engine_paint_recipe();
+        return result;
+    }
+    static void return_paint_recipe(const SurfaceRoot& root) noexcept { root.return_engine_paint_recipe(); }
     // The first inline-styled part under a theme with rules of its own
     // (SurfaceRoot::note_inline_with_theme).
     static void note_inline_with_theme(SurfaceRoot& root, const Control& control) {
@@ -96,6 +106,12 @@ public:
     // paint_planned call.
     [[nodiscard]] static SurfaceMaterial& paint_material(SurfaceRoot& root) noexcept {
         SurfaceMaterial& result = root.engine_paint_material();
+        return result;
+    }
+    // A slot for a material one part's paint lends (SurfaceRoot::
+    // engine_run_material), borrowed within one paint_planned call.
+    [[nodiscard]] static SurfaceMaterial& run_material(SurfaceRoot& root, std::size_t slot) noexcept {
+        SurfaceMaterial& result = root.engine_run_material(slot);
         return result;
     }
     // Whether the window draws the focus ring itself (gui-study item 26):

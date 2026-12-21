@@ -8,7 +8,9 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -335,6 +337,43 @@ Size DockLayout::minimum_size(DockNodeId node_id, double seam) const {
     return minimum;
 }
 
+// Recurses once per dock node level, as minimum_size does.
+// recursion-bound: dock_maximum_depth; stack 80 bytes per level
+Size DockLayout::maximum_size(DockNodeId node_id, double seam) const {
+    const double unbounded = std::numeric_limits<double>::infinity();
+    Size maximum{unbounded, unbounded};
+    const DockNode* node = find_node(node_id);
+    if (node == nullptr || (*node).kind == DockNodeKind::document_area) {
+        return maximum;
+    }
+    if (detail::is_dock_stack((*node).kind)) {
+        if ((*node).kind != DockNodeKind::tool_stack || (*node).panels.empty()) {
+            return maximum;
+        }
+        double width = 0.0;
+        double height = 0.0;
+        for (const DockPanelId& panel : (*node).panels) {
+            const DockPanelDescriptor* descriptor = find_descriptor(panel);
+            const double panel_width = descriptor == nullptr ? 0.0 : (*descriptor).maximum_size.width;
+            const double panel_height = descriptor == nullptr ? 0.0 : (*descriptor).maximum_size.height;
+            width = std::isfinite(panel_width) && panel_width > 0.0 ? std::max(width, panel_width) : unbounded;
+            height = std::isfinite(panel_height) && panel_height > 0.0 ? std::max(height, panel_height) : unbounded;
+        }
+        maximum = Size{width, height};
+        return maximum;
+    }
+    const Size first = maximum_size((*node).first, seam);
+    const Size second = maximum_size((*node).second, seam);
+    if ((*node).axis == DockAxis::horizontal) {
+        maximum.width = first.width + seam + second.width;
+        maximum.height = std::max(first.height, second.height);
+    } else {
+        maximum.width = std::max(first.width, second.width);
+        maximum.height = first.height + seam + second.height;
+    }
+    return maximum;
+}
+
 void DockLayout::arrange(DockNodeId root, Rect bounds, double seam, std::vector<DockArrangedNode>& out) const {
     out.clear();
     // Each entry is a node still to lay out, with its rectangle; the list
@@ -369,11 +408,15 @@ void DockLayout::arrange(DockNodeId root, Rect bounds, double seam, std::vector<
         const bool side_by_side = (*node).axis == DockAxis::horizontal;
         const Size first_minimum = minimum_size((*node).first, seam);
         const Size second_minimum = minimum_size((*node).second, seam);
+        const Size first_maximum = maximum_size((*node).first, seam);
+        const Size second_maximum = maximum_size((*node).second, seam);
         const double extent = side_by_side ? current.bounds.width : current.bounds.height;
         const double span = std::max(extent - seam, 0.0);
         const DockSplitSizes sizes = side_by_side
-            ? solve_dock_split(span, (*node).ratio, first_minimum.width, second_minimum.width)
-            : solve_dock_split(span, (*node).ratio, first_minimum.height, second_minimum.height);
+            ? solve_dock_split_bounded(span, (*node).ratio, first_minimum.width, second_minimum.width,
+                                       first_maximum.width, second_maximum.width)
+            : solve_dock_split_bounded(span, (*node).ratio, first_minimum.height, second_minimum.height,
+                                       first_maximum.height, second_maximum.height);
         current.minimums_met = sizes.minimums_met;
         out.push_back(current);
         DockArrangedNode first{};

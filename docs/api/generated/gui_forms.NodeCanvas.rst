@@ -16,7 +16,7 @@ gui_forms::NodeCanvas
    An editor over a node graph: nodes with ports and lamps, joined by links, on an unbounded canvas that pans and zooms deeply.
 
    .. gf-preview:: controls/node_canvas
-      :alt: A NodeCanvas as the stock specimen shows it, in the windows-professional theme.
+      :alt: A NodeCanvas as the stock specimen shows it, in GUI.Theme.
 
    The canvas borrows a :cpp:class:`NodeGraph <gui_forms::NodeGraph>`; it owns its view, its selection and its
    caches, which are keyed on the graph's revision, so a lamp change repaints

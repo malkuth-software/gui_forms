@@ -5,7 +5,8 @@
 #   cmake -DSOURCE=<assets/themes> -DTHEMES=<id|id|...> -DOUTPUT=<inc>
 #         -P embed_theme_packages.cmake
 # Each theme is a directory <SOURCE>/<id> holding theme.json and the files it
-# names: floor.css, floor-dark.css (optional) and parts.css. Each file becomes
+# names: floor.css, floor-dark.css (optional), parts.css and each sheet its
+# `variants` lists (format gui-forms-theme/2). Each file becomes
 # one constexpr byte array, and the table theme_packages.cpp reads names its
 # theme and path. A missing manifest, floor or parts sheet fails the build,
 # not the program; the manifest's hashes are checked when the package is
@@ -14,7 +15,9 @@
 # id, the manifest's `name`, which must be the directory's; its title, the
 # manifest's `title` (the id where absent); and its order, the manifest's
 # `order` (after every ordered theme where absent); and its accent, the
-# manifest's `accent` (#rrggbb; none where absent).
+# manifest's `accent` (#rrggbb; none where absent); and whether it is
+# deprecated, the manifest's `deprecated` (false where absent): the
+# registry resolves a deprecated theme by id and never offers it.
 cmake_minimum_required(VERSION 3.25)
 string(REPLACE "|" ";" THEMES "${THEMES}")
 set(arrays "")
@@ -22,11 +25,19 @@ set(entries "")
 set(records "")
 set(count 0)
 set(package_count 0)
-foreach(theme IN LISTS THEMES)
+set(directories "")
+foreach(id IN LISTS THEMES)
+    list(APPEND directories "${SOURCE}/${id}")
+endforeach()
+if(COMPATIBILITY)
+    list(APPEND directories "${COMPATIBILITY}")
+endif()
+foreach(directory IN LISTS directories)
+    get_filename_component(theme "${directory}" NAME)
     if(NOT theme MATCHES "^[a-z0-9][a-z0-9-]*$")
         message(FATAL_ERROR "Theme package name is malformed: ${theme}")
     endif()
-    set(manifest_path "${SOURCE}/${theme}/theme.json")
+    set(manifest_path "${directory}/theme.json")
     if(NOT EXISTS "${manifest_path}")
         message(FATAL_ERROR "Theme package file is missing: ${manifest_path}")
     endif()
@@ -64,11 +75,40 @@ foreach(theme IN LISTS THEMES)
         message(FATAL_ERROR "Theme package ${manifest_path} has an accent that is not #rrggbb: ${accent}")
     endif()
     string(SUBSTRING "${accent}" 1 6 accent_hex)
-    string(APPEND records
-           "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}, 0x${accent_hex}U, ${has_accent}},\n")
-    math(EXPR package_count "${package_count} + 1")
-    foreach(file IN ITEMS theme.json floor.css floor-dark.css parts.css)
-        set(path "${SOURCE}/${theme}/${file}")
+    string(JSON deprecated ERROR_VARIABLE problem GET "${manifest}" deprecated)
+    if(problem)
+        set(deprecated "false")
+    elseif(deprecated STREQUAL "ON")
+        set(deprecated "true")
+    elseif(deprecated STREQUAL "OFF")
+        set(deprecated "false")
+    endif()
+    if(NOT deprecated STREQUAL "true" AND NOT deprecated STREQUAL "false")
+        message(FATAL_ERROR "Theme package ${manifest_path} has a deprecated value that is not true or false: ${deprecated}")
+    endif()
+    # The compatibility files are available only to the legacy API.
+    if(NOT directory STREQUAL COMPATIBILITY)
+        string(APPEND records
+               "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}, 0x${accent_hex}U, ${has_accent}, ${deprecated}},\n")
+        math(EXPR package_count "${package_count} + 1")
+    endif()
+    # The variants the manifest lists (format 2's `variants`: each a sheet
+    # named and hashed like parts.css), embedded beside the main files.
+    set(variant_files "")
+    string(JSON variant_count ERROR_VARIABLE problem LENGTH "${manifest}" variants)
+    if(NOT problem AND variant_count GREATER 0)
+        math(EXPR variant_last "${variant_count} - 1")
+        foreach(variant_index RANGE ${variant_last})
+            string(JSON variant_name MEMBER "${manifest}" variants ${variant_index})
+            string(JSON variant_path ERROR_VARIABLE problem GET "${manifest}" variants "${variant_name}" path)
+            if(problem OR NOT variant_path MATCHES "^[a-z0-9][a-z0-9.-]*\\.css$")
+                message(FATAL_ERROR "Theme package ${manifest_path} has a variant ${variant_name} whose path is not a plain .css name")
+            endif()
+            list(APPEND variant_files "${variant_path}")
+        endforeach()
+    endif()
+    foreach(file IN ITEMS theme.json floor.css floor-dark.css parts.css ${variant_files})
+        set(path "${directory}/${file}")
         if(NOT EXISTS "${path}")
             if(file STREQUAL "floor-dark.css")
                 continue()

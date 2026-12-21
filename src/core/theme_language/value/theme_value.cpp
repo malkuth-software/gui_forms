@@ -11,6 +11,8 @@
 
 #include "../../collections/array.hpp"
 #include "theme_value.hpp"
+#include "accent_families.hpp"
+#include <stxlib/inline_vector.hpp>
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "../../failure/proven_calls.hpp"
@@ -451,16 +453,15 @@ struct NumberRead final {
 // The direct children of a function component, by index. The longest
 // admitted argument list is contrast-hold()'s: a colour, a ratio and up to
 // six grounds, with their commas.
+// A push past 16 refuses.
 struct ChildList final {
-    std::array<std::uint32_t, 16> index{};
-    std::size_t count{};
+    stxlib::InlineVector<std::uint32_t, 16> index{};
 };
 
 // A colour function's channels by component index: three, or four with an
 // alpha; `legacy` when they are separated by commas.
 struct ColourArguments final {
-    std::array<std::uint32_t, 4> channels{};
-    std::size_t count{};
+    stxlib::InlineVector<std::uint32_t, 4> channels{};
     bool legacy{};
 };
 
@@ -564,11 +565,9 @@ private:
     EngineExpression folder_{};
     std::size_t next_{};
     // The component reader's open functions, by component index.
-    std::array<std::uint32_t, maximum_nesting_depth> open_{};
-    std::size_t depth_{};
+    stxlib::InlineVector<std::uint32_t, maximum_nesting_depth> open_{};
     // The expression reader's pending operators and open groups.
-    std::array<Pending, maximum_pending> pending_{};
-    std::size_t pending_count_{};
+    stxlib::InlineVector<Pending, maximum_pending> pending_{};
     std::size_t groups_{};
 };
 
@@ -594,8 +593,8 @@ ValueOutcome ValuePass::run() {
     }
     // A sheet's groups are balanced by the parser and a definition's tokens
     // are a balanced range, so every function is closed here.
-    if (depth_ != 0U) {
-        const ValueComponent& open = value_.components[open_[depth_ - 1U]];
+    if (!open_.empty()) {
+        const ValueComponent& open = value_.components[(*open_.last())];
         report(DiagnosticCode::value_syntax, open.token, "function not closed");
         return ValueOutcome::refused;
     }
@@ -641,7 +640,7 @@ bool ValuePass::read_component() {
         component.kind = ValueComponentKind::slash;
     } else if (kind == TokenKind::function) {
         return open_function(next_);
-    } else if (kind == TokenKind::right_paren && depth_ != 0U) {
+    } else if (kind == TokenKind::right_paren && !open_.empty()) {
         ++next_;
         return close_function();
     } else {
@@ -693,7 +692,7 @@ bool ValuePass::open_function(std::size_t at) {
         report(DiagnosticCode::value_form_not_admitted, token, clipped_theme_detail(text_of(at)));
         return false;
     }
-    if (depth_ == open_.size()) {
+    if (open_.full()) {
         report(DiagnosticCode::nesting_too_deep, token, std::to_string(maximum_nesting_depth));
         return false;
     }
@@ -701,8 +700,7 @@ bool ValuePass::open_function(std::size_t at) {
     component.kind = ValueComponentKind::function;
     component.text = name;
     component.token = token;
-    open_[depth_] = static_cast<std::uint32_t>(value_.components.size());
-    ++depth_;
+    static_cast<void>(open_.push(static_cast<std::uint32_t>(value_.components.size())));
     // Its subtree_end is set when it closes.
     value_.components.push_back(component);
     ++next_;
@@ -791,8 +789,8 @@ bool ValuePass::push_fragment(const std::uint32_t token, const std::uint32_t arg
 }
 
 bool ValuePass::close_function() {
-    --depth_;
-    const std::uint32_t function = open_[depth_];
+    const std::uint32_t function = *open_.last();
+    open_.remove_last();
     ValueComponent& closed = value_.components[function];
     closed.subtree_end = static_cast<std::uint32_t>(value_.components.size());
     const std::string_view name = closed.text;
@@ -824,16 +822,15 @@ bool ValuePass::close_function() {
 }
 
 bool ValuePass::children_of(std::uint32_t function, ChildList& children) {
-    children.count = 0U;
+    children.index.clear();
     const std::uint32_t end = value_.components[function].subtree_end;
     std::uint32_t child = function + 1U;
     while (child < end) {
-        if (children.count == children.index.size()) {
+        if (children.index.full()) {
             report(DiagnosticCode::value_syntax, value_.components[child].token, "too many arguments");
             return false;
         }
-        children.index[children.count] = child;
-        ++children.count;
+        static_cast<void>(children.index.push(child));
         child = value_.components[child].subtree_end;
     }
     return true;
@@ -844,43 +841,42 @@ bool ValuePass::children_of(std::uint32_t function, ChildList& children) {
 bool ValuePass::colour_arguments(std::uint32_t function, const ChildList& children, ColourArguments& arguments) {
     const ValueComponent& written = value_.components[function];
     bool commas = false;
-    for (std::size_t child = 0U; child < children.count; ++child) {
-        if (value_.components[children.index[child]].kind == ValueComponentKind::comma) {
+    for (std::size_t child = 0U; child < children.index.count(); ++child) {
+        if (value_.components[children.index.view()[child]].kind == ValueComponentKind::comma) {
             commas = true;
         }
     }
-    if (children.count > 0U) {
-        const ValueComponent& first = value_.components[children.index[0]];
+    if (children.index.count() > 0U) {
+        const ValueComponent& first = value_.components[children.index.view()[0]];
         if (first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "from")) {
             report(DiagnosticCode::value_form_not_admitted, first.token, "relative color");
             return false;
         }
     }
     arguments.legacy = commas;
-    arguments.count = 0U;
+    arguments.channels.clear();
     bool shaped = false;
     if (commas) {
-        shaped = children.count == 5U || children.count == 7U;
-        for (std::size_t child = 0U; shaped && child < children.count; ++child) {
-            const bool comma = value_.components[children.index[child]].kind == ValueComponentKind::comma;
+        shaped = children.index.count() == 5U || children.index.count() == 7U;
+        for (std::size_t child = 0U; shaped && child < children.index.count(); ++child) {
+            const bool comma = value_.components[children.index.view()[child]].kind == ValueComponentKind::comma;
             const bool expected_comma = child % 2U == 1U;
             if (comma != expected_comma) {
                 shaped = false;
             }
             if (!expected_comma) {
-                arguments.channels[arguments.count] = children.index[child];
-                ++arguments.count;
+                static_cast<void>(arguments.channels.push(children.index.view()[child]));
             }
         }
     } else {
-        shaped = children.count == 3U ||
-                 (children.count == 5U && value_.components[children.index[3]].kind == ValueComponentKind::slash);
-        for (std::size_t child = 0U; shaped && child < children.count; ++child) {
+        shaped = children.index.count() == 3U ||
+                 (children.index.count() == 5U &&
+                  value_.components[children.index.view()[3]].kind == ValueComponentKind::slash);
+        for (std::size_t child = 0U; shaped && child < children.index.count(); ++child) {
             if (child == 3U) {
                 continue;
             }
-            arguments.channels[arguments.count] = children.index[child];
-            ++arguments.count;
+            static_cast<void>(arguments.channels.push(children.index.view()[child]));
         }
     }
     if (!shaped) {
@@ -916,7 +912,7 @@ bool ValuePass::colour_from_rgb(std::uint32_t function) {
     bool numbers = false;
     bool percentages = false;
     for (std::size_t channel = 0U; channel < 3U; ++channel) {
-        const ValueComponent& written = value_.components[arguments.channels[channel]];
+        const ValueComponent& written = value_.components[arguments.channels.view()[channel]];
         const bool number = written.kind == ValueComponentKind::number &&
                             (written.unit == ValueUnit::none || written.unit == ValueUnit::percent);
         if (!number) {
@@ -938,7 +934,7 @@ bool ValuePass::colour_from_rgb(std::uint32_t function) {
         return false;
     }
     double alpha = 1.0;
-    if (arguments.count == 4U && !alpha_of(arguments.channels[3], alpha)) {
+    if (arguments.channels.count() == 4U && !alpha_of(arguments.channels.view()[3], alpha)) {
         return false;
     }
     const Color colour = Color::rgba(channel_byte(channels[0]), channel_byte(channels[1]), channel_byte(channels[2]),
@@ -956,7 +952,7 @@ bool ValuePass::colour_from_hsl(std::uint32_t function) {
     if (!colour_arguments(function, children, arguments)) {
         return false;
     }
-    const ValueComponent& hue = value_.components[arguments.channels[0]];
+    const ValueComponent& hue = value_.components[arguments.channels.view()[0]];
     const bool angle =
         hue.kind == ValueComponentKind::number && (hue.unit == ValueUnit::none || hue.unit == ValueUnit::degrees);
     if (!angle) {
@@ -965,7 +961,7 @@ bool ValuePass::colour_from_hsl(std::uint32_t function) {
     }
     std::array<double, 2> fractions{};
     for (std::size_t channel = 1U; channel < 3U; ++channel) {
-        const ValueComponent& written = value_.components[arguments.channels[channel]];
+        const ValueComponent& written = value_.components[arguments.channels.view()[channel]];
         // The legacy form takes percentages; the modern one also takes
         // numbers, read as percentages.
         const bool admitted = written.kind == ValueComponentKind::number &&
@@ -978,7 +974,7 @@ bool ValuePass::colour_from_hsl(std::uint32_t function) {
         fractions[channel - 1U] = clamped(written.number / 100.0, 0.0, 1.0);
     }
     double alpha = 1.0;
-    if (arguments.count == 4U && !alpha_of(arguments.channels[3], alpha)) {
+    if (arguments.channels.count() == 4U && !alpha_of(arguments.channels.view()[3], alpha)) {
         return false;
     }
     double turned = std::fmod(hue.number, 360.0);
@@ -1002,7 +998,7 @@ bool ValuePass::read_mix_item(const ChildList& children, std::size_t first, std:
         return false;
     }
     for (std::size_t child = first; child < end; ++child) {
-        const ValueComponent& written = value_.components[children.index[child]];
+        const ValueComponent& written = value_.components[children.index.view()[child]];
         std::optional<Color> colour{};
         if (written.kind == ValueComponentKind::colour) {
             colour = written.colour;
@@ -1044,13 +1040,13 @@ bool ValuePass::colour_from_mix(std::uint32_t function) {
         return false;
     }
     const std::uint32_t token = value_.components[function].token;
-    if (children.count < 6U) {
+    if (children.index.count() < 6U) {
         report(DiagnosticCode::value_syntax, token, "color-mix(in srgb, a, b)");
         return false;
     }
-    const ValueComponent& in = value_.components[children.index[0]];
-    const ValueComponent& space = value_.components[children.index[1]];
-    const ValueComponent& after_space = value_.components[children.index[2]];
+    const ValueComponent& in = value_.components[children.index.view()[0]];
+    const ValueComponent& space = value_.components[children.index.view()[1]];
+    const ValueComponent& after_space = value_.components[children.index.view()[2]];
     const bool introduced = in.kind == ValueComponentKind::keyword && equals_ascii_folded(in.text, "in") &&
                             space.kind == ValueComponentKind::keyword && after_space.kind == ValueComponentKind::comma;
     if (!introduced) {
@@ -1063,8 +1059,8 @@ bool ValuePass::colour_from_mix(std::uint32_t function) {
         return false;
     }
     std::size_t separator = 0U;
-    for (std::size_t child = 3U; child < children.count; ++child) {
-        const ValueComponent& written = value_.components[children.index[child]];
+    for (std::size_t child = 3U; child < children.index.count(); ++child) {
+        const ValueComponent& written = value_.components[children.index.view()[child]];
         if (written.kind != ValueComponentKind::comma) {
             continue;
         }
@@ -1083,7 +1079,7 @@ bool ValuePass::colour_from_mix(std::uint32_t function) {
     if (!read_mix_item(children, 3U, separator, function, first)) {
         return false;
     }
-    if (!read_mix_item(children, separator + 1U, children.count, function, second)) {
+    if (!read_mix_item(children, separator + 1U, children.index.count(), function, second)) {
         return false;
     }
     // The percentages: both omitted is 50% each; one omitted is the rest of
@@ -1149,9 +1145,9 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
     if (!children_of(function, children)) {
         return false;
     }
-    bool shaped = children.count == 1U || children.count == 2U;
-    for (std::size_t child = 0U; shaped && child < children.count; ++child) {
-        if (value_.components[children.index[child]].kind != ValueComponentKind::keyword) {
+    bool shaped = children.index.count() == 1U || children.index.count() == 2U;
+    for (std::size_t child = 0U; shaped && child < children.index.count(); ++child) {
+        if (value_.components[children.index.view()[child]].kind != ValueComponentKind::keyword) {
             shaped = false;
         }
     }
@@ -1159,7 +1155,7 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
         report(DiagnosticCode::value_syntax, token, "role(<role> [foreground | background])");
         return false;
     }
-    const ValueComponent& written = value_.components[children.index[0]];
+    const ValueComponent& written = value_.components[children.index.view()[0]];
     std::string lower(written.text);
     for (char& character : lower) {
         if (character >= 'A' && character <= 'Z') {
@@ -1186,8 +1182,8 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
         return false;
     }
     ColourRoleSide side = ColourRoleSide::foreground;
-    if (children.count == 2U) {
-        const ValueComponent& named = value_.components[children.index[1]];
+    if (children.index.count() == 2U) {
+        const ValueComponent& named = value_.components[children.index.view()[1]];
         const bool foreground = equals_ascii_folded(named.text, "foreground");
         const bool background = equals_ascii_folded(named.text, "background");
         if (!foreground && !background) {
@@ -1211,7 +1207,7 @@ bool ValuePass::colour_from_role(std::uint32_t function) {
         return false;
     }
     const std::optional<RoleColours>& declared = (*context_.palette).roles[position];
-    value_.roles_read |= std::uint64_t{1} << position;
+    value_.roles_read.set(position);
     if (!declared) {
         report(DiagnosticCode::colour_role_undefined, written.token, lower);
         return false;
@@ -1232,15 +1228,15 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
     if (!children_of(function, children)) {
         return false;
     }
-    bool shaped = children.count == 3U;
+    bool shaped = children.index.count() == 3U;
     if (shaped) {
-        const ValueComponent& named = value_.components[children.index[0]];
-        const ValueComponent& separator = value_.components[children.index[1]];
+        const ValueComponent& named = value_.components[children.index.view()[0]];
+        const ValueComponent& separator = value_.components[children.index.view()[1]];
         shaped = named.kind == ValueComponentKind::keyword && separator.kind == ValueComponentKind::comma;
     }
     std::optional<Color> fallback{};
     if (shaped) {
-        const ValueComponent& written = value_.components[children.index[2]];
+        const ValueComponent& written = value_.components[children.index.view()[2]];
         if (written.kind == ValueComponentKind::colour) {
             fallback = written.colour;
         }
@@ -1249,21 +1245,26 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
         }
     }
     if (!shaped || !fallback) {
-        report(DiagnosticCode::value_syntax, token, "env(system-accent | system-highlight, <color>)");
+        report(DiagnosticCode::value_syntax, token, "env(system-accent | palette-accent | system-highlight, <color>)");
         return false;
     }
-    const ValueComponent& named = value_.components[children.index[0]];
+    const ValueComponent& named = value_.components[children.index.view()[0]];
     const bool accent = equals_ascii_folded(named.text, "system-accent");
     const bool highlight = equals_ascii_folded(named.text, "system-highlight");
-    if (!accent && !highlight) {
+    const bool chart = equals_ascii_folded(named.text, "palette-accent");
+    if (!accent && !chart && !highlight) {
         report(DiagnosticCode::keyword_unknown, named.token, clipped_theme_detail(named.text));
         return false;
     }
     stxlib::Optional<Color> hint{};
     if (context_.system_colours != nullptr) {
-        hint = accent ? (*context_.system_colours).accent : (*context_.system_colours).highlight;
+        hint = highlight ? (*context_.system_colours).highlight : (*context_.system_colours).accent;
     }
-    const Color colour = hint.present() ? *hint.value() : *fallback;
+    const Color source = hint.value_or(*fallback);
+    // The hint stays as the host or user gave it; only the resolved family
+    // enters the sheet (accent_families.hpp). With no hint the fallback is
+    // the sheet's own colour, read verbatim: no family is chosen for it.
+    const Color colour = chart && hint.present() ? palette_accent(source, *fallback) : source;
     replace_with_colour(function, colour);
     return true;
 }
@@ -1282,14 +1283,14 @@ bool ValuePass::colour_from_oklch_function(std::uint32_t function) {
     // A colour derived from a role keeps the role (EC4), as a mix of roles
     // does: forced high contrast replaces it by what the role means.
     ColourOrigin source_origin{};
-    if (children.count > 0U) {
-        const ValueComponent& first = value_.components[children.index[0]];
+    if (children.index.count() > 0U) {
+        const ValueComponent& first = value_.components[children.index.view()[0]];
         if (first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "from")) {
-            if (children.count < 2U) {
+            if (children.index.count() < 2U) {
                 report(DiagnosticCode::value_syntax, token, "oklch(from <color> l c h)");
                 return false;
             }
-            const ValueComponent& written = value_.components[children.index[1]];
+            const ValueComponent& written = value_.components[children.index.view()[1]];
             std::optional<Color> colour{};
             if (written.kind == ValueComponentKind::colour) {
                 colour = written.colour;
@@ -1314,8 +1315,8 @@ bool ValuePass::colour_from_oklch_function(std::uint32_t function) {
     std::array<double, 4> channels{0.0, 0.0, 0.0, 1.0};
     std::size_t count = 0U;
     bool after_slash = false;
-    for (; at < children.count; ++at) {
-        const ValueComponent& written = value_.components[children.index[at]];
+    for (; at < children.index.count(); ++at) {
+        const ValueComponent& written = value_.components[children.index.view()[at]];
         if (written.kind == ValueComponentKind::slash) {
             if (count != 3U || after_slash) {
                 report(DiagnosticCode::value_syntax, written.token, "oklch(l c h / alpha)");
@@ -1384,17 +1385,16 @@ bool ValuePass::colour_from_contrast_hold(std::uint32_t function) {
         return false;
     }
     // colour , ratio , ground [, ground]...
-    bool shaped = children.count >= 5U && children.count % 2U == 1U;
-    for (std::size_t at = 1U; shaped && at < children.count; at += 2U) {
-        shaped = value_.components[children.index[at]].kind == ValueComponentKind::comma;
+    bool shaped = children.index.count() >= 5U && children.index.count() % 2U == 1U;
+    for (std::size_t at = 1U; shaped && at < children.index.count(); at += 2U) {
+        shaped = value_.components[children.index.view()[at]].kind == ValueComponentKind::comma;
     }
-    std::array<Color, 8> colours{};
-    std::size_t colour_count = 0U;
+    stxlib::InlineVector<Color, 8> colours{};
     double ratio = 0.0;
     // The held colour keeps its role (EC4); the grounds only move it.
     ColourOrigin held_origin{};
-    for (std::size_t at = 0U; shaped && at < children.count; at += 2U) {
-        const ValueComponent& written = value_.components[children.index[at]];
+    for (std::size_t at = 0U; shaped && at < children.index.count(); at += 2U) {
+        const ValueComponent& written = value_.components[children.index.view()[at]];
         if (at == 2U) {
             shaped = written.kind == ValueComponentKind::number && written.unit == ValueUnit::none &&
                      written.number >= 1.0 && written.number <= 21.0;
@@ -1408,16 +1408,15 @@ bool ValuePass::colour_from_contrast_hold(std::uint32_t function) {
         if (written.kind == ValueComponentKind::keyword) {
             colour = named_colour(written.text);
         }
-        shaped = colour.has_value() && colour_count < colours.size();
+        shaped = colour.has_value() && !colours.full();
         if (shaped && at == 0U && written.kind == ValueComponentKind::colour) {
             held_origin = written.origin;
         }
         if (shaped) {
-            colours[colour_count] = *colour;
-            ++colour_count;
+            static_cast<void>(colours.push(*colour));
         }
     }
-    if (!shaped || colour_count < 2U) {
+    if (!shaped || colours.count() < 2U) {
         report(DiagnosticCode::value_syntax, token, "contrast-hold(<color>, <ratio from 1 to 21>, <ground>, ...)");
         return false;
     }
@@ -1425,11 +1424,11 @@ bool ValuePass::colour_from_contrast_hold(std::uint32_t function) {
     // first ground, lighter where it is lighter. Two passes over the grounds,
     // so a later move cannot leave an earlier ground short (the grounds lie
     // on one side of the colour, and each step moves it away from all).
-    Color held = colours[0];
-    const bool darken = gui_forms::perceived_lightness(held) <= gui_forms::perceived_lightness(colours[1]);
+    Color held = colours.view()[0];
+    const bool darken = gui_forms::perceived_lightness(held) <= gui_forms::perceived_lightness(colours.view()[1]);
     for (std::int32_t pass = 0; pass < 2; ++pass) {
-        for (std::size_t ground = 1U; ground < colour_count; ++ground) {
-            held = gui_forms::with_contrast(held, colours[ground], ratio, darken);
+        for (std::size_t ground = 1U; ground < colours.count(); ++ground) {
+            held = gui_forms::with_contrast(held, colours.view()[ground], ratio, darken);
         }
     }
     replace_with_colour(function, held);
@@ -1452,11 +1451,11 @@ bool ValuePass::colour_from_text_on(std::uint32_t function) {
     if (!children_of(function, children)) {
         return false;
     }
-    bool shaped = children.count == 1U || children.count == 3U;
+    bool shaped = children.index.count() == 1U || children.index.count() == 3U;
     std::optional<Color> ground{};
     double ratio = 4.5;
     if (shaped) {
-        const ValueComponent& written = value_.components[children.index[0]];
+        const ValueComponent& written = value_.components[children.index.view()[0]];
         if (written.kind == ValueComponentKind::colour) {
             ground = written.colour;
         }
@@ -1465,9 +1464,9 @@ bool ValuePass::colour_from_text_on(std::uint32_t function) {
         }
         shaped = ground.has_value();
     }
-    if (shaped && children.count == 3U) {
-        const ValueComponent& separator = value_.components[children.index[1]];
-        const ValueComponent& number = value_.components[children.index[2]];
+    if (shaped && children.index.count() == 3U) {
+        const ValueComponent& separator = value_.components[children.index.view()[1]];
+        const ValueComponent& number = value_.components[children.index.view()[2]];
         shaped = separator.kind == ValueComponentKind::comma && number.kind == ValueComponentKind::number &&
                  number.unit == ValueUnit::none && number.number >= 1.0 && number.number <= 21.0;
         ratio = number.number;
@@ -1508,7 +1507,7 @@ void ValuePass::push_component(ValueComponent component) {
 bool ValuePass::read_expression(std::size_t at) {
     unfolded_.clear();
     operands_.clear();
-    pending_count_ = 0U;
+    pending_.clear();
     groups_ = 0U;
     const std::uint32_t token = stream_[at].token;
     std::size_t index = at;
@@ -1522,7 +1521,7 @@ bool ValuePass::read_expression(std::size_t at) {
         if (!stepped) {
             return false;
         }
-    } while (pending_count_ != 0U);
+    } while (!pending_.empty());
     next_ = index;
     return finish_expression(token);
 }
@@ -1593,10 +1592,10 @@ bool ValuePass::read_operand(std::size_t& index, bool& expect_operand) {
 }
 
 bool ValuePass::relative_channel(std::string_view name, double& channel) const {
-    if (depth_ == 0U) {
+    if (open_.empty()) {
         return false;
     }
-    const std::uint32_t function = open_[depth_ - 1U];
+    const std::uint32_t function = (*open_.last());
     const ValueComponent& open = value_.components[function];
     if (!equals_ascii_folded(open.text, "oklch")) {
         return false;
@@ -1661,21 +1660,21 @@ bool ValuePass::read_operator(std::size_t& index, bool& expect_operand) {
             report(DiagnosticCode::value_syntax, token, "'+' and '-' need whitespace on both sides");
             return false;
         }
-        while (pending_count_ != 0U && precedence(pending_[pending_count_ - 1U].kind) >= precedence(pending)) {
-            --pending_count_;
-            if (!apply_operator(pending_[pending_count_])) {
+        while (!pending_.empty() && precedence((*pending_.last()).kind) >= precedence(pending)) {
+            const Pending top = *pending_.last();
+            pending_.remove_last();
+            if (!apply_operator(top)) {
                 return false;
             }
         }
-        if (pending_count_ == pending_.size()) {
+        if (pending_.full()) {
             report(DiagnosticCode::nesting_too_deep, token, std::to_string(maximum_nesting_depth));
             return false;
         }
         Pending pushed{};
         pushed.kind = pending;
         pushed.token = token;
-        pending_[pending_count_] = pushed;
-        ++pending_count_;
+        static_cast<void>(pending_.push(pushed));
         ++index;
         expect_operand = true;
         return true;
@@ -1689,7 +1688,7 @@ bool ValuePass::read_operator(std::size_t& index, bool& expect_operand) {
     }
     // Every operator follows an operand inside a group, so a group is on
     // top now.
-    Pending& group = pending_[pending_count_ - 1U];
+    Pending& group = (*pending_.last());
     if (kind == TokenKind::comma) {
         if (group.kind == PendingKind::parenthesis) {
             report(DiagnosticCode::value_syntax, token, "',' inside parentheses");
@@ -1701,7 +1700,7 @@ bool ValuePass::read_operator(std::size_t& index, bool& expect_operand) {
         return true;
     }
     const Pending closed = group;
-    --pending_count_;
+    pending_.remove_last();
     --groups_;
     if (closed.kind == PendingKind::function && !apply_function(closed)) {
         return false;
@@ -1712,7 +1711,7 @@ bool ValuePass::read_operator(std::size_t& index, bool& expect_operand) {
 }
 
 bool ValuePass::open_group(PendingKind kind, ExpressionFunction function, std::uint32_t token) {
-    if (groups_ == maximum_nesting_depth || pending_count_ == pending_.size()) {
+    if (groups_ == maximum_nesting_depth || pending_.full()) {
         report(DiagnosticCode::nesting_too_deep, token, std::to_string(maximum_nesting_depth));
         return false;
     }
@@ -1720,16 +1719,16 @@ bool ValuePass::open_group(PendingKind kind, ExpressionFunction function, std::u
     group.kind = kind;
     group.function = function;
     group.token = token;
-    pending_[pending_count_] = group;
-    ++pending_count_;
+    static_cast<void>(pending_.push(group));
     ++groups_;
     return true;
 }
 
 bool ValuePass::apply_pending_operators() {
-    while (pending_count_ != 0U && precedence(pending_[pending_count_ - 1U].kind) > 0) {
-        --pending_count_;
-        if (!apply_operator(pending_[pending_count_])) {
+    while (!pending_.empty() && precedence((*pending_.last()).kind) > 0) {
+        const Pending top = *pending_.last();
+        pending_.remove_last();
+        if (!apply_operator(top)) {
             return false;
         }
     }
@@ -2112,7 +2111,7 @@ ValueOutcome ValueReader::read(const ValueInput& input, ThemeValue& value, Theme
     value.components.clear();
     value.programs.clear();
     value.instructions.clear();
-    value.roles_read = 0U;
+    value.roles_read.reset();
     value.components.reserve(input.substituted.size());
     ValuePass pass(input, value, diagnostics, unfolded_, operands_);
     const ValueOutcome outcome = pass.run();

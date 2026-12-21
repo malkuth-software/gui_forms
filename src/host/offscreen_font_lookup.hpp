@@ -5,7 +5,9 @@
 // own windows read their faces from, found the same way (each host documents
 // its places): the embedded font pack, or a development build's directory.
 // None only when the pack does not open; the lookup then records
-// bundled_font_refusal. Defined by the macOS, Windows and Linux hosts; UI
+// bundled_font_refusal. Defined by the macOS, Windows, Linux and browser
+// hosts, and for a framebuffer-only Application by
+// src/host/framebuffer/framebuffer_platform.cpp; UI
 // thread.
 
 #include "../core/resources/fonts/bundled_font_set.hpp"

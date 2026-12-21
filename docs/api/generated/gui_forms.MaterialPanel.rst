@@ -16,7 +16,7 @@ gui_forms::MaterialPanel
    A panel that paints a surface material of your choosing behind its children.
 
    .. gf-preview:: controls/material_panel
-      :alt: A MaterialPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A MaterialPanel as the stock specimen shows it, in GUI.Theme.
 
    A material panel paints a :cpp:class:`SurfaceMaterial <gui_forms::SurfaceMaterial>`: up to eight fill layers (solid
    colors, linear and radial gradients, stretched, tiled or nine-patch

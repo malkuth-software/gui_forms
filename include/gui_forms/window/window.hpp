@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include <stxlib/optional.hpp>
 
@@ -661,39 +662,56 @@ private:
     void invalidate_cursor_interaction(CursorError cause) noexcept;
     std::uint64_t cursor_window_id_{};
     std::uint64_t cursor_metrics_generation_{1};
+    // A live surface's frame: its epoch and published generation.
+    struct LiveFrameId final {
+        std::uint64_t epoch{};
+        std::uint64_t generation{};
+        friend bool operator==(const LiveFrameId& left, const LiveFrameId& right) noexcept {
+            const bool same = left.epoch == right.epoch && left.generation == right.generation;
+            return same;
+        }
+    };
+    // Placement of the last presentation: destination, visible clip before
+    // overlay subtraction, and the overlays crossing that clip.
+    struct LivePlacement final {
+        Rect destination{};
+        Rect clip{};
+        std::vector<Rect> overlays{};
+    };
+    // The paint bounds of what is drawn above the surface in its own planes
+    // (collect_painted_above), kept while the key they were collected under
+    // holds, and the control each one is, read for its opaque cover when a
+    // frame changes the pixels beneath it.
+    struct LiveAboveCovers final {
+        std::uint64_t layout_pass{};
+        std::uint64_t semantic_generation{};
+        std::uint64_t mutation_sequence{};
+        Size client_size{};
+        std::vector<Rect> covers{};
+        std::vector<Control::WeakPtr> controls{};
+    };
+    // Each optional is present only while what it records is known
+    // (state-machine audit B5): no flag beside its fields, no 0 for none.
     struct LiveSurfaceRegistration final {
         Control::WeakPtr control;
         std::shared_ptr<LiveSurface> surface;
-        std::uint64_t sampled_epoch{};
-        std::uint64_t sampled_generation{};
-        // Placement of the last presentation: destination, visible clip
-        // before overlay subtraction, and the overlays crossing that clip.
-        bool placed{};
-        Rect placed_destination{};
-        Rect placed_clip{};
-        std::vector<Rect> placed_overlays{};
-        // The paint bounds of what is drawn above the surface in its own
-        // planes (collect_painted_above), kept while the cover key holds,
-        // and the control each one is, read for its opaque cover when a
-        // frame changes the pixels beneath it.
-        std::vector<Rect> above_covers{};
-        std::vector<Control::WeakPtr> above_controls{};
-        std::uint64_t above_layout_pass{};
-        std::uint64_t above_semantic_generation{};
-        std::uint64_t above_mutation_sequence{};
-        Size above_client_size{};
-        bool above_known{};
+        // The frame the window last sampled, and where it placed it.
+        std::optional<LiveFrameId> sampled{};
+        std::optional<LivePlacement> placed{};
+        std::optional<LiveAboveCovers> above{};
         LiveSurfaceWakeConnection idle_wake{};
-        std::uint64_t observed_epoch{};
-        std::uint64_t observed_generation{};
+        // The newest frame the window saw published, sampled or not.
+        std::optional<LiveFrameId> observed{};
         // The surface region published since the window last sampled a
         // frame (LiveSurface::take_window_damage, folded over the drains
         // that sampled none), in surface pixels.
         Rect unsampled_damage{};
         // Pairing: the least content tag the next presented frame must
-        // carry, and whether the present tick before already waited for it.
+        // carry, and the required tag a present tick already waited for
+        // (0 for none): a newer requirement (a resize's second epoch) waits
+        // its own tick (state-machine audit E3).
         std::uint64_t required_content_tag{};
-        bool pairing_waited{};
+        std::uint64_t pairing_waited_tag{};
         // Who hears of unpaired presentations, and the newest required tag
         // already told (one notice per required tag).
         std::weak_ptr<LiveSurfacePairingListener> pairing_listener{};
@@ -735,15 +753,14 @@ private:
         std::uint64_t mutation_sequence{};
         std::size_t overlay_count{};
         Size client_size{};
-        bool valid{};
         friend bool operator==(const OverlayCoverKey& left, const OverlayCoverKey& right) noexcept {
             return left.layout_pass == right.layout_pass && left.semantic_generation == right.semantic_generation &&
                    left.mutation_sequence == right.mutation_sequence &&
-                   left.overlay_count == right.overlay_count && left.client_size == right.client_size &&
-                   left.valid == right.valid;
+                   left.overlay_count == right.overlay_count && left.client_size == right.client_size;
         }
     };
-    OverlayCoverKey overlay_cover_key_{};
+    // None before the first drain.
+    std::optional<OverlayCoverKey> overlay_cover_key_{};
     std::vector<Rect> overlay_cover_rectangles_{};
     [[nodiscard]] static std::vector<Rect> subtract_rectangle(
         Rect source, Rect cover);

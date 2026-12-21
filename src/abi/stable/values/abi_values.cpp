@@ -4,6 +4,7 @@
 #include "abi_values.hpp"
 
 #include "../registry/abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "../tables/abi_records.hpp"
 
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
@@ -330,14 +331,13 @@ gf_status write_value_output(const BindingValue& held, gf_value* value, char* te
                     "the property's value kind has no gf_value form in this library");
     }
     *text_required = text.size();
-    if (text_capacity < text.size()) {
+    CallerBuffer output(text_buffer, text_capacity);
+    const CallerCopy copied = output.append(text);
+    if (copied.refused) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, slot, "the text buffer is smaller than the property's text");
     }
-    if (!text.empty()) {
-        std::memcpy(text_buffer, text.data(), text.size());
-        complete.text.data = text_buffer;
-        complete.text.size = text.size();
-    }
+    complete.text.data = copied.data;
+    complete.text.size = copied.size;
     // Writes the 1.0 fields after struct_size; a larger caller record
     // keeps its later bytes, which this library does not know.
     const std::size_t skipped = sizeof(std::uint32_t);

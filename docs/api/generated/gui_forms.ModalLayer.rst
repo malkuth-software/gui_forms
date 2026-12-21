@@ -16,7 +16,7 @@ gui_forms::ModalLayer
    An in-window modal layer: any control shown as a modal panel inside its owner's window, without a native window.
 
    .. gf-preview:: controls/modal_layer
-      :alt: A ModalLayer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ModalLayer as the stock specimen shows it, in GUI.Theme.
 
    The layer fills the client area over everything else, dims it with a scrim
    and centers the content at its measured size within a 16-unit margin. It

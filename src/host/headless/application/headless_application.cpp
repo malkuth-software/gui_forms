@@ -303,6 +303,8 @@ void HeadlessWindowing::set_native_visible(HostWindowId window, bool visible) {
         return;
     }
     (*entry).visible = visible;
+    // The host state follows this, the headless host's own show or hide.
+    report_shown(window, visible);
     if (!tracing_) {
         return;
     }
@@ -780,8 +782,8 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         state.show = detail::PolicyVisibility{window.state, true};
         state.hide = detail::PolicyVisibility{window.state, false};
     } else {
-        state.show = HeadlessShow{this, window.id, true};
-        state.hide = HeadlessShow{this, window.id, false};
+        state.show = detail::HostVisibility{window.state, true, HeadlessShow{this, window.id, true}};
+        state.hide = detail::HostVisibility{window.state, false, HeadlessShow{this, window.id, false}};
     }
     state.set_title = HeadlessTitle{&windowing_, window.id};
     state.request_client_size = HeadlessClientSize{this, window.id};
@@ -797,7 +799,7 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         HeadlessWake wake{};
         gui_forms::detail::call_out_held_relaying("headless.wake_ready", opened.options.wake_ready, wake);
     }
-    (*opened.state).ready = true;
+    (*opened.state).mark_ready();
     detail::register_run_window(opened.state);
     detail::attach_application_window(*opened.model, opened.state);
     const ApplicationWindowHandle handle = detail::ApplicationHandleAccess::make(opened.state);
@@ -812,8 +814,9 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         const bool initially_visible = (*still_open).options.initially_visible;
         // A floating window was created hidden: window_created shows it when
         // the policy lets it be on screen. Any other window is shown here.
-        windowing_.window_created(admission.window, initially_visible);
-        if (!floating && initially_visible) {
+        // A show or hide the ready callback asked for stands.
+        const bool shows = windowing_.window_created(admission.window, initially_visible);
+        if (!floating && shows) {
             show(admission.window, true);
         }
     }

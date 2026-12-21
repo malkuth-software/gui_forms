@@ -13,6 +13,7 @@
 #include "../../controls/automation/control/automation_control.hpp"
 #include "../../controls/automation/core/automation_core.hpp"
 #include "../../controls/automation/presenter/stock_presenter.hpp"
+#include "../../controls/automation/skills/model_skills.hpp"
 
 #include "gui_forms/application/application.hpp"
 #include "gui_forms/content/hosted/hosted_program_wire.hpp"
@@ -177,12 +178,8 @@ public:
     // Which MCP flag launched the program and what it means for control,
     // for the command folder's start-up line.
     [[nodiscard]] std::string launch_mode() const;
-    // The stdio client named itself, or its input ended (mcp_transport.cpp).
-    void stdio_client_seen() noexcept { stdio_client_seen_.store(true); }
-    void stdio_input_ended() noexcept {
-        stdio_ended_.store(true);
-        session_gate_.note_stdio_ended();
-    }
+    // The stdio client's input ended (mcp_transport.cpp).
+    void stdio_input_ended() noexcept { session_gate_.note_stdio_ended(); }
 
     // ---- the UI thread ----
 
@@ -253,6 +250,9 @@ private:
     // client before the transport stops.
     std::atomic<std::int32_t> driving_{0};
     std::uint64_t tool_generation_{};
+    // Under mutex_: skill_inputs_generation when the bound skills were last
+    // made; sync_tools makes them again when it moves.
+    std::uint64_t skill_generation_{};
     // UI thread: the tool generation the discovery entry last counted
     // (none yet: the maximum).
     std::uint64_t published_generation_{~std::uint64_t{0}};
@@ -265,8 +265,6 @@ private:
     // asked for MCP), or wait in pending_ for the first attach connection.
     bool joins_windows_{};
     std::vector<PendingJoin> pending_{};
-    std::atomic<bool> stdio_client_seen_{false};
-    std::atomic<bool> stdio_ended_{false};
     // Connections accepted and not yet refused or ended (begin_attached,
     // end_attached), and whether standard input ended: a client counts as
     // live from its accept, so a stdio end never ends the session it is
@@ -324,10 +322,13 @@ public:
     [[nodiscard]] static std::unique_ptr<McpTransport> over(AutomationRun& run, const McpStream& stream);
     // Serves MCP as `identity` with `instructions`, the program's note as a
     // resource (none for empty) and `specs` bound before the first message
-    // is read, so a client sees them at once and no list_changed for them.
-    // Once; false, with `error` set, when the server cannot start.
+    // is read, so a client sees them at once and no list_changed for them,
+    // and `skills` (model_skills.hpp) bound for the session: static, never
+    // rebound while it lasts. Once; false, with `error` set, when the
+    // server cannot start.
     [[nodiscard]] bool serve(const std::string& identity, const std::string& instructions,
-                             const std::string& app_note, const std::vector<ToolSpec>& specs, std::string& error);
+                             const std::string& app_note, const std::vector<ToolSpec>& specs,
+                             const std::vector<StaticSkill>& skills, std::string& error);
     [[nodiscard]] bool serving() const noexcept;
     ~McpTransport();
     McpTransport(const McpTransport&) = delete;
@@ -338,6 +339,12 @@ public:
     // and unbind sends the client list_changed). Nothing before serve. Any
     // thread.
     void bind_tools(const std::vector<ToolSpec>& specs);
+    // Binds `skills` as the server's skills, each swapped whole: a skill
+    // whose content changed or is gone is unbound, and a new or changed
+    // one bound (each sends the client resources list_changed, and the
+    // next skills/list shows it); an unchanged skill is left bound, its
+    // digests the same. Nothing before serve. Any thread.
+    void bind_skills(const std::vector<StaticSkill>& skills);
     // Stops serving and waits for the handler tasks. Program exit: what is
     // queued for the client is discarded (Server::abort), never waited on.
     void stop() noexcept;

@@ -723,6 +723,8 @@ void HostedSurfaceHost::take_answer(const HostedAnswerRecord& answer) {
         // returns as if the user had closed the dialog.
         record.outcome = surface_detail::SurfaceDialogOutcome::cancelled;
         break;
+    default: // Not a HostedAnswerOutcome value: the outcome stays as recorded.
+        break;
     }
     if (found.color) {
         record.text = color_text(answer.value);
@@ -1124,7 +1126,10 @@ void HostedSurfaceHost::stop_pump() noexcept {
 void HostedSurfaceHost::post_close() noexcept {
     surface_detail::SurfaceInputRecord record{};
     record.kind = surface_detail::SurfaceInputKind::close;
-    static_cast<void>(queue_.post(std::move(record)));
+    // The queue's append may allocate: behind the fail-fast gate, as a
+    // noexcept caller has nowhere to send bad_alloc.
+    static_cast<void>(gui_forms::detail::call_failing_fast("hosted.post_close", &surface_detail::SurfaceInputQueue::post,
+                                                           queue_, record));
 }
 
 void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
@@ -1386,6 +1391,8 @@ void HostedSurfaceHost::take_pointer(const HostedClientInput& input) {
     case PointerAction::move:
         record.kind = surface_detail::SurfaceInputKind::pointer;
         record.action = surface_detail::SurfacePointerAction::move;
+        break;
+    default: // Not a PointerAction value: the record keeps its default kind.
         break;
     }
     record.button = static_cast<PointerButton>(std::min<std::uint32_t>(pointer.button, 7U));

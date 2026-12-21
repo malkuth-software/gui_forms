@@ -3,7 +3,7 @@
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
-#include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
@@ -20,6 +20,7 @@
 #include "../theme_compiler/theme_source_record.hpp"
 #include "../../failure/fail_fast.hpp"
 
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <atomic>
@@ -257,30 +258,6 @@ bool valid_material_keyline(const MaterialKeyline& keyline) noexcept {
            keyline.inset >= 0.0 && keyline.inset <= 4096.0;
 }
 
-// A keyline of a box with corners of `radius`: the rounded ring at its
-// inset, clipped to its edge's half of the box.
-void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
-    const double offset = keyline.inset + keyline.width * 0.5;
-    if (offset * 2.0 > std::min(bounds.width, bounds.height)) {
-        return;
-    }
-    const double half_width = bounds.width * 0.5;
-    const double half_height = bounds.height * 0.5;
-    Rect half = bounds;
-    switch (keyline.edge) {
-    case MaterialEdge::top: half = Rect{bounds.x, bounds.y, bounds.width, half_height}; break;
-    case MaterialEdge::right: half = Rect{bounds.x + half_width, bounds.y, half_width, bounds.height}; break;
-    case MaterialEdge::bottom: half = Rect{bounds.x, bounds.y + half_height, bounds.width, half_height}; break;
-    case MaterialEdge::left: half = Rect{bounds.x, bounds.y, half_width, bounds.height}; break;
-    default: return;
-    }
-    const Rect ring{bounds.x + offset, bounds.y + offset, bounds.width - offset * 2.0, bounds.height - offset * 2.0};
-    painter.save();
-    painter.clip_rect(half);
-    painter.stroke_rounded_rect(ring, std::max(0.0, radius - offset), keyline.color, keyline.width);
-    painter.restore();
-}
-
 void paint_material_keyline(Painter& painter, Rect bounds,
                             const MaterialKeyline& keyline) {
     const double offset = keyline.inset + keyline.width * 0.5;
@@ -325,6 +302,51 @@ void paint_material_keyline(Painter& painter, Rect bounds,
     }
     // An edge outside the enumeration draws no keyline.
     return;
+}
+
+// Keep the inset ring for each rounded keyline. Its clip follows
+// the two corner bisectors, as the material kernel divides the ring.
+// A half-box would also paint half of each neighbouring edge.
+void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
+    const double half = std::min(bounds.width, bounds.height) * 0.5;
+    const double depth = keyline.inset + keyline.width;
+    if (depth > half || keyline.color.alpha == 0U) {
+        return;
+    }
+    const double corner = std::min(radius, half);
+    const double offset = keyline.inset + keyline.width * 0.5;
+    if (corner <= offset) {
+        paint_material_keyline(painter, bounds, keyline);
+        return;
+    }
+    // Stop the clip just past the curve and stroke. A long straight
+    // edge needs only a narrow strip of coverage, even on a large card.
+    const double reach = std::min(half, std::max(corner, depth) + 1.0);
+    const double left = bounds.x;
+    const double right = bounds.right();
+    const double top = bounds.y;
+    const double bottom = bounds.bottom();
+    const Point nw{left + reach, top + reach};
+    const Point ne{right - reach, top + reach};
+    const Point se{right - reach, bottom - reach};
+    const Point sw{left + reach, bottom - reach};
+    std::array<Point, 4> sector{};
+    switch (keyline.edge) {
+    case MaterialEdge::top: sector = {Point{left, top}, Point{right, top}, ne, nw}; break;
+    case MaterialEdge::right: sector = {Point{right, top}, Point{right, bottom}, se, ne}; break;
+    case MaterialEdge::bottom: sector = {Point{right, bottom}, Point{left, bottom}, sw, se}; break;
+    case MaterialEdge::left: sector = {Point{left, bottom}, Point{left, top}, nw, sw}; break;
+    default: return;
+    }
+    constexpr std::array<PaintPathVerb, 5> verbs{
+        PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
+        PaintPathVerb::line_to, PaintPathVerb::close};
+    const PaintPathView clip{verbs, sector};
+    const Rect ring{left + offset, top + offset, bounds.width - offset * 2.0, bounds.height - offset * 2.0};
+    painter.save();
+    painter.clip_path(clip, PolygonFillRule::nonzero);
+    painter.stroke_rounded_rect(ring, corner - offset, keyline.color, keyline.width);
+    painter.restore();
 }
 
 Point resolve_point(Point point, MaterialCoordinateSpace space,
@@ -581,9 +603,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
         return false;
     }
-    // The focus ring's lengths are physical (`dpx`): whole device pixels.
-    if (!admitted_physical_length(geometry.focus_ring_width) ||
-        !admitted_physical_length(geometry.focus_ring_offset)) {
+    // The focus ring's lengths are logical: a stroke wider than 0 and a gap
+    // from 0, each up to maximum_focus_ring_length.
+    if (!std::isfinite(geometry.focus_ring_width) || geometry.focus_ring_width <= 0.0 ||
+        geometry.focus_ring_width > maximum_focus_ring_length || !std::isfinite(geometry.focus_ring_offset) ||
+        geometry.focus_ring_offset < 0.0 || geometry.focus_ring_offset > maximum_focus_ring_length) {
         return false;
     }
 
@@ -901,8 +925,8 @@ ControlVisualRecipe derived_high_contrast(const ControlVisualRecipe& ordinary, C
     return result;
 }
 
-// A text shadow (E9.6): its offset within ±maximum_text_shadow_offset and
-// its blur within [0, maximum_text_shadow_blur].
+// Text shadows have the same bounds in a directly supplied recipe and
+// in a theme rule.
 bool valid_text_shadow(const stxlib::Optional<ControlTextShadow>& shadow) noexcept {
     const ControlTextShadow* const written = shadow.value();
     if (written == nullptr) {
@@ -913,7 +937,9 @@ bool valid_text_shadow(const stxlib::Optional<ControlTextShadow>& shadow) noexce
     const bool placed = finite(offset) && std::abs(offset.x) <= maximum_text_shadow_offset &&
                         std::abs(offset.y) <= maximum_text_shadow_offset;
     const bool blurred = std::isfinite(blur) && blur >= 0.0 && blur <= maximum_text_shadow_blur;
-    return placed && blurred;
+    const double spread = (*written).spread;
+    const bool bounded = spread >= 0.0 && spread <= maximum_text_shadow_spread;
+    return placed && blurred && bounded;
 }
 
 // A valid request, and at most one base per backdrop, none for `opaque`
@@ -943,6 +969,11 @@ bool valid_recipe(const ControlVisualRecipe& value) noexcept {
            value.focus_offset >= -maximum_recipe_outline_offset &&
            value.focus_offset <= maximum_recipe_outline_offset &&
            (value.authored_focus_outline || value.focus_offset == 0.0) &&
+           std::isfinite(value.focus_mark_width) && value.focus_mark_width >= 0.0 &&
+           value.focus_mark_width <= maximum_focus_mark_width && std::isfinite(value.focus_mark_inset) &&
+           value.focus_mark_inset >= 0.0 && value.focus_mark_inset <= maximum_focus_mark_inset &&
+           std::isfinite(value.focus_mark_share) && value.focus_mark_share >= 0.0 &&
+           value.focus_mark_share <= 0.5 &&
            std::isfinite(value.default_width) &&
            value.default_width >= 0.0 && value.default_width <= 16.0 &&
            finite(value.visual_offset) &&
@@ -989,11 +1020,13 @@ void paint_image_fill(Painter& painter, Rect bounds, const MaterialFillLayer& fi
 // after the first starting a millionth of a turn past its boundary so the
 // offsets stay strictly increasing (the hard edge between two periods then
 // spans that millionth), and the last period cut at the turn's end by the
-// colour it reaches there. Writes the stops into `expanded` and returns
+// colour it reaches there. Appends the stops to `expanded` and returns
 // their count, or 0 when the turn needs more than maximum_gradient_stops
-// stops or a period's second stop lies within that millionth.
+// stops (the push refuses) or a period's second stop lies within that millionth.
+using ConicStops = stxlib::InlineVector<GradientStop, maximum_gradient_stops>;
+
 std::size_t expanded_conic_stops(std::span<const GradientStop> period, double periods_per_turn,
-                                 std::array<GradientStop, maximum_gradient_stops>& expanded) noexcept {
+                                 ConicStops& expanded) noexcept {
     constexpr double boundary_gap = 1.0e-6;
     constexpr double end_tolerance = 1.0e-9;
     if (!(periods_per_turn > 0.0) || !std::isfinite(periods_per_turn) || period.size() < 2U) {
@@ -1003,13 +1036,9 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
     if (period[1].offset * period_width <= boundary_gap) {
         return 0U;
     }
-    std::size_t count = 0U;
     for (std::size_t repeat = 0U; repeat < maximum_gradient_stops; ++repeat) {
         const double start = static_cast<double>(repeat) * period_width;
         for (std::size_t index = 0U; index < period.size(); ++index) {
-            if (count == expanded.size()) {
-                return 0U;
-            }
             double offset = start + period[index].offset * period_width;
             if (repeat != 0U && index == 0U) {
                 offset = offset + boundary_gap;
@@ -1023,12 +1052,14 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
                     const double reached = (1.0 - start) / period_width;
                     last = detail::sample_gradient(period, reached);
                 }
-                expanded[count] = GradientStop{1.0, last};
-                count = count + 1U;
-                return count;
+                if (!expanded.push(GradientStop{1.0, last})) {
+                    return 0U;
+                }
+                return expanded.count();
             }
-            expanded[count] = GradientStop{offset, period[index].color};
-            count = count + 1U;
+            if (!expanded.push(GradientStop{offset, period[index].color})) {
+                return 0U;
+            }
         }
     }
     return 0U;
@@ -1048,7 +1079,7 @@ void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& f
         painter.fill_conic_gradient(bounds, centre, start_degrees, stops);
         return;
     }
-    std::array<GradientStop, maximum_gradient_stops> expanded{};
+    ConicStops expanded{};
     const std::size_t count = expanded_conic_stops(stops, 360.0 / fill.period_degrees, expanded);
     if (count == 0U) {
         const Color middle = detail::sample_gradient(stops, 0.5);
@@ -1056,7 +1087,7 @@ void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& f
         return;
     }
     painter.fill_conic_gradient(bounds, centre, start_degrees,
-                                std::span<const GradientStop>(expanded.data(), count));
+                                std::span<const GradientStop>(expanded.begin(), expanded.count()));
 }
 
 // `ground` moved `weight` (in [0, 1]) of the way to `figure`, each straight
@@ -1825,10 +1856,8 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
         painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
                           border.color, border.width);
     }
-    // Keylines, lit edges first. On a rounded box each is the inset rounded
-    // ring clipped to its edge's half, so it follows the corners and meets
-    // its neighbours (as the engine's bake draws them, split at the corner);
-    // on a square box a straight line.
+    // Keylines, lit edges first. Rounded edges share their corners,
+    // square edges meet at the inset.
     constexpr stx::Array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
                                                     MaterialEdge::right};
     for (const MaterialEdge edge : lit_first.view()) {
@@ -2696,10 +2725,7 @@ ThemeDefinition windows_professional_theme_definition() {
 }
 
 std::shared_ptr<const Theme> default_theme() {
-    // GUI.Forms' own theme (stage T4 phase 6, owner decision 2026-11-08);
-    // windows-professional stays as a Windows-familiar theme, made from
-    // windows_professional_theme_definition().
-    const std::shared_ptr<const Theme> value = gui_forms_theme();
+    const std::shared_ptr<const Theme> value = familiar_theme(FamiliarTheme::gui_theme);
     return value;
 }
 

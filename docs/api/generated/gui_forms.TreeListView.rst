@@ -16,7 +16,7 @@ gui_forms::TreeListView
    A tree with tabular columns: nodes in a hierarchy, each with cells beside it.
 
    .. gf-preview:: controls/tree_list_view
-      :alt: A TreeListView as the stock specimen shows it, in the windows-professional theme.
+      :alt: A TreeListView as the stock specimen shows it, in GUI.Theme.
 
    A tree list view shows records described by :cpp:class:`TreeListNode <gui_forms::TreeListNode>`: a stable ID,
    the node's text, its cells (the further columns), its depth, its expansion

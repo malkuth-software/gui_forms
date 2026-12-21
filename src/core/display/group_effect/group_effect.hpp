@@ -64,12 +64,13 @@ enum class GroupEffectStatus : std::uint8_t {
     refused,
 };
 
-// Applies `effect` to `image` in place: the colour stages, then the blur,
+// Applies `effect` to `image` in place: the alpha shadow, the colour stages, then the blur,
 // then the mask, then the vector mask (PaintGroupEffect). Validates the effect and the image's
 // shape before writing any pixel. The blur treats pixels beyond the image
 // as transparent. Throws std::bad_alloc when the blur's or the mask's
-// storage cannot be held; the image is then unchanged if the throw came
-// before the blur, else blurred without its mask.
+// storage cannot be held. An allocation failure in the shadow leaves
+// the image unchanged. A later blur may throw after the shadow and
+// colour stages have completed.
 [[nodiscard]] GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffect>& effect,
                                                    GroupEffectImage image, GroupEffectPlacement placement,
                                                    GroupEffectWork& work);

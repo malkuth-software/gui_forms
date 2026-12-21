@@ -49,7 +49,7 @@ const SurfaceDesk::Layer* SurfaceDesk::layer(HostWindowId window) const noexcept
 }
 
 bool SurfaceDesk::is_framed(const Layer& entry) noexcept {
-    const bool framed = entry.kind != HostWindowKind::primary && entry.kind != HostWindowKind::popup;
+    const bool framed = entry.framed;
     return framed;
 }
 
@@ -122,7 +122,12 @@ bool SurfaceDesk::shows_maximize(const Layer& entry) noexcept {
 }
 
 bool SurfaceDesk::is_shown(const Layer& entry) const noexcept {
-    if (!entry.visible) {
+    const bool result = entry.show == LayerShow::shown && is_open(entry);
+    return result;
+}
+
+bool SurfaceDesk::is_open(const Layer& entry) const noexcept {
+    if (entry.show == LayerShow::hidden) {
         return false;
     }
     // No layer of the ownership chain is minimised; chains are at most
@@ -253,7 +258,7 @@ std::size_t SurfaceDesk::band_end(std::int32_t band_index) const noexcept {
 }
 
 Rect SurfaceDesk::clamped(const Layer& entry, Rect content) const noexcept {
-    if (entry.kind == HostWindowKind::primary) {
+    if (entry.kind == HostWindowKind::primary && !entry.framed) {
         const Rect whole{0.0, 0.0, extent_.width, extent_.height};
         return whole;
     }
@@ -328,11 +333,13 @@ bool SurfaceDesk::add(const SurfaceDeskLayerInit& init) {
     entry.owner = init.owner;
     entry.kind = init.kind;
     entry.transient = init.transient;
+    entry.takes_input = !(init.kind == HostWindowKind::popup && host_transient_is_splash(init.transient));
     entry.minimum = init.minimum;
     entry.resizable = init.resizable;
     entry.minimizable = init.minimizable;
     entry.title_bar = init.title_bar;
     entry.outside_modality = init.outside_modality;
+    entry.framed = init.kind == HostWindowKind::primary ? primary_framed_ : init.kind != HostWindowKind::popup;
     entry.content = clamped(entry, init.content);
     const std::size_t at = band_end(band(entry));
     layers_.push_back(entry);
@@ -377,10 +384,27 @@ void SurfaceDesk::set_visible(HostWindowId window, bool visible) noexcept {
     if (entry == nullptr) {
         return;
     }
-    (*entry).visible = visible;
     if (!visible) {
+        (*entry).show = LayerShow::hidden;
         keyboard_left(window);
+    } else if ((*entry).show == LayerShow::hidden) {
+        (*entry).show = LayerShow::first_frame_pending;
     }
+}
+
+bool SurfaceDesk::frame_painted(HostWindowId window) noexcept {
+    Layer* entry = layer(window);
+    if (entry == nullptr || (*entry).show != LayerShow::first_frame_pending) {
+        return false;
+    }
+    (*entry).show = LayerShow::shown;
+    return true;
+}
+
+bool SurfaceDesk::paints(HostWindowId window) const noexcept {
+    const Layer* entry = layer(window);
+    const bool result = entry != nullptr && is_open(*entry);
+    return result;
 }
 
 bool SurfaceDesk::shown(HostWindowId window) const noexcept {
@@ -493,7 +517,7 @@ SurfaceWindowState SurfaceDesk::state(HostWindowId window) const noexcept {
 
 bool SurfaceDesk::visible(HostWindowId window) const noexcept {
     const Layer* entry = layer(window);
-    const bool shown = entry != nullptr && (*entry).visible;
+    const bool shown = entry != nullptr && (*entry).show != LayerShow::hidden;
     return shown;
 }
 
@@ -620,7 +644,7 @@ void SurfaceDesk::tabs(std::vector<SurfaceDeskTab>& tabs) const {
     const double top = extent_.height - theme_.tab_height - theme_.tab_gap;
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) {
+        if (entry == nullptr || (*entry).show == LayerShow::hidden || (*entry).state != SurfaceWindowState::minimized) {
             continue;
         }
         SurfaceDeskTab tab{};
@@ -773,11 +797,9 @@ SurfaceDeskHit SurfaceDesk::hit(Point point) const noexcept {
                 return tab;
             }
         }
-        if (!is_shown(*entry)) {
-            continue;
-        }
-        // A Splash takes no input: the point passes through it.
-        if ((*entry).kind == HostWindowKind::popup && host_transient_is_splash((*entry).transient)) {
+        // A Splash takes no input, shown or waiting for its frame: the
+        // point passes through it.
+        if (!(*entry).takes_input || !is_shown(*entry)) {
             continue;
         }
         Rect reach = outer_of(*entry);
@@ -814,7 +836,7 @@ SurfaceDeskHit SurfaceDesk::tab_hit(Point point) const noexcept {
     const double top = extent_.height - theme_.tab_height - theme_.tab_gap;
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) {
+        if (entry == nullptr || (*entry).show == LayerShow::hidden || (*entry).state != SurfaceWindowState::minimized) {
             continue;
         }
         const Rect bounds{left, top, theme_.tab_width, theme_.tab_height};

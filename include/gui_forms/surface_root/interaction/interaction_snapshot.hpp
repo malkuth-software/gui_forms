@@ -21,6 +21,13 @@ inline constexpr std::size_t maximum_held_keys = 16U;
 // One held physical key (a USB HID usage, PhysicalKey) and when it went
 // down, in the window's input time (InputTimeSource).
 struct GUI_FORMS_API HeldKey final {
+    // Declared noexcept: FrameTime's (std::chrono::time_point's) default
+    // constructor is not, and a window keeps its held keys in a fixed
+    // stxlib::InlineVector, whose elements must be nothrow default
+    // constructible.
+    HeldKey() noexcept = default;
+    HeldKey(std::uint32_t key, FrameTime at) noexcept : physical_key(key), pressed_at(at) {}
+
     std::uint32_t physical_key{};
     FrameTime pressed_at{};
 

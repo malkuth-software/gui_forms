@@ -154,6 +154,12 @@ struct GUI_FORMS_API HelpTopicPlacement final {
 // declaration order.
 GUI_FORMS_API void collect_declared_topics(std::vector<HelpTopicPlacement>& placements);
 
+// The program's help contents' generation: it moves with every HelpTopic
+// declared or destroyed (a topic changes no other way), so a reader of the
+// topics (the MCP skills) compares one number at the settle. UI thread,
+// like the declarations.
+[[nodiscard]] GUI_FORMS_API std::uint64_t declared_topic_generation() noexcept;
+
 // Writes every declared HelpTopic's text into `layer` (the built-in layer):
 // title, body, help line and keywords.
 GUI_FORMS_API void put_declared_topics(HelpRecordLayer& layer);

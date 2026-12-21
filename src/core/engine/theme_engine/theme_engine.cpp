@@ -170,17 +170,24 @@ struct PartInputSources final {
     std::optional<double> time_in_state{};
 };
 
-std::size_t input_slot(EngineInput input) noexcept {
-    const std::size_t slot = engine_input_position(input).value;
-    return slot;
+// The inputs an expression is evaluated with, by position: a slot is below
+// maximum_expression_inputs by type.
+using InputSlot = stx::Index<maximum_expression_inputs>;
+using ExpressionInputs = stx::Array<double, maximum_expression_inputs>;
+
+InputSlot input_slot(const ExpressionInputIndex position) noexcept {
+    return InputSlot::wrapped(position.value());
+}
+InputSlot input_slot(EngineInput input) noexcept {
+    return input_slot(engine_input_position(input));
 }
 
 // Fills `inputs`, by expression input position, with every input published
 // for the part, and NaN elsewhere. The published values are looked up only
-// where `read` names them. `inputs` holds maximum_expression_inputs values.
+// where `read` names them.
 void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const PartInputSources& sources,
-                   std::span<double> inputs) {
-    std::fill(inputs.begin(), inputs.end(), not_published);
+                   ExpressionInputs& inputs) {
+    inputs.fill(not_published);
     const SurfaceRoot& window = *sources.window;
     inputs[input_slot(EngineInput::display_scale)] = window.scale();
     inputs[input_slot(EngineInput::text_scale)] = window.presentation_settings().text_scale;
@@ -206,7 +213,7 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
         }
         const stxlib::Optional<double> published = window.published_value(names[value]);
         if (published.present()) {
-            inputs[position.value] = *published.value();
+            inputs[input_slot(position)] = *published.value();
         }
     }
 }
@@ -218,9 +225,10 @@ void evaluate_expressions(const CompiledThemeRules::Resolution& resolution, std:
                           AnatomyStateSet states, PrimitiveParameterBlock& parameters) noexcept {
     bool any = false;
     std::array<double, maximum_primitive_parameters> numbers{};
-    for (std::size_t index = 0; index < parameters.count; ++index) {
+    for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(parameters.count)) {
+        const std::size_t index = position.value();
         numbers[index] = parameters.values[index].number;
-        if (resolution.expressions[index] != nullptr) {
+        if (resolution.expressions[position] != nullptr) {
             any = true;
         }
     }
@@ -232,8 +240,9 @@ void evaluate_expressions(const CompiledThemeRules::Resolution& resolution, std:
     environment.inputs = inputs;
     environment.states = states;
     environment.parameters = std::span<const double>(numbers.data(), parameters.count);
-    for (std::size_t index = 0; index < parameters.count; ++index) {
-        const EngineExpression* const expression = resolution.expressions[index];
+    for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(parameters.count)) {
+        const std::size_t index = position.value();
+        const EngineExpression* const expression = resolution.expressions[position];
         if (expression == nullptr) {
             continue;
         }
@@ -317,7 +326,7 @@ PropertyRange property_range(const CompiledTransition& transition, const Primiti
         descriptor == nullptr) {
         return range;
     }
-    const PrimitiveParameterDeclaration& declared = (*descriptor).parameters[transition.parameter];
+    const PrimitiveParameterDeclaration& declared = (*descriptor).parameters[transition.parameter.value()];
     range.minimum = declared.minimum;
     range.maximum = declared.maximum;
     return range;
@@ -333,7 +342,7 @@ double rest_value(const CompiledTransition& transition, const PrimitiveParameter
     if (transition.property != PresentationProperty::parameter) {
         return 1.0;
     }
-    const double value = parameters.values[transition.parameter].number;
+    const double value = parameters[transition.parameter].number;
     return value;
 }
 
@@ -381,7 +390,7 @@ void show_value(const CompiledTransition& transition, double value, PropertyRang
         presented.translation.y = shown;
         return;
     }
-    parameters.values[transition.parameter].number = shown;
+    parameters[transition.parameter].number = shown;
 }
 
 // The logical extent the settled condition measures a property's value
@@ -467,7 +476,7 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
             // Settled at 1 until the paint finds a new face.
             if (!channel.value) {
                 channel.property = transition.property;
-                channel.parameter = 0U;
+                channel.parameter = PrimitiveParameterIndex{};
                 channel.state.reset();
                 channel.value.emplace(*sources.owner, transition.curve, 1.0);
                 MotionValue& made = *channel.value;
@@ -541,7 +550,7 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
             presented.scale_moving = true;
         }
         if (transition.property == PresentationProperty::parameter) {
-            const std::uint32_t bit = parameter_bit(transition.parameter);
+            const std::uint32_t bit = parameter_bit(transition.parameter.value());
             presented.transitioned_parameters = presented.transitioned_parameters | bit;
             if (!value.settled()) {
                 presented.moving_parameters = presented.moving_parameters | bit;
@@ -646,8 +655,9 @@ constexpr std::uint64_t pointer_inputs() noexcept {
 std::uint32_t pointer_driven(const CompiledThemeRules::Resolution& resolution,
                              const PrimitiveDescriptor& descriptor) noexcept {
     std::uint32_t driven = 0U;
-    for (std::size_t index = 0; index < resolution.parameters.count; ++index) {
-        const EngineExpression* const expression = resolution.expressions[index];
+    for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(resolution.parameters.count)) {
+        const std::size_t index = position.value();
+        const EngineExpression* const expression = resolution.expressions[position];
         if (!descriptor.parameters[index].animated || expression == nullptr) {
             continue;
         }
@@ -1203,13 +1213,27 @@ void css_gradient_line(const double angle_degrees, const Rect box, Point& start,
     end = Point{centre.x + across * half, centre.y + down * half};
 }
 
+// The window slot (SurfaceRoot::engine_run_material) each material a part's
+// paint lends in place of its resolved one is written into.
+enum class LentMaterial : std::uint8_t { authored_ground, unreflected, ground, undithered, washless, wash, count };
+static_assert(static_cast<std::size_t>(LentMaterial::count) == detail::SurfaceEngineAccess::run_material_count,
+              "one window slot per lent material");
+
+// `from` copied into the window's slot for `kind`: the slot's vectors keep
+// their capacity from the last paint, so a repaint allocates nothing.
+SurfaceMaterial& lent_material(SurfaceRoot& window, const LentMaterial kind, const SurfaceMaterial& from) {
+    SurfaceMaterial& held = detail::SurfaceEngineAccess::run_material(window, static_cast<std::size_t>(kind));
+    held = from;
+    return held;
+}
+
 // Records a lifted wash (PartPaintRun::wash): the fills of `wash`, solids
 // and CSS-angle linear gradients drawn normally (lift_material_wash), bottom
 // first over `box`, clipped to the part's outline, at `opacity`, under the
 // raster the washless material baked. Nothing without a wash.
-void paint_lifted_wash(Painter& painter, const std::optional<SurfaceMaterial>& wash, const Rect box,
+void paint_lifted_wash(Painter& painter, const SurfaceMaterial* wash, const Rect box,
                        const stxlib::Optional<double>& part_radius, const double opacity) {
-    if (!wash.has_value() || !(opacity > 0.0) || !part_bounds_paintable(box)) {
+    if (wash == nullptr || !(opacity > 0.0) || !part_bounds_paintable(box)) {
         return;
     }
     const SurfaceMaterial& material = *wash;
@@ -1589,7 +1613,7 @@ struct ThemeEngine::PartPaintRun final {
     PartTransitionSources transitions{};
     PartRasterRequest request{};
     std::optional<double> ambient_time{};
-    std::array<double, maximum_expression_inputs> inputs{};
+    ExpressionInputs inputs{};
     PresentedProperties presented{};
     std::uint32_t movable{};
     double opacity{1.0};
@@ -1608,16 +1632,19 @@ struct ThemeEngine::PartPaintRun final {
     // (built_in_part_material), which the built-in recipe draws in place
     // of the floor's; null while the rules author no material field.
     const SurfaceMaterial* resolved_material{};
-    std::optional<SurfaceMaterial> authored_ground{};
-    std::optional<SurfaceMaterial> unreflected{};
-    std::optional<SurfaceMaterial> ground{};
-    std::optional<SurfaceMaterial> undithered{};
+    // The materials lent in place of the resolved one, each in its window
+    // slot (lent_material), or null: an authored ground, the unreflected,
+    // frameless and undithered materials.
+    SurfaceMaterial* authored_ground{};
+    SurfaceMaterial* unreflected{};
+    SurfaceMaterial* ground{};
+    SurfaceMaterial* undithered{};
     std::optional<SurfaceMaterial> overlay{};
     // A large part whose wash the painter draws apart from the bake
     // (engine_primitives::lift_material_wash): the material lent without
     // its fills, and the one whose fills draw under the raster.
-    std::optional<SurfaceMaterial> washless{};
-    std::optional<SurfaceMaterial> wash{};
+    SurfaceMaterial* washless{};
+    SurfaceMaterial* wash{};
     detail::SurfaceEngineAccess::Backplane backplane{};
     stxlib::Optional<std::uint32_t> margin{};
     std::shared_ptr<const PartRaster> raster{};
@@ -1953,10 +1980,14 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     sources.record = run.kept;
     sources.time_in_state = run.ambient_time;
     gather_inputs(rules_, resolution.inputs_read, sources, run.inputs);
-    for (std::size_t index = 0; index < engine_input_count; ++index) {
-        request.target.inputs[index] = run.inputs[index];
+    for (const InputSlot index : stx::indices<maximum_expression_inputs>()) {
+        if (index.value() >= engine_input_count) {
+            break;
+        }
+        request.target.inputs[index.value()] = run.inputs[index];
     }
-    evaluate_expressions(resolution, run.inputs, part.states, request.parameters);
+    evaluate_expressions(resolution, std::span<const double>(run.inputs.data(), run.inputs.size()), part.states,
+                         request.parameters);
     const PrimitiveDescriptor& descriptor = (*request.primitive).descriptor();
     run.presented = run_transitions(resolution, run.transitions, &descriptor, request.parameters);
     const PresentedProperties& presented = run.presented;
@@ -2135,7 +2166,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         // never in high contrast.
         const bool important = resolution.level >= CascadeLevel::important_user_theme;
         if (authored_background_applies(part) && !important && !context.high_contrast) {
-            run.authored_ground.emplace(*request.target.material);
+            run.authored_ground = &lent_material(*window, LentMaterial::authored_ground, *request.target.material);
             (*run.authored_ground).fills.assign(1U, MaterialFillLayer::solid(*part.authored_background.value()));
             // The authored ground replaces the theme's face, so the face's
             // own decoration goes with its fills: the overlay image (a well's
@@ -2147,24 +2178,24 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             if ((*part.authored_background.value()).alpha < 255U) {
                 (*run.authored_ground).rim_relief.reset();
             }
-            request.target.material = &*run.authored_ground;
+            request.target.material = run.authored_ground;
         }
         // A reflection is omitted under high contrast and under reduced
         // transparency (stage T5, PLAN.md §4.5, T5-Q16), for this paint only.
         const bool reflections_omitted =
             context.high_contrast || (*window).presentation_settings().reduced_transparency;
         if (reflections_omitted && (*request.target.material).reflection.present()) {
-            run.unreflected.emplace(*request.target.material);
+            run.unreflected = &lent_material(*window, LentMaterial::unreflected, *request.target.material);
             (*run.unreflected).reflection.reset();
-            request.target.material = &*run.unreflected;
+            request.target.material = run.unreflected;
         }
         // A frameless part draws the material's ground alone, without its
         // borders (PartPaint::frame), for this paint only.
         if (part.frame == PartFrame::none) {
-            run.ground.emplace(*request.target.material);
+            run.ground = &lent_material(*window, LentMaterial::ground, *request.target.material);
             (*run.ground).border.reset();
             (*run.ground).border_edges = MaterialBorderEdges{};
-            request.target.material = &*run.ground;
+            request.target.material = run.ground;
         }
         request.target.corner_radius = part.corner_radius;
         request.target.images = &(*window).image_resources();
@@ -2179,9 +2210,9 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             const MaterialDither affordable =
                 (*request.primitive).affordable_dither(request.parameters, request.target);
             if (affordable != lent_dither) {
-                run.undithered.emplace(*request.target.material);
+                run.undithered = &lent_material(*window, LentMaterial::undithered, *request.target.material);
                 (*run.undithered).dither = affordable;
-                request.target.material = &*run.undithered;
+                request.target.material = run.undithered;
                 const std::uint64_t steps =
                     static_cast<std::uint64_t>(lent_dither) - static_cast<std::uint64_t>(affordable);
                 (*window).metrics().record_engine_dither_degradations(steps);
@@ -2197,7 +2228,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         // recipe's face should the bake fail, inspection, the overlay): with a
         // lifted wash that is the whole material, not the washless one lent.
         if (resolution.materials_authored || content_shown) {
-            run.resolved_material = run.wash.has_value() ? &*run.wash : request.target.material;
+            run.resolved_material = run.wash != nullptr ? run.wash : request.target.material;
         }
     }
     // The overlay shadow (E9, GIVEN E1-1) borrows the theme's layers for the
@@ -2243,7 +2274,10 @@ void ThemeEngine::lend_washless(PartPaintRun& run) const {
     if ((*request.primitive).accepts(request.parameters, request.target)) {
         return;
     }
-    SurfaceMaterial washless{};
+    // Lifted into the window's slot, which keeps its vectors from the last
+    // paint; a slot left written by a refused lift is simply not lent.
+    SurfaceMaterial& washless = detail::SurfaceEngineAccess::run_material(
+        *run.window, static_cast<std::size_t>(LentMaterial::washless));
     if (!engine_primitives::lift_material_wash(*request.target.material, washless)) {
         return;
     }
@@ -2252,9 +2286,9 @@ void ThemeEngine::lend_washless(PartPaintRun& run) const {
     if (!(*request.primitive).accepts(request.parameters, lifted)) {
         return;
     }
-    run.wash.emplace(*request.target.material);
-    run.washless.emplace(std::move(washless));
-    request.target.material = &*run.washless;
+    run.wash = &lent_material(*run.window, LentMaterial::wash, *request.target.material);
+    run.washless = &washless;
+    request.target.material = run.washless;
 }
 
 // Glass, and a backplane reflection, borrow the backplane image under the
@@ -2377,7 +2411,7 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
         paint_pointer_overlay(painter, control, part, (*run.placed.value()), placement, run.raster, run.opacity);
         return;
     }
-    // An overlay (candy's screened window light, gui.material's splash) is
+    // An overlay (candy's screened window light) is
     // composited over the face inside a group bounded to its lit rectangle,
     // where the face is drawn too (paint_part_overlay); the face is drawn
     // here everywhere else,

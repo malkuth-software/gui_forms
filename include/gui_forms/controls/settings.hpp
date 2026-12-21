@@ -25,8 +25,7 @@ namespace gui_forms {
 class Window;
 
 // A program's settings between runs, through one API: its own preferences,
-// window placement, grid, ribbon and dock layouts, recent files and help
-// bookmarks (notes planning/studies/SETTINGS_STORE.md, section 6; the
+// window placement, grid, ribbon and dock layouts and recent files (notes planning/studies/SETTINGS_STORE.md, section 6; the
 // owner's decisions of 2026-11-22). Built on stxlib::settings
 // (stxlib/settings.hpp), which owns the files, their format, damage
 // recovery, migrations and the rules for several running copies of one
@@ -34,7 +33,7 @@ class Window;
 //
 // Three files per program identity ("app.<vendor>.<name>", the MCP
 // identity):
-//   preferences  roaming   the program's own keys, ribbon states, bookmarks
+//   preferences  roaming   the program's own keys, ribbon states
 //   layout       local     window placements, grid and dock layouts
 //   recent       local     recent file lists
 // (Placement::roaming roams on Windows only; local never roams, so a laptop
@@ -147,10 +146,9 @@ public:
     [[nodiscard]] stxlib::OperationStatus keep_ribbon(std::string_view name) noexcept;
     // A list of at most `maximum` (1 to 64) paths.
     [[nodiscard]] stxlib::OperationStatus keep_recent_files(std::string_view name, std::size_t maximum) noexcept;
-    [[nodiscard]] stxlib::OperationStatus keep_bookmarks(std::string_view name) noexcept;
     // The program's own keys, in the roaming "preferences" file: add them
     // here (Schema::add_*, add_migration) before open. Their keys may not
-    // begin with "ribbon." or "bookmarks.", which this layer uses.
+    // begin with "ribbon.", which this layer uses.
     [[nodiscard]] stxlib::settings::Schema& preferences() & noexcept;
     stxlib::settings::Schema& preferences() && = delete;
 
@@ -224,15 +222,6 @@ public:
     [[nodiscard]] stxlib::OperationStatus add_recent_file(std::string_view name, std::string_view path);
     [[nodiscard]] stxlib::OperationStatus remove_recent_file(std::string_view name, std::string_view path);
     [[nodiscard]] stxlib::OperationStatus clear_recent_files(std::string_view name);
-
-    // Help bookmarks (HelpBookSystem::bookmarks, set_bookmarks): stable ids.
-    [[nodiscard]] std::size_t bookmark_count(std::string_view name) const;
-    // Borrowed until the next change of this list; an index past the count
-    // fails fast. set_bookmarks refuses an id that is not UTF-8 or holds a
-    // line break (invalid_argument), changing nothing.
-    [[nodiscard]] std::string_view bookmark(std::string_view name, std::size_t index) const&;
-    std::string_view bookmark(std::string_view name, std::size_t index) const&& = delete;
-    [[nodiscard]] stxlib::OperationStatus set_bookmarks(std::string_view name, std::span<const std::string_view> ids);
 
     // Writes every file with a change (Store::save). The first failure is
     // returned after every file was tried; changes stay for the next save.

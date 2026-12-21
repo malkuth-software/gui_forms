@@ -16,7 +16,7 @@ gui_forms::Command
    An application action, such as Save or Copy, shared by every button, menu item and shortcut that triggers it.
 
    .. gf-preview:: controls/command
-      :alt: A Command as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Command as the stock specimen shows it, in GUI.Theme.
 
    A command holds the state that all of its presentations show, such as
    whether it is enabled or checked, its text and its shortcut label, and one
@@ -40,6 +40,13 @@ gui_forms::Command
          (default true), ``visible`` (default true), ``checked`` and ``checkable``
          (both default false), ``default_action``, ``destructive``, and a
          ``generation`` counter that increases with every change.
+
+      **declaration** : ``CommandDeclaration``, read-only
+         What the command is declared as: the text it was made with, and the
+         description, shortcut and destructive mark the ``set_declared_`` setters
+         give. A model's tool for the command and the program's MCP skill are
+         made from it, never from the live state, so a live retitle such as
+         "Undo Draw" changes neither.
 
    :Events:
 
@@ -71,14 +78,20 @@ gui_forms::Command
         - ``execute(source_id)`` runs the command: it raises :cpp:func:`invoked <gui_forms::Command::invoked>` and returns true.
       * - :cpp:func:`execute_routed <gui_forms::Command::execute_routed>`
         - ``execute_routed(window, source_id)`` runs the command through ``window``'s command routing chain: the first :cpp:class:`CommandTarget <gui_forms::CommandTarget>` with a handler for the command's identity runs it, and when none has one, :cpp:func:`invoked <gui_forms::Command::invoked>` is raised as :cpp:func:`execute <gui_forms::Command::execute>` raises it.
+      * - :cpp:func:`set_declared_text <gui_forms::Command::set_declared_text>`
+        - Changes the declared text, and the live one.
+      * - :cpp:func:`set_declared_description <gui_forms::Command::set_declared_description>`
+        - Changes the declared description, and the live one.
+      * - :cpp:func:`set_declared_shortcut <gui_forms::Command::set_declared_shortcut>`
+        - The shortcut label, such as ``"Ctrl+S"``, drawn at the right of the command's menu items.
+      * - :cpp:func:`set_declared_destructive <gui_forms::Command::set_declared_destructive>`
+        - Marks the command as destructive, such as Delete; menus draw its item in red, a model's first press of it in a launch asks the user, and its tool and the program's MCP skill say so.
       * - :cpp:func:`set_text <gui_forms::Command::set_text>`
         - Changes ``state().text``.
       * - :cpp:func:`set_description <gui_forms::Command::set_description>`
         - A longer explanation, added to the accessible description of the command's menu items.
       * - :cpp:func:`set_icon_id <gui_forms::Command::set_icon_id>`
         - An icon identifier kept in :cpp:func:`state <gui_forms::Command::state>` for your own presentations; the stock menus do not draw it.
-      * - :cpp:func:`set_shortcut <gui_forms::Command::set_shortcut>`
-        - The shortcut label, such as ``"Ctrl+S"``, drawn at the right of the command's menu items.
       * - :cpp:func:`set_mnemonic <gui_forms::Command::set_mnemonic>`
         - A mnemonic kept in :cpp:func:`state <gui_forms::Command::state>` for your own presentations.
       * - :cpp:func:`set_availability_reason <gui_forms::Command::set_availability_reason>`
@@ -91,8 +104,6 @@ gui_forms::Command
         - Makes the command checkable, if it was not already, and sets whether it is checked.
       * - :cpp:func:`set_default_action <gui_forms::Command::set_default_action>`
         - Marks the command as the default action; menus draw its item in bold.
-      * - :cpp:func:`set_destructive <gui_forms::Command::set_destructive>`
-        - Marks the command as destructive, such as Delete; menus draw its item in red.
 
    .. seealso::
 
@@ -154,7 +165,7 @@ gui_forms::Command
 
       void example() {
           Document document;
-          document.save.set_shortcut("Ctrl+S");
+          document.save.set_declared_shortcut("Ctrl+S");
           std::shared_ptr<gf::Button> button =
               gf::make_control<gf::Button>(gf::StableId("toolbar.save"), "Save");
           (*button).bind(document.save);
@@ -206,6 +217,14 @@ gui_forms::Command
       (both default false), ``default_action``, ``destructive``, and a
       ``generation`` counter that increases with every change.
 
+   .. cpp:function:: const CommandDeclaration& declaration() const noexcept
+
+      What the command is declared as: the text it was made with, and the
+      description, shortcut and destructive mark the ``set_declared_`` setters
+      give. A model's tool for the command and the program's MCP skill are
+      made from it, never from the live state, so a live retitle such as
+      "Undo Draw" changes neither.
+
 
    .. rubric:: Events
 
@@ -254,6 +273,30 @@ gui_forms::Command
       the command is disabled or disposed, ``source_id`` is not valid UTF-8, or
       the window refused a routing nested too deeply.
 
+   .. cpp:function:: void set_declared_text(std::string text)
+
+      Changes the declared text, and the live one. Use it for what the command
+      is; :cpp:func:`set_text <gui_forms::Command::set_text>` changes only what it shows now.
+
+   .. cpp:function:: void set_declared_description(std::string description)
+
+      Changes the declared description, and the live one. Use it for what the
+      command is; :cpp:func:`set_description <gui_forms::Command::set_description>` changes only what it shows now.
+
+   .. cpp:function:: void set_declared_shortcut(std::string shortcut)
+
+      The shortcut label, such as ``"Ctrl+S"``, drawn at the right of the
+      command's menu items. It is only a label: use :cpp:func:`bind_shortcut <gui_forms::Command::bind_shortcut>` to make
+      the key work. Part of the declaration, with no live setter: it does not
+      change as the program runs.
+
+   .. cpp:function:: void set_declared_destructive(bool destructive)
+
+      Marks the command as destructive, such as Delete; menus draw its item in
+      red, a model's first press of it in a launch asks the user, and its tool
+      and the program's MCP skill say so. Part of the declaration, with no
+      live setter, so the question, the tool and the skill read one value.
+
    .. cpp:function:: void set_text(std::string text)
 
       Changes ``state().text``. Invalid UTF-8 throws ``std::invalid_argument``, as
@@ -268,12 +311,6 @@ gui_forms::Command
 
       An icon identifier kept in :cpp:func:`state <gui_forms::Command::state>` for your own presentations; the stock
       menus do not draw it.
-
-   .. cpp:function:: void set_shortcut(std::string shortcut)
-
-      The shortcut label, such as ``"Ctrl+S"``, drawn at the right of the
-      command's menu items. It is only a label: use :cpp:func:`bind_shortcut <gui_forms::Command::bind_shortcut>` to make
-      the key work.
 
    .. cpp:function:: void set_mnemonic(std::string mnemonic)
 
@@ -305,11 +342,6 @@ gui_forms::Command
 
       Marks the command as the default action; menus draw its item in bold.
 
-   .. cpp:function:: void set_destructive(bool destructive)
-
-      Marks the command as destructive, such as Delete; menus draw its item in
-      red.
-
 
    .. rubric:: Extension points
 
@@ -321,7 +353,7 @@ gui_forms::Command
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 15 supported, 0 deferred, 0 excluded, 4 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 6 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -332,6 +364,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 15 s
      - Windows Forms
      - GUI.Forms
      - Status
+   * - property
+     - GUI.Forms-only
+     - ``declaration``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``stable_id``
@@ -374,15 +410,27 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 15 s
      - supported
    * - method
      - GUI.Forms-only
+     - ``set_declared_description``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_declared_destructive``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_declared_shortcut``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_declared_text``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``set_default_action``
      - supported
    * - method
      - GUI.Forms-only
      - ``set_description``
-     - supported
-   * - method
-     - GUI.Forms-only
-     - ``set_destructive``
      - supported
    * - method
      - GUI.Forms-only
@@ -396,10 +444,6 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 15 s
      - GUI.Forms-only
      - ``set_mnemonic``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``set_shortcut``
-     - supported
    * - method
      - GUI.Forms-only
      - ``set_text``

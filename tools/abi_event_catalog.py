@@ -12,6 +12,9 @@ those declarations and the payload structs and enumerations in
   argument types (abi_event_fields.hpp);
 - one field writer per payload struct (members in declaration order, nested
   structs dotted) and one field reader per struct a mutable payload reaches;
+  an accessor payload (a final class with no base whose whole state is read
+  through const getters, each named and typed like a field) is written from
+  its getters in declaration order, and is never a mutable payload;
 - the choice names of every enumeration a payload reaches.
 
 Members of a type the fields cannot carry are left out and listed in
@@ -130,7 +133,10 @@ CLASS = re.compile(r'^(?:class|struct) (?:GUI_FORMS_API )?(\w+)(?: final)?\s*(?:
 # A name struct_body or enum_body could find in a header: every line that
 # opens one of their matches also matches this, so the headers it lists for a
 # name are the only ones those searches need to read.
-DEFINITION = re.compile(r'^(?:struct (?:GUI_FORMS_API )?|enum class )(\w+)', re.M)
+DEFINITION = re.compile(r'^(?:struct (?:GUI_FORMS_API )?|enum class |class (?:GUI_FORMS_API )?)(\w+)', re.M)
+# A const getter of an accessor payload: `[[nodiscard]] Type name() const`,
+# the type maybe a const reference (read as the type itself).
+GETTER = re.compile(r'^\[\[nodiscard\]\]\s+(?:constexpr\s+)?(?:const\s+)?([\w:<>, ]+?)\s*&?\s+(\w+)\(\)\s+const\b')
 # An optional, standard or STXlib's owned form (D15): both lend the same
 # optional field.
 OPTIONAL = re.compile(r'^(?:std::optional|stxlib::Optional)<(.+)>$')
@@ -156,6 +162,12 @@ class Struct:
     name: str
     header: str
     members: list[tuple[str, str]]
+    # Read through const getters (class_accessors), not data members.
+    accessors: bool = False
+
+    def reach(self, member: str) -> str:
+        """The expression reading `member` of a `value` of this type."""
+        return f'value.{member}()' if self.accessors else f'value.{member}'
 
 
 @dataclass
@@ -257,6 +269,42 @@ def struct_body(text: str, name: str) -> str | None:
     match: re.Match[str] | None = re.search(r'^struct (?:GUI_FORMS_API )?' + re.escape(name) + r'(?: final)? \{(.*?)\n\};', text,
                                             re.S | re.M)
     return None if match is None else match.group(1)
+
+
+def class_accessors(text: str, name: str) -> list[tuple[str, str]] | None:
+    """An accessor payload's getters, (type, name) in declaration order: a
+    `class Name final` with no base, no public data member, whose private
+    data members (name_) are each read by a const getter name(). None for
+    any other class, which the fields carry as an object or not at all."""
+    match: re.Match[str] | None = re.search(r'^class (?:GUI_FORMS_API )?' + re.escape(name) + r' final \{(.*?)\n\};',
+                                            text, re.S | re.M)
+    if match is None:
+        return None
+    access: str = 'private'
+    getters: list[tuple[str, str]] = []
+    data: list[str] = []
+    depth: int = 0
+    line: str
+    for line in strip_comments(match.group(1)).split('\n'):
+        stripped: str = line.strip()
+        if depth == 0:
+            label: re.Match[str] | None = re.fullmatch(r'(public|private|protected):', stripped)
+            if label is not None:
+                access = label.group(1)
+            elif access == 'public':
+                getter: re.Match[str] | None = GETTER.match(stripped)
+                if getter is not None:
+                    getters.append((getter.group(1).strip(), getter.group(2)))
+                elif stripped.endswith(';') and '(' not in stripped and not stripped.startswith(
+                        ('using ', 'static ', 'friend ', 'template')):
+                    return None
+            elif stripped.endswith(';') and '(' not in stripped:
+                data.extend(member_name for _, member_name in member_of(stripped[:-1]))
+        depth += line.count('{') - line.count('}')
+    named: set[str] = {getter_name for _, getter_name in getters}
+    if not getters or any(not member.endswith('_') or member[:-1] not in named for member in data):
+        return None
+    return getters
 
 
 def enum_body(text: str, name: str) -> str | None:
@@ -371,6 +419,9 @@ def resolve(catalog: Catalog, headers: dict[str, str], spelling: str, readable: 
         catalog.deferred.append(f'{path} ({text}): {DEFERRED[text]}')
         return
     if text in catalog.structs:
+        if readable and catalog.structs[text].accessors:
+            raise SystemExit(f'abi_event_catalog: {path} ({text}) is an accessor payload; a mutable payload '
+                             'is a struct')
         if readable and text not in catalog.readable:
             catalog.readable.add(text)
             for member_type, member_name in catalog.structs[text].members:
@@ -400,6 +451,18 @@ def resolve(catalog: Catalog, headers: dict[str, str], spelling: str, readable: 
         if choices_body is not None:
             choices, flags = parse_choices(choices_body)
             catalog.enums[text] = Enumeration(text, header, choices, flags)
+            return
+        getters: list[tuple[str, str]] | None = class_accessors(source, bare)
+        if getters is not None:
+            if readable:
+                raise SystemExit(f'abi_event_catalog: {path} ({text}) is an accessor payload; a mutable payload '
+                                 'is a struct')
+            if namespace:
+                getters = [(qualified_member(source, namespace, member_type), member_name)
+                           for member_type, member_name in getters]
+            catalog.structs[text] = Struct(text, header, getters, accessors=True)
+            for member_type, member_name in getters:
+                resolve(catalog, headers, member_type, False, text + '.' + member_name)
             return
     # A class the fields carry as an object (a Component), or a reference to
     # the sender, which the event already names.
@@ -510,13 +573,13 @@ def render(catalog: Catalog) -> str:
         lines.append(f'inline void append_field(EventFields& fields, std::string_view name, const {item.name}& value) {{')
         if single:
             lines.append('    // An identity: the field is its one value.')
-            lines.append('    append_field(fields, name, value.value);')
+            lines.append(f'    append_field(fields, name, {item.reach("value")});')
         elif not carried:
             lines.append('    fields.append_empty(name);')
         else:
             lines.append('    const EventFieldPrefix prefix = fields.enter(name);')
             for member_type, member_name in carried:
-                lines.append(f'    append_field(fields, "{member_name}", value.{member_name});')
+                lines.append(f'    append_field(fields, "{member_name}", {item.reach(member_name)});')
             lines.append('    fields.leave(prefix);')
         lines.append('}')
         lines.append('')

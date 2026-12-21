@@ -17,6 +17,8 @@
 #include "../../tracker/parts/specified_parts.hpp"
 #include "../access/surface_engine_access.hpp"
 #include "../engines/engine_recorders.hpp"
+
+#include <stxlib/inline_vector.hpp>
 #include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
@@ -76,35 +78,36 @@ std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment(
     return &control;
 }
 
-// Appends `text` to `message` at `length`, as far as it fits.
-void append_text(std::array<char, 320>& message, std::size_t& length, const std::string_view text) noexcept {
+// A failure message, cut at its capacity (a push past it refuses).
+using MessageText = stxlib::InlineVector<char, 320>;
+
+// Appends `text` to `message`, as far as it fits.
+void append_text(MessageText& message, const std::string_view text) noexcept {
     for (const char character : text) {
-        if (length >= message.size()) {
+        if (!message.push(character)) {
             return;
         }
-        message[length] = character;
-        ++length;
     }
 }
 
 // Appends a rectangle as "(x, y, width, height)", each to a hundredth.
-void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect rect) noexcept {
+void append_rect(MessageText& message, const Rect rect) noexcept {
     const stx::Array<double, 4> values{rect.x, rect.y, rect.width, rect.height};
-    append_text(message, length, "(");
+    append_text(message, "(");
     std::size_t next_values_position = 0;
     for (const double& values_item : values.view()) {
         const std::size_t index = next_values_position;
         ++next_values_position;
         if (index > 0U) {
-            append_text(message, length, ", ");
+            append_text(message, ", ");
         }
         stx::Array<char, 32> number{};
         const std::to_chars_result written = std::to_chars(number.data(), number.data() + number.size(), values_item,
                                                            std::chars_format::fixed, 2);
         const std::size_t size = written.ec == std::errc{} ? static_cast<std::size_t>(written.ptr - number.data()) : 0U;
-        append_text(message, length, std::string_view{number.data(), size});
+        append_text(message, std::string_view{number.data(), size});
     }
-    append_text(message, length, ")");
+    append_text(message, ")");
 }
 
 } // namespace
@@ -145,13 +148,12 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
     const PartKey* const key = part.key.value();
     const ControlAnatomy& anatomy = control.anatomy();
     if (key == nullptr) {
-        std::array<char, 320> unkeyed{};
-        std::size_t used = 0U;
-        append_text(unkeyed, used, "published checking: ");
-        append_text(unkeyed, used, anatomy.control_id);
-        append_text(unkeyed, used, " drew an unkeyed part at ");
-        append_rect(unkeyed, used, part.bounds);
-        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.data(), used});
+        MessageText unkeyed{};
+        append_text(unkeyed, "published checking: ");
+        append_text(unkeyed, anatomy.control_id);
+        append_text(unkeyed, " drew an unkeyed part at ");
+        append_rect(unkeyed, part.bounds);
+        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.begin(), unkeyed.count()});
     }
     if (!(*key).item.empty() || (*key).item_index.present()) {
         return;
@@ -183,17 +185,16 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
     if (same_place && same_states) {
         return;
     }
-    std::array<char, 320> message{};
-    std::size_t length = 0U;
-    append_text(message, length, "published checking: ");
-    append_text(message, length, anatomy.control_id);
-    append_text(message, length, " part ");
-    append_text(message, length, (*key).part);
-    append_text(message, length, same_place ? " drawn in other states than declared at " : " drawn at ");
-    append_rect(message, length, part.bounds);
-    append_text(message, length, ", declared ");
-    append_rect(message, length, geometry.drawn_bounds());
-    detail::fail_fast("surface_root.published_checking", std::string_view{message.data(), length});
+    MessageText message{};
+    append_text(message, "published checking: ");
+    append_text(message, anatomy.control_id);
+    append_text(message, " part ");
+    append_text(message, (*key).part);
+    append_text(message, same_place ? " drawn in other states than declared at " : " drawn at ");
+    append_rect(message, part.bounds);
+    append_text(message, ", declared ");
+    append_rect(message, geometry.drawn_bounds());
+    detail::fail_fast("surface_root.published_checking", std::string_view{message.begin(), message.count()});
 }
 
 bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& control, const PartPaint& part) {
@@ -261,7 +262,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     detail::ControlTreeAccess::clear_dirty(control, Dirty::paint);
     // The description it owed is this one (E-1): cleared with the paint
     // bit, before the routines, so that a mark they make stays owed.
-    segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::describe_owed);
+    segment_.description_made(detail::ControlTreeAccess::link_slot(control));
     // The states the routines read and the specification is written under
     // are the control's now: a control specified with no mark (its size,
     // its frame scale, no chunk yet) was sampled by nothing since.
@@ -398,10 +399,12 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
                          detail::tracker::SpecifiedParts& specification_in) noexcept
             : root(root_in), recorder(recorder_in), specification(specification_in),
               previous_control(root_in.recording_control_), previous_painter(root_in.recording_painter_),
-              previous_parts(root_in.specifying_parts_) {
+              previous_parts(root_in.specifying_parts_), previous_scope(root_in.item_scope_) {
             // The checked comparison asks each subject's declaration once
-            // per run (check_part_against_declaration).
+            // per run (check_part_against_declaration). The run opens with
+            // no item scope of its own.
             root.checked_declaration_control_ = nullptr;
+            root.item_scope_ = NoItemScope{};
         }
         SpecificationRun(const SpecificationRun&) = delete;
         SpecificationRun& operator=(const SpecificationRun&) = delete;
@@ -411,9 +414,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
             root.recording_control_ = previous_control;
             root.recording_painter_ = previous_painter;
             root.specifying_parts_ = previous_parts;
-            // A scope left open by a routine that threw is closed with it.
-            root.piece_table_ = nullptr;
-            root.keep_table_ = nullptr;
+            // The run's own scope, one left open by a routine that threw
+            // included, ends with it; the scope it found comes back whole.
+            root.item_scope_ = previous_scope;
             root.checked_declaration_control_ = nullptr;
             if (!commands_taken) {
                 recorder.release_commands(specification.commands());
@@ -426,6 +429,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         const Control* previous_control{};
         detail::RecordingPainter* previous_painter{};
         detail::tracker::SpecifiedParts* previous_parts{};
+        ItemScope previous_scope{};
         bool commands_taken{};
     };
     SpecificationRun run(*this, recorder, specification);
@@ -473,7 +477,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         }
         detail::ControlTreeAccess::paint_owned_decorations(control, recorder, logical_bounds,
             OwnerDecorationLayer::after_content);
-        detail::ControlTreeAccess::paint_active_border(control, recorder);
+        detail::ControlTreeAccess::paint_borders(control, recorder);
     }
     // The routines may have changed the geometry reports (stage C, 2.2).
     resample_reports_after_routine(control);
@@ -845,8 +849,8 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
     keepable = false;
     // Only the root's specifying recorder, outside another scope.
     if (specifying_parts_ == nullptr || recording_painter_ == nullptr || recording_control_ == nullptr ||
-        &painter != static_cast<const Painter*>(recording_painter_) || piece_table_ != nullptr ||
-        keep_table_ != nullptr) {
+        &painter != static_cast<const Painter*>(recording_painter_) ||
+        !std::holds_alternative<NoItemScope>(item_scope_)) {
         return false;
     }
     detail::RecordingPainter& recorder = *recording_painter_;
@@ -864,11 +868,7 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
         // Keepable: the routine decides (PartItemScope::keep). Nothing is
         // appended or opened now; what the routine draws instead goes to the
         // control's block, so a row is never both kept and drawn.
-        keep_table_ = &table;
-        keep_piece_ = found;
-        keep_origin_ = placed;
-        keep_commands_ = recorder.command_count();
-        keep_entries_ = table.entry_count();
+        item_scope_ = KeepableItemPiece{&table, found, placed, recorder.command_count(), table.entry_count()};
         keepable = true;
         return false;
     }
@@ -888,16 +888,19 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
     recorder.release_commands(table.commands());
     content.begin();
     recorder.adopt_commands(content.commands());
-    piece_table_ = &table;
-    open_piece_ = piece;
-    open_piece_origin_ = placed;
+    item_scope_ = OpenItemPiece{&table, piece, placed};
     specifying_parts_ = &content;
     return true;
 }
 
 bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept {
-    detail::tracker::SpecifiedParts* const table = keep_table_;
-    keep_table_ = nullptr;
+    const KeepableItemPiece* const keepable = std::get_if<KeepableItemPiece>(&item_scope_);
+    if (keepable == nullptr) {
+        return false;
+    }
+    const KeepableItemPiece scope = *keepable;
+    item_scope_ = NoItemScope{};
+    detail::tracker::SpecifiedParts* const table = scope.table;
     if (table == nullptr || recording_painter_ == nullptr ||
         &painter != static_cast<const Painter*>(recording_painter_) || specifying_parts_ != table) {
         return false;
@@ -906,7 +909,7 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     // Something was specified inside the scope before keep() was asked: the
     // row is drawn, not kept (a routine that asks after drawing is wrong,
     // and fails under checking).
-    if (recorder.command_count() != keep_commands_ || (*table).entry_count() != keep_entries_) {
+    if (recorder.command_count() != scope.commands || (*table).entry_count() != scope.entries) {
         if (detail::published_checking()) {
             detail::fail_fast("surface_root.published_checking",
                               "published checking: PartItemScope::keep asked after the row drew something");
@@ -915,7 +918,7 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     }
     bool appended = false;
     try {
-        appended = (*table).append_piece(keep_piece_, keep_origin_, recorder.command_count());
+        appended = (*table).append_piece(scope.piece, scope.origin, recorder.command_count());
     } catch (const std::exception&) {
         // No room for the piece (std::bad_alloc or std::length_error): the
         // row is drawn, not kept.
@@ -924,22 +927,26 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     if (!appended) {
         return false;
     }
-    (*table).use_piece(keep_piece_);
+    (*table).use_piece(scope.piece);
     return true;
 }
 
 void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcept {
     // A keepable scope whose routine did not keep: nothing to close.
-    keep_table_ = nullptr;
-    detail::tracker::SpecifiedParts* const held = piece_table_;
-    piece_table_ = nullptr;
-    if (held == nullptr || recording_painter_ == nullptr ||
+    const OpenItemPiece* const open = std::get_if<OpenItemPiece>(&item_scope_);
+    if (open == nullptr) {
+        item_scope_ = NoItemScope{};
+        return;
+    }
+    const OpenItemPiece scope = *open;
+    item_scope_ = NoItemScope{};
+    if (scope.table == nullptr || recording_painter_ == nullptr ||
         &painter != static_cast<const Painter*>(recording_painter_)) {
         return;
     }
     detail::RecordingPainter& recorder = *recording_painter_;
-    detail::tracker::SpecifiedParts& table = *held;
-    detail::tracker::SpecifiedParts& content = table.piece_content(open_piece_);
+    detail::tracker::SpecifiedParts& table = *scope.table;
+    detail::tracker::SpecifiedParts& content = table.piece_content(scope.piece);
     recorder.release_commands(content.commands());
     content.finish();
     recorder.resume_commands(table.commands());
@@ -948,7 +955,7 @@ void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcep
         table.note_painted_at_once();
     }
     try {
-        static_cast<void>(table.append_piece(open_piece_, open_piece_origin_, recorder.command_count()));
+        static_cast<void>(table.append_piece(scope.piece, scope.origin, recorder.command_count()));
     } catch (const std::exception&) {
         // No room for the piece (std::bad_alloc or std::length_error). The row is lost to this specification: presenting again from it
         // is refused, so the next paint mark specifies it whole.
@@ -1006,34 +1013,30 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         return;
     }
     // Asked for from inside a routine (a state mark settled while the
-    // engines describe): folded into a description owed to the next frame.
+    // engines describe): folded into a description owed to the next frame,
+    // which collects its extents.
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
-                                                 : detail::tracker::FrameBit::present_owed);
-    // The region: an engine part's extent is an explicit region, placed at
-    // the settle as a localized mark's rectangle is, and the present engine
-    // then collects nothing more (what changed is that part's raster);
-    // asked for whole, the union of its old and new chunk's extents,
-    // collected when the present engine records it (E-3).
-    const Rect area = Rect::intersection(local_damage, control.client_rectangle());
-    // How it was asked for: frame bits of the slot (FrameBit::present_*),
-    // one test each, cleared by the present engine.
-    const bool whole_asked = segment_.frame_bit(slot, detail::tracker::FrameBit::present_whole);
-    // Asked for while describing it is folded into a description, which
-    // collects its extents.
-    if (!describing_now() && area.empty() && presenting_variant_) {
-        segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_variant);
-    } else if (!describing_now() && area.empty()) {
-        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
-        segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_whole);
-    } else if (!describing_now()) {
-        // The only allocation; refused, it throws as an allocation does.
-        if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) {
-            throw std::bad_alloc();
+    if (describing_now()) {
+        segment_.owe_description(slot, detail::tracker::DescribeTiming::next_frame);
+    } else {
+        // The region: an engine part's extent is an explicit region, placed
+        // at the settle as a localized mark's rectangle is, and the present
+        // engine then collects nothing more (what changed is that part's
+        // raster); asked for whole, the union of its old and new chunk's
+        // extents, collected when the present engine records it (E-3). The
+        // segment owes the stronger of this kind and one asked for before.
+        const Rect area = Rect::intersection(local_damage, control.client_rectangle());
+        detail::tracker::PresentRequest request = detail::tracker::PresentRequest::whole;
+        if (area.empty() && presenting_variant_) {
+            request = detail::tracker::PresentRequest::variant;
+        } else if (!area.empty()) {
+            // The only allocation; refused, it throws as an allocation does.
+            if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) {
+                throw std::bad_alloc();
+            }
+            request = detail::tracker::PresentRequest::explicit_regions;
         }
-        if (!whole_asked) {
-            segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
-        }
+        segment_.owe_presentation(slot, request);
     }
     metrics_.record_mutation();
     touch_paint();
@@ -1049,7 +1052,7 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
     if (checkpointing_paint()) {
         frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
-    segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
+    segment_.drop_presentation(detail::ControlTreeAccess::link_slot(control));
     const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
         control, *specification, frame_scale, plane, logical_bounds, ++display_generation_);

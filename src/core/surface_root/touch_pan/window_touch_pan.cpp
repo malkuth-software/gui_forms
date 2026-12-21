@@ -133,10 +133,10 @@ TouchAction SurfaceRoot::settle_touch_action(Point position) {
     // A new contact stops the fling the last one left, at once and
     // raising nothing: the settle runs no handler (the next gesture's began
     // replaces the latch, as after any interrupted momentum).
-    if (touch_pan_.flinging) {
+    if (touch_pan_.fling) {
         stop_touch_fling(false);
     }
-    if (scroll_snap_.waiting || scroll_snap_.gliding) {
+    if (scroll_snap_.snap) {
         stop_scroll_snap(false);
     }
     touch_pan_.pans_x.reset();
@@ -203,9 +203,9 @@ TouchAction SurfaceRoot::settle_touch_action(Point position) {
     return settled;
 }
 
-bool SurfaceRoot::touch_fling_running() const noexcept { return touch_pan_.flinging; }
+bool SurfaceRoot::touch_fling_running() const noexcept { return touch_pan_.fling.has_value(); }
 
-bool SurfaceRoot::scroll_snap_running() const noexcept { return scroll_snap_.waiting || scroll_snap_.gliding; }
+bool SurfaceRoot::scroll_snap_running() const noexcept { return scroll_snap_.snap.has_value(); }
 
 Control::Ptr SurfaceRoot::touch_pan_target(const PointerEvent& event) const {
     Control::Ptr none;
@@ -304,18 +304,16 @@ void SurfaceRoot::note_touch_wheel(const PointerEvent& event) {
     if (!target || !eligible(target)) {
         return;
     }
-    record.flinging = true;
-    record.fling_target = target;
-    record.fling_pointer_id = event.pointer_id;
-    record.fling_position = event.position;
-    record.velocity = velocity;
-    record.ticked = false;
-    record.last_frame = FrameTime{};
+    TouchPanRecord::Fling& fling = record.fling.emplace();
+    fling.target = target;
+    fling.pointer_id = event.pointer_id;
+    fling.position = event.position;
+    fling.velocity = velocity;
     ++record.flings;
     // Every refresh of the window's display, each frame at the time it is
     // shown; the step is the time since the last, so the decay holds at any
     // rate.
-    record.frames = schedule_animation_frames(*target, FrameInterval::zero(), TouchFlingFrame{this});
+    fling.frames = schedule_animation_frames(*target, FrameInterval::zero(), TouchFlingFrame{this});
 }
 
 void SurfaceRoot::interrupt_touch_fling(const PointerEvent& event) noexcept {
@@ -324,28 +322,30 @@ void SurfaceRoot::interrupt_touch_fling(const PointerEvent& event) noexcept {
         return;
     }
     TouchPanRecord& record = touch_pan_;
-    record.flinging = false;
-    record.frames.disconnect();
-    record.velocity = Point{};
-    record.fling_target.reset();
+    if (record.fling) {
+        (*record.fling).frames.disconnect();
+        record.fling.reset();
+    }
 }
 
 void SurfaceRoot::stop_touch_fling(bool announce) {
     TouchPanRecord& record = touch_pan_;
-    const bool was_flinging = record.flinging;
-    record.flinging = false;
-    record.frames.disconnect();
-    record.velocity = Point{};
-    record.fling_target.reset();
-    if (!announce || !was_flinging) {
+    if (!record.fling) {
+        return;
+    }
+    (*record.fling).frames.disconnect();
+    const Point position = (*record.fling).position;
+    const std::uint32_t pointer_id = (*record.fling).pointer_id;
+    record.fling.reset();
+    if (!announce) {
         return;
     }
     PointerEvent end{};
     end.action = PointerAction::wheel;
-    end.position = record.fling_position;
+    end.position = position;
     end.wheel_unit = WheelDeltaUnit::pixels;
     end.wheel_phase = WheelPhase::momentum_ended;
-    end.pointer_id = record.fling_pointer_id;
+    end.pointer_id = pointer_id;
     end.timestamp_nanoseconds = nanoseconds_of(input_now());
     const TouchFlingDispatch dispatch(record.dispatching, lifetime_);
     static_cast<void>(dispatch_pointer(end));
@@ -355,21 +355,21 @@ void SurfaceRoot::TouchFlingFrame::operator()(FrameTime now) const { (*root).tou
 
 void SurfaceRoot::touch_fling_frame(FrameTime now) {
     TouchPanRecord& record = touch_pan_;
-    if (!record.flinging) {
+    if (!record.fling) {
         return;
     }
-    const Control::Ptr target = record.fling_target.lock();
+    TouchPanRecord::Fling& fling = *record.fling;
+    const Control::Ptr target = fling.target.lock();
     if (!target || !eligible(target)) {
         stop_touch_fling(false);
         return;
     }
     double seconds = std::chrono::duration<double>(display_frame_interval).count();
-    if (record.ticked) {
-        const double elapsed = std::chrono::duration<double>(now - record.last_frame).count();
+    if (fling.last_frame) {
+        const double elapsed = std::chrono::duration<double>(now - *fling.last_frame).count();
         seconds = std::clamp(elapsed, 0.0, touch_fling_maximum_frame_seconds);
     }
-    record.ticked = true;
-    record.last_frame = now;
+    fling.last_frame = now;
     // A frame on the clock's phase may fall at the last one's time: no
     // time, no step.
     if (!(seconds > 0.0)) {
@@ -380,20 +380,21 @@ void SurfaceRoot::touch_fling_frame(FrameTime now) {
     // e^(-t / tau).
     const double decay = std::exp(-seconds / touch_fling_time_constant);
     const double reach = touch_fling_time_constant * (1.0 - decay);
-    const Point step{record.velocity.x * reach, record.velocity.y * reach};
-    record.velocity = Point{record.velocity.x * decay, record.velocity.y * decay};
-    if (speed_of(record.velocity) < touch_fling_stop_speed) {
+    const Point step{fling.velocity.x * reach, fling.velocity.y * reach};
+    fling.velocity = Point{fling.velocity.x * decay, fling.velocity.y * decay};
+    if (speed_of(fling.velocity) < touch_fling_stop_speed) {
         stop_touch_fling(true);
         return;
     }
-    const TouchDeclaration before = (*target).touch_declaration(record.fling_position);
+    const Point position = fling.position;
+    const TouchDeclaration before = (*target).touch_declaration(position);
     PointerEvent wheel{};
     wheel.action = PointerAction::wheel;
-    wheel.position = record.fling_position;
+    wheel.position = position;
     wheel.wheel_delta = step;
     wheel.wheel_unit = WheelDeltaUnit::pixels;
     wheel.wheel_phase = WheelPhase::momentum;
-    wheel.pointer_id = record.fling_pointer_id;
+    wheel.pointer_id = fling.pointer_id;
     wheel.timestamp_nanoseconds = nanoseconds_of(now);
     ++record.fling_frames;
     bool handled = false;
@@ -405,11 +406,12 @@ void SurfaceRoot::touch_fling_frame(FrameTime now) {
         }
     }
     // A handler may have stopped the fling (a new contact settled) or
-    // disposed the target.
-    if (!touch_pan_.flinging) {
+    // disposed the target; `fling` is not read past the dispatch.
+    if (!touch_pan_.fling) {
         return;
     }
-    const Control::Ptr still = touch_pan_.fling_target.lock();
+    TouchPanRecord::Fling& going = *touch_pan_.fling;
+    const Control::Ptr still = going.target.lock();
     if (!still || !eligible(still)) {
         stop_touch_fling(false);
         return;
@@ -423,18 +425,18 @@ void SurfaceRoot::touch_fling_frame(FrameTime now) {
     // position did not move under a step stops; when both have, the fling
     // is over. A target that reports no pan of its own stops only when it
     // refuses the wheel (above).
-    const TouchDeclaration after = (*still).touch_declaration(touch_pan_.fling_position);
+    const TouchDeclaration after = (*still).touch_declaration(going.position);
     if (before.pans == TouchAction::automatic) {
         return;
     }
     // Change detection: the position either moved or it did not.
     if (step.x != 0.0 && after.pan_position.x == before.pan_position.x) {
-        touch_pan_.velocity.x = 0.0;
+        going.velocity.x = 0.0;
     }
     if (step.y != 0.0 && after.pan_position.y == before.pan_position.y) {
-        touch_pan_.velocity.y = 0.0;
+        going.velocity.y = 0.0;
     }
-    if (speed_of(touch_pan_.velocity) < touch_fling_stop_speed) {
+    if (speed_of(going.velocity) < touch_fling_stop_speed) {
         stop_touch_fling(true);
     }
 }
@@ -449,7 +451,7 @@ void SurfaceRoot::note_scroll_rest(const PointerEvent& event, const Control::Ptr
     case WheelPhase::ended:
         // A touch pan's fling, when one started, ends with its own
         // momentum_ended; a touchpad's momentum may yet follow.
-        if (touch && touch_pan_.flinging) {
+        if (touch && touch_pan_.fling) {
             return;
         }
         if (!touch) {
@@ -482,18 +484,16 @@ void SurfaceRoot::note_scroll_rest(const PointerEvent& event, const Control::Ptr
         return;
     }
     ScrollSnapRecord& record = scroll_snap_;
-    record.frames.disconnect();
-    record.waiting = true;
-    record.gliding = false;
-    record.target = snapping;
-    record.pointer_id = event.pointer_id;
-    record.position = event.position;
-    record.remaining = Point{};
-    record.not_before = not_before;
-    record.ticked = false;
-    record.last_frame = FrameTime{};
+    if (record.snap) {
+        (*record.snap).frames.disconnect();
+    }
+    ScrollSnap& snap = record.snap.emplace();
+    snap.target = snapping;
+    snap.pointer_id = event.pointer_id;
+    snap.position = event.position;
+    snap.not_before = not_before;
     ++record.snaps;
-    record.frames = schedule_animation_frames(*snapping, FrameInterval::zero(), ScrollSnapFrame{this});
+    snap.frames = schedule_animation_frames(*snapping, FrameInterval::zero(), ScrollSnapFrame{this});
 }
 
 void SurfaceRoot::interrupt_scroll_snap(const PointerEvent& event) noexcept {
@@ -502,30 +502,31 @@ void SurfaceRoot::interrupt_scroll_snap(const PointerEvent& event) noexcept {
         return;
     }
     ScrollSnapRecord& record = scroll_snap_;
-    record.waiting = false;
-    record.gliding = false;
-    record.frames.disconnect();
-    record.remaining = Point{};
-    record.target.reset();
+    if (record.snap) {
+        (*record.snap).frames.disconnect();
+        record.snap.reset();
+    }
 }
 
 void SurfaceRoot::stop_scroll_snap(bool announce) {
     ScrollSnapRecord& record = scroll_snap_;
-    const bool moved = record.gliding;
-    record.waiting = false;
-    record.gliding = false;
-    record.frames.disconnect();
-    record.remaining = Point{};
-    record.target.reset();
+    if (!record.snap) {
+        return;
+    }
+    (*record.snap).frames.disconnect();
+    const bool moved = (*record.snap).phase == SnapPhase::gliding;
+    const Point position = (*record.snap).position;
+    const std::uint32_t pointer_id = (*record.snap).pointer_id;
+    record.snap.reset();
     if (!announce || !moved) {
         return;
     }
     PointerEvent end{};
     end.action = PointerAction::wheel;
-    end.position = record.position;
+    end.position = position;
     end.wheel_unit = WheelDeltaUnit::pixels;
     end.wheel_phase = WheelPhase::momentum_ended;
-    end.pointer_id = record.pointer_id;
+    end.pointer_id = pointer_id;
     end.timestamp_nanoseconds = nanoseconds_of(input_now());
     const TouchFlingDispatch dispatch(record.dispatching, lifetime_);
     static_cast<void>(dispatch_pointer(end));
@@ -535,60 +536,59 @@ void SurfaceRoot::ScrollSnapFrame::operator()(FrameTime now) const { (*root).scr
 
 void SurfaceRoot::scroll_snap_frame(FrameTime now) {
     ScrollSnapRecord& record = scroll_snap_;
-    if (!record.waiting && !record.gliding) {
+    if (!record.snap) {
         return;
     }
-    const Control::Ptr target = record.target.lock();
+    ScrollSnap& snap = *record.snap;
+    const Control::Ptr target = snap.target.lock();
     if (!target || !eligible(target)) {
         stop_scroll_snap(false);
         return;
     }
-    if (record.waiting) {
-        if (now < record.not_before) {
+    if (snap.phase == SnapPhase::waiting) {
+        if (now < snap.not_before) {
             return;
         }
         // The rest is read again where the glide starts: what moved the
         // control meanwhile (nothing, or the wait would have ended) is in it.
-        const TouchDeclaration declaration = (*target).touch_declaration(record.position);
+        const TouchDeclaration declaration = (*target).touch_declaration(snap.position);
         if (declaration.snap_travel.x == 0.0 && declaration.snap_travel.y == 0.0) {
             stop_scroll_snap(false);
             return;
         }
-        record.waiting = false;
-        record.gliding = true;
-        record.remaining = declaration.snap_travel;
+        snap.phase = SnapPhase::gliding;
+        snap.remaining = declaration.snap_travel;
         // The glide's wheels go to the control that snaps, which the latch
         // keeps until the glide's momentum_ended.
         wheel_latch_ = target;
     }
     double seconds = std::chrono::duration<double>(display_frame_interval).count();
-    if (record.ticked) {
-        const double elapsed = std::chrono::duration<double>(now - record.last_frame).count();
+    if (snap.last_frame) {
+        const double elapsed = std::chrono::duration<double>(now - *snap.last_frame).count();
         seconds = std::clamp(elapsed, 0.0, touch_fling_maximum_frame_seconds);
     }
-    record.ticked = true;
-    record.last_frame = now;
+    snap.last_frame = now;
     if (!(seconds > 0.0)) {
         return;
     }
     // An exponential approach: each frame closes 1 - e^(-t / tau) of what
     // is left; within scroll_snap_landing of the point the step lands.
     const double closing = 1.0 - std::exp(-seconds / scroll_snap_time_constant);
-    Point step{record.remaining.x * closing, record.remaining.y * closing};
-    if (std::fabs(record.remaining.x - step.x) < scroll_snap_landing) {
-        step.x = record.remaining.x;
+    Point step{snap.remaining.x * closing, snap.remaining.y * closing};
+    if (std::fabs(snap.remaining.x - step.x) < scroll_snap_landing) {
+        step.x = snap.remaining.x;
     }
-    if (std::fabs(record.remaining.y - step.y) < scroll_snap_landing) {
-        step.y = record.remaining.y;
+    if (std::fabs(snap.remaining.y - step.y) < scroll_snap_landing) {
+        step.y = snap.remaining.y;
     }
-    record.remaining = Point{record.remaining.x - step.x, record.remaining.y - step.y};
+    snap.remaining = Point{snap.remaining.x - step.x, snap.remaining.y - step.y};
     PointerEvent wheel{};
     wheel.action = PointerAction::wheel;
-    wheel.position = record.position;
+    wheel.position = snap.position;
     wheel.wheel_delta = step;
     wheel.wheel_unit = WheelDeltaUnit::pixels;
     wheel.wheel_phase = WheelPhase::momentum;
-    wheel.pointer_id = record.pointer_id;
+    wheel.pointer_id = snap.pointer_id;
     wheel.timestamp_nanoseconds = nanoseconds_of(now);
     bool handled = false;
     {
@@ -599,17 +599,18 @@ void SurfaceRoot::scroll_snap_frame(FrameTime now) {
         }
     }
     // A handler may have ended the snap (a new contact settled) or disposed
-    // the target.
-    if (!scroll_snap_.gliding) {
+    // the target; `snap` is not read past the dispatch.
+    if (!scroll_snap_.snap || (*scroll_snap_.snap).phase != SnapPhase::gliding) {
         return;
     }
-    const Control::Ptr still = scroll_snap_.target.lock();
+    const ScrollSnap& gliding = *scroll_snap_.snap;
+    const Control::Ptr still = gliding.target.lock();
     if (!still || !eligible(still)) {
         stop_scroll_snap(false);
         return;
     }
     // Landed (the last step was exact), or nobody took the step.
-    const bool landed = scroll_snap_.remaining.x == 0.0 && scroll_snap_.remaining.y == 0.0;
+    const bool landed = gliding.remaining.x == 0.0 && gliding.remaining.y == 0.0;
     if (landed || !handled) {
         stop_scroll_snap(true);
     }

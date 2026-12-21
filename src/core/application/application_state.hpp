@@ -3,13 +3,25 @@
 
 #include <stxlib/threads.hpp>
 
+#include <functional>
+
 namespace gui_forms::detail {
 struct ApplicationRunState;
 
+// A run window's life (state-machine audit, the sweep): pending until its
+// host is ready, ready until it closes, closed for ever; never ready and
+// closed together.
+enum class ApplicationWindowPhase : std::uint8_t { pending, ready, closed };
+
 struct ApplicationWindowState final {
     stxlib::ThreadIdentity thread{stxlib::current_thread()};
-    bool ready{};
-    bool closed{};
+    ApplicationWindowPhase phase{ApplicationWindowPhase::pending};
+    [[nodiscard]] bool ready() const noexcept { return phase == ApplicationWindowPhase::ready; }
+    [[nodiscard]] bool closed() const noexcept { return phase == ApplicationWindowPhase::closed; }
+    // pending -> ready; a closed window stays closed.
+    void mark_ready() noexcept {
+        if (phase == ApplicationWindowPhase::pending) phase = ApplicationWindowPhase::ready;
+    }
     bool can_hide{};
     // A passive popup window (a tooltip, a Splash, a menu panel that never
     // takes focus): never a dialog, so the automation does not take one for
@@ -103,6 +115,17 @@ GUI_FORMS_API void attach_application_window(SurfaceRoot& model, const std::shar
 struct PolicyVisibility final {
     std::weak_ptr<ApplicationWindowState> state{};
     bool visible{};
+    void operator()() const;
+};
+
+// A non-floating window's show or hide: the host's own act (`act`), told
+// to the run's windowing first (HostWindowing::report_program_visibility),
+// so the window record holds the program's wish from the moment it is
+// voiced, a ready callback's included.
+struct HostVisibility final {
+    std::weak_ptr<ApplicationWindowState> state{};
+    bool visible{};
+    std::function<void()> act{};
     void operator()() const;
 };
 

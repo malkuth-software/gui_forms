@@ -23,6 +23,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -51,7 +52,16 @@ struct FormCatalogEntry final {
     std::string_view header{};
     FormCatalogAdd add{};
     CatalogConstruction construction{CatalogConstruction::stable_id};
+    // The registry's by-function category ("Text editing") and one-sentence
+    // purpose: the MCP interface skill's control families
+    // (src/controls/automation/skills).
+    std::string_view category{};
+    std::string_view purpose{};
 };
+
+// Every registry type, in registry order (manifests/controls.json, through
+// the generated catalog). Static storage; any thread.
+[[nodiscard]] std::span<const FormCatalogEntry> registry_catalog() noexcept;
 
 template <typename Type>
 inline constexpr bool form_control_alone = std::is_base_of_v<Control, Type> && std::is_constructible_v<Type, StableId>;

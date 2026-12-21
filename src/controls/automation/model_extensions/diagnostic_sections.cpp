@@ -402,8 +402,9 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
         if ((*record).assembled_material) {
             text += "  material " + material_text((*(*record).assembled_material).material) + "\n";
         }
-        for (std::size_t index = 0U; index < provenance.parameter_count; ++index) {
-            const CompiledThemeRules::FieldProvenance& field = provenance.parameters[index];
+        for (const PrimitiveParameterIndex position : PrimitiveParameterIndices(provenance.parameter_count)) {
+            const std::size_t index = position.value();
+            const CompiledThemeRules::FieldProvenance& field = provenance.parameters[position];
             if (!field.authored) {
                 continue;
             }

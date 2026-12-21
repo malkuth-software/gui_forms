@@ -28,6 +28,90 @@
       "declaration": "include/gui_forms/c/gf_abi_application.ic.toml"
     },
     {
+      "type": "gf_abi::audio",
+      "member": "abort",
+      "constraints": "Fails wrong_handle_kind (code: abort takes a callback stream), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "backend_built",
+      "constraints": "Requires not_null(built), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "backend_name",
+      "constraints": "Fails buffer_too_small (code: the buffer is smaller than the name), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "counters",
+      "constraints": "Requires not_null(counters), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "facts",
+      "constraints": "Requires not_null(facts), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "list_devices",
+      "constraints": "Requires not_null(device_count) and not_null(text_required) and not_null(truncated), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (code: a buffer is smaller than the snapshot), unchanged; not_found (GF_STATUS_NOT_FOUND when no server or device answers.), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "open_blocking_stream",
+      "constraints": "Requires not_null(config) and not_null(stream), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a configuration outside the limits, the error detail naming the field.), unchanged; not_found (GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound server at all.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.), unchanged. Returns gf_audio_stream, owned by the caller.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "open_stream",
+      "constraints": "Requires not_null(config) and not_null(callbacks) and not_null(stream), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a configuration outside the limits, the error detail naming the field.), unchanged; not_found (GF_STATUS_NOT_FOUND for a device id no device has, or no device or sound server at all.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED for a device another program holds.), unchanged. Returns gf_audio_stream, owned by the caller.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "read",
+      "constraints": "Requires not_null(read) and (not_null(frames) or frame_count == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: read takes a blocking stream), unchanged; removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "readable_frames",
+      "constraints": "Requires not_null(frames), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "start",
+      "constraints": "Fails removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "state",
+      "constraints": "Requires not_null(state), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "writable_frames",
+      "constraints": "Requires not_null(frames), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
+      "type": "gf_abi::audio",
+      "member": "write",
+      "constraints": "Requires not_null(written) and (not_null(frames) or frame_count == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind (code: write takes a blocking stream), unchanged; removed (GF_STATUS_REMOVED once LOST or FAILED.), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_audio.ic.toml"
+    },
+    {
       "type": "gf_abi::bindings",
       "member": "add_record",
       "constraints": "Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(index), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: add_record_index, then the state refusal. Fails invalid_state (code: the source's provider does not insert rows), unchanged.",
@@ -1817,18 +1901,6 @@
     },
     {
       "type": "gf_abi::settings",
-      "member": "bookmark_at",
-      "constraints": "Fails buffer_too_small (Text outputs follow the ABI's buffer rule: required receives the size, a short buffer gives GF_STATUS_BUFFER_TOO_SMALL and writes nothing else.), unchanged; invalid_argument (code: a size output, and a buffer unless its capacity is zero), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind. code: the index is past the bookmarks), unchanged.",
-      "declaration": "include/gui_forms/c/gf_abi_settings.ic.toml"
-    },
-    {
-      "type": "gf_abi::settings",
-      "member": "bookmark_count",
-      "constraints": "Requires not_null(count), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.",
-      "declaration": "include/gui_forms/c/gf_abi_settings.ic.toml"
-    },
-    {
-      "type": "gf_abi::settings",
       "member": "boolean",
       "constraints": "Requires not_null(value), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND for a key the plan did not declare, or one of another type.), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_settings.ic.toml"
@@ -1975,12 +2047,6 @@
       "type": "gf_abi::settings",
       "member": "save",
       "constraints": "Fails invalid_state (GF_STATUS_INVALID_STATE for a newer program's file.), unchanged; limit_exceeded (GF_STATUS_LIMIT_EXCEEDED when another process held a file past two seconds.), unchanged.",
-      "declaration": "include/gui_forms/c/gf_abi_settings.ic.toml"
-    },
-    {
-      "type": "gf_abi::settings",
-      "member": "set_bookmarks",
-      "constraints": "Fails invalid_argument (code: an id that is not UTF-8 or holds a line break), unchanged; limit_exceeded (code: the list holds more items than a store does), unchanged; not_found (GF_STATUS_NOT_FOUND for an item the plan did not declare, or one of another kind.), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_settings.ic.toml"
     },
     {

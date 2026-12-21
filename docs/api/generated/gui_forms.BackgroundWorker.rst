@@ -16,7 +16,7 @@ gui_forms::BackgroundWorker
    Runs work on a worker thread and reports progress and completion on the UI thread.
 
    .. gf-preview:: controls/background_worker
-      :alt: A BackgroundWorker as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BackgroundWorker as the stock specimen shows it, in GUI.Theme.
 
    A background worker runs one work function at a time off the UI thread, as
    Windows Forms' BackgroundWorker does. Each run is a :cpp:class:`Worker <gui_forms::Worker>`: the work is a

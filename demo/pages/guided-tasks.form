@@ -24,110 +24,100 @@
         text="GUIDED TASKS"
         classes="heading page-title"/>
     <label id="gallery.guided-tasks.lead"
-        text="Wizards and steps, a multi-column lookup, a teaching callout, an in-window modal layer and an About box."
+        text="Set up a sample account. Select a completed step to go back and revise it. Changes stay in this window."
         classes="muted body"
         text-wrapping="word"/>
 
     <flex-panel id="gallery.guided-tasks.row-1"
-        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px; align-items: start">
       <group-box id="gallery.guided.wizard-group"
-          item-style="flex-grow: 5; flex-basis: 0px"
-          text="Wizard · pages, a step indicator, a gate on Next"
+          item-style="flex-grow: 3; flex-basis: 0px; min-width: 0px"
+          text="New account · Wizard"
           classes="paper group-caption">
         <flex-panel id="gallery.guided.wizard-group.content"
             dock="fill"
             padding="8 16 12 16"
             style="flex-direction: column; row-gap: 12px">
           <wizard id="gallery.guided.wizard"
-              accessible-name="New account"
-              item-style="height: 420px">
+              accessible-name="New account" back-text="Back" next-text="Next"
+              item-style="height: 378px">
             <wizard-page id="gallery.guided.wizard.account"
                 title="Account"
-                description="Choose a name for the account.">
+                description="Name this workspace.">
               <flex-panel id="gallery.guided.wizard.account.content"
-                  dock="fill"
-                  padding="8 0 0 0"
-                  style="flex-direction: column; align-items: start; row-gap: 8px">
-                <check-box id="gallery.guided.wizard.agree"
-                    text="I accept the terms (enables Next)"/>
+                  dock="fill" padding="8 0" auto-scroll="true"
+                  style="flex-direction: column; row-gap: 9px">
+                <label id="gallery.guided.wizard.name-label" text="Workspace name" margin="0"/>
+                <text-box id="gallery.guided.wizard.name" text="North Shore Studio" accessible-name="Workspace name"
+                    margin="0" item-style="min-width: 0px"/>
+                <label id="gallery.guided.wizard.name-hint" classes="body muted" text-wrapping="word" margin="0"
+                    text="This name will appear on the review page."/>
+                <check-box id="gallery.guided.wizard.agree" text="I accept the sample terms"/>
               </flex-panel>
             </wizard-page>
             <wizard-page id="gallery.guided.wizard.details"
                 title="Details"
-                description="Where is the account based?">
-              <flex-panel id="gallery.guided.wizard.details.content"
-                  dock="fill"
-                  padding="8 0 0 0"
-                  style="flex-direction: column; align-items: start; row-gap: 8px">
-                <lookup-combo-box id="gallery.guided.wizard.country"
-                    accessible-name="Country"
-                    display-column="1"
-                    item-style="width: 260px"/>
+                description="Choose a location and currency.">
+              <flex-panel id="gallery.guided.wizard.details.content" dock="fill" padding="8 0" auto-scroll="true"
+                  style="flex-direction: column; row-gap: 7px">
+                <label id="gallery.guided.wizard.country-label" text="Country" margin="0"/>
+                <lookup-combo-box id="gallery.guided.wizard.country" accessible-name="Country" display-column="1"/>
+                <label id="gallery.guided.lookup.label" text="Currency" margin="0"/>
+                <lookup-combo-box id="gallery.guided.lookup" accessible-name="Currency" display-column="1"/>
               </flex-panel>
             </wizard-page>
             <wizard-page id="gallery.guided.wizard.review"
                 title="Review"
-                description="Finish creates the account.">
-              <flex-panel id="gallery.guided.wizard.review.content"
-                  dock="fill"
-                  padding="8 0 0 0"
-                  style="flex-direction: column; align-items: start; row-gap: 8px">
-                <label id="gallery.guided.wizard.summary"
-                    text="Everything is ready."/>
+                description="Check the details before finishing.">
+              <flex-panel id="gallery.guided.wizard.review.content" dock="fill" padding="8 0" auto-scroll="true"
+                  style="flex-direction: column; row-gap: 11px">
+                <label id="gallery.guided.wizard.summary" text="" text-wrapping="word" classes="pane-heading"/>
+                <label id="gallery.guided.wizard.region" text="" text-wrapping="word"/>
+                <label id="gallery.guided.wizard.commit-note" classes="body muted" text-wrapping="word"
+                    text="Finish confirms these settings for the sample account."/>
               </flex-panel>
             </wizard-page>
           </wizard>
           <label id="gallery.guided.wizard.outcome"
-              text="Not finished yet."
+              text="Enter a name and accept the sample terms to continue." text-wrapping="word"
               classes="muted note"/>
         </flex-panel>
       </group-box>
 
       <group-box id="gallery.guided.side"
-          item-style="flex-grow: 3; flex-basis: 0px"
-          text="StepIndicator, LookupComboBox and overlays"
+          item-style="flex-grow: 2; flex-basis: 0px; min-width: 0px"
+          text="Progress and tools"
           classes="paper group-caption">
         <flex-panel id="gallery.guided.side.content"
             dock="fill"
             padding="8 16 12 16"
             style="flex-direction: column; align-items: start; row-gap: 10px">
           <step-indicator id="gallery.guided.steps"
-              accessible-name="Order progress"
+              accessible-name="Setup progress"
               current-step="0"
-              item-style="align-self: stretch; height: 52px"/>
-          <label id="gallery.guided.lookup.label"
-              text="Currency"
-              classes="heading note-strong"/>
-          <lookup-combo-box id="gallery.guided.lookup"
-              accessible-name="Currency"
-              display-column="1"
-              item-style="width: 260px"/>
+              item-style="align-self: stretch; min-height: 52px"/>
+          <label id="gallery.guided.popup.label" text="Due date" classes="pane-heading"/>
+          <popup-container-box id="gallery.guided.popup" accessible-name="Due date" text="Choose a date"
+              item-style="align-self: stretch"/>
           <button id="gallery.guided.callout-target"
               text="Show a callout"
-              item-style="min-width: 200px"/>
+              item-style="align-self: stretch; min-width: 0px"/>
           <callout id="gallery.guided.callout"
               title="New: callouts"
               text="A callout points out a control without blocking the window. Press Escape or the close mark to dismiss it."
               action-text="Got it"/>
           <button id="gallery.guided.open-modal"
               text="Open a modal layer"
-              item-style="min-width: 200px"/>
+              item-style="align-self: stretch; min-width: 0px"/>
           <button id="gallery.guided.about"
               text="About this Gallery"
-              item-style="min-width: 200px"/>
+              item-style="align-self: stretch; min-width: 0px"/>
           <label id="gallery.guided.result"
               text=""
               classes="muted note"
               text-wrapping="word"
               vertical-alignment="start"
               item-style="align-self: stretch; height: 80px"/>
-          <label id="gallery.guided.popup.label"
-              text="Due date"
-              classes="heading note-strong"/>
-          <popup-container-box id="gallery.guided.popup"
-              accessible-name="Due date"
-              text="Choose a date"
-              item-style="width: 260px"/>
         </flex-panel>
       </group-box>
     </flex-panel>

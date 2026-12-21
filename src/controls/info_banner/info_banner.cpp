@@ -303,11 +303,16 @@ void InfoBanner::on_paint(Painter& painter, Rect) {
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     PartPaint keyline{.role = PartRole::keyline,
-                      .bounds = declared.keyline.bounds,
+                      .bounds = declared.keyline.drawn_bounds(),
                       .states = declared.keyline.drawn_state_set(),
                       .family = ControlVisualRole::notice};
     keyline.authored_foreground.set(tone);
     keyline.key.set(PartKey{"keyline", {}, {}});
+    // The colour runs all the way to the frame, drawn inside the face's
+    // contour so that each end meets the actual arc, even when the two
+    // leading radii differ (PartInside). A square banner keeps its
+    // full-height rule.
+    keyline.inside.set(PartInside{.bounds = face.bounds, .states = face.states, .part = "face"});
     paint_part(painter, *this, keyline);
     PartPaint icon{.role = PartRole::glyph, .bounds = declared.icon.bounds, .states = declared.icon.drawn_state_set(),
                    .family = ControlVisualRole::notice};

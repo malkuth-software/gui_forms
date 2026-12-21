@@ -16,7 +16,7 @@ gui_forms::ScaledGroupBox
    A group box whose children keep their proportions as it is resized.
 
    .. gf-preview:: controls/scaled_group_box
-      :alt: A ScaledGroupBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A ScaledGroupBox as the stock specimen shows it, in GUI.Theme.
 
    A scaled group box draws the same caption and frame as a :cpp:class:`GroupBox <gui_forms::GroupBox>`, but
    places each child in a design coordinate space that you declare, and scales

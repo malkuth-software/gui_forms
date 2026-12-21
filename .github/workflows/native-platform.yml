@@ -381,13 +381,6 @@ jobs:
             gui-objects-v2-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-objects-v2-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ inputs.platform }}-
-      - uses: actions/cache/restore@v4
-        id: dependencies
-        if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')
-        with:
-          path: |
-            gui_forms/third_party/miniaudio
-          key: gui-deps-v5-${{ runner.os }}-${{ hashFiles('gui_forms/cmake/Audio.cmake') }}
       - name: Find recent validated object seed across branches
         id: seed
         if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true
@@ -574,12 +567,9 @@ jobs:
           # -fplugin loads it, so clang-tidy parses no unit without it.
           plugin=.build/native-linux-x64/gui-forms/localizable_plugin/gui_forms_localizable.so
           keep=(); [ -f "$plugin" ] && keep=(--keep "$plugin")
-          # miniaudio lives in the checkout (third_party/miniaudio, restored
-          # from the dependency cache), which the gate jobs check out without.
-          extra=(); [ -d gui_forms/third_party/miniaudio ] && extra=(gui_forms/third_party/miniaudio)
           python gui_forms/tools/pack_source_tree.py --out "$RUNNER_TEMP/gates-tree.tar.zst" \
             --exclude-dir .build/native-linux-x64/gui-forms/stx-package-build "${keep[@]}" \
-            .build/native-linux-x64/gui-forms .ci/stx-package ".build/toolchain/$(basename "$GUI_FORMS_LLVM_RUNTIME")" "${extra[@]}"
+            .build/native-linux-x64/gui-forms .ci/stx-package ".build/toolchain/$(basename "$GUI_FORMS_LLVM_RUNTIME")"
           echo "packed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.gates-tree.outputs.packed == 'true'
@@ -685,29 +675,6 @@ jobs:
         # libc++), not a bundled one; the audit checks it against the compiler.
         run: |
           python template_harness/harness/audit_macos_minimum.py             --compiler "$(command -v clang++)" --compiler-plugin gui_forms_localizable.so             .build/native-macos-arm64/gui-forms-sdk .build/native-macos-arm64/installed-reference-examples
-      # Only main saves dependencies: a pull request's copy could be restored
-      # by no other ref and held 0.5 GB of the 10 GB. Only after every build
-      # and test step above passed (owner, 2026-11-01): a failed run's
-      # partial fetch must never become the entry the next run restores.
-      # The sources are platform-neutral, so the entry is keyed by the runner's
-      # OS only (Linux x64 and arm64 share one; Windows stays apart, as the
-      # Actions cache restores no entry across Windows and the others). The
-      # miniaudio Git checkout FetchContent made is kept at third_party/miniaudio,
-      # the place cmake/Audio.cmake (and the source SDK) read it from.
-      - name: Keep the fetched miniaudio sources with the other dependencies
-        if: steps.promotion.outputs.reused != 'true' && (success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.reuse.outputs.reused != 'true' && steps.dependencies.outputs.cache-primary-key != '' && steps.dependencies.outputs.cache-hit != 'true')
-        run: |
-          fetched=".build/native-${{ inputs.platform }}/gui-forms/_deps/gui_forms_miniaudio-src"
-          if [ ! -f gui_forms/third_party/miniaudio/miniaudio.h ] && [ -f "$fetched/miniaudio.h" ]; then
-            mkdir -p gui_forms/third_party/miniaudio
-            tar -C "$fetched" -cf - . | tar -C gui_forms/third_party/miniaudio -xf -
-          fi
-      - uses: actions/cache/save@v4
-        if: steps.promotion.outputs.reused != 'true' && (success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.reuse.outputs.reused != 'true' && steps.dependencies.outputs.cache-primary-key != '' && steps.dependencies.outputs.cache-hit != 'true')
-        with:
-          path: |
-            gui_forms/third_party/miniaudio
-          key: ${{ steps.dependencies.outputs.cache-primary-key }}
       # A package this job built is kept for the runs after it whenever its
       # stamp exists, whatever the build and tests did after it (owner,
       # 2026-11-16: the check efficiency audit's fix 5; before, only after
@@ -893,13 +860,12 @@ jobs:
           path: .ci/tree-receipt/receipt.json
           include-hidden-files: true
           retention-days: 30
-      # windows-arm64 also publishes its test cache from the schedule (main)
-      # and from a dispatch on main or a checkpoint branch, as it did before
-      # it ran on pushes (native.yml, D7): the release test-cache-<C> gains
+      # windows-arm64 also publishes its test cache from a dispatch on main or
+      # a checkpoint branch (native.yml, D7): the release test-cache-<C> gains
       # its windows-arm64 asset beside the others, which gui_forms_tests'
       # windows-arm64 leg fetches.
       - name: Publish the test cache for this commit
-        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true' && (github.event_name == 'push' || (inputs.platform == 'windows-arm64' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')))
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true' && (github.event_name == 'push' || (inputs.platform == 'windows-arm64' && github.event_name == 'workflow_dispatch'))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -908,8 +874,8 @@ jobs:
             python gui_forms/tools/test_cache.py publish --archive "$archive" --commit "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
           done
       - name: Publish this passing platform immediately
-        # Only a push to main publishes. The daily schedule rebuilds a commit
-        # main already published, and publish_cache.py refuses different bytes.
+        # Only a push to main publishes; publish_cache.py refuses different
+        # bytes for a commit main already published.
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.gates-tree.outputs.packed != 'true'
         shell: bash
         env:

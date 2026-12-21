@@ -7,6 +7,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "../basic/part_minimum.hpp"
 
 #include <algorithm>
 #include <array>
@@ -21,12 +22,30 @@ namespace gui_forms {
 namespace {
 
 // Geometry in logical units at text scale 1.
+// The least width of the scroll column, and its own, 24 units, which
+// `min-width` on ribbon-gallery::part(more-button) replaces.
 constexpr double scroll_column_width = 16.0;
+constexpr double stock_column_width = 24.0;
 constexpr double viewport_inset = 2.0;
+// The scroll column stands this far from the items' viewport, and its
+// buttons this far apart: a small target keeps a band of its own (the
+// target-size rules R1 and R4, window_guidelines.hpp), so neither an item
+// nor a neighbouring button takes a press meant for it.
+constexpr double column_separation = 4.0;
+constexpr double button_gap = 2.0;
 constexpr double label_height = 16.0;
 constexpr double caption_height = 22.0;
 constexpr double icon_inset = 4.0;
 constexpr double glyph_size = 7.0;
+
+// One width for the two scroll buttons and the expansion key, in
+// both the embedded and expanded presentations.
+double column_width(const RibbonGallery& gallery, double scale) noexcept {
+    const Size minimum = control_detail::part_minimum(gallery, ControlVisualRole::menu_item, "more_button");
+    const double wanted = minimum.width > 0.0 ? minimum.width : stock_column_width;
+    const double width = std::max(scroll_column_width, wanted) * scale;
+    return width;
+}
 
 Rect centred_square(Rect area, double side) noexcept {
     if (area.width < side || area.height < side) {
@@ -224,22 +243,27 @@ RibbonGallery::Geometry RibbonGallery::geometry() const {
     layout.scale = scale;
     layout.client = client_rectangle();
     layout.cell = {item_size.read().width * scale, cell_height(item_size.read(), show_labels.read(), scale)};
-    const double column = scroll_column_width * scale;
+    const double column = std::min(layout.client.width, column_width(*this, scale));
     const double inset = viewport_inset * scale;
     const double width = layout.client.width;
     const double height = layout.client.height;
-    layout.viewport = {inset, inset, std::max(0.0, width - column - inset * 2.0), std::max(0.0, height - inset * 2.0)};
+    const double separation = column_separation * scale;
+    const double gap = button_gap * scale;
+    layout.viewport = {inset, inset, std::max(0.0, width - column - inset - separation),
+                       std::max(0.0, height - inset * 2.0)};
     const double right = std::max(0.0, width - column);
     if (form_ == RibbonGalleryForm::in_ribbon) {
-        // Scroll up, scroll down and more, stacked in thirds of the height.
-        const double third = std::floor(height / 3.0);
+        // Scroll up, scroll down and more, stacked in thirds of the height
+        // less the two gaps between them.
+        const double third = std::floor(std::max(0.0, height - gap * 2.0) / 3.0);
         layout.scroll_up = {right, 0.0, column, third};
-        layout.scroll_down = {right, third, column, third};
-        layout.more = {right, third * 2.0, column, std::max(0.0, height - third * 2.0)};
+        layout.scroll_down = {right, third + gap, column, third};
+        const double more_top = (third + gap) * 2.0;
+        layout.more = {right, more_top, column, std::max(0.0, height - more_top)};
     } else {
-        const double half = std::floor(height / 2.0);
+        const double half = std::floor(std::max(0.0, height - gap) / 2.0);
         layout.scroll_up = {right, 0.0, column, half};
-        layout.scroll_down = {right, half, column, std::max(0.0, height - half)};
+        layout.scroll_down = {right, half + gap, column, std::max(0.0, height - half - gap)};
     }
     return layout;
 }
@@ -332,7 +356,7 @@ void RibbonGallery::scroll_into_view(std::size_t position) {
 double RibbonGallery::width_for_columns(std::size_t columns) const noexcept {
     const double scale = effective_text_scale();
     const double cell_width = item_size.read().width * scale;
-    const double chrome_width = (scroll_column_width + viewport_inset * 2.0) * scale;
+    const double chrome_width = column_width(*this, scale) + (viewport_inset + column_separation) * scale;
     const double width = static_cast<double>(columns) * cell_width + chrome_width;
     return width;
 }

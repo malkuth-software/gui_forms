@@ -112,7 +112,11 @@ gui_forms::HostWindowing
       * - :cpp:func:`admit <gui_forms::HostWindowing::admit>`
         - Validates and records a window before its native creation.
       * - :cpp:func:`window_created <gui_forms::HostWindowing::window_created>`
-        - The native window exists, hidden.
+        - Visibility (window wish against host state).
+      * - :cpp:func:`report_shown <gui_forms::HostWindowing::report_shown>`
+        - The adapter mapped or showed (``shown``), or unmapped or hid, ``window`` itself: the host state.
+      * - :cpp:func:`report_program_visibility <gui_forms::HostWindowing::report_program_visibility>`
+        - The program showed or hid a non-floating window through the host's own show and hide (the adapter's handles, which do not pass set_visible): the wish, and the ask the handle is about to make of the host.
       * - :cpp:func:`mark_started <gui_forms::HostWindowing::mark_started>`
         - The initial window set is complete; later admissions open windows during the run.
       * - :cpp:func:`retire <gui_forms::HostWindowing::retire>`
@@ -289,9 +293,17 @@ gui_forms::HostWindowing
 
       Validates and records a window before its native creation. Rules: the stable id is 1 to 1024 bytes of UTF-8 without NUL and unique among live windows; at most maximum_windows live windows; the owner, when given, is live; exactly one primary, admitted first, without an owner; a standard window has an owner; a floating window is owned by the primary window, and at most maximum_floating_windows are live; a popup has an owner and needs supports_popup_windows(), and a Splash popup also supports_splash_windows() (else unsupported). After mark_started() an admission needs runtime_windows and may not be primary. A refused admission changes nothing.
 
-   .. cpp:function:: void window_created(HostWindowId window, bool initially_visible) noexcept
+   .. cpp:function:: bool window_created(HostWindowId window, bool initially_visible) noexcept
 
-      The native window exists, hidden. Records whether the program wants it visible; the adapter then shows it if policy_visible() says so.
+      Visibility (window wish against host state). A window record keeps two facts apart: the wish, what the program (or, for a floating window, the policy) wants, written when it is asked; and the host's state, shown or hidden, written only when the adapter confirms its own map, unmap, show or hide (report_shown). The settle compares them and asks the host (show_impl, hide_impl) when they differ and no ask of the same answer is outstanding; nothing reads the wish as done. The native window exists. Records whether the program wants it visible: ``initially_visible``, unless the program voiced a wish before creation (set_visible, report_program_visibility), which stands. Returns whether the adapter shows a non-floating window now with its own first show: true when the wish, read now (after the window's ready callbacks), is visible, the host has not shown it and no show is outstanding. A floating window is settled by the policy here. The host state follows only the adapter's confirmation.
+
+   .. cpp:function:: void report_shown(HostWindowId window, bool shown) noexcept
+
+      The adapter mapped or showed (``shown``), or unmapped or hid, ``window`` itself: the host state. Called at the adapter's act (X11 map and unmap, the surface manager's layer, Windows' ShowWindow, macOS's order calls, the headless native flag), before creation too. A minimised window confirmed shown stays minimised. Only the answer to the outstanding ask settles a wish that changed meanwhile; a change the host made unasked is recorded and not fought.
+
+   .. cpp:function:: void report_program_visibility(HostWindowId window, bool visible) noexcept
+
+      The program showed or hid a non-floating window through the host's own show and hide (the adapter's handles, which do not pass set_visible): the wish, and the ask the handle is about to make of the host. The host state waits for the adapter's confirmation.
 
    .. cpp:function:: void mark_started() noexcept
 

@@ -13,18 +13,23 @@ gui_forms::HelpBookViewer
 
    ``#include <gui_forms/controls/help_book_viewer.hpp>`` (:src:`source <include/gui_forms/controls/help_book_viewer.hpp>`)
 
-   The three-pane help viewer: a toolbar, the navigation tabs (Contents, Index, Search and Bookmarks) and a :cpp:class:`HelpBook <gui_forms::HelpBook>`.
+   The help viewer: a top bar, the navigation pane (Contents, Index and Search, as tabs) docked beside the page (a find bar, a :cpp:class:`HelpBook <gui_forms::HelpBook>` and a status strip).
 
    .. gf-preview:: controls/help_book_viewer
-      :alt: A HelpBookViewer as the stock specimen shows it, in the windows-professional theme.
+      :alt: A HelpBookViewer as the stock specimen shows it, in GUI.Theme.
 
-   The toolbar holds Hide and Show, Back, Forward, Home, Print, Show in
-   contents, and the way back to the program's built-in language. The viewer
-   can be placed in any window or dock panel; :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>` presents it in
-   a window of its own. It shows one compiled language's help section, never opens a file
-   or a network resource, and passes external links on to the application.
-   It takes the place of the HTML Help viewer that Windows Forms' ``Help`` class
-   opens, with the same panes and keys.
+   The top bar holds Hide and Show, Back, Forward, Home, Print, Find, Show me,
+   Dock or Window, the way back to the program's built-in language, the
+   search field and, docked, a close box. The pane and the page are a
+   :cpp:class:`DockSite <gui_forms::DockSite>` over a locked :cpp:class:`DockWorkspace <gui_forms::DockWorkspace>`: the pane is held between its
+   minimum and its largest width and collapses to a side strip when the viewer
+   is narrow; the page has no tab. The viewer can be placed in any window or
+   dock panel; :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>` presents it in a window of its own. It shows
+   one compiled language's help section, never opens a file or a network
+   resource, and passes external links, popups and Show me links on. Its
+   search is the section's :cpp:class:`HelpIndex <gui_forms::HelpIndex>`, the engine the help tools use. It
+   takes the place of the HTML Help viewer that Windows Forms' ``Help`` class
+   opens.
 
    *Status:* provisional.
 
@@ -37,34 +42,22 @@ gui_forms::HelpBookViewer
 
       **section** : ``std::shared_ptr<const HelpBookSection>``
          The :cpp:class:`HelpBookSection <gui_forms::HelpBookSection>` shown (shared, read-only). :cpp:func:`set_section <gui_forms::HelpBookViewer::set_section>` fills the
-         contents and the index and shows the home page; null shows nothing.
+         contents and the index and shows the home page.
 
       **home_page** : ``std::string``, read-only
-         The home page's stable ID: the one :cpp:func:`set_home <gui_forms::HelpBookViewer::set_home>` named, else the contents'
-         first page.
 
       **selected_tab** : ``HelpNavigationTab``, read-only
-         The navigation tab selected (:cpp:enum:`HelpNavigationTab <gui_forms::HelpNavigationTab>`).
 
       **can_go_back** : ``bool``, read-only
-         Whether history has a page before the current one.
 
       **can_go_forward** : ``bool``, read-only
-         Whether history has a page after the current one, as after :cpp:func:`back <gui_forms::HelpBookViewer::back>`.
-         Showing a page from anywhere but history drops the pages after the
-         current one.
 
       **current_page** : ``std::string``, read-only
-         The stable ID of the page shown.
+         The history entry shown: a stable ID, or ``search:`` and a query.
 
       **navigation_visible** : ``bool``
-         Whether the navigation pane shows; :cpp:func:`set_navigation_visible <gui_forms::HelpBookViewer::set_navigation_visible>` changes it,
-         as Hide and Show do.
-
-      **navigation_width** : ``double``
-         The navigation pane's width in logical units, at most 60% of the
-         viewer; :cpp:func:`set_navigation_width <gui_forms::HelpBookViewer::set_navigation_width>` changes it, and so does dragging the gap
-         between the pane and the book.
+         Whether the navigation pane shows; Hide pins it to its strip.
+         :cpp:func:`set_navigation_visible <gui_forms::HelpBookViewer::set_navigation_visible>` changes it.
 
       **labels** : ``HelpBookViewerLabels``
          The words the viewer shows (:cpp:class:`HelpBookViewerLabels <gui_forms::HelpBookViewerLabels>`), translated with the
@@ -72,9 +65,9 @@ gui_forms::HelpBookViewer
          built-in language, in that language, and empty hides the way back.
          :cpp:func:`set_labels <gui_forms::HelpBookViewer::set_labels>` changes them.
 
-      **bookmarks** : ``std::span<const std::string>``
-         The bookmarks, as stable IDs; the application keeps them in its
-         settings. :cpp:func:`set_bookmarks <gui_forms::HelpBookViewer::set_bookmarks>` replaces them.
+      **presentation** : ``HelpViewerPresentation``
+         Whether the viewer is the docked book or the help window's
+         (:cpp:enum:`HelpViewerPresentation <gui_forms::HelpViewerPresentation>`); :cpp:func:`set_presentation <gui_forms::HelpBookViewer::set_presentation>` changes it.
 
       **index_row_count** : ``std::size_t``, read-only
          The Index tab's rows: one per keyword and subkeyword, in index order.
@@ -84,22 +77,40 @@ gui_forms::HelpBookViewer
          several; empty while it is closed.
 
       **search_results** : ``std::vector<std::string>``, read-only
-         The last search's hits as stable IDs, best first.
+         The Search tab's list: the places of the names as typed, or of the
+         last full search's hits, in the order shown, each ``<stable id>`` or
+         ``<stable id>#<anchor>``. The places come from the index, so a section
+         given an index of its own source opens on its records all the same.
+
+      **find_bar_visible** : ``bool``, read-only
+
+      **page_names_control** : ``bool``, read-only
+
+      **status_text** : ``std::string``, read-only
+         The status strip's text: the hovered link's target, else the page.
 
       **book** : ``std::shared_ptr<HelpBook>``, read-only
          The viewer's :cpp:class:`HelpBook <gui_forms::HelpBook>`, the pane that shows the page.
 
       **contents_tree** : ``std::shared_ptr<TreeView>``, read-only
-         The Contents tab's :cpp:class:`TreeView <gui_forms::TreeView>`, named ``<stable_id>.contents-tree``: one
-         node per page of the section, the page shown selected.
+         The Contents tab's :cpp:class:`TreeView <gui_forms::TreeView>`, named ``<stable_id>.contents-tree``.
 
       **index_field** : ``std::shared_ptr<TextBox>``, read-only
          The Index tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.index-field``: typing in
          it moves the index list to the first matching keyword.
 
       **search_field** : ``std::shared_ptr<TextBox>``, read-only
-         The Search tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.search-field``: the
-         query the search runs.
+         The top bar's search :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.search-field``:
+         typing lists names in the Search tab, Enter opens the results page.
+
+      **find_field** : ``std::shared_ptr<TextBox>``, read-only
+         The find bar's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.find-field``.
+
+      **dock_site** : ``std::shared_ptr<DockSite>``, read-only
+         The :cpp:class:`DockSite <gui_forms::DockSite>` that holds the pane and the page.
+
+      **workspace** : ``DockWorkspace``, read-only
+         The viewer's :cpp:class:`DockWorkspace <gui_forms::DockWorkspace>`; its layout is locked to the user.
 
       **snapshot** : ``HelpBookViewerSnapshot``, read-only
          The viewer's counters (:cpp:class:`HelpBookViewerSnapshot <gui_forms::HelpBookViewerSnapshot>`): history size and
@@ -109,7 +120,7 @@ gui_forms::HelpBookViewer
    :Events:
 
       **navigated** : ``Event<const std::string&>``
-         Raised when a page is shown, with its stable ID.
+         Raised when a page is shown, with its history entry.
 
       **external_link** : ``Event<HelpLinkActivation&>``
          Raised when an external link is followed; the application decides what
@@ -118,12 +129,26 @@ gui_forms::HelpBookViewer
       **popup_requested** : ``Event<HelpLinkActivation&>``
          Raised when a popup link is followed; the help system shows the popup.
 
+      **show_requested** : ``Event<HelpLinkActivation&>``
+         Raised by a Show me link, its mark or the Show me button; the help
+         system reveals and rings the control the link names, invoking nothing.
+
       **print_requested** : ``Event<HelpPrintRequest&>``
          Raised when printing is asked for, with a :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`: the page
-         shown, or the contents book under it. The help system's handler prints.
+         shown, or the contents book under it. A handler that prints sets
+         ``handled``; otherwise the viewer prints the page through :cpp:class:`PrintDialog <gui_forms::PrintDialog>`,
+         the host's print facility. Print is shown only where the host prints
+         (``HostCapability::printing``).
 
-      **bookmarks_changed** : ``Event<const std::vector<std::string>&>``
-         Raised when the bookmarks change, with the new list.
+      **status_changed** : ``Event<const std::string&>``
+         Raised when the status strip's text changes.
+
+      **presentation_requested** : ``Event<>``
+         Raised when Dock or Window is pressed; the help system swaps
+         presentation.
+
+      **close_requested** : ``Event<>``
+         Raised by the docked book's close box.
 
       **built_in_language_requested** : ``Event<>``
          Raised when the user chooses the way back to the built-in language; the
@@ -143,13 +168,15 @@ gui_forms::HelpBookViewer
       * - :cpp:func:`initialize_control_tree <gui_forms::HelpBookViewer::initialize_control_tree>`
         - Makes the viewer's panes; ``make_control`` calls it once, after construction.
       * - :cpp:func:`show <gui_forms::HelpBookViewer::show>`
-        - Opens a record at an anchor, adding it to history and selecting it in the contents; false, changing nothing, for a record the section does not hold.
+        - Opens a record at an anchor, adding it to history and selecting it in the contents; false, changing nothing, for a record the section does not hold as a page.
+      * - :cpp:func:`show_address <gui_forms::HelpBookViewer::show_address>`
+        - Opens an index address, ``<stable id>`` or ``<stable id>#<anchor>``.
       * - :cpp:func:`show_contents <gui_forms::HelpBookViewer::show_contents>`
         - Selects the Contents tab.
       * - :cpp:func:`show_index <gui_forms::HelpBookViewer::show_index>`
         - Selects the Index tab with a keyword typed.
       * - :cpp:func:`show_search <gui_forms::HelpBookViewer::show_search>`
-        - Selects the Search tab and searches for a text.
+        - Types a text in the search field and opens its results page.
       * - :cpp:func:`select_tab <gui_forms::HelpBookViewer::select_tab>`
         - Selects a navigation tab.
       * - :cpp:func:`back <gui_forms::HelpBookViewer::back>`
@@ -160,37 +187,48 @@ gui_forms::HelpBookViewer
         - Shows the home page (Alt+Home) as :cpp:func:`show <gui_forms::HelpBookViewer::show>` does, adding it to history; false when there is no home page or the section does not hold it.
       * - :cpp:func:`locate <gui_forms::HelpBookViewer::locate>`
         - Selects the page shown in the contents.
-      * - :cpp:func:`add_bookmark <gui_forms::HelpBookViewer::add_bookmark>`
-        - Adds the page shown to the bookmarks and raises :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`; false when no page is shown or it is already bookmarked.
-      * - :cpp:func:`remove_selected_bookmark <gui_forms::HelpBookViewer::remove_selected_bookmark>`
-        - Removes the bookmark selected in the Bookmarks tab's list and raises :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`; false when none is selected.
+      * - :cpp:func:`adopt_history <gui_forms::HelpBookViewer::adopt_history>`
+        - Takes another viewer's history, its place in it and whether its navigation shows, and shows its page: Dock and Window carry history over.
       * - :cpp:func:`open_index_row <gui_forms::HelpBookViewer::open_index_row>`
         - Opens an index row: its record, or the chooser when it names several; false when the row is out of range.
       * - :cpp:func:`open_chooser_entry <gui_forms::HelpBookViewer::open_chooser_entry>`
         - Shows one of the records the chooser offers, by its position in :cpp:func:`chooser_records <gui_forms::HelpBookViewer::chooser_records>`; false for a position past the end or with no section.
       * - :cpp:func:`open_search_result <gui_forms::HelpBookViewer::open_search_result>`
-        - Opens one of the last search's hits.
+        - Opens one of the Search tab's rows.
+      * - :cpp:func:`show_find <gui_forms::HelpBookViewer::show_find>`
+        - Shows the find bar with a text and marks its matches (Ctrl+F).
+      * - :cpp:func:`hide_find <gui_forms::HelpBookViewer::hide_find>`
+        - Hides the find bar (Escape).
+      * - :cpp:func:`show_me <gui_forms::HelpBookViewer::show_me>`
+        - Raises :cpp:func:`show_requested <gui_forms::HelpBookViewer::show_requested>` for the page shown: its own control when it is a control's page, else the first control its body shows; false when the page names none.
       * - :cpp:func:`set_home <gui_forms::HelpBookViewer::set_home>`
         - Names the home page by its stable ID; empty takes the contents' first page.
       * - :cpp:func:`set_images <gui_forms::HelpBookViewer::set_images>`
         - Sets the PNG resources the pages may show (:cpp:class:`HelpBookImage <gui_forms::HelpBookImage>`).
-      * - :cpp:func:`set_titles_only <gui_forms::HelpBookViewer::set_titles_only>`
-        - Whether the search looks at titles only.
+      * - :cpp:func:`set_presentation_switch_visible <gui_forms::HelpBookViewer::set_presentation_switch_visible>`
+        - Whether the Dock or Window button shows (the help system offers it when the program gave it a docked viewer).
+      * - :cpp:func:`set_status <gui_forms::HelpBookViewer::set_status>`
+        - Puts the help system's announcement of a Show me in the status strip, which is a polite live region while it carries one.
 
    .. seealso::
 
       :cpp:class:`HelpBook <gui_forms::HelpBook>`
-         The topic pane.
+         The page.
 
       :cpp:class:`HelpBookSystem <gui_forms::HelpBookSystem>`
-         A program's help, docked and opened by F1.
+         A program's help, opened by F1, docked or in its window.
+
+      :cpp:class:`DockSite <gui_forms::DockSite>`
+         The docking surface the viewer is built on.
 
    .. rubric:: Notes
 
    History keeps at most ``maximum_history`` pages; the oldest goes first. Alt+C,
-   Alt+N, Alt+S and Alt+I select Contents, Index, Search and Bookmarks; F6
-   moves between the navigation pane and the book; Alt+Left and Alt+Right move
-   in history and Alt+Home goes home; Ctrl+P prints.
+   Alt+N and Alt+S select Contents, Index and Search; F6 moves between the
+   navigation pane and the page; Alt+Left and Alt+Right move in history and
+   Alt+Home goes home; Ctrl+F finds in the page and Escape closes the find
+   bar; Ctrl+P prints. Contents and index rows are made once per section; a
+   page is laid out when it, the width, the fonts or the text metrics change.
 
 
    .. rubric:: Construction
@@ -203,7 +241,7 @@ gui_forms::HelpBookViewer
    .. cpp:function:: const std::shared_ptr<const HelpBookSection>& section() const noexcept
 
       The :cpp:class:`HelpBookSection <gui_forms::HelpBookSection>` shown (shared, read-only). :cpp:func:`set_section <gui_forms::HelpBookViewer::set_section>` fills the
-      contents and the index and shows the home page; null shows nothing.
+      contents and the index and shows the home page.
 
    .. cpp:function:: void set_section(std::shared_ptr<const HelpBookSection> section)
 
@@ -211,45 +249,24 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: std::string home_page() const
 
-      The home page's stable ID: the one :cpp:func:`set_home <gui_forms::HelpBookViewer::set_home>` named, else the contents'
-      first page.
-
-   .. cpp:function:: HelpNavigationTab selected_tab() const noexcept
-
-      The navigation tab selected (:cpp:enum:`HelpNavigationTab <gui_forms::HelpNavigationTab>`).
+   .. cpp:function:: HelpNavigationTab selected_tab() const
 
    .. cpp:function:: bool can_go_back() const noexcept
 
-      Whether history has a page before the current one.
-
    .. cpp:function:: bool can_go_forward() const noexcept
-
-      Whether history has a page after the current one, as after :cpp:func:`back <gui_forms::HelpBookViewer::back>`.
-      Showing a page from anywhere but history drops the pages after the
-      current one.
 
    .. cpp:function:: std::string current_page() const
 
-      The stable ID of the page shown.
+      The history entry shown: a stable ID, or ``search:`` and a query.
 
    .. cpp:function:: bool navigation_visible() const noexcept
 
-      Whether the navigation pane shows; :cpp:func:`set_navigation_visible <gui_forms::HelpBookViewer::set_navigation_visible>` changes it,
-      as Hide and Show do.
+      Whether the navigation pane shows; Hide pins it to its strip.
+      :cpp:func:`set_navigation_visible <gui_forms::HelpBookViewer::set_navigation_visible>` changes it.
 
    .. cpp:function:: void set_navigation_visible(bool visible)
 
       Sets :cpp:func:`navigation_visible <gui_forms::HelpBookViewer::navigation_visible>`; see the property's description above.
-
-   .. cpp:function:: double navigation_width() const noexcept
-
-      The navigation pane's width in logical units, at most 60% of the
-      viewer; :cpp:func:`set_navigation_width <gui_forms::HelpBookViewer::set_navigation_width>` changes it, and so does dragging the gap
-      between the pane and the book.
-
-   .. cpp:function:: void set_navigation_width(double width)
-
-      Sets :cpp:func:`navigation_width <gui_forms::HelpBookViewer::navigation_width>`; see the property's description above.
 
    .. cpp:function:: const HelpBookViewerLabels& labels() const noexcept
 
@@ -262,14 +279,14 @@ gui_forms::HelpBookViewer
 
       Sets :cpp:func:`labels <gui_forms::HelpBookViewer::labels>`; see the property's description above.
 
-   .. cpp:function:: std::span<const std::string> bookmarks() const& noexcept
+   .. cpp:function:: HelpViewerPresentation presentation() const noexcept
 
-      The bookmarks, as stable IDs; the application keeps them in its
-      settings. :cpp:func:`set_bookmarks <gui_forms::HelpBookViewer::set_bookmarks>` replaces them.
+      Whether the viewer is the docked book or the help window's
+      (:cpp:enum:`HelpViewerPresentation <gui_forms::HelpViewerPresentation>`); :cpp:func:`set_presentation <gui_forms::HelpBookViewer::set_presentation>` changes it.
 
-   .. cpp:function:: void set_bookmarks(std::vector<std::string> stable_ids)
+   .. cpp:function:: void set_presentation(HelpViewerPresentation presentation)
 
-      Sets :cpp:func:`bookmarks <gui_forms::HelpBookViewer::bookmarks>`; see the property's description above.
+      Sets :cpp:func:`presentation <gui_forms::HelpBookViewer::presentation>`; see the property's description above.
 
    .. cpp:function:: std::size_t index_row_count() const noexcept
 
@@ -282,7 +299,18 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: std::vector<std::string> search_results() const
 
-      The last search's hits as stable IDs, best first.
+      The Search tab's list: the places of the names as typed, or of the
+      last full search's hits, in the order shown, each ``<stable id>`` or
+      ``<stable id>#<anchor>``. The places come from the index, so a section
+      given an index of its own source opens on its records all the same.
+
+   .. cpp:function:: bool find_bar_visible() const noexcept
+
+   .. cpp:function:: bool page_names_control() const
+
+   .. cpp:function:: const std::string& status_text() const& noexcept
+
+      The status strip's text: the hovered link's target, else the page.
 
    .. cpp:function:: std::shared_ptr<HelpBook> book() const noexcept
 
@@ -290,8 +318,7 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: std::shared_ptr<TreeView> contents_tree() const noexcept
 
-      The Contents tab's :cpp:class:`TreeView <gui_forms::TreeView>`, named ``<stable_id>.contents-tree``: one
-      node per page of the section, the page shown selected.
+      The Contents tab's :cpp:class:`TreeView <gui_forms::TreeView>`, named ``<stable_id>.contents-tree``.
 
    .. cpp:function:: std::shared_ptr<TextBox> index_field() const noexcept
 
@@ -300,8 +327,20 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: std::shared_ptr<TextBox> search_field() const noexcept
 
-      The Search tab's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.search-field``: the
-      query the search runs.
+      The top bar's search :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.search-field``:
+      typing lists names in the Search tab, Enter opens the results page.
+
+   .. cpp:function:: std::shared_ptr<TextBox> find_field() const noexcept
+
+      The find bar's :cpp:class:`TextBox <gui_forms::TextBox>`, named ``<stable_id>.find-field``.
+
+   .. cpp:function:: std::shared_ptr<DockSite> dock_site() const noexcept
+
+      The :cpp:class:`DockSite <gui_forms::DockSite>` that holds the pane and the page.
+
+   .. cpp:function:: const DockWorkspace& workspace() const noexcept
+
+      The viewer's :cpp:class:`DockWorkspace <gui_forms::DockWorkspace>`; its layout is locked to the user.
 
    .. cpp:function:: HelpBookViewerSnapshot snapshot() const noexcept
 
@@ -314,7 +353,7 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: Event<const std::string&>& navigated() noexcept
 
-      Raised when a page is shown, with its stable ID.
+      Raised when a page is shown, with its history entry.
 
    .. cpp:function:: Event<HelpLinkActivation&>& external_link() noexcept
 
@@ -325,14 +364,31 @@ gui_forms::HelpBookViewer
 
       Raised when a popup link is followed; the help system shows the popup.
 
+   .. cpp:function:: Event<HelpLinkActivation&>& show_requested() noexcept
+
+      Raised by a Show me link, its mark or the Show me button; the help
+      system reveals and rings the control the link names, invoking nothing.
+
    .. cpp:function:: Event<HelpPrintRequest&>& print_requested() noexcept
 
       Raised when printing is asked for, with a :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`: the page
-      shown, or the contents book under it. The help system's handler prints.
+      shown, or the contents book under it. A handler that prints sets
+      ``handled``; otherwise the viewer prints the page through :cpp:class:`PrintDialog <gui_forms::PrintDialog>`,
+      the host's print facility. Print is shown only where the host prints
+      (``HostCapability::printing``).
 
-   .. cpp:function:: Event<const std::vector<std::string>&>& bookmarks_changed() noexcept
+   .. cpp:function:: Event<const std::string&>& status_changed() noexcept
 
-      Raised when the bookmarks change, with the new list.
+      Raised when the status strip's text changes.
+
+   .. cpp:function:: Event<>& presentation_requested() noexcept
+
+      Raised when Dock or Window is pressed; the help system swaps
+      presentation.
+
+   .. cpp:function:: Event<>& close_requested() noexcept
+
+      Raised by the docked book's close box.
 
    .. cpp:function:: Event<>& built_in_language_requested() noexcept
 
@@ -352,7 +408,11 @@ gui_forms::HelpBookViewer
 
       Opens a record at an anchor, adding it to history and selecting it in
       the contents; false, changing nothing, for a record the section does not
-      hold.
+      hold as a page.
+
+   .. cpp:function:: bool show_address(std::string_view address)
+
+      Opens an index address, ``<stable id>`` or ``<stable id>#<anchor>``.
 
    .. cpp:function:: void show_contents()
 
@@ -364,7 +424,7 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: void show_search(std::string_view text)
 
-      Selects the Search tab and searches for a text.
+      Types a text in the search field and opens its results page.
 
    .. cpp:function:: void select_tab(HelpNavigationTab tab)
 
@@ -389,15 +449,11 @@ gui_forms::HelpBookViewer
 
       Selects the page shown in the contents.
 
-   .. cpp:function:: bool add_bookmark()
+   .. cpp:function:: void adopt_history(const HelpBookViewer& other)
 
-      Adds the page shown to the bookmarks and raises :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`;
-      false when no page is shown or it is already bookmarked.
-
-   .. cpp:function:: bool remove_selected_bookmark()
-
-      Removes the bookmark selected in the Bookmarks tab's list and raises
-      :cpp:func:`bookmarks_changed <gui_forms::HelpBookViewer::bookmarks_changed>`; false when none is selected.
+      Takes another viewer's history, its place in it and whether its
+      navigation shows, and shows its page: Dock and Window carry history
+      over.
 
    .. cpp:function:: bool open_index_row(std::size_t row)
 
@@ -412,7 +468,21 @@ gui_forms::HelpBookViewer
 
    .. cpp:function:: bool open_search_result(std::size_t result)
 
-      Opens one of the last search's hits.
+      Opens one of the Search tab's rows.
+
+   .. cpp:function:: void show_find(std::string_view text = {})
+
+      Shows the find bar with a text and marks its matches (Ctrl+F).
+
+   .. cpp:function:: void hide_find()
+
+      Hides the find bar (Escape).
+
+   .. cpp:function:: bool show_me()
+
+      Raises :cpp:func:`show_requested <gui_forms::HelpBookViewer::show_requested>` for the page shown: its own control when it is
+      a control's page, else the first control its body shows; false when the
+      page names none.
 
    .. cpp:function:: void set_home(std::string stable_id)
 
@@ -423,9 +493,14 @@ gui_forms::HelpBookViewer
 
       Sets the PNG resources the pages may show (:cpp:class:`HelpBookImage <gui_forms::HelpBookImage>`).
 
-   .. cpp:function:: void set_titles_only(bool titles_only)
+   .. cpp:function:: void set_presentation_switch_visible(bool shown)
 
-      Whether the search looks at titles only.
+      Whether the Dock or Window button shows (the help system offers it when the program gave it a docked viewer).
+
+   .. cpp:function:: void set_status(std::string text)
+
+      Puts the help system's announcement of a Show me in the status strip,
+      which is a polite live region while it carries one.
 
 
    .. rubric:: Extension points
@@ -462,6 +537,12 @@ gui_forms::HelpBookViewer
 
       Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
+   .. cpp:function:: void on_attached_to_window() override
+
+      *Protected.*
+
+      Shows Print only where the window's host prints.
+
    .. cpp:member:: constexpr bool initialize_tree_after_construction
 
       Default: ``true``.
@@ -470,9 +551,13 @@ gui_forms::HelpBookViewer
 
       The most pages history keeps; the oldest goes first. Default: ``256U``.
 
+   .. cpp:member:: constexpr std::string_view search_page_prefix
+
+      A history entry that is a results page: the prefix, then the query. Default: ``"search:"``.
+
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 28 supported, 0 deferred, 0 excluded, 14 unclassified; 42 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 31 supported, 0 deferred, 0 excluded, 23 unclassified; 54 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -486,10 +571,6 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
    * - property
      - GUI.Forms-only
      - ``book``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``bookmarks``
      - supported
    * - property
      - GUI.Forms-only
@@ -513,6 +594,18 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
      - supported
    * - property
      - GUI.Forms-only
+     - ``dock_site``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``find_bar_visible``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``find_field``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``home_page``
      - unclassified (untested)
    * - property
@@ -533,8 +626,12 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
      - supported
    * - property
      - GUI.Forms-only
-     - ``navigation_width``
+     - ``page_names_control``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``presentation``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``search_field``
@@ -555,13 +652,21 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
      - GUI.Forms-only
      - ``snapshot``
      - supported
-   * - event
+   * - property
      - GUI.Forms-only
-     - ``bookmarks_changed``
+     - ``status_text``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``workspace``
      - supported
    * - event
      - GUI.Forms-only
      - ``built_in_language_requested``
+     - unclassified (untested)
+   * - event
+     - GUI.Forms-only
+     - ``close_requested``
      - unclassified (untested)
    * - event
      - GUI.Forms-only
@@ -577,12 +682,24 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
      - unclassified (untested)
    * - event
      - GUI.Forms-only
+     - ``presentation_requested``
+     - unclassified (untested)
+   * - event
+     - GUI.Forms-only
      - ``print_requested``
      - supported
+   * - event
+     - GUI.Forms-only
+     - ``show_requested``
+     - unclassified (untested)
+   * - event
+     - GUI.Forms-only
+     - ``status_changed``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
-     - ``add_bookmark``
-     - supported
+     - ``adopt_history``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``back``
@@ -590,6 +707,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
    * - method
      - GUI.Forms-only
      - ``forward``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``hide_find``
      - supported
    * - method
      - GUI.Forms-only
@@ -602,7 +723,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
    * - method
      - GUI.Forms-only
      - ``locate``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``open_chooser_entry``
@@ -617,10 +738,6 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
      - supported
    * - method
      - GUI.Forms-only
-     - ``remove_selected_bookmark``
-     - unclassified (untested)
-   * - method
-     - GUI.Forms-only
      - ``select_tab``
      - supported
    * - method
@@ -633,19 +750,35 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 28 s
      - unclassified (untested)
    * - method
      - GUI.Forms-only
-     - ``set_titles_only``
-     - supported
+     - ``set_presentation_switch_visible``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_status``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``show``
      - supported
    * - method
      - GUI.Forms-only
+     - ``show_address``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``show_contents``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
+     - ``show_find``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``show_index``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``show_me``
      - supported
    * - method
      - GUI.Forms-only

@@ -35,7 +35,7 @@
     <flex-panel id="gallery.input.row-1"
         style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <flex-panel id="gallery.input.row-1.left"
-          item-style="flex-grow: 1"
+          item-style="flex-grow: 1; flex-basis: 0px; min-width: 0px"
           style="flex-direction: column; row-gap: 16px">
         <group-box id="gallery.input.target-group"
             text="Pointer events · mouse, touch, pen, gestures"
@@ -58,7 +58,7 @@
               <button id="gallery.input.press"
                   text="Click me"
                   visual-style="command"
-                  item-style="min-width: 160px">
+                  item-style="min-width: 106px">
                 <bind property="command" to="press_"/>
               </button>
               <button id="gallery.input.clear"
@@ -116,8 +116,10 @@
         </group-box>
       </flex-panel>
 
+      <!-- A long event must scroll inside its list without changing
+           either column's place or the pointer target's width. -->
       <group-box id="gallery.input.log-group"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1; flex-basis: 0px; min-width: 0px"
           text="Event log · newest first"
           classes="paper group-caption">
         <flex-panel id="gallery.input.log-group.content"
@@ -126,7 +128,7 @@
             style="flex-direction: column; row-gap: 8px">
           <list-box id="gallery.input.log"
               accessible-name="Pointer event log"
-              item-style="height: 300px"/>
+              item-style="height: 300px; min-width: 0px"/>
           <label id="gallery.input.counters"
               text="No events yet"
               classes="body"

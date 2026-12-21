@@ -147,6 +147,7 @@ RegistrationOutcome check_descriptor(const PrimitiveDescriptor& descriptor) noex
 // that borrows them.
 const engine_primitives::BulgePrimitive bulge_primitive{};
 const engine_primitives::DitheredBulgePrimitive dithered_bulge_primitive{};
+const engine_primitives::DitheredPlatePrimitive dithered_plate_primitive{};
 const engine_primitives::PillPlatePrimitive pill_plate_primitive{};
 const engine_primitives::GoldPlatePrimitive gold_plate_primitive{};
 const engine_primitives::InsetWellPrimitive inset_well_primitive{};
@@ -169,7 +170,7 @@ PrimitiveRegistry make_builtin_registry() {
         &inset_well_primitive,  &etched_divider_primitive, &seam_primitive,       &grip_primitive,
         &material_primitive,    &overlay_shadow_primitive, &sheen_primitive,        &glass_primitive,
         &light_map_primitive,   &lcd_film_primitive,       &lcd_ink_primitive,    &lcd_glass_primitive,
-        &lcd_needle_primitive,
+        &lcd_needle_primitive,  &dithered_plate_primitive,
     };
     PrimitiveRegistry registry{};
     for (const EnginePrimitive* const primitive : first_party) {
@@ -272,22 +273,31 @@ ParameterValidation validate_parameters(const PrimitiveDescriptor& descriptor,
     return ParameterValidation{};
 }
 
-stxlib::Optional<std::size_t> find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept {
-    for (std::size_t index = 0U; index < descriptor.parameters.size(); ++index) {
-        if (descriptor.parameters[index].name == name) {
-            return stxlib::Optional<std::size_t>::of(index);
+stxlib::Optional<PrimitiveParameterIndex> find_parameter(const PrimitiveDescriptor& descriptor,
+                                                         std::string_view name) noexcept {
+    for (const PrimitiveParameterIndex index : PrimitiveParameterIndices(descriptor.parameters.size())) {
+        if (descriptor.parameters[index.value()].name == name) {
+            return stxlib::Optional<PrimitiveParameterIndex>::of(index);
         }
     }
-    return stxlib::Optional<std::size_t>::none();
+    return stxlib::Optional<PrimitiveParameterIndex>::none();
+}
+
+stxlib::Optional<PrimitiveParameterIndex> parameter_at(const PrimitiveDescriptor& descriptor,
+                                                       std::uint64_t position) noexcept {
+    if (position >= descriptor.parameters.size() || position >= maximum_primitive_parameters) {
+        return stxlib::Optional<PrimitiveParameterIndex>::none();
+    }
+    return stxlib::Optional<PrimitiveParameterIndex>::of(PrimitiveParameterIndex(static_cast<std::uint8_t>(position)));
 }
 
 ParameterAssignment set_number_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor,
                                          std::string_view name, double value) noexcept {
-    const stxlib::Optional<std::size_t> index = find_parameter(descriptor, name);
-    if (index.absent() || (*index.value()) >= block.count) {
+    const stxlib::Optional<PrimitiveParameterIndex> index = find_parameter(descriptor, name);
+    if (index.absent() || (*index.value()).value() >= block.count) {
         return ParameterAssignment::unknown_name;
     }
-    const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value())];
+    const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value()).value()];
     if (declaration.kind != PrimitiveParameterKind::number) {
         return ParameterAssignment::wrong_kind;
     }
@@ -297,21 +307,21 @@ ParameterAssignment set_number_parameter(PrimitiveParameterBlock& block, const P
     if (!number_in_range(declaration, value)) {
         return ParameterAssignment::out_of_range;
     }
-    block.values[(*index.value())].number = value;
+    block[(*index.value())].number = value;
     return ParameterAssignment::assigned;
 }
 
 ParameterAssignment set_colour_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor,
                                          std::string_view name, Color value) noexcept {
-    const stxlib::Optional<std::size_t> index = find_parameter(descriptor, name);
-    if (index.absent() || (*index.value()) >= block.count) {
+    const stxlib::Optional<PrimitiveParameterIndex> index = find_parameter(descriptor, name);
+    if (index.absent() || (*index.value()).value() >= block.count) {
         return ParameterAssignment::unknown_name;
     }
-    const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value())];
+    const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value()).value()];
     if (declaration.kind != PrimitiveParameterKind::colour) {
         return ParameterAssignment::wrong_kind;
     }
-    block.values[(*index.value())].colour = value;
+    block[(*index.value())].colour = value;
     return ParameterAssignment::assigned;
 }
 
@@ -327,11 +337,11 @@ stxlib::Optional<std::size_t> find_choice(const PrimitiveParameterDeclaration& d
 
 ParameterAssignment set_choice_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor,
                                          std::string_view name, std::string_view choice) noexcept {
-    const stxlib::Optional<std::size_t> index = find_parameter(descriptor, name);
-    if (index.absent() || (*index.value()) >= block.count) {
+    const stxlib::Optional<PrimitiveParameterIndex> index = find_parameter(descriptor, name);
+    if (index.absent() || (*index.value()).value() >= block.count) {
         return ParameterAssignment::unknown_name;
     }
-    const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value())];
+    const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value()).value()];
     if (declaration.kind != PrimitiveParameterKind::choice) {
         return ParameterAssignment::wrong_kind;
     }
@@ -339,7 +349,7 @@ ParameterAssignment set_choice_parameter(PrimitiveParameterBlock& block, const P
     if (position.absent()) {
         return ParameterAssignment::out_of_range;
     }
-    block.values[(*index.value())].number = static_cast<double>((*position.value()));
+    block[(*index.value())].number = static_cast<double>((*position.value()));
     return ParameterAssignment::assigned;
 }
 

@@ -102,6 +102,14 @@
 # 1027fd9 is stx fontpack-tool-name (the tool renamed stx_fontpack_tool) with STXlib 5a11b87 (fontpack-noimplib).
 # 3d2117a moves its STXlib to 0bd2610 (the executable link rule passes no /implib).
 # dba753d moves it to 3d8ce50 (/noimplib in the link rule; the controlfp read cases).
+# 4410262 (claude/checkpoint-2026-12-20) is the 2026-12-20 checkpoint (owner: everything
+# lands at once): the cascade (framebuffer-host, stack-protector, audio-gf: stxlib::audio
+# installed and exported, export name `audio`) with state-machines and haiku-host, on
+# STXlib 9adbe32: the framebuffer display surface, stack canaries, the stereo SIMD
+# resampler and stxlib::audio's whole-buffer convert_rate, which GUIForms::Audio's mixer
+# converts clips with.
+# e90adf0 is 4410262 with STXlib e6479bc, the checkpoint's own CI fixes (state layout 17).
+# 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
 [stx]
 repository = "malkuth-software/stx"
-commit = "84192cffa0dcb888a43ac2731cbb447d5e74302a"
+commit = "535cbdc509adbccf2b0aa3996a9ccd02f9550d8c"

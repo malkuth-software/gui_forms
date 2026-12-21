@@ -42,6 +42,8 @@
 #include "gui_forms/display/types/display_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
+#include <stxlib/inline_vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -76,8 +78,9 @@ enum class PlanItemFlag : std::uint8_t {
     has_covers = 1U << 1U,
     // A control's entry that holds no chunk for its plane
     // (PlanPicture::missing): one item that draws nothing, so that Gather
-    // reaches the control and the draw's hole check (SurfaceRoot::
-    // check_frame_hole) owes its description.
+    // reaches the control. Under published checking the draw's hole check
+    // (SurfaceRoot::check_frame_hole) fails fast on it; in other builds the
+    // item draws nothing (no repair).
     hole = 1U << 2U,
     // A begin or an end of the draw order's group (a control's content
     // effect), not of a picture's list.
@@ -350,7 +353,8 @@ private:
     std::vector<std::uint32_t> touched_;
     std::vector<std::uint32_t> chosen_;
     std::uint32_t stamp_{};
-    std::array<std::uint32_t, maximum_plan_group_depth> open_{};
+    // link_groups's open groups, innermost last (a push past the depth refuses).
+    stxlib::InlineVector<std::uint32_t, maximum_plan_group_depth> open_{};
     std::size_t hidden_{};
     std::uint32_t levels_{};
     std::uint64_t placed_{};

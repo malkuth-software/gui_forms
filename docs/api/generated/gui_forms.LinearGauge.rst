@@ -16,7 +16,7 @@ gui_forms::LinearGauge
    A bar gauge: the value filling a straight scale from the minimum, with scale marks, alarm segments and the value as text.
 
    .. gf-preview:: controls/linear_gauge
-      :alt: A LinearGauge as the stock specimen shows it, in the windows-professional theme.
+      :alt: A LinearGauge as the stock specimen shows it, in GUI.Theme.
 
    The bar runs along the gauge's ``orientation``: left to right, or bottom to
    top. Scale marks lie beside it every ``tick_frequency``; the alarm ranges (the

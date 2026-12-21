@@ -10,6 +10,7 @@
 //   scanner admits.
 
 #include "../../collections/array.hpp"
+#include <stxlib/inline_vector.hpp>
 #include "layout_style_reader.hpp"
 #include "../style/length_expression_table.hpp"
 
@@ -2597,7 +2598,10 @@ bool read_declaration_value(ValueReader& reader, PropertyId property, LayoutStyl
 // current vocabulary with multiplier 109 over 1,024 buckets. The static check fails on a
 // collision after an edit. A bucket is only a candidate: compare the whole
 // name so unrecognised or non-ASCII input cannot alias a property.
-constexpr std::size_t property_bucket(std::string_view name) noexcept {
+using PropertyBucket = stx::Index<1'024U>;
+using PropertyOrdinal = stx::Index<admitted_property_count>;
+
+constexpr PropertyBucket property_bucket(std::string_view name) noexcept {
     std::size_t key = name.size();
     constexpr std::size_t multiplier = 109U;
     key = (key * multiplier) ^ (static_cast<unsigned char>(name.front()) | 32U);
@@ -2605,7 +2609,7 @@ constexpr std::size_t property_bucket(std::string_view name) noexcept {
     key = (key * multiplier) ^ (static_cast<unsigned char>(name.back()) | 32U);
     key = (key * multiplier) ^ (static_cast<unsigned char>(name[name.size() / 2U]) | 32U);
     key = (key * multiplier) ^ (static_cast<unsigned char>(name[name.size() - 3U]) | 32U);
-    return key % 1'024U;
+    return PropertyBucket::wrapped(key);
 }
 
 using PropertyIndex = stx::Array<std::uint8_t, 1'024U>;
@@ -2613,12 +2617,12 @@ static_assert(admitted_property_count <= 255U);
 
 constexpr PropertyIndex index_properties() noexcept {
     PropertyIndex buckets{};
-    for (std::size_t i = 0; i < admitted_property_count; ++i) {
-        const std::string_view name = admitted_properties.elements[i].name;
+    for (const PropertyOrdinal i : stx::indices<admitted_property_count>()) {
+        const std::string_view name = admitted_properties[i].name;
         if (name.size() < 3U) {
             return {};
         }
-        buckets.elements[property_bucket(name)] = static_cast<std::uint8_t>(i + 1U);
+        buckets[property_bucket(name)] = static_cast<std::uint8_t>(i.value() + 1U);
     }
     return buckets;
 }
@@ -2626,9 +2630,9 @@ constexpr PropertyIndex index_properties() noexcept {
 constexpr PropertyIndex property_index = index_properties();
 
 constexpr bool complete_index() noexcept {
-    for (std::size_t i = 0; i < admitted_property_count; ++i) {
-        const std::string_view name = admitted_properties.elements[i].name;
-        if (name.size() < 3U || property_index.elements[property_bucket(name)] != i + 1U) {
+    for (const PropertyOrdinal i : stx::indices<admitted_property_count>()) {
+        const std::string_view name = admitted_properties[i].name;
+        if (name.size() < 3U || property_index[property_bucket(name)] != i.value() + 1U) {
             return false;
         }
     }
@@ -2640,11 +2644,12 @@ bool find_property(std::string_view written, PropertyId& property) noexcept {
     if (written.size() < 3U) {
         return false;
     }
-    const std::size_t ordinal = property_index.elements[property_bucket(written)];
+    const std::size_t ordinal = property_index[property_bucket(written)];
     if (ordinal == 0U) {
         return false;
     }
-    const PropertyEntry& entry = admitted_properties.elements[ordinal - 1U];
+    // A nonzero bucket holds an ordinal 1 to admitted_property_count (index_properties).
+    const PropertyEntry& entry = admitted_properties[PropertyOrdinal::wrapped(ordinal - 1U)];
     if (!equals_ascii_folded(written, entry.name)) {
         return false;
     }
@@ -2687,8 +2692,10 @@ struct LinearComponent final {
 };
 
 // The nonzero components of a linear length, in the order written back:
-// percent, em, rem, ch, px, dpx. `count` is how many.
-std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearComponent, 6U>& components) {
+// percent, em, rem, ch, px, dpx.
+using LinearComponents = stxlib::InlineVector<LinearComponent, 6U>;
+
+LinearComponents linear_components(const LengthPercentage& value) {
     const stx::Array<LinearComponent, 6U> all{{
         {value.percent, "%"},
         {value.em, "em"},
@@ -2697,28 +2704,28 @@ std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearCo
         {value.length.value(), "px"},
         {value.dpx, "dpx"},
     }};
-    std::size_t count = 0U;
+    LinearComponents components{};
     for (const LinearComponent& component : all) {
         if (component.coefficient == 0.0) {
             continue;
         }
-        components.elements[count] = component;
-        ++count;
+        // At most the six of `all`.
+        static_cast<void>(components.push(component));
     }
-    return count;
+    return components;
 }
 
 // A linear length as a sum without calc(): `4px`, `2em - 4px`, or `0px`.
 void append_linear_sum(std::string& text, const LengthPercentage& value) {
-    stx::Array<LinearComponent, 6U> components{};
-    const std::size_t count = linear_components(value, components);
-    if (count == 0U) {
+    const LinearComponents components = linear_components(value);
+    if (components.empty()) {
         text += "0px";
         return;
     }
-    for (std::size_t index = 0U; index < count; ++index) {
-        const LinearComponent& component = components.elements[index];
-        if (index == 0U) {
+    bool first = true;
+    for (const LinearComponent& component : components) {
+        if (first) {
+            first = false;
             append_number(text, component.coefficient);
         } else {
             text += component.coefficient < 0.0 ? " - " : " + ";
@@ -2729,8 +2736,7 @@ void append_linear_sum(std::string& text, const LengthPercentage& value) {
 }
 
 bool single_component(const LengthPercentage& value) {
-    stx::Array<LinearComponent, 6U> components{};
-    return linear_components(value, components) <= 1U;
+    return linear_components(value).count() <= 1U;
 }
 
 // One entry of the infix stack: its text, and whether it is a sum (which
@@ -2744,39 +2750,40 @@ struct InfixEntry final {
 // calc): terms as linear sums, `a + b`, `(a + b) * f`, `min(a, b)`,
 // `clamp(a, b, c)`. Read again, it gives the same nodes.
 void append_expression(std::string& text, const LengthExpression& expression) {
-    stx::Array<InfixEntry, maximum_length_expression_nodes> stack{};
-    std::size_t depth = 0U;
+    // A push past the bound refuses; operands are the stack's tail, empty
+    // when fewer are held, and an operation short of them writes nothing.
+    stxlib::InlineVector<InfixEntry, maximum_length_expression_nodes> stack{};
     const std::size_t count = std::min<std::size_t>(expression.count, maximum_length_expression_nodes);
     for (std::size_t index = 0U; index < count; ++index) {
         const LengthExpressionNode& node = expression.nodes[index];
         switch (node.operation) {
         case LengthExpressionOperation::term: {
-            if (depth >= stack.size()) {
+            if (stack.full()) {
                 break;
             }
             InfixEntry entry{};
             append_linear_sum(entry.text, node.term);
             entry.sum = !single_component(node.term);
-            stack.elements[depth] = std::move(entry);
-            ++depth;
+            static_cast<void>(stack.push(std::move(entry)));
             break;
         }
         case LengthExpressionOperation::sum: {
-            if (depth < 2U) {
+            const stxlib::MutableView<InfixEntry> pair = stack.tail(2U);
+            if (pair.empty()) {
                 break;
             }
-            InfixEntry& left = stack.elements[depth - 2U];
-            left.text += " + ";
-            left.text += stack.elements[depth - 1U].text;
-            left.sum = true;
-            --depth;
+            pair[0].text += " + ";
+            pair[0].text += pair[1].text;
+            pair[0].sum = true;
+            stack.remove_last();
             break;
         }
         case LengthExpressionOperation::scale: {
-            if (depth < 1U) {
+            InfixEntry* const held = stack.last();
+            if (held == nullptr) {
                 break;
             }
-            InfixEntry& top = stack.elements[depth - 1U];
+            InfixEntry& top = *held;
             std::string scaled{};
             if (top.sum) {
                 scaled += '(';
@@ -2794,24 +2801,24 @@ void append_expression(std::string& text, const LengthExpression& expression) {
         case LengthExpressionOperation::minimum:
         case LengthExpressionOperation::maximum:
         case LengthExpressionOperation::clamp: {
-            const std::size_t operands = node.operation == LengthExpressionOperation::clamp ? 3U : node.operands;
-            if (operands == 0U || operands > depth) {
+            const stxlib::MutableView<InfixEntry> operands =
+                stack.tail(node.operation == LengthExpressionOperation::clamp ? 3U : node.operands);
+            if (operands.empty()) {
                 break;
             }
-            const std::size_t first = depth - operands;
             std::string call = node.operation == LengthExpressionOperation::minimum   ? "min("
                                : node.operation == LengthExpressionOperation::maximum ? "max("
                                                                                        : "clamp(";
-            for (std::size_t operand = first; operand < depth; ++operand) {
-                if (operand != first) {
+            for (stxlib::usize operand = 0U; operand < operands.count(); ++operand) {
+                if (operand != 0U) {
                     call += ", ";
                 }
-                call += stack.elements[operand].text;
+                call += operands[operand].text;
             }
             call += ')';
-            stack.elements[first].text = std::move(call);
-            stack.elements[first].sum = false;
-            depth = first + 1U;
+            operands[0].text = std::move(call);
+            operands[0].sum = false;
+            stack.truncate(stack.count() - operands.count() + 1U);
             break;
         }
         default:
@@ -2819,8 +2826,8 @@ void append_expression(std::string& text, const LengthExpression& expression) {
             break;
         }
     }
-    if (depth != 0U) {
-        text += stack.elements[0].text;
+    if (!stack.empty()) {
+        text += (*stack.begin()).text;
     }
 }
 
@@ -3163,13 +3170,14 @@ constexpr InlineSideNames padding_side_names{"padding-top", "padding-bottom", "p
 template <typename Value>
 bool order_keeps_precedence(const stx::Array<std::uint8_t, 4U>& order, const InlineSides<Value>& logical) noexcept {
     stx::Array<std::uint8_t, 4U> position{};
-    for (std::uint8_t place = 0U; place < 4U; ++place) {
-        position.elements[order.elements[place]] = place;
+    // `order` is a permutation of 0 to 3 (the caller's), so each side lands in its own place.
+    for (const stx::Index<4U> place : stx::indices<4U>()) {
+        position[stx::Index<4U>::wrapped(order[place])] = static_cast<std::uint8_t>(place.value());
     }
-    const std::uint8_t left = position.elements[0];
-    const std::uint8_t right = position.elements[1];
-    const std::uint8_t start = position.elements[2];
-    const std::uint8_t end = position.elements[3];
+    const std::uint8_t left = position.at<0U>();
+    const std::uint8_t right = position.at<1U>();
+    const std::uint8_t start = position.at<2U>();
+    const std::uint8_t end = position.at<3U>();
     if (logical.start_written && ((start > left) != logical.start_after_left ||
                                   (start > right) != logical.start_after_right)) {
         return false;

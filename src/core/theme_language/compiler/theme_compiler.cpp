@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <string>
 #include <utility>
@@ -538,7 +539,7 @@ private:
     [[nodiscard]] bool collect_application_roles();
     // One `color-roles` declaration: `<name> from <built-in role>`, comma
     // separated; false after an error.
-    [[nodiscard]] bool read_application_roles(const SyntaxNode& node);
+    [[nodiscard]] bool read_application_roles(const SyntaxNode& node, std::size_t first);
     // The palette slot `name` (folded) names, a built-in role or an
     // application role, with whether it is a pair; none for another name.
     [[nodiscard]] std::optional<std::size_t> palette_slot(std::string_view name, bool& paired) const noexcept;
@@ -654,7 +655,7 @@ private:
     [[nodiscard]] bool lower_declaration(const SyntaxNode& node, PropertyClass kind,
                                          const PrimitiveSelection& selection);
     [[nodiscard]] bool lower_parameter(const SyntaxNode& node, const PrimitiveDescriptor& descriptor,
-                                       std::size_t parameter);
+                                       PrimitiveParameterIndex parameter);
     [[nodiscard]] bool lower_opacity_or_scale(const SyntaxNode& node, PropertyClass kind);
     [[nodiscard]] bool lower_translate(const SyntaxNode& node);
     [[nodiscard]] bool lower_keyword_property(const SyntaxNode& node, PropertyClass kind);
@@ -885,7 +886,7 @@ private:
     // The band the rule being lowered declares, or none.
     stxlib::Optional<BandDeclaration> band_{};
     // The palette slots the rule being lowered read, one bit a slot.
-    std::uint64_t rule_roles_read_{};
+    PaletteReads rule_roles_read_{};
     // Whether a declaration whose var() reads a name no definition of which
     // holds is left undeclared (a rule's, P12) rather than refused; and
     // whether the value just read was so left.
@@ -1103,6 +1104,7 @@ CompileOutcome CompilePass::run() {
     }
     parameter_names_.reserve(maximum_primitive_parameters);
     motion_.origins.clear();
+    motion_.instant_rules.clear();
     // How the custom properties vary, which the palette's values read;
     // then the palette: a rule reads it wherever its `:root` block is.
     if (!collect_variations()) {
@@ -1212,7 +1214,7 @@ CompileOutcome CompilePass::run() {
     }
     // Each transition takes the state values of the rules refining its own
     // (R2-18).
-    const MotionLoweringOutcome grouped = group_transitions(sheet_, motion_.origins, motion_.problem);
+    const MotionLoweringOutcome grouped = group_transitions(sheet_, motion_.origins, motion_.instant_rules, motion_.problem);
     if (grouped != MotionLoweringOutcome::lowered) {
         MotionLoweringProblem& problem = motion_.problem;
         report(problem.code, problem.token, std::move(problem.detail));
@@ -1264,12 +1266,14 @@ bool CompilePass::lower_media(std::size_t media_index) {
     }
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
+    const std::size_t instant_rules = motion_.instant_rules.size();
     const LoweringBudget budget = budget_;
     if (!lower_media_rules(media_index)) {
         return false;
     }
     sheet_.rules.resize(rules);
     motion_.origins.resize(origins);
+    motion_.instant_rules.resize(instant_rules);
     budget_ = budget;
     return true;
 }
@@ -2277,16 +2281,17 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
 // its last variant that holds, as CSS's later `:root` declaration wins.
 bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     palette_.in_use = palette_.base;
-    rule_roles_read_ = 0U;
+    rule_roles_read_.reset();
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
+    const std::size_t instant_rules = motion_.instant_rules.size();
     const LoweringBudget budget = budget_;
     if (!lower_rule_once(rule_index)) {
         return false;
     }
     palette_.varying.clear();
     for (std::size_t role = 0U; role < palette_slot_count; ++role) {
-        const bool read = (rule_roles_read_ & (std::uint64_t{1} << role)) != 0U;
+        const bool read = rule_roles_read_.test(role);
         if (read && palette_.variants[role].size() > 1U) {
             palette_.varying.push_back(role);
         }
@@ -2314,6 +2319,7 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     if (dominated) {
         sheet_.rules.resize(rules);
         motion_.origins.resize(origins);
+        motion_.instant_rules.resize(instant_rules);
         budget_ = budget;
     }
     const bool muted = diagnostics_.warnings_muted();
@@ -2544,6 +2550,7 @@ bool CompilePass::collect_palette() {
 
 bool CompilePass::collect_application_roles() {
     palette_.application_roles.clear();
+    std::size_t base_roles = 0U;
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
         if (nodes[index].kind != SyntaxNodeKind::style_rule || !selects_root(index)) {
@@ -2558,8 +2565,14 @@ bool CompilePass::collect_application_roles() {
                 continue;
             }
             property_ = "color-roles";
-            if (!read_application_roles(node)) {
+            // Base sheets precede every package. They must not consume
+            // the slots an existing application is entitled to declare.
+            const bool base = in_colour_authority(index);
+            if (!read_application_roles(node, base ? 0U : base_roles)) {
                 return false;
+            }
+            if (base) {
+                base_roles = palette_.application_roles.size();
             }
         }
     }
@@ -2568,7 +2581,7 @@ bool CompilePass::collect_application_roles() {
     return true;
 }
 
-bool CompilePass::read_application_roles(const SyntaxNode& node) {
+bool CompilePass::read_application_roles(const SyntaxNode& node, std::size_t first) {
     const std::uint32_t property = node.tokens.first.value;
     // The words between commas: <name> from <built-in role>.
     std::array<std::uint32_t, 3> words{};
@@ -2617,7 +2630,7 @@ bool CompilePass::read_application_roles(const SyntaxNode& node) {
             report(DiagnosticCode::value_form_not_admitted, words[0], "an application role declared twice");
             return false;
         }
-        if (palette_.application_roles.size() >= maximum_application_colour_roles) {
+        if (palette_.application_roles.size() - first >= maximum_application_colour_roles) {
             report(DiagnosticCode::value_form_not_admitted, words[0],
                    "more than " + std::to_string(maximum_application_colour_roles) + " application roles");
             return false;
@@ -3109,8 +3122,10 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
     if (selection.primitive != nullptr) {
         const PrimitiveDescriptor& descriptor = (*selection.primitive).descriptor();
         const std::string registered = registered_name_from_kebab(folded_);
-        const stxlib::Optional<std::size_t> parameter =
-            registered.empty() ? stxlib::Optional<std::size_t>::none() : find_parameter(descriptor, registered);
+        stxlib::Optional<PrimitiveParameterIndex> parameter = stxlib::Optional<PrimitiveParameterIndex>::none();
+        if (!registered.empty()) {
+            parameter = find_parameter(descriptor, registered);
+        }
         if (parameter.present()) {
             return lower_parameter(node, descriptor, (*parameter.value()));
         }
@@ -3129,7 +3144,7 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
 }
 
 bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescriptor& descriptor,
-                                  std::size_t parameter) {
+                                  PrimitiveParameterIndex parameter) {
     parameter_names_.clear();
     for (const PrimitiveParameterDeclaration& declared : descriptor.parameters) {
         parameter_names_.push_back(declared.name);
@@ -3137,7 +3152,7 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
     if (!read_value(node)) {
         return false;
     }
-    const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter];
+    const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter.value()];
     LoweredDeclaration lowered{};
     lowered.kind = LoweredKind::parameter;
     lowered.parameter = parameter;
@@ -3749,17 +3764,16 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
     const ValueComponent& written = value_.components[function];
     // The function's arguments: its children, each a component or a
     // function with its own; at most three (a colour, a slash, an alpha).
-    std::array<std::size_t, 3> arguments{};
-    std::size_t argument_count = 0U;
+    stxlib::InlineVector<std::size_t, 3> argument_slots{};
     for (std::size_t index = function + 1U; index < written.subtree_end;
          index = value_.components[index].subtree_end) {
-        if (argument_count == arguments.size()) {
+        if (!argument_slots.push(index)) {
             report(DiagnosticCode::value_syntax, value_.components[index].token, clipped_theme_detail(written.text));
             return false;
         }
-        arguments[argument_count] = index;
-        argument_count = argument_count + 1U;
     }
+    const stxlib::View<std::size_t> arguments = argument_slots.view();
+    const std::size_t argument_count = arguments.count();
     for (std::size_t argument = 0U; argument < argument_count; ++argument) {
         const ValueComponent& component = value_.components[arguments[argument]];
         if (component.kind == ValueComponentKind::expression) {
@@ -3873,6 +3887,11 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
                             property == MaterialProperty::edge_shadow || stripe_property(property) ||
                             canvas_property(property);
     const bool named_part = rule_names_parts_only();
+    // A focus mark is an inner focus cue's alone (`::part(row-focus)`).
+    if (property == MaterialProperty::focus_mark && !rule_names_focus_cues_only()) {
+        report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " off a focus cue part");
+        return true;
+    }
     if (part_field && !named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_);
         return true;
@@ -3892,10 +3911,11 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     const bool outline = property == MaterialProperty::outline || property == MaterialProperty::outline_color ||
                          property == MaterialProperty::outline_style || property == MaterialProperty::outline_width ||
                          property == MaterialProperty::outline_offset;
-    const bool cue_outline = outline && rule_names_focus_cues_only();
-    // A named part's font is its own too (Theme::resolve_font with the part).
-    const bool on_named_part =
-        ((text_colour || part_field || part_geometry || font_property_of(property)) && named_part) || cue_outline;
+    const bool cue_outline = (outline || property == MaterialProperty::focus_mark) && rule_names_focus_cues_only();
+    // A named label or row can frost its own ink without giving
+    // every piece of text on the control the same shadow.
+    const bool text_field = text_colour || property == MaterialProperty::text_shadow || font_property_of(property);
+    const bool on_named_part = ((text_field || part_field || part_geometry) && named_part) || cue_outline;
     if (recipe && rule_selects_part() && !on_named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " on a part or a role");
         return true;
@@ -4874,8 +4894,7 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
     }
     // role(<role> [foreground | background]): the role as each scheme's
     // palette gives it.
-    std::array<std::uint32_t, 2> words{};
-    std::size_t count = 0U;
+    stxlib::InlineVector<std::uint32_t, 2> word_slots{};
     for (std::uint32_t index = rest + 1U; index < node.content.end.value; ++index) {
         const TokenKind kind = tokens_.tokens[index].kind;
         if (skipped_token(kind)) {
@@ -4884,13 +4903,13 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
         if (kind == TokenKind::right_paren) {
             break;
         }
-        if (kind != TokenKind::ident || count == words.size()) {
+        if (kind != TokenKind::ident || !word_slots.push(index)) {
             report(DiagnosticCode::value_wrong_kind, index, "role(<role> [foreground | background])");
             return false;
         }
-        words[count] = index;
-        count = count + 1U;
     }
+    const stxlib::View<std::uint32_t> words = word_slots.view();
+    const std::size_t count = words.count();
     if (count == 0U) {
         report(DiagnosticCode::value_wrong_kind, rest, "role(<role> [foreground | background])");
         return false;
@@ -5333,6 +5352,7 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         const bool known =
             colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows" ||
+            name == "selection-field" || name == "show-diagnostics" ||
             name == "splitter-grip-reach" || name == "state-layers" || name == "focus-ring";
         if (!known) {
             report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
@@ -5411,22 +5431,22 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         if (name == "focus-ring") {
             // `focus-ring: <width> <offset>`: the window's focus ring
-            // (gui-study item 26) in physical lengths, two `dpx` lengths
-            // (gui-study item 25), each a whole number of device pixels from
-            // 1 to 64, listed with the sheet's other physical lengths.
+            // (gui-study item 26) in logical lengths (owner ruling,
+            // 2026-12-17: the device-pixel ring was too thin), a width above
+            // 0 and an offset from 0, each up to 16px.
             bool shaped = components.size() == 2U;
             for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
                 const ValueComponent& part = components[at];
-                shaped = part.kind == ValueComponentKind::number && part.unit == ValueUnit::dpx &&
-                         admitted_physical_length(part.number);
+                const bool above_least = at == 0U ? part.number > 0.0 : part.number >= 0.0;
+                shaped = part.kind == ValueComponentKind::number &&
+                         (part.unit == ValueUnit::px || part.unit == ValueUnit::none) &&
+                         std::isfinite(part.number) && above_least && part.number <= maximum_focus_ring_length;
             }
             if (!shaped) {
                 report(DiagnosticCode::value_wrong_kind, property,
-                       "two dpx lengths, each a whole number of device pixels from 1 to 64");
+                       "a width above 0 and an offset from 0, each a length up to 16px");
                 return false;
             }
-            note_physical_length(components[0].token, components[0].number);
-            note_physical_length(components[1].token, components[1].number);
             structure.focus_ring_width = components[0].number;
             structure.focus_ring_offset = components[1].number;
             continue;
@@ -5444,10 +5464,26 @@ bool CompilePass::collect_structure(std::size_t index) {
             structure.splitter_grip_reach = components[0].number;
             continue;
         }
-        // `scroll-arrows: auto | none`.
+        // The remaining structure settings each take one keyword.
         const bool keyword = components.size() == 1U && components[0].kind == ValueComponentKind::keyword;
         if (keyword) {
             fold_ascii(components[0].text, word);
+        }
+        if (name == "show-diagnostics") {
+            if (!keyword || (word != "off" && word != "on")) {
+                report(DiagnosticCode::value_wrong_kind, property, "off or on");
+                return false;
+            }
+            structure.show_diagnostics = word == "on";
+            continue;
+        }
+        if (name == "selection-field") {
+            if (!keyword || (word != "persistent" && word != "follow-pointer")) {
+                report(DiagnosticCode::value_wrong_kind, property, "persistent or follow-pointer");
+                return false;
+            }
+            structure.selection_follows_pointer = word == "follow-pointer";
+            continue;
         }
         if (!keyword || (word != "auto" && word != "none")) {
             report(DiagnosticCode::value_wrong_kind, property, "auto or none");
@@ -6261,6 +6297,9 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         budget_.bytes -= rule_bytes;
         work_.rules_emitted += 1U;
         work_.emitted_bytes += rule_bytes;
+        if (motion_.written.properties_set && motion_.written.properties.empty()) {
+            motion_.instant_rules.push_back(sheet_.rules.size());
+        }
         sheet_.rules.push_back(lowered);
         ThemeRule& rule = sheet_.rules.back();
         rule.selector = selector.selector;

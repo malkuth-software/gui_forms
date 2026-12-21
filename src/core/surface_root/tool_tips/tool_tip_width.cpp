@@ -17,16 +17,12 @@ constexpr double wrap_slack = 1.12;
 // Adds `width` to `candidates` unless it is within half a unit of one
 // there or the array is full.
 void add_candidate(ToolTipWrapCandidates& candidates, double width) noexcept {
-    if (candidates.count >= candidates.widths.size()) {
-        return;
-    }
-    for (std::size_t index = 0U; index < candidates.count; ++index) {
-        if (std::abs(candidates.widths[index] - width) < 0.5) {
+    for (const double known : candidates.widths) {
+        if (std::abs(known - width) < 0.5) {
             return;
         }
     }
-    candidates.widths[candidates.count] = width;
-    ++candidates.count;
+    static_cast<void>(candidates.widths.push(width));
 }
 
 } // namespace

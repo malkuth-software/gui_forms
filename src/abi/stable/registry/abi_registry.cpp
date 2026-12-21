@@ -2,6 +2,7 @@
 
 #include "../../../core/collections/vector.hpp"
 #include "abi_registry.hpp"
+#include "../../caller_buffer.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -1340,13 +1341,10 @@ gf_status write_text(std::string_view text, char* buffer, std::uint64_t capacity
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a text output needs a size output, and a buffer "
                                                       "unless its capacity is zero");
     }
-    const std::uint64_t size = text.size();
-    *required = size;
-    if (capacity < size) {
+    *required = text.size();
+    CallerBuffer output(buffer, capacity);
+    if (output.append(text).refused) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, slot, "the buffer is smaller than the text");
-    }
-    if (size != 0U) {
-        std::memcpy(buffer, text.data(), text.size());
     }
     return GF_STATUS_OK;
 }

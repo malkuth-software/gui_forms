@@ -578,6 +578,18 @@ protected:
     // The shell opens the address in the user's browser or mail program
     // (HostServices::open_url validated it: an http, https or mailto
     // address). ShellExecuteW returns a value above 32 on success.
+    // The common print and page setup dialogs over this window
+    // (windows_printing.cpp).
+    HostPrintResult print_sheets_impl(const HostPrintRequest& request) override {
+        const HostPrintResult printed = gui_forms::host::detail::print_windows_sheets(owner_, request, print_state_);
+        return printed;
+    }
+
+    HostPrintResult show_page_setup_impl() override {
+        const HostPrintResult accepted = gui_forms::host::detail::run_windows_page_setup(owner_, print_state_);
+        return accepted;
+    }
+
     HostServiceStatus open_url_impl(std::string_view url_utf8) override {
         const std::wstring address = wide_from_utf8(url_utf8);
         if (address.empty()) {
@@ -588,6 +600,23 @@ protected:
         return started ? HostServiceStatus{} : HostServiceStatus{HostServiceError::backend_failure};
     }
 #endif
+
+    // CPS_CANCEL: the input method drops its composition string with no
+    // result; the WM_IME_ENDCOMPOSITION it sends then finds the host's
+    // composition closed (WindowsHost::end_host_composition) or, should it
+    // still be marked open, sends a cancel the window drops with no
+    // composition of its own open.
+    void end_composition_impl() noexcept override {
+        if (owner_ == nullptr) {
+            return;
+        }
+        const HIMC context = ImmGetContext(owner_);
+        if (context == nullptr) {
+            return;
+        }
+        static_cast<void>(ImmNotifyIME(context, NI_COMPOSITIONSTR, CPS_CANCEL, 0));
+        static_cast<void>(ImmReleaseContext(owner_, context));
+    }
 
     HostServiceStatus play_sound_cue_impl(
         const HostSoundCueRequest& request) override {
@@ -869,6 +898,11 @@ private:
     std::unique_ptr<gui_forms::host::detail::WindowsToastNotifications> toasts_;
 #endif
     std::array<COLORREF, 16> custom_colors_{};
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+    // The printer, its settings and the page setup's margins the common
+    // dialogs last returned for this window.
+    gui_forms::host::detail::WindowsPrintState print_state_;
+#endif
     // The open message box's request identity; zero while none is open.
     std::uint64_t message_help_request_{};
     // The chrome icons the window shows; destroyed when replaced and at

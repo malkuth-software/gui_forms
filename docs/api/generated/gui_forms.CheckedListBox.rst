@@ -16,7 +16,7 @@ gui_forms::CheckedListBox
    A list box with a check box on each row.
 
    .. gf-preview:: controls/checked_list_box
-      :alt: A CheckedListBox as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CheckedListBox as the stock specimen shows it, in GUI.Theme.
 
    A checked list box lets the user turn each item on or off independently,
    for example to choose which features to install, while keeping the

@@ -251,7 +251,9 @@ bool DockSite::motion_reduced() const noexcept {
 
 // A press on a caption arms a drag of the whole stack (D7-1).
 void DockSite::arm_caption_drag(std::size_t stack, Point local, std::uint64_t pointer_id) {
-    if (drag_.phase != DockDragPhase::idle || stack >= stacks_.size()) {
+    // A locked layout arms no drag: the drop would be refused at apply.
+    if (drag_.phase != DockDragPhase::idle || stack >= stacks_.size() || workspace_ == nullptr ||
+        (*workspace_).layout().user_docking_locked()) {
         return;
     }
     reset_drag();
@@ -267,7 +269,8 @@ void DockSite::arm_caption_drag(std::size_t stack, Point local, std::uint64_t po
 // threshold is the docking drag's at once; a document strip keeps its live
 // slide (tear_off_document_tab ends it when the pointer leaves the strip).
 void DockSite::on_tab_drag(DockNodeId stack, PageDragStart& start) {
-    if (drag_.phase != DockDragPhase::idle || workspace_ == nullptr || start.claimed) {
+    if (drag_.phase != DockDragPhase::idle || workspace_ == nullptr || start.claimed ||
+        (*workspace_).layout().user_docking_locked()) {
         return;
     }
     StackSlot* const slot = slot_for(stack);
@@ -423,7 +426,7 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
 
 bool DockSite::begin_keyboard_move(const DockPanelId& panel) {
     require_mutable();
-    if (workspace_ == nullptr || drag_.phase != DockDragPhase::idle) {
+    if (workspace_ == nullptr || drag_.phase != DockDragPhase::idle || (*workspace_).layout().user_docking_locked()) {
         return false;
     }
     const DockPanelLocation location = (*workspace_).layout().locate(panel);

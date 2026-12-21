@@ -3,7 +3,7 @@
 
 A GUI.Forms theme varies by a window's color scheme, forced colors, reduced motion and
 display resolution, never by size. A theme declares the schemes it has variants for; a
-window whose scheme its theme lacks shows GUI.Forms' own theme in that scheme instead.
+window whose scheme its theme lacks shows GUI.Theme (`gui-theme`) in that scheme instead.
 Windows Forms paints with `SystemColors`, and .NET 9 adds an experimental dark mode
 (`Application.SetColorMode`); GUI.Forms colors come from the theme's roles, in each
 scheme the theme declares.
@@ -59,8 +59,8 @@ group-box::part(face) { background: #eef1f4; }
 - A sheet with dark rules but no dark variant is warned (W402
   `scheme_rules_without_variant`), because those rules then apply nowhere.
 
-A window whose scheme its theme has no variant for shows GUI.Forms' own theme
-(`gui-forms`) in that scheme. `Window::theme_fallback()` says so, the warning W403
+A window whose scheme its theme has no variant for shows GUI.Theme
+(`gui-theme`) in that scheme. `Window::theme_fallback()` says so, the warning W403
 `theme_variant_missing` is written once per theme and scheme, and the colors the
 application set on its controls (`back_color`, `fore_color`, authored surfaces and parts'
 colors) are suspended, because they were chosen against the other theme. Switching back
@@ -102,7 +102,7 @@ python3 tools/relocate_colours.py --sheet themes/my_app/my_app.theme.css \
 
 | Need | Windows Forms | GUI.Forms |
 |---|---|---|
-| A dark mode | `Application.SetColorMode` (.NET 9, experimental), or every color set by hand | `:root { color-scheme: light dark }` and dark rules, or a package on `gui-forms`, whose dark variant is derived |
+| A dark mode | `Application.SetColorMode` (.NET 9, experimental), or every color set by hand | `:root { color-scheme: light dark }` and dark rules, or a package on GUI.Theme, whose authored night palette covers the stock controls |
 | Follow the system's light or dark setting | `SystemColorMode.System` | `set_automatic_colour_scheme(true)` |
 | High contrast | `SystemInformation.HighContrast`, `SystemColors` | `@media (forced-colors: active)`; the high-contrast palette replaces each role |
 | Per-control colors | `BackColor`, `ForeColor` | Rules keyed by stable ID; `back_color` applies, with W404 |

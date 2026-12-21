@@ -57,6 +57,9 @@ gui_forms::SurfaceRoot
       **root** : ``Control::Ptr``, read-only
          The root control given at construction.
 
+      **serial** : ``std::uint64_t``, read-only
+         A number no other root of the process has had or will have (from 1): what a cache keyed on "this root" keys on, since a new root may take a freed one's address.
+
       **client_size** : ``Size``, read-only
          The logical client size. ``resize`` changes it.
 
@@ -302,6 +305,9 @@ gui_forms::SurfaceRoot
          The image registry's revision, resource count, and encoded and decoded
          bytes.
 
+      **pointing_out** : ``Control::Ptr``, read-only
+         The control the ring is lent to, or null.
+
       **last_press_trace** : ``PressTrace``, read-only
          The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
 
@@ -508,9 +514,6 @@ gui_forms::SurfaceRoot
 
       **segment** : ``detail::tracker::Segment``, read-only
          The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-      **frame_holes** : ``std::uint64_t``, read-only
-         How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
 
       **frame_stale_texts** : ``std::uint64_t``, read-only
          How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
@@ -753,6 +756,10 @@ gui_forms::SurfaceRoot
         - Removes an image from the shared registry and retires the retained paint of every window sharing it, so nothing replays the dead image.
       * - :cpp:func:`find <gui_forms::SurfaceRoot::find>`
         - The attached control with the given stable ID, or null.
+      * - :cpp:func:`point_out <gui_forms::SurfaceRoot::point_out>`
+        - Show me (help plan 2.4): lends the focus ring to :cpp:func:`control <gui_forms::SurfaceRoot::control>` (a control of this window) until the next pointer press or key down here, or until ``duration`` has passed: the ring is drawn around it whatever has focus and whether or not the focus cue shows, with the ring's own pulse.
+      * - :cpp:func:`clear_pointed_out <gui_forms::SurfaceRoot::clear_pointed_out>`
+        -  
       * - :cpp:func:`hit_test <gui_forms::SurfaceRoot::hit_test>`
         - The frontmost control eligible for input at a point in window coordinates, searching open overlays first, or null.
       * - :cpp:func:`invalidation_traced <gui_forms::SurfaceRoot::invalidation_traced>`
@@ -965,6 +972,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: Control::Ptr root() const noexcept
 
       The root control given at construction.
+
+   .. cpp:function:: std::uint64_t serial() const noexcept
+
+      A number no other root of the process has had or will have (from 1): what a cache keyed on "this root" keys on, since a new root may take a freed one's address.
 
    .. cpp:function:: Size client_size() const noexcept
 
@@ -1324,6 +1335,10 @@ gui_forms::SurfaceRoot
       The image registry's revision, resource count, and encoded and decoded
       bytes.
 
+   .. cpp:function:: Control::Ptr pointing_out() const noexcept
+
+      The control the ring is lent to, or null.
+
    .. cpp:function:: const PressTrace& last_press_trace() const noexcept
 
       The last primary press's trace (PressTrace): the control it landed on and what the route did with it. Written by every primary press, read by tests and diagnostics; GUI_FORMS_TRACE_PRESS also logs each.
@@ -1608,10 +1623,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
       The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
-
-   .. cpp:function:: std::uint64_t frame_holes() const noexcept
-
-      How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
 
    .. cpp:function:: std::uint64_t frame_stale_texts() const noexcept
 
@@ -2086,6 +2097,12 @@ gui_forms::SurfaceRoot
    .. cpp:function:: Control::Ptr find(std::string_view stable_id) const
 
       The attached control with the given stable ID, or null.
+
+   .. cpp:function:: void point_out(const Control::Ptr& control, FrameInterval duration, std::string_view virtual_item = {})
+
+      Show me (help plan 2.4): lends the focus ring to :cpp:func:`control <gui_forms::SurfaceRoot::control>` (a control of this window) until the next pointer press or key down here, or until ``duration`` has passed: the ring is drawn around it whatever has focus and whether or not the focus cue shows, with the ring's own pulse. Nothing is focused, invoked or invalidated; the ring is the overlay plane's, as focus's is. ``virtual_item``, when not empty, is the stable ID of one of the control's virtual semantic children (a ribbon command) to ring instead of the whole: its bounds are read at each settle, from the layout just committed, so a tab selected to reveal it has laid out first. Null, a dead control or another window's clears it (clear_pointed_out). Root thread.
+
+   .. cpp:function:: void clear_pointed_out()
 
    .. cpp:function:: Control::Ptr hit_test(Point position)
 
@@ -2619,6 +2636,12 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       The focus ring at the settle (gui-study item 26): the part of the focused control its ancestors show now (none when they show none), read from committed geometry after the layout, whether the cue shows and its colours. A ring that moved damages its old and new rectangles in the overlay plane only: no control is invalidated. Arms the pulse wake while a ring shows and motion runs, and disconnects it otherwise. Root thread.
+
+   .. cpp:function:: void point_out_due(FrameTime now)
+
+      *Protected.*
+
+      Show me's deadline (point_out): the ring goes back to focus.
 
    .. cpp:function:: void focus_ring_due(FrameTime now)
 

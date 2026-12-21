@@ -30,8 +30,8 @@
 //
 // - `key` (required): dotted segments of lowercase letters and digits
 //   joined by '-', the first beginning with a letter, at most 64 bytes; not
-//   under `ribbon.` or `bookmarks.` (gui_forms::Settings' own), and no last
-//   segment naming a secret (password, passphrase, secret, token, api-key,
+//   under `ribbon.` (gui_forms::Settings' own), and no last segment naming
+//   a secret (password, passphrase, secret, token, api-key,
 //   private-key). Its C++ member is the key with '.' and '-' spelled '_'
 //   (`editor_tab_width`, `set_editor_tab_width`).
 // - `type` (required): bool, integer, number, text, choice, colour, path.

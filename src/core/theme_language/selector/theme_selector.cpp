@@ -738,14 +738,13 @@ bool SelectorPass::close_group(std::uint32_t closer) {
     product.reserve(left * right);
     for (const Alternative& base : parent.compound) {
         for (const Alternative& argument : arguments.arguments) {
-            if (base.count + argument.count > maximum_simple_selectors) {
+            if (base.simples.count() + argument.simples.count() > maximum_simple_selectors) {
                 report(DiagnosticCode::selector_too_long, closer, std::to_string(maximum_simple_selectors));
                 return false;
             }
             Alternative merged = base;
-            for (std::uint32_t simple = 0U; simple < argument.count; ++simple) {
-                merged.simples[merged.count] = argument.simples[simple];
-                ++merged.count;
+            for (const std::uint32_t simple : argument.simples) {
+                static_cast<void>(merged.simples.push(simple));
             }
             product.push_back(merged);
         }
@@ -910,12 +909,11 @@ bool SelectorPass::add_counted(const Simple& simple, RuleSpecificity counted) {
     workspace_.simples.push_back(simple);
     Frame& frame = workspace_.frames[depth_];
     for (Alternative& alternative : frame.compound) {
-        if (alternative.count == maximum_simple_selectors) {
+        if (alternative.simples.full()) {
             report(DiagnosticCode::selector_too_long, simple.token, std::to_string(maximum_simple_selectors));
             return false;
         }
-        alternative.simples[alternative.count] = position;
-        ++alternative.count;
+        static_cast<void>(alternative.simples.push(position));
     }
     frame.compound_specificity = added(frame.compound_specificity, counted);
     frame.compound_started = true;
@@ -939,8 +937,8 @@ bool SelectorPass::push_ancestor(std::uint32_t at, AncestorCombinator combinator
     RuleAncestor ancestor{};
     ancestor.combinator = combinator;
     const Alternative& compound = frame.compound.front();
-    for (std::uint32_t position = 0U; position < compound.count; ++position) {
-        const Simple& simple = workspace_.simples[compound.simples[position]];
+    for (const std::uint32_t simple_at : compound.simples) {
+        const Simple& simple = workspace_.simples[simple_at];
         if (simple.kind == SimpleKind::control_type) {
             ancestor.control_type = registered_name_from_kebab(simple.name);
         } else if (simple.kind == SimpleKind::stable_id) {
@@ -966,8 +964,8 @@ bool SelectorPass::push_ancestor(std::uint32_t at, AncestorCombinator combinator
 bool SelectorPass::add_exclusion(const Alternative& argument, RuleSelector& selector, bool resolve,
                                  bool& declared) {
     RuleExclusion exclusion{};
-    for (std::uint32_t position = 0U; position < argument.count; ++position) {
-        const Simple& simple = workspace_.simples[argument.simples[position]];
+    for (const std::uint32_t simple_at : argument.simples) {
+        const Simple& simple = workspace_.simples[simple_at];
         const bool local = simple.kind == SimpleKind::control_type || simple.kind == SimpleKind::stable_id ||
                            simple.kind == SimpleKind::style_class || simple.kind == SimpleKind::state ||
                            simple.kind == SimpleKind::custom_state || simple.kind == SimpleKind::family;
@@ -997,8 +995,8 @@ bool SelectorPass::add_exclusion(const Alternative& argument, RuleSelector& sele
     const std::string_view scope_type = own_type ? std::string_view(exclusion.control_type)
                                                  : std::string_view(selector.control_type);
     const std::string_view scope_part = own_type ? std::string_view{} : std::string_view(selector.part);
-    for (std::uint32_t position = 0U; position < argument.count; ++position) {
-        const Simple& simple = workspace_.simples[argument.simples[position]];
+    for (const std::uint32_t simple_at : argument.simples) {
+        const Simple& simple = workspace_.simples[simple_at];
         if (simple.kind != SimpleKind::custom_state || !resolve) {
             continue;
         }
@@ -1071,8 +1069,8 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
     bool names_custom_state = false;
     // Custom states and `:not()`s wait for the second walk below, once the
     // expansion's control type and part are known.
-    for (std::uint32_t position = 0U; position < alternative.count; ++position) {
-        const Simple& simple = workspace_.simples[alternative.simples[position]];
+    for (const std::uint32_t simple_at : alternative.simples) {
+        const Simple& simple = workspace_.simples[simple_at];
         if (simple.kind == SimpleKind::custom_state) {
             names_custom_state = true;
         } else if (simple.kind == SimpleKind::negation) {
@@ -1217,8 +1215,8 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
     // They are resolved only for a selector that may still be appended.
     const bool resolve = !dropped_ && part_declared;
     bool states_declared = true;
-    for (std::uint32_t position = 0U; position < alternative.count; ++position) {
-        const Simple& simple = workspace_.simples[alternative.simples[position]];
+    for (const std::uint32_t simple_at : alternative.simples) {
+        const Simple& simple = workspace_.simples[simple_at];
         if (simple.kind == SimpleKind::negation) {
             for (std::uint32_t argument = 0U; argument < simple.negated_count; ++argument) {
                 const Alternative& negated = workspace_.negated[simple.negated_first + argument];

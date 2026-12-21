@@ -73,6 +73,37 @@ HostServiceStatus HeadlessHostServices::open_url_impl(std::string_view url_utf8)
     opened_urls_.emplace_back(url_utf8);
     return {};
 }
+
+HostPrintResult HeadlessHostServices::print_sheets_impl(const HostPrintRequest& request) {
+    HostPrintResult result{};
+    if (cancel_next_print_) {
+        cancel_next_print_ = false;
+        return result;
+    }
+    PrintedJob job{};
+    job.title = request.title;
+    job.sheet = request.sheet;
+    const std::size_t count = (*request.source).sheet_count();
+    job.sheets.reserve(count);
+    for (std::size_t sheet = 0U; sheet < count; ++sheet) {
+        HostImage image{};
+        if (!(*request.source).render_sheet(sheet, 1.0, image)) {
+            result.status.error = HostServiceError::backend_failure;
+            return result;
+        }
+        job.sheets.push_back(std::move(image));
+    }
+    printed_jobs_.push_back(std::move(job));
+    result.completed = true;
+    return result;
+}
+
+HostPrintResult HeadlessHostServices::show_page_setup_impl() {
+    ++page_setups_;
+    HostPrintResult result{};
+    result.completed = true;
+    return result;
+}
 #endif
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY) || defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)

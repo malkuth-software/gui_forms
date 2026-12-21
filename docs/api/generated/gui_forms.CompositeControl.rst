@@ -16,7 +16,7 @@ gui_forms::CompositeControl
    The control that runs a composite definition: a reusable control written as a ``.control`` document of child controls, properties, rules, commands, events and an optional look.
 
    .. gf-preview:: controls/composite_control
-      :alt: A CompositeControl as the stock specimen shows it, in the windows-professional theme.
+      :alt: A CompositeControl as the stock specimen shows it, in GUI.Theme.
 
    A composite's definition is compiled once, either at build time by
    ``gui_forms_add_control``, which generates a typed class deriving from
@@ -213,7 +213,7 @@ gui_forms::CompositeControl
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 

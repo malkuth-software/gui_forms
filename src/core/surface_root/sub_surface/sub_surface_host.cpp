@@ -254,16 +254,14 @@ void SubSurfaceHost::append_interactions(std::vector<InteractionDeclaration>& in
 void SubSurfaceHost::notice_thread_ended() {
     // A notice of a thread the host has stopped since, or already noticed,
     // or of an earlier thread while a newer one runs, raises nothing.
-    if (!thread_ || end_noticed_) {
+    if (!running_ || (*running_).end_noticed) {
         return;
     }
-    if ((*thread_).state() != SubSurfaceState::failed) {
+    if (running_thread().state() != SubSurfaceState::failed) {
         return;
     }
-    end_noticed_ = true;
-    SubSurfaceStopped ended;
-    ended.state = SubSurfaceState::failed;
-    ended.failure = (*thread_).failure();
+    (*running_).end_noticed = true;
+    const SubSurfaceStopped ended = SubSurfaceStopped::failed(running_thread().failure());
     gui_forms::detail::call_out_last(stopped_, ended);
 }
 
@@ -276,7 +274,7 @@ void SubSurfaceHost::notice_pairing_missed(std::uint64_t epoch) {
 }
 
 void SubSurfaceHost::notice_framebuffer_available() {
-    if (!thread_ || (!framebuffer_missing_ && !text_measure_missing_)) {
+    if (!running_ || (!framebuffer_missing_ && !text_measure_missing_)) {
         return;
     }
     // Sent like an environment change: same size, a new epoch, and the
@@ -322,34 +320,34 @@ std::uint64_t SubSurfaceHost::redraw_all(std::unique_ptr<SubSurfaceContentUpdate
 }
 
 SubSurfaceState SubSurfaceHost::state() const {
-    if (!thread_) {
+    if (!running_) {
         return SubSurfaceState::stopped;
     }
-    const SubSurfaceState state = (*thread_).state();
+    const SubSurfaceState state = running_thread().state();
     return state;
 }
 
 std::string SubSurfaceHost::failure() const {
-    if (!thread_) {
+    if (!running_) {
         return std::string{};
     }
-    std::string failure = (*thread_).failure();
+    std::string failure = running_thread().failure();
     return failure;
 }
 
 SubSurfaceStatistics SubSurfaceHost::statistics() const {
-    if (!thread_) {
+    if (!running_) {
         return SubSurfaceStatistics{};
     }
-    const SubSurfaceStatistics statistics = (*thread_).statistics();
+    const SubSurfaceStatistics statistics = running_thread().statistics();
     return statistics;
 }
 
 WindowDispatcher SubSurfaceHost::dispatcher() const {
-    if (!thread_) {
+    if (!running_) {
         return WindowDispatcher{};
     }
-    const WindowDispatcher dispatcher = (*thread_).dispatcher();
+    const WindowDispatcher dispatcher = running_thread().dispatcher();
     return dispatcher;
 }
 
@@ -359,14 +357,14 @@ void SubSurfaceHost::arrange(Rect final_bounds) {
 }
 
 void SubSurfaceHost::on_paint(Painter& painter, Rect) {
-    if (!surface_) {
+    if (!running_) {
         return;
     }
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
     // A cover reaches past the region; the region cuts it.
     painter.save();
     painter.clip_rect(bounds);
-    painter.draw_live_surface(surface_, placement_.destination, 1.0);
+    painter.draw_live_surface((*running_).surface, placement_.destination, 1.0);
     painter.restore();
 }
 
@@ -452,17 +450,15 @@ void SubSurfaceHost::set_publishes_semantics(bool publishes) {
     }
     publishes_semantics_ = publishes;
     Window* const window = attached_window();
-    if (!publishes && semantics_notice_) {
+    if (!publishes && running_ && (*running_).semantics_notice) {
         // Notices already posted find the listener revoked; the thread posts
         // no more.
-        (*semantics_notice_).revoke();
-        semantics_notice_.reset();
-        if (thread_) {
-            (*thread_).set_semantics_listener(WindowDispatcher{}, std::weak_ptr<SubSurfaceSemanticsListener>{});
-        }
-    } else if (publishes && thread_ && window != nullptr) {
-        semantics_notice_ = gui_forms::detail::make_library_shared<SemanticsNotice>(*this);
-        (*thread_).set_semantics_listener((*window).dispatcher(), semantics_notice_);
+        (*(*running_).semantics_notice).revoke();
+        (*running_).semantics_notice.reset();
+        running_thread().set_semantics_listener(WindowDispatcher{}, std::weak_ptr<SubSurfaceSemanticsListener>{});
+    } else if (publishes && running_ && window != nullptr) {
+        (*running_).semantics_notice = gui_forms::detail::make_library_shared<SemanticsNotice>(*this);
+        running_thread().set_semantics_listener((*window).dispatcher(), (*running_).semantics_notice);
     }
     semantics_.reset();
     // The newest snapshot the running sub-surface published, if any.
@@ -520,7 +516,7 @@ std::vector<SemanticNode> SubSurfaceHost::semantic_virtual_children() const {
 
 bool SubSurfaceHost::on_semantic_child_action(std::string_view stable_id_text, SemanticAction action,
                                               std::string_view value) {
-    if (!publishes_semantics_ || !semantics_ || !thread_) {
+    if (!publishes_semantics_ || !semantics_ || !running_) {
         return false;
     }
     const std::string_view own = stable_id().value();
@@ -546,7 +542,7 @@ bool SubSurfaceHost::on_semantic_child_action(std::string_view stable_id_text, S
     input.semantic.virtual_child = std::string(target.virtual_child);
     input.semantic.action = action;
     input.semantic.value = std::string(value);
-    const std::uint64_t sequence = (*thread_).post_input(input);
+    const std::uint64_t sequence = running_thread().post_input(input);
     if (sequence == 0U) {
         return false;
     }
@@ -563,10 +559,10 @@ bool SubSurfaceHost::on_semantic_child_action(std::string_view stable_id_text, S
 }
 
 void SubSurfaceHost::take_sub_surface_semantics() {
-    if (!thread_) {
+    if (!running_) {
         return;
     }
-    std::shared_ptr<const SemanticSnapshot> taken = (*thread_).take_semantics();
+    std::shared_ptr<const SemanticSnapshot> taken = running_thread().take_semantics();
     if (taken == semantics_) {
         return;
     }
@@ -583,7 +579,7 @@ void SubSurfaceHost::publish_part_geometry(std::span<PartGeometry> geometry) con
     Parts record;
     record.region = PartGeometry::from_bounds(bounds);
     // The composed frame covers the region once there is a surface to show.
-    if (surface_) {
+    if (running_) {
         record.content = PartGeometry::from_bounds(bounds);
     }
     record.focus = PartGeometry::from_bounds(bounds);
@@ -641,7 +637,7 @@ void SubSurfaceHost::forward_pointer(const PointerEvent& event) {
     input.pointer.position = content_point(point_from_window(event.position));
     input.pointer.phase = EventPhase::target;
     input.pointer.handled = false;
-    const std::uint64_t sequence = (*thread_).post_input(input);
+    const std::uint64_t sequence = running_thread().post_input(input);
     if (input.pointer.action != PointerAction::leave) {
         return;
     }
@@ -651,7 +647,7 @@ void SubSurfaceHost::forward_pointer(const PointerEvent& event) {
 }
 
 void SubSurfaceHost::forward_mouse(MouseEventArgs& arguments) {
-    if (!thread_) {
+    if (!running_) {
         return;
     }
     const PointerEvent event = pointer_event_of(arguments);
@@ -684,7 +680,7 @@ void SubSurfaceHost::on_mouse_wheel(MouseEventArgs& arguments) {
 // left the host, or the point where it left the window.
 void SubSurfaceHost::on_mouse_leave() {
     SurfaceRoot* const root = attached_surface_root();
-    if (thread_ && root != nullptr) {
+    if (running_ && root != nullptr) {
         const InteractionSnapshot pointer = (*root).interaction_snapshot();
         PointerEvent leave{};
         leave.action = PointerAction::leave;
@@ -735,10 +731,10 @@ void SubSurfaceHost::hold_capture_for(const PointerEvent& event) {
 }
 
 stxlib::Optional<Rect> SubSurfaceHost::text_input_caret() const {
-    if (!thread_) {
+    if (!running_) {
         return stxlib::Optional<Rect>::none();
     }
-    const stxlib::Optional<Rect> caret = (*thread_).text_input_caret();
+    const stxlib::Optional<Rect> caret = running_thread().text_input_caret();
     if (!caret.present()) {
         return caret;
     }
@@ -747,14 +743,14 @@ stxlib::Optional<Rect> SubSurfaceHost::text_input_caret() const {
 }
 
 void SubSurfaceHost::forward_key(KeyEventArgs& arguments, KeyAction action) {
-    if (!thread_ || arguments.handled || arguments.released_by_deactivation) {
+    if (!running_ || arguments.handled || arguments.released_by_deactivation) {
         return;
     }
     SubSurfaceInput input;
     input.kind = SubSurfaceInputKind::key;
     input.key = key_event_of(arguments, action);
     input.key.handled = false;
-    static_cast<void>((*thread_).post_input(input));
+    static_cast<void>(running_thread().post_input(input));
     arguments.handled = true;
 }
 
@@ -769,14 +765,14 @@ void SubSurfaceHost::on_key_up(KeyEventArgs& arguments) {
 }
 
 void SubSurfaceHost::on_text_input(TextInputEvent& event) {
-    if (!thread_) {
+    if (!running_) {
         return;
     }
     SubSurfaceInput input;
     input.kind = SubSurfaceInputKind::text;
     input.text = event;
     input.text.handled = false;
-    static_cast<void>((*thread_).post_input(input));
+    static_cast<void>(running_thread().post_input(input));
     event.handled = true;
 }
 
@@ -799,7 +795,7 @@ void SubSurfaceHost::on_focus_changed(bool focused) {
 void SubSurfaceHost::update_keyboard_focus(SubSurfaceFocusEntry entry) {
     SurfaceRoot* const root = attached_surface_root();
     bool inside = false;
-    if (thread_ && root != nullptr && (*root).active()) {
+    if (running_ && root != nullptr && (*root).active()) {
         const Control::Ptr focused = (*root).focused_control();
         inside = focused.get() == this;
     }
@@ -814,7 +810,7 @@ void SubSurfaceHost::update_keyboard_focus(SubSurfaceFocusEntry entry) {
     SubSurfaceInput input;
     input.kind = inside ? SubSurfaceInputKind::focus_enter : SubSurfaceInputKind::focus_leave;
     input.focus_entry = entry;
-    const std::uint64_t sequence = (*thread_).post_input(input);
+    const std::uint64_t sequence = running_thread().post_input(input);
     if (inside) {
         return;
     }
@@ -904,7 +900,7 @@ void SubSurfaceHost::receive_alert(const SubSurfaceRequest& request) {
     // The host's root decides: a window shows it, a sub-surface (a nested
     // host) forwards it again.
     SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr || !alert_relay_) {
+    if (root == nullptr || !running_ || !(*running_).alert_relay) {
         ++request_statistics_.declined;
         answer(request.id, SurfaceRequestResult::declined);
         return;
@@ -916,7 +912,7 @@ void SubSurfaceHost::receive_alert(const SubSurfaceRequest& request) {
     content.icon = request.icon;
     content.default_choice = request.default_choice;
     // The sub-surface validated the content as raise_alert does here.
-    const std::uint64_t raised = (*root).raise_alert(shared_from_this(), std::move(content), alert_relay_);
+    const std::uint64_t raised = (*root).raise_alert(shared_from_this(), std::move(content), (*running_).alert_relay);
     RaisedAlert record;
     record.raised = raised;
     record.request = request.id;
@@ -990,14 +986,14 @@ void SubSurfaceHost::revoke_requests(SubSurfaceToolTipOrigin origin) {
 }
 
 void SubSurfaceHost::answer(std::uint64_t id, SurfaceRequestResult result, HostDialogChoice choice) {
-    if (!thread_) {
+    if (!running_) {
         return;
     }
     SurfaceRequestOutcome outcome;
     outcome.id = id;
     outcome.result = result;
     outcome.choice = choice;
-    (*thread_).post_request_outcome(outcome);
+    running_thread().post_request_outcome(outcome);
 }
 
 void SubSurfaceHost::on_window_tool_tip(const ToolTipEvent& change) {
@@ -1049,7 +1045,7 @@ void SubSurfaceHost::configure_region() {
     if (window == nullptr) {
         return;
     }
-    if (!thread_ && !content_) {
+    if (!running_ && !content_) {
         return;
     }
     // The root's placement in the region (stage VA): its logical size and
@@ -1069,7 +1065,7 @@ void SubSurfaceHost::configure_region() {
     placement_ = placement;
     // Per axis (resize rules): only a changed device size or scale
     // reconfigures; a new arrangement at the same size signals nothing.
-    const bool unchanged = thread_ && !environment_changed_ && !redraw_requested_ && pixel_width == pixel_width_ &&
+    const bool unchanged = running_ && !environment_changed_ && !redraw_requested_ && pixel_width == pixel_width_ &&
                            pixel_height == pixel_height_ && scale == configured_scale_ &&
                            logical == configured_logical_;
     if (unchanged) {
@@ -1078,8 +1074,8 @@ void SubSurfaceHost::configure_region() {
         }
         return;
     }
-    const bool started_now = !thread_;
-    if (!thread_) {
+    const bool started_now = !running_;
+    if (!running_) {
         LiveSurfaceDescription description;
         description.width = pixel_width;
         description.height = pixel_height;
@@ -1101,37 +1097,41 @@ void SubSurfaceHost::configure_region() {
         if ((*start_resources).user_theme_policy() == UserThemePolicy::layered) {
             layered_user_theme = (*start_resources).user_theme_ptr();
         }
-        thread_ = std::make_unique<SubSurfaceThread>(std::move(content_), surface, (*start_resources).theme_ptr(),
-                                                     std::move(text_measure), std::move(layered_user_theme));
+        std::unique_ptr<SubSurfaceThread> thread =
+            std::make_unique<SubSurfaceThread>(std::move(content_), surface, (*start_resources).theme_ptr(),
+                                               std::move(text_measure), std::move(layered_user_theme));
+        // The thread and its surface go in together; neither move throws.
+        running_.emplace();
+        (*running_).thread = std::move(thread);
+        (*running_).surface = std::move(surface);
         // From here the start is all or nothing: a helper that fails to be
         // made or handed over (an allocation, a dispatcher refused by a
         // set_* call) stops the thread again, so started() never answers
         // true for a sub-surface without its key return, request target,
         // alert relay and end listener, which a later configure_region
-        // would never add (it starts only while thread_ is null).
+        // would never add (it starts only while nothing runs).
         try {
-            surface_ = std::move(surface);
             text_measure_missing_ = text_measure_missing;
             framebuffer_missing_ = false;
-            key_return_ = gui_forms::detail::make_library_shared<KeyReturn>(*this);
-            (*thread_).set_key_return((*window).dispatcher(), key_return_);
-            request_target_ = gui_forms::detail::make_library_shared<RequestTarget>(*this);
-            alert_relay_ = gui_forms::detail::make_library_shared<AlertRelay>(*this);
-            (*thread_).set_request_target((*window).dispatcher(), request_target_);
+            (*running_).key_return = gui_forms::detail::make_library_shared<KeyReturn>(*this);
+            running_thread().set_key_return((*window).dispatcher(), (*running_).key_return);
+            (*running_).request_target = gui_forms::detail::make_library_shared<RequestTarget>(*this);
+            (*running_).alert_relay = gui_forms::detail::make_library_shared<AlertRelay>(*this);
+            running_thread().set_request_target((*window).dispatcher(), (*running_).request_target);
             pointer_left_sequence_ = 0U;
             focus_left_sequence_ = 0U;
             if (publishes_semantics_) {
-                semantics_notice_ = gui_forms::detail::make_library_shared<SemanticsNotice>(*this);
-                (*thread_).set_semantics_listener((*window).dispatcher(), semantics_notice_);
+                (*running_).semantics_notice = gui_forms::detail::make_library_shared<SemanticsNotice>(*this);
+                running_thread().set_semantics_listener((*window).dispatcher(), (*running_).semantics_notice);
             }
-            notice_dispatcher_ = (*window).dispatcher();
-            end_noticed_ = false;
-            (*thread_).set_end_listener(notice_dispatcher_, notices_);
+            (*running_).notice_dispatcher = (*window).dispatcher();
+            (*running_).end_noticed = false;
+            running_thread().set_end_listener((*running_).notice_dispatcher, notices_);
             // A content that failed before the listener was set posted nothing;
             // a failure after it posts its own notice, and the second of two
-            // finds end_noticed_ set.
-            if ((*thread_).state() == SubSurfaceState::failed) {
-                static_cast<void>(notice_dispatcher_.begin_invoke(PostedEnd(notices_)));
+            // finds end_noticed set.
+            if (running_thread().state() == SubSurfaceState::failed) {
+                static_cast<void>((*running_).notice_dispatcher.begin_invoke(PostedEnd(notices_)));
             }
             keyboard_inside_ = false;
             update_keyboard_focus(SubSurfaceFocusEntry::restore);
@@ -1168,7 +1168,7 @@ void SubSurfaceHost::configure_region() {
     configuration.update = std::move(pending_update_);
     environment_changed_ = false;
     redraw_requested_ = false;
-    (*thread_).configure(std::move(configuration));
+    running_thread().configure(std::move(configuration));
     pixel_width_ = pixel_width;
     pixel_height_ = pixel_height;
     configured_scale_ = scale;
@@ -1184,33 +1184,33 @@ void SubSurfaceHost::configure_region() {
 }
 
 void SubSurfaceHost::stop_thread() noexcept {
-    if (!thread_) {
+    if (!running_) {
         return;
     }
     text_measure_missing_ = false;
     framebuffer_missing_ = false;
     // A start that threw part-way (an allocation, or a dispatcher refused
-    // by a set_* call, after thread_ was assigned) leaves the later helpers
+    // by a set_* call, after the thread was started) leaves the later helpers
     // null, so each is tested before it is revoked (A-gf-core-12-F3).
     // Keys already posted back find the target revoked.
-    if (key_return_) {
-        (*key_return_).revoke();
+    if ((*running_).key_return) {
+        (*(*running_).key_return).revoke();
     }
-    key_return_.reset();
+    (*running_).key_return.reset();
     // Requests already posted find the target revoked; the open ones go
     // (a tooltip showing one closes with the host's overlay or at the next
     // items change).
-    if (request_target_) {
-        (*request_target_).revoke();
+    if ((*running_).request_target) {
+        (*(*running_).request_target).revoke();
     }
-    request_target_.reset();
+    (*running_).request_target.reset();
     requests_.clear();
     // Alerts still waiting are withdrawn; one showing closes into the
     // revoked relay, unanswered.
-    if (alert_relay_) {
-        (*alert_relay_).revoke();
+    if ((*running_).alert_relay) {
+        (*(*running_).alert_relay).revoke();
     }
-    alert_relay_.reset();
+    (*running_).alert_relay.reset();
     SurfaceRoot* const root = attached_surface_root();
     // Withdrawing an alert on the window's thread cannot fail: a throw
     // here is a defect, stopped at the gate.
@@ -1222,32 +1222,37 @@ void SubSurfaceHost::stop_thread() noexcept {
     alerts_.clear();
     // Snapshot notices already posted find the target revoked; the nodes go
     // with the thread.
-    if (semantics_notice_) {
-        (*semantics_notice_).revoke();
+    if ((*running_).semantics_notice) {
+        (*(*running_).semantics_notice).revoke();
     }
-    semantics_notice_.reset();
+    (*running_).semantics_notice.reset();
     semantics_.reset();
     keyboard_inside_ = false;
     pressed_buttons_ = 0U;
     took_capture_ = false;
-    (*thread_).stop();
+    running_thread().stop();
     // `stopped` for this thread, unless its failure was noticed already:
     // posted, so that it is raised after this stop (which may run inside a
     // detach or a set_content), never within it. A post that is refused (the
     // window closed) or cannot allocate raises nothing.
-    if (!end_noticed_) {
-        end_noticed_ = true;
+    if (!(*running_).end_noticed) {
+        (*running_).end_noticed = true;
         try {
-            SubSurfaceStopped ended;
-            ended.state = (*thread_).state();
-            ended.failure = (*thread_).failure();
-            static_cast<void>(notice_dispatcher_.begin_invoke(PostedStop(notices_, std::move(ended))));
+            SubSurfaceStopped ended = running_thread().state() == SubSurfaceState::failed
+                                          ? SubSurfaceStopped::failed(running_thread().failure())
+                                          : SubSurfaceStopped{};
+            static_cast<void>((*running_).notice_dispatcher.begin_invoke(PostedStop(notices_, std::move(ended))));
         } catch (const std::exception&) {
             // Dropped, as the comment above says.
         }
     }
-    notice_dispatcher_ = WindowDispatcher{};
-    thread_.reset();
+    // The surface goes with its thread and helpers, as one (state-machine
+    // audit E4): the host paints nothing and the window no longer places
+    // the last frame over it, as "null content stops it and leaves the
+    // region empty" says.
+    const std::shared_ptr<LiveSurface> surface = std::move((*running_).surface);
+    running_.reset();
+    withdraw_from_window(surface);
     pixel_width_ = 0U;
     pixel_height_ = 0U;
     configured_scale_ = 0.0;

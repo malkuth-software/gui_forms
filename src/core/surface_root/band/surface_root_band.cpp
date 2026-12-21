@@ -43,6 +43,7 @@
 #include <memory>
 #include <numbers>
 #include <optional>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <span>
 #include <stdexcept>
@@ -183,9 +184,10 @@ struct ResolvedBand final {
     Insets reserved{};
     Color rest{transparent_colour};
     Color lit{transparent_colour};
-    bool flashing{};
-    bool cycling{};
-    bool moving{};
+    detail::BandMotion motion{detail::BandMotion::still};
+    [[nodiscard]] bool flashing() const noexcept { return motion == detail::BandMotion::flashing; }
+    [[nodiscard]] bool cycling() const noexcept { return motion == detail::BandMotion::cycling; }
+    [[nodiscard]] bool moving() const noexcept { return motion == detail::BandMotion::moving; }
     double frequency{};
     bool textured{};
     WindowBandState drawn_state{WindowBandState::rest};
@@ -304,6 +306,7 @@ struct OutlinePieces final {
 };
 
 constexpr std::size_t maximum_glint_areas = 16U;
+using GlintAreas = stxlib::InlineVector<Rect, maximum_glint_areas>;
 
 OutlinePiece straight_piece(Point from, Point to) noexcept {
     OutlinePiece piece{};
@@ -349,12 +352,12 @@ Point along_piece(const OutlinePiece& piece, double distance) noexcept {
     return point;
 }
 
-// Appends to `covered` (`count` long, at most maximum_glint_areas) the
+// Appends to `covered` (a push past maximum_glint_areas refuses) the
 // rectangles the outline's part between fractions `from` and `to` (from <=
 // to, both in [0, 1]) covers, each grown by `pad`: a straight run's
 // covered stretch, a corner's whole square.
 void add_outline_span(const OutlinePieces& outline, double from, double to, double pad,
-                      std::array<Rect, maximum_glint_areas>& covered, std::size_t& count) noexcept {
+                      GlintAreas& covered) noexcept {
     const double first = from * outline.total;
     const double last = to * outline.total;
     double reached = 0.0;
@@ -364,7 +367,7 @@ void add_outline_span(const OutlinePieces& outline, double from, double to, doub
         reached = ends;
         const double low = std::max(first, begins);
         const double high = std::min(last, ends);
-        if (high < low || piece.length <= 0.0 || count >= covered.size()) {
+        if (high < low || piece.length <= 0.0) {
             continue;
         }
         Rect area = piece.box;
@@ -374,8 +377,8 @@ void add_outline_span(const OutlinePieces& outline, double from, double to, doub
             area = Rect{std::min(start.x, end.x), std::min(start.y, end.y), std::abs(end.x - start.x),
                         std::abs(end.y - start.y)};
         }
-        covered[count] = Rect{area.x - pad, area.y - pad, area.width + pad * 2.0, area.height + pad * 2.0};
-        ++count;
+        const Rect grown{area.x - pad, area.y - pad, area.width + pad * 2.0, area.height + pad * 2.0};
+        static_cast<void>(covered.push(grown));
     }
 }
 
@@ -535,26 +538,23 @@ void SurfaceRoot::damage_band_glint(const double from_phase, const double to_pha
     const double pad = half + 1.0 + (scale_ > 0.0 ? 1.0 / scale_ : 1.0);
     double start = to_phase - span;
     start = start - std::floor(start);
-    std::array<Rect, maximum_glint_areas> covered{};
-    std::size_t count = 0U;
-    add_outline_span(pieces, start, std::min(start + span, 1.0), pad, covered, count);
+    GlintAreas covered{};
+    add_outline_span(pieces, start, std::min(start + span, 1.0), pad, covered);
     if (start + span > 1.0) {
-        add_outline_span(pieces, 0.0, start + span - 1.0, pad, covered, count);
+        add_outline_span(pieces, 0.0, start + span - 1.0, pad, covered);
     }
     // Each covered piece cut to the strips it lies in: only band pixels.
     const std::array<Rect, 4> strips = band_reach_strips(widths);
-    std::array<Rect, maximum_glint_areas * 4U> areas{};
-    std::size_t area_count = 0U;
-    for (std::size_t index = 0U; index < count; ++index) {
+    stxlib::InlineVector<Rect, maximum_glint_areas * 4U> areas{};
+    for (const Rect& piece : covered) {
         for (const Rect& strip : strips) {
-            const Rect area = Rect::intersection(covered[index], strip);
-            if (!area.empty() && area_count < areas.size()) {
-                areas[area_count] = area;
-                ++area_count;
+            const Rect area = Rect::intersection(piece, strip);
+            if (!area.empty()) {
+                static_cast<void>(areas.push(area));
             }
         }
     }
-    damage_band_areas(std::span<const Rect>(areas.data(), area_count));
+    damage_band_areas(std::span<const Rect>(areas.begin(), areas.count()));
 }
 
 void SurfaceRoot::damage_band_areas(const std::span<const Rect> areas) {
@@ -639,9 +639,10 @@ void SurfaceRoot::refresh_band() {
                 const ActiveBorderPose pose = limited_band_motion(resolved.lit, resolved.rest, motion,
                                                                   appearance.frequency,
                                                                   motion_clock_.ambient_suppressed());
-                resolved.flashing = pose.motion == ActiveBorderMotion::flashing;
-                resolved.cycling = pose.motion == ActiveBorderMotion::cycling;
-                if (resolved.flashing || resolved.cycling) {
+                resolved.motion = pose.motion == ActiveBorderMotion::flashing  ? detail::BandMotion::flashing
+                                  : pose.motion == ActiveBorderMotion::cycling ? detail::BandMotion::cycling
+                                                                               : detail::BandMotion::still;
+                if (resolved.flashing() || resolved.cycling()) {
                     resolved.frequency = pose.frequency;
                 }
             }
@@ -658,9 +659,10 @@ void SurfaceRoot::refresh_band() {
                 if (patterned) {
                     resolved.drawn_state = appearance.state;
                 }
-                resolved.moving = patterned && !motion_clock_.ambient_suppressed() &&
-                                  frequency >= minimum_active_border_frequency;
-                if (resolved.moving) {
+                const bool moves = patterned && !motion_clock_.ambient_suppressed() &&
+                                   frequency >= minimum_active_border_frequency;
+                resolved.motion = moves ? detail::BandMotion::moving : detail::BandMotion::still;
+                if (resolved.moving()) {
                     resolved.frequency = frequency;
                 }
             }
@@ -668,29 +670,31 @@ void SurfaceRoot::refresh_band() {
         resolved.reserved = snapped_band_edges(asked, scale_);
         if (!any_edge(resolved.reserved)) {
             resolved.textured = false;
-            resolved.moving = false;
+            if (resolved.moving()) {
+                resolved.motion = detail::BandMotion::still;
+            }
         }
     }
 
-    const bool was_cycling = band_.cycling;
-    const bool was_moving = band_.moving;
+    const bool was_cycling = band_.cycling();
+    const bool was_moving = band_.moving();
     const bool pattern_changed = band_.drawn_state != resolved.drawn_state;
-    if (resolved.moving && !(was_moving && band_.frequency == resolved.frequency)) {
+    if (resolved.moving() && !(was_moving && band_.frequency == resolved.frequency)) {
         // A march or sweep starts, or changes speed, from where it stands.
         const std::chrono::duration<double> into(band_.motion_phase / resolved.frequency);
         band_.motion_start = motion_clock_.now() - std::chrono::duration_cast<FrameInterval>(into);
     }
-    if (!resolved.flashing) {
+    if (!resolved.flashing()) {
         band_.lit_phase = true;
     }
     Color drawn = resolved.lit;
     if (band_.appearance.state == WindowBandState::rest) {
         drawn = resolved.rest;
     }
-    if (resolved.flashing && !band_.lit_phase) {
+    if (resolved.flashing() && !band_.lit_phase) {
         drawn = resolved.rest;
     }
-    if (resolved.cycling && was_cycling && band_.frequency == resolved.frequency) {
+    if (resolved.cycling() && was_cycling && band_.frequency == resolved.frequency) {
         // A running cycle keeps its phase.
         const std::chrono::duration<double> elapsed = motion_clock_.now() - band_.cycle_start;
         ActiveBorderPose pose{};
@@ -699,7 +703,7 @@ void SurfaceRoot::refresh_band() {
         pose.motion = ActiveBorderMotion::cycling;
         pose.frequency = resolved.frequency;
         drawn = active_border_colour_at(pose, elapsed.count());
-    } else if (resolved.cycling) {
+    } else if (resolved.cycling()) {
         // A cycle starts lit, now.
         band_.cycle_start = motion_clock_.now();
     }
@@ -714,9 +718,7 @@ void SurfaceRoot::refresh_band() {
     band_.rest = resolved.rest;
     band_.lit = resolved.lit;
     band_.drawn = drawn;
-    band_.flashing = resolved.flashing;
-    band_.cycling = resolved.cycling;
-    band_.moving = resolved.moving;
+    band_.motion = resolved.motion;
     band_.drawn_state = resolved.drawn_state;
     band_.frequency = resolved.frequency;
     band_.textured = resolved.textured;
@@ -736,19 +738,19 @@ void SurfaceRoot::refresh_band() {
         damage_band_strips(band_.reserved);
     }
 
-    if (!band_.flashing && !band_.cycling && !band_.moving) {
+    if (!band_.flashing() && !band_.cycling() && !band_.moving()) {
         band_.flash_wake.disconnect();
         return;
     }
     // A motion that changed kind waits a whole step of the new kind.
-    if (band_.cycling != was_cycling || band_.moving != was_moving) {
+    if (band_.cycling() != was_cycling || band_.moving() != was_moving) {
         band_.flash_wake.disconnect();
     }
     if (band_.flash_wake.connected()) {
         return;
     }
     const FrameInterval step =
-        band_.cycling || band_.moving ? band_cycle_interval() : band_flash_half_period(band_.frequency);
+        band_.cycling() || band_.moving() ? band_cycle_interval() : band_flash_half_period(band_.frequency);
     const FrameTime next = motion_clock_.now() + step;
     // The band's motion is ambient: it never holds the window from
     // settling (next_settling_wake), whatever runs it.
@@ -757,10 +759,10 @@ void SurfaceRoot::refresh_band() {
 
 void SurfaceRoot::band_flash_due(FrameTime now) {
     band_.flash_wake.disconnect();
-    if ((!band_.flashing && !band_.cycling && !band_.moving) || !any_edge(band_.reserved)) {
+    if ((!band_.flashing() && !band_.cycling() && !band_.moving()) || !any_edge(band_.reserved)) {
         return;
     }
-    if (band_.moving) {
+    if (band_.moving()) {
         // The pattern's place on the motion clock: a fraction of a cycle.
         const std::chrono::duration<double> elapsed = now - band_.motion_start;
         const double cycles = elapsed.count() * band_.frequency;
@@ -773,7 +775,7 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
         band_.flash_wake = request_ambient_wake(next_band_step(band_.motion_start, now), BandFlashWake{this});
         return;
     }
-    if (band_.cycling) {
+    if (band_.cycling()) {
         ActiveBorderPose pose{};
         pose.lit = band_.lit;
         pose.alternate = band_.rest;
@@ -894,7 +896,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const 
             }
             const detail::PaintPlacement placement = detail::picture_placement(scale, Point{}, true, rectangle);
             if (patterned) {
-                write_band_pattern(writer, placement, outline.view(), width, band_.rest, band_.lit, band_.moving,
+                write_band_pattern(writer, placement, outline.view(), width, band_.rest, band_.lit, band_.moving(),
                                    band_.motion_phase);
             } else if (rounded) {
                 // One stroke along the window's rounded outline, as
@@ -933,7 +935,7 @@ void SurfaceRoot::paint_band_pattern(Painter& candidate, PaintPathView outline, 
     StrokeStyle base{};
     base.width = width;
     base.join = StrokeJoin::round;
-    if (!band_.moving) {
+    if (!band_.moving()) {
         // Motion stilled (reduced motion, ambient motion off, occluded):
         // a tint change in place of the glint.
         base.color = mixed_colour(band_.rest, band_.lit, band_still_tint);

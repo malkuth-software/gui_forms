@@ -16,7 +16,7 @@ gui_forms::BreadcrumbTrail
    A location bar that shows the path to the current place as clickable segments.
 
    .. gf-preview:: controls/breadcrumb_trail
-      :alt: A BreadcrumbTrail as the stock specimen shows it, in the windows-professional theme.
+      :alt: A BreadcrumbTrail as the stock specimen shows it, in GUI.Theme.
 
    A breadcrumb trail shows a path, such as the folders from the root to the
    current folder, as a row of connected segments, the last one in bold.
@@ -368,7 +368,7 @@ gui_forms::BreadcrumbTrail
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: void on_key_preview(KeyEvent& event) override
 

@@ -16,7 +16,7 @@ gui_forms::RibbonToolTip
    A provider of enhanced tooltips: a title, a description, a shortcut, an image, why a command is unavailable, and an F1 help topic.
 
    .. gf-preview:: controls/ribbon_tool_tip
-      :alt: A RibbonToolTip as the stock specimen shows it, in the windows-professional theme.
+      :alt: A RibbonToolTip as the stock specimen shows it, in GUI.Theme.
 
    A ribbon tool tip belongs to one window. It holds content for a whole
    control (:cpp:func:`set_tool_tip <gui_forms::RibbonToolTip::set_tool_tip>`) or for one item of a :cpp:class:`ToolStrip <gui_forms::ToolStrip>` or
@@ -148,7 +148,7 @@ gui_forms::RibbonToolTip
 
       std::shared_ptr<gf::Command> bold = std::make_shared<gf::Command>("format.bold", "Bold");
       (*bold).set_description("Make the selected text bold.");
-      (*bold).set_shortcut("Ctrl+B");
+      (*bold).set_declared_shortcut("Ctrl+B");
       std::shared_ptr<gf::Command> paste = std::make_shared<gf::Command>("edit.paste", "Paste");
       (*paste).set_availability_reason("The Clipboard is empty.");
       (*paste).set_enabled(false);

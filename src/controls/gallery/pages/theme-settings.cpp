@@ -1,11 +1,12 @@
 #include "../../../core/collections/array.hpp"
 #include "pages.hpp"
+#include "gallery.hpp"
 
-#include "gallery_theme_package.hpp"
 #include "theme-settings_form.hpp"
 
-#include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
+#include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/group_box.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -23,41 +24,57 @@ namespace gui_forms::gallery::pages {
 
 namespace {
 
-// One row of the theme list: gui-forms, then every built-in theme in the
-// registry's order (built_in_themes), so a theme folder added to or removed
-// from assets/themes is followed with no change here. Two kinds of row are
-// named on purpose: the Gallery's two bases (gui-forms and
-// windows-professional), onto which the page compiles the Gallery's own
-// theme package, and the three themes derived from an accent (lodestone,
-// candy, gui-material), which the page's seed editor and tint rebuild.
+// The list, command strip and workspace picker follow the same registry.
 struct ThemeRow final {
     std::string id{};
-    // The base the Gallery's package compiles onto, for the two bases.
-    std::optional<ThemeBase> gallery_base{};
     // The derivation the seed editor drives, for the seeded themes.
     std::optional<FamiliarTheme> seeded{};
 };
 
 [[nodiscard]] bool seeded_theme(const FamiliarTheme theme) noexcept {
-    return theme == FamiliarTheme::lodestone || theme == FamiliarTheme::candy || theme == FamiliarTheme::gui_material;
+    return theme == FamiliarTheme::gui_theme;
 }
 
 [[nodiscard]] std::vector<ThemeRow> theme_rows() {
     std::vector<ThemeRow> rows{};
-    rows.push_back(ThemeRow{.id = "gui-forms", .gallery_base = ThemeBase::gui_forms, .seeded = std::nullopt});
+    rows.reserve(built_in_themes().size());
     for (const BuiltInTheme& theme : built_in_themes()) {
         ThemeRow row{};
         row.id = std::string(theme.id);
         const FamiliarTheme* const familiar = theme.familiar.value();
-        if (familiar != nullptr && *familiar == FamiliarTheme::windows_professional) {
-            row.gallery_base = ThemeBase::windows_professional;
-        }
         if (familiar != nullptr && seeded_theme(*familiar)) {
             row.seeded = *familiar;
         }
         rows.push_back(std::move(row));
     }
     return rows;
+}
+
+// Synchronising the two selectors is a projection, never a second
+// request. A nested change restores its caller's synchronization state.
+class ReflectControls final {
+public:
+    explicit ReflectControls(bool& flag) noexcept : flag_(flag), saved_(flag) { flag_ = true; }
+    ~ReflectControls() { flag_ = saved_; }
+    ReflectControls(const ReflectControls&) = delete;
+    ReflectControls& operator=(const ReflectControls&) = delete;
+    ReflectControls(ReflectControls&&) = delete;
+    ReflectControls& operator=(ReflectControls&&) = delete;
+private:
+    bool& flag_;
+    bool saved_;
+};
+
+constexpr std::array<Color, 11> hints{{
+    Color::rgba(50, 108, 180), Color::rgba(80, 96, 177), Color::rgba(133, 83, 166),
+    Color::rgba(177, 69, 105), Color::rgba(183, 75, 65), Color::rgba(180, 99, 45),
+    Color::rgba(171, 127, 34), Color::rgba(115, 137, 54), Color::rgba(49, 133, 84),
+    Color::rgba(23, 127, 122), Color::rgba(28, 124, 157)}};
+constexpr std::size_t first_hint = 2U;
+constexpr std::size_t custom_hint = first_hint + hints.size();
+
+Color theme_seed(FamiliarTheme which) noexcept {
+    return which == FamiliarTheme::gui_theme ? GuiThemeSeed{}.accent : Color{};
 }
 
 // Where the selected theme shows.
@@ -77,9 +94,8 @@ enum class SchemeChoice : std::uint8_t { light, dark, high_contrast };
 
 // Owns the theme-settings page that demo/pages/theme-settings.form
 // describes, and applies its choices to the running Gallery:
-//   - a theme from the list, built on first use and kept (the two Gallery
-//     bases are compiled into the window's resources, so their images live
-//     with them; the familiar themes are process-wide builds);
+//   - a registered theme, built on first use and kept until its accent
+//     or interaction treatment changes;
 //   - the scope: the resources' theme (every window sharing them), this
 //     window's theme override (Part K), or the preview group's control
 //     override. A wider scope clears the narrower overrides, so what it
@@ -103,7 +119,7 @@ private:
 
     void mount_document(const std::shared_ptr<Surface>& body);
     [[nodiscard]] Window* window() const noexcept;
-    [[nodiscard]] std::shared_ptr<const Theme> build_theme(Window& window, std::size_t slot);
+    [[nodiscard]] std::shared_ptr<const Theme> build_theme(std::size_t slot);
     // The seeded derivation the selected row shows, if any.
     [[nodiscard]] std::optional<FamiliarTheme> selected_seeded() const noexcept;
     [[nodiscard]] ThemeScope scope() const noexcept;
@@ -121,47 +137,49 @@ private:
     void on_follow_host(bool follow);
     void on_restore();
     void on_seed_changed(Color seed);
-    void on_tint_changed(double tint);
+    void reset_accent();
+    [[nodiscard]] Color seed_for(FamiliarTheme choice) const;
+    void choose_theme();
+    void choose_accent();
+    void choose_appearance();
+    void preview_appearance();
+    void on_accent_list_changed(bool open);
+    void show_colour_picker();
+    void choose_colour(Color seed);
+    void choose_scheme();
+    void show_diagnostics(bool checked);
+    void reflect_scheme(const PresentationSettings& settings);
+    void reflect_theme(const Theme& theme);
+    void offer_accent();
     void rebuild_seeded();
     std::shared_ptr<const Theme> build_seeded(std::size_t slot);
     void on_host_accent(bool follow);
-    void reseed_running(bool follow);
     void on_system_colours(const SystemColourHints& hints);
 
     // The shell's page context, which owns this page (its components): an
     // observation, so no cycle. Its `compiled` GalleryContext shows a
     // theme in the Gallery window alone (show_window_theme).
     std::weak_ptr<PageContext> context_{};
-    Command restore_{"gallery.theme-settings.restore.command", "Restore the Gallery theme"};
+    Command restore_{"gallery.theme-settings.restore.command", "Restore starting theme"};
     Value<bool> follow_host_{false};
-    // candy's tint strength, 0 to 100 (the tint track bar binds it).
-    Value<double> tint_{50.0};
     // Whether the seed is the host's accent (the check box binds it).
-    Value<bool> host_accent_{true};
+    Value<bool> host_accent_{false};
+    // The command strip shares the same selection and seed as this page.
+    std::shared_ptr<ComboBox> quick_theme_{};
+    std::shared_ptr<ComboBox> quick_accent_{};
+    std::shared_ptr<ComboBox> quick_appearance_{};
+    GuiThemeMode appearance_{GuiThemeMode::depth};
+    std::shared_ptr<ColorValueEditor> quick_colour_{};
+    std::shared_ptr<ComboBox> quick_scheme_{};
+    std::shared_ptr<CheckBox> outlines_{};
     // Declared after the Command and the Value its controls bind, so it is
     // released first.
     ThemeSettingsDocument<ThemeSettingsPage> document_{};
-    // lodestone built from the seed editor's colour, kept with its sheets
-    // (the build owns them); null until the seed is first changed, when
-    // the default seed's build (FamiliarTheme::lodestone) stands.
-    std::unique_ptr<PerceptualThemeBuild> seeded_{};
-    // The running theme rebuilt by the accent switch (reseed_running), kept
-    // as the page's other builds are.
-    std::unique_ptr<PerceptualThemeBuild> running_{};
-    std::unique_ptr<PerceptualThemeBuild> candied_{};
-    std::unique_ptr<PerceptualThemeBuild> materialed_{};
-    // Whether the page listens to the resources' colour hints.
-    bool host_colours_subscribed_{};
-    // Whether the seed or tint has changed since the start: the seeded themes
-    // are then built from them when chosen (build_seeded), not from their
-    // defaults.
-    bool seeded_from_editor_{};
-    // Set while the page writes the seed editor itself (the host's accent,
-    // a theme's own colour), so that only the user's edits count as edited.
-    bool setting_seed_{};
-    // Whether the user has typed a seed since the switch was last turned
-    // off: the seeded themes then take it instead of their own colours.
-    bool edited_seed_{};
+    bool reflecting_{};
+    bool picker_requested_{};
+    // Empty for the theme default or a host hint. A user colour stays
+    // selected across page and theme changes until reset.
+    std::optional<Color> manual_{};
     // The list's rows (theme_rows), and their built themes, null until
     // first chosen.
     std::vector<ThemeRow> rows_{theme_rows()};
@@ -184,10 +202,47 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     mount_document(body);
     themes_.resize(rows_.size());
     std::vector<std::string> offered{};
-    for (const ThemeRow& row : rows_) {
-        offered.push_back(row.id);
+    for (const BuiltInTheme& row : built_in_themes()) {
+        offered.emplace_back(row.title);
+    }
+    if ((*context).compiled && (*(*context).compiled).window != nullptr) {
+        GalleryWindow& shell = *(*(*context).compiled).window;
+        quick_theme_ = shell.gallery_command_theme;
+        quick_accent_ = shell.gallery_command_accent;
+        quick_appearance_ = shell.gallery_command_appearance;
+        quick_colour_ = shell.gallery_command_colour;
+        quick_scheme_ = shell.gallery_command_scheme;
+        outlines_ = shell.gallery_diagnostics_outlines;
+        on((*outlines_).checked_changed(), *this, &ThemeSettingsPage::show_diagnostics);
+        std::vector<std::string> titles{};
+        titles.reserve(rows_.size());
+        for (const BuiltInTheme& theme : built_in_themes()) {
+            titles.emplace_back(theme.title);
+        }
+        // Both selectors fit the available height of the Gallery at
+        // its standard text scale. The control clips to the work area.
+        (*quick_theme_).maximum_drop_down_items = titles.size();
+        (*quick_accent_).maximum_drop_down_items = (*quick_accent_).items.read().size();
+        (*quick_theme_).items = std::move(titles);
+        (*quick_theme_).selected_index = stxlib::Optional<std::size_t>::of(0U);
+        (*quick_accent_).enabled = false;
+        (*quick_colour_).enabled = false;
+        reflect_scheme(shell.presentation_settings());
+        on((*quick_theme_).selected_index_changed(), *this, &ThemeSettingsPage::choose_theme);
+        on((*quick_accent_).selected_index_changed(), *this, &ThemeSettingsPage::choose_accent);
+        on((*quick_appearance_).selected_index_changed(), *this, &ThemeSettingsPage::choose_appearance);
+        on((*quick_accent_).drop_down_changed(), *this, &ThemeSettingsPage::on_accent_list_changed);
+        on((*quick_colour_).value_changed(), *this, &ThemeSettingsPage::choose_colour);
+        on((*quick_scheme_).selected_index_changed(), *this, &ThemeSettingsPage::choose_scheme);
+        on(shell.presentation_changed(), *this, &ThemeSettingsPage::reflect_scheme);
+        on(shell.theme_changed(), *this, &ThemeSettingsPage::reflect_theme);
     }
     (*document_.gallery_theme_settings_themes).items = std::move(offered);
+    (*document_.gallery_theme_settings_themes).select_index(0U);
+    on((*document_.gallery_theme_settings_show_diagnostics).checked_changed(), *this,
+       &ThemeSettingsPage::show_diagnostics);
+    on((*document_.gallery_theme_settings_appearance).selected_index_changed(), *this,
+       &ThemeSettingsPage::preview_appearance);
     on((*document_.gallery_theme_settings_themes).selection_changed(), *this,
        &ThemeSettingsPage::on_theme_selected);
     const stx::Array<std::shared_ptr<RadioButton>, 3> schemes{
@@ -205,13 +260,300 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     on(follow_host_.changed(), *this, &ThemeSettingsPage::on_follow_host);
     on(restore_.invoked(), *this, &ThemeSettingsPage::on_restore);
     ColorValueEditor& seed = *document_.gallery_theme_settings_preview_seed;
-    seed.value = PerceptualSeed{}.accent;
-    // Following the host's accent by default: the program theme follows it
-    // (ApplicationResources::install_host_accent_theme), and the editor waits.
+    seed.value = GuiThemeSeed{}.accent;
+    // A fixed accent is reproducible across hosts. System tracking is opt-in.
     seed.enabled = !host_accent_.get();
     on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
-    on(tint_.changed(), *this, &ThemeSettingsPage::on_tint_changed);
+    on((*document_.gallery_theme_settings_preview_reset_accent).clicked(), *this, &ThemeSettingsPage::reset_accent);
     on(host_accent_.changed(), *this, &ThemeSettingsPage::on_host_accent);
+    if ((*context).compiled && (*(*context).compiled).window != nullptr) {
+        Window& shell = *(*(*context).compiled).window;
+        on((*shell.resources()).system_colour_hints_changed(), *this, &ThemeSettingsPage::on_system_colours);
+        reflect_theme(shell.theme());
+    } else {
+        offer_accent();
+    }
+}
+
+Color ThemeSettingsPage::seed_for(FamiliarTheme choice) const {
+    const Color own = theme_seed(choice);
+    Window* const target = window();
+    if (host_accent_.get() && target != nullptr) {
+        return (*(*target).resources()).system_colour_hints().accent.value_or(own);
+    }
+    return manual_.value_or(own);
+}
+
+void ThemeSettingsPage::offer_accent() {
+    const std::optional<FamiliarTheme> choice = selected_seeded();
+    const bool host = host_accent_.get();
+    ReflectControls reflecting(reflecting_);
+    const std::size_t treatment = appearance_ == GuiThemeMode::color ? 1U : 0U;
+    ComboBox& appearance = *document_.gallery_theme_settings_appearance;
+    appearance.enabled = choice.has_value();
+    appearance.selected_index = stxlib::Optional<std::size_t>::of(treatment);
+    const bool editable = choice.has_value() && appearance_ == GuiThemeMode::color;
+    (*document_.gallery_theme_settings_preview_seed).enabled = editable && !host;
+    (*document_.gallery_theme_settings_preview_host_accent).enabled = editable;
+    (*document_.gallery_theme_settings_preview_reset_accent).enabled = editable;
+    const bool global = scope() != ThemeScope::preview;
+    if (quick_accent_ && global) {
+        const std::size_t slot = (*quick_theme_).selected_index.read().value_or(rows_.size());
+        const bool merged = slot < rows_.size() && rows_[slot].seeded.has_value();
+        const bool visible = merged && appearance_ == GuiThemeMode::color;
+        (*quick_accent_).visible = visible;
+        (*quick_colour_).visible = visible;
+        (*quick_accent_).enabled = visible;
+        (*quick_colour_).enabled = visible;
+        (*quick_appearance_).enabled = merged;
+        (*quick_appearance_).selected_index = stxlib::Optional<std::size_t>::of(treatment);
+        if (visible) {
+            (*quick_colour_).value = seed_for(*rows_[slot].seeded);
+        }
+    }
+    if (!editable) {
+        (*document_.gallery_theme_settings_preview_caption).text = choice
+            ? "Depth uses a fixed palette. Choose Color to change the accent."
+            : "Choose GUI.Theme to try Depth and Color.";
+        return;
+    }
+    const Color seed = seed_for(*choice);
+    (*document_.gallery_theme_settings_preview_seed).value = seed;
+    std::size_t preset = host ? 1U : 0U;
+    if (!host && manual_) {
+        const std::array<Color, 11>::const_iterator found = std::find(hints.begin(), hints.end(), seed);
+        preset = first_hint + static_cast<std::size_t>(found - hints.begin());
+    }
+    if (quick_accent_ && global) {
+        (*quick_accent_).selected_index = stxlib::Optional<std::size_t>::of(preset);
+    }
+    (*document_.gallery_theme_settings_preview_caption).text = "Color   ·   Input " + colour_hex(seed);
+}
+
+void ThemeSettingsPage::reflect_theme(const Theme& theme) {
+    if (!quick_theme_ || reflecting_) {
+        return;
+    }
+    std::size_t index = rows_.size();
+    for (std::size_t slot = 0U; slot < rows_.size(); ++slot) {
+        const bool project = theme.id() == "gallery" &&
+                             theme.definition().accent_seeding.derivation == ThemeAccentDerivation::gui_theme;
+        if ((project && rows_[slot].seeded) || themes_[slot].get() == &theme || rows_[slot].id == theme.id()) {
+            index = slot;
+            break;
+        }
+    }
+    ReflectControls reflecting(reflecting_);
+    if (index == rows_.size()) {
+        // An explicitly staged compatibility theme has no menu row.
+        (*quick_theme_).enabled = true;
+        const BuiltInTheme* const entry = built_in_theme_named(theme.id());
+        (*quick_theme_).placeholder_text = std::string(entry == nullptr ? theme.id() : (*entry).title);
+        (*quick_theme_).selected_index = stxlib::Optional<std::size_t>::none();
+        (*document_.gallery_theme_settings_themes).clear_selection();
+        selected_.reset();
+        offer_accent();
+        refresh_state();
+        return;
+    }
+    (*quick_theme_).enabled = rows_.size() > 1U;
+    (*quick_theme_).selected_index = stxlib::Optional<std::size_t>::of(index);
+    if (!selected_) {
+        (*document_.gallery_theme_settings_themes).select_index(index);
+    }
+    // A manual command-line choice arrives through the window after the
+    // Gallery is built. Show its input without publishing another theme.
+    if (rows_[index].seeded && themes_[index].get() != &theme) {
+        themes_[index].reset();
+        manual_.reset();
+        selected_ = index;
+        appearance_ = theme.definition().accent_seeding.mode;
+        const bool follows = theme.definition().accent_seeding.follows_host;
+        host_accent_.set(follows);
+        const stxlib::Optional<ThemeRoleColours> input = theme.application_role("accent-input", MediaFacts{});
+        if (appearance_ == GuiThemeMode::color && !follows && input.present() &&
+            (*input.value()).foreground != theme_seed(*rows_[index].seeded)) {
+            manual_ = (*input.value()).foreground;
+        }
+    }
+    offer_accent();
+    refresh_state();
+}
+
+void ThemeSettingsPage::choose_theme() {
+    if (reflecting_) {
+        return;
+    }
+    const std::size_t slot = (*quick_theme_).selected_index.read().value_or(rows_.size());
+    if (slot >= rows_.size()) {
+        return;
+    }
+    {
+        ReflectControls reflecting(reflecting_);
+        (*document_.gallery_theme_settings_scope_every_window).checked = true;
+        (*document_.gallery_theme_settings_themes).select_index(slot);
+    }
+    selected_ = slot;
+    offer_accent();
+    apply_theme();
+}
+
+void ThemeSettingsPage::choose_appearance() {
+    if (reflecting_) {
+        return;
+    }
+    const std::size_t slot = (*quick_theme_).selected_index.read().value_or(rows_.size());
+    if (slot >= rows_.size() || !rows_[slot].seeded) {
+        return;
+    }
+    const std::size_t value = (*quick_appearance_).selected_index.read().value_or(0U);
+    if (selected_ != slot || scope() != ThemeScope::every_window) {
+        choose_theme();
+    }
+    appearance_ = value == 1U ? GuiThemeMode::color : GuiThemeMode::depth;
+    rebuild_seeded();
+}
+
+void ThemeSettingsPage::preview_appearance() {
+    if (reflecting_ || !selected_seeded()) {
+        return;
+    }
+    const ComboBox& choice = *document_.gallery_theme_settings_appearance;
+    const std::size_t row = choice.selected_index.read().value_or(0U);
+    appearance_ = row == 1U ? GuiThemeMode::color : GuiThemeMode::depth;
+    rebuild_seeded();
+}
+
+void ThemeSettingsPage::choose_accent() {
+    if (reflecting_) {
+        return;
+    }
+    picker_requested_ = false;
+    const std::size_t preset = (*quick_accent_).selected_index.read().value_or(0U);
+    const std::size_t slot = (*quick_theme_).selected_index.read().value_or(rows_.size());
+    if (slot >= rows_.size() || !rows_[slot].seeded) {
+        return;
+    }
+    if (selected_ != slot || scope() != ThemeScope::every_window) {
+        choose_theme();
+    }
+    if (preset == 0U) {
+        reset_accent();
+        return;
+    }
+    if (preset == 1U) {
+        host_accent_.set(true);
+        return;
+    }
+    if (preset == custom_hint) {
+        // The list commits its selection before releasing its focus
+        // scope. Wait for that release before opening a sibling overlay.
+        if ((*quick_accent_).dropped_down.read()) {
+            picker_requested_ = true;
+        } else {
+            show_colour_picker();
+        }
+        return;
+    }
+    const std::size_t index = preset - first_hint;
+    if (index < hints.size()) {
+        on_seed_changed(hints[index]);
+    }
+}
+
+void ThemeSettingsPage::on_accent_list_changed(bool open) {
+    if (open || !picker_requested_) {
+        return;
+    }
+    picker_requested_ = false;
+    show_colour_picker();
+}
+
+void ThemeSettingsPage::show_colour_picker() {
+    offer_accent();
+    if ((*quick_colour_).effectively_visible() && (*quick_colour_).attached_window() != nullptr) {
+        static_cast<void>((*quick_colour_).open_picker());
+    }
+}
+
+void ThemeSettingsPage::choose_colour(Color seed) {
+    if (reflecting_) {
+        return;
+    }
+    const std::size_t slot = (*quick_theme_).selected_index.read().value_or(rows_.size());
+    if (slot >= rows_.size() || !rows_[slot].seeded) {
+        return;
+    }
+    if (selected_ != slot || scope() != ThemeScope::every_window) {
+        choose_theme();
+    }
+    on_seed_changed(seed);
+}
+
+void ThemeSettingsPage::choose_scheme() {
+    if (reflecting_ || updating_scheme_) {
+        return;
+    }
+    Window* const target = window();
+    if (target == nullptr) {
+        return;
+    }
+    const std::size_t selection = (*quick_scheme_).selected_index.read().value_or(0U);
+    if (selection == 1U && !(*target).theme().supports(ColourScheme::dark)) {
+        reflect_scheme((*target).presentation_settings());
+        return;
+    }
+    {
+        ReflectControls updating(updating_scheme_);
+        if (selection == 2U) {
+            (*document_.gallery_theme_settings_scheme_high_contrast).checked = true;
+        } else if (selection == 1U) {
+            (*document_.gallery_theme_settings_scheme_dark).checked = true;
+        } else {
+            (*document_.gallery_theme_settings_scheme_light).checked = true;
+        }
+    }
+    if (follow_host_.get()) {
+        follow_host_.set(false);
+    } else {
+        apply_scheme();
+    }
+}
+
+void ThemeSettingsPage::show_diagnostics(bool checked) {
+    Window* const target = window();
+    if (target == nullptr || reflecting_) {
+        return;
+    }
+    PresentationOverrides overrides{};
+    if (const PresentationOverrides* const current = (*target).presentation_overrides()) {
+        overrides = *current;
+    }
+    overrides.show_diagnostics.set(checked);
+    (*target).set_presentation_overrides(overrides);
+}
+
+void ThemeSettingsPage::reflect_scheme(const PresentationSettings& settings) {
+    if (!quick_scheme_) {
+        return;
+    }
+    const bool dark = settings.colour_scheme == ColourScheme::dark;
+    const std::size_t slot = settings.high_contrast ? 2U : dark ? 1U : 0U;
+    ReflectControls reflecting(reflecting_);
+    ReflectControls updating(updating_scheme_);
+    const bool show = settings.show_diagnostics.value_or(false);
+    (*outlines_).checked = show;
+    (*document_.gallery_theme_settings_show_diagnostics).checked = show;
+    (*quick_scheme_).selected_index = stxlib::Optional<std::size_t>::of(slot);
+    if (!follow_host_.get()) {
+        if (settings.high_contrast) {
+            (*document_.gallery_theme_settings_scheme_high_contrast).checked = true;
+        } else if (dark) {
+            (*document_.gallery_theme_settings_scheme_dark).checked = true;
+        } else {
+            (*document_.gallery_theme_settings_scheme_light).checked = true;
+        }
+    }
 }
 
 void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
@@ -227,9 +569,8 @@ Window* ThemeSettingsPage::window() const noexcept {
     return attached;
 }
 
-// Builds the row's theme on first use. A refused Gallery compile leaves
-// the slot empty and returns null; the report names the first finding.
-std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, const std::size_t slot) {
+// Each registry entry is built only when selected.
+std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(const std::size_t slot) {
     if (themes_[slot]) {
         return themes_[slot];
     }
@@ -240,27 +581,7 @@ std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, cons
     if (row.seeded) {
         return build_seeded(slot);
     }
-    if (!row.gallery_base) {
-        themes_[slot] = built_in_theme(row.id);
-        return themes_[slot];
-    }
-    ThemeCompileOptions options{};
-    options.controls = stock_control_anatomies();
-    options.effects = &built_in_effect_registry();
-    options.base = *row.gallery_base;
-    const ThemeLibrary library{};
-    const std::shared_ptr<ApplicationResources> resources = window.resources();
-    const ThemeCompileResult result = (*resources).compile_theme_package(gallery_theme_package(), library, options);
-    if (!result.succeeded()) {
-        std::string text = "The Gallery theme on " + row.id + " was refused";
-        if (!result.diagnostics().empty()) {
-            const ThemeCompileDiagnostic& first = result.diagnostics().front();
-            text += ": " + first.code + " " + first.name;
-        }
-        report(std::move(text));
-        return nullptr;
-    }
-    themes_[slot] = result.theme();
+    themes_[slot] = built_in_theme(row.id);
     return themes_[slot];
 }
 
@@ -300,7 +621,7 @@ void ThemeSettingsPage::apply_theme() {
         refresh_state();
         return;
     }
-    const std::shared_ptr<const Theme> theme = build_theme(*target, *selected_);
+    const std::shared_ptr<const Theme> theme = build_theme(*selected_);
     if (!theme) {
         return;
     }
@@ -424,12 +745,16 @@ void ThemeSettingsPage::show_window_theme(Window& window, std::shared_ptr<const 
 }
 
 void ThemeSettingsPage::on_theme_selected(const ListSelectionChange& change) {
+    if (reflecting_) {
+        return;
+    }
     static_cast<void>(change);
     const stxlib::Optional<std::size_t> index = (*document_.gallery_theme_settings_themes).selected_index();
     if (index.absent() || *index.value() >= rows_.size()) {
         return;
     }
     selected_ = *index.value();
+    offer_accent();
     apply_theme();
 }
 
@@ -443,7 +768,7 @@ void ThemeSettingsPage::on_scheme_checked(const bool checked) {
 }
 
 void ThemeSettingsPage::on_scope_checked(const bool checked) {
-    if (!checked) {
+    if (!checked || reflecting_) {
         return;
     }
     apply_theme();
@@ -479,18 +804,34 @@ void ThemeSettingsPage::on_restore() {
         refresh_state();
         return;
     }
-    (*document_.gallery_theme_settings_preview).clear_theme_override();
-    show_window_theme(*target, nullptr);
-    window_override_ = false;
-    if (original_) {
-        (*(*target).resources()).set_theme(original_);
+    {
+        // Restore the resources and selection as a unit. A window
+        // notification in the middle would otherwise keep the previous
+        // override's swatch while the window already shows its old frame.
+        ReflectControls reflecting(reflecting_);
+        ReflectControls updating(updating_scheme_);
+        picker_requested_ = false;
+        appearance_ = GuiThemeMode::depth;
+        manual_.reset();
+        host_accent_.set(false);
+        selected_.reset();
+        for (std::size_t slot = 0U; slot < rows_.size(); ++slot) {
+            if (rows_[slot].seeded) {
+                themes_[slot].reset();
+            }
+        }
+        (*document_.gallery_theme_settings_themes).clear_selection();
+        (*document_.gallery_theme_settings_scheme_light).checked = true;
+        (*document_.gallery_theme_settings_scope_every_window).checked = true;
+        (*document_.gallery_theme_settings_preview).clear_theme_override();
+        show_window_theme(*target, nullptr);
+        window_override_ = false;
+        if (original_) {
+            (*(*target).resources()).set_theme(original_);
+        }
     }
-    selected_.reset();
-    (*document_.gallery_theme_settings_themes).clear_selection();
-    updating_scheme_ = true;
-    (*document_.gallery_theme_settings_scheme_light).checked = true;
-    (*document_.gallery_theme_settings_scope_every_window).checked = true;
-    updating_scheme_ = false;
+    reflect_theme((*target).theme());
+    offer_accent();
     (*document_.gallery_theme_settings_scheme_dark).enabled = !follow_host_.get();
     PresentationOverrides overrides{};
     if (const PresentationOverrides* const current = (*target).presentation_overrides()) {
@@ -498,203 +839,78 @@ void ThemeSettingsPage::on_restore() {
     }
     overrides.colour_scheme.reset();
     overrides.high_contrast.reset();
+    overrides.show_diagnostics.reset();
     (*target).set_presentation_overrides(overrides);
     refresh_state();
 }
 
-// A new seed or tint rebuilds the seeded themes (rebuild_seeded).
 void ThemeSettingsPage::on_seed_changed(const Color seed) {
-    static_cast<void>(seed);
-    if (!setting_seed_) {
-        edited_seed_ = true;
+    if (reflecting_) {
+        return;
+    }
+    {
+        ReflectControls reflecting(reflecting_);
+        host_accent_.set(false);
+        manual_ = seed;
     }
     rebuild_seeded();
 }
 
-void ThemeSettingsPage::on_tint_changed(const double tint) {
-    static_cast<void>(tint);
+void ThemeSettingsPage::reset_accent() {
+    {
+        ReflectControls reflecting(reflecting_);
+        host_accent_.set(false);
+        manual_.reset();
+    }
     rebuild_seeded();
 }
 
-// Following the host's accent: the seed becomes the accent the host
-// reports (macOS and Windows; the default seed where none is reported),
-// the editor is set to it and disabled, and each later change of the
-// host's colours rebuilds the seeded themes.
-void ThemeSettingsPage::on_host_accent(const bool follow) {
-    ColorValueEditor& editor = *document_.gallery_theme_settings_preview_seed;
-    editor.enabled = !follow;
-    Window* const target = window();
-    if (follow && target != nullptr && !host_colours_subscribed_) {
-        on((*(*target).resources()).system_colour_hints_changed(), *this, &ThemeSettingsPage::on_system_colours);
-        host_colours_subscribed_ = true;
+void ThemeSettingsPage::on_host_accent(bool follow) {
+    if (reflecting_) {
+        return;
     }
-    if (follow && target != nullptr) {
-        // A changed value rebuilds through on_seed_changed; an unchanged one
-        // needs no rebuild.
-        const PerceptualSeed seed = host_accent_seed((*(*target).resources()).system_colour_hints());
-        setting_seed_ = true;
-        editor.value = seed.accent;
-        setting_seed_ = false;
+    if (follow) {
+        manual_.reset();
     }
-    // Not following, the seed returns to the selected theme's own colour
-    // (owner 2026-11-29: candy goes to the messenger lavender): candy's dye,
-    // gui.material's lamp green, else lodestone's blue.
-    if (!follow) {
-        Color own = PerceptualSeed{}.accent;
-        const std::optional<FamiliarTheme> seeded = selected_seeded();
-        if (seeded == FamiliarTheme::candy) {
-            own = CandySeed{}.accent;
-        }
-        if (seeded == FamiliarTheme::gui_material) {
-            own = GuiMaterialSeed{}.accent;
-        }
-        edited_seed_ = false;
-        setting_seed_ = true;
-        editor.value = own;
-        setting_seed_ = false;
-        // An unchanged editor raises no change: the seeded themes are
-        // rebuilt from their own colours here.
-        rebuild_seeded();
-    }
-    reseed_running(follow);
+    rebuild_seeded();
 }
 
-// The switch governs the running theme too (owner 2026-11-29: switching the
-// accent off must bring candy's purple back): a running theme derived from an
-// accent (candy, gui.material, lodestone; ThemeDefinition::accent_seeding)
-// is rebuilt from the host's accent while following, else from its own
-// colour, and set on the resources, so every window shows what the switch
-// says. Without this the resources kept re-seeding it from the host
-// (ApplicationResources::install_host_accent_theme) whatever the switch showed.
-void ThemeSettingsPage::reseed_running(const bool follow) {
-    Window* const target = window();
-    if (target == nullptr) {
+void ThemeSettingsPage::on_system_colours(const SystemColourHints&) {
+    if (!host_accent_.get() || appearance_ != GuiThemeMode::color) {
         return;
     }
-    const std::shared_ptr<ApplicationResources> resources = (*target).resources();
-    const std::shared_ptr<const Theme> running = (*resources).program_theme_ptr();
-    if (!running) {
-        return;
-    }
-    const ThemeAccentSeeding seeding = (*running).definition().accent_seeding;
-    if (seeding.derivation == ThemeAccentDerivation::none || seeding.follows_host == follow) {
-        return;
-    }
-    const SystemColourHints& hints = (*resources).system_colour_hints();
-    if (seeding.derivation == ThemeAccentDerivation::candy) {
-        CandySeed flavour = follow ? host_accent_candy(hints, seeding.tint_strength) : CandySeed{};
-        flavour.tint_strength = seeding.tint_strength;
-        flavour.follows_host = follow;
-        running_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
-    } else if (seeding.derivation == ThemeAccentDerivation::gui_material) {
-        GuiMaterialSeed lamp = follow ? host_accent_gui_material(hints) : GuiMaterialSeed{};
-        lamp.follows_host = follow;
-        running_ = std::make_unique<PerceptualThemeBuild>(build_gui_material_theme(lamp));
-    } else {
-        PerceptualSeed request = follow ? host_accent_seed(hints) : PerceptualSeed{};
-        request.follows_host = follow;
-        running_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
-    }
-    if (!(*running_).build.theme) {
-        return;
-    }
-    try {
-        (*resources).set_theme((*running_).build.theme);
-    } catch (const std::invalid_argument& refusal) {
-        report(std::string("The rebuilt theme was refused: ") + refusal.what());
-        return;
-    }
-    refresh_state();
+    // Project sheets stay above the stock treatment at every scope.
+    rebuild_seeded();
 }
 
-void ThemeSettingsPage::on_system_colours(const SystemColourHints& hints) {
-    if (!host_accent_.get()) {
-        return;
-    }
-    setting_seed_ = true;
-    (*document_.gallery_theme_settings_preview_seed).value = host_accent_seed(hints).accent;
-    setting_seed_ = false;
-}
-
-// A new seed or tint marks the seeded themes stale and rebuilds only the
-// one shown (once per change, never per frame); the others are built from
-// the same seed when they are chosen (build_theme). The caption says what
-// the shown one's derivation did.
 void ThemeSettingsPage::rebuild_seeded() {
-    seeded_from_editor_ = true;
     for (std::size_t slot = 0U; slot < rows_.size(); ++slot) {
         if (rows_[slot].seeded) {
-            themes_[slot] = nullptr;
+            themes_[slot].reset();
         }
     }
-    const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
-    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<std::int32_t>(tint_.get())) + "%";
-    const std::optional<FamiliarTheme> seeded = selected_seeded();
-    const bool shows_seeded = seeded.has_value();
-    if (shows_seeded) {
-        static_cast<void>(build_seeded(*selected_));
-        const PerceptualThemeBuild* const shown = *seeded == FamiliarTheme::lodestone ? seeded_.get()
-                                                  : *seeded == FamiliarTheme::candy   ? candied_.get()
-                                                                                      : materialed_.get();
-        if (shown != nullptr) {
-            std::size_t broken = 0U;
-            for (const RelationRow& row : (*shown).relations) {
-                if (row.verdict == RelationVerdict::fail) {
-                    ++broken;
-                }
-            }
-            caption += ": accent " + colour_hex((*shown).light.accent);
-            if ((*shown).light.accent_moved_off_gold || (*shown).dark.accent_moved_off_gold) {
-                caption += ", moved off the gold";
-            }
-            caption += broken == 0U ? "; every relation holds" : "; " + std::to_string(broken) + " relations broken";
-        }
-    }
-    (*document_.gallery_theme_settings_preview_caption).text = std::move(caption);
-    if (shows_seeded) {
+    offer_accent();
+    if (selected_seeded()) {
         apply_theme();
     }
 }
 
-// The seeded theme of row `slot` (lodestone, candy or gui.material) from the
-// seed editor's colour and the tint, its build kept (it owns the theme's
-// sheets).
 std::shared_ptr<const Theme> ThemeSettingsPage::build_seeded(const std::size_t slot) {
-    const FamiliarTheme choice = rows_[slot].seeded.value_or(FamiliarTheme::lodestone);
-    // The seed: the host's accent while following; else the user's typed
-    // seed, or, untouched, the theme's own colour (candy's purple,
-    // gui.material's green, lodestone's blue).
-    const bool follows = host_accent_.get();
-    Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
+    const FamiliarTheme choice = *rows_[slot].seeded;
+    const Color seed = seed_for(choice);
+    const bool follow = host_accent_.get();
+    const GuiThemeSeed requested{.accent = seed, .follows_host = follow, .mode = appearance_};
     Window* const target = window();
-    if (follows && target != nullptr) {
-        seed = host_accent_seed((*(*target).resources()).system_colour_hints()).accent;
-    } else if (!follows && !edited_seed_) {
-        seed = choice == FamiliarTheme::candy          ? CandySeed{}.accent
-               : choice == FamiliarTheme::gui_material ? GuiMaterialSeed{}.accent
-                                                       : PerceptualSeed{}.accent;
+    if (target == nullptr) {
+        return nullptr;
     }
-    const double tint = tint_.get() / 100.0;
-    if (choice == FamiliarTheme::candy) {
-        CandySeed flavour{};
-        flavour.accent = seed;
-        flavour.tint_strength = tint;
-        flavour.follows_host = follows;
-        candied_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
-        themes_[slot] = (*candied_).build.theme;
-    } else if (choice == FamiliarTheme::gui_material) {
-        GuiMaterialSeed lamp{};
-        lamp.accent = seed;
-        lamp.follows_host = follows;
-        materialed_ = std::make_unique<PerceptualThemeBuild>(build_gui_material_theme(lamp));
-        themes_[slot] = (*materialed_).build.theme;
-    } else {
-        PerceptualSeed request{};
-        request.accent = seed;
-        request.follows_host = follows;
-        seeded_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
-        themes_[slot] = (*seeded_).build.theme;
+    const ThemeCompileResult made = compile_gallery_theme(*(*target).resources(), requested);
+    if (!made.succeeded() || !made.diagnostics().empty()) {
+        const std::span<const ThemeCompileDiagnostic> found = made.diagnostics();
+        report(found.empty() ? "Theme compilation failed" : found.front().detail);
+        return nullptr;
     }
+    themes_[slot] = made.theme();
     return themes_[slot];
 }
 

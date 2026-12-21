@@ -16,7 +16,7 @@ gui_forms::MonthCalendar
    A calendar of one or more months on which the user selects dates.
 
    .. gf-preview:: controls/month_calendar
-      :alt: A MonthCalendar as the stock specimen shows it, in the windows-professional theme.
+      :alt: A MonthCalendar as the stock specimen shows it, in GUI.Theme.
 
    A month calendar shows month pages: each with its title, the weekday names,
    optionally week numbers, and its days. The user selects a day by clicking

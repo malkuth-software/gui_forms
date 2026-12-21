@@ -16,6 +16,7 @@ const FamiliarThemeBuild& build_glossy_messenger() {
 
 extern const CodeThemeRegistration built_in_theme_registration_glossy_messenger;
 constexpr CodeThemeRegistration built_in_theme_registration_glossy_messenger{
-    .id = "glossy-messenger", .title = "Glossy messenger", .order = 70U, .build = build_glossy_messenger};
+    .id = "glossy-messenger", .title = "Glossy messenger", .order = 70U, .build = build_glossy_messenger,
+    .deprecated = true};
 
 } // namespace gui_forms::detail

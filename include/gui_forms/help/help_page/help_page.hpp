@@ -24,8 +24,21 @@ namespace gui_forms {
 // - `{collapsible}` alone on a line before a heading folds the heading's
 //   section (up to the next heading of the same or a higher level) under a
 //   topic bar, closed; `{collapsible open}` starts it open.
+// - `{#name}` gives the next block the anchor `name`, which a link's
+//   fragment and F1 scroll to; a heading's own anchor is replaced.
+// - `{kind=signature}`, `{kind=term}`, `{kind=definition}`, `{kind=card}`
+//   and `{kind=caption}` make the next paragraph that kind of block (the
+//   kinds an application's reference pages use, below). A card's text up to
+//   its first hard line break is its title, the rest the line under it.
+// - `{indent=N}` indents the next block N levels (0 to 16), as the members
+//   under a declaration are.
+// - `{language=cpp}` colors the next code block or signature as C++;
+//   `{language=plain}` leaves it plain.
 //
-// Other block attribute lines are the markdown engine's ({align=...}).
+// One line may hold several of these, separated by spaces
+// (`{#create kind=signature indent=1 language=cpp}`), and several lines
+// before one block add up. A line holding any other token is the markdown
+// engine's ({align=...}). A table takes none of them.
 //
 // A pipe table (a header row, a delimiter row of dashes, then body rows,
 // each row's cells between '|' characters) becomes table rows; a cell's
@@ -36,8 +49,8 @@ enum class HelpCalloutKind : std::uint8_t { none, note, tip, caution };
 [[nodiscard]] GUI_FORMS_API std::string_view help_callout_name(HelpCalloutKind kind) noexcept;
 
 // What a block is. Pages built from markdown use the first six and table
-// rows; an application that builds a page itself (Pocket Reference) may use
-// every kind.
+// rows, and the rest through the attribute lines above; an application that
+// builds a page itself may use every kind directly.
 //
 // - table_row: one row of a table, its cells in HelpPageModel::cells.
 //   Consecutive rows at the same quote depth and indent are one table.
@@ -66,7 +79,14 @@ enum class HelpPageBlockKind : std::uint8_t {
 // Plain text is not colored.
 enum class HelpCodeLanguage : std::uint8_t { plain, cpp };
 
-// A piece of a block's text in one style. `link` indexes the page's links.
+// A piece of a block's text in one style. `link` indexes the page's links,
+// `image` its images for a run of an image's alternative text. `source` is
+// where the text stands in the strings the page was built from (the body,
+// or for a listed control's line its contents line) when those bytes read
+// as the text exactly, and empty otherwise (a character reference, an
+// escaped pipe in a table cell, a line break, text the page supplies): a
+// view valid while those strings are, which the help index reads in place
+// of a copy (help_index_source).
 struct GUI_FORMS_API HelpPageRun final {
     std::string text{};
     bool bold{};
@@ -76,6 +96,8 @@ struct GUI_FORMS_API HelpPageRun final {
     bool strikethrough{};
     bool line_break{};
     stxlib::Optional<std::size_t> link{};
+    stxlib::Optional<std::size_t> image{};
+    std::string_view source{};
 };
 
 // A table cell or a card's line: HelpPageModel::runs from first_run,

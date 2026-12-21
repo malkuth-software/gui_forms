@@ -140,8 +140,9 @@ private:
         bool themed_colours{};
     };
     // The effect the application, the visual style or the theme asks for,
-    // in that order, or none; and the theme's colors for its part.
-    [[nodiscard]] RequestedEffect requested_effect() const noexcept;
+    // in that order, or none; and the theme's colors for its part. Resolves
+    // the part's plan, so it may throw what a resolution throws.
+    [[nodiscard]] RequestedEffect requested_effect() const;
     // Attaches the effects the style and the effect name select, when they
     // changed, their time starting at `now`; detaches those no longer
     // selected.

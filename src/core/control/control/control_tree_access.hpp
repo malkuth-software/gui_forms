@@ -309,8 +309,9 @@ public:
         guard_presenting(control, " owned decorations painted while presenting");
         control.paint_owned_decorations(painter, bounds, layer);
     }
-    static void paint_active_border(Control& control, Painter& painter) {
-        guard_presenting(control, " active border painted while presenting");
+    static void paint_borders(Control& control, Painter& painter) {
+        guard_presenting(control, " borders painted while presenting");
+        control.paint_layout_outline(painter);
         control.paint_active_border(painter);
     }
     static std::vector<OwnerDecorationRecipe>& owned_decorations_(Control& control) noexcept {

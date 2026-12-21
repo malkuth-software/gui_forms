@@ -1,5 +1,7 @@
 #include "touch_glass_mapping.hpp"
 
+#include <algorithm>
+#include <iterator>
 #include <cmath>
 
 namespace gui_forms::host::touch_detail {
@@ -30,23 +32,20 @@ bool near(Point point, Point origin, double distance) noexcept {
 }
 
 void add_touching(TouchDeviceMapping &mapping, std::uint32_t identity) noexcept {
-  for (std::size_t index = 0U; index < mapping.touching_count; ++index) {
-    if (mapping.touching[index] == identity) {
+  for (const std::uint32_t held : mapping.touching) {
+    if (held == identity) {
       return;
     }
   }
-  if (mapping.touching_count < mapping.touching.size()) {
-    mapping.touching[mapping.touching_count] = identity;
-    ++mapping.touching_count;
-  }
+  static_cast<void>(mapping.touching.push(identity));
 }
 
 void remove_touching(TouchDeviceMapping &mapping, std::uint32_t identity) noexcept {
-  for (std::size_t index = 0U; index < mapping.touching_count; ++index) {
-    if (mapping.touching[index] == identity) {
-      // index: index < touching_count, the loop's test, so touching_count > 0.
-      mapping.touching[index] = mapping.touching[mapping.touching_count - 1U];
-      --mapping.touching_count;
+  for (std::uint32_t &held : mapping.touching) {
+    if (held == identity) {
+      // The last one fills the gap.
+      held = *mapping.touching.last();
+      mapping.touching.remove_last();
       return;
     }
   }
@@ -85,21 +84,18 @@ void release(TouchDeviceMapping &mapping, TouchMappedSamples &out) noexcept {
 }
 
 void keep_pair(TouchGlassLearning &learning, const TouchGlassPair &pair) noexcept {
-  if (learning.pair_count == learning.pairs.size()) {
-    for (std::size_t index = 1U; index < learning.pairs.size(); ++index) {
-      // index: index runs from 1 below pairs.size().
-      learning.pairs[index - 1U] = learning.pairs[index];
-    }
-    --learning.pair_count;
+  if (learning.pairs.full()) {
+    // The oldest goes: the rest move down one, the oldest to the end.
+    std::rotate(learning.pairs.begin(), std::next(learning.pairs.begin()), learning.pairs.end());
+    learning.pairs.remove_last();
   }
-  learning.pairs[learning.pair_count] = pair;
-  ++learning.pair_count;
+  static_cast<void>(learning.pairs.push(pair));
 }
 
 // The least-squares affine transform through the kept pairs; false (the
 // transform unchanged) with fewer than three or pairs too nearly collinear.
 bool fit_affine(const TouchGlassLearning &learning, TouchGlassTransform &transform) noexcept {
-  const std::size_t count = learning.pair_count;
+  const std::size_t count = learning.pairs.count();
   if (count < 3U) {
     return false;
   }
@@ -109,7 +105,7 @@ bool fit_affine(const TouchGlassLearning &learning, TouchGlassTransform &transfo
   double mean_dx = 0.0;
   double mean_dy = 0.0;
   for (std::size_t index = 0U; index < count; ++index) {
-    const TouchGlassPair &pair = learning.pairs[index];
+    const TouchGlassPair &pair = learning.pairs.view()[index];
     mean_x += pair.x_fraction / n;
     mean_y += pair.y_fraction / n;
     mean_dx += pair.desktop.x / n;
@@ -123,7 +119,7 @@ bool fit_affine(const TouchGlassLearning &learning, TouchGlassTransform &transfo
   double sx_dy = 0.0;
   double sy_dy = 0.0;
   for (std::size_t index = 0U; index < count; ++index) {
-    const TouchGlassPair &pair = learning.pairs[index];
+    const TouchGlassPair &pair = learning.pairs.view()[index];
     const double a = pair.x_fraction - mean_x;
     const double b = pair.y_fraction - mean_y;
     const double dx = pair.desktop.x - mean_dx;
@@ -169,11 +165,11 @@ void fit_scale(const TouchGlassLearning &learning, TouchDesktopAxis axis, TouchG
   double scale_x = seed_x;
   double scale_y = seed_y;
   // index: pair_count > 0: the caller returns on an empty learning first.
-  const TouchGlassPair &newest = learning.pairs[learning.pair_count - 1U];
+  const TouchGlassPair &newest = learning.pairs.view()[learning.pairs.count() - 1U];
   bool measured = false;
-  for (std::size_t index = learning.pair_count - 1U; index > 0U && !measured; --index) {
+  for (std::size_t index = learning.pairs.count() - 1U; index > 0U && !measured; --index) {
     // index: 0 < index < pair_count, the loop's test.
-    const TouchGlassPair &earlier = learning.pairs[index - 1U];
+    const TouchGlassPair &earlier = learning.pairs.view()[index - 1U];
     const double travel_x = newest.x_fraction - earlier.x_fraction;
     const double travel_y = newest.y_fraction - earlier.y_fraction;
     if (std::fabs(travel_x) < touch_glass_pair_spread || std::fabs(travel_y) < touch_glass_pair_spread) {
@@ -223,9 +219,9 @@ void learn_touch_glass(TouchGlassLearning &learning, const TouchGlassPair &pair,
     }
     return;
   }
-  if (learning.pair_count == 0U || !same_frame(learning.frame, *frame)) {
+  if (learning.pairs.count() == 0U || !same_frame(learning.frame, *frame)) {
     // Another display than the last pairs': the history starts again.
-    learning.pair_count = 0U;
+    learning.pairs.clear();
     learning.frame = *frame;
   }
   keep_pair(learning, pair);
@@ -239,12 +235,10 @@ TouchMappedSamples map_touch_samples(TouchDeviceMapping &mapping, const TouchDig
                                      std::uint64_t now_nanoseconds) noexcept {
   TouchMappedSamples out{};
   note_touch_report(mapping, now_nanoseconds);
-  const std::size_t count = samples.count < samples.samples.size() ? samples.count : samples.samples.size();
-  for (std::size_t index = 0U; index < count; ++index) {
-    const TouchDigitizerSample &sample = samples.samples[index];
+  for (const TouchDigitizerSample &sample : samples.samples) {
     const bool lands = sample.action == TouchSampleAction::down && sample.in_contact;
     const bool ends = sample.action == TouchSampleAction::up || sample.action == TouchSampleAction::capture_lost;
-    if (lands && mapping.touching_count == 0U) {
+    if (lands && mapping.touching.empty()) {
       // The primary: the contact the system's pointer follows.
       mapping.has_primary = true;
       mapping.primary_touching = true;

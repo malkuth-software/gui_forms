@@ -44,16 +44,18 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
         return admission;
     }
     const HostWindowId id = admission.window;
+    // Every window is created hidden: window_created says whether this
+    // adapter shows it (below), and a floating window the floating policy
+    // shows.
     const bool initially_visible = entry.options.initially_visible;
-    if (floating) {
-        entry.options.initially_visible = false;
-    }
-    // Where the layer opens: the primary window fills the surface, a popup
-    // is where the program put it, every other window is centred over its
-    // owner (cascaded when that spot is taken).
+    entry.options.initially_visible = false;
+    // Where the layer opens: the primary window fills the surface (or,
+    // framed, opens centred on it), a popup is where the program put it,
+    // every other window is centred over its owner (cascaded when that spot
+    // is taken).
     const Size extent = runtime_.desk.extent();
     Rect content{};
-    if (kind == HostWindowKind::primary) {
+    if (kind == HostWindowKind::primary && !runtime_.desk.primary_framed()) {
         content = Rect{0.0, 0.0, extent.width, extent.height};
     } else if (popup.present()) {
         content = Rect{((*popup.value())).origin.x, ((*popup.value())).origin.y, entry.options.initial_size.width,
@@ -102,13 +104,14 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
         admission.window = {};
         return admission;
     }
-    if (!runtime) {
-        window_created(id, initially_visible);
-        return admission;
+    if (runtime) {
+        (*window).ready();
+        report_native_frame(*window);
     }
-    (*window).ready();
-    report_native_frame(*window);
-    window_created(id, initially_visible);
+    // The first show; the layer's set_visible confirms it.
+    if (window_created(id, initially_visible) && !floating) {
+        (*window).set_visible(true);
+    }
     return admission;
 }
 

@@ -635,6 +635,11 @@ void append_operation(std::ostringstream& output,
         output << ",\"group_effect\":{\"colour_filter\":" << (effect.colour_filter ? "true" : "false")
                << ",\"colour_table\":" << (effect.colour_filter.table() != nullptr ? "true" : "false")
                << ",\"blur\":" << effect.blur << ",\"masks\":" << effect.masks.size();
+        if (effect.drop_shadow.present()) {
+            output << ",\"drop_shadow\":";
+            append_drop_shadow(output, effect.drop_shadow);
+            output << ",\"shadow_spread\":" << effect.shadow_spread;
+        }
         // Written only for a vector mask, so other snapshots keep their
         // bytes.
         if (effect.vector_mask) {

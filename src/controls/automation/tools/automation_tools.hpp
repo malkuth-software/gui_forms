@@ -237,6 +237,12 @@ struct InspectSectionEntry final {
     std::string description{};
     InspectSectionHandler handler{};
     void* context{};
+    // As ToolEntry's: the registry and the registration's number there, so
+    // a call of a copied entry is listed while its handler runs and a
+    // removal cancels and joins it (state-machine audit G2); null and 0 for
+    // an entry no registry made.
+    ToolRegistry* registry{};
+    std::uint64_t serial{};
 };
 
 // Runs `entry`'s handler for `request` and returns its text.
@@ -250,6 +256,19 @@ using ToolRegistration = ModelToolRegistration;
 [[nodiscard]] const char* tool_registration_name(ToolRegistration registration) noexcept;
 // Whether `name` is a tool name the registry accepts.
 [[nodiscard]] bool valid_tool_name(std::string_view name) noexcept;
+
+// A skill a program registered (register_model_skill), copied.
+struct RegisteredSkillFile final {
+    std::string path{};
+    std::string bytes{};
+};
+
+struct RegisteredSkill final {
+    std::string name{};
+    std::string description{};
+    std::string body{};
+    std::vector<RegisteredSkillFile> files{};
+};
 
 class ToolRegistry final {
 public:
@@ -267,6 +286,10 @@ public:
     // (a handler withdrawing its own tool). A handler must therefore never
     // wait for the thread that withdraws its tool.
     bool remove(std::string_view name);
+    // As remove, only when the tool named `name` was registered with
+    // `context`; copies nothing (no entry, no text), so a destructor can
+    // withdraw its own tools.
+    bool remove_with_context(std::string_view name, const void* context);
     // Lists `call` as running a call of the registration `call.serial`;
     // false, listing nothing, when that registration was withdrawn.
     [[nodiscard]] bool begin_call(RunningToolCall& call);
@@ -281,7 +304,15 @@ public:
 
     [[nodiscard]] ToolRegistration add_inspect_section(std::string name, std::string description,
                                                        InspectSectionHandler handler, void* context);
+    // The same, for a program's section: the handle withdraws it.
+    [[nodiscard]] ModelInspectSectionRegistration add_owned_inspect_section(std::string name, std::string description,
+                                                                            InspectSectionHandler handler,
+                                                                            void* context);
+    // A built-in section by name (the core's own; programs' sections go by
+    // their handle).
     bool remove_inspect_section(std::string_view name);
+    // The section `serial`; false when it is gone. Waits as the by-name form.
+    bool remove_inspect_section_serial(std::uint64_t serial);
     [[nodiscard]] bool find_inspect_section(std::string_view name, InspectSectionEntry& entry) const;
     void fill_inspect_sections(std::vector<InspectSectionEntry>& sections) const;
 
@@ -289,11 +320,26 @@ public:
     // the client its tool list changed.
     [[nodiscard]] std::uint64_t generation() const;
 
+    // The skills programs registered (register_model_skill), held with the
+    // tools they describe. add_skill refuses a second skill of a name and
+    // one past maximum_model_skills. Any thread.
+    [[nodiscard]] ToolRegistration add_skill(RegisteredSkill skill);
+    bool remove_skill(std::string_view name);
+    // Replaces `skills` with the registered skills, in registration order.
+    void fill_skills(std::vector<RegisteredSkill>& skills) const;
+    // Changes whenever a skill is added or removed (apart from generation(),
+    // so a skill change never re-lists the tools).
+    [[nodiscard]] std::uint64_t skill_generation() const;
+
 private:
+    bool remove_matching(std::string_view name, bool match_context, const void* context);
     // add and add_inspect_section without recording a refusal.
     [[nodiscard]] ToolRegistration add_unrecorded(ToolSpec spec, ToolHandler handler, void* context);
     [[nodiscard]] ToolRegistration add_section_unrecorded(std::string name, std::string description,
-                                                          InspectSectionHandler handler, void* context);
+                                                          InspectSectionHandler handler, void* context,
+                                                          std::uint64_t* serial = nullptr);
+    // Removes the entry at `index` and waits for its calls; under `lock`.
+    bool remove_section_at(std::size_t index, stxlib::ScopedLock& lock);
     // Whether no call of `serial` is running on a thread other than
     // `thread`; under the lock.
     [[nodiscard]] bool others_ended(std::uint64_t serial, stxlib::ThreadIdentity thread) const noexcept;
@@ -304,13 +350,22 @@ private:
     mutable stxlib::Mutex mutex_{};
     std::vector<ToolEntry> tools_{};
     std::vector<InspectSectionEntry> sections_{};
+    std::vector<RegisteredSkill> skills_{};
     std::uint64_t generation_{1U};
+    std::uint64_t skill_generation_{1U};
     std::uint64_t next_serial_{1U};
     // The calls running now (each on its own thread's stack), and the
     // condition a remove waits on until those of its tool ended.
     std::vector<RunningToolCall*> running_{};
     stxlib::ConditionVariable call_ended_{};
 };
+
+// model_tool_registry()'s skills, in registration order. Any thread.
+void fill_registered_skills(std::vector<RegisteredSkill>& skills);
+// model_tool_registry()'s skill_generation: counts every
+// register_model_skill and unregister_model_skill that changed the list.
+// Any thread.
+[[nodiscard]] std::uint64_t registered_skill_generation();
 
 // The process-wide registry: every program's tools and sections and the
 // library's own, registered through model_tools.hpp or here. Never

@@ -134,22 +134,28 @@ which holds whatever ran.
 
 ![An engine input or a transition step on a shown control presents only; a localized mark collects exactly its rectangle; a new picture that draws the same as the old one collects no region and paints nothing; otherwise the region is the old and new extents, grown by effect reach.](diagrams/decision-paths-regions.svg)
 
-## Frame bits (`FrameBit`)
+## Frame state (`DescribeState`, `PresentRequest`)
 
-Frame bits are bitsets that outlive the settle step; the GUI.Forms engines
-(resolve, describe and present) walk them by index.
+Each control keeps one description state and one presentation request,
+which outlive the settle step; the GUI.Forms engines (resolve, describe and
+present) walk them by slot. One value per control means two contradicting
+facts cannot be held: a description owed and deferred at once, an explicit
+and a whole presentation at once, a presentation's kind with no
+presentation owed. Only the segment's transition functions write them.
 
-| Bit | Set by | Taken by |
+| State | Set by | Taken by |
 |---|---|---|
-| `resolve_owed` | a style mark at the settle step; attach | the resolve engine |
-| `describe_owed` | a paint mark at the settle step; a committed size changed at arrange; the frame scale changed; attach | the describe engine: runs the paint routine once and keeps the picture |
-| `describe_deferred` | the describe engine, for a control not shown | moved back to `describe_owed` when its `hidden` or `out_of_view` bit (or an ancestor's) clears, or at `end_init` |
-| `present_owed` | `mark_present_again`: a transition step, an ambient frame, an engine input a part reads, a remembered variant | the present engine: the picture is recorded again from the retained specification; the routine does not run |
-| `describe_next` | a routine marking its own control while the engines describe | moved to `describe_owed` at the next frame boundary, so such a control is described once a frame |
+| resolve owed | a style mark at the settle step; attach | the resolve engine |
+| `DescribeState::owed` | a paint mark at the settle step; a committed size changed at arrange; the frame scale changed; attach | the describe engine: runs the paint routine once and keeps the picture |
+| `DescribeState::deferred` | the describe and present engines, for a control not shown | owed again when its `hidden` or `out_of_view` bit (or an ancestor's) clears, or at `end_init` |
+| `DescribeState::next` | a routine marking its own control while the engines describe (a control already owed stays owed) | owed at the next frame boundary, so such a control is described once a frame |
+| `PresentRequest` (`explicit_regions`, `variant`, `whole`) | `mark_present_again`: a transition step, an ambient frame, an engine input a part reads, a remembered variant; a second request keeps the stronger kind | the present engine, with its kind: the picture is recorded again from the retained specification; the routine does not run |
 
 Shown bits (`hidden`, `out_of_view`) are written where each fact becomes
 known: a visibility write, and the GUI.Forms draw-order build. A hidden or
-out-of-view control owes its description but does not run until shown.
+out-of-view control owes its description but does not run until shown. The
+engines' shown test reads `hidden` from its inputs along the ancestor chain;
+the kept bit only detects a change.
 
 ## Coming from Windows Forms
 
@@ -169,4 +175,4 @@ out-of-view control owes its description but does not run until shown.
 step (`settle_dirty`, `settle_touch`):
 {src}`src/core/surface_root/surface_root_tree.cpp`; state marks
 (`settle_states`): {src}`src/core/surface_root/specification/surface_root_specification.cpp`. The engines that take
-the frame bits: {src}`src/core/window/frame/frame_sequence.cpp`.
+the frame state: {src}`src/core/window/frame/frame_sequence.cpp`.

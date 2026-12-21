@@ -530,8 +530,7 @@ WindowsApplicationRun::OpenOutcome WindowsApplicationRun::open(WindowsApplicatio
         outcome.failure_code = 5;
         return outcome;
     }
-    window_created(id, initially_visible);
-    if (initially_visible && !floating) {
+    if (window_created(id, initially_visible) && !floating) {
         const bool activates = kind != HostWindowKind::tool && !passive_popup;
         state.show_with(activates ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
         UpdateWindow(window);
@@ -896,6 +895,11 @@ void WindowsHostState::report_application_active_to_run(bool active) {
 void WindowsHostState::hidden_on_close_to_run() noexcept {
     if (run_ == nullptr) return;
     (*run_).report_hidden_on_close(window_id_);
+}
+
+void WindowsHostState::shown_to_run(bool shown) noexcept {
+    if (run_ == nullptr) return;
+    (*run_).report_shown(window_id_, shown);
 }
 
 void WindowsHostState::retire_from_run() noexcept {

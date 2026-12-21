@@ -16,7 +16,7 @@ gui_forms::FlexPanel
    A container that lays its children out as a CSS flex container: lines of items that grow, shrink and align along a row or column.
 
    .. gf-preview:: controls/flex_panel
-      :alt: A FlexPanel as the stock specimen shows it, in the windows-professional theme.
+      :alt: A FlexPanel as the stock specimen shows it, in GUI.Theme.
 
    A flex layout panel places its visible children along a main axis, a row or
    a column, as CSS Flexbox does. Each child is a flex item: it starts at its
@@ -391,7 +391,7 @@ gui_forms::FlexPanel
 
       *Protected.*
 
-      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, layout panel, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
    .. cpp:function:: bool paints_scrolled_content() const noexcept override
 

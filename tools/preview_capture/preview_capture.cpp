@@ -1,7 +1,7 @@
 // The documentation's control previews (D2, owner decision 2026-11-21):
 // one PNG per stock control, drawn headless from the stock specimen
 // catalogue (gui_forms/controls/stock_specimens.hpp) through an
-// OffscreenRaster, in the windows-professional theme, light, at a scale
+// OffscreenRaster, in GUI.Theme (Depth), light, at a scale
 // (2 unless named) and with motion reduced, so the picture is a still that
 // no screen, desktop or personal detail can reach.
 //
@@ -9,7 +9,7 @@
 //                             [--only <control id>]...
 //
 // Each row of the catalogue is laid out at its own size in a window of the
-// program's application (ThemeBase::windows_professional), presented,
+// program's application (ThemeBase::gui_theme), presented,
 // painted until no procedural pattern or finish tile waits, and its `frame`
 // captured with the window's backplane and a margin around it, then written
 // as <directory>/<control id>.png through GUI.Forms' PNG encoder
@@ -283,7 +283,7 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
 std::unique_ptr<Application> create_preview_application() {
     gui_forms::install_built_in_effect_registry();
     ApplicationConfig config{};
-    config.theme.base = ThemeBase::windows_professional;
+    config.theme.base = ThemeBase::gui_theme;
     config.theme.effects = &gui_forms::built_in_effect_registry();
     ApplicationCreateResult created = Application::create(std::move(config));
     std::unique_ptr<Application> application = std::move(created.application);
@@ -299,7 +299,7 @@ std::int32_t run(const CaptureOptions& options) {
     // The application before any window: each specimen window joins it.
     const std::unique_ptr<Application> application = create_preview_application();
     if (application == nullptr) {
-        static_cast<void>(std::fprintf(stderr, "the preview application was refused (windows-professional theme)\n"));
+        static_cast<void>(std::fprintf(stderr, "the preview application was refused (GUI.Theme)\n"));
         return 2;
     }
     OffscreenRasterCreateResult made = OffscreenRaster::create();

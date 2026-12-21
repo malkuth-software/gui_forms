@@ -153,10 +153,12 @@ constexpr stx::Array<AnatomyState, 10> radio_button_states =
 // "lamp" names the lamp look (ChoiceIndicatorStyle::lamp) for a theme's
 // selectors: `radio-button::part(well):state(lamp)` is the bezel and
 // `radio-button:checked::part(indicator):state(lamp)` the lit lens.
-constexpr stx::Array<CustomStateDeclaration, 1> radio_button_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> radio_button_custom_states{{
     {.name = "lamp"},
+    {.name = "toggle"},
 }};
 constexpr CustomStateIndex lamp_state{0U};
+constexpr CustomStateIndex toggle_state{1U};
 
 constexpr ControlAnatomy radio_button_anatomy{
     .control_id = "radio_button",
@@ -207,8 +209,7 @@ std::shared_ptr<const engine_light::LightPlanes> RadioButton::lamp_bake() const 
 
 void RadioButton::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect bounds = local_bounds();
-    const double indicator_width =
-        indicator_style.read() == ChoiceIndicatorStyle::toggle ? 30.0 : 15.0;
+    const double indicator_width = button_base_detail::choice_well_width(indicator_style.read());
     const double top = std::max(1.0, (bounds.height - 15.0) * 0.5);
     const Rect laid_well{1.0, top, indicator_width, 15.0};
     // The toggle's knob, the lamp's lens (shown dark or lit, so always
@@ -242,7 +243,7 @@ void RadioButton::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (layout.text.present()) {
         record.label = PartGeometry::from_bounds(*layout.text.value());
     }
-    record.focus = PartGeometry::from_bounds(bounds);
+    record.focus = PartGeometry::from_bounds(well);
     // Drawn in the control's states; the content as laid out here.
     const AnatomyStateSet drawn_states = anatomy_states();
     record.well.drawn_states.set(drawn_states);
@@ -252,6 +253,12 @@ void RadioButton::publish_part_geometry(std::span<PartGeometry> geometry) const 
     write_parts(anatomy(), radio_button_part_fields, record, geometry);
 }
 
+Size RadioButton::measure(Size available) {
+    const double width = button_base_detail::choice_well_width(indicator_style.read());
+    const Size measured = measure_button(available, width + 2.0);
+    return measured;
+}
+
 AnatomyStateSet RadioButton::anatomy_states() const {
     AnatomyStateSet states = button_anatomy_states();
     if (checked_) {
@@ -259,6 +266,8 @@ AnatomyStateSet RadioButton::anatomy_states() const {
     }
     if (indicator_style.read() == ChoiceIndicatorStyle::lamp) {
         states.insert(lamp_state);
+    } else if (indicator_style.read() == ChoiceIndicatorStyle::toggle) {
+        states.insert(toggle_state);
     }
     return states;
 }
@@ -468,7 +477,7 @@ constexpr PropertySpec radio_button_indicator_style_spec{
     .category = "Appearance",
     .description = "How the choice mark draws: classic, modern, toggle or lamp.",
     .default_value = PropertyDefault::enumerator("indicator_style", "classic", 0),
-    .effects = Dirty::paint | Dirty::semantics,
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
     .enumeration = button_base_detail::choice_indicator_style_enum,
     .bindable = false,
     .assignable_member = true,
@@ -541,7 +550,7 @@ void RadioButton::prepare_write(const decltype(indicator_style)&, ChoiceIndicato
 }
 
 void RadioButton::written(const decltype(indicator_style)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void RadioButton::prepare_write(const decltype(lamp_color)&, stxlib::Optional<Color>&) {

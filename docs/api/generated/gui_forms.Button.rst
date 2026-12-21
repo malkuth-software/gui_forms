@@ -16,7 +16,7 @@ gui_forms::Button
    A push button that carries out an action when the user clicks it.
 
    .. gf-preview:: controls/button
-      :alt: A Button as the stock specimen shows it, in the windows-professional theme.
+      :alt: A Button as the stock specimen shows it, in GUI.Theme.
 
    The user clicks the button, presses Space or Enter while it has focus, or
    presses Alt with its mnemonic letter, and the button raises ``clicked``. In a

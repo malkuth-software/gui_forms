@@ -307,6 +307,15 @@ void run_view_do_command_by_selector(GUIFormsView* object, SEL selector) {
 }
 } // namespace
 
+namespace gui_forms::host::detail {
+void abandon_macos_marked_text(NSView* view) noexcept {
+    if (![view isKindOfClass:[GUIFormsView class]]) {
+        return;
+    }
+    [(GUIFormsView*)view answerAbandonMarkedText];
+}
+} // namespace gui_forms::host::detail
+
 namespace gui_forms::host::macos {
 // Pulls in the category units' archive members (see the link anchors in
 // macos_view.hpp): without these references a program that links the host
@@ -1121,8 +1130,15 @@ void link_view_categories() noexcept {
     if (_trackingArea != nil) {
         [self removeTrackingArea:_trackingArea];
     }
+    // An owned drop-down can keep the key in its opener for its
+    // entire lifetime. Its pointer events must not depend on becoming
+    // key. Ordinary document windows still track only while key.
+    NSWindow* const window = self.window;
+    const bool passive = window != nil && (window.styleMask & NSWindowStyleMaskNonactivatingPanel) != 0U &&
+                         window.ignoresMouseEvents == NO;
+    const NSTrackingAreaOptions tracking = passive ? NSTrackingActiveInActiveApp : NSTrackingActiveInKeyWindow;
     const NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited |
-        NSTrackingMouseMoved | NSTrackingCursorUpdate | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect;
+        NSTrackingMouseMoved | NSTrackingCursorUpdate | tracking | NSTrackingInVisibleRect;
     NSTrackingArea* const area = [[NSTrackingArea alloc] initWithRect:NSZeroRect
                                                               options:options
                                                                 owner:self

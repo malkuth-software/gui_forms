@@ -200,6 +200,7 @@ static const gf_kit_section library_sections[] = {
     {"list_view", &gf_kit_list_view},
     {"automation", &gf_kit_automation},
     {"settings", &gf_kit_settings},
+    {"audio", &gf_kit_audio},
     {"docking", &gf_kit_docking},
     {"help", &gf_kit_help},
     {"content", &gf_kit_content},

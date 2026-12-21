@@ -172,6 +172,9 @@ enum class MaterialProperty : std::uint8_t {
     halo,
     stroke_color,
     stroke_dash,
+    // `focus-mark`: an inner focus cue's keyboard mark
+    // (RecipeField::focus_mark_width, focus_mark_inset, focus_mark_share).
+    focus_mark,
 };
 
 // An image resource the theme's manifest lists, bound to the engine's image
