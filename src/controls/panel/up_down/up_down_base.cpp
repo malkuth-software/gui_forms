@@ -67,10 +67,14 @@ stxlib::Optional<double> UpDownBase::last_baseline(const double width) {
     return single;
 }
 
-void UpDownBase::make_parts() {
+void UpDownBase::make_editor() {
     const std::string prefix(stable_id().value());
     editor_ = make_control<TextBox>(StableId(prefix + ".editor"));
     (*editor_).border_style = BorderStyle::none;
+}
+
+void UpDownBase::make_spinner() {
+    const std::string prefix(stable_id().value());
     spinner_ = make_control<SpinButtons>(StableId(prefix + ".spinner"));
 }
 

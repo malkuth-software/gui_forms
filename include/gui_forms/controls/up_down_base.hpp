@@ -18,11 +18,11 @@ namespace gui_forms {
 // What the two share is their parts: an edit field (a TextBox) and a spin
 // column (the source-private SpinButtons, spin_buttons.hpp), both children
 // of the control, and the two subscriptions the control holds on them. The
-// base makes the parts (make_parts) and adds them as children
-// (attach_parts); each derived class calls both from its
-// initialize_control_tree, configuring the field between them (the field's
-// configuration and the subscriptions' targets are its own); until then
-// both are null. Its own virtual functions are the stepping pair Windows
+// base makes the parts (make_editor, make_spinner) and adds them as
+// children (attach_parts); each derived class calls the three from its
+// initialize_control_tree, in that order, configuring the field where its
+// own order wants it (the field's configuration and the subscriptions'
+// targets are its own); until then both are null. Its own virtual functions are the stepping pair Windows
 // Forms makes abstract here (UpButton, DownButton; owner-accepted base
 // proposal, CP29 I5): each derived class steps its own way, and the text it
 // gives the field stays its own.
@@ -66,21 +66,22 @@ protected:
     // without one.
     [[nodiscard]] double field_inset() const noexcept;
 
-    // Makes the parts: the edit field `<stable id>.editor`, borderless, and
-    // the spin column `<stable id>.spinner`, a SpinButtons. Once, from the
-    // derived class's initialize_control_tree.
-    void make_parts();
+    // Make the parts, once each, from the derived class's
+    // initialize_control_tree: the edit field `<stable id>.editor`,
+    // borderless, and the spin column `<stable id>.spinner`, a SpinButtons.
+    void make_editor();
+    void make_spinner();
     // Adds the parts as children, the field first (after the derived class
     // configured the field).
     void attach_parts();
-    // The parts, read (null before make_parts).
+    // The parts, read (null until made).
     [[nodiscard]] const std::shared_ptr<TextBox>& editor_part() const noexcept { return editor_; }
     [[nodiscard]] const Control::Ptr& spinner_part() const noexcept { return spinner_; }
 
 private:
-    // The parts, set once by make_parts and added by attach_parts as
-    // children; the child list owns them too, so these stay valid while the
-    // control lives. The spin column is a SpinButtons.
+    // The parts, set once by make_editor and make_spinner and added by
+    // attach_parts as children; the child list owns them too, so these stay
+    // valid while the control lives. The spin column is a SpinButtons.
     std::shared_ptr<TextBox> editor_;
     Control::Ptr spinner_;
 

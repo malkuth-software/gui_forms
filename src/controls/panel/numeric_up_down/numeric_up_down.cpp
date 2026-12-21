@@ -195,7 +195,8 @@ void NumericUpDown::SpinnerStepCallback::operator()(std::int32_t direction) cons
 }
 
 void NumericUpDown::initialize_control_tree() {
-    make_parts();
+    make_editor();
+    make_spinner();
     (*editor_part()).text_alignment = text_alignment.read();
     attach_parts();
     const std::weak_ptr<NumericUpDown> weak =
@@ -414,7 +415,7 @@ void NumericUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     scrub_glow_frames_.note_painted();
     Panel::on_paint_overlay(painter, local_damage);
     if (spinner_part()) {
-        // spinner_part() is the SpinButtons make_parts made.
+        // spinner_part() is the SpinButtons make_spinner made.
         const SpinPartNames names{"increment_arrow", "decrement_arrow", "increment_glyph", "decrement_glyph"};
         paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_part()), names);
     }
@@ -757,7 +758,7 @@ void NumericUpDown::publish_part_geometry(std::span<PartGeometry> geometry) cons
         record.field = PartGeometry::from_bounds((*editor_part()).committed_arranged_bounds());
     }
     if (spinner_part()) {
-        // spinner_part() is the SpinButtons make_parts made.
+        // spinner_part() is the SpinButtons make_spinner made.
         const SpinPartGeometry spin = spin_part_geometry(static_cast<const SpinButtons&>(*spinner_part()));
         record.increment_arrow = spin.upper_arrow;
         record.decrement_arrow = spin.lower_arrow;

@@ -149,11 +149,12 @@ void DomainUpDown::SpinnerStepCallback::operator()(std::int32_t direction) const
 }
 
 void DomainUpDown::initialize_control_tree() {
-    make_parts();
+    make_editor();
     // The editor stays writable: read-only is enforced by the edit filter,
     // which also sees the characters a read-only field refuses.
     (*editor_part()).set_edit_filter(
         Delegate<TextEdit&>::bind<DomainUpDown, &DomainUpDown::filter_edit>(*this));
+    make_spinner();
     attach_parts();
     const std::weak_ptr<DomainUpDown> weak =
         std::static_pointer_cast<DomainUpDown>(shared_from_this());
@@ -339,7 +340,7 @@ void DomainUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     if (!spinner_part()) {
         return;
     }
-    // spinner_part() is the SpinButtons make_parts made.
+    // spinner_part() is the SpinButtons make_spinner made.
     const SpinPartNames names{"up_arrow", "down_arrow", "up_glyph", "down_glyph"};
     paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_part()), names);
 }
@@ -543,7 +544,7 @@ void DomainUpDown::publish_part_geometry(std::span<PartGeometry> geometry) const
         record.field = PartGeometry::from_bounds((*editor_part()).committed_arranged_bounds());
     }
     if (spinner_part()) {
-        // spinner_part() is the SpinButtons make_parts made.
+        // spinner_part() is the SpinButtons make_spinner made.
         const SpinPartGeometry spin = spin_part_geometry(static_cast<const SpinButtons&>(*spinner_part()));
         record.up_arrow = spin.upper_arrow;
         record.down_arrow = spin.lower_arrow;
