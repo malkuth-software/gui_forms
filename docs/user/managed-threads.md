@@ -37,7 +37,9 @@ at any instruction, is gone from .NET.
   - inside a system call STXlib makes for it (a read or write on an
     STXlib file, pipe or socket, a blocking I/O wait): the call is
     interrupted, or its late return lands in the root;
-  - at `ManagedThread::heartbeat()` or `ManagedThread::stop_point()`.
+  - at `ManagedThread::heartbeat()` or `ManagedThread::stop_point()`;
+  - in content compiled under the safe-point profile, at any of its polls
+    ([The safe-point profile](#the-safe-point-profile)).
 
   A run condemned anywhere else (computing, inside a host call STXlib did
   not make, holding a `Mutex`) is abandoned at once: its run state is
@@ -104,6 +106,74 @@ at any instruction, is gone from .NET.
   threads; GUI.Forms runs none of your code there
   ([Raw frame channels](content-surfaces.md#raw-frame-channels)).
 
+## The safe-point profile
+
+Content that computes without calling STXlib reaches no safe point of the
+list above, so a kill abandons it. The safe-point profile compiles safe
+points into the content itself: an LLVM pass plugin adds polls, each a load
+of a thread-local word and a branch predicted not taken, so a condemned run
+goes to its root from inside its own loops. A poll is not a heartbeat: it
+lets a kill happen, and the budgets still need their beats.
+
+**Opting in.** Build STXlib with `-DSTXLIB_MANAGED_SAFEPOINTS=ON` (it
+builds the plugin against the LLVM of the build's clang), then name each
+content target:
+
+```cmake
+stxlib_managed_profile(my_content)
+```
+
+`stxlib_managed_profile` adds `-fpass-plugin=` and
+`STXLIB_MANAGED_PROFILE=1` to the target. Without a plugin it says so and
+builds the target uninstrumented. The profile needs clang (not clang-cl)
+and `-fno-exceptions`; there is no Windows plugin, so Windows content runs
+uninstrumented.
+
+**What is covered,** in every function of a profiled target, template
+instantiations, inline functions and lambdas included:
+
+| Site | What the profile compiles in |
+|---|---|
+| a loop with an unknown or large trip count | a poll per iteration, or per strip of iterations when the loop is a simple counted one (no branch is added inside the strip) |
+| a small bounded loop | nothing; its work counts toward the loop around it |
+| nested loops | a poll in each loop whose inner work would exceed the interval |
+| a function that calls (recursion included) | a poll at its entry |
+| a call to code the profile did not compile (a library, the host, a function pointer whose target is outside the target's instrumented code) | the run's foreign depth raised for the call, a poll after it returns |
+| a host lock taken through `pthread_mutex_lock`, `std::mutex`, `EnterCriticalSection`, SRW locks, `os_unfair_lock` | counted while held, so no poll acts then |
+
+A poll acts only when the run is condemned, outside every foreign call and
+outside STXlib's critical steps; otherwise it does nothing.
+
+**What is not covered.** Code the profile did not compile (the C and C++
+libraries, the host's libraries, a GUI.Forms or other library target not
+named to `stxlib_managed_profile`) runs at a raised foreign depth: a kill
+while it runs is the bounded abandon, as before, and the run goes at the
+first poll after the call returns. A profiled callback that such code
+calls back runs at the raised depth too, so no poll inside it acts until
+the outer call returns. Inline assembly has no polls. A host lock taken any
+other way than the calls above is invisible to the profile, as it is to
+the ManagedThread.
+
+**Boundaries.** Mark a function whose body must never be cut (it leaves
+shared state half written between two of its own loops) with
+`STXLIB_MANAGED_BOUNDARY` from `stxlib/managed_thread.hpp`. The profile
+compiles nothing into it, never inlines it, and runs every call to it at a
+raised foreign depth: a kill inside it is the bounded abandon, and the run
+goes at the first poll after it returns.
+
+**Checking.** STXC's `managed-profile` pass reads the profiled units as
+source and reports each site reachable from a ManagedThread entry where the
+profile cannot prove a safe point: a call into project code no profiled
+unit defines, a virtual call that may reach one, a call through a function
+pointer, a profiled callback passed to foreign code, the address of an
+inline function, inline assembly, `setjmp` and `longjmp`, and a profiled
+unit built with exceptions. A boundary ends the walk.
+
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Stop a computing loop that never checks a flag | none (`Thread.Abort` is gone) | the safe-point profile: the run goes at the loop's next poll |
+| Keep a region from being cut | `Thread.BeginCriticalRegion` (advisory) | `STXLIB_MANAGED_BOUNDARY` |
+
 ## Diagnostics
 
 `SubSurfaceHost::managed_diagnostics()` and
@@ -139,6 +209,9 @@ in the build's shape: `STXLIB_MANAGED_THREAD_SLOTS` slots of
 
 - `include/stxlib/managed_thread.hpp` in STXlib: the ManagedThread, its
   supervisor and its diagnostics.
+- `tools/managed_safepoints` in STXlib: the safe-point plugin; its
+  runtime words are `src/core/managed_poll.hpp`, and
+  `cmake/StxlibManagedProfile.cmake` holds `stxlib_managed_profile`.
 - {src}`include/gui_forms/content/execution/content_execution.hpp`: the
   choice of thread.
 - {src}`src/core/surface_root/sub_surface/sub_surface.cpp` and
