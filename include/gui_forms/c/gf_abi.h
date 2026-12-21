@@ -6171,8 +6171,7 @@ typedef struct gf_help_table {
  * <gui_forms/content.hpp>; docs/user/content-surfaces.md). A content
  * surface (objects.create "ContentSurface") shows finished frames that a
  * consumer renders itself, on a thread of its own with its own engine and
- * fonts. A content text
- * editor (objects.create "ContentTextEditor") keeps the text, caret,
+ * fonts. A content text editor (objects.create "ContentTextEditor") keeps the text, caret,
  * selection, editing keys, input methods, undo, clipboard and
  * accessibility, while the consumer supplies the text layout and the
  * pixels. It is an integrity boundary, not a security boundary: what the
@@ -6181,8 +6180,7 @@ typedef struct gf_help_table {
  * the process is not confined.
  *
  * Threads. The surface and editor slots are UI-thread slots. A
- * gf_content_sink is the
- * consumer's end of one channel: any thread may call the sink slots, at
+ * gf_content_sink is the consumer's end of one channel: any thread may call the sink slots, at
  * any time, until it releases the sink. Once the surface revokes the
  * channel (close_content, new content, the surface leaving its window or
  * its destruction, a termination), every publication reports
@@ -6498,9 +6496,9 @@ typedef struct gf_content_table {
     // ic: unchanged.
     gf_status (GF_CALL* start_program)(gf_object surface, const gf_content_program* program);
     /* Slot 3 is retired: it was start_hosted (hosted content, removed
-     * before the 1.0.9 promise). Always null; the slot number is never
-     * reused. */
-    void (GF_CALL* retired_start_hosted)(void);
+     * before the 1.0.9 promise). It takes nothing and always returns
+     * GF_STATUS_REMOVED; the slot number is never reused. */
+    gf_status (GF_CALL* retired_start_hosted)(void);
     /* Asks the content to stop and returns at once. */
     gf_status (GF_CALL* terminate)(gf_object surface);
     /* The bounded wait of a termination, close or replacement (default
@@ -6539,9 +6537,10 @@ typedef struct gf_content_table {
     gf_status (GF_CALL* program_running)(gf_object surface, uint32_t* running);
     /* Slots 14 and 15 are retired: they were hosted_input and
      * hosted_support (hosted content, removed before the 1.0.9 promise).
-     * Always null; the slot numbers are never reused. */
-    void (GF_CALL* retired_hosted_input)(void);
-    void (GF_CALL* retired_hosted_support)(void);
+     * Each takes nothing and always returns GF_STATUS_REMOVED; the slot
+     * numbers are never reused. */
+    gf_status (GF_CALL* retired_hosted_input)(void);
+    gf_status (GF_CALL* retired_hosted_support)(void);
     /* Validates frame, then copies it into the surface (result says what
      * happened; a refusal is not a failed call). Any thread. */
     // ic: Fails invalid_argument (code: a gf_content_frame needs struct_size of at least 64, reserved zero, opaque 0 or

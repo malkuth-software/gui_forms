@@ -53,7 +53,7 @@ struct CapabilityBit final {
     gf_host_capability abi = 0U;
 };
 
-constexpr stx::Array<CapabilityBit, 46> capability_bits{{
+constexpr stx::Array<CapabilityBit, 45> capability_bits{{
     {HostCapability::lifecycle, GF_HOST_CAPABILITY_LIFECYCLE},
     {HostCapability::scale_notifications, GF_HOST_CAPABILITY_SCALE_NOTIFICATIONS},
     {HostCapability::monitor_geometry, GF_HOST_CAPABILITY_MONITOR_GEOMETRY},

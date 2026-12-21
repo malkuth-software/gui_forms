@@ -367,7 +367,8 @@ void adopt_show_ceiling(host::WindowsHostOptions& options, std::chrono::millisec
     static_cast<void>(ceiling);
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_WEB) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) || defined(GUI_FORMS_APPLICATION_HAIKU)
+#if defined(GUI_FORMS_APPLICATION_WEB) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) || \
+    defined(GUI_FORMS_APPLICATION_HAIKU)
 void adopt_show_ceiling(host::SurfaceHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
     static_cast<void>(options);
     static_cast<void>(ceiling);

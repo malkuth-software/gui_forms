@@ -342,7 +342,6 @@ void SurfaceHost::close_answered(std::uint64_t query, bool allowed) {
     static_cast<void>(allowed);
 }
 
-
 presentation::PresentPolicy SurfaceHost::presentation_policy() const {
     const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
     return policy;

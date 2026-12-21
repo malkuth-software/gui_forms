@@ -256,6 +256,13 @@ static void content_program(gf_kit* kit, gf_object surface) {
     gf_kit_status(kit, (*kit).content.program_fail(gf_kit_text("no")), GF_STATUS_INVALID_STATE,
                   "program_fail is for a running program only");
 
+    /* The retired hosted slots answer REMOVED, never null and never a
+     * crash. */
+    gf_kit_status(kit, (*kit).content.retired_start_hosted(), GF_STATUS_REMOVED, "retired slot 3 answers removed");
+    gf_kit_status(kit, (*kit).content.retired_hosted_input(), GF_STATUS_REMOVED, "retired slot 14 answers removed");
+    gf_kit_status(kit, (*kit).content.retired_hosted_support(), GF_STATUS_REMOVED,
+                  "retired slot 15 answers removed");
+
     content_program_state state;
     memset(&state, 0, sizeof(state));
     state.kit = kit;
