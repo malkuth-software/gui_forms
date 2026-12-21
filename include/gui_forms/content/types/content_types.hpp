@@ -160,6 +160,13 @@ enum class ContentSurfaceStatus : std::uint8_t {
     // The content failed: its program threw. The last good frame stays on
     // screen.
     failed,
+    // A program on a ManagedThread (content_execution.hpp) did not finish
+    // within the termination's bounded wait, or its budget ran out: it was
+    // preempted and its thread reclaimed; the channel is revoked.
+    killed,
+    // A program on a ManagedThread faulted: ended as killed is, the process
+    // untouched; failure() names the fault.
+    crashed,
 };
 
 [[nodiscard]] GUI_FORMS_API std::string_view content_surface_status_name(ContentSurfaceStatus status) noexcept;

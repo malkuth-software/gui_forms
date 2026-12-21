@@ -9,6 +9,7 @@
 // slot while the process exits finds it still there.
 
 #include "abi_control_entry.hpp"
+#include "abi_managed_diagnostics.hpp"
 #include "abi_tables.hpp"
 
 #include "gui_forms/content/editing/content_text_layout.hpp"
@@ -84,6 +85,7 @@ constexpr SlotIdentity editor_composition_range_slot{GF_TABLE_CONTENT, 41U};
 constexpr SlotIdentity editor_caret_quad_slot{GF_TABLE_CONTENT, 42U};
 constexpr SlotIdentity editor_selection_quads_slot{GF_TABLE_CONTENT, 43U};
 constexpr SlotIdentity editor_composition_quads_slot{GF_TABLE_CONTENT, 44U};
+constexpr SlotIdentity program_diagnostics_slot{GF_TABLE_CONTENT, 45U};
 
 // The 1.4 sizes of the records this table reads and writes.
 constexpr std::uint32_t frame_size_1_4 = 64U;
@@ -96,7 +98,12 @@ static_assert(sizeof(gf_content_frame) == frame_size_1_4);
 static_assert(sizeof(gf_content_request) == request_size_1_4);
 static_assert(sizeof(gf_content_semantics) == semantics_size_1_4);
 static_assert(sizeof(gf_content_statistics) == statistics_size_1_4);
-static_assert(sizeof(gf_content_program) == program_size_1_4);
+// The 1.12 size: the ManagedThread budget appended.
+constexpr std::uint32_t program_size_1_12 = 56U;
+static_assert(sizeof(gf_content_program) == program_size_1_12);
+// The longest budget read from a record: a year, in milliseconds (a longer
+// one is lowered; it cannot overflow the run's clock).
+constexpr std::uint64_t maximum_budget_ms = 365ULL * 24ULL * 3600ULL * 1000ULL;
 // The layout's provisional transform follows its 1.4 fields; a record of
 // at least this size carries it.
 constexpr std::uint32_t text_layout_size_transformed = 120U;
@@ -205,6 +212,8 @@ gf_content_status status_value(ContentSurfaceStatus status) noexcept {
     case ContentSurfaceStatus::ended: return GF_CONTENT_STATUS_ENDED;
     case ContentSurfaceStatus::abandoned: return GF_CONTENT_STATUS_ABANDONED;
     case ContentSurfaceStatus::failed: return GF_CONTENT_STATUS_FAILED;
+    case ContentSurfaceStatus::killed: return GF_CONTENT_STATUS_KILLED;
+    case ContentSurfaceStatus::crashed: return GF_CONTENT_STATUS_CRASHED;
     case ContentSurfaceStatus::disconnected: return GF_CONTENT_STATUS_DISCONNECTED;
     default:
         // A status this table does not know reads as no content.
@@ -223,6 +232,8 @@ std::optional<ContentSurfaceStatus> status_of(gf_content_status status) noexcept
     case GF_CONTENT_STATUS_ENDED: return ContentSurfaceStatus::ended;
     case GF_CONTENT_STATUS_ABANDONED: return ContentSurfaceStatus::abandoned;
     case GF_CONTENT_STATUS_FAILED: return ContentSurfaceStatus::failed;
+    case GF_CONTENT_STATUS_KILLED: return ContentSurfaceStatus::killed;
+    case GF_CONTENT_STATUS_CRASHED: return ContentSurfaceStatus::crashed;
     default: return std::nullopt;
     }
 }
@@ -391,7 +402,14 @@ thread_local ContentContext* running_context = nullptr;
 // thread was refused) never releases the callback, so the caller keeps it.
 class AbiContentProgram final : public ContentProgram {
 public:
-    explicit AbiContentProgram(const gf_callback& run) : run_(std::make_unique<CallbackBinding>(run)) {}
+    AbiContentProgram(const gf_callback& run, const ContentBudget budget)
+        : run_(std::make_unique<CallbackBinding>(run)), budget_(budget) {}
+
+    // A C caller's program: a ManagedThread, with the record's budget.
+    [[nodiscard]] ContentExecution execution() const override {
+        const ContentExecution result = ContentExecution::managed_thread(budget_);
+        return result;
+    }
 
     ~AbiContentProgram() override {
         if (run_ && !started_) {
@@ -449,6 +467,7 @@ private:
     };
 
     std::unique_ptr<CallbackBinding> run_;
+    ContentBudget budget_{};
     std::string failure_{};
     bool failed_{};
     bool started_{};
@@ -511,7 +530,15 @@ gf_status content_start_program_body(gf_object surface, const gf_content_program
     }
     // A program that never runs (start_program throws) disarms itself:
     // the caller keeps the callback (N20).
-    std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run);
+    // A 1.4 record has no budget.
+    ContentBudget budget{};
+    if ((*program).struct_size >= program_size_1_12) {
+        budget.deadline = std::chrono::milliseconds(
+            static_cast<std::int64_t>(std::min<std::uint64_t>((*program).deadline_ms, maximum_budget_ms)));
+        budget.heartbeat = std::chrono::milliseconds(
+            static_cast<std::int64_t>(std::min<std::uint64_t>((*program).heartbeat_ms, maximum_budget_ms)));
+    }
+    std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run, budget);
     (*found).start_program(std::move(made), (*program).opaque == 1U);
     return GF_STATUS_OK;
 }
@@ -594,7 +621,7 @@ gf_status content_failure_body(gf_object surface, char* buffer, std::uint64_t ca
         return entered;
     }
     std::string_view text{};
-    if ((*found).status() == ContentSurfaceStatus::failed) {
+    if ((*found).status() == ContentSurfaceStatus::failed || (*found).status() == ContentSurfaceStatus::crashed) {
         text = (*found).failure();
     }
     const gf_status written = write_text(text, buffer, capacity, required, failure_slot);
@@ -1415,6 +1442,21 @@ gf_status GF_CALL content_editor_composition_quads(gf_object editor, gf_content_
                      required);
 }
 
+gf_status content_program_diagnostics_body(gf_object surface, gf_managed_diagnostics* diagnostics) {
+    std::shared_ptr<ContentSurface> found;
+    const gf_status entered = enter_surface(surface, program_diagnostics_slot, found);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status written =
+        write_managed_diagnostics((*found).managed_diagnostics(), diagnostics, program_diagnostics_slot);
+    return written;
+}
+
+gf_status GF_CALL content_program_diagnostics(gf_object surface, gf_managed_diagnostics* diagnostics) noexcept {
+    return call_slot(program_diagnostics_slot, content_program_diagnostics_body, surface, diagnostics);
+}
+
 constexpr gf_content_table table{
     .struct_size = sizeof(gf_content_table),
     .abi_minor = GF_ABI_MINOR,
@@ -1463,6 +1505,7 @@ constexpr gf_content_table table{
     .editor_caret_quad = &content_editor_caret_quad,
     .editor_selection_quads = &content_editor_selection_quads,
     .editor_composition_quads = &content_editor_composition_quads,
+    .program_diagnostics = &content_program_diagnostics,
 };
 
 } // namespace

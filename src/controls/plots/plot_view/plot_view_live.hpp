@@ -196,6 +196,8 @@ public:
     explicit PlotLiveContent(StableId stable_id) : stable_id_(std::move(stable_id)) {}
     [[nodiscard]] Control::Ptr build_root() override;
     void apply_update(SubSurfaceContentUpdate& update) override;
+    // GUI.Forms' own content: a GUI.Forms thread (content_execution.hpp).
+    [[nodiscard]] ContentExecution execution() const override;
 
 private:
     StableId stable_id_;

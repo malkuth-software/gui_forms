@@ -47,6 +47,10 @@ public:
         WindowDispatcher handle(state);
         return handle;
     }
+    // The state `handle` shares; null for an unbound handle.
+    [[nodiscard]] static const std::shared_ptr<DispatcherState>& state(const WindowDispatcher& handle) noexcept {
+        return handle.state_;
+    }
 };
 
 } // namespace gui_forms::detail

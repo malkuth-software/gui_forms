@@ -112,11 +112,16 @@ extern "C" {
  * (open_publication to close_publication and gf_publication_spec),
  * appended; 1.10 adds device audio (GF_TABLE_AUDIO and its records),
  * additions only; 1.11 adds the subsurfaces table's
- * set_termination_grace and GF_SUBSURFACE_STATE_ABANDONED, appended. The
+ * set_termination_grace and GF_SUBSURFACE_STATE_ABANDONED, appended; 1.12
+ * runs C content on a ManagedThread (budgets appended to
+ * gf_subsurface_content and gf_content_program, the KILLED and CRASHED
+ * states and statuses, gf_managed_diagnostics, and the subsurfaces table's
+ * managed_diagnostics and the content table's program_diagnostics),
+ * additions only. The
  * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 11u
+#define GF_ABI_MINOR 12u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -4513,9 +4518,76 @@ typedef uint32_t gf_subsurface_state;
  * until that code returns); after a null set_content the host shows its
  * last frame dimmed. */
 #define GF_SUBSURFACE_STATE_ABANDONED 4u
+/* (since 1.12) The content's ManagedThread was killed: a stop found its
+ * code still running after the termination grace, or its budget
+ * (gf_subsurface_content's deadline_ms, heartbeat_ms) ran out. Its memory,
+ * handles and locks were reclaimed; its tree's destructors did not run.
+ * subsurfaces.managed_diagnostics says more. */
+#define GF_SUBSURFACE_STATE_KILLED 5u
+/* (since 1.12) The content faulted on its ManagedThread (an access
+ * violation, an illegal instruction, a division trap): ended as KILLED is,
+ * the process untouched; subsurfaces.failure names the fault. */
+#define GF_SUBSURFACE_STATE_CRASHED 6u
 /* The longest sub-surface termination grace accepted, in milliseconds
  * (longer ones are lowered); since 1.11. */
 #define GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS 10000u
+
+/* gf_managed_state: where a ManagedThread's run is (C++
+ * stxlib::ManagedThreadState); since 1.12. */
+typedef uint32_t gf_managed_state;
+/* No run (not started, or a GUI.Forms thread). */
+#define GF_MANAGED_STATE_IDLE 0u
+#define GF_MANAGED_STATE_RUNNING 1u
+/* Condemned: being taken back. */
+#define GF_MANAGED_STATE_PREEMPTING 2u
+#define GF_MANAGED_STATE_KILLED 3u
+#define GF_MANAGED_STATE_CRASHED 4u
+/* Condemned and still in the kernel past the kill limit: it cleans itself
+ * up when its call returns. */
+#define GF_MANAGED_STATE_UNKILLABLE_ABANDONED 5u
+/* The run returned. */
+#define GF_MANAGED_STATE_ENDED 6u
+
+/* gf_managed_reason: why a run left running; since 1.12. */
+typedef uint32_t gf_managed_reason;
+#define GF_MANAGED_REASON_NONE 0u
+#define GF_MANAGED_REASON_RETURNED 1u
+/* A stop past its grace (or the run's owner went). */
+#define GF_MANAGED_REASON_CONDEMNED 2u
+#define GF_MANAGED_REASON_DEADLINE 3u
+#define GF_MANAGED_REASON_HEARTBEAT_MISSED 4u
+#define GF_MANAGED_REASON_CRASH 5u
+
+/* The return addresses a gf_managed_diagnostics holds at most. */
+#define GF_MANAGED_STACK_SAMPLE_CAPACITY 16u
+
+/* What the supervisor recorded about a ManagedThread's run (C++
+ * stxlib::ManagedThreadDiagnostics), an output record (the caller sets
+ * struct_size; the library writes no more than it); since 1.12. Times are
+ * nanoseconds; the lifetime is to the end, or to now while running. */
+typedef struct gf_managed_diagnostics {
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_managed_state state; /* where the run is */
+    gf_managed_reason reason; /* why it left running */
+    uint32_t preempt_attempts; /* preempts sent before the run was taken back */
+    uint64_t lifetime_ns; /* from the start to the end, or to now */
+    uint64_t since_heartbeat_ns; /* from the last heartbeat to the end, or to now */
+    uint64_t cpu_time_ns; /* CPU time the thread used, as the host last reported it */
+    uint64_t arena_bytes_in_use; /* bytes its arena handed out and holds now */
+    uint64_t arena_bytes_peak; /* the most its arena ever held */
+    uint64_t arena_bytes_committed; /* pages its arena committed */
+    uint64_t late_releases_dropped; /* releases into its arena after the reclaim */
+    uint32_t handles_held; /* handles it has open now */
+    uint32_t handles_untracked; /* handles it opened past the ledger's capacity */
+    uint32_t handles_closed_at_kill; /* handles the kill closed */
+    uint32_t locks_broken; /* locks the kill or crash broke */
+    int64_t crash_code; /* the host's code: a signal number or an NTSTATUS */
+    uint64_t crash_address; /* the faulting address */
+    uint64_t preempt_pc; /* the program counter at the preempt or the crash */
+    uint32_t overrun_count; /* blocking calls past their budget */
+    uint32_t stack_sample_count; /* entries of stack_sample written */
+    uint64_t stack_sample[GF_MANAGED_STACK_SAMPLE_CAPACITY]; /* return addresses at the preempt or crash */
+} gf_managed_diagnostics;
 
 /*
  * A sub-surface's content. The caller sets struct_size to
@@ -4527,11 +4599,21 @@ typedef uint32_t gf_subsurface_state;
  * content never started (replaced first, or its host destroyed first).
  * opaque is 1 when the content covers its whole region with opaque pixels
  * (the window then copies its frames instead of blending them), else 0.
+ *
+ * The sub-surface's thread is a ManagedThread (since 1.12): content that
+ * does not honor a stop within the termination grace, that faults, or
+ * that outlives its budget is killed and its thread reclaimed
+ * (GF_SUBSURFACE_STATE_KILLED, GF_SUBSURFACE_STATE_CRASHED). deadline_ms and
+ * heartbeat_ms (since 1.12; a record of the 1.1 size, 40 bytes, has none)
+ * are its budget, zero for none: killed once deadline_ms passed since the
+ * start, or heartbeat_ms passed without a turn of the sub-surface's loop.
  */
 typedef struct gf_subsurface_content {
     uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
     uint32_t opaque; /* 1 when the content covers its region with opaque pixels */
     gf_callback build; /* invoked once on the sub-surface's thread to create the root */
+    uint64_t deadline_ms; /* (since 1.12) the run's deadline; zero none */
+    uint64_t heartbeat_ms; /* (since 1.12) the longest a loop turn may take; zero none */
 } gf_subsurface_content;
 
 // ic: gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py;
@@ -4584,6 +4666,12 @@ typedef struct gf_subsurfaces_table {
      * A host that is not a sub_surface_host gives
      * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
     gf_status (GF_CALL* set_termination_grace)(gf_object host, uint64_t milliseconds);
+    /* (since 1.12) The ManagedThread diagnostics of the host's sub-surface,
+     * or of the last one stopped while there is none (state
+     * GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the
+     * caller's, at least its 1.12 size. A host that is not a sub_surface_host gives
+     * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+    gf_status (GF_CALL* managed_diagnostics)(gf_object host, gf_managed_diagnostics* diagnostics);
 } gf_subsurfaces_table;
 
 /*
@@ -6134,6 +6222,13 @@ typedef uint32_t gf_content_status;
 #define GF_CONTENT_STATUS_ABANDONED 6u
 /* The program failed (program_fail; the failure slot says how). */
 #define GF_CONTENT_STATUS_FAILED 7u
+/* (since 1.12) The program's ManagedThread was killed: it did not finish
+ * within the termination grace, or its budget (gf_content_program's
+ * deadline_ms, heartbeat_ms) ran out. program_diagnostics says more. */
+#define GF_CONTENT_STATUS_KILLED 8u
+/* (since 1.12) The program faulted on its ManagedThread; ended as KILLED
+ * is, the process untouched; the failure slot names the fault. */
+#define GF_CONTENT_STATUS_CRASHED 9u
 
 /* gf_content_publish_result: what one frame publication did. Every result
  * but PUBLISHED leaves the surface showing what it showed before. */
@@ -6277,11 +6372,19 @@ typedef struct gf_content_statistics {
 
 /* A content program (start_program), an input record: struct_size at least
  * its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first
- * frame), run as the section above describes. */
+ * frame), run as the section above describes. Its thread is a
+ * ManagedThread (since 1.12): killed (GF_CONTENT_STATUS_KILLED) at a
+ * termination past its grace or once its budget runs out, crashed
+ * (GF_CONTENT_STATUS_CRASHED) on a fault. deadline_ms and heartbeat_ms
+ * (since 1.12; a record of the 1.4 size, 40 bytes, has none) are the
+ * budget, zero for none: killed once deadline_ms passed since the start,
+ * or heartbeat_ms passed without a frame or heartbeat published. */
 typedef struct gf_content_program {
     uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
     uint32_t opaque; /* 0 or 1: the placeholder's promise until the first frame */
     gf_callback run; /* runs the program on a thread of its own */
+    uint64_t deadline_ms; /* (since 1.12) the run's deadline; zero none */
+    uint64_t heartbeat_ms; /* (since 1.12) the longest between frames or heartbeats; zero none */
 } gf_content_program;
 
 /* One line of an editor's layout: its UTF-8 byte range [start, end) of the
@@ -6578,6 +6681,11 @@ typedef struct gf_content_table {
     // ic: unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged.
     gf_status (GF_CALL* editor_composition_quads)(gf_object editor, gf_content_quad* buffer, uint64_t capacity,
                                                   uint64_t* required);
+    /* (since 1.12) The ManagedThread diagnostics of the surface's program,
+     * or of the last one reaped while there is none (state
+     * GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the
+     * caller's, at least its 1.12 size. UI thread. */
+    gf_status (GF_CALL* program_diagnostics)(gf_object surface, gf_managed_diagnostics* diagnostics);
 } gf_content_table;
 
 /*

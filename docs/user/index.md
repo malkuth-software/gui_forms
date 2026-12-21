@@ -174,5 +174,6 @@ generation
 generation-frame-and-kernels
 membrane-string
 built-on-stxlib
+managed-threads
 code-statistics
 ```

@@ -262,6 +262,8 @@ public:
         : stable_id_(std::move(stable_id)), provider_(std::move(provider)) {}
     [[nodiscard]] Control::Ptr build_root() override;
     void apply_update(SubSurfaceContentUpdate& update) override;
+    // GUI.Forms' own content: a GUI.Forms thread (content_execution.hpp).
+    [[nodiscard]] ContentExecution execution() const override;
 
 private:
     // Asks the provider for the provided cells' text, in paint order, and

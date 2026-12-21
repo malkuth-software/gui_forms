@@ -95,16 +95,31 @@ termination grace, as a content surface's does
    programs call `subsurfaces.set_termination_grace`, since C ABI 1.11). A
    thread whose loop sees the stop in time releases its tree on its own
    thread and is joined; the state becomes `stopped`.
-3. A thread still in user code when the grace passes (a database call that
-   hangs) is abandoned: it is detached and runs on until that code returns.
-   It owns its tree and its channel, so nothing it touches is freed under
-   it, and nothing it does reaches the window any more. The state becomes
+3. Content still in user code when the grace passes (a database call that
+   hangs) is killed. A sub-surface runs on a ManagedThread
+   ([STXlib ManagedThread](managed-threads.md)) unless its content is
+   GUI.Forms' own: the run is preempted, its tree's memory, its handles
+   and its locks are reclaimed, and its root's dispatcher is sealed, so a
+   post to it is refused. Its tree's destructors do not run. The state
+   becomes `killed` and `stopped` reports `SubSurfaceStopped::killed()`.
+4. GUI.Forms' own content runs on a GUI.Forms thread, which is abandoned
+   at the grace instead: detached, it runs on until its code returns. It
+   owns its tree and its channel, so nothing it touches is freed under it,
+   and nothing it does reaches the window any more. The state becomes
    `abandoned`, `stopped` reports `SubSurfaceStopped::abandoned()`, and
    `abandoned_sub_surface_threads()` counts it until it returns.
 
-After `set_content(nullptr)` an abandoned thread's last frame stays,
-drawn dimmed, until new content starts. A host that leaves its window or
-is destroyed keeps nothing.
+A ManagedThread's content also ends without a stop: `killed` once its
+budget runs out (`SubSurfaceContent::execution` returning
+`ContentExecution::managed_thread(budget)`; C content sets `deadline_ms`
+and `heartbeat_ms` in `gf_subsurface_content`, since C ABI 1.12), and
+`crashed` when it faults, with the fault in `failure()`. Either raises
+`stopped`. `SubSurfaceHost::managed_diagnostics()` says what the
+supervisor saw.
+
+After `set_content(nullptr)` an abandoned or killed thread's last frame
+stays, drawn dimmed, until new content starts. A host that leaves its
+window or is destroyed keeps nothing.
 
 ## Input
 

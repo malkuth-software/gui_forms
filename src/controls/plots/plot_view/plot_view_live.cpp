@@ -1,4 +1,5 @@
 #include "plot_view_live.hpp"
+#include "../../../core/threading/library_thread_key.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -426,6 +427,11 @@ Control::Ptr PlotLiveContent::build_root() {
     frame_ = gui_forms::detail::make_library_shared<PlotLiveFrame>(stable_id_);
     Control::Ptr root = frame_;
     return root;
+}
+
+ContentExecution PlotLiveContent::execution() const {
+    const ContentExecution result = detail::library_thread();
+    return result;
 }
 
 void PlotLiveContent::apply_update(SubSurfaceContentUpdate& update) {

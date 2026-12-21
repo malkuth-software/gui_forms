@@ -6,6 +6,7 @@
 // validated against and the content editing mode (ContentTextEditor).
 // See docs/user/content-surfaces.md.
 #include "gui_forms/content/editing/content_text_layout.hpp"
+#include "gui_forms/content/execution/content_execution.hpp"
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 #include "gui_forms/content/operation/content_operation.hpp"
 #include "gui_forms/content/types/content_types.hpp"

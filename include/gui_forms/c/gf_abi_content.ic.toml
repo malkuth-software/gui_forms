@@ -430,3 +430,12 @@ requires = [
 fails = [
   { failure = "buffer_too_small", when = "code: the buffer holds fewer quads than there are" },
 ]
+
+[[call]]
+name = "program_diagnostics"
+declarations = ["gf_status (GF_CALL* program_diagnostics)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_argument", when = "code: the output record is null or smaller than its 1.0 size" },
+]

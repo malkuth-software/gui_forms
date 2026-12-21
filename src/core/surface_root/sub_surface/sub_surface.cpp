@@ -8,6 +8,9 @@
 #include "sub_surface_alerts.hpp"
 #include "sub_surface_channel.hpp"
 #include "sub_surface_tool_tips.hpp"
+#include "../../dispatcher/access/dispatcher_access.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
+#include "../../threading/managed_run.hpp"
 #include "../../threading/start_thread.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -20,7 +23,9 @@
 #include <cstring>
 #include <exception>
 #include <stdexcept>
+#include <optional>
 #include <stxlib/clocks.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/threads.hpp>
 #include <system_error>
 #include <utility>
@@ -59,6 +64,11 @@ namespace {
 void SubSurfaceContent::root_started(const WindowDispatcher&) {}
 
 void SubSurfaceContent::apply_update(SubSurfaceContentUpdate&) {}
+
+ContentExecution SubSurfaceContent::execution() const {
+    const ContentExecution result = ContentExecution::managed_thread();
+    return result;
+}
 
 SubSurface::SubSurface(Control::Ptr root, std::shared_ptr<ApplicationResources> resources)
     : SurfaceRoot(std::move(root), Size{}, std::move(resources)) {
@@ -276,6 +286,17 @@ bool loop_has_work(const void* const context) noexcept {
 
 namespace detail {
 
+class SubSurfaceLoop;
+
+// What a ManagedThread's run shares with its root (content_execution.hpp):
+// made by the parent from the process heap, freed by the root's hook. The
+// loop is the run's until run() lets it go (then null); the channel is held
+// so the hook can record a kill or a crash.
+struct ManagedSubSurfaceRun final : public LibraryAllocated {
+    SubSurfaceLoop* loop{};
+    std::shared_ptr<SubSurfaceChannel> channel{};
+};
+
 // One sub-surface's thread: everything here is that thread's, from the
 // moment run() starts until it returns and destroys the loop.
 class SubSurfaceLoop final : public LibraryAllocated {
@@ -283,16 +304,22 @@ public:
     SubSurfaceLoop(std::shared_ptr<detail::SubSurfaceChannel> channel,
                    std::unique_ptr<SubSurfaceContent> content, std::shared_ptr<LiveSurface> surface,
                    std::shared_ptr<const Theme> theme, std::shared_ptr<const Theme> user_theme,
-                   std::unique_ptr<PaintFramebuffer> text_measure) noexcept
+                   std::unique_ptr<PaintFramebuffer> text_measure, std::chrono::milliseconds beat) noexcept
         : channel_(std::move(channel)), content_(std::move(content)), surface_(std::move(surface)),
           theme_(std::move(theme)), user_theme_(std::move(user_theme)), text_measure_(std::move(text_measure)),
-          pacer_(surface_) {}
+          beat_(beat), pacer_(surface_) {}
 
     // The thread's entry. Owns the loop and destroys it before returning, so
     // the content, its controls and both framebuffers die on this thread.
-    static void run(std::unique_ptr<SubSurfaceLoop> loop) noexcept;
+    // `managed` is the ManagedThread's record (null on a GUI.Forms thread):
+    // its loop is cleared once the loop is gone.
+    static void run(std::unique_ptr<SubSurfaceLoop> loop, ManagedSubSurfaceRun* managed) noexcept;
     // The STXlib thread's body: takes the loop (`context`) and runs it.
     static void thread_main(const stxlib::StopSignal& stop, void* context) noexcept;
+    // The ManagedThread's body (`context` is the ManagedSubSurfaceRun), and
+    // its root's hook: the run ended, was killed or crashed.
+    static void managed_main(const stxlib::StopSignal& stop, void* context) noexcept;
+    static void managed_reclaimed(void* context, stxlib::ManagedThreadState state) noexcept;
 
 private:
     // Builds the tree and runs the loop until stopped. Exceptions leave the
@@ -321,6 +348,10 @@ private:
     // moved since the last one, and tells the parent (design note section 5).
     void publish_semantics(SubSurface& root);
     void record_end(SubSurfaceState state, std::string failure) noexcept;
+    // A killed run's loop, at its root: lets go of what it shares with the
+    // rest of the process and leaks the rest, its content's and tree's
+    // memory with the arena (no destructor of the content runs).
+    void orphan() noexcept;
 
     std::shared_ptr<detail::SubSurfaceChannel> channel_;
     std::unique_ptr<SubSurfaceContent> content_;
@@ -330,6 +361,9 @@ private:
     std::shared_ptr<const Theme> user_theme_;
     std::unique_ptr<PaintFramebuffer> text_measure_;
     std::unique_ptr<PaintFramebuffer> framebuffer_{};
+    // A ManagedThread's heartbeat budget halved (zero on a GUI.Forms thread
+    // or without one): the longest the loop waits idle between heartbeats.
+    std::chrono::milliseconds beat_{};
     std::uint64_t content_epoch_{};
     double scale_{1.0};
     // The LiveSurface's description, as this thread last set it.
@@ -394,10 +428,81 @@ void SubSurfaceLoop::thread_main(const stxlib::StopSignal& stop, void* const con
     // The thread keeps the scheduling class it inherits from the program,
     // neither raised nor lowered: when the system demotes the program, its
     // sub-surfaces follow.
-    run(std::unique_ptr<SubSurfaceLoop>(static_cast<SubSurfaceLoop*>(context)));
+    run(std::unique_ptr<SubSurfaceLoop>(static_cast<SubSurfaceLoop*>(context)), nullptr);
 }
 
-void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
+void SubSurfaceLoop::managed_main(const stxlib::StopSignal& stop, void* const context) noexcept {
+    static_cast<void>(stop);
+    ManagedSubSurfaceRun& managed = *static_cast<ManagedSubSurfaceRun*>(context);
+    run(std::unique_ptr<SubSurfaceLoop>(managed.loop), &managed);
+}
+
+void SubSurfaceLoop::orphan() noexcept {
+    // Shared with the parent or other threads: let go, so their counts are
+    // right (the objects are the process heap's).
+    channel_.reset();
+    surface_.reset();
+    theme_.reset();
+    user_theme_.reset();
+    // Made by the parent, but possibly half-used when the run was cut:
+    // never destroyed, as the content is not.
+    static_cast<void>(text_measure_.release());
+    static_cast<void>(framebuffer_.release());
+    static_cast<void>(content_.release());
+}
+
+// The root's hook (stxlib::ManagedThread::set_reclaimed): on the run's
+// thread, or the supervisor's once a Worker is ended, with every allocation
+// the process heap's. A run whose loop is gone ended by itself (it recorded
+// its end); otherwise it was killed or crashed inside the loop: its loop is
+// orphaned, its root's dispatcher sealed (a post or a synchronous invoke
+// onto it from now on is refused or cancelled), and the end recorded and,
+// unless the parent asked for the stop, told.
+void SubSurfaceLoop::managed_reclaimed(void* const context, const stxlib::ManagedThreadState state) noexcept {
+    std::unique_ptr<ManagedSubSurfaceRun> managed(static_cast<ManagedSubSurfaceRun*>(context));
+    const std::shared_ptr<SubSurfaceChannel> channel = (*managed).channel;
+    // Cut inside the loop: orphaned. A loop run() began to destroy is not
+    // touched again (its rest goes with the arena).
+    if ((*managed).loop != nullptr) {
+        (*(*managed).loop).orphan();
+        (*managed).loop = nullptr;
+    }
+    WindowDispatcher dispatcher;
+    WindowDispatcher parent;
+    std::weak_ptr<SubSurfaceEndListener> target;
+    {
+        const stxlib::ScopedLock lock((*channel).mutex);
+        if (!(*channel).thread_ended) {
+            if (state == stxlib::ManagedThreadState::crashed) {
+                (*channel).state = SubSurfaceState::crashed;
+                (*channel).failure = "GUI.Forms sub-surface content crashed (SubSurfaceThread::managed_diagnostics)";
+            } else if ((*channel).state != SubSurfaceState::killed) {
+                (*channel).state = SubSurfaceState::killed;
+            }
+            if (!(*channel).stop_requested) {
+                parent = (*channel).end_dispatcher;
+                target = (*channel).end_listener;
+            }
+            (*channel).thread_ended = true;
+            (*channel).ended.notify_all();
+        }
+        dispatcher = (*channel).dispatcher;
+    }
+    const std::shared_ptr<DispatcherState>& sealed = DispatcherHandleAccess::state(dispatcher);
+    if (sealed) {
+        close_dispatcher_state(*sealed);
+    }
+    if (target.expired()) {
+        return;
+    }
+    try {
+        static_cast<void>(parent.begin_invoke(NoticeEnd(std::move(target))));
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
+void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop, ManagedSubSurfaceRun* const managed) noexcept {
     SubSurfaceState end = SubSurfaceState::stopped;
     std::string failure;
     // This thread's synchronous invokes can be revoked by the parent's stop
@@ -416,8 +521,15 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
     // The content and the framebuffers go here, on this thread; the channel
     // stays alive through the copy below.
     const std::shared_ptr<detail::SubSurfaceChannel> channel = (*loop).channel_;
+    // The root's hook must not orphan a loop being destroyed.
+    if (managed != nullptr) {
+        (*managed).loop = nullptr;
+    }
     loop.reset();
     detail::set_thread_revocable_invokes(nullptr);
+    // What reaches the parent from here is the process heap's (a
+    // ManagedThread's arena goes when it ends; content_execution.hpp).
+    const stxlib::ProcessHeapScope process_heap;
     WindowDispatcher parent;
     std::weak_ptr<SubSurfaceEndListener> target;
     bool abandoned = false;
@@ -426,7 +538,7 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
         abandoned = (*channel).abandoned;
         if (!abandoned) {
             (*channel).state = end;
-            (*channel).failure = std::move(failure);
+            (*channel).failure.assign(failure.data(), failure.size());
         }
         // Only an end the parent did not ask for is told (a failure while
         // a stop is requested is the stop's: the parent joins and reads it).
@@ -468,7 +580,14 @@ void SubSurfaceLoop::run_tree() {
     if (!built) {
         throw std::invalid_argument("GUI.Forms sub-surface content built no root control");
     }
-    SubSurface root(std::move(built), std::move(resources));
+    // The root's dispatcher and wake handlers, and the presentation's wake,
+    // are reached from the parent's thread: on a ManagedThread they are the
+    // process heap's, never the arena's (content_execution.hpp). The tree
+    // and what the content makes stay the run's.
+    std::optional<stxlib::ProcessHeapScope> process_heap{};
+    process_heap.emplace();
+    const std::unique_ptr<SubSurface> held = std::make_unique<SubSurface>(std::move(built), std::move(resources));
+    SubSurface& root = *held;
     root.channel_ = channel_;
     if (text_measure_) {
         root.set_text_metrics_provider(&(*text_measure_).painter());
@@ -484,9 +603,13 @@ void SubSurfaceLoop::run_tree() {
         (*channel_).dispatcher = root.dispatcher();
         (*channel_).state = SubSurfaceState::running;
     }
+    process_heap.reset();
     (*content_).root_started(root.dispatcher());
     std::optional<SubSurfaceConfiguration> configuration;
     while (wait(root, configuration)) {
+        // A turn is a heartbeat (a ManagedThread's heartbeat budget; nothing
+        // on a GUI.Forms thread).
+        stxlib::ManagedThread::heartbeat();
         const bool configured = static_cast<bool>(configuration);
         if (configured) {
             apply(root, *configuration);
@@ -542,15 +665,34 @@ bool SubSurfaceLoop::wait(const SubSurface& root, std::optional<SubSurfaceConfig
     }
     stxlib::ScopedLock lock((*channel_).mutex);
     detail::SubSurfaceChannel& channel = *channel_;
-    if (deadline.absent()) {
+    if (deadline.absent() && beat_.count() == 0) {
         channel.wake.wait(lock, &loop_has_work, &channel);
-    } else {
+    } else if (beat_.count() == 0) {
         // The frame clock and STXlib's interval clock are both the monotonic
         // clock; the wait takes the interval to the deadline.
         const FrameInterval left = *deadline.value() - FrameClock::now();
         const std::int64_t nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(left).count();
         static_cast<void>(
             channel.wake.wait_for(lock, &loop_has_work, &channel, stxlib::Duration::nanoseconds(nanoseconds)));
+    } else {
+        // A ManagedThread with a heartbeat budget: an idle loop is not a
+        // hung one, so it beats at least every half budget while it waits.
+        const std::int64_t beat = std::chrono::duration_cast<std::chrono::nanoseconds>(beat_).count();
+        for (;;) {
+            std::int64_t slice = beat;
+            if (deadline.present()) {
+                const FrameInterval left = *deadline.value() - FrameClock::now();
+                const std::int64_t until = std::chrono::duration_cast<std::chrono::nanoseconds>(left).count();
+                slice = std::min(slice, std::max<std::int64_t>(until, 0));
+            }
+            const bool ready = channel.wake.wait_for(lock, &loop_has_work, &channel,
+                                                     stxlib::Duration::nanoseconds(slice)) ==
+                               stxlib::WaitResult::satisfied;
+            stxlib::ManagedThread::heartbeat();
+            if (ready || (deadline.present() && FrameClock::now() >= *deadline.value())) {
+                break;
+            }
+        }
     }
     if (channel.stop_requested) {
         return false;
@@ -864,7 +1006,9 @@ void SubSurfaceLoop::publish_semantics(SubSurface& root) {
         channel.semantics_stale = false;
     }
     // Built here, on the tree's thread, and never changed after: the parent
-    // reads it on its own thread through the shared pointer.
+    // reads it on its own thread through the shared pointer, so it is the
+    // process heap's (content_execution.hpp).
+    const stxlib::ProcessHeapScope process_heap;
     std::shared_ptr<const SemanticSnapshot> snapshot = gui_forms::detail::make_library_shared<const SemanticSnapshot>(root.semantic_snapshot());
     published_semantic_generation_ = (*snapshot).generation;
     WindowDispatcher parent;
@@ -953,13 +1097,31 @@ SubSurfaceThread::SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
     if (layered_user_theme && (*layered_user_theme).definition().rule_set != ThemeRuleSet::user) {
         throw std::invalid_argument("a sub-surface's layered user theme is compiled as a user theme");
     }
+    // The content's type chooses its thread (content_execution.hpp), read
+    // before the content moves to it.
+    const ContentExecution execution = (*content).execution();
+    execution_ = execution.thread();
+    const std::chrono::milliseconds beat =
+        execution_ == ContentThread::managed_thread ? execution.budget().heartbeat / 2 : std::chrono::milliseconds(0);
     std::unique_ptr<detail::SubSurfaceLoop> loop = std::make_unique<detail::SubSurfaceLoop>(
         channel_, std::move(content), std::move(surface), std::move(theme), std::move(layered_user_theme),
-        std::move(text_measure));
-    thread_ = detail::start_library_thread(&detail::SubSurfaceLoop::thread_main, loop.get(),
-                                           "GUI.Forms sub-surface could not start its thread");
-    // The thread owns the loop from here (SubSurfaceLoop::thread_main).
+        std::move(text_measure), beat);
+    if (execution_ == ContentThread::gui_forms_thread) {
+        thread_ = detail::start_library_thread(&detail::SubSurfaceLoop::thread_main, loop.get(),
+                                               "GUI.Forms sub-surface could not start its thread");
+        // The thread owns the loop from here (SubSurfaceLoop::thread_main).
+        static_cast<void>(loop.release());
+        return;
+    }
+    std::unique_ptr<detail::ManagedSubSurfaceRun> managed = std::make_unique<detail::ManagedSubSurfaceRun>();
+    (*managed).loop = loop.get();
+    (*managed).channel = channel_;
+    managed_.set_reclaimed(&detail::SubSurfaceLoop::managed_reclaimed);
+    detail::start_managed_run(managed_, &detail::SubSurfaceLoop::managed_main, managed.get(), execution.budget(),
+                              "GUI.Forms sub-surface could not start its ManagedThread");
+    // The run owns the loop, and its root's hook the record, from here.
     static_cast<void>(loop.release());
+    static_cast<void>(managed.release());
 }
 
 SubSurfaceThread::~SubSurfaceThread() {
@@ -1164,6 +1326,10 @@ void SubSurfaceThread::stop() noexcept {
     // synchronous invoke onto the parent) would wait for ever: revoke it, and
     // any it makes before it returns, so the join ends.
     detail::revoke_invokes(*(*channel_).revocable_invokes);
+    if (execution_ == ContentThread::managed_thread) {
+        stop_managed();
+        return;
+    }
     // Joined or abandoned already: nothing to wait for.
     if (!thread_.identity().present()) {
         return;
@@ -1194,6 +1360,34 @@ void SubSurfaceThread::stop() noexcept {
     // tree, the content, the surface it wrote) and holds the channel by
     // shared ownership, so nothing it touches is freed under it.
     static_cast<void>(thread_.abandon());
+}
+
+// A ManagedThread's stop: the grace for the loop to end by itself, then the
+// kill, decided under the channel's mutex (the root's hook reads the state
+// there). Never waits past the grace: the reclaim completes on its own.
+void SubSurfaceThread::stop_managed() noexcept {
+    if (managed_stopped_ || managed_.state() == stxlib::ManagedThreadState::idle) {
+        return;
+    }
+    managed_stopped_ = true;
+    bool ended = false;
+    {
+        stxlib::ScopedLock lock((*channel_).mutex);
+        static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
+                                                     stxlib::Duration::milliseconds(termination_grace_.count())));
+        ended = (*channel_).thread_ended;
+        if (!ended) {
+            (*channel_).state = SubSurfaceState::killed;
+        }
+    }
+    if (!ended) {
+        managed_.condemn();
+    }
+}
+
+stxlib::ManagedThreadDiagnostics SubSurfaceThread::managed_diagnostics() const noexcept {
+    const stxlib::ManagedThreadDiagnostics result = managed_.diagnostics();
+    return result;
 }
 
 void SubSurfaceThread::set_termination_grace(std::chrono::milliseconds grace) noexcept {

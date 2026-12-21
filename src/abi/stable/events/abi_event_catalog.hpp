@@ -292,7 +292,7 @@ struct EnumerationChoices<ColourScheme> {
 template <>
 struct EnumerationChoices<ContentSurfaceStatus> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 8> choices{{
+    static constexpr std::array<EnumerationChoice, 10> choices{{
         {"disconnected", static_cast<std::int64_t>(ContentSurfaceStatus::disconnected)},
         {"waiting", static_cast<std::int64_t>(ContentSurfaceStatus::waiting)},
         {"live", static_cast<std::int64_t>(ContentSurfaceStatus::live)},
@@ -301,6 +301,8 @@ struct EnumerationChoices<ContentSurfaceStatus> {
         {"ended", static_cast<std::int64_t>(ContentSurfaceStatus::ended)},
         {"abandoned", static_cast<std::int64_t>(ContentSurfaceStatus::abandoned)},
         {"failed", static_cast<std::int64_t>(ContentSurfaceStatus::failed)},
+        {"killed", static_cast<std::int64_t>(ContentSurfaceStatus::killed)},
+        {"crashed", static_cast<std::int64_t>(ContentSurfaceStatus::crashed)},
     }};
 };
 
@@ -1303,12 +1305,14 @@ struct EnumerationChoices<SplitCollapseOrigin> {
 template <>
 struct EnumerationChoices<SubSurfaceState> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 5> choices{{
+    static constexpr std::array<EnumerationChoice, 7> choices{{
         {"starting", static_cast<std::int64_t>(SubSurfaceState::starting)},
         {"running", static_cast<std::int64_t>(SubSurfaceState::running)},
         {"stopped", static_cast<std::int64_t>(SubSurfaceState::stopped)},
         {"failed", static_cast<std::int64_t>(SubSurfaceState::failed)},
         {"abandoned", static_cast<std::int64_t>(SubSurfaceState::abandoned)},
+        {"killed", static_cast<std::int64_t>(SubSurfaceState::killed)},
+        {"crashed", static_cast<std::int64_t>(SubSurfaceState::crashed)},
     }};
 };
 

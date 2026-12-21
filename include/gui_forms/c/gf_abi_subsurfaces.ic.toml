@@ -97,3 +97,15 @@ outside = "value:GF_STATUS_DISPOSED"
 fails = [
   { failure = "wrong_handle_kind", when = "code: the object is not a sub_surface_host" },
 ]
+
+[[call]]
+name = "managed_diagnostics"
+declarations = ["gf_status (GF_CALL* managed_diagnostics)("]
+kind = "member"
+thread = "ui"
+in = ["alive"]
+outside = "value:GF_STATUS_DISPOSED"
+fails = [
+  { failure = "invalid_argument", when = "code: the output record is null or smaller than its 1.0 size" },
+  { failure = "wrong_handle_kind", when = "code: the object is not a sub_surface_host" },
+]

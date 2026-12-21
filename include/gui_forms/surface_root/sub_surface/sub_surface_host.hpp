@@ -13,6 +13,7 @@
 #include <string_view>
 #include <vector>
 
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/optional.hpp>
 
 namespace gui_forms {
@@ -41,9 +42,11 @@ struct GUI_FORMS_API SubSurfaceRequestStatistics final {
 // How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped
 // when the host stopped it (new content, leaving the window), failed when
 // the content threw or built no root, with what it threw, abandoned when
-// the stop's termination grace passed with the content's code still
-// running (SubSurfaceThread::stop). Only those three: a thread that ended
-// is never starting or running, and only a failure names one
+// the stop's termination grace passed with a GUI.Forms thread's code still
+// running, killed when it passed with a ManagedThread's (or its budget ran
+// out), crashed when a ManagedThread's content faulted
+// (SubSurfaceThread::stop). Only those five: a thread that ended is never
+// starting or running, and only a failure or a crash names one
 // (state-machine audit E4).
 class GUI_FORMS_API SubSurfaceStopped final {
 public:
@@ -62,8 +65,22 @@ public:
         ended.state_ = SubSurfaceState::abandoned;
         return ended;
     }
+    // Killed by the host's stop or its budget: the ManagedThread's content
+    // was preempted and its thread reclaimed.
+    [[nodiscard]] static SubSurfaceStopped killed() noexcept {
+        SubSurfaceStopped ended;
+        ended.state_ = SubSurfaceState::killed;
+        return ended;
+    }
+    // Crashed, with what the fault was.
+    [[nodiscard]] static SubSurfaceStopped crashed(std::string failure) {
+        SubSurfaceStopped ended;
+        ended.state_ = SubSurfaceState::crashed;
+        ended.failure_ = std::move(failure);
+        return ended;
+    }
     [[nodiscard]] SubSurfaceState state() const noexcept { return state_; }
-    // Empty unless the state is failed.
+    // Empty unless the state is failed or crashed.
     [[nodiscard]] const std::string& failure() const& noexcept { return failure_; }
     const std::string& failure() const&& = delete;
 
@@ -186,8 +203,9 @@ public:
     std::uint64_t redraw_all(std::unique_ptr<SubSurfaceContentUpdate> update);
     // Whether the sub-surface's thread exists (started and not stopped).
     [[nodiscard]] bool started() const noexcept { return running_.has_value(); }
-    // The thread's state; while there is none, abandoned when the last stop
-    // abandoned its thread (until new content starts), stopped otherwise.
+    // The thread's state; while there is none, abandoned or killed when the
+    // last stop abandoned or killed its thread (until new content starts),
+    // stopped otherwise.
     [[nodiscard]] SubSurfaceState state() const;
     // How long a stop waits for the sub-surface's thread before abandoning
     // it (SubSurfaceThread::stop; default_sub_surface_termination_grace,
@@ -202,6 +220,10 @@ public:
     // empty otherwise (SubSurfaceThread::failure).
     [[nodiscard]] std::string failure() const;
     [[nodiscard]] SubSurfaceStatistics statistics() const;
+    // The thread's ManagedThread diagnostics (SubSurfaceThread::
+    // managed_diagnostics); while there is none, the last stopped thread's
+    // (state idle before any, and for a GUI.Forms thread).
+    [[nodiscard]] stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept;
     // Posts to the sub-surface's thread (SubSurfaceThread::dispatcher);
     // empty while it is not running.
     [[nodiscard]] WindowDispatcher dispatcher() const;
@@ -448,9 +470,13 @@ private:
     // The content before it starts (the thread owns it once started).
     std::unique_ptr<SubSurfaceContent> content_{};
     std::optional<Running> running_{};
-    // The last stop abandoned its thread (state abandoned until new content
-    // starts), and that thread's last frame while it is kept.
-    bool abandoned_{};
+    // How the last stop ended its thread: abandoned or killed (that state
+    // until new content starts), stopped otherwise; and the thread's last
+    // frame while it is kept.
+    SubSurfaceState last_stop_{SubSurfaceState::stopped};
+    // The last thread stopped, kept until the next stop for its
+    // diagnostics (managed_diagnostics).
+    std::unique_ptr<SubSurfaceThread> retired_thread_{};
     std::shared_ptr<LiveSurface> abandoned_frame_{};
     Rect abandoned_destination_{};
     std::chrono::milliseconds termination_grace_{default_sub_surface_termination_grace};

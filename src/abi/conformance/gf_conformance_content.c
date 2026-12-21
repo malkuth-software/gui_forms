@@ -171,6 +171,18 @@ static void content_channel(gf_kit* kit, gf_object surface) {
     gf_kit_status(kit, (*kit).content.statistics(surface, &statistics), GF_STATUS_INVALID_ARGUMENT,
                   "a short statistics record is refused");
 
+    gf_managed_diagnostics managed;
+    memset(&managed, 0, sizeof(managed));
+    managed.struct_size = (uint32_t)sizeof(gf_managed_diagnostics);
+    gf_kit_status(kit, (*kit).content.program_diagnostics(surface, &managed), GF_STATUS_OK,
+                  "read the program diagnostics of a surface without a program");
+    gf_kit_check(kit, managed.state == GF_MANAGED_STATE_IDLE, "no program: no ManagedThread run");
+    managed.struct_size = 8u;
+    gf_kit_status(kit, (*kit).content.program_diagnostics(surface, &managed), GF_STATUS_INVALID_ARGUMENT,
+                  "a short diagnostics record is refused");
+    gf_kit_status(kit, (*kit).content.program_diagnostics(surface, NULL), GF_STATUS_INVALID_ARGUMENT,
+                  "a null diagnostics record is refused");
+
     gf_content_request request;
     memset(&request, 0, sizeof(request));
     request.struct_size = (uint32_t)sizeof(gf_content_request);

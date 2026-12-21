@@ -255,6 +255,17 @@ static void refusals(gf_kit* kit, subsurface_run* run) {
                   "set a host's termination grace");
     gf_kit_status(kit, (*kit).subsurfaces.set_termination_grace((*run).host, UINT64_MAX), GF_STATUS_OK,
                   "a grace past the maximum is lowered, not refused");
+    gf_managed_diagnostics managed;
+    memset(&managed, 0, sizeof(managed));
+    managed.struct_size = (uint32_t)sizeof(gf_managed_diagnostics);
+    gf_kit_status(kit, (*kit).subsurfaces.managed_diagnostics((*run).root, &managed), GF_STATUS_WRONG_HANDLE_KIND,
+                  "managed_diagnostics on a control that is not a sub_surface_host is refused");
+    gf_kit_status(kit, (*kit).subsurfaces.managed_diagnostics((*run).host, NULL), GF_STATUS_INVALID_ARGUMENT,
+                  "a null diagnostics record is refused");
+    gf_kit_status(kit, (*kit).subsurfaces.managed_diagnostics((*run).host, &managed), GF_STATUS_OK,
+                  "read a host's ManagedThread diagnostics");
+    gf_kit_check(kit, managed.state != GF_MANAGED_STATE_RUNNING && managed.state != GF_MANAGED_STATE_PREEMPTING,
+                 "a stopped host has no running ManagedThread");
 }
 
 void gf_kit_subsurfaces(gf_kit* kit) {

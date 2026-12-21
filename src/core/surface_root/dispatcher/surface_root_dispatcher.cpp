@@ -290,7 +290,10 @@ void SurfaceRoot::close_dispatcher() noexcept {
     if (!dispatcher_state_) {
         return;
     }
-    detail::DispatcherState& state = *dispatcher_state_;
+    detail::close_dispatcher_state(*dispatcher_state_);
+}
+
+void detail::close_dispatcher_state(DispatcherState& state) noexcept {
     if (!state.accepting()) {
         return;
     }

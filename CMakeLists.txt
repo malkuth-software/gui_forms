@@ -957,6 +957,7 @@ add_library(gui_forms_core STATIC
     src/core/content/frame_sink/content_frame_sink.cpp
     src/core/content/editing/content_text_layout.cpp
     src/core/content/operation/content_worker.cpp
+    src/core/threading/content_execution.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
     src/core/semantics/contracts/semantic_contracts.cpp

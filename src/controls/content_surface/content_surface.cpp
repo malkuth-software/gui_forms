@@ -43,6 +43,19 @@ namespace {
     return index;
 }
 
+// The surface's status once its program's worker ended as `outcome`.
+[[nodiscard]] ContentSurfaceStatus status_after(ContentWorkerState outcome) noexcept {
+    switch (outcome) {
+    case ContentWorkerState::failed: return ContentSurfaceStatus::failed;
+    case ContentWorkerState::abandoned: return ContentSurfaceStatus::abandoned;
+    case ContentWorkerState::killed: return ContentSurfaceStatus::killed;
+    case ContentWorkerState::crashed: return ContentSurfaceStatus::crashed;
+    case ContentWorkerState::running: return ContentSurfaceStatus::ended;
+    case ContentWorkerState::finished: return ContentSurfaceStatus::ended;
+    }
+    return ContentSurfaceStatus::ended;
+}
+
 // The caption's inset from the region's top left corner. Its colours, and
 // the veil's, are the theme's (the interrupted state's rules).
 constexpr double content_caption_inset = 8.0;
@@ -124,6 +137,8 @@ ContentSurface::ContentSurface(StableId stable_id)
     captions_[status_index(ContentSurfaceStatus::stale)] = "Not responding";
     captions_[status_index(ContentSurfaceStatus::abandoned)] = "Stopped";
     captions_[status_index(ContentSurfaceStatus::failed)] = "Failed";
+    captions_[status_index(ContentSurfaceStatus::killed)] = "Stopped";
+    captions_[status_index(ContentSurfaceStatus::crashed)] = "Failed";
     paint_declared_parts(typeid(ContentSurface));
 }
 
@@ -213,7 +228,8 @@ void ContentSurface::terminate() {
         return;
     }
     if (status_ == ContentSurfaceStatus::ended || status_ == ContentSurfaceStatus::abandoned ||
-        status_ == ContentSurfaceStatus::failed || status_ == ContentSurfaceStatus::terminating) {
+        status_ == ContentSurfaceStatus::failed || status_ == ContentSurfaceStatus::terminating ||
+        status_ == ContentSurfaceStatus::killed || status_ == ContentSurfaceStatus::crashed) {
         return;
     }
     detail::request_content_stop(*channel_);
@@ -249,12 +265,26 @@ void ContentSurface::check_worker(FrameTime now) {
     }
     if (status_ == ContentSurfaceStatus::terminating && now >= termination_deadline_) {
         // The grace passed: abandon without waiting (revokes the channel and
-        // detaches the thread).
+        // detaches the thread), or, on a ManagedThread, kill.
         (*worker_).abandon();
-        worker_.reset();
+        const ContentWorkerState outcome = (*worker_).state();
+        retired_worker_ = std::move(worker_);
         watchdog_timer_.disconnect();
-        set_status(ContentSurfaceStatus::abandoned);
+        set_status(outcome == ContentWorkerState::killed ? ContentSurfaceStatus::killed : ContentSurfaceStatus::abandoned);
     }
+}
+
+stxlib::ManagedThreadDiagnostics ContentSurface::managed_diagnostics() const noexcept {
+    if (worker_) {
+        const stxlib::ManagedThreadDiagnostics result = (*worker_).managed_diagnostics();
+        return result;
+    }
+    if (retired_worker_) {
+        const stxlib::ManagedThreadDiagnostics result = (*retired_worker_).managed_diagnostics();
+        return result;
+    }
+    const stxlib::ManagedThreadDiagnostics none{};
+    return none;
 }
 
 void ContentSurface::reap_worker(bool publish) {
@@ -263,10 +293,10 @@ void ContentSurface::reap_worker(bool publish) {
     }
     static_cast<void>((*worker_).join_if_done());
     const ContentWorkerState outcome = (*worker_).state();
-    if (outcome == ContentWorkerState::failed) {
+    if (outcome == ContentWorkerState::failed || outcome == ContentWorkerState::crashed) {
         failure_ = (*worker_).failure();
     }
-    worker_.reset();
+    retired_worker_ = std::move(worker_);
     watchdog_timer_.disconnect();
     watchdog_.stop();
     // The program is done: its channel refuses everything from now on, and
@@ -274,13 +304,7 @@ void ContentSurface::reap_worker(bool publish) {
     if (channel_) {
         detail::revoke_content_channel(*channel_);
     }
-    ContentSurfaceStatus next = ContentSurfaceStatus::ended;
-    if (outcome == ContentWorkerState::failed) {
-        next = ContentSurfaceStatus::failed;
-    }
-    if (outcome == ContentWorkerState::abandoned) {
-        next = ContentSurfaceStatus::abandoned;
-    }
+    const ContentSurfaceStatus next = status_after(outcome);
     if (publish) {
         set_status(next);
     } else {
@@ -293,26 +317,20 @@ void ContentSurface::stop_worker(bool publish) noexcept {
         return;
     }
     const ContentWorkerState outcome = (*worker_).stop(termination_grace_);
-    if (outcome == ContentWorkerState::failed) {
+    if (outcome == ContentWorkerState::failed || outcome == ContentWorkerState::crashed) {
         try {
             failure_ = (*worker_).failure();
         } catch (...) {
             failure_.clear();
         }
     }
-    worker_.reset();
+    retired_worker_ = std::move(worker_);
     watchdog_timer_.disconnect();
     watchdog_.stop();
     if (channel_) {
         detail::revoke_content_channel(*channel_);
     }
-    ContentSurfaceStatus next = ContentSurfaceStatus::ended;
-    if (outcome == ContentWorkerState::failed) {
-        next = ContentSurfaceStatus::failed;
-    }
-    if (outcome == ContentWorkerState::abandoned) {
-        next = ContentSurfaceStatus::abandoned;
-    }
+    const ContentSurfaceStatus next = status_after(outcome);
     // A surface leaving its window or being destroyed raises nothing: its
     // status is recorded for whoever reads it next.
     if (publish) {
@@ -537,7 +555,8 @@ void ContentSurface::register_presentation() {
 
 bool ContentSurface::veiled() const noexcept {
     const bool result = status_ == ContentSurfaceStatus::stale || status_ == ContentSurfaceStatus::abandoned ||
-                        status_ == ContentSurfaceStatus::failed;
+                        status_ == ContentSurfaceStatus::failed || status_ == ContentSurfaceStatus::killed ||
+                        status_ == ContentSurfaceStatus::crashed;
     return result;
 }
 

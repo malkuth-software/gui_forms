@@ -260,11 +260,16 @@ void SubSurfaceHost::notice_thread_ended() {
     if (!running_ || (*running_).end_noticed) {
         return;
     }
-    if (running_thread().state() != SubSurfaceState::failed) {
+    const SubSurfaceState state = running_thread().state();
+    if (state != SubSurfaceState::failed && state != SubSurfaceState::crashed && state != SubSurfaceState::killed) {
         return;
     }
     (*running_).end_noticed = true;
-    const SubSurfaceStopped ended = SubSurfaceStopped::failed(running_thread().failure());
+    // A ManagedThread's own end: a crash, or a budget that ran out (a kill
+    // the host did not ask for).
+    const SubSurfaceStopped ended = state == SubSurfaceState::failed    ? SubSurfaceStopped::failed(running_thread().failure())
+                                    : state == SubSurfaceState::crashed ? SubSurfaceStopped::crashed(running_thread().failure())
+                                                                        : SubSurfaceStopped::killed();
     gui_forms::detail::call_out_last(stopped_, ended);
 }
 
@@ -326,7 +331,7 @@ std::uint64_t SubSurfaceHost::redraw_all(std::unique_ptr<SubSurfaceContentUpdate
 
 SubSurfaceState SubSurfaceHost::state() const {
     if (!running_) {
-        return abandoned_ ? SubSurfaceState::abandoned : SubSurfaceState::stopped;
+        return last_stop_;
     }
     const SubSurfaceState state = running_thread().state();
     return state;
@@ -338,6 +343,19 @@ std::string SubSurfaceHost::failure() const {
     }
     std::string failure = running_thread().failure();
     return failure;
+}
+
+stxlib::ManagedThreadDiagnostics SubSurfaceHost::managed_diagnostics() const noexcept {
+    if (running_) {
+        const stxlib::ManagedThreadDiagnostics result = running_thread().managed_diagnostics();
+        return result;
+    }
+    if (retired_thread_) {
+        const stxlib::ManagedThreadDiagnostics result = (*retired_thread_).managed_diagnostics();
+        return result;
+    }
+    const stxlib::ManagedThreadDiagnostics none{};
+    return none;
 }
 
 SubSurfaceStatistics SubSurfaceHost::statistics() const {
@@ -1125,7 +1143,7 @@ void SubSurfaceHost::configure_region() {
         (*thread).set_termination_grace(termination_grace_);
         // New content: an earlier abandonment is history.
         drop_abandoned_frame();
-        abandoned_ = false;
+        last_stop_ = SubSurfaceState::stopped;
         // The thread and its surface go in together; neither move throws.
         running_.emplace();
         (*running_).thread = std::move(thread);
@@ -1156,7 +1174,8 @@ void SubSurfaceHost::configure_region() {
             // A content that failed before the listener was set posted nothing;
             // a failure after it posts its own notice, and the second of two
             // finds end_noticed set.
-            if (running_thread().state() == SubSurfaceState::failed) {
+            const SubSurfaceState started_state = running_thread().state();
+            if (started_state == SubSurfaceState::failed || started_state == SubSurfaceState::crashed) {
                 static_cast<void>((*running_).notice_dispatcher.begin_invoke(PostedEnd(notices_)));
             }
             keyboard_inside_ = false;
@@ -1270,7 +1289,10 @@ void SubSurfaceHost::stop_thread(bool keep_last_frame) noexcept {
     // Bounded: a thread whose code hangs past the termination grace is
     // abandoned, never waited for.
     running_thread().stop();
-    const bool abandoned = running_thread().state() == SubSurfaceState::abandoned;
+    const SubSurfaceState stopped_state = running_thread().state();
+    // A GUI.Forms thread abandoned, or a ManagedThread killed: either way
+    // its last frame may stay (a killed run publishes nothing more).
+    const bool abandoned = stopped_state == SubSurfaceState::abandoned || stopped_state == SubSurfaceState::killed;
     // `stopped` for this thread, unless its failure was noticed already:
     // posted, so that it is raised after this stop (which may run inside a
     // detach or a set_content), never within it. A post that is refused (the
@@ -1278,9 +1300,12 @@ void SubSurfaceHost::stop_thread(bool keep_last_frame) noexcept {
     if (!(*running_).end_noticed) {
         (*running_).end_noticed = true;
         try {
-            SubSurfaceStopped ended = abandoned ? SubSurfaceStopped::abandoned()
-                                      : running_thread().state() == SubSurfaceState::failed
+            SubSurfaceStopped ended = stopped_state == SubSurfaceState::abandoned ? SubSurfaceStopped::abandoned()
+                                      : stopped_state == SubSurfaceState::killed ? SubSurfaceStopped::killed()
+                                      : stopped_state == SubSurfaceState::failed
                                           ? SubSurfaceStopped::failed(running_thread().failure())
+                                      : stopped_state == SubSurfaceState::crashed
+                                          ? SubSurfaceStopped::crashed(running_thread().failure())
                                           : SubSurfaceStopped{};
             static_cast<void>((*running_).notice_dispatcher.begin_invoke(PostedStop(notices_, std::move(ended))));
         } catch (const std::exception&) {
@@ -1292,9 +1317,12 @@ void SubSurfaceHost::stop_thread(bool keep_last_frame) noexcept {
     // the last frame over it, as "null content stops it and leaves the
     // region empty" says.
     std::shared_ptr<LiveSurface> surface = std::move((*running_).surface);
+    // Kept (stopped, never waited for) until the next stop, so what the
+    // run's supervisor records stays readable through its reclaim.
+    retired_thread_ = std::move((*running_).thread);
     running_.reset();
     withdraw_from_window(surface);
-    abandoned_ = abandoned;
+    last_stop_ = abandoned ? stopped_state : SubSurfaceState::stopped;
     if (abandoned && keep_last_frame) {
         // The window no longer paces or pairs it (the stop revoked it, so it
         // publishes nothing more); the host draws its newest frame dimmed

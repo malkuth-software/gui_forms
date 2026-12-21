@@ -1,0 +1,95 @@
+(managed-threads)=
+# STXlib ManagedThread
+
+Content a program writes for GUI.Forms (a sub-surface's content, a content
+surface's program) runs on an STXlib `ManagedThread`: a thread that STXlib
+can always take back. A process-wide supervisor, which content cannot
+lock, watches every run. A run that does not honor a stop within its
+grace, misses its deadline or heartbeat, or faults is preempted, and its
+memory, handles and locks are reclaimed; the process goes on. Windows
+Forms has no counterpart: a hung `BackgroundWorker` or `Thread` can only be
+left running or the process ended, and `Thread.Abort` is gone from .NET.
+
+## The rules
+
+- **Two kinds of thread, no third.** Content runs on a ManagedThread or on
+  a GUI.Forms thread (`ContentExecution`, `content_execution.hpp`). The
+  content's type says which (`SubSurfaceContent::execution`,
+  `ContentProgram::execution`). The default, and the only choice for code
+  GUI.Forms did not write, is a ManagedThread:
+  `ContentExecution::gui_forms_thread` takes a key only GUI.Forms' sources
+  can name. C and C# content always runs on a ManagedThread.
+- **A stop kills, never abandons.** A stop that a ManagedThread's content
+  does not honor within the termination grace kills it: the state becomes
+  `killed` (`SubSurfaceState::killed`, `ContentSurfaceStatus::killed`,
+  `ContentWorkerState::killed`). Its frames are skipped, not unwound, so
+  its destructors do not run. A GUI.Forms thread is abandoned at the grace
+  instead.
+- **Budgets.** `ContentBudget` gives a run a `deadline` (from its start)
+  and a `heartbeat` (the longest between heartbeats). Each turn of a
+  sub-surface's loop is a heartbeat; an idle loop beats at half the budget
+  while it waits. A program's frames and `ContentFrameSink::heartbeat` are
+  its heartbeats. A run past either budget is killed.
+- **Crashes stay in the run.** An access violation, an illegal instruction
+  or a division trap on a ManagedThread ends it as `crashed`; `failure()`
+  names it and the process is untouched.
+- **What is reclaimed.** Each run allocates from its own arena while it
+  runs, so the kill returns every block at once. Files, pipes, sockets and
+  page mappings it opened are closed. STXlib locks it held are broken: a
+  `Mutex` it held fails fast in the next thread that takes it, and a
+  `RobustMutex` reports itself torn.
+- **What leaves a run is the process heap's.** Callbacks posted to a
+  window, published frames and semantics, and the dispatcher of a
+  sub-surface's root are allocated from the process heap
+  (`stxlib::ProcessHeapScope`), so they outlive a kill.
+- **Out of scope.** A ManagedThread guards against content that hangs,
+  spins or faults, not against content that writes where it must not.
+- **Raw frame channels are outside it.** `open_content` and
+  `ContentTextEditor::open_frames` only receive frames from your own
+  threads; GUI.Forms runs none of your code there
+  ([Raw frame channels](content-surfaces.md#raw-frame-channels)).
+
+## Diagnostics
+
+`SubSurfaceHost::managed_diagnostics()` and
+`ContentSurface::managed_diagnostics()` return the supervisor's record
+(`stxlib::ManagedThreadDiagnostics`): state and reason, start, last
+heartbeat and end times, CPU time, the program counter and a sample of
+return addresses at the preempt or crash, arena use, handles held and
+closed, locks broken, the crash code and address, and the blocking calls
+that overran their budget. After a stop they read the last run's record.
+C programs read the same as `gf_managed_diagnostics` through
+`subsurfaces.managed_diagnostics` and `content.program_diagnostics` (C ABI
+1.12).
+
+## The range
+
+`Application::create` reserves one fixed address range for every
+ManagedThread at the program's start (`stxlib::instantiate_managed_threads`,
+in the build's shape: `STXLIB_MANAGED_THREAD_SLOTS` slots of
+`STXLIB_MANAGED_THREAD_SLOT_MIB` MiB). A start with every slot taken throws
+`std::system_error`, as a refused thread does.
+
+## Coming from Windows Forms
+
+| Need | Windows Forms | GUI.Forms |
+|---|---|---|
+| Stop work that hangs | leave the thread running, or end the process | the stop kills the run after its grace |
+| Survive a crash in background work | the process ends | the run ends as `crashed` |
+| Bound how long work runs | a timer and a flag the work checks | `ContentBudget::deadline` |
+| See why work was stopped | nothing | `managed_diagnostics()` |
+
+## Where it lives
+
+- `include/stxlib/managed_thread.hpp` in STXlib: the ManagedThread, its
+  supervisor and its diagnostics.
+- {src}`include/gui_forms/content/execution/content_execution.hpp`: the
+  choice of thread.
+- {src}`src/core/surface_root/sub_surface/sub_surface.cpp` and
+  {src}`src/core/content/operation/content_worker.cpp`: the two runners.
+
+## See also
+
+- [GUI.Forms sub-surfaces](sub-surfaces.md#when-content-freezes)
+- [GUI.Forms content surfaces](content-surfaces.md#when-content-freezes)
+- [Built on STXlib](built-on-stxlib.md)

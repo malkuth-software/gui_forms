@@ -298,6 +298,13 @@ struct RevocableInvokes final {
 // Revokes `invokes` (see RevocableInvokes). Any thread; idempotent.
 void revoke_invokes(RevocableInvokes& invokes) noexcept;
 
+// Seals `state`: removes the host wake, closes the queue (every later post
+// refuses) and cancels everything posted, notifying synchronous waiters.
+// SurfaceRoot::close_dispatcher on the window's own thread; the root of a
+// killed ManagedThread (sub_surface.cpp) for a consumer that is gone, on
+// whichever thread reclaims it. Idempotent.
+void close_dispatcher_state(DispatcherState& state) noexcept;
+
 // Names the calling thread's revocable invokes (null: none, the default).
 // Set by the thread itself, at its start, and cleared before it ends; an
 // observer, so the caller keeps them alive until it clears them.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/execution/content_execution.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 
 #include "gui_forms/live_surface.hpp"
@@ -15,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/optional.hpp>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -65,6 +67,12 @@ public:
     // shows the update. An exception stops the sub-surface as failed. The
     // base ignores updates.
     virtual void apply_update(SubSurfaceContentUpdate& update);
+    // The thread the content runs on (content_execution.hpp), read once by
+    // SubSurfaceThread before the content moves to it. The base: a
+    // ManagedThread without budgets. Content that wants budgets returns
+    // ContentExecution::managed_thread with them; only GUI.Forms' own
+    // content names a GUI.Forms thread.
+    [[nodiscard]] virtual ContentExecution execution() const;
 };
 
 // The state both sides agree on in one visible frame (design note section
@@ -286,8 +294,17 @@ enum class SubSurfaceState : std::uint8_t {
     // A stop did not end the thread within its termination grace (its user
     // code is still running): the thread is detached and runs on until that
     // code returns, owning its tree and its channel; nothing it does
-    // reaches the parent any more.
+    // reaches the parent any more. A GUI.Forms thread only.
     abandoned,
+    // A ManagedThread whose stop was not honored within its termination
+    // grace, or whose budget ran out: its content was preempted and its
+    // memory, handles and locks reclaimed. Its tree's destructors do not
+    // run.
+    killed,
+    // A ManagedThread whose content faulted (an access violation, an
+    // illegal instruction, a division trap): ended as killed is, the
+    // process untouched; failure() names the fault.
+    crashed,
 };
 
 // The default bounded wait of a sub-surface's stop: 250 milliseconds, as a
@@ -437,7 +454,8 @@ private:
 // the stop request and the published frames (house style 8).
 class GUI_FORMS_API SubSurfaceThread final : public LibraryAllocated {
 public:
-    // Starts the thread. It makes ApplicationResources of its own showing
+    // Starts the thread: a ManagedThread or a GUI.Forms thread, as the
+    // content's execution() says. It makes ApplicationResources of its own showing
     // `theme`, calls content.build_root(), makes a SubSurface of the root,
     // and waits for the first configuration: it produces nothing before the
     // first agreed size (resize rule 5). It publishes into `surface`,
@@ -451,8 +469,8 @@ public:
     // as they do in the parent; a user theme
     // replacing the program's arrives as `theme` itself. Null content,
     // surface or theme, or a `layered_user_theme` not compiled as a user
-    // theme, is std::invalid_argument; a thread the system refuses is
-    // std::system_error.
+    // theme, is std::invalid_argument; a thread the system refuses (or no
+    // free ManagedThread slot) is std::system_error.
     SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
                      std::shared_ptr<LiveSurface> surface,
                      std::shared_ptr<const Theme> theme,
@@ -519,7 +537,10 @@ public:
     // wait. User code that is still running when the grace passes (a call
     // that hangs) is abandoned: the thread is detached and keeps its tree
     // and channel alive by shared ownership, and the state becomes
-    // abandoned. Never waits longer. Idempotent.
+    // abandoned. On a ManagedThread the code still running when the grace
+    // passes is killed instead (state killed): its frames are skipped, not
+    // unwound, and the thread's memory, handles and locks are reclaimed
+    // (content_execution.hpp). Never waits longer. Idempotent.
     void stop() noexcept;
     // The bounded wait of stop() (default_sub_surface_termination_grace;
     // capped at maximum_sub_surface_termination_grace, negative is zero).
@@ -539,10 +560,23 @@ public:
     // turn; none while nothing there has focus (design note section 4: the
     // input method follows it without a synchronous call).
     [[nodiscard]] stxlib::Optional<Rect> text_input_caret() const;
+    // The thread the content runs on (SubSurfaceContent::execution).
+    [[nodiscard]] ContentThread execution() const noexcept { return execution_; }
+    // A ManagedThread's diagnostics (state, reason, heartbeat, CPU time,
+    // program counter and stack sample, arena use, handles, crash code,
+    // overruns); state idle for a GUI.Forms thread.
+    [[nodiscard]] stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept;
 
 private:
+    void stop_managed() noexcept;
+
     std::shared_ptr<detail::SubSurfaceChannel> channel_;
+    ContentThread execution_{ContentThread::managed_thread};
+    bool managed_stopped_{false};
+    // The GUI.Forms thread, or the ManagedThread: one of the two is used,
+    // as execution_ says.
     Thread thread_;
+    stxlib::ManagedThread managed_{};
     std::uint64_t last_content_epoch_{};
     std::chrono::milliseconds termination_grace_{default_sub_surface_termination_grace};
 };

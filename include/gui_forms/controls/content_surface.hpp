@@ -90,11 +90,16 @@ public:
     // refuses is std::system_error (the channel is closed again).
     void start_program(std::unique_ptr<ContentProgram> program, bool opaque);
     // Whether a program the surface started has not yet been reaped
-    // (finished, failed or abandoned).
+    // (finished, failed, abandoned, killed or crashed).
     [[nodiscard]] bool program_running() const noexcept { return worker_ != nullptr; }
+    // The program's ManagedThread diagnostics (ContentWorker::
+    // managed_diagnostics); once it was reaped, the last program's (state
+    // idle before any, and for a GUI.Forms thread).
+    [[nodiscard]] stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept;
     // Asks the content to stop and returns at once (the class comment).
     // Status becomes terminating while a program runs, ended once it
-    // finished (failed if it threw), abandoned when the grace passed first;
+    // finished (failed if it threw), abandoned when the grace passed first
+    // (killed on a ManagedThread, crashed if it faulted);
     // content on the consumer's own threads becomes ended at once. Nothing
     // without content, or after it ended.
     void terminate();
@@ -122,7 +127,8 @@ public:
     // nothing without open content.
     void check_watchdog(FrameTime now);
 
-    // The text the veil shows for a status (stale, abandoned and failed have
+    // The text the veil shows for a status (stale, abandoned, failed, killed
+    // and crashed have
     // English defaults; others show nothing). Empty hides the caption; the
     // veil is still drawn.
     void set_status_caption(ContentSurfaceStatus status, std::string caption);
@@ -165,7 +171,7 @@ public:
     // The parts it publishes, as dot members. `content` is the composed frame,
     // present while there is a surface; `veil` covers the region and
     // `caption` holds the status caption while the status is stale,
-    // abandoned or failed, which is the `interrupted` state.
+    // abandoned, failed, killed or crashed, which is the `interrupted` state.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry content;
@@ -246,7 +252,11 @@ private:
     ContentSemantics semantics_{};
     std::uint64_t semantics_generation_{};
     // Indexed by ContentSurfaceStatus.
-    std::array<LibraryString, 8> captions_{};
+    std::array<LibraryString, 10> captions_{};
+    // The last program's worker once reaped, kept (ended, never waited
+    // for) until the next one is reaped, so its ManagedThread's
+    // diagnostics follow its reclaim.
+    std::unique_ptr<ContentWorker> retired_worker_{};
     bool opaque_{};
     Event<ContentSurfaceStatus> status_changed_;
 };

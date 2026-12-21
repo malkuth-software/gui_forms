@@ -73,9 +73,15 @@ waits. What happens next depends on who runs the content:
 - A program the surface started gets its stop token. If it honors the
   token, its status becomes `ended`, or `failed` if it threw. If it is still
   running when the termination grace passes (`set_termination_grace`,
-  250 ms by default), the surface **abandons** it: the channel is revoked
-  and the thread is detached. The status becomes `abandoned` and the last
-  frame stays, veiled.
+  250 ms by default), the surface **kills** it: the program runs on a
+  ManagedThread ([STXlib ManagedThread](managed-threads.md)), which is
+  preempted and reclaimed, and the channel is revoked. The status becomes
+  `killed` and the last frame stays, veiled. A program that faults ends as
+  `crashed`, and one past its budget (`ContentProgram::execution`
+  returning `ContentExecution::managed_thread(budget)`) as `killed`.
+- GUI.Forms' own programs run on a GUI.Forms thread, which is
+  **abandoned** at the grace instead: the channel is revoked and the
+  thread is detached; the status becomes `abandoned`.
 - Content on your own threads is revoked at once, because the surface
   cannot see your threads end.
 
@@ -83,16 +89,29 @@ Closing the window, destroying the surface and shutting down the
 application all follow the same bounded path. They never join a hung
 content thread.
 
-An abandoned thread keeps running until its code returns or the process
-exits. It keeps alive, by shared ownership, only its program object and
+A killed program's memory, handles and locks are reclaimed; its
+destructor does not run. An abandoned thread keeps running until its code
+returns or the process exits. It keeps alive, by shared ownership, only its program object and
 its channel. Content that may hang shares no static state with the rest
 of the program; nothing checks this. `abandoned_content_workers()` counts the abandoned
 threads that are still running, for a shutdown report.
 
 A renderer that hangs without checking its stop token again leaves the
 rest of the window working: its controls keep responding, the surface
-turns stale, and terminating it abandons the thread after the grace while
+turns stale, and terminating it kills the program after the grace while
 the program exits normally.
+
+## Raw frame channels
+
+`open_content` (C: `content.open_content`) and `ContentTextEditor::
+open_frames` (C: `editor_open_frames`) hand out a sink for frames your own
+threads produce. They are raw frame channels, outside the execution
+mandate of [STXlib ManagedThread](managed-threads.md): GUI.Forms starts no
+thread for them, runs none of your code and never joins a producer. A
+producer that freezes stops publishing; the watchdog turns the surface
+stale, and `terminate()` revokes the channel at once. Code GUI.Forms must
+be able to stop belongs in a program (`start_program`), on a
+ManagedThread.
 
 ## Editing text you lay out yourself
 
@@ -136,7 +155,11 @@ it as `Abi.content`.
   thread. Inside it, `program_sink` gives the program's sink and
   `program_fail` names its failure. The library releases the callback on
   that thread after `run` returns. When `start_program` fails, the caller
-  keeps it.
+  keeps it. The thread is a ManagedThread (since C ABI 1.12):
+  `deadline_ms` and `heartbeat_ms` are its budget, the statuses
+  `GF_CONTENT_STATUS_KILLED` and `GF_CONTENT_STATUS_CRASHED` its ends, and
+  `program_diagnostics` reads what the supervisor saw. A killed program's
+  callback is not released.
 - **Retired slots.** Slots 3, 14 and 15 are retired: their fields
   (`retired_start_hosted`, `retired_hosted_input`, `retired_hosted_support`)
   are always null, and the slot numbers are never reused.

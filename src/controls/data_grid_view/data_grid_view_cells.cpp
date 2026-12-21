@@ -1,4 +1,5 @@
 #include "data_grid_view_cells_control.hpp"
+#include "../../core/threading/library_thread_key.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -428,6 +429,11 @@ Control::Ptr DataGridViewCellsContent::build_root() {
 }
 
 DataGridViewCellsTextProvider::~DataGridViewCellsTextProvider() = default;
+
+ContentExecution DataGridViewCellsContent::execution() const {
+    const ContentExecution result = detail::library_thread();
+    return result;
+}
 
 void DataGridViewCellsContent::apply_update(SubSurfaceContentUpdate& update) {
     DataGridViewCellsUpdate* const cells_update = dynamic_cast<DataGridViewCellsUpdate*>(&update);
