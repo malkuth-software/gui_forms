@@ -1,8 +1,9 @@
 #pragma once
 
 // The node helpers of a control that publishes another tree's semantic
-// snapshot as its virtual children (SubSurfaceHost): the translation of the other tree's nodes into the window, and the lookup of
-// the node an action names. Private to GUI.Forms (src/).
+// snapshot as its virtual children (SubSurfaceHost): the translation of
+// the other tree's nodes into the window, and the lookup of the node an
+// action names. Private to GUI.Forms (src/).
 
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"

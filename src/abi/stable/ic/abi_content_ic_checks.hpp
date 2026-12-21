@@ -9,7 +9,6 @@
 
 namespace gui_forms::abi1::ic_content {
 
-// 16
 // 32
 inline constexpr uint32_t request_size_1_4 = 0x20ULL;
 // 80

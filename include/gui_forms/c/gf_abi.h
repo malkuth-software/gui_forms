@@ -6171,8 +6171,7 @@ typedef struct gf_help_table {
  * <gui_forms/content.hpp>; docs/user/content-surfaces.md). A content
  * surface (objects.create "ContentSurface") shows finished frames that a
  * consumer renders itself, on a thread of its own with its own engine and
- * fonts. A content text
- * editor (objects.create "ContentTextEditor") keeps the text, caret,
+ * fonts. A content text editor (objects.create "ContentTextEditor") keeps the text, caret,
  * selection, editing keys, input methods, undo, clipboard and
  * accessibility, while the consumer supplies the text layout and the
  * pixels. It is an integrity boundary, not a security boundary: what the
@@ -6181,8 +6180,7 @@ typedef struct gf_help_table {
  * the process is not confined.
  *
  * Threads. The surface and editor slots are UI-thread slots. A
- * gf_content_sink is the
- * consumer's end of one channel: any thread may call the sink slots, at
+ * gf_content_sink is the consumer's end of one channel: any thread may call the sink slots, at
  * any time, until it releases the sink. Once the surface revokes the
  * channel (close_content, new content, the surface leaving its window or
  * its destruction, a termination), every publication reports

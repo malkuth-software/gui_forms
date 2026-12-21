@@ -58,32 +58,6 @@ enum class SurfacePresentResult : std::uint8_t {
     failed,
 };
 
-    // The owner's id (SurfaceApplicationWindow::owner_id's window), or none.
-    HostWindowId owner{};
-    SurfaceHostLayerRole role{SurfaceHostLayerRole::window};
-    Rect content{};
-    double scale{1.0};
-    // The raster, owned by the manager, valid until the next turn.
-    const std::uint8_t* pixels{};
-    std::size_t row_bytes{};
-    std::uint32_t width{};
-    std::uint32_t height{};
-    // The raster composes its alpha (a popup, a transparent backdrop).
-    bool blended{};
-    // A Splash (a tooltip, a splashscreen): it takes no input.
-    bool splash{};
-    // The raster changed since the last present_layers (the whole of it is
-    // sent again: the layered host's frames carry no damage yet).
-    bool repainted{};
-    bool active{};
-    std::string_view title{};
-    // The window's model and stable ID, for the host's reads on the
-    // manager's thread (its semantic tree, its main menu); valid until the
-    // next turn.
-    Window* model{};
-    std::string_view stable_id{};
-};
-
 // The surface's logical size (the desktop's units) and device scale when
 // the run begins.
 struct SurfaceHostStart final {
