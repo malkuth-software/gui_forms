@@ -89,6 +89,12 @@ public:
         return allocated;
     }
     [[nodiscard]] void* get() const noexcept { return block_; }
+    // Takes `other`'s block in place of this one's, which is released.
+    void replace_with(LibraryBlock& other) noexcept {
+        detail::library_release(block_);
+        block_ = other.block_;
+        other.block_ = nullptr;
+    }
     [[nodiscard]] void* release() noexcept {
         void* const block = block_;
         block_ = nullptr;
@@ -110,6 +116,12 @@ public:
     [[nodiscard]] bool take(const std::uint64_t bytes) noexcept {
         if (!charge_clip(bytes)) { return false; }
         bytes_ = bytes;
+        return true;
+    }
+    // Adds `bytes` to what this charge holds.
+    [[nodiscard]] bool grow(const std::uint64_t bytes) noexcept {
+        if (!charge_clip(bytes)) { return false; }
+        bytes_ += bytes;
         return true;
     }
     [[nodiscard]] std::uint64_t release() noexcept {
@@ -520,17 +532,23 @@ AudioClipResult decode_ogg(const std::filesystem::path& path, const Cancellation
     const std::uint32_t rate = info.sample_rate;
     if (extent.frames > AudioClipAccess::maximum_frames(rate)) { return {{}, AudioStatus::invalid_format}; }
     if (cancelled(cancellation)) { return {{}, AudioStatus::cancelled}; }
+    // The last page's granule is a claim, not a size (security audit
+    // 2026-12-20, R-305): a few KB of valid pages can claim the whole clip
+    // budget. So the sample block and its charge follow what the decoder
+    // has produced: one second (or the claim) first, then doubling, never
+    // past the claim; a claim the decode does not reach is refused below.
     const std::size_t sample_count = static_cast<std::size_t>(extent.frames * 2);
-    const std::uint64_t reserved_bytes = static_cast<std::uint64_t>(sample_count) * sizeof(float);
+    const std::uint64_t first_frames = std::min<std::uint64_t>(extent.frames, rate);
     ClipCharge charge{};
-    if (!charge.take(reserved_bytes)) { return {{}, AudioStatus::quota_exceeded}; }
+    if (!charge.take(first_frames * 2 * sizeof(float))) { return {{}, AudioStatus::quota_exceeded}; }
     LibraryBlock samples{};
-    if (!samples.allocate(static_cast<std::size_t>(reserved_bytes), alignof(float))) {
+    if (!samples.allocate(static_cast<std::size_t>(first_frames * 2 * sizeof(float)), alignof(float))) {
         return {{}, AudioStatus::allocation_failed};
     }
-    float* const output = static_cast<float*>(samples.get());
-    // The clip's samples not yet decoded; each chunk takes its run from the front.
-    stx::View<float> unwritten{std::span<float>(output, sample_count)};
+    std::uint64_t capacity_frames = first_frames;
+    // The clip's samples not yet decoded in the current block; each chunk
+    // takes its run from the front.
+    stx::View<float> unwritten{std::span<float>(static_cast<float*>(samples.get()), static_cast<std::size_t>(first_frames * 2))};
     std::array<float, 8192> block{};
     std::uint64_t decoded_frames = 0;
     for (;;) {
@@ -542,6 +560,26 @@ AudioClipResult decode_ogg(const std::filesystem::path& path, const Cancellation
         const std::uint64_t count = static_cast<std::uint64_t>(frames);
         if (count > extent.frames - decoded_frames) {
             return {{}, AudioStatus::invalid_format};
+        }
+        if (count > capacity_frames - decoded_frames) {
+            // Double, at least to this chunk, at most to the claim; charge
+            // the difference before the block grows.
+            std::uint64_t grown = std::max(capacity_frames * 2, decoded_frames + count);
+            grown = std::min(grown, extent.frames);
+            if (!charge.grow((grown - capacity_frames) * 2 * sizeof(float))) {
+                return {{}, AudioStatus::quota_exceeded};
+            }
+            LibraryBlock larger{};
+            if (!larger.allocate(static_cast<std::size_t>(grown * 2 * sizeof(float)), alignof(float))) {
+                return {{}, AudioStatus::allocation_failed};
+            }
+            const std::span<const float> kept(static_cast<const float*>(samples.get()),
+                                              static_cast<std::size_t>(decoded_frames * 2));
+            const std::span<float> fresh(static_cast<float*>(larger.get()), static_cast<std::size_t>(grown * 2));
+            std::copy(kept.begin(), kept.end(), fresh.begin());
+            samples.replace_with(larger);
+            unwritten = stx::View<float>{fresh.subspan(kept.size())};
+            capacity_frames = grown;
         }
         const std::size_t chunk_samples = static_cast<std::size_t>(frames) * 2;
         // count fits what is left of the clip (checked above), so the take succeeds.
