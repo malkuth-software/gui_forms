@@ -102,6 +102,17 @@ public:
         }
     }
 
+    // The run was killed or crashed: the domain's objects are kept, never
+    // destroyed, and their handles answer GF_STATUS_STALE_HANDLE; the
+    // domain ends. root_ and build_ are not touched (made on the run, or
+    // the build's binding mid-invoke).
+    void abandoned() noexcept override {
+        if (domain_) {
+            registry().abandon_domain(*domain_);
+            domain_.reset();
+        }
+    }
+
     void hand_over(Control::Ptr root) noexcept { root_ = std::move(root); }
 
     // set_content failed before the host took this content: the caller

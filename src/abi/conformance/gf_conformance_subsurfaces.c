@@ -34,6 +34,8 @@ enum {
     phase_running,
     phase_posted,
     phase_failed,
+    phase_doomed_running,
+    phase_doomed_killed,
     phase_done
 };
 
@@ -81,6 +83,15 @@ typedef struct subsurface_run {
     gf_subsurface_state failed_state;
     uint64_t failure_size;
     char failure[128];
+    /* The content that hangs and is killed (a ManagedThread's heartbeat). */
+    gf_callback hang_callback;
+    gf_object doomed_root;
+    gf_status doomed_create;
+    atomic_uint hangs;
+    gf_subsurface_state killed_state;
+    gf_status killed_object;
+    gf_status killed_post;
+    gf_status release_killed;
 } subsurface_run;
 
 static int off_ui(const subsurface_run* run) {
@@ -135,6 +146,29 @@ static void GF_CALL release_inside(void* context) {
     ++(*(subsurface_run*)context).inside_releases;
 }
 
+/* The doomed content's build: a control of its own, handed over. */
+static void GF_CALL build_doomed(void* context, gf_event* event) {
+    subsurface_run* run = (subsurface_run*)context;
+    gf_kit* kit = (*run).kit;
+    (void)event;
+    (*run).doomed_create =
+        (*kit).objects.create(gf_kit_text("Label"), gf_kit_text("kit.subsurface.doomed"), &(*run).doomed_root);
+    if ((*run).doomed_create == GF_STATUS_OK) {
+        (void)(*kit).subsurfaces.set_root((*run).doomed_root);
+    }
+}
+
+static void GF_CALL release_doomed_build(void* context) { (void)context; }
+
+/* Posted to the doomed content's root: never returns, never beats. */
+static void GF_CALL hang(void* context, gf_event* event) {
+    subsurface_run* run = (subsurface_run*)context;
+    (void)event;
+    atomic_fetch_add_explicit(&(*run).hangs, 1u, memory_order_release);
+    volatile uint64_t counter = 0u;
+    for (;;) counter = counter + 1u;
+}
+
 static gf_subsurface_content content_of(subsurface_run* run, void (GF_CALL* build)(void*, gf_event*)) {
     gf_subsurface_content content;
     memset(&content, 0, sizeof(content));
@@ -180,10 +214,32 @@ static void on_posted(subsurface_run* run) {
     (void)(*kit).subsurfaces.set_content((*run).host, &empty);
 }
 
+/* The failed content: read why, then start content that hangs, with a
+ * heartbeat budget its hang misses. */
 static void on_failed(subsurface_run* run) {
     gf_kit* kit = (*run).kit;
     (void)(*kit).subsurfaces.failure((*run).host, (*run).failure, sizeof((*run).failure) - 1u,
                                      &(*run).failure_size);
+    gf_subsurface_content doomed = content_of(run, &build_doomed);
+    doomed.build = gf_kit_callback(&build_doomed, &release_doomed_build, run);
+    doomed.heartbeat_ms = 100u;
+    (void)(*kit).subsurfaces.set_content((*run).host, &doomed);
+}
+
+/* The doomed content runs: hang it. */
+static void on_doomed_running(subsurface_run* run) {
+    gf_kit* kit = (*run).kit;
+    (void)(*kit).dispatch.begin_invoke((*run).doomed_root, &(*run).hang_callback);
+}
+
+/* Killed: the run's objects are stale, never a fault, and their identities
+ * are released as any stale one. */
+static void on_doomed_killed(subsurface_run* run) {
+    gf_kit* kit = (*run).kit;
+    gf_object_state stale = 0u;
+    (*run).killed_object = (*kit).objects.state((*run).doomed_root, &stale);
+    (*run).killed_post = (*kit).dispatch.begin_invoke((*run).doomed_root, &(*run).inside_callback);
+    (*run).release_killed = (*kit).objects.release((*run).doomed_root);
     (void)(*kit).subsurfaces.set_content((*run).host, NULL);
     (void)(*kit).windows.request_close((*run).root);
 }
@@ -212,8 +268,23 @@ static void GF_CALL poll(void* context, gf_event* event) {
     } else if ((*run).phase == phase_failed) {
         if (state == GF_SUBSURFACE_STATE_FAILED) {
             (*run).failed_state = state;
-            (*run).phase = phase_done;
+            (*run).phase = phase_doomed_running;
+            (*run).polls = 0u;
             on_failed(run);
+        }
+        poll_again(run);
+    } else if ((*run).phase == phase_doomed_running) {
+        if (state == GF_SUBSURFACE_STATE_RUNNING) {
+            (*run).phase = phase_doomed_killed;
+            (*run).polls = 0u;
+            on_doomed_running(run);
+        }
+        poll_again(run);
+    } else if ((*run).phase == phase_doomed_killed) {
+        if (state == GF_SUBSURFACE_STATE_KILLED) {
+            (*run).killed_state = state;
+            (*run).phase = phase_done;
+            on_doomed_killed(run);
             return;
         }
         poll_again(run);
@@ -273,6 +344,7 @@ void gf_kit_subsurfaces(gf_kit* kit) {
     memset(&run, 0, sizeof(run));
     run.kit = kit;
     atomic_init(&run.inside_runs, 0u);
+    atomic_init(&run.hangs, 0u);
     run.root = gf_kit_create(kit, "Panel", "kit.subsurface.window");
     run.host = gf_kit_create(kit, "SubSurfaceHost", "kit.subsurface.host");
     gf_kit_status(kit, (*kit).objects.insert_child(run.root, run.host, 0u), GF_STATUS_OK,
@@ -293,6 +365,7 @@ void gf_kit_subsurfaces(gf_kit* kit) {
     gf_kit_status(kit, (*kit).subsurfaces.set_content(run.host, &content), GF_STATUS_OK, "give the host content");
     run.poll_callback = gf_kit_callback(&poll, NULL, &run);
     run.inside_callback = gf_kit_callback(&inside_content, &release_inside, &run);
+    run.hang_callback = gf_kit_callback(&hang, NULL, &run);
     const gf_callback ready = gf_kit_callback(&on_ready, NULL, &run);
     gf_run_options options;
     memset(&options, 0, sizeof(options));
@@ -331,6 +404,14 @@ void gf_kit_subsurfaces(gf_kit* kit) {
     gf_kit_check(kit, run.failure_size != 0u, "a failed sub-surface says why");
     gf_kit_check(kit, run.build_releases == 2u && run.build_release_off_ui,
                  "each build callback is released once, on its sub-surface's thread");
+    gf_kit_status(kit, run.doomed_create, GF_STATUS_OK, "the doomed content creates its root");
+    gf_kit_check(kit, atomic_load(&run.hangs) == 1u, "the doomed content hangs in a posted callback");
+    gf_kit_check(kit, run.killed_state == GF_SUBSURFACE_STATE_KILLED,
+                 "a sub-surface past its heartbeat budget is killed");
+    gf_kit_status(kit, run.killed_object, GF_STATUS_STALE_HANDLE, "a killed sub-surface's objects are stale");
+    gf_kit_status(kit, run.killed_post, GF_STATUS_STALE_HANDLE, "nothing is posted to a killed run's object");
+    gf_kit_status(kit, run.release_killed, GF_STATUS_OK, "a killed run's identity is released");
+    gf_kit_check(kit, run.inside_releases == 1u, "a post refused by a killed run takes nothing");
     gf_kit_status(kit, (*kit).objects.release(run.host), GF_STATUS_OK, "release the host");
     gf_kit_status(kit, (*kit).objects.release(run.root), GF_STATUS_OK, "release the window's root");
 }

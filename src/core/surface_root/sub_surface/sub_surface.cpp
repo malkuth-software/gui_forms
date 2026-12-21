@@ -70,6 +70,8 @@ ContentExecution SubSurfaceContent::execution() const {
     return result;
 }
 
+void SubSurfaceContent::abandoned() noexcept {}
+
 SubSurface::SubSurface(Control::Ptr root, std::shared_ptr<ApplicationResources> resources)
     : SurfaceRoot(std::move(root), Size{}, std::move(resources)) {
     if (!owned_resources()) {
@@ -445,10 +447,14 @@ void SubSurfaceLoop::orphan() noexcept {
     theme_.reset();
     user_theme_.reset();
     // Made by the parent, but possibly half-used when the run was cut:
-    // never destroyed, as the content is not.
+    // never destroyed. The content is told instead (its registry domain
+    // ends there, for C content).
     static_cast<void>(text_measure_.release());
     static_cast<void>(framebuffer_.release());
-    static_cast<void>(content_.release());
+    SubSurfaceContent* const content = content_.release();
+    if (content != nullptr) {
+        (*content).abandoned();
+    }
 }
 
 // The root's hook (stxlib::ManagedThread::set_reclaimed): on the run's

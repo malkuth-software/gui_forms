@@ -537,6 +537,103 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
     }
 }
 
+void HandleRegistry::reserve_abandoned_locked(const std::size_t objects, const std::size_t subscriptions) {
+    abandoned_objects_.reserve(abandoned_objects_.size() + objects);
+    abandoned_tokens_.reserve(abandoned_tokens_.size() + subscriptions);
+    abandoned_sources_.reserve(abandoned_sources_.size() + subscriptions);
+}
+
+void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
+    {
+        const gui_forms::detail::ProcessLock lock(mutex_);
+        SubSurfaceDomain& owner = domains_[domain.value - 1U];
+        if (!owner.occupied) {
+            return;
+        }
+        owner.ending = true;
+        // Room first, so the sweep below moves pointers and allocates
+        // nothing; refused, the process cannot keep the run's references
+        // safely, and stops (STXC A5).
+        std::size_t objects = owner.deferred.size();
+        std::size_t subscriptions = 0U;
+        for (const ObjectSlot& slot : objects_) {
+            if (slot.occupied && !slot.orphaned && slot.domain.value == domain.value) {
+                objects = objects + 1U;
+                const std::unordered_map<const Component*, std::vector<std::uint32_t>>::const_iterator listed =
+                    subscriptions_by_source_.find(slot.object.get());
+                if (listed != subscriptions_by_source_.end()) {
+                    subscriptions = subscriptions + (*listed).second.size();
+                }
+            }
+        }
+        detail::call_failing_fast("abi_registry.abandon_domain", &HandleRegistry::reserve_abandoned_locked, *this,
+                                  objects, subscriptions);
+        for (ObjectSlot& slot : objects_) {
+            if (!slot.occupied || slot.orphaned || slot.domain.value != domain.value) {
+                continue;
+            }
+            const Component* const key = slot.object.get();
+            object_index_.erase(key);
+            const std::unordered_map<const Component*, std::vector<std::uint32_t>>::iterator listed =
+                subscriptions_by_source_.find(key);
+            if (listed != subscriptions_by_source_.end()) {
+                const std::vector<std::uint32_t> indices = std::move((*listed).second);
+                subscriptions_by_source_.erase(listed);
+                for (const std::uint32_t index : indices) {
+                    SubscriptionSlot& subscription = subscriptions_[index - 1U];
+                    abandoned_tokens_.push_back(std::move(subscription.token));
+                    abandoned_sources_.push_back(std::move(subscription.source));
+                    subscription.source_key = nullptr;
+                    subscription.occupied = false;
+                    if (!retires_at(subscription.generation)) {
+                        subscription.generation = next_generation(subscription.generation);
+                        push_within_capacity(free_subscriptions_, index, "abi_registry.abandon_domain");
+                    }
+                    --live_subscriptions_;
+                }
+            }
+            abandoned_objects_.push_back(std::move(slot.object));
+            slot.orphaned = true;
+        }
+        for (Component::Ptr& deferred : owner.deferred) {
+            abandoned_objects_.push_back(std::move(deferred));
+        }
+        owner.deferred.clear();
+    }
+    // The posted calls, one at a time without the lock, as end_domain: the
+    // callback is dropped disarmed (its release is the dead client's), and
+    // the reference it held on its target goes.
+    for (;;) {
+        PostedCall call{};
+        {
+            const gui_forms::detail::ProcessLock lock(mutex_);
+            std::deque<PostedCall>& posted = domains_[domain.value - 1U].posted;
+            if (posted.empty()) {
+                break;
+            }
+            call = std::move(posted.front());
+            posted.pop_front();
+        }
+        if (call.callback) {
+            (*call.callback).disarm();
+        }
+        call.callback.reset();
+        const SlotIdentity dispatch_slot{GF_TABLE_DISPATCH, 0U};
+        static_cast<void>(detail::call_failing_fast("abi_registry.abandon_domain", &HandleRegistry::release, *this,
+                                                    call.target, dispatch_slot));
+    }
+    WindowDispatcher gone;
+    {
+        const gui_forms::detail::ProcessLock lock(mutex_);
+        SubSurfaceDomain& owner = domains_[domain.value - 1U];
+        owner.occupied = false;
+        owner.thread = stxlib::ThreadIdentity{};
+        owner.drain_pending = false;
+        gone = std::move(owner.dispatcher);
+        owner.dispatcher = WindowDispatcher{};
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Object identities.
 

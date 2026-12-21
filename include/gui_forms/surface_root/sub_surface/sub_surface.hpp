@@ -73,6 +73,13 @@ public:
     // ContentExecution::managed_thread with them; only GUI.Forms' own
     // content names a GUI.Forms thread.
     [[nodiscard]] virtual ContentExecution execution() const;
+    // Called once instead of the destructor when the content's ManagedThread
+    // run was killed or crashed: the content is never destroyed (what its
+    // run made went with the run's arena). It lets go of what it holds
+    // outside the run without touching what the run made. On the run's
+    // thread, or the supervisor's on the web; it must not block, and what it
+    // allocates is the process heap's. The base does nothing.
+    virtual void abandoned() noexcept;
 };
 
 // The state both sides agree on in one visible frame (design note section

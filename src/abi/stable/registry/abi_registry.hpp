@@ -11,6 +11,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/event.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 
 #include "../failure/abi_failure.hpp"
 
@@ -271,6 +272,16 @@ public:
     [[nodiscard]] ThreadDomain begin_domain();
     void set_domain_wake(ThreadDomain domain, const WindowDispatcher& dispatcher);
     void end_domain(ThreadDomain domain) noexcept;
+    // A domain whose thread was killed or crashed (a ManagedThread's run):
+    // its objects, and their subscriptions, were made in the run's arena,
+    // which is gone, so none is destroyed or touched. The objects are kept
+    // as they are, never released, and their identities give
+    // GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
+    // handles stale); the callbacks posted to the domain are dropped
+    // unrun and unreleased (their client went with the run), the
+    // references they held let go; and the domain ends. Any thread (the
+    // run's reclaimed hook); never waits on the domain's thread.
+    void abandon_domain(ThreadDomain domain) noexcept;
     // Runs a sub-surface domain's deferred releases and posted callbacks: the
     // work its wake posts. The domain's thread.
     void drain_domain(ThreadDomain domain);
@@ -364,6 +375,10 @@ private:
     // Takes the calling thread's deferred controls and destroys them without
     // the lock.
     void complete_deferred();
+    // Room for `objects` more abandoned objects and `subscriptions` more
+    // abandoned subscriptions, so abandon_domain's sweep never allocates.
+    // The caller holds the lock.
+    void reserve_abandoned_locked(std::size_t objects, std::size_t subscriptions);
 
     stxlib::Mutex mutex_;
     // The UI thread, or a default id while unbound.
@@ -384,6 +399,11 @@ private:
     // UI-thread objects whose last reference was released off the UI thread.
     std::vector<Component::Ptr> deferred_;
     std::deque<PostedCall> posted_;
+    // What abandon_domain kept: references into a killed run's arena, never
+    // destroyed (the registry lives for the process).
+    ProcessVector<Component::Ptr> abandoned_objects_;
+    ProcessVector<SubscriptionToken> abandoned_tokens_;
+    ProcessVector<std::weak_ptr<Component>> abandoned_sources_;
     bool running_ = false;
     // Set once the engine state exists; the binding then never ends.
     bool binding_held_ = false;
