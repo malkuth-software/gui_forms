@@ -119,6 +119,7 @@
 # 522cef9 moves STXlib to its diagnostics compile fix.
 # 5c3cc55 moves STXlib to the ManagedThread profile's poll words (ForeignLockScope counts
 # into the thread's foreign_locks).
+# e6f1678: STXlib's COFF poll words through a per-module pointer, and condemn() reaching polls at once.
 [stx]
 repository = "malkuth-software/stx"
-commit = "5c3cc55da940acc0f27ce10b5337a6c444c4ee98"
+commit = "e6f1678302e106868ba979128190f59f5c96c993"
