@@ -16,6 +16,10 @@
 
 namespace gui_forms::abi1 {
 
+// gf_abi.h spells the array's extent as a literal (abi_audit's dialect);
+// the macro, the array and STXlib's capacity are one number.
+static_assert(GF_MANAGED_STACK_SAMPLE_CAPACITY == 16U);
+static_assert(sizeof(gf_managed_diagnostics::stack_sample) / sizeof(std::uint64_t) == GF_MANAGED_STACK_SAMPLE_CAPACITY);
 static_assert(GF_MANAGED_STACK_SAMPLE_CAPACITY == stxlib::managed_stack_sample_capacity);
 static_assert(GF_MANAGED_STATE_ENDED == static_cast<std::uint32_t>(stxlib::ManagedThreadState::ended));
 static_assert(GF_MANAGED_STATE_ABANDONED_UNSAFE ==

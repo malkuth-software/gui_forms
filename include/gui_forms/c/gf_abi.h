@@ -4592,7 +4592,7 @@ typedef struct gf_managed_diagnostics {
     uint64_t preempt_pc; /* the program counter at the preempt or the crash */
     uint32_t overrun_count; /* blocking calls past their budget */
     uint32_t stack_sample_count; /* entries of stack_sample written */
-    uint64_t stack_sample[GF_MANAGED_STACK_SAMPLE_CAPACITY]; /* return addresses at the preempt or crash */
+    uint64_t stack_sample[16]; /* GF_MANAGED_STACK_SAMPLE_CAPACITY return addresses at the preempt or crash */
 } gf_managed_diagnostics;
 
 /*
