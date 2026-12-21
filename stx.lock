@@ -108,9 +108,9 @@
 # STXlib 9adbe32: the framebuffer display surface, stack canaries, the stereo SIMD
 # resampler and stxlib::audio's whole-buffer convert_rate, which GUIForms::Audio's mixer
 # converts clips with.
-# 3053854 (claude/managed-thread) is audit-fix-decoders 00c442c (on 4410262) with STXlib
-# dd9f655 (the ManagedThread) and stx_skia's process-scope hook: Skia's caches, singletons
+# a7bf81a (claude/managed-thread) is audit-fix-decoders 00c442c (on 4410262) with STXlib
+# 4feed42 (the ManagedThread) and stx_skia's process-scope hook: Skia's caches, singletons
 # and SkOnce results are filled in STXlib's process scope, which SkiaRaster installs.
 [stx]
 repository = "malkuth-software/stx"
-commit = "30538543b1ed9c1f4c4644e4762b86cde6bc864d"
+commit = "a7bf81a8a5ba5ab175d6ca27b6e9226387b86f22"
