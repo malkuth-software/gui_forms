@@ -139,7 +139,15 @@ struct LayoutRun final {
 }
 
 [[nodiscard]] std::size_t trailing_space_start(std::string_view text, std::size_t begin, std::size_t end) noexcept {
-    const std::string_view range = text.substr(begin, end - begin);
+    // Bytes begin to end, cut without substr, which has a failure to report.
+    std::string_view range{};
+    if (begin < end && begin < text.size()) {
+        range = text;
+        range.remove_prefix(begin);
+        if (end - begin < range.size()) {
+            range.remove_suffix(range.size() - (end - begin));
+        }
+    }
     const std::size_t kept = range.find_last_not_of(" \n\t");
     return kept == std::string_view::npos ? begin : begin + kept + 1U;
 }
