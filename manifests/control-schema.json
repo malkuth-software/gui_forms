@@ -13185,6 +13185,14 @@
       ]
     },
     {
+      "id": "print_dialog",
+      "type": "PrintDialog",
+      "kind": "component",
+      "interactions": [
+        {"name": "closed", "payload": "PrintDialogResult", "mutable_payload": false}
+      ]
+    },
+    {
       "id": "task_dialog",
       "type": "TaskDialog",
       "kind": "control",

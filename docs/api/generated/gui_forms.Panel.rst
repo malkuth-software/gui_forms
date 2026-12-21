@@ -307,11 +307,11 @@ gui_forms::Panel
 
       The scrollable parts, the face, and the edge when a border style is set.
 
-   .. cpp:function:: bool face_selected_by_rule() const noexcept
+   .. cpp:function:: bool face_selected_by_rule() const
 
       *Protected.*
 
-      Whether a theme rule selects a primitive for the face (G3): then the rule, not the recipe, decides what the face draws.
+      Whether a theme rule selects a primitive for the face (G3): then the rule, not the recipe, decides what the face draws. Resolves the face's plan, so it is asked where painting may throw, and records the answer for paint_depends_on_size.
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 

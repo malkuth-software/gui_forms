@@ -3368,6 +3368,12 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `apply` | `FontSpec` |
 | `closed` | `FontDialogResult` |
 
+## `print_dialog` (PrintDialog, component)
+
+| Interaction | Payload |
+|---|---|
+| `closed` | `PrintDialogResult` |
+
 ## `task_dialog` (TaskDialog, control)
 
 | Part | Role | Reuses | Own states |

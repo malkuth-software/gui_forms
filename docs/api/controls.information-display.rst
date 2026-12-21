@@ -6859,7 +6859,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void paint_help_print_sheet(Painter& painter, const HelpBook& book, const HelpPrintPlan& plan, std::size_t sheet, const HelpPrintOptions& options, Point origin)
 
-   Paints sheet ``sheet`` of ``plan`` with its top left at ``origin``: header, content band and footer. Nothing for a sheet out of range.
+   Paints sheet ``sheet`` of ``plan`` with its top left at ``origin``: white paper, header, content band and footer. Nothing for a sheet out of range.
 
 .. cpp:namespace:: gui_forms
 

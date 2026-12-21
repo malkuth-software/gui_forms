@@ -15,6 +15,8 @@ Anchored overlays, tooltips, owned dialogs and the host's file and color dialogs
      - A transparent full-window overlay that shows one overlay control next to an anchor control.
    * - :cpp:class:`FontDialog <gui_forms::FontDialog>`
      - A dialog for choosing one of GUI.Forms' bundled fonts.
+   * - :cpp:class:`PrintDialog <gui_forms::PrintDialog>`
+     - Printing for every program: a program's sheets go to the host's print facility, Windows Forms' :cpp:class:`PrintDialog <gui_forms::PrintDialog>` and ``PageSetupDialog`` in one.
    * - :cpp:class:`TaskDialog <gui_forms::TaskDialog>`
      - A message dialog of pages: heading, text, icon, buttons, choices, details and progress.
    * - :cpp:class:`ThreadExceptionDialog <gui_forms::ThreadExceptionDialog>`
@@ -39,14 +41,13 @@ Anchored overlays, tooltips, owned dialogs and the host's file and color dialogs
      - The program's business card: its vendor, product and version, website and copyright, on a card drawn through the theme, lying in a page or held in the hand.
    * - :cpp:class:`OverlayPresentation <gui_forms::OverlayPresentation>`
      - The phase of a popup, drop-down or overlay a control shows (closed, opening, open or closing), holding the control's record of it only in the phases that have one.
-   * - :cpp:class:`PrintDialog <gui_forms::PrintDialog>`
-     - Printing for every program: a program's sheets go to the host's print facility, Windows Forms' :cpp:class:`PrintDialog <gui_forms::PrintDialog>` and ``PageSetupDialog`` in one.
 
 .. toctree::
    :hidden:
 
    generated/gui_forms.AnchoredOverlayLayer
    generated/gui_forms.FontDialog
+   generated/gui_forms.PrintDialog
    generated/gui_forms.TaskDialog
    generated/gui_forms.ThreadExceptionDialog
    generated/gui_forms.Callout
@@ -59,7 +60,6 @@ Anchored overlays, tooltips, owned dialogs and the host's file and color dialogs
    generated/gui_forms.SaveFileDialog
    generated/gui_forms.BusinessCard
    generated/gui_forms.OverlayPresentation
-   generated/gui_forms.PrintDialog
 
 Related types
 -------------

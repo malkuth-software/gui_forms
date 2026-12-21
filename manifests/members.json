@@ -4304,7 +4304,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "set_size_range", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/doc_examples_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "show", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/automation_core_tests.cpp"}
     ]},
-    {"type": "PrintDialog", "winforms": "PrintDialog", "gui_forms_base": "Component", "winforms_base": "CommonDialog", "status": "unclassified", "basis": "none", "question": "untested: no test names the type", "members": [
+    {"type": "PrintDialog", "winforms": "PrintDialog", "gui_forms_base": "Component", "winforms_base": "CommonDialog", "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/schema_export_tests.cpp", "members": [
       {"kind": "constructor", "winforms": "PrintDialog", "scope": "excluded", "catalogue_reason": "printing", "gui_forms": "PrintDialog", "status": "excluded", "reason": "GUI.Forms has no printing support.", "basis": "catalogue"},
       {"kind": "property", "winforms": "AllowCurrentPage", "scope": "excluded", "catalogue_reason": "printing", "gui_forms": null, "status": "excluded", "reason": "GUI.Forms has no printing support.", "basis": "catalogue"},
       {"kind": "property", "winforms": "AllowPrintToFile", "scope": "excluded", "catalogue_reason": "printing", "gui_forms": null, "status": "excluded", "reason": "GUI.Forms has no printing support.", "basis": "catalogue"},
@@ -4316,14 +4316,14 @@
       {"kind": "property", "winforms": "ShowHelp", "scope": "excluded", "catalogue_reason": "printing", "gui_forms": null, "status": "excluded", "reason": "GUI.Forms has no printing support.", "basis": "catalogue"},
       {"kind": "property", "winforms": "ShowNetwork", "scope": "excluded", "catalogue_reason": "printing", "gui_forms": null, "status": "excluded", "reason": "GUI.Forms has no printing support.", "basis": "catalogue"},
       {"kind": "property", "winforms": "UseEXDialog", "scope": "excluded", "catalogue_reason": "printing", "gui_forms": null, "status": "excluded", "reason": "GUI.Forms has no printing support.", "basis": "catalogue"},
-      {"kind": "property", "winforms": null, "gui_forms": "is_open", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "property", "winforms": null, "gui_forms": "is_open", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/printing_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "labels", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "settings_panel", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "event", "winforms": null, "gui_forms": "closed", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "property", "winforms": null, "gui_forms": "settings_panel", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/printing_tests.cpp"},
+      {"kind": "event", "winforms": null, "gui_forms": "closed", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/printing_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "available", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "close", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "page_setup", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "print", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
+      {"kind": "method", "winforms": null, "gui_forms": "close", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/printing_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "page_setup", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/printing_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "print", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/printing_tests.cpp"}
     ]},
     {"type": "TaskDialog", "winforms": "TaskDialog", "gui_forms_base": "Control", "winforms_base": null, "status": "supported", "basis": "test", "evidence": "tests/automation_core_tests.cpp", "members": [
       {"kind": "property", "winforms": "Handle", "scope": "admitted", "gui_forms": null, "status": "excluded", "reason": "GUI.Forms controls are not native windows, so the dialog has no window handle.", "basis": "owner", "evidence": "members mapping study, 2026-12-07, accepted by the owner as relayed by the coordinator (docs-style NOTES.md items 38-39; work/docs-style/work/members-mapping.md)"},

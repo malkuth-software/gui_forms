@@ -15,6 +15,9 @@ gui_forms::PrintDialog
 
    Printing for every program: a program's sheets go to the host's print facility, Windows Forms' :cpp:class:`PrintDialog <gui_forms::PrintDialog>` and ``PageSetupDialog`` in one.
 
+   .. gf-preview:: controls/print_dialog
+      :alt: A PrintDialog as the stock specimen shows it, in GUI.Theme.
+
    The sheets come from a :cpp:class:`HostPrintSource <gui_forms::HostPrintSource>`, which renders each one when the
    facility asks for it, so a long job never holds every sheet's pixels. On
    macOS (``NSPrintOperation``) and Windows (the common print dialog, then GDI)
@@ -27,6 +30,8 @@ gui_forms::PrintDialog
    the panel is accepted. The host services keep the answers for the next
    job. A program shows Print only where :cpp:func:`available <gui_forms::PrintDialog::available>` says the host prints. The
    control is absent elsewhere, never dead.
+
+   *Status:* provisional. *Windows Forms counterpart:* ``PrintDialog``.
 
    :Parameters:
 
@@ -161,3 +166,93 @@ gui_forms::PrintDialog
       every owned connection has been revoked, so no handler of this component
       can run while it executes. It must not throw. Natural destruction does
       not call it.
+
+.. rubric:: Windows Forms correspondence
+
+Counterpart: ``PrintDialog``. Members declared here and by the counterpart: 6 supported, 0 deferred, 11 excluded, 2 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+
+.. list-table::
+   :class: longtable
+   :header-rows: 1
+   :widths: 12 26 26 36
+
+   * - Kind
+     - Windows Forms
+     - GUI.Forms
+     - Status
+   * - constructor
+     - ``PrintDialog``
+     - ``PrintDialog``
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``AllowCurrentPage``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``AllowPrintToFile``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``AllowSelection``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``AllowSomePages``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``Document``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``PrinterSettings``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``PrintToFile``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``ShowHelp``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``ShowNetwork``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - ``UseEXDialog``
+     - none
+     - excluded: GUI.Forms has no printing support.
+   * - property
+     - GUI.Forms-only
+     - ``is_open``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``labels``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``settings_panel``
+     - supported
+   * - event
+     - GUI.Forms-only
+     - ``closed``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``available``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``close``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``page_setup``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``print``
+     - supported
