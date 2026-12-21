@@ -6475,7 +6475,9 @@ typedef struct gf_content_table {
     /* Opens a new channel on surface and gives its sink, revoking any
      * earlier channel (and stopping a running program, bounded). opaque is
      * 0 or 1. The status becomes waiting. A surface that is not a
-     * content_surface gives GF_STATUS_WRONG_HANDLE_KIND. */
+     * content_surface gives GF_STATUS_WRONG_HANDLE_KIND. A raw frame
+     * channel: the library runs none of the caller's code for it, so no
+     * ManagedThread is involved; a frozen producer leaves the surface stale. */
     // ic: Fails invalid_argument (code: open_content needs an output), unchanged; limit_exceeded (code:
     // ic: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged; wrong_handle_kind (A surface that is
     // ic: not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged. Returns gf_content_sink, owned by the
@@ -6606,7 +6608,8 @@ typedef struct gf_content_table {
     // ic: Requires not_null(current), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* editor_layout_current)(gf_object editor, uint32_t* current);
     /* Opens the channel the editor's frames are published through and gives
-     * its sink, revoking any earlier one. opaque is 0 or 1. */
+     * its sink, revoking any earlier one. opaque is 0 or 1. A raw frame
+     * channel, as open_content's. */
     // ic: Requires not_null(sink), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails limit_exceeded (code:
     // ic: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged. Returns gf_content_sink, owned by the
     // ic: caller.

@@ -76,7 +76,10 @@ public:
     // placeholder's promise until the first frame (each frame states its
     // own). Status becomes waiting; the watchdog starts once the surface is
     // in a window. Throws std::bad_alloc when the surface's first buffers
-    // cannot be made.
+    // cannot be made. A raw frame channel: it only receives frames from the
+    // caller's own threads and runs none of the caller's code, so it is
+    // outside the execution mandate (content_execution.hpp); a frozen
+    // producer leaves the surface stale, never joined.
     [[nodiscard]] ContentFrameSink open_content(bool opaque);
     // Revokes the channel and clears the region. Status becomes
     // disconnected. Idempotent.
