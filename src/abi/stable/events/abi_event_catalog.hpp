@@ -1303,11 +1303,12 @@ struct EnumerationChoices<SplitCollapseOrigin> {
 template <>
 struct EnumerationChoices<SubSurfaceState> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 4> choices{{
+    static constexpr std::array<EnumerationChoice, 5> choices{{
         {"starting", static_cast<std::int64_t>(SubSurfaceState::starting)},
         {"running", static_cast<std::int64_t>(SubSurfaceState::running)},
         {"stopped", static_cast<std::int64_t>(SubSurfaceState::stopped)},
         {"failed", static_cast<std::int64_t>(SubSurfaceState::failed)},
+        {"abandoned", static_cast<std::int64_t>(SubSurfaceState::abandoned)},
     }};
 };
 

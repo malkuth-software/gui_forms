@@ -79,9 +79,32 @@ throws and applies nothing ([GUI.Forms threading](threading.md#the-ui-thread)).
 - **Sub-surface to window:** write atomics the window's thread reads (a
   status line's counters), or post to the window's dispatcher.
 
-When the host leaves its window the thread is stopped and joined: stop is
-requested, its pending invokes onto the parent are revoked, then it is
-joined, and the tree is released on its own thread.
+## When content freezes
+
+The thread is stopped when the host leaves its window (the window closes,
+the application shuts down), when the host is destroyed, and when new
+content replaces the old. A stop never waits longer than the host's
+termination grace, as a content surface's does
+([GUI.Forms content surfaces](content-surfaces.md#when-content-freezes)):
+
+1. The stop is requested, and the thread's synchronous invokes onto any
+   window are revoked, so they cannot hold it.
+2. The stop waits up to `SubSurfaceHost::termination_grace()` (default
+   `default_sub_surface_termination_grace`, 250 ms; `set_termination_grace`
+   changes it, up to `maximum_sub_surface_termination_grace`, 10 s; C
+   programs call `subsurfaces.set_termination_grace`, since C ABI 1.11). A
+   thread whose loop sees the stop in time releases its tree on its own
+   thread and is joined; the state becomes `stopped`.
+3. A thread still in user code when the grace passes (a database call that
+   hangs) is abandoned: it is detached and runs on until that code returns.
+   It owns its tree and its channel, so nothing it touches is freed under
+   it, and nothing it does reaches the window any more. The state becomes
+   `abandoned`, `stopped` reports `SubSurfaceStopped::abandoned()`, and
+   `abandoned_sub_surface_threads()` counts it until it returns.
+
+After `set_content(nullptr)` an abandoned thread's last frame stays,
+drawn dimmed, until new content starts. A host that leaves its window or
+is destroyed keeps nothing.
 
 ## Input
 

@@ -249,6 +249,12 @@ static void refusals(gf_kit* kit, subsurface_run* run) {
     gf_kit_status(kit, (*kit).subsurfaces.failure((*run).host, NULL, 0u, &size), GF_STATUS_OK,
                   "read a host's failure");
     gf_kit_check(kit, size == 0u, "no failure while stopped");
+    gf_kit_status(kit, (*kit).subsurfaces.set_termination_grace((*run).root, 100u), GF_STATUS_WRONG_HANDLE_KIND,
+                  "set_termination_grace on a control that is not a sub_surface_host is refused");
+    gf_kit_status(kit, (*kit).subsurfaces.set_termination_grace((*run).host, 100u), GF_STATUS_OK,
+                  "set a host's termination grace");
+    gf_kit_status(kit, (*kit).subsurfaces.set_termination_grace((*run).host, UINT64_MAX), GF_STATUS_OK,
+                  "a grace past the maximum is lowered, not refused");
 }
 
 void gf_kit_subsurfaces(gf_kit* kit) {

@@ -283,7 +283,23 @@ enum class SubSurfaceState : std::uint8_t {
     stopped,
     // The content refused (a null root or an exception); the thread ended.
     failed,
+    // A stop did not end the thread within its termination grace (its user
+    // code is still running): the thread is detached and runs on until that
+    // code returns, owning its tree and its channel; nothing it does
+    // reaches the parent any more.
+    abandoned,
 };
+
+// The default bounded wait of a sub-surface's stop: 250 milliseconds, as a
+// content surface's (default_content_termination_grace).
+inline constexpr std::chrono::milliseconds default_sub_surface_termination_grace{250};
+// The longest bounded wait accepted: 10 seconds (longer ones are lowered).
+inline constexpr std::chrono::milliseconds maximum_sub_surface_termination_grace{10000};
+
+// The sub-surface threads abandoned in this process that have not yet
+// returned: a diagnostic for shutdown reports, the sibling of
+// abandoned_content_workers(). Any thread may read it.
+[[nodiscard]] GUI_FORMS_API std::uint64_t abandoned_sub_surface_threads() noexcept;
 
 // Counters of one sub-surface, written by its
 // thread and read by its parent under the channel's lock.
@@ -442,12 +458,7 @@ public:
                      std::shared_ptr<const Theme> theme,
                      std::unique_ptr<PaintFramebuffer> text_measure,
                      std::shared_ptr<const Theme> layered_user_theme = {});
-    // Stops and joins (stop()). The join waits for the user code the thread
-    // is running (a build, a handler, a paint) to return; a synchronous
-    // invoke that code made, or makes, onto any window is cancelled by the
-    // stop (WindowDispatcher::invoke reports window_gone, Window::invoke
-    // throws DispatchCancelledError) so it cannot hold the join. Content
-    // must not otherwise block on its parent.
+    // stop(): never waits longer than the termination grace.
     ~SubSurfaceThread();
     SubSurfaceThread(const SubSurfaceThread&) = delete;
     SubSurfaceThread& operator=(const SubSurfaceThread&) = delete;
@@ -499,10 +510,21 @@ public:
     // target set afterwards; the parent reads state() then.
     void set_end_listener(WindowDispatcher parent, std::weak_ptr<SubSurfaceEndListener> target);
     // Revokes the sub-surface (it publishes no frame from now on), asks its
-    // loop to stop, and joins the thread: the loop finishes its current
-    // flush, releases its tree on its own thread and exits (design note
-    // section 9). Idempotent.
+    // loop to stop, and waits at most the termination grace for the thread:
+    // the loop finishes its current flush, releases its tree on its own
+    // thread and exits (design note section 9), and the thread is joined. A
+    // synchronous invoke the user code made, or makes, onto any window is
+    // cancelled by the stop (WindowDispatcher::invoke reports window_gone,
+    // Window::invoke throws DispatchCancelledError), so it cannot hold the
+    // wait. User code that is still running when the grace passes (a call
+    // that hangs) is abandoned: the thread is detached and keeps its tree
+    // and channel alive by shared ownership, and the state becomes
+    // abandoned. Never waits longer. Idempotent.
     void stop() noexcept;
+    // The bounded wait of stop() (default_sub_surface_termination_grace;
+    // capped at maximum_sub_surface_termination_grace, negative is zero).
+    void set_termination_grace(std::chrono::milliseconds grace) noexcept;
+    [[nodiscard]] std::chrono::milliseconds termination_grace() const noexcept { return termination_grace_; }
     // Posts to the sub-surface's thread. Empty (posting throws, as an empty
     // WindowDispatcher does) until the state is running; any thread may keep
     // the handle after the sub-surface stopped, and posts then fail as
@@ -522,6 +544,7 @@ private:
     std::shared_ptr<detail::SubSurfaceChannel> channel_;
     Thread thread_;
     std::uint64_t last_content_epoch_{};
+    std::chrono::milliseconds termination_grace_{default_sub_surface_termination_grace};
 };
 
 } // namespace gui_forms

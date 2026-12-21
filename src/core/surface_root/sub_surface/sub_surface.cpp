@@ -12,6 +12,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -370,6 +371,22 @@ private:
     std::uint64_t published_semantic_generation_{};
 };
 
+namespace {
+
+// Sub-surface threads abandoned and still running, process-wide: a
+// constant-initialized atomic of a trivial type, so an abandoned thread
+// that returns during static destruction may still decrement it.
+constinit std::atomic<std::uint64_t> abandoned_sub_surface_count{0U};
+
+// stop()'s wait predicate, under the channel's mutex: the thread is done
+// with the channel.
+bool sub_surface_thread_ended(const void* const context) noexcept {
+    const SubSurfaceChannel& channel = *static_cast<const SubSurfaceChannel*>(context);
+    return channel.thread_ended;
+}
+
+} // namespace
+
 void SubSurfaceLoop::thread_main(const stxlib::StopSignal& stop, void* const context) noexcept {
     // The channel's stop_requested ends the loop; STXlib ends the thread's
     // records after this returns.
@@ -403,16 +420,28 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
     detail::set_thread_revocable_invokes(nullptr);
     WindowDispatcher parent;
     std::weak_ptr<SubSurfaceEndListener> target;
+    bool abandoned = false;
     {
         const stxlib::ScopedLock lock((*channel).mutex);
-        (*channel).state = end;
-        (*channel).failure = std::move(failure);
+        abandoned = (*channel).abandoned;
+        if (!abandoned) {
+            (*channel).state = end;
+            (*channel).failure = std::move(failure);
+        }
         // Only an end the parent did not ask for is told (a failure while
         // a stop is requested is the stop's: the parent joins and reads it).
         if (end == SubSurfaceState::failed && !(*channel).stop_requested) {
             parent = (*channel).end_dispatcher;
             target = (*channel).end_listener;
         }
+        (*channel).thread_ended = true;
+        (*channel).ended.notify_all();
+    }
+    // An abandoned thread's owner reported it already; it only leaves the
+    // count. Its channel goes with `channel`, the last reference.
+    if (abandoned) {
+        abandoned_sub_surface_count.fetch_sub(1U, std::memory_order_acq_rel);
+        return;
     }
     if (target.expired()) {
         return;
@@ -1135,12 +1164,45 @@ void SubSurfaceThread::stop() noexcept {
     // synchronous invoke onto the parent) would wait for ever: revoke it, and
     // any it makes before it returns, so the join ends.
     detail::revoke_invokes(*(*channel_).revocable_invokes);
-    try {
-        detail::join_library_thread(thread_);
-    } catch (const std::system_error&) {
-        // join refuses only a thread joining itself or a detached one, and
-        // neither can happen: this object's thread never holds it.
+    // Joined or abandoned already: nothing to wait for.
+    if (!thread_.identity().present()) {
+        return;
     }
+    // At most the termination grace (the content surface's path,
+    // ContentWorker::stop): user code that hangs never holds the frame.
+    bool ended = false;
+    {
+        stxlib::ScopedLock lock((*channel_).mutex);
+        static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
+                                                     stxlib::Duration::milliseconds(termination_grace_.count())));
+        ended = (*channel_).thread_ended;
+        if (!ended) {
+            // Decided under the mutex: the thread reads `abandoned` under it
+            // when it ends, so exactly one side counts it out.
+            (*channel_).abandoned = true;
+            (*channel_).state = SubSurfaceState::abandoned;
+            detail::abandoned_sub_surface_count.fetch_add(1U, std::memory_order_acq_rel);
+        }
+    }
+    if (ended) {
+        // The thread set thread_ended as its last act on the channel, so
+        // the join waits only for its return.
+        detail::join_library_thread(thread_);
+        return;
+    }
+    // Left to run until its code returns: the thread owns its loop (the
+    // tree, the content, the surface it wrote) and holds the channel by
+    // shared ownership, so nothing it touches is freed under it.
+    static_cast<void>(thread_.abandon());
+}
+
+void SubSurfaceThread::set_termination_grace(std::chrono::milliseconds grace) noexcept {
+    termination_grace_ = std::clamp(grace, std::chrono::milliseconds(0), maximum_sub_surface_termination_grace);
+}
+
+std::uint64_t abandoned_sub_surface_threads() noexcept {
+    const std::uint64_t count = detail::abandoned_sub_surface_count.load(std::memory_order_acquire);
+    return count;
 }
 
 WindowDispatcher SubSurfaceThread::dispatcher() const {

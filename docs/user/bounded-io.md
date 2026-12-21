@@ -95,8 +95,8 @@ A message longer than `message_limit` ends the stream with
 `StreamEnd::oversized`; with `Oversized::skip` (newline, in place) the line
 is dropped and one message with `oversized` set reports it. When the window
 is full the stream pauses: the loop issues no read, the kernel buffer
-fills and the peer's writes slow. Reads resume once retires free
-`resume_room_bytes` (default a quarter of the window). A consumer that
+fills and the peer's writes slow. Reads resume once every grant is
+retired, when the window can be compacted. A consumer that
 cannot take a message returns `Take::would_block` from the event; the
 message stays in the window and is delivered again after `Loop::resume`.
 
