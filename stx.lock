@@ -115,6 +115,7 @@
 # is taken only at an STXlib wait, system call, stop point or heartbeat, abandoned
 # elsewhere), the review fixes and stxlib::ForeignLockScope, which SkiaRaster's
 # process-scope hook opens with the heap scope, so an SkMutex holder is never taken.
+# 2a140dd moves STXlib to 5303b35 (the arena rotates across its whole range before a wrap).
 [stx]
 repository = "malkuth-software/stx"
-commit = "4492dd1d12a2f880277a167fdec5964a85f1f555"
+commit = "2a140ddf58b89dc83cd814699897ccb82ab295f7"
