@@ -561,7 +561,10 @@ public:
     // abandoned. On a ManagedThread the code still running when the grace
     // passes is killed instead (state killed): its frames are skipped, not
     // unwound, and the thread's memory, handles and locks are reclaimed
-    // (content_execution.hpp). Never waits longer. Idempotent.
+    // (content_execution.hpp). Never waits longer. Idempotent. On a
+    // ManagedThread whose run already reached an end (crashed, killed,
+    // failed, stopped, or let go by STXlib) it changes nothing: no state,
+    // no post, no second kill.
     void stop() noexcept;
     // The bounded wait of stop() (default_sub_surface_termination_grace;
     // capped at maximum_sub_surface_termination_grace, negative is zero).

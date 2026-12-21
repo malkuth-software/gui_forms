@@ -1327,6 +1327,17 @@ void SubSurfaceThread::set_end_listener(WindowDispatcher parent, std::weak_ptr<S
 }
 
 void SubSurfaceThread::stop() noexcept {
+    // A managed run already at an end (crashed, killed, failed, stopped,
+    // let go): the stop is a strict no-op, with no state change, no post,
+    // no revocation and no second kill. state() records a let-go end first
+    // and runs the content's let-go hook, once.
+    if (execution_ == ContentThread::managed_thread) {
+        const SubSurfaceState seen = state();
+        if (seen != SubSurfaceState::starting && seen != SubSurfaceState::running) {
+            managed_stopped_ = true;
+            return;
+        }
+    }
     std::optional<SubSurfaceConfiguration> abandoned;
     std::vector<detail::SubSurfaceInputRecord> discarded;
     std::vector<SurfaceRequestOutcome> unanswered;
@@ -1393,6 +1404,11 @@ void SubSurfaceThread::stop_managed() noexcept {
         static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
                                                      stxlib::Duration::milliseconds(termination_grace_.count())));
         ended = (*channel_).thread_ended;
+        // Only a live run is killed here: one that reached an end meanwhile
+        // (a crash, a let-go) keeps it.
+        const bool live =
+            (*channel_).state == SubSurfaceState::starting || (*channel_).state == SubSurfaceState::running;
+        ended = ended || !live;
         if (!ended) {
             (*channel_).state = SubSurfaceState::killed;
         }

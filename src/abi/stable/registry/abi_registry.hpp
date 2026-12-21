@@ -23,6 +23,8 @@
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
 
+#include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -48,6 +50,14 @@ struct Identity {
 
 // The most callbacks that wait for one thread at once (gf_abi.h).
 inline constexpr std::size_t maximum_posted_callbacks = 4096U;
+
+// The most sub-surface domains at once, and the most object identities: the
+// bounds of the let-go tables, which are read without the registry's lock
+// and so never move (HandleRegistry::abandon_domain).
+inline constexpr std::size_t maximum_domains = 4096U;
+inline constexpr std::size_t object_word_chunk = 1024U;
+inline constexpr std::size_t object_word_chunks = 4096U;
+inline constexpr std::size_t maximum_objects = object_word_chunk * object_word_chunks;
 
 // The thread an object belongs to (gf_abi.h, "Threads"): the library's UI
 // thread, or one running sub-surface (GF_TABLE_SUBSURFACES, since 1.1).
@@ -272,14 +282,23 @@ public:
     // stops, destroys every object of the domain there (their identities
     // stay until released, and give GF_STATUS_STALE_HANDLE), releases the
     // callbacks posted to it unrun, and ends the domain. begin_domain throws
-    // std::bad_alloc, leaving the registry unchanged.
+    // std::bad_alloc, leaving the registry unchanged, and std::length_error
+    // past maximum_domains.
     [[nodiscard]] ThreadDomain begin_domain();
     void set_domain_wake(ThreadDomain domain, const WindowDispatcher& dispatcher);
     void end_domain(ThreadDomain domain) noexcept;
     // A domain whose thread was killed or crashed (a ManagedThread's run),
-    // or let go unreclaimed and perhaps still running: its objects, and
-    // their subscriptions, were made in the run's arena, which is gone or
-    // may go at any time, so none is destroyed or touched. The objects are kept
+    // or let go unreclaimed and perhaps still running, holding this
+    // registry's lock for ever: its objects, and their subscriptions, were
+    // made in the run's arena, which is gone or may go at any time, so none
+    // is destroyed or touched. It never waits for the lock: the domain is
+    // marked let go in a table read without the lock, so from then on every
+    // lookup of its objects (find, enter, retain, post) answers
+    // GF_STATUS_STALE_HANDLE before it takes the lock, and their release is
+    // queued when the lock is busy. The bookkeeping below is done under a
+    // try-lock, now when the lock is free, else at the next UI turn
+    // (run_posted, complete_deferred) or the next abandon, step by step,
+    // never waiting (finish_let_go). The objects are kept
     // as they are, never released, and their identities give
     // GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
     // handles stale); the callbacks posted to the domain are dropped
@@ -298,6 +317,16 @@ public:
     // thread. Called once per domain: its slot may serve another domain
     // after.
     void abandon_domain(ThreadDomain domain) noexcept;
+    // The let-go bookkeeping abandon_domain left for a free lock: sweeps,
+    // dropped calls, ended domains and queued releases, each under a
+    // try-lock; what finds the lock busy waits for the next call. Any
+    // thread; never waits, never runs twice at once.
+    void finish_let_go() noexcept;
+    // Whether the let-go tables answer stale for object: its domain was
+    // abandoned. No lock.
+    [[nodiscard]] bool let_go_object(gf_object object) const noexcept;
+    // The registry's lock, for a test that holds it as a stuck run would.
+    [[nodiscard]] stxlib::Mutex& lock_for_tests() noexcept;
     // Runs a sub-surface domain's deferred releases and posted callbacks: the
     // work its wake posts. The domain's thread.
     void drain_domain(ThreadDomain domain);
@@ -350,6 +379,21 @@ private:
         WindowDispatcher dispatcher;
         // A DrainDomain is posted and has not run yet.
         bool drain_pending = false;
+        // The let-go sweep (finish_let_go) orphaned its objects; its calls
+        // are dropped next, then it ends.
+        bool let_go_swept = false;
+    };
+    // One object slot's let-go word: generation in the high 32 bits, domain
+    // in the low (zero: the UI's, or no object). Written under the lock,
+    // read without it.
+    struct ObjectWords {
+        std::array<std::atomic<std::uint64_t>, object_word_chunk> words{};
+    };
+    // A release abandon_domain or a let-go object's release found the lock
+    // busy for: finish_let_go makes it.
+    struct QueuedRelease {
+        gf_object object = 0U;
+        QueuedRelease* next = nullptr;
     };
     struct SubscriptionSlot {
         std::uint32_t generation = 1U;
@@ -400,8 +444,37 @@ private:
     // or another sub-surface's). Moves it into call; false when none is left.
     // The caller holds the lock.
     [[nodiscard]] bool take_abandoned_call_locked(ThreadDomain domain, PostedCall& call) noexcept;
+    // release's work, under the lock when wait, else under a try-lock;
+    // false when the lock was busy, or the object's domain is let go and
+    // not yet swept (the release is then the queue's). status is release's.
+    [[nodiscard]] bool release_once(gf_object object, SlotIdentity slot, bool wait, gf_status& status);
+    // Queues a release for finish_let_go. Throws std::bad_alloc.
+    void queue_release(gf_object object);
+    // release_once without waiting, queued when it could not act.
+    void release_or_queue(gf_object object);
+    // The let-go word of object slot index (zero-based), its chunk made on
+    // first use; the caller holds the lock. Throws std::bad_alloc, and
+    // std::length_error past maximum_objects.
+    [[nodiscard]] std::atomic<std::uint64_t>& object_word_locked(std::size_t index);
+    // Whether domain is marked let go (the table, no lock).
+    [[nodiscard]] bool domain_let_go(ThreadDomain domain) const noexcept;
+    // finish_let_go's steps, each false when the lock was busy.
+    [[nodiscard]] bool sweep_let_go() noexcept;
+    [[nodiscard]] bool drop_let_go_calls() noexcept;
+    [[nodiscard]] bool release_queued() noexcept;
 
     stxlib::Mutex mutex_;
+    // The let-go tables (abandon_domain): read without the lock, never
+    // moved. A domain's flag is set at abandon and cleared when begin_domain
+    // gives its slot to a new domain; a chunk, once made, lives for the
+    // process.
+    std::array<std::atomic<std::uint8_t>, maximum_domains> domain_let_go_{};
+    std::array<std::atomic<ObjectWords*>, object_word_chunks> object_words_{};
+    std::atomic<QueuedRelease*> queued_releases_{nullptr};
+    // Let-go bookkeeping is left (set by abandon and queue_release, cleared
+    // by finish_let_go before it looks), and one finish_let_go runs.
+    std::atomic<bool> let_go_work_{false};
+    std::atomic<bool> finishing_{false};
     // The UI thread, or a default id while unbound.
     stxlib::ThreadIdentity ui_thread_{};
     std::vector<ObjectSlot> objects_;

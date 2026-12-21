@@ -40,4 +40,33 @@ private:
     stxlib::ScopedLock lock_;
 };
 
+// A ProcessLock that, without wait, takes the mutex only when it is free
+// (owns() says whether it did): for a path that must never wait on a
+// holder that may never let go (a ManagedThread run let go while holding
+// it; HandleRegistry::abandon_domain). With wait it is a ProcessLock.
+class STXLIB_EARLY_EXIT_LOCK ProcessTryLock final {
+public:
+    ProcessTryLock(stxlib::Mutex& mutex, const bool wait) noexcept STXLIB_NO_THREAD_SAFETY_ANALYSIS
+        : lock_(stxlib::UniqueLock::deferred(mutex)) {
+        if (wait) {
+            lock_.lock();
+            owns_ = true;
+        } else {
+            owns_ = lock_.try_lock();
+        }
+    }
+    ~ProcessTryLock() STXLIB_NO_THREAD_SAFETY_ANALYSIS {}
+    ProcessTryLock(const ProcessTryLock&) = delete;
+    ProcessTryLock& operator=(const ProcessTryLock&) = delete;
+    ProcessTryLock(ProcessTryLock&&) = delete;
+    ProcessTryLock& operator=(ProcessTryLock&&) = delete;
+
+    [[nodiscard]] bool owns() const noexcept { return owns_; }
+
+private:
+    ProcessMemoryScope scope_{};
+    stxlib::UniqueLock lock_;
+    bool owns_ = false;
+};
+
 } // namespace gui_forms::detail

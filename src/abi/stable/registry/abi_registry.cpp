@@ -270,6 +270,11 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
 }
 
 gf_status HandleRegistry::enter_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
+    // A let-go domain's object answers before the lock, which its run may
+    // hold for ever.
+    if (let_go_object(object)) {
+        return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface was let go");
+    }
     {
         const gui_forms::detail::ProcessLock lock(mutex_);
         const ThreadDomain domain = calling_domain_locked();
@@ -318,6 +323,10 @@ bool HandleRegistry::calling_ui_thread() noexcept {
 }
 
 void HandleRegistry::complete_deferred() {
+    // A UI turn: what a let-go left for a free lock, first.
+    if (let_go_work_.load(std::memory_order_acquire)) {
+        finish_let_go();
+    }
     std::vector<Component::Ptr> ended;
     {
         const gui_forms::detail::ProcessLock lock(mutex_);
@@ -424,6 +433,9 @@ ThreadDomain HandleRegistry::begin_domain() {
         }
     }
     if (index == domains_.size()) {
+        if (index >= maximum_domains) {
+            throw std::length_error("the GUI.Forms C ABI runs at most 4096 sub-surface domains at once");
+        }
         domains_.emplace_back();
     }
     SubSurfaceDomain& owner = domains_[index];
@@ -431,6 +443,10 @@ ThreadDomain HandleRegistry::begin_domain() {
     owner.ending = false;
     owner.thread = stxlib::current_thread();
     owner.drain_pending = false;
+    owner.let_go_swept = false;
+    // The slot's last domain ended whole: its objects are orphaned, so the
+    // locked lookups answer for them from here.
+    domain_let_go_[index].store(0U, std::memory_order_seq_cst);
     const ThreadDomain domain{static_cast<std::uint32_t>(index + 1U)};
     return domain;
 }
@@ -584,14 +600,93 @@ bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, Poste
     return true;
 }
 
+// The domain is marked let go in the lock-free table first, so its objects
+// answer stale at once whoever holds the lock; the bookkeeping follows,
+// now if the lock is free, else at a later turn (finish_let_go).
 void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
-    {
-        const gui_forms::detail::ProcessLock lock(mutex_);
-        SubSurfaceDomain& owner = domains_[domain.value - 1U];
-        if (!owner.occupied) {
-            return;
+    domain_let_go_[domain.value - 1U].store(1U, std::memory_order_seq_cst);
+    let_go_work_.store(true, std::memory_order_seq_cst);
+    finish_let_go();
+}
+
+bool HandleRegistry::domain_let_go(const ThreadDomain domain) const noexcept {
+    if (domain.value == ui_domain.value || domain.value > maximum_domains) {
+        return false;
+    }
+    const bool result = domain_let_go_[domain.value - 1U].load(std::memory_order_seq_cst) != 0U;
+    return result;
+}
+
+bool HandleRegistry::let_go_object(const gf_object object) const noexcept {
+    const Identity identity = decode_identity(object);
+    if (identity.slot == 0U || identity.slot > maximum_objects) {
+        return false;
+    }
+    const std::size_t index = identity.slot - 1U;
+    const ObjectWords* const chunk = object_words_[index / object_word_chunk].load(std::memory_order_acquire);
+    if (chunk == nullptr) {
+        return false;
+    }
+    const std::uint64_t word = (*chunk).words[index % object_word_chunk].load(std::memory_order_acquire);
+    const std::uint32_t generation = static_cast<std::uint32_t>(word >> 32U);
+    const ThreadDomain owner{static_cast<std::uint32_t>(word & 0xffffffffULL)};
+    const bool result = generation == identity.generation && domain_let_go(owner);
+    return result;
+}
+
+std::atomic<std::uint64_t>& HandleRegistry::object_word_locked(const std::size_t index) {
+    if (index >= maximum_objects) {
+        throw std::length_error("the GUI.Forms C ABI holds at most 4194304 object identities");
+    }
+    std::atomic<ObjectWords*>& published = object_words_[index / object_word_chunk];
+    ObjectWords* chunk = published.load(std::memory_order_acquire);
+    if (chunk == nullptr) {
+        // Under the lock, in its process scope: made once, never freed.
+        std::unique_ptr<ObjectWords> made = std::make_unique<ObjectWords>();
+        chunk = made.release();
+        published.store(chunk, std::memory_order_release);
+    }
+    return (*chunk).words[index % object_word_chunk];
+}
+
+stxlib::Mutex& HandleRegistry::lock_for_tests() noexcept { return mutex_; }
+
+void HandleRegistry::finish_let_go() noexcept {
+    // One at a time; a caller that finds one running leaves the work to
+    // it or to the next turn (let_go_work_ stays set).
+    if (finishing_.exchange(true, std::memory_order_acq_rel)) {
+        return;
+    }
+    let_go_work_.store(false, std::memory_order_seq_cst);
+    bool whole = sweep_let_go();
+    if (whole) {
+        whole = drop_let_go_calls();
+    }
+    if (whole) {
+        whole = release_queued();
+    }
+    if (!whole) {
+        let_go_work_.store(true, std::memory_order_seq_cst);
+    }
+    finishing_.store(false, std::memory_order_release);
+}
+
+// The sweep of every let-go domain not swept yet, under one try-lock: its
+// objects orphaned and kept, their subscriptions freed and kept, admission
+// closed (ending).
+bool HandleRegistry::sweep_let_go() noexcept {
+    const gui_forms::detail::ProcessTryLock lock(mutex_, false);
+    if (!lock.owns()) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < domains_.size(); ++index) {
+        SubSurfaceDomain& owner = domains_[index];
+        const ThreadDomain domain{static_cast<std::uint32_t>(index + 1U)};
+        if (!owner.occupied || owner.let_go_swept || !domain_let_go(domain)) {
+            continue;
         }
         owner.ending = true;
+        owner.let_go_swept = true;
         // Room first, so the sweep below moves pointers and allocates
         // nothing; refused, the process cannot keep the run's references
         // safely, and stops (STXC A5).
@@ -620,15 +715,15 @@ void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
             if (listed != subscriptions_by_source_.end()) {
                 const std::vector<std::uint32_t> indices = std::move((*listed).second);
                 subscriptions_by_source_.erase(listed);
-                for (const std::uint32_t index : indices) {
-                    SubscriptionSlot& subscription = subscriptions_[index - 1U];
+                for (const std::uint32_t subscription_index : indices) {
+                    SubscriptionSlot& subscription = subscriptions_[subscription_index - 1U];
                     abandoned_tokens_.push_back(std::move(subscription.token));
                     abandoned_sources_.push_back(std::move(subscription.source));
                     subscription.source_key = nullptr;
                     subscription.occupied = false;
                     if (!retires_at(subscription.generation)) {
                         subscription.generation = next_generation(subscription.generation);
-                        push_within_capacity(free_subscriptions_, index, "abi_registry.abandon_domain");
+                        push_within_capacity(free_subscriptions_, subscription_index, "abi_registry.abandon_domain");
                     }
                     --live_subscriptions_;
                 }
@@ -641,36 +736,114 @@ void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
         }
         owner.deferred.clear();
     }
-    // The posted calls, one at a time without the lock, as end_domain: the
-    // callback is dropped disarmed (its release is the dead client's), and
-    // the reference it held on its target goes. Those waiting for the
-    // domain's thread first, then those it posted to live threads.
+    return true;
+}
+
+// The posted calls of the swept domains, one per try-lock, as end_domain:
+// the callback is dropped disarmed (its release is the dead client's), and
+// the reference it held on its target goes (queued when the lock is busy).
+// Those waiting for the domain's thread first, then those it posted to
+// live threads. A swept domain with none left ends.
+bool HandleRegistry::drop_let_go_calls() noexcept {
     for (;;) {
         PostedCall call{};
+        bool dropped = false;
+        bool ended = false;
+        WindowDispatcher gone;
         {
-            const gui_forms::detail::ProcessLock lock(mutex_);
-            if (!take_abandoned_call_locked(domain, call)) {
-                break;
+            const gui_forms::detail::ProcessTryLock lock(mutex_, false);
+            if (!lock.owns()) {
+                return false;
+            }
+            for (std::size_t index = 0U; index < domains_.size() && !dropped && !ended; ++index) {
+                SubSurfaceDomain& owner = domains_[index];
+                if (!owner.occupied || !owner.let_go_swept) {
+                    continue;
+                }
+                const ThreadDomain domain{static_cast<std::uint32_t>(index + 1U)};
+                if (take_abandoned_call_locked(domain, call)) {
+                    dropped = true;
+                } else {
+                    owner.occupied = false;
+                    owner.thread = stxlib::ThreadIdentity{};
+                    owner.drain_pending = false;
+                    owner.let_go_swept = false;
+                    gone = std::move(owner.dispatcher);
+                    owner.dispatcher = WindowDispatcher{};
+                    ended = true;
+                }
             }
         }
-        if (call.callback) {
-            (*call.callback).disarm();
+        if (!dropped && !ended) {
+            return true;
         }
-        call.callback.reset();
-        const SlotIdentity dispatch_slot{GF_TABLE_DISPATCH, 0U};
-        static_cast<void>(detail::call_failing_fast("abi_registry.abandon_domain", &HandleRegistry::release, *this,
-                                                    call.target, dispatch_slot));
+        if (dropped) {
+            if (call.callback) {
+                (*call.callback).disarm();
+            }
+            call.callback.reset();
+            detail::call_failing_fast("abi_registry.abandon_domain", &HandleRegistry::release_or_queue, *this,
+                                      call.target);
+        }
     }
-    WindowDispatcher gone;
+}
+
+void HandleRegistry::release_or_queue(const gf_object object) {
+    const SlotIdentity dispatch_slot{GF_TABLE_DISPATCH, 0U};
+    gf_status status = GF_STATUS_OK;
+    if (!release_once(object, dispatch_slot, false, status)) {
+        queue_release(object);
+    }
+}
+
+void HandleRegistry::queue_release(const gf_object object) {
+    QueuedRelease* node = nullptr;
     {
-        const gui_forms::detail::ProcessLock lock(mutex_);
-        SubSurfaceDomain& owner = domains_[domain.value - 1U];
-        owner.occupied = false;
-        owner.thread = stxlib::ThreadIdentity{};
-        owner.drain_pending = false;
-        gone = std::move(owner.dispatcher);
-        owner.dispatcher = WindowDispatcher{};
+        const gui_forms::detail::ProcessMemoryScope process;
+        std::unique_ptr<QueuedRelease> made = std::make_unique<QueuedRelease>();
+        node = made.release();
     }
+    (*node).object = object;
+    QueuedRelease* head = queued_releases_.load(std::memory_order_acquire);
+    do {
+        (*node).next = head;
+    } while (!queued_releases_.compare_exchange_weak(head, node, std::memory_order_acq_rel,
+                                                     std::memory_order_acquire));
+    let_go_work_.store(true, std::memory_order_seq_cst);
+}
+
+// The queued releases, each under a try-lock; on a busy lock the rest goes
+// back on the queue.
+bool HandleRegistry::release_queued() noexcept {
+    QueuedRelease* node = queued_releases_.exchange(nullptr, std::memory_order_acq_rel);
+    while (node != nullptr) {
+        const SlotIdentity dispatch_slot{GF_TABLE_DISPATCH, 0U};
+        gf_status status = GF_STATUS_OK;
+        bool made = false;
+        try {
+            made = release_once((*node).object, dispatch_slot, false, status);
+        } catch (...) {
+            // A deferral that could not reserve: tried again later.
+            made = false;
+        }
+        if (!made) {
+            QueuedRelease* last = node;
+            while ((*last).next != nullptr) {
+                last = (*last).next;
+            }
+            QueuedRelease* head = queued_releases_.load(std::memory_order_acquire);
+            do {
+                (*last).next = head;
+            } while (!queued_releases_.compare_exchange_weak(head, node, std::memory_order_acq_rel,
+                                                             std::memory_order_acquire));
+            return false;
+        }
+        QueuedRelease* const next = (*node).next;
+        std::unique_ptr<QueuedRelease> done(node);
+        done.reset();
+        node = next;
+    }
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -689,6 +862,9 @@ HandleRegistry::ObjectSlot* HandleRegistry::object_slot_locked(gf_object object)
 }
 
 gf_status HandleRegistry::find_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
+    if (let_go_object(object)) {
+        return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface was let go");
+    }
     const gui_forms::detail::ProcessLock lock(mutex_);
     const gf_status found = find_component_locked(object, slot, component);
     return found;
@@ -697,6 +873,9 @@ gf_status HandleRegistry::find_component(gf_object object, SlotIdentity slot, Co
 gf_status HandleRegistry::find_component_locked(gf_object object, SlotIdentity slot, Component::Ptr& component) {
     if (object == 0U) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the object is zero");
+    }
+    if (let_go_object(object)) {
+        return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface was let go");
     }
     const ObjectSlot* found = object_slot_locked(object);
     if (found == nullptr) {
@@ -742,7 +921,7 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
     // an object obtained through a relation must not bypass the creation
     // gate during teardown. The ABI boundary translates the refusal.
     const ThreadDomain domain = calling_domain_locked();
-    if (domain.value != ui_domain.value && domains_[domain.value - 1U].ending) {
+    if (domain.value != ui_domain.value && (domains_[domain.value - 1U].ending || domain_let_go(domain))) {
         throw std::logic_error("cannot publish an object on a stopping sub-surface");
     }
     // Reserve every allocation before changing anything, so std::bad_alloc
@@ -756,6 +935,7 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
     } else {
         index = free_objects_.back();
     }
+    std::atomic<std::uint64_t>& word = object_word_locked(index - 1U);
     detail::reserve_one_more(object_index_);
     object_index_.emplace(component.get(), index);
     if (free_objects_.empty()) {
@@ -770,6 +950,7 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
     slot.references = 1U;
     slot.object = component;
     ++live_objects_;
+    word.store((static_cast<std::uint64_t>(slot.generation) << 32U) | domain.value, std::memory_order_release);
     const gf_object created = encode_identity(Identity{index, slot.generation});
     return created;
 }
@@ -777,6 +958,9 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
 gf_status HandleRegistry::retain(gf_object object, SlotIdentity slot) {
     if (object == 0U) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the object is zero");
+    }
+    if (let_go_object(object)) {
+        return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface was let go");
     }
     const gui_forms::detail::ProcessLock lock(mutex_);
     ObjectSlot* found = object_slot_locked(object);
@@ -803,6 +987,10 @@ void HandleRegistry::drop_reference_locked(gf_object object, ObjectSlot& slot, C
     slot.object.reset();
     slot.occupied = false;
     slot.orphaned = false;
+    ObjectWords* const chunk = object_words_[(identity.slot - 1U) / object_word_chunk].load(std::memory_order_acquire);
+    if (chunk != nullptr) {
+        (*chunk).words[(identity.slot - 1U) % object_word_chunk].store(0U, std::memory_order_release);
+    }
     // free_objects_ has capacity for every slot (add_reference reserves it).
     if (!retires_at(slot.generation)) {
         slot.generation = next_generation(slot.generation);
@@ -811,22 +999,48 @@ void HandleRegistry::drop_reference_locked(gf_object object, ObjectSlot& slot, C
     --live_objects_;
 }
 
+// A let-go domain's object is released without waiting: now when the lock
+// is free and its domain swept, else queued for finish_let_go.
 gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
     if (object == 0U) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the object is zero");
     }
+    const bool let_go = let_go_object(object);
+    if (let_go) {
+        finish_let_go();
+    }
+    gf_status status = GF_STATUS_OK;
+    if (!release_once(object, slot, !let_go, status)) {
+        queue_release(object);
+        status = GF_STATUS_OK;
+    }
+    return status;
+}
+
+bool HandleRegistry::release_once(const gf_object object, const SlotIdentity slot, const bool wait,
+                                  gf_status& status) {
     Component::Ptr ended;
     bool on_owner_thread = false;
     bool on_ui_thread = false;
     ThreadDomain owner{};
     WindowDispatcher wake;
     {
-        const gui_forms::detail::ProcessLock lock(mutex_);
+        const gui_forms::detail::ProcessTryLock lock(mutex_, wait);
+        if (!lock.owns()) {
+            return false;
+        }
         ObjectSlot* found = object_slot_locked(object);
         if (found == nullptr) {
-            return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
+            status = fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
+            return true;
         }
         owner = (*found).domain;
+        // A let-go domain not swept yet: its objects are not orphaned, and
+        // a deferral would wake its run. The queue makes it after the sweep.
+        if (owner.value != ui_domain.value && domain_let_go(owner) && domains_[owner.value - 1U].occupied &&
+            !domains_[owner.value - 1U].let_go_swept) {
+            return false;
+        }
         on_ui_thread = on_ui_thread_locked();
         // An orphaned identity holds no object: nothing to defer.
         on_owner_thread = (*found).orphaned || on_domain_thread_locked(owner);
@@ -842,17 +1056,19 @@ gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
             wake = wake_locked(owner);
         }
     }
+    status = GF_STATUS_OK;
     if (!on_owner_thread) {
         post_wake(wake, owner);
-        return GF_STATUS_OK;
+        return true;
     }
     // On its own thread the control (and any subtree only it held) ends
     // here, without the lock.
     ended.reset();
-    if (on_ui_thread) {
+    // The unbind waits for the lock: only on a path that may wait.
+    if (on_ui_thread && wait) {
         unbind_if_idle();
     }
-    return GF_STATUS_OK;
+    return true;
 }
 
 gf_object HandleRegistry::identity_of(const Component* component) {
@@ -1074,6 +1290,9 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
     if (target == 0U) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the target is zero");
     }
+    if (let_go_object(target)) {
+        return fail(GF_STATUS_STALE_HANDLE, slot, "the target's sub-surface was let go");
+    }
     WindowDispatcher wake;
     ThreadDomain owner{};
     {
@@ -1094,9 +1313,13 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
         if ((*found).references == std::numeric_limits<std::uint64_t>::max()) {
             return fail(GF_STATUS_LIMIT_EXCEEDED, slot, "the target's reference count is at its limit");
         }
+        const ThreadDomain poster = calling_domain_locked();
+        if (domain_let_go(poster)) {
+            return fail(GF_STATUS_INVALID_STATE, slot, "the posting sub-surface was let go");
+        }
         PostedCall call{};
         call.target = target;
-        call.poster = calling_domain_locked();
+        call.poster = poster;
         posted.push_back(std::move(call));
         posted.back().callback = std::move(callback);
         ++(*found).references;
