@@ -17,6 +17,14 @@
 - **`placement` is a reserved form attribute** (E823): `placement="absolute"`
   on a panel, group box, their scaled kinds, a tab page or a user control;
   refused on a CSS container.
+- **Hosted programs are removed.** `ContentSurface::start_hosted_content`,
+  `ContentSurface::hosted_input`, `HostedDocument`, frame programs and the
+  `GUIForms::HostedClient` component are gone, as are the hosted capability
+  (`HostCapability::hosted_content`, `GF_HOST_CAPABILITY_HOSTED_CONTENT`) and
+  the `GUI_FORMS_HOSTED_*` start variables. In the C ABI, `GF_TABLE_CONTENT`
+  slots 3, 14 and 15 (`start_hosted`, `hosted_input`, `hosted_support`) are
+  retired: their fields stay, always null, and are never reused. Content on
+  a `ContentSurface` runs in the program's own process.
 
 ### Other changes
 

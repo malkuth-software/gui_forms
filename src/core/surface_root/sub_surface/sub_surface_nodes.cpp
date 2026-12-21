@@ -25,8 +25,7 @@ void prefix_identities(std::vector<std::string>& identities, const std::string& 
 } // namespace
 
 // The other tree's nodes into the window (the class comment of
-// SubSurfaceHost; HostedDocument's program trees are held to the same
-// depth by their decoder, maximum_hosted_semantic_depth).
+// SubSurfaceHost).
 // Recurses once per semantic level: at most the control nesting limit
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).

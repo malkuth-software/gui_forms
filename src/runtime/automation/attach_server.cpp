@@ -207,12 +207,23 @@ void reap(AttachServer::State& state) {
 // Gives the connection its thread; false (the stream is closed) when none
 // starts.
 bool start_thread(AttachConnection& connection) {
+    AttachServer::State& state = *connection.server;
+    // stop is read and the thread started under the server's mutex: the
+    // destructor sets stop under it before it walks the list and joins, so a
+    // thread is started (and stored) before that, or not at all (audit
+    // R-031).
+    const stxlib::ScopedLock lock(state.mutex);
+    if (state.stop.load()) {
+        connection.done.store(true);
+        static_cast<void>((*state.loop).close(connection.stream, io::CloseMode::discard));
+        return false;
+    }
     connection.done.store(false);
     stxlib::OperationResult<stxlib::Thread> thread = stxlib::Thread::start(&connection_thread_main, &connection);
     if (thread.failed()) {
         static_cast<void>(std::fputs("GUI.Forms: attach: a connection's thread did not start\n", stderr));
         connection.done.store(true);
-        static_cast<void>((*(*connection.server).loop).close(connection.stream, io::CloseMode::discard));
+        static_cast<void>((*state.loop).close(connection.stream, io::CloseMode::discard));
         return false;
     }
     connection.thread = std::move(*thread.value());
@@ -353,8 +364,8 @@ void on_writable(void* context, io::StreamId stream) noexcept {
     {
         const stxlib::ScopedLock lock(connection.send_mutex);
         connection.writable = true;
+        connection.send_changed.notify_all();
     }
-    connection.send_changed.notify_all();
 }
 
 void on_receive_ended(void* context, io::StreamId stream) noexcept {
@@ -403,16 +414,19 @@ void on_ended(void* context, io::StreamId stream, const io::StreamEnd& end) noex
         }
         connection.inbox.end();
     }
+    // Each notify while its mutex is held: a waiter that sees the flag
+    // cannot return and free the condition variable before the notify is
+    // done with it (audit R-044).
     {
         const stxlib::ScopedLock lock(connection.send_mutex);
         connection.send_ended = true;
+        connection.send_changed.notify_all();
     }
-    connection.send_changed.notify_all();
     {
         const stxlib::ScopedLock lock(state.mutex);
         connection.ended.store(true);
+        state.changed.notify_all();
     }
-    state.changed.notify_all();
 }
 
 io::ListenerOptions listener_options(AttachServer::State& state) noexcept {
@@ -725,8 +739,8 @@ AttachServer::~AttachServer() {
         {
             const stxlib::ScopedLock lock((*connection).send_mutex);
             (*connection).send_ended = true;
+            (*connection).send_changed.notify_all();
         }
-        (*connection).send_changed.notify_all();
         static_cast<void>((*state.loop).close((*connection).stream, io::CloseMode::discard));
         // A held first line is let go, so the close completes.
         (*state.loop).resume((*connection).stream);

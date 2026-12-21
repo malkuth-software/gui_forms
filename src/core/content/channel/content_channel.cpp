@@ -63,9 +63,6 @@ void post_content_notice(ContentChannel& channel) {
 void wake_request_waiters(const ContentChannel& channel) noexcept {
     {
         const stxlib::ScopedLock lock(channel.request_mutex);
-        if (channel.request_waker != nullptr) {
-            channel.request_waker(channel.request_waker_context);
-        }
     }
     channel.request_changed.notify_all();
 }
@@ -243,35 +240,12 @@ bool set_content_request(ContentChannel& channel, ContentPixelSize size, double 
             channel.request.scale = scale;
             ++channel.request.generation;
             changed = true;
-            if (channel.request_waker != nullptr) {
-                channel.request_waker(channel.request_waker_context);
-            }
         }
     }
     if (changed) {
         channel.request_changed.notify_all();
     }
     return changed;
-}
-
-void ask_content_ping(ContentChannel& channel) noexcept {
-    channel.ping_wanted.store(true, std::memory_order_release);
-    const stxlib::ScopedLock lock(channel.request_mutex);
-    if (channel.request_waker != nullptr) {
-        channel.request_waker(channel.request_waker_context);
-    }
-}
-
-bool take_content_ping(ContentChannel& channel) noexcept {
-    const bool asked = channel.ping_wanted.exchange(false, std::memory_order_acq_rel);
-    return asked;
-}
-
-void set_content_request_waker(ContentChannel& channel, void (*wake)(void* context) noexcept,
-                               void* context) noexcept {
-    const stxlib::ScopedLock lock(channel.request_mutex);
-    channel.request_waker = wake;
-    channel.request_waker_context = wake != nullptr ? context : nullptr;
 }
 
 void set_content_listener(ContentChannel& channel, WindowDispatcher dispatcher,

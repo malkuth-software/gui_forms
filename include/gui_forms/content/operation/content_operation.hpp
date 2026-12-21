@@ -13,17 +13,17 @@
 // the window or the surface. When the process exits while it still runs,
 // the operating system ends it with the process; static destructors may run
 // meanwhile, so content that may hang must not use static state it shares
-// with the rest of the program. Content that cannot be trusted to stop
-// belongs in a hosted process (content/hosted), whose end GUI.Forms can
-// force.
+// with the rest of the program.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/execution/content_execution.hpp"
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 
 #include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/stop_token.hpp>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -74,6 +74,19 @@ class GUI_FORMS_API ContentProgram {
 public:
     virtual ~ContentProgram() = default;
     virtual void run(ContentContext& context) = 0;
+    // The thread the program runs on (content_execution.hpp), read once
+    // when the worker starts. The base: a ManagedThread without budgets.
+    // Only GUI.Forms' own programs run on a GUI.Forms thread: a
+    // GUI.Forms-thread value returned here by any other program is not
+    // honored (library_thread_key below).
+    [[nodiscard]] virtual ContentExecution execution() const;
+
+private:
+    friend class ContentWorker;
+    // GUI.Forms' own programs name the library's key here; every other
+    // program runs on a ManagedThread whatever execution() returns. The
+    // base: none.
+    [[nodiscard]] virtual const detail::LibraryThreadKey* library_thread_key() const noexcept;
 };
 
 // Where a worker is in its life.
@@ -84,8 +97,15 @@ enum class ContentWorkerState : std::uint8_t {
     // run threw; failure() says what.
     failed,
     // A stop did not finish within its bounded wait: the thread is detached
-    // and the channel revoked.
+    // and the channel revoked. A GUI.Forms thread only.
     abandoned,
+    // A ManagedThread whose stop did not finish within its bounded wait, or
+    // whose budget ran out: preempted, its memory, handles and locks
+    // reclaimed, the channel revoked. The program's destructor does not run.
+    killed,
+    // A ManagedThread whose program faulted; ended as killed is, the
+    // process untouched. failure() names the fault.
+    crashed,
 };
 
 [[nodiscard]] GUI_FORMS_API std::string_view content_worker_state_name(ContentWorkerState state) noexcept;
@@ -102,7 +122,8 @@ class GUI_FORMS_API ContentWorker final : public LibraryAllocated {
 public:
     // Starts the thread. Null program or an empty sink is
     // std::invalid_argument; a thread the system refuses is
-    // std::system_error, and the program is released then.
+    // std::system_error (as is no free ManagedThread slot), and the program
+    // is released then. The program's execution() chooses the thread.
     ContentWorker(std::unique_ptr<ContentProgram> program, ContentFrameSink sink);
     // stop(default_content_termination_grace): never waits longer.
     ~ContentWorker();
@@ -122,19 +143,27 @@ public:
     bool join_if_done() noexcept;
     // Abandons at once, without waiting: revokes the channel and detaches
     // the thread. Nothing for a thread already done (it is joined instead).
+    // A ManagedThread is killed instead (state killed).
     void abandon() noexcept;
     // request_stop, then waits at most `grace` (capped at
     // maximum_content_termination_grace) for the thread to end: joins it and
-    // reports finished or failed, or abandons it and reports abandoned. The
+    // reports finished or failed, or abandons it and reports abandoned (a
+    // ManagedThread: kills it and reports killed, or crashed). The
     // only blocking member, and its wait is bounded. Idempotent: a later call
     // reports the same state.
     ContentWorkerState stop(std::chrono::milliseconds grace) noexcept;
 
     [[nodiscard]] ContentWorkerState state() const noexcept;
-    // What run threw, for state failed; empty otherwise.
+    // What run threw, for state failed, or the fault, for crashed; empty
+    // otherwise.
     [[nodiscard]] std::string failure() const;
+    // The ManagedThread's diagnostics; state idle on a GUI.Forms thread.
+    [[nodiscard]] stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept;
 
 private:
+    void kill() noexcept;
+    [[nodiscard]] bool condemned_by_owner() const noexcept;
+
     std::shared_ptr<detail::ContentWorkerShared> shared_;
     // The worker's thread (an STXlib thread on every host);
     // null only when the constructor threw.

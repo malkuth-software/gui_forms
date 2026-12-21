@@ -17,7 +17,6 @@ state_query = { call = "gf_objects_table.state", observes = { alive = "GF_OBJECT
 identity = { kind = "generational", stale = "value:GF_STATUS_STALE_HANDLE" }
 
 [constants]
-hosted_input_report_size_1_4 = { value = "16", type = "uint32_t" }
 request_size_1_4 = { value = "32", type = "uint32_t" }
 statistics_size_1_4 = { value = "80", type = "uint32_t" }
 
@@ -52,17 +51,6 @@ kind = "member"
 thread = "ui"
 fails = [
   { failure = "invalid_argument", when = "code: a gf_content_program needs struct_size of at least 40 and opaque 0 or 1" },
-]
-
-[[call]]
-name = "start_hosted"
-declarations = ["gf_status (GF_CALL* start_hosted)("]
-kind = "member"
-thread = "ui"
-fails = [
-  { failure = "invalid_argument", when = "GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit." },
-  { failure = "limit_exceeded", when = "code: a hosted program takes at most GF_HOSTED_MAXIMUM_ARGUMENTS arguments" },
-  { failure = "unsupported_capability", when = "code: hosted content is not available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)" },
 ]
 
 [[call]]
@@ -151,28 +139,6 @@ thread = "ui"
 parameters = { running = "uint32_t*" }
 requires = [
   { holds = "not_null(running)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "program_running_running" },
-]
-
-[[call]]
-name = "hosted_input"
-declarations = ["gf_status (GF_CALL* hosted_input)("]
-kind = "member"
-thread = "ui"
-parameters = { report = "gf_hosted_input_report*", report_size = "uint32_t" }
-requires = [
-  { holds = "not_null(report)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "hosted_input_report" },
-  { holds = "report_size >= hosted_input_report_size_1_4", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "hosted_input_report_size" },
-]
-refusal_order = ["hosted_input_report", "hosted_input_report_size"]
-
-[[call]]
-name = "hosted_support"
-declarations = ["gf_status (GF_CALL* hosted_support)("]
-kind = "static"
-thread = "any"
-parameters = { support = "gf_hosted_support*" }
-requires = [
-  { holds = "not_null(support)", refuses = "value:GF_STATUS_INVALID_ARGUMENT", check = "hosted_support_support" },
 ]
 
 [[call]]
@@ -463,4 +429,13 @@ requires = [
 ]
 fails = [
   { failure = "buffer_too_small", when = "code: the buffer holds fewer quads than there are" },
+]
+
+[[call]]
+name = "program_diagnostics"
+declarations = ["gf_status (GF_CALL* program_diagnostics)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_argument", when = "code: the output record is null or smaller than its 1.0 size" },
 ]

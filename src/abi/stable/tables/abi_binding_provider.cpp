@@ -1,6 +1,7 @@
 // A data provider a C caller describes. See abi_binding_provider.hpp.
 
 #include "abi_binding_provider.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 
 #include "abi_records.hpp"
 
@@ -411,13 +412,13 @@ bool AbiBindingProvider::apply_filter(const BindingFilter& filter) {
 
 void AbiBindingProvider::attach(const BindingProviderLink& link) {
     ProviderRegistry& registry = provider_registry();
-    const stxlib::ScopedLock lock(registry.mutex);
+    const gui_forms::detail::ProcessLock lock(registry.mutex);
     registry.links.insert_or_assign(id_, link);
 }
 
 void AbiBindingProvider::detach() noexcept {
     ProviderRegistry& registry = provider_registry();
-    const stxlib::ScopedLock lock(registry.mutex);
+    const gui_forms::detail::ProcessLock lock(registry.mutex);
     static_cast<void>(registry.links.erase(id_));
 }
 
@@ -430,7 +431,7 @@ gf_status notify_binding_provider(std::uint64_t id, const BindingNotification& n
     BindingProviderLink link;
     {
         ProviderRegistry& registry = provider_registry();
-        const stxlib::ScopedLock lock(registry.mutex);
+        const gui_forms::detail::ProcessLock lock(registry.mutex);
         const std::unordered_map<std::uint64_t, BindingProviderLink>::const_iterator found = registry.links.find(id);
         if (found == registry.links.end()) {
             return fail(GF_STATUS_REMOVED, slot, "no source holds the provider");

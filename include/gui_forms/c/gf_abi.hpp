@@ -3420,14 +3420,6 @@ public:
         return called;
     }
 
-    [[nodiscard]] gf_status start_hosted(gf_object surface, const gf_hosted_options* options) const noexcept {
-        if (table_.struct_size < 40u || table_.start_hosted == nullptr) {
-            return GF_STATUS_UNSUPPORTED_VERSION;
-        }
-        const gf_status called = table_.start_hosted(surface, options);
-        return called;
-    }
-
     [[nodiscard]] gf_status terminate(gf_object surface) const noexcept {
         if (table_.struct_size < 48u || table_.terminate == nullptr) {
             return GF_STATUS_UNSUPPORTED_VERSION;
@@ -3507,22 +3499,6 @@ public:
             return GF_STATUS_UNSUPPORTED_VERSION;
         }
         const gf_status called = table_.program_running(surface, running);
-        return called;
-    }
-
-    [[nodiscard]] gf_status hosted_input(gf_object surface, gf_hosted_input_report* report) const noexcept {
-        if (table_.struct_size < 128u || table_.hosted_input == nullptr) {
-            return GF_STATUS_UNSUPPORTED_VERSION;
-        }
-        const gf_status called = table_.hosted_input(surface, report);
-        return called;
-    }
-
-    [[nodiscard]] gf_status hosted_support(gf_hosted_support* support) const noexcept {
-        if (table_.struct_size < 136u || table_.hosted_support == nullptr) {
-            return GF_STATUS_UNSUPPORTED_VERSION;
-        }
-        const gf_status called = table_.hosted_support(support);
         return called;
     }
 

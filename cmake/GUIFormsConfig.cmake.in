@@ -247,7 +247,7 @@ endif()
 
 # Components describe installed targets, not the producer's build options.
 # Set these explicitly so REQUIRED COMPONENTS works and missing hosts fail here.
-foreach(_gui_forms_component IN ITEMS Core Controls Drawing Threading Memory HostedClient Application Audio A661 TextMasks AudioLoopTransport CAbi CAbiConformance GalleryModel Lab DemoControls)
+foreach(_gui_forms_component IN ITEMS Core Controls Drawing Threading Memory Application Audio A661 TextMasks AudioLoopTransport CAbi CAbiConformance GalleryModel Lab DemoControls)
     if(TARGET GUIForms::${_gui_forms_component})
         set(GUIForms_${_gui_forms_component}_FOUND TRUE)
     else()
@@ -257,7 +257,7 @@ endforeach()
 foreach(_gui_forms_component IN LISTS GUIForms_FIND_COMPONENTS)
     if(NOT GUIForms_${_gui_forms_component}_FOUND)
         set(GUIForms_NOT_FOUND_MESSAGE
-            "Requested GUIForms component '${_gui_forms_component}' is not installed. Core, Controls, Drawing, Threading and Memory are portable components (the drawing ABI is part of CAbi); HostedClient is the hosted program's library. Application, CAbi and CAbiConformance require a supported native host build; Audio requires an audio-enabled build; A661 requires GUI_FORMS_BUILD_A661 outside a high-integrity build; TextMasks requires a native host build with GUI_FORMS_BUILD_TEXT_MASKS; AudioLoopTransport requires an audio build with GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT; GalleryModel requires GUI_FORMS_INSTALL_GALLERY_MODEL, with Lab (GUI_FORMS_INSTALL_LAB) and DemoControls beside it (tools/build_sdk.py --features all builds them all).")
+            "Requested GUIForms component '${_gui_forms_component}' is not installed. Core, Controls, Drawing, Threading and Memory are portable components (the drawing ABI is part of CAbi). Application, CAbi and CAbiConformance require a supported native host build; Audio requires an audio-enabled build; A661 requires GUI_FORMS_BUILD_A661 outside a high-integrity build; TextMasks requires a native host build with GUI_FORMS_BUILD_TEXT_MASKS; AudioLoopTransport requires an audio build with GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT; GalleryModel requires GUI_FORMS_INSTALL_GALLERY_MODEL, with Lab (GUI_FORMS_INSTALL_LAB) and DemoControls beside it (tools/build_sdk.py --features all builds them all).")
     endif()
 endforeach()
 unset(_gui_forms_component)

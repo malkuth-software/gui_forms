@@ -1062,8 +1062,12 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
     std::vector<std::string> sections{};
     const JsonValue* const what = kind_member(arguments, "what", JsonKind::array);
     if (what != nullptr) {
+        // Each section once, however often `what` names it: the distinct
+        // names that run are at most the registry's, since an unknown one
+        // refuses the call.
         for (const JsonValue& item : (*what).items) {
-            if (item.kind == JsonKind::string) {
+            if (item.kind == JsonKind::string &&
+                std::find(sections.begin(), sections.end(), item.text) == sections.end()) {
                 sections.push_back(item.text);
             }
         }

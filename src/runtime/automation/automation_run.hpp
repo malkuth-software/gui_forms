@@ -100,16 +100,8 @@ struct AutomationLaunch final {
     // program is not shared and how the user restarts it so. --mcp-help
     // prints the help alone: documentation, whatever the launch.
     bool help_panel{};
-    // The program runs as a frame's document (GUI_FORMS_HOSTED_ROLE=program,
-    // docs/user/frame-programs.md): the frame's router is its only client.
-    // No door opens (no standard input session, no socket, no discovery
-    // entry, no command folder), whatever else the launch or the inherited
-    // environment asks; the frame's calls arrive over the hosted channel,
-    // the model holds control (the frame decides control and consent), and
-    // no in-use sign is drawn (the frame draws it over the document).
-    bool hosted{};
     [[nodiscard]] bool requested() const noexcept {
-        return shared || fcfs || appearance_review || print_mcp_help || !script_path.empty() || hosted;
+        return shared || fcfs || appearance_review || print_mcp_help || !script_path.empty();
     }
 };
 

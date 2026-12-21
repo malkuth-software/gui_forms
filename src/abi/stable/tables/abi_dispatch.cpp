@@ -4,6 +4,7 @@
 
 #include "../registry/abi_registry.hpp"
 #include "../ic/abi_dispatch_ic_checks.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 
 #include <cstdint>
@@ -21,7 +22,13 @@ gf_status dispatch_begin_invoke_body(gf_object target, const gf_callback* callba
     if (read != GF_STATUS_OK) {
         return read;
     }
-    std::unique_ptr<CallbackBinding> binding = std::make_unique<CallbackBinding>(copy);
+    // The binding goes to the target's thread and may outlive a ManagedThread
+    // that posts it: the process heap's.
+    std::unique_ptr<CallbackBinding> binding;
+    {
+        const gui_forms::detail::ProcessMemoryScope process;
+        binding = std::make_unique<CallbackBinding>(copy);
+    }
     gf_status posted = GF_STATUS_INVALID_STATE;
     try {
         posted = registry().post(target, binding, begin_invoke_slot);

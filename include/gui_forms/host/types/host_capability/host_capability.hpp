@@ -100,14 +100,8 @@ enum class HostCapability : std::uint64_t {
     // holds the portable default. macOS, Linux and Windows (the user's
     // locale through GetLocaleInfoEx). Host protocol version 14.
     locale = 1ULL << 36U,
-    // Hosted content runs here (content/hosted/hosted_content.hpp): a
-    // sub-surface program in its own process, frames through shared memory
-    // and input through a channel; its crash leaves the application running
-    // (owner decisions 2026-11-13, "The two topologies"). macOS, Linux and
-    // Windows.
-    // In the C ABI as GF_HOST_CAPABILITY_HOSTED_CONTENT (since 1.4).
-    // Additive flag; no protocol version change.
-    hosted_content = 1ULL << 37U,
+    // Bit 37 is retired: it was hosted_content (a sub-surface program in a
+    // process of its own), removed before the 1.0.9 promise. Never reused.
     // Relative pointer mode (cp34; host protocol version 15;
     // events/relative_pointer). relative_pointer: the host sends motion
     // deltas (HostRelativeMotionEvent) and hides and locks the pointer;

@@ -11,7 +11,7 @@ import sys
 
 
 CASES = re.compile(
-    r'splash_baker_tests|hosted_content_tests|skia_splash_bake_tests|'
+    r'splash_baker_tests|skia_splash_bake_tests|'
     r'dock_site|stock_icons|business_card|lcd_|light_map|engine_light|band_|window_band|'
     r'plot_series|vector_drawing|drawing_replay|anatomy|task_dialog|automation_help|'
     r'borrowed_view|frame_corpus|plot_scale|theme_compiler|stock_anatom|shader|'

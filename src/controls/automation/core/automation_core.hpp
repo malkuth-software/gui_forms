@@ -191,9 +191,6 @@ struct FlatNode final {
     std::string unit{};
     std::string labelled_by{};
     std::string validation_message{};
-    // Descendants the snapshot left out below the node
-    // (SemanticNode::omitted_descendants).
-    std::size_t omitted_descendants{};
     // A range node's small step, when it publishes one.
     bool has_step{};
     double small_step{};
@@ -342,30 +339,6 @@ public:
     };
     static constexpr std::size_t route_trace_capacity = 128U;
 
-    // The frame's record of the calls it sent to its documents
-    // (automation_router.hpp), in the one order they were sent: which
-    // client called (as the title note names it), which document and
-    // generation, which tool. A parked wait has a second entry,
-    // `completion`, when it resolves. The newest routed_record_capacity
-    // are kept.
-    struct RoutedEntry final {
-        std::uint64_t serial{};
-        std::string client{};
-        std::string document{};
-        std::uint64_t generation{};
-        std::string tool{};
-        bool completion{};
-    };
-    static constexpr std::size_t routed_record_capacity = 512U;
-    [[nodiscard]] const std::vector<RoutedEntry>& routed_record() const& noexcept { return routed_record_; }
-    const std::vector<RoutedEntry>& routed_record() const&& = delete;
-    void note_routed(RoutedEntry entry);
-    // The routed calls' order (F11 (a)): a ticket per call as it is routed;
-    // a call may be sent when no call with an earlier ticket is still
-    // forwarded (sent or waiting its turn), a parked wait apart: the order
-    // is the effects', and a wait that was sent holds nothing.
-    [[nodiscard]] std::uint64_t take_route_ticket() noexcept { return next_route_ticket_++; }
-    [[nodiscard]] bool routed_ahead(std::uint64_t ticket) const noexcept;
     // Appends the window's recorded events, oldest first, to `text`; only
     // those routed to `target_stable_id` when it is not empty.
     void append_route_trace(const SurfaceRoot& window, std::string_view target_stable_id, std::string& text) const;
@@ -399,6 +372,9 @@ private:
     bool ended_{};
     std::uint64_t next_window_number_{1U};
     std::vector<std::unique_ptr<RunningCall>> calls_{};
+    // The call begin() is taking its first step: not in calls_ yet, held
+    // by begin()'s frame, so no cancel can end it during that step.
+    const RunningCall* beginning_{};
     // The dialogs a model's act opened (or a dialog it holds opened: the
     // chain rule, M1 (b)), by the ID find_open_dialog gives: the model may
     // answer them (dialog_answer) and close them. `destructive`: the act
@@ -418,9 +394,6 @@ private:
     std::vector<std::uint64_t> presented_dialogs_{};
     std::uint64_t presented_generation_{};
     std::uint64_t next_call_{1U};
-    std::vector<RoutedEntry> routed_record_{};
-    std::uint64_t next_routed_serial_{1U};
-    std::uint64_t next_route_ticket_{1U};
     // A ring of route_trace_capacity events across windows; route_next_ is
     // the slot written next.
     std::vector<RoutedEvent> route_trace_{};

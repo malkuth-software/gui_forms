@@ -582,8 +582,6 @@ private:
     [[nodiscard]] SurfaceDeskHit pointer_target(Point point) const noexcept;
     // Composes the damage into the host's surface and presents it.
     void compose();
-    // A layered host's compose (SurfaceHost::layered).
-    void compose_layered();
     // The reference host scroll for one window whose copies are composable:
     // moves the surface's pixels for each eligible copy, in order, and adds
     // the clip of every other one to the surface damage. `foreign` is the
@@ -601,8 +599,6 @@ private:
     // The scene and tabs last composed, and this turn's.
     std::vector<SurfaceDeskQuad> quads_;
     std::vector<SurfaceDeskQuad> composed_quads_;
-    // compose_layered's list, reused.
-    std::vector<SurfaceHostLayer> host_layers_;
     std::vector<SurfaceDeskTab> tabs_;
     std::vector<SurfaceDeskTab> composed_tabs_;
     // The surface's damage, logical units, until composed.

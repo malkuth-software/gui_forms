@@ -11,7 +11,15 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../../core/surface_root/sub_surface/sub_surface_let_go.hpp"
+
+#include "abi_managed_diagnostics.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -26,12 +34,72 @@ constexpr SlotIdentity set_root_slot{GF_TABLE_SUBSURFACES, 1U};
 constexpr SlotIdentity state_slot{GF_TABLE_SUBSURFACES, 2U};
 constexpr SlotIdentity content_epoch_slot{GF_TABLE_SUBSURFACES, 3U};
 constexpr SlotIdentity failure_slot{GF_TABLE_SUBSURFACES, 4U};
+constexpr SlotIdentity set_termination_grace_slot{GF_TABLE_SUBSURFACES, 5U};
+constexpr SlotIdentity managed_diagnostics_slot{GF_TABLE_SUBSURFACES, 6U};
 
 // The 1.1 size of gf_subsurface_content.
 constexpr std::uint32_t content_size_1_1 = 40U;
-static_assert(sizeof(gf_subsurface_content) == content_size_1_1);
+// The longest budget read from a record: a year, in milliseconds (a longer
+// one is lowered; it cannot overflow the run's clock).
+constexpr std::uint64_t maximum_budget_ms = 365ULL * 24ULL * 3600ULL * 1000ULL;
+// The 1.12 size: the ManagedThread budget appended.
+constexpr std::uint32_t content_size_1_12 = 56U;
+static_assert(sizeof(gf_subsurface_content) == content_size_1_12);
 
 class AbiSubSurfaceContent;
+
+// The content's registry domain, shared with its SubSurfaceThread as the
+// let-go hook (sub_surface_let_go.hpp), so a run STXlib lets go
+// unreclaimed has its objects stale and its posts dropped at once. Three
+// ends race for the domain: the destructor (end_domain), abandoned() on
+// the reclaimed run's root, and let_go() on the owner's thread; the
+// exchange gives it to exactly one. A let-go seen before the build began
+// the domain is kept in let_go_seen_, so begin() abandons it at once
+// (the two are sequentially consistent: one of them sees the other).
+class AbiDomainLatch final : public gui_forms::detail::SubSurfaceLetGo {
+public:
+    void begin(const ThreadDomain domain) noexcept {
+        domain_.store(domain.value, std::memory_order_seq_cst);
+        if (let_go_seen_.load(std::memory_order_seq_cst)) {
+            abandon();
+        }
+    }
+
+    // The domain while this content still holds it.
+    [[nodiscard]] std::optional<ThreadDomain> held() const noexcept {
+        const std::uint32_t value = domain_.load(std::memory_order_seq_cst);
+        std::optional<ThreadDomain> result;
+        if (value != 0U) {
+            result = ThreadDomain{value};
+        }
+        return result;
+    }
+
+    // The sub-surface stopped: its objects are destroyed on its thread.
+    void end() noexcept {
+        const std::uint32_t value = domain_.exchange(0U, std::memory_order_seq_cst);
+        if (value != 0U) {
+            registry().end_domain(ThreadDomain{value});
+        }
+    }
+
+    // The run was killed or crashed, or let go: the objects are kept.
+    void abandon() noexcept {
+        const std::uint32_t value = domain_.exchange(0U, std::memory_order_seq_cst);
+        if (value != 0U) {
+            registry().abandon_domain(ThreadDomain{value});
+        }
+    }
+
+    void let_go() noexcept override {
+        let_go_seen_.store(true, std::memory_order_seq_cst);
+        abandon();
+    }
+
+private:
+    std::atomic<std::uint32_t> domain_{0U};
+    std::atomic<bool> let_go_seen_{false};
+};
 
 // The content whose build callback runs on this thread now; set_root hands
 // its root to it. Null outside a build.
@@ -49,13 +117,19 @@ thread_local AbiSubSurfaceContent* building_content = nullptr;
 // domain's objects on that thread after the sub-surface released its tree.
 class AbiSubSurfaceContent final : public SubSurfaceContent {
 public:
-    explicit AbiSubSurfaceContent(const gf_callback& build) : build_(std::make_unique<CallbackBinding>(build)) {}
+    AbiSubSurfaceContent(const gf_callback& build, const ContentBudget budget)
+        : build_(std::make_unique<CallbackBinding>(build)), budget_(budget),
+          domain_(gui_forms::detail::make_library_shared<AbiDomainLatch>()) {}
+
+    // A C caller's content: a ManagedThread, with the record's budget.
+    [[nodiscard]] ContentExecution execution() const override {
+        const ContentExecution result = ContentExecution::managed_thread(budget_);
+        return result;
+    }
 
     ~AbiSubSurfaceContent() override {
         root_.reset();
-        if (domain_) {
-            registry().end_domain(*domain_);
-        }
+        (*domain_).end();
         // The build callback's release, if the build never ran, goes here.
         build_.reset();
     }
@@ -64,7 +138,7 @@ public:
     AbiSubSurfaceContent& operator=(const AbiSubSurfaceContent&) = delete;
 
     [[nodiscard]] Control::Ptr build_root() override {
-        domain_ = registry().begin_domain();
+        (*domain_).begin(registry().begin_domain());
         const BuildScope scope(*this);
         gf_event event{};
         event.struct_size = sizeof(gf_event);
@@ -78,11 +152,21 @@ public:
         return built;
     }
 
+    // A domain the let-go hook abandoned meanwhile is not woken
+    // (set_domain_wake acts only on the domain's own thread).
     void root_started(const WindowDispatcher& dispatcher) override {
-        if (domain_) {
-            registry().set_domain_wake(*domain_, dispatcher);
+        const std::optional<ThreadDomain> held = (*domain_).held();
+        if (held) {
+            registry().set_domain_wake(*held, dispatcher);
         }
     }
+
+    // The run was killed or crashed: the domain's objects are kept, never
+    // destroyed, and their handles answer GF_STATUS_STALE_HANDLE; the
+    // domain ends, unless the let-go hook ended it already. root_ and
+    // build_ are not touched (made on the run, or the build's binding
+    // mid-invoke).
+    void abandoned() noexcept override { (*domain_).abandon(); }
 
     void hand_over(Control::Ptr root) noexcept { root_ = std::move(root); }
 
@@ -110,8 +194,15 @@ private:
         AbiSubSurfaceContent* previous_;
     };
 
+    // The let-go hook: the domain, shared with the SubSurfaceThread.
+    [[nodiscard]] std::shared_ptr<gui_forms::detail::SubSurfaceLetGo> let_go_hook() const override {
+        const std::shared_ptr<gui_forms::detail::SubSurfaceLetGo> result = domain_;
+        return result;
+    }
+
     std::unique_ptr<CallbackBinding> build_;
-    std::optional<ThreadDomain> domain_;
+    ContentBudget budget_{};
+    std::shared_ptr<AbiDomainLatch> domain_;
     Control::Ptr root_;
 };
 
@@ -145,6 +236,12 @@ gf_subsurface_state state_value(SubSurfaceState state) noexcept {
         return GF_SUBSURFACE_STATE_RUNNING;
     case SubSurfaceState::failed:
         return GF_SUBSURFACE_STATE_FAILED;
+    case SubSurfaceState::abandoned:
+        return GF_SUBSURFACE_STATE_ABANDONED;
+    case SubSurfaceState::killed:
+        return GF_SUBSURFACE_STATE_KILLED;
+    case SubSurfaceState::crashed:
+        return GF_SUBSURFACE_STATE_CRASHED;
     case SubSurfaceState::stopped:
         return GF_SUBSURFACE_STATE_STOPPED;
     default:
@@ -156,6 +253,7 @@ gf_subsurface_state state_value(SubSurfaceState state) noexcept {
 gf_status subsurfaces_set_content_body(gf_object host, const gf_subsurface_content* content) {
     gf_callback build{};
     bool opaque = false;
+    ContentBudget budget{};
     if (content != nullptr) {
         if ((*content).struct_size < content_size_1_1 || (*content).opaque > 1U) {
             return fail(GF_STATUS_INVALID_ARGUMENT, set_content_slot,
@@ -166,6 +264,13 @@ gf_status subsurfaces_set_content_body(gf_object host, const gf_subsurface_conte
             return read;
         }
         opaque = (*content).opaque == 1U;
+        // A 1.1 record has no budget.
+        if ((*content).struct_size >= content_size_1_12) {
+            budget.deadline = std::chrono::milliseconds(
+                static_cast<std::int64_t>(std::min<std::uint64_t>((*content).deadline_ms, maximum_budget_ms)));
+            budget.heartbeat = std::chrono::milliseconds(
+                static_cast<std::int64_t>(std::min<std::uint64_t>((*content).heartbeat_ms, maximum_budget_ms)));
+        }
     }
     std::shared_ptr<SubSurfaceHost> found;
     const gf_status entered = enter_host(host, set_content_slot, found);
@@ -175,7 +280,7 @@ gf_status subsurfaces_set_content_body(gf_object host, const gf_subsurface_conte
     std::unique_ptr<SubSurfaceContent> made;
     AbiSubSurfaceContent* view = nullptr;
     if (content != nullptr) {
-        std::unique_ptr<AbiSubSurfaceContent> typed = std::make_unique<AbiSubSurfaceContent>(build);
+        std::unique_ptr<AbiSubSurfaceContent> typed = std::make_unique<AbiSubSurfaceContent>(build, budget);
         view = typed.get();
         made = std::move(typed);
     }
@@ -274,7 +379,7 @@ gf_status subsurfaces_failure_body(gf_object host, char* buffer, std::uint64_t c
         return entered;
     }
     std::string text;
-    if ((*found).state() == SubSurfaceState::failed) {
+    if ((*found).state() == SubSurfaceState::failed || (*found).state() == SubSurfaceState::crashed) {
         text = (*found).failure();
     }
     const gf_status written = write_text(text, buffer, capacity, required, failure_slot);
@@ -286,6 +391,40 @@ gf_status GF_CALL subsurfaces_failure(gf_object host, char* buffer, std::uint64_
     return call_slot(failure_slot, subsurfaces_failure_body, host, buffer, capacity, required);
 }
 
+gf_status subsurfaces_set_termination_grace_body(gf_object host, std::uint64_t milliseconds) {
+    std::shared_ptr<SubSurfaceHost> found;
+    const gf_status entered = enter_host(host, set_termination_grace_slot, found);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    // Longer graces are lowered (gf_abi.h), as the C++ setter lowers them.
+    const std::uint64_t capped = std::min<std::uint64_t>(milliseconds, GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS);
+    (*found).set_termination_grace(std::chrono::milliseconds(static_cast<std::int64_t>(capped)));
+    return GF_STATUS_OK;
+}
+
+gf_status GF_CALL subsurfaces_set_termination_grace(gf_object host, std::uint64_t milliseconds) noexcept {
+    return call_slot(set_termination_grace_slot, subsurfaces_set_termination_grace_body, host, milliseconds);
+}
+
+gf_status subsurfaces_managed_diagnostics_body(gf_object host, gf_managed_diagnostics* diagnostics) {
+    std::shared_ptr<SubSurfaceHost> found;
+    const gf_status entered = enter_host(host, managed_diagnostics_slot, found);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status written =
+        write_managed_diagnostics((*found).managed_diagnostics(), diagnostics, managed_diagnostics_slot);
+    return written;
+}
+
+gf_status GF_CALL subsurfaces_managed_diagnostics(gf_object host, gf_managed_diagnostics* diagnostics) noexcept {
+    return call_slot(managed_diagnostics_slot, subsurfaces_managed_diagnostics_body, host, diagnostics);
+}
+
+static_assert(GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS ==
+              static_cast<std::uint64_t>(maximum_sub_surface_termination_grace.count()));
+
 constexpr gf_subsurfaces_table table{
     .struct_size = sizeof(gf_subsurfaces_table),
     .abi_minor = GF_ABI_MINOR,
@@ -294,6 +433,8 @@ constexpr gf_subsurfaces_table table{
     .state = &subsurfaces_state,
     .content_epoch = &subsurfaces_content_epoch,
     .failure = &subsurfaces_failure,
+    .set_termination_grace = &subsurfaces_set_termination_grace,
+    .managed_diagnostics = &subsurfaces_managed_diagnostics,
 };
 
 } // namespace

@@ -172,12 +172,24 @@ std::int32_t result_sign(std::int32_t result) noexcept {
 }
 
 // Orders unbound row indices by an application's DataGridViewRowComparer.
+// The comparer is application code: one that destroys the grid ends the
+// sort (`ended`), and the rows are not read again.
 struct RowComparerOrder final {
     const DataGridViewRowComparer* comparer{};
     BorrowedSpan<DataGridViewRow> rows{};
+    detail::CallOutCaller grid{};
+    bool ended{};
 
-    std::int32_t operator()(std::size_t left, std::size_t right) const {
-        const std::int32_t result = (*comparer).compare(rows[left], rows[right]);
+    std::int32_t operator()(std::size_t left, std::size_t right) {
+        if (ended) {
+            return 0;
+        }
+        std::int32_t result = 0;
+        if (!detail::call_out_for(grid, result, &DataGridViewRowComparer::compare, *comparer, rows[left],
+                                  rows[right])) {
+            ended = true;
+            return 0;
+        }
         return result;
     }
 };
@@ -187,7 +199,9 @@ struct RowComparerOrder final {
 // read and write stays within `order` and `scratch` whatever it returns).
 // An element of the right run goes first only when it compares strictly
 // before the left run's, which keeps equal elements in order. `scratch` is
-// resized to `order`'s size and its contents are left unspecified.
+// resized to `order`'s size and its contents are left unspecified. A
+// comparison that destroyed the grid sets `compare.ended`: the sort stops at
+// once, `order` part sorted, and the caller touches the grid no more.
 template <typename Compare>
 void merge_sort_indices(std::vector<std::size_t>& order, std::vector<std::size_t>& scratch, Compare& compare) {
     const std::size_t count = order.size();
@@ -200,7 +214,11 @@ void merge_sort_indices(std::vector<std::size_t>& order, std::vector<std::size_t
             std::size_t right = middle;
             std::size_t out = begin;
             while (left < middle && right < end) {
-                if (compare(order[right], order[left]) < 0) {
+                const std::int32_t compared = compare(order[right], order[left]);
+                if (compare.ended) {
+                    return;
+                }
+                if (compared < 0) {
                     scratch[out] = order[right];
                     ++right;
                 } else {
@@ -250,8 +268,14 @@ struct DataGridView::SortCompareOrder final {
     DataGridView* grid{};
     std::size_t column{};
     bool descending{};
+    // A handler destroyed the grid: nothing of it is read again, and
+    // merge_sort_indices stops.
+    bool ended{};
 
-    std::int32_t operator()(std::size_t left, std::size_t right) const {
+    std::int32_t operator()(std::size_t left, std::size_t right) {
+        if (ended) {
+            return 0;
+        }
         const DataGridViewRow& first = (*grid).rows.read()[left];
         const DataGridViewRow& second = (*grid).rows.read()[right];
         DataGridViewSortCompareEvent request{.column = column,
@@ -261,9 +285,8 @@ struct DataGridView::SortCompareOrder final {
                                              .row_id2 = second.stable_id.value,
                                              .row1 = DataGridViewRowPosition{left},
                                              .row2 = DataGridViewRowPosition{right}};
-        // A comparison cannot stop a sort part way: a grid destroyed by the
-        // handler answers "equal" for the rest of it.
         if (!detail::call_out(detail::CallOutCaller::of(*grid), (*grid).sort_compare_, request)) {
+            ended = true;
             return 0;
         }
         std::int32_t result = 0;
@@ -284,9 +307,18 @@ struct DataGridView::SortCompareOrder final {
 // exit.
 struct DataGridView::SortingScope final {
     DataGridView& grid;
+    // The grid a comparison may destroy: the flag is written back only while
+    // it lives.
+    detail::CallOutCaller caller;
 
-    explicit SortingScope(DataGridView& sorted) : grid(sorted) { grid.sorting_ = true; }
-    ~SortingScope() { grid.sorting_ = false; }
+    explicit SortingScope(DataGridView& sorted) : grid(sorted), caller(detail::CallOutCaller::of(sorted)) {
+        grid.sorting_ = true;
+    }
+    ~SortingScope() {
+        if (caller.survived()) {
+            grid.sorting_ = false;
+        }
+    }
     SortingScope(const SortingScope&) = delete;
     SortingScope& operator=(const SortingScope&) = delete;
 };
@@ -2363,6 +2395,11 @@ bool DataGridView::sort(std::size_t column, DataGridViewSortDirection direction)
         SortCompareOrder compare{this, column, descending};
         std::vector<std::size_t> scratch{};
         merge_sort_indices(order, scratch, compare);
+        // A handler that destroyed the grid ended the sort: nothing of the
+        // grid is touched, its scope's included.
+        if (compare.ended) {
+            return false;
+        }
     }
     if (!is_alive()) {
         return false;
@@ -2397,9 +2434,12 @@ bool DataGridView::sort(const DataGridViewRowComparer& comparer) {
     }
     {
         const SortingScope scope(*this);
-        RowComparerOrder compare{&comparer, rows.read()};
+        RowComparerOrder compare{&comparer, rows.read(), detail::CallOutCaller::of(*this)};
         std::vector<std::size_t> scratch{};
         merge_sort_indices(order, scratch, compare);
+        if (compare.ended) {
+            return false;
+        }
     }
     if (!is_alive()) {
         return false;
@@ -5472,7 +5512,16 @@ void DataGridView::handle_pointer(PointerEvent& event) {
         if (gesture != SelectionGesture::replace) {
             return;
         }
+        // cell_parts raises cell_formatting and the error-text handlers,
+        // which may change the columns or destroy the grid: as resolve_cell
+        // does, a changed structure ends the press.
+        const detail::CallOutCaller grid = detail::CallOutCaller::of(*this);
+        const std::uint64_t revision = structure_revision_;
         const CellParts placed = cell_parts(cell.row, cell.column, grid_layout());
+        if (!grid.survived() || !is_alive() || structure_revision_ != revision ||
+            cell.column >= columns_.size()) {
+            return;
+        }
         const DataGridViewColumnKind kind = columns_[cell.column].kind;
         if (kind == DataGridViewColumnKind::check_box && placed.cell_check_well.bounds.contains(local)) {
             static_cast<void>(toggle_check(cell));

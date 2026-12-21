@@ -82,7 +82,6 @@ std::string HostCapabilities::to_json() const {
         {HostCapability::window_corners, "window_corners"},
         {HostCapability::window_state_reports, "window_state_reports"},
         {HostCapability::locale, "locale"},
-        {HostCapability::hosted_content, "hosted_content"},
         {HostCapability::relative_pointer, "relative_pointer"},
         {HostCapability::raw_pointer_motion, "raw_pointer_motion"},
         {HostCapability::pointer_confinement, "pointer_confinement"},

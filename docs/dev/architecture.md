@@ -16,8 +16,7 @@ of `Core`.
 The installed CMake package exposes six main components (`Threading`,
 `Core`, `Drawing`, `Controls`, `Application` and `Audio`); the C ABI
 (`CAbi`, with `CAbiConformance` for its conformance kit) in a build with a
-native host; `HostedClient`, the library a program started as hosted
-content links ([Content surfaces](../user/content-surfaces)); and optional
+native host; and optional
 components a build must enable (`TextMasks`, `AudioLoopTransport`,
 `GalleryModel`, `Lab`, `DemoControls`, and `Module`, the C++20 named module
 `import gui_forms;`, with `GUI_FORMS_BUILD_MODULE`). Their link-time use is

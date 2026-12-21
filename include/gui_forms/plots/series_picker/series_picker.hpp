@@ -75,6 +75,12 @@ private:
     std::size_t grid_rows_{};
     double cell_size_{};
     Rect grid_plot_{};
+    // The grid's key: the series it was built from (one picker serves
+    // every series of a plot, each counting its revisions from 0), that
+    // source's length and its revision, and the plot rectangle. Its element
+    // indices are valid only for that source.
+    SeriesIdentity built_series_{};
+    std::size_t built_size_{};
     std::uint64_t built_revision_{~std::uint64_t{0}};
     std::uint64_t grid_builds_{};
     bool grid_valid_{};
@@ -188,9 +194,12 @@ bool SeriesPicker::nearest_unordered(const Source& source, SeriesIdentity series
     if (source.size() == 0U || !(radius >= 0.0)) {
         return false;
     }
-    if (revision != built_revision_ || !(grid_plot_ == transform.plot()) || !grid_valid_) {
+    if (revision != built_revision_ || !(series == built_series_) || source.size() != built_size_ ||
+        !(grid_plot_ == transform.plot()) || !grid_valid_) {
         build_grid(source, transform);
         built_revision_ = revision;
+        built_series_ = series;
+        built_size_ = source.size();
     }
     if (!grid_valid_) {
         return false;

@@ -89,7 +89,6 @@ constexpr stx::Array<CapabilityBit, 46> capability_bits{{
     {HostCapability::transient_surfaces, GF_HOST_CAPABILITY_TRANSIENT_SURFACES},
     {HostCapability::window_corners, GF_HOST_CAPABILITY_WINDOW_CORNERS},
     {HostCapability::window_state_reports, GF_HOST_CAPABILITY_WINDOW_STATE_REPORTS},
-    {HostCapability::hosted_content, GF_HOST_CAPABILITY_HOSTED_CONTENT},
     {HostCapability::relative_pointer, GF_HOST_CAPABILITY_RELATIVE_POINTER},
     {HostCapability::raw_pointer_motion, GF_HOST_CAPABILITY_RAW_POINTER_MOTION},
     {HostCapability::pointer_confinement, GF_HOST_CAPABILITY_POINTER_CONFINEMENT},

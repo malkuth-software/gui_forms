@@ -1251,6 +1251,10 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
     if (event.action != KeyAction::down) {
         return false;
     }
+    // A callback may close and destroy this window: the offer ends there
+    // (the caller tests the lifetime too).
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     const AcceleratorList snapshot = accelerators_;
     for (AcceleratorList::const_reverse_iterator iterator = snapshot.rbegin();
          iterator != snapshot.rend(); ++iterator) {
@@ -1267,6 +1271,9 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
         }
         if ((*accelerator).invoke()) {
             return true;
+        }
+        if (window_destroyed(*lifetime, presenting)) {
+            return false;
         }
     }
     return false;
@@ -2824,7 +2831,11 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     note_engine_pointer(event);
     if (event.action == PointerAction::down &&
         event.button == PointerButton::primary) {
+        // The focus cue's handlers may close and destroy this window.
         set_focus_cue_visible(false);
+        if (window_destroyed(*lifetime, presenting)) {
+            return true;
+        }
     }
     PointerHit hit{};
     if (event.action == PointerAction::move) {
@@ -3096,6 +3107,11 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
         // A handler may dispose its own control (audit A6).
         if ((*target).is_alive()) {
             detail::ControlTreeAccess::publish_change(*target, detail::ControlTreeAccess::pointer_observed_(*target), event);
+            // Its subscribers run at once and may close this window, as in
+            // the preview phase.
+            if (!caller.survived()) {
+                return true;
+            }
         }
     }
     if (!event.handled) {
@@ -3544,13 +3560,19 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
 
 bool SurfaceRoot::route_key(KeyEvent event) {
     metrics_.record_input();
+    // Held before the first raiser: the focus cue's handlers
+    // (on_focus_cue_changed, on_change_ui_cues) may close and destroy this
+    // window, and a closed window routes the key no further.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     if (event.action == KeyAction::down) {
         set_focus_cue_visible(true);
+        if (window_destroyed(*lifetime, presenting)) {
+            return false;
+        }
         // A new key's text is its own: an earlier suppression has lapsed.
         suppress_key_text_ = false;
     }
-    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
-    Window* const presenting = (*lifetime).window;
     // The window's key rules run before the control route (the owner's
     // Q-C5); a consuming rule ends the key. The set is held for the offer:
     // a rule's action may close and destroy this window.
@@ -3585,8 +3607,13 @@ bool SurfaceRoot::route_key(KeyEvent event) {
         }
         input_key = preview.is_input_key;
     }
-    // The command keys (ProcessCmdKey) come before the key events.
+    // The command keys (ProcessCmdKey) come before the key events. An
+    // accelerator's callback may close the window and still report the key
+    // unhandled.
     if (focus_scopes_.empty() && dispatch_accelerator(event, true)) {
+        return true;
+    }
+    if (window_destroyed(*lifetime, presenting)) {
         return true;
     }
     // The window's KeyPreview.
@@ -3744,7 +3771,14 @@ bool SurfaceRoot::is_key_down(std::uint32_t physical_key) const noexcept {
 }
 
 bool SurfaceRoot::finish_unhandled_key(const KeyEvent& event, bool input_key) {
+    // An accelerator's callback may close and destroy this window and still
+    // report the key unhandled: nothing of the root is read then.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     if (dispatch_accelerator(event, false)) {
+        return true;
+    }
+    if (window_destroyed(*lifetime, presenting)) {
         return true;
     }
     // A key the focused control claimed (is_input_key) is not a dialog key.
@@ -4561,9 +4595,23 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
     require_root_thread("visual-tree detachment");
     mark_draw_order_stale();
     clear_dialog_targets_for_subtree(control);
+    // Each of the three below runs application code (an overlay's closed
+    // event, a focus scope's end, focus and capture publications) that may
+    // close and destroy this window: the detach ends there.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     close_overlays_for_subtree(control, PassiveOverlays::close);
+    if (window_destroyed(*lifetime, presenting)) {
+        return;
+    }
     close_focus_scopes_for_subtree(control);
+    if (window_destroyed(*lifetime, presenting)) {
+        return;
+    }
     revoke_interaction_for_subtree(control, true);
+    if (window_destroyed(*lifetime, presenting)) {
+        return;
+    }
     if (!detail::ControlTreeAccess::indexed_by(*control, segment())) {
         return;
     }
@@ -4690,6 +4738,11 @@ void SurfaceRoot::clear_dialog_targets_for_subtree(
 
 void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
                                             bool notify_focus) {
+    // The focus publication and the capture's end run application code that
+    // may destroy this root: the rest of the revocation reads it, so it ends
+    // there.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     Control::Ptr focused = focused_.lock();
     if (contains_control(control, focused)) {
         focused_.reset();
@@ -4698,10 +4751,6 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
         metrics_.record_focus_revocation();
         plan_focus_succession(control, focused);
         if (notify_focus && focused && (*focused).is_alive()) {
-            // The publication's handlers may destroy this root: the rest of
-            // the revocation reads it, so it ends there.
-            const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
-            Window* const presenting = (*lifetime).window;
             detail::ControlTreeAccess::publish_change(*focused, static_cast<const void*>(&detail::ControlTreeAccess::focus_observed_(*focused)),
                 FocusChangePublication{this, focused, false});
             if (window_destroyed(*lifetime, presenting)) {
@@ -4715,6 +4764,9 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
         // A5, class (b)).
         detail::call_failing_fast("surface_root.dispose_capture", &SurfaceRoot::change_pointer_capture, *this,
                                   Control::Ptr{}, std::uint64_t{0U}, true);
+        if (window_destroyed(*lifetime, presenting)) {
+            return;
+        }
     }
     end_relative_pointer_for_subtree(control);
     if (contains_control(control, pressed_.lock())) {
@@ -4742,9 +4794,15 @@ void SurfaceRoot::close_focus_scopes_for_subtree(const Control::Ptr& control) {
             closing.append_or_throw(state.id);
         }
     }
+    // A scope's end runs focus handlers and its closed event, which may
+    // close and destroy this window: the next scope is not ended then.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     for (FocusScopeId scope : closing.view()) {
-        static_cast<void>(end_focus_scope(
-            scope, FocusScopeCloseReason::owner_unavailable, control));
+        static_cast<void>(end_focus_scope(scope, FocusScopeCloseReason::owner_unavailable, control));
+        if (window_destroyed(*lifetime, presenting)) {
+            return;
+        }
     }
 }
 

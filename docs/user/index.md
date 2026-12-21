@@ -103,7 +103,6 @@ live-surfaces
 graphics-engine
 sub-surfaces
 content-surfaces
-frame-programs
 ```
 
 ```{toctree}
@@ -175,5 +174,6 @@ generation
 generation-frame-and-kernels
 membrane-string
 built-on-stxlib
+managed-threads
 code-statistics
 ```

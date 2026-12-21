@@ -78,7 +78,6 @@
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/controls/help_book_viewer.hpp"
-#include "gui_forms/controls/hosted_document.hpp"
 #include "gui_forms/controls/indicator_lamp.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
@@ -179,7 +178,7 @@
 
 namespace gui_forms::form_catalog {
 
-inline constexpr std::array<FormCatalogEntry, 166> form_catalog{{
+inline constexpr std::array<FormCatalogEntry, 165> form_catalog{{
     {"button_base", "ButtonBase", "gui_forms/controls/button_base.hpp", &add_catalog_type<ButtonBase>, CatalogConstruction::stable_id, "Commands", "Shared retained command state machine for pointer, keyboard, mnemonic, semantic, and dialog activation that Button, CheckBox, RadioButton, and LinkLabel specialize."},
     {"button", "Button", "gui_forms/controls/button.hpp", &add_catalog_type<Button>, CatalogConstruction::stable_id, "Commands", "Push button with accept/cancel dialog results, default-button state, and four visual policies."},
     {"drop_down_button", "DropDownButton", "gui_forms/controls/drop_down_button.hpp", &add_catalog_type<DropDownButton>, CatalogConstruction::stable_id, "Commands", "Command button with an explicit disclosure actuator that either routes the whole button to an owned overlay menu or keeps a primary click region beside a trailing split region."},
@@ -322,7 +321,6 @@ inline constexpr std::array<FormCatalogEntry, 166> form_catalog{{
     {"live_surface", "LiveSurface", "gui_forms/live_surface/surface/live_surface.hpp", &add_catalog_type<LiveSurface>, CatalogConstruction::stable_id, "Drawing", "Latest-frame surface where a producer publishes complete frame candidates and painters acquire only the newest immutable one."},
     {"sub_surface_host", "SubSurfaceHost", "gui_forms/surface_root/sub_surface/sub_surface_host.hpp", &add_catalog_type<SubSurfaceHost>, CatalogConstruction::stable_id, "Drawing", "Region control that runs one threaded sub-surface with its own retained tree, sizes and reconfigures it, composes its LiveSurface frames into the window, and forwards input and keyboard focus to it."},
     {"content_surface", "ContentSurface", "gui_forms/controls/content_surface.hpp", &add_catalog_type<ContentSurface>, CatalogConstruction::stable_id, "Drawing", "Region whose finished frames a consumer renders and publishes from its own execution context; every frame is validated, a missed-frame watchdog marks it stale while the last good frame stays, and the consumer supplies its semantic text."},
-    {"hosted_document", "HostedDocument", "gui_forms/controls/hosted_document.hpp", &add_catalog_type<HostedDocument>, CatalogConstruction::stable_id, "Drawing", "Document of a frame program that is another GUI.Forms program in its own process: shows its primary window as content and its popups, menus and modal windows as the frame's overlays and sheets; forwards keys in order with unhandled ones returned, answers its requests, stitches its semantic trees and menu, and ends only that program on a crash, hang or breach."},
     {"content_text_editor", "ContentTextEditor", "gui_forms/controls/content_text_editor.hpp", &add_catalog_type<ContentTextEditor>, CatalogConstruction::stable_id, "Drawing", "Editable text a consumer lays out and renders with its own engine and fonts, while GUI.Forms keeps the caret, selection, keys, input methods, undo, clipboard and accessibility; every layout and frame is validated."},
     {"metrics_view", "MetricsView", "gui_forms/controls/metrics_view.hpp", &add_catalog_type<MetricsView>, CatalogConstruction::stable_id, "Diagnostics", "View over the structured Window metrics snapshot."},
     {"plot_link_group", "PlotLinkGroup", "gui_forms/controls/plot_view_links.hpp", &add_catalog_type<PlotLinkGroup>, CatalogConstruction::stable_id, "Components", "Component that keeps the x, y or both axes of its member PlotViews on one range, following each member's pan and zoom."},

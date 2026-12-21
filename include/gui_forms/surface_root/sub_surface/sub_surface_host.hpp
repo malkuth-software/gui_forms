@@ -4,6 +4,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -12,6 +13,7 @@
 #include <string_view>
 #include <vector>
 
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/optional.hpp>
 
 namespace gui_forms {
@@ -39,9 +41,13 @@ struct GUI_FORMS_API SubSurfaceRequestStatistics final {
 
 // How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped
 // when the host stopped it (new content, leaving the window), failed when
-// the content threw or built no root, with what it threw. Only those two:
-// a thread that ended is never starting or running, and only a failure
-// names one (state-machine audit E4).
+// the content threw or built no root, with what it threw, abandoned when
+// the stop's termination grace passed with a GUI.Forms thread's code still
+// running, killed when it passed with a ManagedThread's (or its budget ran
+// out), crashed when a ManagedThread's content faulted
+// (SubSurfaceThread::stop). Only those five: a thread that ended is never
+// starting or running, and only a failure or a crash names one
+// (state-machine audit E4).
 class GUI_FORMS_API SubSurfaceStopped final {
 public:
     // Stopped by the host, with no failure.
@@ -53,8 +59,28 @@ public:
         ended.failure_ = std::move(failure);
         return ended;
     }
+    // Abandoned by the host's stop: the thread is detached, still running.
+    [[nodiscard]] static SubSurfaceStopped abandoned() noexcept {
+        SubSurfaceStopped ended;
+        ended.state_ = SubSurfaceState::abandoned;
+        return ended;
+    }
+    // Killed by the host's stop or its budget: the ManagedThread's content
+    // was preempted and its thread reclaimed.
+    [[nodiscard]] static SubSurfaceStopped killed() noexcept {
+        SubSurfaceStopped ended;
+        ended.state_ = SubSurfaceState::killed;
+        return ended;
+    }
+    // Crashed, with what the fault was.
+    [[nodiscard]] static SubSurfaceStopped crashed(std::string failure) {
+        SubSurfaceStopped ended;
+        ended.state_ = SubSurfaceState::crashed;
+        ended.failure_ = std::move(failure);
+        return ended;
+    }
     [[nodiscard]] SubSurfaceState state() const noexcept { return state_; }
-    // Empty unless the state is failed.
+    // Empty unless the state is failed or crashed.
     [[nodiscard]] const std::string& failure() const& noexcept { return failure_; }
     const std::string& failure() const&& = delete;
 
@@ -177,12 +203,27 @@ public:
     std::uint64_t redraw_all(std::unique_ptr<SubSurfaceContentUpdate> update);
     // Whether the sub-surface's thread exists (started and not stopped).
     [[nodiscard]] bool started() const noexcept { return running_.has_value(); }
-    // The thread's state; stopped while there is none.
+    // The thread's state; while there is none, abandoned or killed when the
+    // last stop abandoned or killed its thread (until new content starts),
+    // stopped otherwise.
     [[nodiscard]] SubSurfaceState state() const;
+    // How long a stop waits for the sub-surface's thread before abandoning
+    // it (SubSurfaceThread::stop; default_sub_surface_termination_grace,
+    // capped at maximum_sub_surface_termination_grace). Replacing the
+    // content, leaving the window (closing it, shutting the application
+    // down) and destroying the host all stop the thread this way and never
+    // wait longer. An abandoned thread's last frame stays, dimmed, while the
+    // host has no new content.
+    void set_termination_grace(std::chrono::milliseconds grace);
+    [[nodiscard]] std::chrono::milliseconds termination_grace() const noexcept { return termination_grace_; }
     // What the content threw or why it built no root, for state failed;
     // empty otherwise (SubSurfaceThread::failure).
     [[nodiscard]] std::string failure() const;
     [[nodiscard]] SubSurfaceStatistics statistics() const;
+    // The thread's ManagedThread diagnostics (SubSurfaceThread::
+    // managed_diagnostics); while there is none, the last stopped thread's
+    // (state idle before any, and for a GUI.Forms thread).
+    [[nodiscard]] stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept;
     // Posts to the sub-surface's thread (SubSurfaceThread::dispatcher);
     // empty while it is not running.
     [[nodiscard]] WindowDispatcher dispatcher() const;
@@ -379,7 +420,12 @@ private:
     // the region so the change is presented without waiting for an expose
     // (resize rule 3).
     void configure_region();
-    void stop_thread() noexcept;
+    // Stops the thread (bounded: SubSurfaceThread::stop). `keep_last_frame`:
+    // an abandoned thread's last frame stays, dimmed, until the next stop
+    // or start (a set_content without new content); otherwise it goes.
+    void stop_thread(bool keep_last_frame = false) noexcept;
+    // Stops drawing an abandoned thread's last frame, if one is kept.
+    void drop_abandoned_frame() noexcept;
     // Where the sub-surface's root goes in the region now: its
     // logical size, its scale relative to the window's, its rectangle in
     // the host's local coordinates, and whether that carries out a contain
@@ -424,6 +470,16 @@ private:
     // The content before it starts (the thread owns it once started).
     std::unique_ptr<SubSurfaceContent> content_{};
     std::optional<Running> running_{};
+    // How the last stop ended its thread: abandoned or killed (that state
+    // until new content starts), stopped otherwise; and the thread's last
+    // frame while it is kept.
+    SubSurfaceState last_stop_{SubSurfaceState::stopped};
+    // The last thread stopped, kept until the next stop for its
+    // diagnostics (managed_diagnostics).
+    std::unique_ptr<SubSurfaceThread> retired_thread_{};
+    std::shared_ptr<LiveSurface> abandoned_frame_{};
+    Rect abandoned_destination_{};
+    std::chrono::milliseconds termination_grace_{default_sub_surface_termination_grace};
     std::uint64_t content_epoch_{};
     // The device size and scale of the last configuration sent.
     std::uint32_t pixel_width_{};

@@ -1,4 +1,5 @@
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
@@ -2667,7 +2668,7 @@ const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme) {
         const std::uint8_t blue = static_cast<std::uint8_t>(rgb & 0xffU);
         accent = Color::rgba(red, green, blue);
     }
-    const stxlib::ScopedLock lock(registry.mutex);
+    const gui_forms::detail::ProcessLock lock(registry.mutex);
     std::optional<PerceptualThemeBuild>& build = registry.builds[slot];
     if (!build) {
         build.emplace(build_from_package(theme.id, accent, ThemeAccentSeeding{}));

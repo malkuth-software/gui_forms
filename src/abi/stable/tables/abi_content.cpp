@@ -1,5 +1,5 @@
 // GF_TABLE_CONTENT (since 1.4): the content boundary over the C++
-// ContentSurface, ContentTextEditor, ContentFrameSink and hosted content
+// ContentSurface, ContentTextEditor and ContentFrameSink
 // (<gui_forms/content.hpp>; docs/user/content-surfaces.md). See gf_abi.h.
 //
 // The sinks are the one part of this table any thread calls: a process-wide
@@ -9,13 +9,11 @@
 // slot while the process exits finds it still there.
 
 #include "abi_control_entry.hpp"
+#include "abi_managed_diagnostics.hpp"
 #include "abi_tables.hpp"
 
 #include "gui_forms/content/editing/content_text_layout.hpp"
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
-#include "gui_forms/content/hosted/hosted_content.hpp"
-#endif
 #include "gui_forms/content/operation/content_operation.hpp"
 #include "gui_forms/content/types/content_types.hpp"
 #include "gui_forms/content/watchdog/content_watchdog.hpp"
@@ -28,7 +26,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -46,7 +43,7 @@ namespace {
 constexpr SlotIdentity open_content_slot{GF_TABLE_CONTENT, 0U};
 constexpr SlotIdentity close_content_slot{GF_TABLE_CONTENT, 1U};
 constexpr SlotIdentity start_program_slot{GF_TABLE_CONTENT, 2U};
-constexpr SlotIdentity start_hosted_slot{GF_TABLE_CONTENT, 3U};
+// Slot 3 is retired (start_hosted); never reused.
 constexpr SlotIdentity terminate_slot{GF_TABLE_CONTENT, 4U};
 constexpr SlotIdentity set_termination_grace_slot{GF_TABLE_CONTENT, 5U};
 constexpr SlotIdentity set_stale_interval_slot{GF_TABLE_CONTENT, 6U};
@@ -57,8 +54,7 @@ constexpr SlotIdentity request_slot{GF_TABLE_CONTENT, 10U};
 constexpr SlotIdentity set_status_caption_slot{GF_TABLE_CONTENT, 11U};
 constexpr SlotIdentity set_semantics_slot{GF_TABLE_CONTENT, 12U};
 constexpr SlotIdentity program_running_slot{GF_TABLE_CONTENT, 13U};
-constexpr SlotIdentity hosted_input_slot{GF_TABLE_CONTENT, 14U};
-constexpr SlotIdentity hosted_support_slot{GF_TABLE_CONTENT, 15U};
+// Slots 14 and 15 are retired (hosted_input, hosted_support); never reused.
 constexpr SlotIdentity sink_publish_slot{GF_TABLE_CONTENT, 16U};
 constexpr SlotIdentity sink_heartbeat_slot{GF_TABLE_CONTENT, 17U};
 constexpr SlotIdentity sink_publish_semantics_slot{GF_TABLE_CONTENT, 18U};
@@ -89,6 +85,7 @@ constexpr SlotIdentity editor_composition_range_slot{GF_TABLE_CONTENT, 41U};
 constexpr SlotIdentity editor_caret_quad_slot{GF_TABLE_CONTENT, 42U};
 constexpr SlotIdentity editor_selection_quads_slot{GF_TABLE_CONTENT, 43U};
 constexpr SlotIdentity editor_composition_quads_slot{GF_TABLE_CONTENT, 44U};
+constexpr SlotIdentity program_diagnostics_slot{GF_TABLE_CONTENT, 45U};
 
 // The 1.4 sizes of the records this table reads and writes.
 constexpr std::uint32_t frame_size_1_4 = 64U;
@@ -96,16 +93,17 @@ constexpr std::uint32_t request_size_1_4 = 32U;
 constexpr std::uint32_t semantics_size_1_4 = 56U;
 constexpr std::uint32_t statistics_size_1_4 = 80U;
 constexpr std::uint32_t program_size_1_4 = 40U;
-constexpr std::uint32_t hosted_options_size_1_4 = 64U;
-constexpr std::uint32_t hosted_input_report_size_1_4 = 16U;
 constexpr std::uint32_t text_layout_size_1_4 = 64U;
 static_assert(sizeof(gf_content_frame) == frame_size_1_4);
 static_assert(sizeof(gf_content_request) == request_size_1_4);
 static_assert(sizeof(gf_content_semantics) == semantics_size_1_4);
 static_assert(sizeof(gf_content_statistics) == statistics_size_1_4);
-static_assert(sizeof(gf_content_program) == program_size_1_4);
-static_assert(sizeof(gf_hosted_options) == hosted_options_size_1_4);
-static_assert(sizeof(gf_hosted_input_report) == hosted_input_report_size_1_4);
+// The 1.12 size: the ManagedThread budget appended.
+constexpr std::uint32_t program_size_1_12 = 56U;
+static_assert(sizeof(gf_content_program) == program_size_1_12);
+// The longest budget read from a record: a year, in milliseconds (a longer
+// one is lowered; it cannot overflow the run's clock).
+constexpr std::uint64_t maximum_budget_ms = 365ULL * 24ULL * 3600ULL * 1000ULL;
 // The layout's provisional transform follows its 1.4 fields; a record of
 // at least this size carries it.
 constexpr std::uint32_t text_layout_size_transformed = 120U;
@@ -205,11 +203,6 @@ gf_status find_sink(gf_content_sink handle, SlotIdentity slot, ContentFrameSink&
 // ---------------------------------------------------------------------------
 // Values.
 
-// One byte of a UTF-8 path read through char, as char8_t (same value).
-struct CharToChar8 final {
-    [[nodiscard]] char8_t operator()(char byte) const noexcept { return static_cast<char8_t>(byte); }
-};
-
 gf_content_status status_value(ContentSurfaceStatus status) noexcept {
     switch (status) {
     case ContentSurfaceStatus::waiting: return GF_CONTENT_STATUS_WAITING;
@@ -219,6 +212,8 @@ gf_content_status status_value(ContentSurfaceStatus status) noexcept {
     case ContentSurfaceStatus::ended: return GF_CONTENT_STATUS_ENDED;
     case ContentSurfaceStatus::abandoned: return GF_CONTENT_STATUS_ABANDONED;
     case ContentSurfaceStatus::failed: return GF_CONTENT_STATUS_FAILED;
+    case ContentSurfaceStatus::killed: return GF_CONTENT_STATUS_KILLED;
+    case ContentSurfaceStatus::crashed: return GF_CONTENT_STATUS_CRASHED;
     case ContentSurfaceStatus::disconnected: return GF_CONTENT_STATUS_DISCONNECTED;
     default:
         // A status this table does not know reads as no content.
@@ -237,6 +232,8 @@ std::optional<ContentSurfaceStatus> status_of(gf_content_status status) noexcept
     case GF_CONTENT_STATUS_ENDED: return ContentSurfaceStatus::ended;
     case GF_CONTENT_STATUS_ABANDONED: return ContentSurfaceStatus::abandoned;
     case GF_CONTENT_STATUS_FAILED: return ContentSurfaceStatus::failed;
+    case GF_CONTENT_STATUS_KILLED: return ContentSurfaceStatus::killed;
+    case GF_CONTENT_STATUS_CRASHED: return ContentSurfaceStatus::crashed;
     default: return std::nullopt;
     }
 }
@@ -405,7 +402,14 @@ thread_local ContentContext* running_context = nullptr;
 // thread was refused) never releases the callback, so the caller keeps it.
 class AbiContentProgram final : public ContentProgram {
 public:
-    explicit AbiContentProgram(const gf_callback& run) : run_(std::make_unique<CallbackBinding>(run)) {}
+    AbiContentProgram(const gf_callback& run, const ContentBudget budget)
+        : run_(std::make_unique<CallbackBinding>(run)), budget_(budget) {}
+
+    // A C caller's program: a ManagedThread, with the record's budget.
+    [[nodiscard]] ContentExecution execution() const override {
+        const ContentExecution result = ContentExecution::managed_thread(budget_);
+        return result;
+    }
 
     ~AbiContentProgram() override {
         if (run_ && !started_) {
@@ -463,6 +467,7 @@ private:
     };
 
     std::unique_ptr<CallbackBinding> run_;
+    ContentBudget budget_{};
     std::string failure_{};
     bool failed_{};
     bool started_{};
@@ -525,7 +530,15 @@ gf_status content_start_program_body(gf_object surface, const gf_content_program
     }
     // A program that never runs (start_program throws) disarms itself:
     // the caller keeps the callback (N20).
-    std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run);
+    // A 1.4 record has no budget.
+    ContentBudget budget{};
+    if ((*program).struct_size >= program_size_1_12) {
+        budget.deadline = std::chrono::milliseconds(
+            static_cast<std::int64_t>(std::min<std::uint64_t>((*program).deadline_ms, maximum_budget_ms)));
+        budget.heartbeat = std::chrono::milliseconds(
+            static_cast<std::int64_t>(std::min<std::uint64_t>((*program).heartbeat_ms, maximum_budget_ms)));
+    }
+    std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run, budget);
     (*found).start_program(std::move(made), (*program).opaque == 1U);
     return GF_STATUS_OK;
 }
@@ -533,81 +546,6 @@ gf_status content_start_program_body(gf_object surface, const gf_content_program
 gf_status GF_CALL content_start_program(gf_object surface, const gf_content_program* program) noexcept {
     return call_slot(start_program_slot, content_start_program_body, surface, program);
 }
-
-// Hosted content is not compiled in a high-integrity build
-// (cmake/HighIntegrity.cmake): start_hosted and hosted_input are null slots,
-// and hosted_support reports GF_HOSTED_SUPPORT_NOT_REPORTED.
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
-gf_status content_start_hosted_body(gf_object surface, const gf_hosted_options* options) {
-    if (options == nullptr || (*options).struct_size < hosted_options_size_1_4 || (*options).opaque > 1U) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, start_hosted_slot,
-                    "a gf_hosted_options needs struct_size of at least 64 and opaque 0 or 1");
-    }
-    if ((*options).arguments == nullptr && (*options).argument_count != 0U) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, start_hosted_slot, "arguments with no data have count zero");
-    }
-    if ((*options).argument_count > GF_HOSTED_MAXIMUM_ARGUMENTS) {
-        return fail(GF_STATUS_LIMIT_EXCEEDED, start_hosted_slot,
-                    "a hosted program takes at most GF_HOSTED_MAXIMUM_ARGUMENTS arguments");
-    }
-    if ((*options).slot_bytes > GF_CONTENT_MAXIMUM_FRAME_BYTES) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, start_hosted_slot,
-                    "slot_bytes is at most GF_CONTENT_MAXIMUM_FRAME_BYTES");
-    }
-    // Everything is read and checked before the surface changes.
-    HostedContentOptions made{};
-    std::string_view executable{};
-    const gf_status path = read_text((*options).executable, start_hosted_slot, executable);
-    if (path != GF_STATUS_OK) {
-        return path;
-    }
-    std::u8string executable_utf8(executable.size(), u8'\0');
-    std::transform(executable.begin(), executable.end(), executable_utf8.begin(), CharToChar8{});
-    made.executable = std::filesystem::path(executable_utf8);
-    const std::span<const gf_utf8_view> arguments((*options).arguments,
-                                                  static_cast<std::size_t>((*options).argument_count));
-    made.arguments.reserve(arguments.size());
-    for (const gf_utf8_view& argument : arguments) {
-        std::string_view text{};
-        const gf_status read = read_text(argument, start_hosted_slot, text);
-        if (read != GF_STATUS_OK) {
-            return read;
-        }
-        made.arguments.emplace_back(text);
-    }
-    if ((*options).slot_bytes != 0U) {
-        made.slot_bytes = (*options).slot_bytes;
-    }
-    if ((*options).start_timeout_ms != 0U) {
-        const gf_status timeout = read_milliseconds((*options).start_timeout_ms, start_hosted_slot,
-                                                    made.start_timeout);
-        if (timeout != GF_STATUS_OK) {
-            return timeout;
-        }
-    }
-    if ((*options).stop_grace_ms != 0U) {
-        const gf_status grace = read_milliseconds((*options).stop_grace_ms, start_hosted_slot, made.stop_grace);
-        if (grace != GF_STATUS_OK) {
-            return grace;
-        }
-    }
-    if (hosted_content_support() != HostedContentSupport::available) {
-        return fail(GF_STATUS_UNSUPPORTED_CAPABILITY, start_hosted_slot,
-                    "hosted content is not available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)");
-    }
-    std::shared_ptr<ContentSurface> found;
-    const gf_status entered = enter_surface(surface, start_hosted_slot, found);
-    if (entered != GF_STATUS_OK) {
-        return entered;
-    }
-    static_cast<void>((*found).start_hosted_content(std::move(made), (*options).opaque == 1U));
-    return GF_STATUS_OK;
-}
-
-gf_status GF_CALL content_start_hosted(gf_object surface, const gf_hosted_options* options) noexcept {
-    return call_slot(start_hosted_slot, content_start_hosted_body, surface, options);
-}
-#endif
 
 gf_status content_terminate_body(gf_object surface) {
     std::shared_ptr<ContentSurface> found;
@@ -683,7 +621,7 @@ gf_status content_failure_body(gf_object surface, char* buffer, std::uint64_t ca
         return entered;
     }
     std::string_view text{};
-    if ((*found).status() == ContentSurfaceStatus::failed) {
+    if ((*found).status() == ContentSurfaceStatus::failed || (*found).status() == ContentSurfaceStatus::crashed) {
         text = (*found).failure();
     }
     const gf_status written = write_text(text, buffer, capacity, required, failure_slot);
@@ -790,45 +728,6 @@ gf_status content_program_running_body(gf_object surface, std::uint32_t* running
 
 gf_status GF_CALL content_program_running(gf_object surface, std::uint32_t* running) noexcept {
     return call_slot(program_running_slot, content_program_running_body, surface, running);
-}
-
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
-gf_status content_hosted_input_body(gf_object surface, gf_hosted_input_report* report) {
-    if (!ic_content::admits_hosted_input_report(report) || !ic_content::admits_hosted_input_report_size((*report).struct_size)) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, hosted_input_slot,
-                    "a gf_hosted_input_report needs struct_size of at least 16");
-    }
-    std::shared_ptr<ContentSurface> found;
-    const gf_status entered = enter_surface(surface, hosted_input_slot, found);
-    if (entered != GF_STATUS_OK) {
-        return entered;
-    }
-    const HostedInput& input = (*found).hosted_input();
-    (*report).connected = input.connected() ? 1U : 0U;
-    (*report).dropped = input.dropped();
-    return GF_STATUS_OK;
-}
-
-gf_status GF_CALL content_hosted_input(gf_object surface, gf_hosted_input_report* report) noexcept {
-    return call_slot(hosted_input_slot, content_hosted_input_body, surface, report);
-}
-#endif
-
-gf_status content_hosted_support_body(gf_hosted_support* support) {
-    if (!ic_content::admits_hosted_support_support(support)) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, hosted_support_slot, "hosted_support needs an output");
-    }
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    *support = GF_HOSTED_SUPPORT_NOT_REPORTED;
-#else
-    const bool available = hosted_content_support() == HostedContentSupport::available;
-    *support = available ? GF_HOSTED_SUPPORT_AVAILABLE : GF_HOSTED_SUPPORT_NOT_REPORTED;
-#endif
-    return GF_STATUS_OK;
-}
-
-gf_status GF_CALL content_hosted_support(gf_hosted_support* support) noexcept {
-    return call_slot(hosted_support_slot, content_hosted_support_body, support);
 }
 
 // ---------------------------------------------------------------------------
@@ -1543,17 +1442,28 @@ gf_status GF_CALL content_editor_composition_quads(gf_object editor, gf_content_
                      required);
 }
 
+gf_status content_program_diagnostics_body(gf_object surface, gf_managed_diagnostics* diagnostics) {
+    std::shared_ptr<ContentSurface> found;
+    const gf_status entered = enter_surface(surface, program_diagnostics_slot, found);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status written =
+        write_managed_diagnostics((*found).managed_diagnostics(), diagnostics, program_diagnostics_slot);
+    return written;
+}
+
+gf_status GF_CALL content_program_diagnostics(gf_object surface, gf_managed_diagnostics* diagnostics) noexcept {
+    return call_slot(program_diagnostics_slot, content_program_diagnostics_body, surface, diagnostics);
+}
+
 constexpr gf_content_table table{
     .struct_size = sizeof(gf_content_table),
     .abi_minor = GF_ABI_MINOR,
     .open_content = &content_open_content,
     .close_content = &content_close_content,
     .start_program = &content_start_program,
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    .start_hosted = nullptr,
-#else
-    .start_hosted = &content_start_hosted,
-#endif
+    .retired_start_hosted = nullptr,
     .terminate = &content_terminate,
     .set_termination_grace = &content_set_termination_grace,
     .set_stale_interval = &content_set_stale_interval,
@@ -1564,12 +1474,8 @@ constexpr gf_content_table table{
     .set_status_caption = &content_set_status_caption,
     .set_semantics = &content_set_semantics,
     .program_running = &content_program_running,
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    .hosted_input = nullptr,
-#else
-    .hosted_input = &content_hosted_input,
-#endif
-    .hosted_support = &content_hosted_support,
+    .retired_hosted_input = nullptr,
+    .retired_hosted_support = nullptr,
     .sink_publish = &content_sink_publish,
     .sink_heartbeat = &content_sink_heartbeat,
     .sink_publish_semantics = &content_sink_publish_semantics,
@@ -1599,6 +1505,7 @@ constexpr gf_content_table table{
     .editor_caret_quad = &content_editor_caret_quad,
     .editor_selection_quads = &content_editor_selection_quads,
     .editor_composition_quads = &content_editor_composition_quads,
+    .program_diagnostics = &content_program_diagnostics,
 };
 
 } // namespace

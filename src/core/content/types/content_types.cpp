@@ -35,6 +35,8 @@ std::string_view content_surface_status_name(ContentSurfaceStatus status) noexce
     case ContentSurfaceStatus::ended: return "ended";
     case ContentSurfaceStatus::abandoned: return "abandoned";
     case ContentSurfaceStatus::failed: return "failed";
+    case ContentSurfaceStatus::killed: return "killed";
+    case ContentSurfaceStatus::crashed: return "crashed";
     }
     return "unknown";
 }

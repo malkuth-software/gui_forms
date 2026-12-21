@@ -65,10 +65,7 @@ HostCapabilities headless_capabilities() {
                 // The reference host keeps each desktop notification it is
                 // asked to show (HeadlessHostServices::desktop_notification)
                 // and shows none; tests report what the user did.
-                HostCapability::desktop_notifications |
-                // Hosted content is real: the platform's process
-                // implementation runs under the reference host too.
-                HostCapability::hosted_content,
+                HostCapability::desktop_notifications,
             // The reference host reports the PC convention.
             pc_key_map()};
     // The simulated platform may report either corner shape.

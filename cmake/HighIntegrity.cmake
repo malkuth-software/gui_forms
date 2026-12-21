@@ -37,7 +37,7 @@
 # the theme request read from the arguments and environment, and the C ABI
 # table entries (null slots), which a table keeps reachable whatever the
 # program calls. An entry a program must call itself (application fonts,
-# hosted content, user themes, inline styles) stays compiled and is pruned
+# user themes, inline styles) stays compiled and is pruned
 # from every program that does not call it.
 #
 # GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT is the one allowance so far:
