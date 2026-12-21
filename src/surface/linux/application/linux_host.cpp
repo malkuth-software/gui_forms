@@ -1720,7 +1720,6 @@ NativeWindow::~NativeWindow() {
   // before the display closes.
   presenter.reset();
   shared_image.release();
-  (*entry.model).set_dispatch_wake_handler({});
   (*entry.model).set_live_surface_idle_wake_handler({});
   (*entry.model).set_paint_wake_handler({});
   (*entry.model).set_schedule_wake_handler({});
@@ -1729,6 +1728,10 @@ NativeWindow::~NativeWindow() {
   if (session) {
         (*session).shutdown();
     }
+  // After the shutdown, which ends the dispatcher and cancels every waiting
+  // Invoke, so the removal cannot meet one (audit R-147; the Windows and
+  // macOS order).
+  (*entry.model).set_dispatch_wake_handler({});
     destroy_frame_sync();
   if (input != nullptr) {
         XDestroyIC(input);
@@ -2080,11 +2083,11 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
   closed = true;
   visible = false;
   static_cast<void>(dispatch(HostClosedEvent{reason}));
-  (*entry.model).set_dispatch_wake_handler({});
   (*entry.model).set_live_surface_idle_wake_handler({});
   (*entry.model).set_paint_wake_handler({});
   (*entry.model).set_schedule_wake_handler({});
   (*session).shutdown();
+  (*entry.model).set_dispatch_wake_handler({});
   XUnmapWindow(runtime.display, xid);
   if (entry.options.print_metrics_on_close) {
         std::cout << "{\"window\":" << (*entry.model).metrics_snapshot().to_json()

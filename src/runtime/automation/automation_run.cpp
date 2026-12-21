@@ -428,20 +428,26 @@ AutomationRun::~AutomationRun() {
     if (waited) {
         stxlib::sleep_for(stxlib_interval(std::chrono::milliseconds(200)));
     }
-    // The attach server, the script and the transport first: their calls
-    // end (the windows are gone, so their steps answer window_gone) and
-    // their tasks are joined before the core they drive is destroyed.
+    // The attach loop first: stop, then join. Its run closes every stream
+    // and listener, discarding, and raises their ended events on its thread
+    // before join returns, so no event of the attach server or the door
+    // (an accept, a refusal, a first line starting a connection's thread)
+    // runs after this; the loop owns every context it calls (io.hpp, "A
+    // context must therefore outlive its loop"; audit R-043).
+    if (attach_loop_) {
+        // stxc-wait: join stop then join: Loop::stop ends the attach loop's run
+        static_cast<void>((*attach_loop_).stop().join());
+    }
+    // Then the attach server, the script and the transport: their calls end
+    // (the windows are gone, so their steps answer window_gone; their
+    // streams have ended) and their tasks are joined before the core they
+    // drive is destroyed. The loop object goes last: their destructors still
+    // name it, and a close of a stream it already ended does nothing.
     attach_.reset();
     presenter_.set_control_hook(nullptr, nullptr);
     door_server_.reset();
     door_.reset();
-    // Then the attach loop they served on: stop, then join (its run closes
-    // what is left, discarding, and returns).
-    if (attach_loop_) {
-        // stxc-wait: join stop then join: Loop::stop ends the attach loop's run
-        static_cast<void>((*attach_loop_).stop().join());
-        attach_loop_.reset();
-    }
+    attach_loop_.reset();
     script_.reset();
     if (transport_) {
         (*transport_).stop();

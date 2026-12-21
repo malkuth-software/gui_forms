@@ -52,6 +52,11 @@ struct BackgroundWorkerRun final {
     // ever on a UI thread that is blocked in the join and cannot drain it,
     // and anything posted would be dropped, its owner gone.
     std::atomic<bool> stopping{false};
+    // The worker thread's synchronous invokes, which stop_run revokes before
+    // it joins: a work function waiting in, or about to make, an Invoke onto
+    // the UI thread is told the dispatch was cancelled instead of holding
+    // the join for ever (audit R-276; the sub-surface thread's rule).
+    RevocableInvokes revocable_invokes{};
 };
 
 // A posted callback: a progress report, or the completion when `progress`
@@ -217,7 +222,11 @@ void BackgroundWorker::run_entry(const CancellationFlag& cancellation, void* con
     // fails fast at the gate.
     // Held: this thread holds the run until it posts the completion.
     std::exception_ptr delivered{};
+    // The run keeps the invokes alive past the clear (run_ is reset only
+    // after the join).
+    detail::set_thread_revocable_invokes(&run.revocable_invokes);
     detail::call_out_held_delivering(run.work, delivered, task);
+    detail::set_thread_revocable_invokes(nullptr);
     if (delivered) {
         run.error = delivered;
         run.result = BindingValue{};
@@ -304,6 +313,7 @@ void BackgroundWorker::stop_run() noexcept {
     // completion gives up instead of waiting on this blocked thread.
     if (run_) {
         (*run_).stopping.store(true, std::memory_order_release);
+        detail::revoke_invokes((*run_).revocable_invokes);
     }
     if (worker_) {
         (*worker_).request_cancel();

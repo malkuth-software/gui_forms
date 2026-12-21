@@ -316,12 +316,19 @@ void release_frame_model(Window& model) {
     model.set_framebuffer_painter(nullptr);
 }
 
+// The dispatch wake stays until the session is shut down: the shutdown
+// ends the dispatcher and cancels every waiting Invoke, after which
+// release_dispatch_wake cannot meet one (audit R-147; the order the Windows
+// and macOS hosts keep).
 void release_window_model(Window& model) {
-    model.set_dispatch_wake_handler({});
     model.set_live_surface_idle_wake_handler({});
     model.set_paint_wake_handler({});
     install_schedule_wake(model, nullptr);
     release_frame_model(model);
+}
+
+void release_dispatch_wake(Window& model) {
+    model.set_dispatch_wake_handler({});
 }
 
 } // namespace
@@ -634,6 +641,7 @@ NativeWindow::~NativeWindow() {
     if (session) {
         (*session).shutdown();
     }
+    gui_forms::detail::call_failing_fast("surface.release_dispatch_wake", &release_dispatch_wake, *entry.model);
 }
 
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
@@ -754,11 +762,13 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
     }
     visible = false;
     static_cast<void>(dispatch(HostClosedEvent{reason}));
-    (*entry.model).set_dispatch_wake_handler({});
     (*entry.model).set_live_surface_idle_wake_handler({});
     (*entry.model).set_paint_wake_handler({});
     install_schedule_wake(*entry.model, nullptr);
+    // The session's shutdown ends the dispatcher and cancels what waits;
+    // the dispatch wake goes after it (release_window_model).
     (*session).shutdown();
+    (*entry.model).set_dispatch_wake_handler({});
     runtime.desk.remove(window_id);
     runtime.scene_changed();
     if (runtime.pressed_window == window_id) {
@@ -1705,17 +1715,45 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     return deadline;
 }
 
+namespace {
+
+// Takes a pending answer off the runtime's list on every exit from its
+// wait, a nested turn that throws included: the list never keeps the
+// address of a frame that is gone (audit R-026). The erase allocates
+// nothing.
+class PendingDialogEntry final {
+public:
+    PendingDialogEntry(std::vector<PendingDialog*>& dialogs, PendingDialog& pending)
+        : dialogs_(dialogs), pending_(pending) {
+        dialogs_.push_back(&pending_);
+    }
+    PendingDialogEntry(const PendingDialogEntry&) = delete;
+    PendingDialogEntry& operator=(const PendingDialogEntry&) = delete;
+    PendingDialogEntry(PendingDialogEntry&&) = delete;
+    PendingDialogEntry& operator=(PendingDialogEntry&&) = delete;
+    ~PendingDialogEntry() {
+        for (std::size_t index = dialogs_.size(); index > 0U; --index) {
+            if (dialogs_[index - 1U] == &pending_) {
+                dialogs_.erase(dialogs_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+                break;
+            }
+        }
+    }
+
+private:
+    std::vector<PendingDialog*>& dialogs_;
+    PendingDialog& pending_;
+};
+
+} // namespace
+
 PendingDialog Runtime::wait_for_dialog(std::uint64_t ticket) {
     PendingDialog pending{};
     pending.ticket = ticket;
-    dialogs_.push_back(&pending);
-    while (!pending.done && !quitting && primary_open()) {
-        step();
-    }
-    for (std::size_t index = dialogs_.size(); index > 0U; --index) {
-        if (dialogs_[index - 1U] == &pending) {
-            dialogs_.erase(dialogs_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
-            break;
+    {
+        const PendingDialogEntry entry(dialogs_, pending);
+        while (!pending.done && !quitting && primary_open()) {
+            step();
         }
     }
     if (!pending.done) {

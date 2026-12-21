@@ -339,8 +339,12 @@ public:
     HostedSurfaceHost(HostedSurfaceHost&&) = delete;
     HostedSurfaceHost& operator=(HostedSurfaceHost&&) = delete;
     ~HostedSurfaceHost() override {
-        stop_automation();
+        // The pump first: it is the only thread that starts the automation
+        // thread (queue_automation), so once it is joined none can start,
+        // and its join orders automation_started_ for the read below
+        // (audit R-025).
         stop_pump();
+        stop_automation();
     }
 
     // ---- SurfaceHost -----------------------------------------------------
