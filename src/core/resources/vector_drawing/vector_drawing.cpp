@@ -770,6 +770,7 @@ bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::Vect
     shape.dashes = std::span<const double>(dashes.data(), stroke.dash_count);
     shape.dash_offset = static_cast<double>(stroke.dash_offset);
     shape.tolerance = outline_tolerance / std::max(max_stretch(stroke_to_device), 1e-9);
+    shape.device_pixel = 1.0 / std::max(max_stretch(stroke_to_device), 1e-9);
     stroker_.stroke(std::span<const Point>(flat_points_.data(), flattened.point_count),
                     std::span<const FlattenedContour>(flat_contours_.data(), flattened.contour_count), shape);
     stroker_.outline_path(outline_verbs_, outline_points_);
@@ -1619,6 +1620,7 @@ private:
         shape.dashes = std::span<const double>(dashes.data(), dash_count);
         shape.dash_offset = static_cast<double>(stroke.dash_offset);
         shape.tolerance = outline_tolerance / std::max(max_stretch(from_stroke), 1e-9);
+        shape.device_pixel = 1.0 / std::max(max_stretch(from_stroke), 1e-9);
         stroker_.stroke(std::span<const Point>(flat_points_.data(), flattened.point_count),
                         std::span<const FlattenedContour>(flat_contours_.data(), flattened.contour_count), shape);
         ContentBox box{};

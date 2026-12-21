@@ -33,7 +33,13 @@ namespace gui_forms::detail {
 // The shape of one stroke, in the space it is stroked in: half the width,
 // the join and its miter limit (a ratio of the miter's length to the width,
 // at least 1), the cap, the dash lengths (empty, or a list whose sum is
-// positive) and the offset into them, and the chord tolerance for arcs.
+// positive) and the offset into them, the chord tolerance for arcs, and
+// the length of one device pixel in the stroke's space (1 over the most the
+// stroke-to-device map stretches; 0 when the stroke is not for a device).
+// A dash pattern shorter than a device pixel cannot be shown: it collapses
+// to one pixel, its lengths and offset scaled together so each dash keeps
+// its share, and a contour makes at most as many dashes as the pixels it
+// crosses rather than one per authored dash.
 struct VectorStrokeShape final {
     double half_width{0.5};
     stx_svg::LineJoin join{stx_svg::LineJoin::miter};
@@ -42,6 +48,7 @@ struct VectorStrokeShape final {
     std::span<const double> dashes{};
     double dash_offset{0.0};
     double tolerance{0.25};
+    double device_pixel{0.0};
 };
 
 // Strokes polylines into an outline it owns, reused from stroke to stroke:
@@ -91,6 +98,9 @@ private:
     // contour to join it to the last, and the current one.
     std::vector<Point> first_piece_{};
     std::vector<Point> piece_{};
+    // The dash lengths a stroke uses: the shape's, or them scaled up to a
+    // device pixel.
+    std::vector<double> dashes_{};
 };
 
 } // namespace gui_forms::detail

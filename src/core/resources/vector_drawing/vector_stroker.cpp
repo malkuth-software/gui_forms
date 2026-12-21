@@ -337,6 +337,17 @@ void VectorStroker::stroke(const std::span<const Point> points, const std::span<
         dash_lengths_valid = dash_lengths_valid && dash >= 0.0 && std::isfinite(dash);
     }
     const bool dashed = !shape_.dashes.empty() && pattern > 0.0 && dash_lengths_valid && std::isfinite(pattern);
+    // A pattern shorter than a device pixel collapses to one: the work a
+    // dashed contour makes is then bounded by the pixels it crosses.
+    if (dashed && shape_.device_pixel > pattern && std::isfinite(shape_.device_pixel)) {
+        const double scale = shape_.device_pixel / pattern;
+        dashes_.assign(shape_.dashes.begin(), shape_.dashes.end());
+        for (double& dash : dashes_) {
+            dash = dash * scale;
+        }
+        shape_.dashes = std::span<const double>(dashes_.data(), dashes_.size());
+        shape_.dash_offset = shape_.dash_offset * scale;
+    }
     std::size_t start = 0U;
     for (const FlattenedContour& contour : contours) {
         const std::size_t end = std::min(contour.end, points.size());

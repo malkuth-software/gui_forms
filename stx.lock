@@ -110,4 +110,4 @@
 # converts clips with.
 [stx]
 repository = "malkuth-software/stx"
-commit = "4410262cc7e9e4e5196d6479306aeb741893e01b"
+commit = "5fa3f6965cffecc8b3d91100b0751f108a6a6717"
