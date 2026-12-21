@@ -91,7 +91,8 @@ termination grace, as a content surface's does
    window are revoked, so they cannot hold it.
 2. The stop waits up to `SubSurfaceHost::termination_grace()` (default
    `default_sub_surface_termination_grace`, 250 ms; `set_termination_grace`
-   changes it, up to `maximum_sub_surface_termination_grace`, 10 s). A
+   changes it, up to `maximum_sub_surface_termination_grace`, 10 s; C
+   programs call `subsurfaces.set_termination_grace`, since C ABI 1.11). A
    thread whose loop sees the stop in time releases its tree on its own
    thread and is joined; the state becomes `stopped`.
 3. A thread still in user code when the grace passes (a database call that

@@ -12,6 +12,8 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -26,6 +28,7 @@ constexpr SlotIdentity set_root_slot{GF_TABLE_SUBSURFACES, 1U};
 constexpr SlotIdentity state_slot{GF_TABLE_SUBSURFACES, 2U};
 constexpr SlotIdentity content_epoch_slot{GF_TABLE_SUBSURFACES, 3U};
 constexpr SlotIdentity failure_slot{GF_TABLE_SUBSURFACES, 4U};
+constexpr SlotIdentity set_termination_grace_slot{GF_TABLE_SUBSURFACES, 5U};
 
 // The 1.1 size of gf_subsurface_content.
 constexpr std::uint32_t content_size_1_1 = 40U;
@@ -288,6 +291,25 @@ gf_status GF_CALL subsurfaces_failure(gf_object host, char* buffer, std::uint64_
     return call_slot(failure_slot, subsurfaces_failure_body, host, buffer, capacity, required);
 }
 
+gf_status subsurfaces_set_termination_grace_body(gf_object host, std::uint64_t milliseconds) {
+    std::shared_ptr<SubSurfaceHost> found;
+    const gf_status entered = enter_host(host, set_termination_grace_slot, found);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    // Longer graces are lowered (gf_abi.h), as the C++ setter lowers them.
+    const std::uint64_t capped = std::min<std::uint64_t>(milliseconds, GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS);
+    (*found).set_termination_grace(std::chrono::milliseconds(static_cast<std::int64_t>(capped)));
+    return GF_STATUS_OK;
+}
+
+gf_status GF_CALL subsurfaces_set_termination_grace(gf_object host, std::uint64_t milliseconds) noexcept {
+    return call_slot(set_termination_grace_slot, subsurfaces_set_termination_grace_body, host, milliseconds);
+}
+
+static_assert(GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS ==
+              static_cast<std::uint64_t>(maximum_sub_surface_termination_grace.count()));
+
 constexpr gf_subsurfaces_table table{
     .struct_size = sizeof(gf_subsurfaces_table),
     .abi_minor = GF_ABI_MINOR,
@@ -296,6 +318,7 @@ constexpr gf_subsurfaces_table table{
     .state = &subsurfaces_state,
     .content_epoch = &subsurfaces_content_epoch,
     .failure = &subsurfaces_failure,
+    .set_termination_grace = &subsurfaces_set_termination_grace,
 };
 
 } // namespace

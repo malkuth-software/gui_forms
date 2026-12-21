@@ -111,11 +111,12 @@ extern "C" {
  * adds preview availability to the custom controls table
  * (open_publication to close_publication and gf_publication_spec),
  * appended; 1.10 adds device audio (GF_TABLE_AUDIO and its records),
- * additions only. The
+ * additions only; 1.11 adds the subsurfaces table's
+ * set_termination_grace and GF_SUBSURFACE_STATE_ABANDONED, appended. The
  * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 10u
+#define GF_ABI_MINOR 11u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -4507,10 +4508,14 @@ typedef uint32_t gf_subsurface_state;
 #define GF_SUBSURFACE_STATE_RUNNING 2u
 /* The build handed over no root; the thread ended (subsurfaces.failure). */
 #define GF_SUBSURFACE_STATE_FAILED 3u
-/* A stop found the content's code still running after the host's
- * termination grace: the thread was abandoned (detached, running on until
- * that code returns) and the host shows its last frame dimmed. */
+/* (since 1.11) A stop found the content's code still running after the
+ * host's termination grace: the thread was abandoned (detached, running on
+ * until that code returns); after a null set_content the host shows its
+ * last frame dimmed. */
 #define GF_SUBSURFACE_STATE_ABANDONED 4u
+/* The longest sub-surface termination grace accepted, in milliseconds
+ * (longer ones are lowered); since 1.11. */
+#define GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS 10000u
 
 /*
  * A sub-surface's content. The caller sets struct_size to
@@ -4572,6 +4577,13 @@ typedef struct gf_subsurfaces_table {
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind
     // ic: (code: the object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* failure)(gf_object host, char* buffer, uint64_t capacity, uint64_t* required);
+    /* (since 1.11) How long a stop of the host's sub-surface (a null or new
+     * content, leaving the window, disposal) waits for its thread before
+     * abandoning it (default 250), at most
+     * GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS; longer ones are lowered.
+     * A host that is not a sub_surface_host gives
+     * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+    gf_status (GF_CALL* set_termination_grace)(gf_object host, uint64_t milliseconds);
 } gf_subsurfaces_table;
 
 /*
