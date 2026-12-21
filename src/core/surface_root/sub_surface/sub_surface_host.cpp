@@ -40,6 +40,9 @@ namespace {
 
 // A request's tooltip item ID among the host's items.
 constexpr std::string_view request_item_prefix = "sub-surface-request.";
+// An abandoned thread's last frame is drawn at this opacity: veiled, so it
+// reads as a frame nothing will replace.
+constexpr double abandoned_frame_opacity = 0.5;
 
 [[nodiscard]] std::string request_item_id(std::uint64_t id) {
     std::string item(request_item_prefix);
@@ -292,7 +295,9 @@ void SubSurfaceHost::adopt_content(std::unique_ptr<SubSurfaceContent>& content, 
     require_mutable();
     const bool had_requests = !requests_.empty();
     const bool had_semantics = static_cast<bool>(semantics_);
-    stop_thread();
+    // Without new content an abandoned thread's last frame stays, dimmed
+    // (repainted by the invalidate below).
+    stop_thread(!content);
     // A tooltip the old content asked for closes.
     SurfaceRoot* const root = attached_surface_root();
     if (had_requests && root != nullptr) {
@@ -321,7 +326,7 @@ std::uint64_t SubSurfaceHost::redraw_all(std::unique_ptr<SubSurfaceContentUpdate
 
 SubSurfaceState SubSurfaceHost::state() const {
     if (!running_) {
-        return SubSurfaceState::stopped;
+        return abandoned_ ? SubSurfaceState::abandoned : SubSurfaceState::stopped;
     }
     const SubSurfaceState state = running_thread().state();
     return state;
@@ -356,11 +361,28 @@ void SubSurfaceHost::arrange(Rect final_bounds) {
     configure_region();
 }
 
+void SubSurfaceHost::set_termination_grace(std::chrono::milliseconds grace) {
+    require_mutable();
+    termination_grace_ = std::clamp(grace, std::chrono::milliseconds(0), maximum_sub_surface_termination_grace);
+    if (running_) {
+        running_thread().set_termination_grace(termination_grace_);
+    }
+}
+
 void SubSurfaceHost::on_paint(Painter& painter, Rect) {
-    if (!running_) {
+    if (!running_ && !abandoned_frame_) {
         return;
     }
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
+    if (!running_) {
+        // An abandoned thread's last frame, veiled by drawing it dimmed:
+        // nothing newer will come.
+        painter.save();
+        painter.clip_rect(bounds);
+        painter.draw_live_surface(abandoned_frame_, abandoned_destination_, abandoned_frame_opacity);
+        painter.restore();
+        return;
+    }
     // A cover reaches past the region; the region cuts it.
     painter.save();
     painter.clip_rect(bounds);
@@ -1100,6 +1122,10 @@ void SubSurfaceHost::configure_region() {
         std::unique_ptr<SubSurfaceThread> thread =
             std::make_unique<SubSurfaceThread>(std::move(content_), surface, (*start_resources).theme_ptr(),
                                                std::move(text_measure), std::move(layered_user_theme));
+        (*thread).set_termination_grace(termination_grace_);
+        // New content: an earlier abandonment is history.
+        drop_abandoned_frame();
+        abandoned_ = false;
         // The thread and its surface go in together; neither move throws.
         running_.emplace();
         (*running_).thread = std::move(thread);
@@ -1183,7 +1209,18 @@ void SubSurfaceHost::configure_region() {
     }
 }
 
-void SubSurfaceHost::stop_thread() noexcept {
+void SubSurfaceHost::drop_abandoned_frame() noexcept {
+    if (!abandoned_frame_) {
+        return;
+    }
+    // Withdrawn from the window at its stop; only the drawing goes.
+    abandoned_frame_.reset();
+    abandoned_destination_ = Rect{};
+}
+
+void SubSurfaceHost::stop_thread(bool keep_last_frame) noexcept {
+    // A frame kept from an earlier abandonment goes with any later stop.
+    drop_abandoned_frame();
     if (!running_) {
         return;
     }
@@ -1230,7 +1267,10 @@ void SubSurfaceHost::stop_thread() noexcept {
     keyboard_inside_ = false;
     pressed_buttons_ = 0U;
     took_capture_ = false;
+    // Bounded: a thread whose code hangs past the termination grace is
+    // abandoned, never waited for.
     running_thread().stop();
+    const bool abandoned = running_thread().state() == SubSurfaceState::abandoned;
     // `stopped` for this thread, unless its failure was noticed already:
     // posted, so that it is raised after this stop (which may run inside a
     // detach or a set_content), never within it. A post that is refused (the
@@ -1238,7 +1278,8 @@ void SubSurfaceHost::stop_thread() noexcept {
     if (!(*running_).end_noticed) {
         (*running_).end_noticed = true;
         try {
-            SubSurfaceStopped ended = running_thread().state() == SubSurfaceState::failed
+            SubSurfaceStopped ended = abandoned ? SubSurfaceStopped::abandoned()
+                                      : running_thread().state() == SubSurfaceState::failed
                                           ? SubSurfaceStopped::failed(running_thread().failure())
                                           : SubSurfaceStopped{};
             static_cast<void>((*running_).notice_dispatcher.begin_invoke(PostedStop(notices_, std::move(ended))));
@@ -1250,9 +1291,17 @@ void SubSurfaceHost::stop_thread() noexcept {
     // audit E4): the host paints nothing and the window no longer places
     // the last frame over it, as "null content stops it and leaves the
     // region empty" says.
-    const std::shared_ptr<LiveSurface> surface = std::move((*running_).surface);
+    std::shared_ptr<LiveSurface> surface = std::move((*running_).surface);
     running_.reset();
     withdraw_from_window(surface);
+    abandoned_ = abandoned;
+    if (abandoned && keep_last_frame) {
+        // The window no longer paces or pairs it (the stop revoked it, so it
+        // publishes nothing more); the host draws its newest frame dimmed
+        // (on_paint) until the next stop or start.
+        abandoned_frame_ = std::move(surface);
+        abandoned_destination_ = placement_.destination;
+    }
     pixel_width_ = 0U;
     pixel_height_ = 0U;
     configured_scale_ = 0.0;

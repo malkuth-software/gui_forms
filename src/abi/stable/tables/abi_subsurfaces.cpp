@@ -145,6 +145,8 @@ gf_subsurface_state state_value(SubSurfaceState state) noexcept {
         return GF_SUBSURFACE_STATE_RUNNING;
     case SubSurfaceState::failed:
         return GF_SUBSURFACE_STATE_FAILED;
+    case SubSurfaceState::abandoned:
+        return GF_SUBSURFACE_STATE_ABANDONED;
     case SubSurfaceState::stopped:
         return GF_SUBSURFACE_STATE_STOPPED;
     default:

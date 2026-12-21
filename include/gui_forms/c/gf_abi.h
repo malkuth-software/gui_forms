@@ -4507,6 +4507,10 @@ typedef uint32_t gf_subsurface_state;
 #define GF_SUBSURFACE_STATE_RUNNING 2u
 /* The build handed over no root; the thread ended (subsurfaces.failure). */
 #define GF_SUBSURFACE_STATE_FAILED 3u
+/* A stop found the content's code still running after the host's
+ * termination grace: the thread was abandoned (detached, running on until
+ * that code returns) and the host shows its last frame dimmed. */
+#define GF_SUBSURFACE_STATE_ABANDONED 4u
 
 /*
  * A sub-surface's content. The caller sets struct_size to

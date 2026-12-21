@@ -2348,6 +2348,11 @@
       "type": "uint32"
     },
     {
+      "name": "GF_SUBSURFACE_STATE_ABANDONED",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
       "name": "GF_THEME_BASE_DEFAULT",
       "value": 0,
       "type": "uint32"
