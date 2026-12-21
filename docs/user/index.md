@@ -103,7 +103,6 @@ live-surfaces
 graphics-engine
 sub-surfaces
 content-surfaces
-frame-programs
 ```
 
 ```{toctree}

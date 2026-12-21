@@ -6,7 +6,7 @@ moves bytes over pipes and sockets with all of its memory allocated by
 `Loop::create`: a fixed table of streams, one receive window per stream and
 a fixed set of send lanes per stream. A slow peer fills that memory and then
 slows down; it never makes the program allocate. GUI.Forms runs its MCP
-attach endpoint and its hosted-content channels on this loop. Windows Forms
+attach endpoint on this loop. Windows Forms
 has no counterpart. The nearest .NET type is `System.IO.Pipelines`, whose
 `PipeOptions` pause and resume the writer at byte thresholds; Qt's
 `QAbstractSocket` buffers without limit unless `setReadBufferSize` sets one.

@@ -75,8 +75,7 @@ Without a display the kit checks, on created windows and controls:
 - the content table (`GF_TABLE_CONTENT`, C ABI 1.4 and later): a content surface's
   channel driven from the caller's own code, a content program on the
   library's thread with its sink and its failure, the content text editor's
-  layout handshake, and the hosted-content refusals and every other refusal
-  that needs no window;
+  layout handshake, and every refusal that needs no window;
 - in C ABI 1.5 and later: the program identity (`application.set_program_identity`),
   composite controls, the relative pointer and content effect slots of the
   controls table, the

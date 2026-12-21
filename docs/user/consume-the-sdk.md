@@ -108,7 +108,6 @@ build options, and `tools/build_sdk.py --features all` installs them all.
 | `TextMasks` | interface | The logical text-mask service, inside `Application` ([Development text targets](#development-text-targets)). | `GUI_FORMS_BUILD_TEXT_MASKS` with a native host |
 | `CAbi` | shared | The C ABI (`gui_forms/c/gf_abi.h`), for C, C# and other languages: one self-contained library holding its own engine, the drawing ABI and, on Windows, the Win32 compatibility shim. A process uses it or a statically linked C++ engine, never both. | a native host is enabled |
 | `CAbiConformance` | static | The C ABI conformance kit ([Run the C ABI conformance kit](c-abi-conformance-kit)). | with `CAbi` |
-| `HostedClient` | static | The program end of hosted content: a program started by `make_hosted_content` links it, and nothing of the interface ([Content surfaces](content-surfaces.md)). | macOS, Linux and Windows |
 | `GalleryModel`, `Lab`, `DemoControls` | static | The Gallery's model, which [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) builds the Gallery program from. | every SDK (`GUI_FORMS_INSTALL_GALLERY_MODEL` with `GUI_FORMS_INSTALL_LAB`, on by default) |
 
 `GUIForms::Module`, the C++20 module (below), is a target rather than a

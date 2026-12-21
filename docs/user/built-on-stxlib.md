@@ -27,7 +27,7 @@ not replace them) is stated once, in [The membrane](membrane-string.md).
 | Threads, locks, waits and the atomic pool | every thread GUI.Forms starts and every lock it takes ([Threads](reliability-threads.md)) | [Threads][threads] |
 | The allocator | GUI.Forms' own allocations, shared across modules ([Memory and the allocator](reliability-memory.md)) | [Memory][memory] |
 | Files and paths | reading and writing files with the same results on every host | [Files and paths][files] |
-| The I/O layer and the MCP server | the attach channel, hosted programs and talking to a running program ([Talk to a running program](talk-to-a-program.md)) | [I/O][io], [Platform services][platform] |
+| The I/O layer and the MCP server | the attach channel and talking to a running program ([Talk to a running program](talk-to-a-program.md)) | [I/O][io], [Platform services][platform] |
 | Gates, shadow frames and trampolines | the boundary every failure crosses as a record ([When something goes wrong](reliability-errors.md)) | [The boundary][boundary] |
 | `Optional`, `OperationResult` and the owned vocabulary | values and results at the C++ surface ([The membrane](membrane-string.md)) | [Owned vocabulary][vocabulary] |
 

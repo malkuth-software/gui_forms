@@ -380,7 +380,7 @@ operation.
 | IO-4 | The I/O layer's tests pass under ASan, UBSan and TSan. Evidence. | `stxlib_io_tests`, `stxlib_io_machines_tests` | stxlib ctest in every leg | Linux x86-64 legs; other families plain | **CI** |
 | IO-5 | `Loop`, `LoopThread` and `Stopping` meet their declared obligations. | IC; 17/18, 1/3 and 1/2 discharged, the open ones covered by named tests | stxlib `proofs/ic/GATE.md` | | **GAP** |
 | IO-6 | The poll fallback backend (`STXLIB_IO_POLL`) behaves as the epoll and kqueue backends. | the same tests in a poll configuration | in no CI leg | Linux, macOS | **GAP** |
-| IO-7 | The MCP server, the attach bridge, the endpoints, the command folder and hosted content run on the I/O layer, with the Windows endpoint on named pipes, removing the three hangs the blocking-wait sweep confirmed (B1 to B3). | the migration | `claude/io-migration-2` (stxlib, gui_forms, gui_forms_tests) | both | **PEND** |
+| IO-7 | The MCP server, the attach bridge, the endpoints, and the command folder run on the I/O layer, with the Windows endpoint on named pipes, removing the three hangs the blocking-wait sweep confirmed (B1 to B3). | the migration | `claude/io-migration-2` (stxlib, gui_forms, gui_forms_tests) | both | **PEND** |
 
 IO-5 is a gap only in the strict sense: the open obligations are named and
 covered by tests (`tests/io_tests.cpp`), which are evidence, not proof. The

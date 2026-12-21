@@ -36,14 +36,8 @@ gdi_font_bytes\(
 CTFontDescriptorCreate
 CTFontCopyTable
 GetFontData
-# Hosted content (unreached: the program starts none; the C ABI slots are
-# null). socketpair and shm_open have no other first-party user.
-gui_forms::make_hosted_content\(
-gui_forms::hosted_content_support\(
-gui_forms::HostedInput::
-gui_forms::ContentSurface::start_hosted_content\(
-content_start_hosted
-content_hosted_input
+# Process channels: no first-party code opens shared memory or a socket
+# pair.
 shm_open
 socketpair
 # Desktop services: no address is opened, and no clipboard image or file

@@ -49,13 +49,6 @@ is no channel (an ordinary event handler, a `changed` handler, a rule
 action, a paint callback, an accelerator, a factory or converter), the
 exception is a defect: it is reported and the process ends (below).
 
-Code that holds external resources (a database, a file it writes, a
-network session) and must close them in order whatever happens belongs
-in a hosted content program ([Content surfaces](content-surfaces.md)).
-When the application ends, or fails fast, the program's channel ends,
-`pump` returns false, and the program returns from its loop through its
-own destructors and closing code.
-
 ## Handling a refused operation
 
 A file that cannot be opened, a call in the wrong state, a buffer that is
