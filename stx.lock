@@ -116,6 +116,7 @@
 # elsewhere), the review fixes and stxlib::ForeignLockScope, which SkiaRaster's
 # process-scope hook opens with the heap scope, so an SkMutex holder is never taken.
 # 2a140dd moves STXlib to 5303b35 (the arena rotates across its whole range before a wrap).
+# 522cef9 moves STXlib to its diagnostics compile fix.
 [stx]
 repository = "malkuth-software/stx"
-commit = "2a140ddf58b89dc83cd814699897ccb82ab295f7"
+commit = "522cef9f25eed63197219471a2264b8878792a9e"
