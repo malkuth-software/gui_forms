@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <string>
 
 namespace gui_forms::gallery::pages {
@@ -27,7 +28,7 @@ struct Proof final {
 };
 
 std::string whole(double value) {
-    const int rounded = static_cast<int>(std::round(value));
+    const std::int32_t rounded = static_cast<std::int32_t>(std::round(value));
     return std::to_string(rounded);
 }
 

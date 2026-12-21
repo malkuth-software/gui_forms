@@ -58,6 +58,8 @@ public:
     ~ReflectControls() { flag_ = saved_; }
     ReflectControls(const ReflectControls&) = delete;
     ReflectControls& operator=(const ReflectControls&) = delete;
+    ReflectControls(ReflectControls&&) = delete;
+    ReflectControls& operator=(ReflectControls&&) = delete;
 private:
     bool& flag_;
     bool saved_;

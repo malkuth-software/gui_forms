@@ -55,6 +55,8 @@ public:
     }
     TemporaryPrintFile(const TemporaryPrintFile&) = delete;
     TemporaryPrintFile& operator=(const TemporaryPrintFile&) = delete;
+    TemporaryPrintFile(TemporaryPrintFile&&) = delete;
+    TemporaryPrintFile& operator=(TemporaryPrintFile&&) = delete;
 
     [[nodiscard]] bool opened() const noexcept { return descriptor_ >= 0; }
     [[nodiscard]] const std::string& path() const& noexcept { return path_; }

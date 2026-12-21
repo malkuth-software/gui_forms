@@ -198,6 +198,8 @@ protected:
     AudioStreamHandler() = default;
     AudioStreamHandler(const AudioStreamHandler&) = default;
     AudioStreamHandler& operator=(const AudioStreamHandler&) = default;
+    AudioStreamHandler(AudioStreamHandler&&) = default;
+    AudioStreamHandler& operator=(AudioStreamHandler&&) = default;
     ~AudioStreamHandler() = default;
 };
 
@@ -403,6 +405,10 @@ public:
     virtual void prepare(std::uint32_t rate) noexcept;
 protected:
     AudioGenerator() = default;
+    AudioGenerator(const AudioGenerator&) = default;
+    AudioGenerator& operator=(const AudioGenerator&) = default;
+    AudioGenerator(AudioGenerator&&) = default;
+    AudioGenerator& operator=(AudioGenerator&&) = default;
     ~AudioGenerator() = default;
 };
 

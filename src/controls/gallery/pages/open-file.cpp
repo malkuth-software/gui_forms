@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,7 +23,7 @@ struct LibraryFile final {
     std::string_view name;
     Subject subject;
     std::string_view date;
-    unsigned kib;
+    std::uint32_t kib;
     bool favourite;
     std::string_view note;
 };

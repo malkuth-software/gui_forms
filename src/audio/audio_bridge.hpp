@@ -31,16 +31,22 @@ static_assert(audio_maximum_block_frames == stxlib::audio::maximum_block_frames)
 static_assert(audio_default_buffering.count() == stxlib::audio::default_buffering_milliseconds);
 static_assert(audio_minimum_buffering.count() == stxlib::audio::minimum_buffering_milliseconds);
 static_assert(audio_maximum_buffering.count() == stxlib::audio::maximum_buffering_milliseconds);
-static_assert(static_cast<int>(AudioBackend::haiku) == static_cast<int>(stxlib::audio::Backend::haiku));
-static_assert(static_cast<int>(AudioBackend::web_audio) == static_cast<int>(stxlib::audio::Backend::web_audio));
-static_assert(static_cast<int>(AudioDirection::capture) == static_cast<int>(stxlib::audio::Direction::capture));
-static_assert(static_cast<int>(AudioSampleFormat::f32) == static_cast<int>(stxlib::audio::SampleFormat::f32));
-static_assert(static_cast<int>(AudioSampleFormat::s24_in_32) ==
-              static_cast<int>(stxlib::audio::SampleFormat::s24_in_32));
-static_assert(static_cast<int>(AudioBlockAnswer::abort) == static_cast<int>(stxlib::audio::BlockAnswer::abort));
-static_assert(static_cast<int>(AudioStreamState::failed) == static_cast<int>(stxlib::audio::StreamState::failed));
-static_assert(static_cast<int>(AudioNoticeKind::server_lost) ==
-              static_cast<int>(stxlib::audio::NoticeKind::server_lost));
+static_assert(static_cast<std::int32_t>(AudioBackend::haiku) ==
+              static_cast<std::int32_t>(stxlib::audio::Backend::haiku));
+static_assert(static_cast<std::int32_t>(AudioBackend::web_audio) ==
+              static_cast<std::int32_t>(stxlib::audio::Backend::web_audio));
+static_assert(static_cast<std::int32_t>(AudioDirection::capture) ==
+              static_cast<std::int32_t>(stxlib::audio::Direction::capture));
+static_assert(static_cast<std::int32_t>(AudioSampleFormat::f32) ==
+              static_cast<std::int32_t>(stxlib::audio::SampleFormat::f32));
+static_assert(static_cast<std::int32_t>(AudioSampleFormat::s24_in_32) ==
+              static_cast<std::int32_t>(stxlib::audio::SampleFormat::s24_in_32));
+static_assert(static_cast<std::int32_t>(AudioBlockAnswer::abort) ==
+              static_cast<std::int32_t>(stxlib::audio::BlockAnswer::abort));
+static_assert(static_cast<std::int32_t>(AudioStreamState::failed) ==
+              static_cast<std::int32_t>(stxlib::audio::StreamState::failed));
+static_assert(static_cast<std::int32_t>(AudioNoticeKind::server_lost) ==
+              static_cast<std::int32_t>(stxlib::audio::NoticeKind::server_lost));
 
 [[nodiscard]] inline stxlib::audio::Backend stxlib_backend(const AudioBackend backend) noexcept {
     return static_cast<stxlib::audio::Backend>(backend);

@@ -146,16 +146,16 @@ void print_postscript_sheet(std::size_t number, HostImageView image, const HostP
         const std::size_t row = static_cast<std::size_t>(y) * static_cast<std::size_t>(image.row_bytes);
         for (std::uint32_t x = 0U; x < image.width; ++x) {
             const std::span<const std::byte> pixel = image.pixels.subspan(row + static_cast<std::size_t>(x) * 4U, 4U);
-            const unsigned blue = static_cast<unsigned>(pixel[0]);
-            const unsigned green = static_cast<unsigned>(pixel[1]);
-            const unsigned red = static_cast<unsigned>(pixel[2]);
-            const unsigned alpha = static_cast<unsigned>(pixel[3]);
+            const std::uint32_t blue = static_cast<std::uint32_t>(pixel[0]);
+            const std::uint32_t green = static_cast<std::uint32_t>(pixel[1]);
+            const std::uint32_t red = static_cast<std::uint32_t>(pixel[2]);
+            const std::uint32_t alpha = static_cast<std::uint32_t>(pixel[3]);
             // Premultiplied onto white paper: the colour plus the white the
             // pixel lets through.
-            const std::array<unsigned, 3> channels{std::min(255U, red + 255U - alpha),
-                                                   std::min(255U, green + 255U - alpha),
-                                                   std::min(255U, blue + 255U - alpha)};
-            for (const unsigned value : channels) {
+            const std::array<std::uint32_t, 3> channels{std::min<std::uint32_t>(255U, red + 255U - alpha),
+                                                        std::min<std::uint32_t>(255U, green + 255U - alpha),
+                                                        std::min<std::uint32_t>(255U, blue + 255U - alpha)};
+            for (const std::uint32_t value : channels) {
                 text.push_back(hex[value >> 4U]);
                 text.push_back(hex[value & 15U]);
                 on_line += 2U;

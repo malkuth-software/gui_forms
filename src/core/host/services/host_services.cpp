@@ -686,6 +686,8 @@ public:
     ~PrintingScope() { running_ = false; }
     PrintingScope(const PrintingScope&) = delete;
     PrintingScope& operator=(const PrintingScope&) = delete;
+    PrintingScope(PrintingScope&&) = delete;
+    PrintingScope& operator=(PrintingScope&&) = delete;
 
 private:
     bool& running_;

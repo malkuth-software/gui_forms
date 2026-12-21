@@ -2620,8 +2620,8 @@ std::size_t HelpBook::offset_at(Point content) const {
     return piece_starts_[best] + text.size();
 }
 
-void HelpBook::set_selection(std::size_t anchor, std::size_t caret) {
-    const std::size_t clamped_anchor = std::min(anchor, laid_text_size_);
+void HelpBook::set_selection(std::size_t anchor_at, std::size_t caret) {
+    const std::size_t clamped_anchor = std::min(anchor_at, laid_text_size_);
     const std::size_t clamped_caret = std::min(caret, laid_text_size_);
     if (clamped_anchor == selection_anchor_ && clamped_caret == selection_caret_) {
         return;

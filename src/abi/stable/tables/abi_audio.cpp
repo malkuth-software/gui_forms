@@ -131,6 +131,11 @@ struct StreamEntry final : public LibraryAllocated {
     // After the handler: closed first.
     AudioStream stream{};
     AudioBlockingStream blocking_stream{};
+    StreamEntry() = default;
+    StreamEntry(const StreamEntry&) = delete;
+    StreamEntry& operator=(const StreamEntry&) = delete;
+    StreamEntry(StreamEntry&&) = delete;
+    StreamEntry& operator=(StreamEntry&&) = delete;
     ~StreamEntry() {
         blocking_stream.close();
         stream.close();

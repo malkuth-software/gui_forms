@@ -104,7 +104,8 @@ private:
         sample.read_only = values.locked;
         (*view_.gallery_editor_crlf).enabled = !values.locked;
         const std::string name = (*view_.gallery_editor_face).items[values.face];
-        (*view_.gallery_editor_stats).text = name + "    ·    " + std::to_string(static_cast<int>(values.size)) + " px";
+        (*view_.gallery_editor_stats).text =
+            name + "    ·    " + std::to_string(static_cast<std::int32_t>(values.size)) + " px";
         if (values.locked) {
             (*view_.gallery_editor_hint).text = "Read only. You can still select and copy the text.";
         } else if (values.crlf) {

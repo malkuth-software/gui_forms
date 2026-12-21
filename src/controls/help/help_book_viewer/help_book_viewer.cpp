@@ -739,7 +739,7 @@ bool HelpBookViewer::show_address(std::string_view address) {
     return show(address.substr(0U, hash), address.substr(hash + 1U));
 }
 
-void HelpBookViewer::navigate_to(std::string_view entry, std::string_view anchor, bool record_history) {
+void HelpBookViewer::navigate_to(std::string_view entry, std::string_view fragment, bool record_history) {
     const std::string page(entry);
     const bool same_page = !history_.empty() && history_[history_position_] == page;
     const bool results = page.starts_with(search_page_prefix);
@@ -748,10 +748,10 @@ void HelpBookViewer::navigate_to(std::string_view entry, std::string_view anchor
         if (results) {
             show_results_page(std::string_view(page).substr(search_page_prefix.size()));
         } else {
-            (*book_).show_record(*section_, page, anchor);
+            (*book_).show_record(*section_, page, fragment);
         }
-    } else if (!anchor.empty()) {
-        (*book_).scroll_to_anchor(anchor);
+    } else if (!fragment.empty()) {
+        (*book_).scroll_to_anchor(fragment);
     }
     if (record_history && !same_page) {
         if (!history_.empty()) {
@@ -1522,12 +1522,12 @@ void HelpBookViewer::set_presentation(HelpViewerPresentation presentation) {
     invalidate(Dirty::layout);
 }
 
-void HelpBookViewer::set_presentation_switch_visible(bool visible) {
+void HelpBookViewer::set_presentation_switch_visible(bool shown) {
     require_mutable();
-    if (presentation_switch_visible_ == visible) {
+    if (presentation_switch_visible_ == shown) {
         return;
     }
-    presentation_switch_visible_ = visible;
+    presentation_switch_visible_ = shown;
     refresh_buttons();
     invalidate(Dirty::layout);
 }

@@ -78,6 +78,10 @@ class GUI_FORMS_API PrintDialog final : public Component {
 public:
     explicit PrintDialog(StableId stable_id);
     ~PrintDialog() override;
+    PrintDialog(const PrintDialog&) = delete;
+    PrintDialog& operator=(const PrintDialog&) = delete;
+    PrintDialog(PrintDialog&&) = delete;
+    PrintDialog& operator=(PrintDialog&&) = delete;
 
     // Whether `owner`'s window prints (its host services report printing).
     [[nodiscard]] static bool available(const Control& owner) noexcept;

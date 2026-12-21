@@ -119,7 +119,7 @@ void PerceptualDepthPage::show_colours(const Theme& theme) {
     constexpr std::array<Entry, 6> fixed{{
         {"accent-family", "Blue"}, {"choice-mark", "Mark"}, {"choice-shade", "Gold face"},
         {"rail-start", "Ribbon"}, {"worktop-end", "Work area"}, {"selected-body", "Row"}}};
-    constexpr std::array<Entry, 6> accent{{
+    constexpr std::array<Entry, 6> accented{{
         {"accent-input", "Input"}, {"accent-family", "Chart colour"}, {"choice-mark", "Mark"},
         {"rail-start", "Ribbon"}, {"worktop-end", "Work area"}, {"choice-shade", "Selection"}}};
     const std::array<Slot, 6> slots{{
@@ -142,7 +142,7 @@ void PerceptualDepthPage::show_colours(const Theme& theme) {
         return;
     }
     const bool color = theme.definition().accent_seeding.mode == GuiThemeMode::color;
-    const std::array<Entry, 6>& entries = color ? accent : fixed;
+    const std::array<Entry, 6>& entries = color ? accented : fixed;
     std::array<Color, 6> colours{};
     for (std::size_t index = 0U; index < slots.size(); ++index) {
         const stxlib::Optional<ThemeRoleColours> value = theme.application_role(entries[index].role, facts);
@@ -176,8 +176,8 @@ void PerceptualDepthPage::paint_swatch(Panel& plate, Label& swatch, const ThemeD
     swatch.text = std::string(row.sampled ? line.data() : "not sampled");
     const std::string face = "background: " + colour_hex(row.ground) + "; border: 1px solid #00000033;";
     static_cast<void>(plate.set_inline_style(face));
-    const std::string ink = "color: " + colour_hex(row.ink) + "; text-shadow: none;";
-    static_cast<void>(swatch.set_inline_style(ink));
+    const std::string ink_style = "color: " + colour_hex(row.ink) + "; text-shadow: none;";
+    static_cast<void>(swatch.set_inline_style(ink_style));
 }
 
 void PerceptualDepthPage::show(const Theme& theme) {

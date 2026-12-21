@@ -464,7 +464,7 @@ private:
     void index_laid_text();
     [[nodiscard]] std::size_t piece_at(std::size_t offset) const noexcept;
     [[nodiscard]] std::size_t offset_at(Point content) const;
-    void set_selection(std::size_t anchor, std::size_t caret);
+    void set_selection(std::size_t anchor_at, std::size_t caret);
     void select_word_at(std::size_t offset);
     void select_line_at(std::size_t offset);
 

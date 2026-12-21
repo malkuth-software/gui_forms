@@ -59,6 +59,8 @@ public:
     virtual ~HostPrintSource();
     HostPrintSource(const HostPrintSource&) = delete;
     HostPrintSource& operator=(const HostPrintSource&) = delete;
+    HostPrintSource(HostPrintSource&&) = delete;
+    HostPrintSource& operator=(HostPrintSource&&) = delete;
 
     [[nodiscard]] virtual std::size_t sheet_count() const = 0;
     // Renders sheet `sheet` (below sheet_count) at `scale` device pixels a

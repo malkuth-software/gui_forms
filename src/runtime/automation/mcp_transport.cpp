@@ -9,6 +9,7 @@
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -259,7 +260,8 @@ bool bind_skill(McpTransport::State& state, const StaticSkill& skill) {
     if (status.failed()) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: the skill %s could not be bound: %.*s\n",
-                                       skill.path.c_str(), static_cast<int>((*status.error()).message().count()),
+                                       skill.path.c_str(),
+                                       static_cast<std::int32_t>((*status.error()).message().count()),
                                        (*status.error()).message().data()));
         return false;
     }

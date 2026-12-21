@@ -31,6 +31,8 @@ public:
     }
     ShowGuard(const ShowGuard&) = delete;
     ShowGuard& operator=(const ShowGuard&) = delete;
+    ShowGuard(ShowGuard&&) = delete;
+    ShowGuard& operator=(ShowGuard&&) = delete;
     void commit() noexcept { committed_ = true; }
 
 private:

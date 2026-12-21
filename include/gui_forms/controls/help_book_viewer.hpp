@@ -133,6 +133,10 @@ public:
 
     explicit HelpBookViewer(StableId stable_id);
     ~HelpBookViewer() override;
+    HelpBookViewer(const HelpBookViewer&) = delete;
+    HelpBookViewer& operator=(const HelpBookViewer&) = delete;
+    HelpBookViewer(HelpBookViewer&&) = delete;
+    HelpBookViewer& operator=(HelpBookViewer&&) = delete;
     void initialize_control_tree();
 
     // Shows `section` (shared, read-only): fills the contents and the index
@@ -179,7 +183,7 @@ public:
     [[nodiscard]] HelpViewerPresentation presentation() const noexcept { return presentation_; }
     // Whether the Dock or Window button shows (the help system offers it
     // when the program gave it a docked viewer).
-    void set_presentation_switch_visible(bool visible);
+    void set_presentation_switch_visible(bool shown);
 
     // The index tab's rows: one per keyword and subkeyword, in index order.
     [[nodiscard]] std::size_t index_row_count() const noexcept { return index_rows_.size(); }
@@ -265,7 +269,7 @@ private:
     [[nodiscard]] std::string record_title(std::string_view stable_id) const;
     void refresh_buttons();
     void apply_labels();
-    void navigate_to(std::string_view entry, std::string_view anchor, bool record_history);
+    void navigate_to(std::string_view entry, std::string_view fragment, bool record_history);
     void show_results_page(std::string_view query);
     void list_names(std::string_view text);
     void fill_search_list(const HelpSearchFound& found, bool names_only);

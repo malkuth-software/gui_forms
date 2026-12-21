@@ -51,9 +51,9 @@
 
 namespace {
 
-constexpr int exit_compiled = 0;
-constexpr int exit_rejected = 1;
-constexpr int exit_usage = 2;
+constexpr std::int32_t exit_compiled = 0;
+constexpr std::int32_t exit_rejected = 1;
+constexpr std::int32_t exit_usage = 2;
 // The deepest a structure line may nest: the window's own nesting bound.
 constexpr std::uint32_t maximum_structure_depth = 4096U;
 
@@ -123,16 +123,26 @@ bool write_file(const std::string& path, std::string_view bytes) {
     }
 }
 
-std::optional<Options> parse_arguments(int argc, char** argv) {
+// An argument as text. The arguments before argc are never null (C++
+// [basic.start.main]); a null one reads as empty all the same, since a view
+// of a null pointer is undefined.
+std::string_view argument_text(const char* const text) noexcept {
+    if (text == nullptr) {
+        return std::string_view{};
+    }
+    return std::string_view(text);
+}
+
+std::optional<Options> parse_arguments(std::int32_t argc, char** argv) {
     Options options{};
-    for (int index = 1; index < argc; ++index) {
-        const std::string_view argument(argv[index]);
-        const bool has_value = index + 1 < argc;
-        if (!has_value) {
+    for (std::int32_t index = 1; index < argc; ++index) {
+        const std::string_view argument = argument_text(argv[index]);
+        const bool has_value = index + 1 < argc && argv[index + 1] != nullptr;
+        if (argument.empty() || !has_value) {
             std::cerr << "gui_forms_helpbook_compiler: " << argument << " needs a value\n";
             return std::nullopt;
         }
-        const std::string value(argv[index + 1]);
+        const std::string value(argument_text(argv[index + 1]));
         ++index;
         if (argument == "--built-in") {
             options.built_in = value;
@@ -318,7 +328,7 @@ std::string embedded_source(const Options& options, const std::vector<std::byte>
         if (index % 16U == 0U) {
             source += "\n   ";
         }
-        source += " " + std::to_string(static_cast<unsigned int>(bytes[index])) + ",";
+        source += " " + std::to_string(static_cast<std::uint32_t>(bytes[index])) + ",";
     }
     if (bytes.empty()) {
         source += "0";
@@ -332,7 +342,7 @@ std::string embedded_source(const Options& options, const std::vector<std::byte>
     return source;
 }
 
-int run_program(int argc, char** argv) {
+std::int32_t run_program(std::int32_t argc, char** argv) {
     const std::optional<Options> parsed = parse_arguments(argc, argv);
     if (!parsed.has_value()) {
         return exit_usage;

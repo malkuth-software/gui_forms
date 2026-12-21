@@ -3,6 +3,8 @@
 #include "sequence_kernels.hpp"
 #include "sequence_view.hpp"
 
+#include <cstdint>
+
 namespace stx {
 
 enum class Placement { local, heap };
@@ -217,13 +219,13 @@ private:
 // reads as, and every minted index is below its extent.
 namespace array_checks {
 
-constexpr Array<int, 3> listed{4, 5};
+constexpr Array<std::int32_t, 3> listed{4, 5};
 static_assert(listed.at<0>() == 4 && listed.at<1>() == 5 && listed.at<2>() == 0);
-constexpr Array<int, 3> whole{{7, 8, 9}};
+constexpr Array<std::int32_t, 3> whole{{7, 8, 9}};
 static_assert(whole.at<0>() == 7 && whole.at<2>() == 9);
-constexpr Array<int, 1> single{{6}};
+constexpr Array<std::int32_t, 1> single{{6}};
 static_assert(single.at<0>() == 6);
-static_assert(Array<int, 2>{} == Array<int, 2>{0, 0});
+static_assert(Array<std::int32_t, 2>{} == Array<std::int32_t, 2>{0, 0});
 
 [[nodiscard]] constexpr bool indices_stay_inside() noexcept {
     std::size_t walked = 0U;
@@ -242,7 +244,7 @@ static_assert(indices_stay_inside());
 
 enum class Corner : std::uint8_t { top, bottom, count };
 [[nodiscard]] constexpr bool enum_keys() noexcept {
-    EnumArray<Corner, int> values{};
+    EnumArray<Corner, std::int32_t> values{};
     values[Corner::bottom] = 3;
     return values.size() == 2U && values[Corner::top] == 0 && values[Corner::bottom] == 3;
 }

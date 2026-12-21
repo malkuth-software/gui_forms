@@ -2190,6 +2190,8 @@ struct LentPaintRecipe final {
         : window(owner), slot(owner != nullptr ? detail::SurfaceEngineAccess::borrow_paint_recipe(*owner) : nullptr) {}
     LentPaintRecipe(const LentPaintRecipe&) = delete;
     LentPaintRecipe& operator=(const LentPaintRecipe&) = delete;
+    LentPaintRecipe(LentPaintRecipe&&) = delete;
+    LentPaintRecipe& operator=(LentPaintRecipe&&) = delete;
     ~LentPaintRecipe() {
         if (slot != nullptr) {
             detail::SurfaceEngineAccess::return_paint_recipe(*window);

@@ -59,16 +59,17 @@ std::shared_ptr<Label> PrintSettingsPanel::add_label(const std::string& suffix, 
     return label;
 }
 
-std::shared_ptr<NumericUpDown> PrintSettingsPanel::add_number(const std::string& suffix, const std::string& name,
-                                                              Rect bounds, double minimum, double maximum,
-                                                              double value, int decimals) {
+std::shared_ptr<NumericUpDown> PrintSettingsPanel::add_number(const std::string& suffix,
+                                                              const std::string& spoken_name, Rect bounds,
+                                                              double minimum, double maximum, double value,
+                                                              std::int32_t decimals) {
     std::shared_ptr<NumericUpDown> number =
         make_control<NumericUpDown>(StableId(std::string(stable_id().value()) + "." + suffix));
     (*number).set_range(minimum, maximum);
     (*number).decimal_places = static_cast<std::uint8_t>(decimals);
     (*number).increment = decimals > 0 ? 0.1 : 1.0;
     (*number).value = std::clamp(value, minimum, maximum);
-    (*number).accessible_name = name;
+    (*number).accessible_name = spoken_name;
     (*number).set_requested_bounds(bounds);
     placed_.push_back(number);
     add_child(number);

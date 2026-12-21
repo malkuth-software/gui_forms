@@ -48,6 +48,12 @@ public:
         if (text.empty()) {
             return copy;
         }
+        // A null buffer has no capacity, so fits refused it above; said
+        // again here so the copy below never takes a null destination.
+        if (data_ == nullptr) {
+            copy.refused = true;
+            return copy;
+        }
         char* const at = data_ + used_;
         std::memcpy(at, text.data(), text.size());
         used_ = used_ + text.size();

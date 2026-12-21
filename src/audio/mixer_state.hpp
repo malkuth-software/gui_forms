@@ -113,6 +113,7 @@ struct AudioEngineState final : public LibraryAllocated {
     AudioEngineState& operator=(const AudioEngineState&) = delete;
     AudioEngineState(AudioEngineState&&) = delete;
     AudioEngineState& operator=(AudioEngineState&&) = delete;
+    ~AudioEngineState() = default;
     // The first failure wins; a closed engine stays closed.
     void callback_failure(AudioStatus failure) noexcept;
     // Mixes into interleaved stereo, in blocks. The thread that mixes.

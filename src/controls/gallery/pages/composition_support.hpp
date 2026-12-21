@@ -16,6 +16,8 @@ public:
     ~DisplayRecord() { active_ = previous_; }
     DisplayRecord(const DisplayRecord&) = delete;
     DisplayRecord& operator=(const DisplayRecord&) = delete;
+    DisplayRecord(DisplayRecord&&) = delete;
+    DisplayRecord& operator=(DisplayRecord&&) = delete;
 
 private:
     bool& active_;

@@ -8,6 +8,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/host/printing/host_printing.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -34,6 +35,10 @@ public:
     PrintSettingsPanel(StableId stable_id, PrintDialogLabels labels, bool page_setup, HostPrintSettings start,
                        std::vector<std::string> printers);
     ~PrintSettingsPanel() override;
+    PrintSettingsPanel(const PrintSettingsPanel&) = delete;
+    PrintSettingsPanel& operator=(const PrintSettingsPanel&) = delete;
+    PrintSettingsPanel(PrintSettingsPanel&&) = delete;
+    PrintSettingsPanel& operator=(PrintSettingsPanel&&) = delete;
     void initialize_control_tree();
 
     // The settings the controls show now.
@@ -53,8 +58,8 @@ public:
 private:
     [[nodiscard]] Size panel_size() const noexcept;
     std::shared_ptr<Label> add_label(const std::string& suffix, const std::string& text, Rect bounds);
-    std::shared_ptr<NumericUpDown> add_number(const std::string& suffix, const std::string& name, Rect bounds,
-                                              double minimum, double maximum, double value, int decimals);
+    std::shared_ptr<NumericUpDown> add_number(const std::string& suffix, const std::string& spoken_name, Rect bounds,
+                                              double minimum, double maximum, double value, std::int32_t decimals);
     std::shared_ptr<Button> add_button(const std::string& suffix, const std::string& text, Rect bounds);
     void on_ok(ButtonBase& button);
     void on_cancel(ButtonBase& button);
