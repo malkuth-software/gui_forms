@@ -117,8 +117,8 @@ bool DomainUpDown::should_serialize_items_property() const noexcept {
 DomainUpDown::~DomainUpDown() {
     // The editor may outlive this control (anyone may hold editor()); its
     // filter must not call into a destroyed control.
-    if (editor_) {
-        (*editor_).set_edit_filter(Delegate<TextEdit&>{});
+    if (editor_part()) {
+        (*editor_part()).set_edit_filter(Delegate<TextEdit&>{});
     }
 }
 
@@ -149,20 +149,16 @@ void DomainUpDown::SpinnerStepCallback::operator()(std::int32_t direction) const
 }
 
 void DomainUpDown::initialize_control_tree() {
-    const std::string prefix(stable_id().value());
-    editor_ = make_control<TextBox>(StableId(prefix + ".editor"));
-    (*editor_).border_style = BorderStyle::none;
+    make_parts();
     // The editor stays writable: read-only is enforced by the edit filter,
     // which also sees the characters a read-only field refuses.
-    (*editor_).set_edit_filter(
+    (*editor_part()).set_edit_filter(
         Delegate<TextEdit&>::bind<DomainUpDown, &DomainUpDown::filter_edit>(*this));
-    spinner_ = make_control<SpinButtons>(StableId(prefix + ".spinner"));
-    add_child(editor_);
-    add_child(spinner_);
+    attach_parts();
     const std::weak_ptr<DomainUpDown> weak =
         std::static_pointer_cast<DomainUpDown>(shared_from_this());
-    editor_change_ = (*editor_).text_changed().subscribe(*this, EditorChangeCallback{weak});
-    SpinButtons& spin = static_cast<SpinButtons&>(*spinner_);
+    editor_change_ = (*editor_part()).text_changed().subscribe(*this, EditorChangeCallback{weak});
+    SpinButtons& spin = static_cast<SpinButtons&>(*spinner_part());
     spinner_step_ = spin.stepped().subscribe(*this, SpinnerStepCallback{weak});
 }
 
@@ -213,9 +209,9 @@ stxlib::Optional<std::size_t> DomainUpDown::matching_index(std::string_view cand
 }
 
 void DomainUpDown::select(stxlib::Optional<std::size_t> index, bool show_text) {
-    if (show_text && index.present() && editor_) {
+    if (show_text && index.present() && editor_part()) {
         synchronizing_ = true;
-        (*editor_).text = items[*index.value()];
+        (*editor_part()).text = items[*index.value()];
         synchronizing_ = false;
     }
     if (selected_index_ == index) {
@@ -263,20 +259,20 @@ void DomainUpDown::write_view(const decltype(selected_index)&, stxlib::Optional<
 
 // A copy: the editor's text view reads the editing engine by value.
 std::string DomainUpDown::read_view(const decltype(text)&) const {
-    if (!editor_) {
+    if (!editor_part()) {
         return std::string{};
     }
-    std::string current = (*editor_).text.read();
+    std::string current = (*editor_part()).text.read();
     return current;
 }
 
 void DomainUpDown::write_view(const decltype(text)&, std::string incoming) {
     require_mutable();
-    if (!editor_) {
+    if (!editor_part()) {
         return;
     }
     synchronizing_ = true;
-    (*editor_).text = std::move(incoming);
+    (*editor_part()).text = std::move(incoming);
     synchronizing_ = false;
     match_text();
 }
@@ -288,8 +284,8 @@ void DomainUpDown::prepare_write(const decltype(read_only)&, bool&) {
 void DomainUpDown::written(const decltype(read_only)&) {
     // Undo and redo do not pass the edit filter; history from before the
     // field became read-only must not change it.
-    if (editor_) {
-        (*editor_).clear_undo_history();
+    if (editor_part()) {
+        (*editor_part()).clear_undo_history();
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -324,9 +320,9 @@ void DomainUpDown::step(std::ptrdiff_t offset) {
     // Stepping puts the focus in the field with the new item's text
     // selected, so typing replaces it. Outside a window nothing has focus.
     Window* const host = window();
-    if (editor_ && host != nullptr) {
-        static_cast<void>((*host).request_focus(editor_));
-        (*editor_).select_all();
+    if (editor_part() && host != nullptr) {
+        static_cast<void>((*host).request_focus(editor_part()));
+        (*editor_part()).select_all();
     }
 }
 
@@ -340,12 +336,12 @@ void DomainUpDown::down_button() {
 
 void DomainUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     Panel::on_paint_overlay(painter, local_damage);
-    if (!spinner_) {
+    if (!spinner_part()) {
         return;
     }
-    // spinner_ is the SpinButtons initialize_control_tree made.
+    // spinner_part() is the SpinButtons make_parts made.
     const SpinPartNames names{"up_arrow", "down_arrow", "up_glyph", "down_glyph"};
-    paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_), names);
+    paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_part()), names);
 }
 
 std::vector<std::string> DomainUpDown::natural_samples() const {
@@ -381,11 +377,11 @@ void DomainUpDown::arrange(Rect final_bounds) {
         field = horizontally_mirrored(field, frame);
         column = horizontally_mirrored(column, frame);
     }
-    if (editor_) {
-        set_child_layout(editor_, field);
+    if (editor_part()) {
+        set_child_layout(editor_part(), field);
     }
-    if (spinner_) {
-        set_child_layout(spinner_, column);
+    if (spinner_part()) {
+        set_child_layout(spinner_part(), column);
     }
 }
 
@@ -456,8 +452,8 @@ bool DomainUpDown::on_semantic_action(SemanticAction action, std::string_view va
         return true;
     }
     Window* const host = window();
-    if (action == SemanticAction::focus && editor_ && host != nullptr) {
-        const bool focused = (*host).request_focus(editor_);
+    if (action == SemanticAction::focus && editor_part() && host != nullptr) {
+        const bool focused = (*host).request_focus(editor_part());
         return focused;
     }
     return Panel::on_semantic_action(action, value_text);
@@ -543,12 +539,12 @@ void DomainUpDown::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.edge = panel.edge;
     // The field is the child text box; the arrows and their glyphs are the
     // spin column's halves, from the geometry the column paints with.
-    if (editor_) {
-        record.field = PartGeometry::from_bounds((*editor_).committed_arranged_bounds());
+    if (editor_part()) {
+        record.field = PartGeometry::from_bounds((*editor_part()).committed_arranged_bounds());
     }
-    if (spinner_) {
-        // spinner_ is the SpinButtons initialize_control_tree made.
-        const SpinPartGeometry spin = spin_part_geometry(static_cast<const SpinButtons&>(*spinner_));
+    if (spinner_part()) {
+        // spinner_part() is the SpinButtons make_parts made.
+        const SpinPartGeometry spin = spin_part_geometry(static_cast<const SpinButtons&>(*spinner_part()));
         record.up_arrow = spin.upper_arrow;
         record.down_arrow = spin.lower_arrow;
         record.up_glyph = spin.upper_glyph;

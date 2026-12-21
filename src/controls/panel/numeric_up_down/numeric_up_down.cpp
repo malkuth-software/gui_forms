@@ -195,18 +195,14 @@ void NumericUpDown::SpinnerStepCallback::operator()(std::int32_t direction) cons
 }
 
 void NumericUpDown::initialize_control_tree() {
-    const std::string prefix(stable_id().value());
-    editor_ = make_control<TextBox>(StableId(prefix + ".editor"));
-    (*editor_).border_style = BorderStyle::none;
-    spinner_ = make_control<SpinButtons>(StableId(prefix + ".spinner"));
-    (*editor_).text_alignment = text_alignment.read();
-    add_child(editor_);
-    add_child(spinner_);
+    make_parts();
+    (*editor_part()).text_alignment = text_alignment.read();
+    attach_parts();
     const std::weak_ptr<NumericUpDown> weak =
         std::static_pointer_cast<NumericUpDown>(shared_from_this());
-    editor_change_ = (*editor_).text_changed().subscribe(
+    editor_change_ = (*editor_part()).text_changed().subscribe(
         *this, EditorChangeCallback{weak});
-    std::shared_ptr<gui_forms::SpinButtons> spin = std::dynamic_pointer_cast<SpinButtons>(spinner_);
+    std::shared_ptr<gui_forms::SpinButtons> spin = std::dynamic_pointer_cast<SpinButtons>(spinner_part());
     spinner_step_ = (*spin).stepped().subscribe(
         *this, SpinnerStepCallback{weak});
     synchronize_editor();
@@ -341,22 +337,23 @@ std::vector<std::string> NumericUpDown::natural_samples() const {
 double NumericUpDown::spin_column_width() const noexcept { return button_width.read(); }
 
 void NumericUpDown::synchronize_editor() {
-    if (!editor_) {
+    if (!editor_part()) {
         return;
     }
     shown_locale_generation_ = effective_locale_generation();
     synchronizing_ = true;
-    (*editor_).text = formatted_value();
+    (*editor_part()).text = formatted_value();
     synchronizing_ = false;
 }
 
 void NumericUpDown::commit_editor_text() {
-    if (!editor_ || (*editor_).text.read().empty()) {
+    if (!editor_part() || (*editor_part()).text.read().empty()) {
         return;
     }
     // Group separators are accepted whether or not the editor shows them.
-    const std::string typed = hexadecimal.read() ? std::string((*editor_).text.read())
-                                                 : delocalized_decimal((*editor_).text.read(), effective_locale());
+    const std::string typed = hexadecimal.read()
+        ? std::string((*editor_part()).text.read())
+        : delocalized_decimal((*editor_part()).text.read(), effective_locale());
     double parsed{};
     bool understood = false;
     if (hexadecimal.read()) {
@@ -406,9 +403,9 @@ void NumericUpDown::step(std::int32_t direction) {
     if (next != value.read()) {
         value = next;
     }
-    if (editor_ && window() != nullptr) {
-        static_cast<void>((*window()).request_focus(editor_));
-        (*editor_).select_all();
+    if (editor_part() && window() != nullptr) {
+        static_cast<void>((*window()).request_focus(editor_part()));
+        (*editor_part()).select_all();
     }
 }
 
@@ -416,10 +413,10 @@ void NumericUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     // The glow's timer waits for this paint after each damaging tick.
     scrub_glow_frames_.note_painted();
     Panel::on_paint_overlay(painter, local_damage);
-    if (spinner_) {
-        // spinner_ is the SpinButtons initialize_control_tree made.
+    if (spinner_part()) {
+        // spinner_part() is the SpinButtons make_parts made.
         const SpinPartNames names{"increment_arrow", "decrement_arrow", "increment_glyph", "decrement_glyph"};
-        paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_), names);
+        paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_part()), names);
     }
     // The scrub glow over the field (and its editor), in the theme's accent.
     if (scrub_glow_ <= 0.0 || field_bounds_.empty()) {
@@ -533,11 +530,11 @@ void NumericUpDown::arrange(Rect final_bounds) {
         column = horizontally_mirrored(column, frame);
     }
     field_bounds_ = field;
-    if (editor_) {
-        set_child_layout(editor_, field);
+    if (editor_part()) {
+        set_child_layout(editor_part(), field);
     }
-    if (spinner_) {
-        set_child_layout(spinner_, column);
+    if (spinner_part()) {
+        set_child_layout(spinner_part(), column);
     }
     // The glow is lit only during a scrub: the scrub owns that fact, and a
     // lit target with no scrub running (a stale or corrupted copy, bit-flip
@@ -587,19 +584,19 @@ void NumericUpDown::on_pointer_preview(PointerEvent& event) {
             return;
         }
         event.handled = true;
-        if (result == ScrubPointerResult::clicked && editor_ && window() != nullptr) {
-            static_cast<void>((*window()).request_focus(editor_));
-            (*editor_).select_all();
+        if (result == ScrubPointerResult::clicked && editor_part() && window() != nullptr) {
+            static_cast<void>((*window()).request_focus(editor_part()));
+            (*editor_part()).select_all();
         }
         return;
     }
     if (!scrub.read() || event.action != PointerAction::down || event.button != PointerButton::primary) {
         return;
     }
-    if (!editor_ || window() == nullptr || (*window()).focused_control() == editor_) {
+    if (!editor_part() || window() == nullptr || (*window()).focused_control() == editor_part()) {
         return;
     }
-    const Rect field = (*editor_).absolute_bounds();
+    const Rect field = (*editor_part()).absolute_bounds();
     if (!field.contains(event.position)) {
         return;
     }
@@ -668,8 +665,8 @@ bool NumericUpDown::on_semantic_action(SemanticAction action,
         }
         return true;
     }
-    if (action == SemanticAction::focus && editor_ && window() != nullptr) {
-        return (*window()).request_focus(editor_);
+    if (action == SemanticAction::focus && editor_part() && window() != nullptr) {
+        return (*window()).request_focus(editor_part());
     }
     return Panel::on_semantic_action(action, value_text);
 }
@@ -756,12 +753,12 @@ void NumericUpDown::publish_part_geometry(std::span<PartGeometry> geometry) cons
     // The field is the child text box, which publishes its own well, content
     // and caret; the actuators and their glyphs are the spin column's halves,
     // from the same geometry the column paints with.
-    if (editor_) {
-        record.field = PartGeometry::from_bounds((*editor_).committed_arranged_bounds());
+    if (editor_part()) {
+        record.field = PartGeometry::from_bounds((*editor_part()).committed_arranged_bounds());
     }
-    if (spinner_) {
-        // spinner_ is the SpinButtons initialize_control_tree made.
-        const SpinPartGeometry spin = spin_part_geometry(static_cast<const SpinButtons&>(*spinner_));
+    if (spinner_part()) {
+        // spinner_part() is the SpinButtons make_parts made.
+        const SpinPartGeometry spin = spin_part_geometry(static_cast<const SpinButtons&>(*spinner_part()));
         record.increment_arrow = spin.upper_arrow;
         record.decrement_arrow = spin.lower_arrow;
         record.increment_glyph = spin.upper_glyph;
@@ -968,8 +965,8 @@ void NumericUpDown::prepare_write(const decltype(text_alignment)&, HorizontalAli
 }
 
 void NumericUpDown::written(const decltype(text_alignment)&) {
-    if (editor_) {
-        (*editor_).text_alignment = text_alignment.read();
+    if (editor_part()) {
+        (*editor_part()).text_alignment = text_alignment.read();
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }
