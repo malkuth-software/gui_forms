@@ -330,8 +330,7 @@ bool DataGridView::sized_by_cells() const {
 }
 
 void DataGridView::values_changed() {
-    auto_size_stale_ = true;
-    row_auto_size_stale_ = true;
+    size_validity_.content_changed();
     // A column sized by its cells may change width, and rows sized by
     // their cells height: lay the grid out again.
     if (sized_by_cells()) {
@@ -351,8 +350,7 @@ void DataGridView::cell_changed(const CellKey& key) {
         values_changed();
         return;
     }
-    auto_size_stale_ = true;
-    row_auto_size_stale_ = true;
+    size_validity_.content_changed();
     const ContentItemKey cell{static_cast<std::uint64_t>((*placed.value()).row.value),
                               static_cast<std::uint64_t>((*placed.value()).column)};
     cells_region_.note_item(cell, Dirty::paint | Dirty::semantics);
@@ -502,7 +500,7 @@ void DataGridView::apply_auto_sizes() {
     const double scale = effective_text_scale();
     if (scale != auto_size_scale_) {
         auto_size_scale_ = scale;
-        auto_size_stale_ = true;
+        size_validity_.widths_changed();
     }
     const std::uint64_t revision = structure_revision_;
     const GridLayout layout = grid_layout();
@@ -517,7 +515,7 @@ void DataGridView::apply_auto_sizes() {
         }
         // Widths from every row or the header change only with the grid's
         // content; widths from the rows shown change with every scroll.
-        if (!measures(mode) || (!auto_size_stale_ && !displayed_only(mode))) {
+        if (!measures(mode) || (!size_validity_.widths_stale() && !displayed_only(mode))) {
             continue;
         }
         const stxlib::Optional<double> width = automatic_width(column, mode, layout);
@@ -529,7 +527,7 @@ void DataGridView::apply_auto_sizes() {
         }
         columns_placed_changed();
     }
-    auto_size_stale_ = false;
+    size_validity_.widths_applied();
     if (fills) {
         distribute_fill_width();
     }
@@ -769,7 +767,7 @@ void DataGridView::apply_row_auto_sizes() {
     const double scale = effective_text_scale();
     if (scale != row_auto_size_scale_) {
         row_auto_size_scale_ = scale;
-        row_auto_size_stale_ = true;
+        size_validity_.row_sizes_changed();
     }
     // Wrapped cells' heights follow their columns' widths, automatic ones
     // included.
@@ -782,13 +780,14 @@ void DataGridView::apply_row_auto_sizes() {
         for (std::size_t column = 0U; column < columns_.size(); ++column) {
             row_auto_size_widths_[column] = columns_[column].width;
         }
-        row_auto_size_stale_ = true;
+        size_validity_.row_sizes_changed();
     }
     const std::size_t count = row_count();
     const DataGridViewAutoSizeRowMode each = row_mode(auto_size_rows_mode.read());
     const std::uint64_t revision = structure_revision_;
     if (!displayed_rows_only(auto_size_rows_mode.read())) {
-        if (!row_auto_size_stale_ && row_heights_.count() == count && row_heights_.default_height() == row_height.read()) {
+        if (!size_validity_.row_sizes_stale() && row_heights_.count() == count &&
+            row_heights_.default_height() == row_height.read()) {
             return;
         }
         // Every row measured, and the index built from the heights at once.
@@ -804,8 +803,8 @@ void DataGridView::apply_row_auto_sizes() {
             }
         }
         row_heights_.reset(count, row_height.read(), row_height_scratch_);
-        row_heights_stale_ = false;
-        row_auto_size_stale_ = false;
+        row_index_validity_.resolved();
+        size_validity_.row_sizes_applied();
         return;
     }
     // The displayed modes: from the first displayed row down, each row
@@ -838,7 +837,7 @@ void DataGridView::apply_row_auto_sizes() {
             row_heights_.set_height(position, *height.value());
         }
     }
-    row_auto_size_stale_ = false;
+    size_validity_.row_sizes_applied();
 }
 
 void DataGridView::prepare_write(const decltype(auto_size_rows_mode)&, DataGridViewAutoSizeRowsMode& incoming) {
@@ -1165,11 +1164,18 @@ const DataGridViewRowHeights& DataGridView::row_heights() const {
     // Heights below the minimum row height are laid out at it.
     const double minimum = minimum_row_height.read();
     const double default_height = std::max(row_height.read(), minimum);
-    const bool current = !row_heights_stale_ && row_heights_.count() == count &&
+    const bool current = !row_index_validity_.stale() && row_heights_.count() == count &&
                          row_heights_.default_height() == default_height;
     if (current) {
         return row_heights_;
     }
+    return resolve_row_heights(count, minimum, default_height);
+}
+
+// The lazy step of row_heights: the index built again from the rows' own
+// heights, the one write a const query makes (the cache is mutable).
+const DataGridViewRowHeights& DataGridView::resolve_row_heights(const std::size_t count, const double minimum,
+                                                                const double default_height) const {
     // Each own height at its row's present position; rows gone are skipped
     // (drop_missing_rows erases them).
     row_height_scratch_.clear();
@@ -1182,13 +1188,13 @@ const DataGridViewRowHeights& DataGridView::row_heights() const {
         row_height_scratch_.push_back(given);
     }
     row_heights_.reset(count, default_height, row_height_scratch_);
-    row_heights_stale_ = false;
+    row_index_validity_.resolved();
     return row_heights_;
 }
 
 void DataGridView::rows_changed() {
-    row_heights_stale_ = true;
-    row_auto_size_stale_ = true;
+    row_index_validity_.invalidate();
+    size_validity_.row_sizes_changed();
     structure_changed();
 }
 
