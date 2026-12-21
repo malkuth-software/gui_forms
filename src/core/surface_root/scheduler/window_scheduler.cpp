@@ -518,6 +518,30 @@ void SurfaceRoot::cancel_frame_requests() {
     frame_requests_.cancel_all();
 }
 
+detail::ScheduledFrameRequest& SurfaceRoot::FrameRequestSchedule::newest() const noexcept { return *list_.back(); }
+
+void SurfaceRoot::FrameRequestSchedule::admit(std::shared_ptr<detail::ScheduledFrameRequest> request) {
+    list_.push_back(std::move(request));
+}
+
+void SurfaceRoot::FrameRequestSchedule::cancel_all() noexcept {
+    for (const std::shared_ptr<detail::ScheduledFrameRequest>& request : list_) {
+        (*request).disconnect();
+    }
+    list_.clear();
+}
+
+void SurfaceRoot::FrameRequestSchedule::forget_disconnected() noexcept {
+    FrameRequestList::iterator request = list_.begin();
+    while (request != list_.end()) {
+        if (!(*(*request)).connected()) {
+            request = list_.erase(request);
+        } else {
+            ++request;
+        }
+    }
+}
+
 void SurfaceRoot::set_occluded(bool occluded, FrameTime) {
     require_root_thread("occlusion transition");
     host_occluded_ = occluded;

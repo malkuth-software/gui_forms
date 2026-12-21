@@ -5595,27 +5595,15 @@ private:
         // No room for another request (maximum_scheduled_frame_requests).
         [[nodiscard]] bool full() const noexcept { return list_.size() >= maximum_scheduled_frame_requests; }
         // The newest request (after an admit).
-        [[nodiscard]] detail::ScheduledFrameRequest& newest() const noexcept { return *list_.back(); }
+        [[nodiscard]] detail::ScheduledFrameRequest& newest() const noexcept;
         // `request` joins as the newest (the list may grow).
-        void admit(std::shared_ptr<detail::ScheduledFrameRequest> request) { list_.push_back(std::move(request)); }
-        // Every request is disconnected and forgotten.
-        void cancel_all() noexcept {
-            for (const std::shared_ptr<detail::ScheduledFrameRequest>& request : list_) {
-                (*request).disconnect();
-            }
-            list_.clear();
-        }
+        void admit(std::shared_ptr<detail::ScheduledFrameRequest> request);
+        // Every request is disconnected and forgotten. These four are out
+        // of line: ScheduledFrameRequest is complete only in the library's
+        // sources (window_scheduler.cpp).
+        void cancel_all() noexcept;
         // The disconnected requests are forgotten, the rest kept in order.
-        void forget_disconnected() noexcept {
-            FrameRequestList::iterator request = list_.begin();
-            while (request != list_.end()) {
-                if (!(*(*request)).connected()) {
-                    request = list_.erase(request);
-                } else {
-                    ++request;
-                }
-            }
-        }
+        void forget_disconnected() noexcept;
 
     private:
         FrameRequestList list_;
