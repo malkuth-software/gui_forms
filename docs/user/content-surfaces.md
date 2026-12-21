@@ -164,7 +164,8 @@ it as `Abi.content`.
   callback is not released.
 - **Retired slots.** Slots 3, 14 and 15 are retired: their fields
   (`retired_start_hosted`, `retired_hosted_input`, `retired_hosted_support`)
-  are always null, and the slot numbers are never reused.
+  take nothing and always return `GF_STATUS_REMOVED`, and the slot numbers
+  are never reused.
 - **Times are milliseconds,** at most `GF_CONTENT_MAXIMUM_WAIT_MS` (an hour).
   `sink_wait_for_request` blocks its caller, so calling it on the UI
   thread blocks the interface; nothing refuses the call.

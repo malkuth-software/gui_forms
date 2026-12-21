@@ -1457,13 +1457,19 @@ gf_status GF_CALL content_program_diagnostics(gf_object surface, gf_managed_diag
     return call_slot(program_diagnostics_slot, content_program_diagnostics_body, surface, diagnostics);
 }
 
+// The retired slots 3, 14 and 15 (hosted content): each answers that what
+// it served is gone, and changes nothing.
+gf_status GF_CALL content_retired_slot() noexcept {
+    return GF_STATUS_REMOVED;
+}
+
 constexpr gf_content_table table{
     .struct_size = sizeof(gf_content_table),
     .abi_minor = GF_ABI_MINOR,
     .open_content = &content_open_content,
     .close_content = &content_close_content,
     .start_program = &content_start_program,
-    .retired_start_hosted = nullptr,
+    .retired_start_hosted = &content_retired_slot,
     .terminate = &content_terminate,
     .set_termination_grace = &content_set_termination_grace,
     .set_stale_interval = &content_set_stale_interval,
@@ -1474,8 +1480,8 @@ constexpr gf_content_table table{
     .set_status_caption = &content_set_status_caption,
     .set_semantics = &content_set_semantics,
     .program_running = &content_program_running,
-    .retired_hosted_input = nullptr,
-    .retired_hosted_support = nullptr,
+    .retired_hosted_input = &content_retired_slot,
+    .retired_hosted_support = &content_retired_slot,
     .sink_publish = &content_sink_publish,
     .sink_heartbeat = &content_sink_heartbeat,
     .sink_publish_semantics = &content_sink_publish_semantics,
