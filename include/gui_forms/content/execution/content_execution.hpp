@@ -47,8 +47,8 @@ struct GUI_FORMS_API ContentBudget final {
 class GUI_FORMS_API ContentExecution final {
 public:
     [[nodiscard]] static ContentExecution managed_thread(ContentBudget budget = ContentBudget{}) noexcept;
-    // For GUI.Forms' own content (DataGridViewCellsContent, the plot's live
-    // content).
+    // For GUI.Forms' own content (DataGridViewCellsContent without a text
+    // provider, the plot's live content).
     [[nodiscard]] static ContentExecution gui_forms_thread(const detail::LibraryThreadKey& key) noexcept;
 
     [[nodiscard]] ContentThread thread() const noexcept { return thread_; }

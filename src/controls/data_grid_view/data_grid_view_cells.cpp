@@ -431,7 +431,7 @@ Control::Ptr DataGridViewCellsContent::build_root() {
 DataGridViewCellsTextProvider::~DataGridViewCellsTextProvider() = default;
 
 ContentExecution DataGridViewCellsContent::execution() const {
-    const ContentExecution result = detail::library_thread();
+    const ContentExecution result = provider_ ? ContentExecution::managed_thread() : detail::library_thread();
     return result;
 }
 

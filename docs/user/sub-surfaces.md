@@ -181,7 +181,9 @@ there.
 ## Used by
 
 `DataGridView`'s cells region (`cells_on_sub_surface`) and `PlotView`'s live
-plot. Pocket Reference's speed mockups in
+plot. Both run on a GUI.Forms thread, except a cells region with a text
+provider (`set_cells_text_provider`): the provider is your code, so that
+region runs on a ManagedThread. Pocket Reference's speed mockups in
 [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit)
 (`pocket_reference/src/mockups/speed_stage.cpp`) are the smallest complete
 pattern: a content that starts its clock in `root_started`, a stage
