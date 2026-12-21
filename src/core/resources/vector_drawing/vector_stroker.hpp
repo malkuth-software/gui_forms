@@ -36,10 +36,11 @@ namespace gui_forms::detail {
 // positive) and the offset into them, the chord tolerance for arcs, and
 // the length of one device pixel in the stroke's space (1 over the most the
 // stroke-to-device map stretches; 0 when the stroke is not for a device).
-// A dash pattern shorter than a device pixel cannot be shown: it collapses
-// to one pixel, its lengths and offset scaled together so each dash keeps
-// its share, and a contour makes at most as many dashes as the pixels it
-// crosses rather than one per authored dash.
+// A dash pattern shorter than a device pixel reads as a continuous line at
+// reduced coverage, and is drawn that way: the contour is stroked solid and
+// coverage_scale() is the pattern's duty (its on length over its length),
+// which the caller applies to the outline's coverage or opacity. Bounded
+// work, and close to the averaged pixels of the dashes it stands for.
 struct VectorStrokeShape final {
     double half_width{0.5};
     stx_svg::LineJoin join{stx_svg::LineJoin::miter};
@@ -73,6 +74,9 @@ public:
         return view;
     }
     std::span<const FlattenedContour> contours() const&& = delete;
+    // The coverage the last outline is drawn at: 1, or a sub-pixel dash
+    // pattern's duty when it was stroked solid in the pattern's place.
+    [[nodiscard]] double coverage_scale() const noexcept { return coverage_scale_; }
     // The outline as path verbs and points into `verbs` and `path_points`
     // (cleared first): a move, lines and a close a polygon.
     void outline_path(std::vector<PaintPathVerb>& verbs, std::vector<Point>& path_points) const;
@@ -98,9 +102,7 @@ private:
     // contour to join it to the last, and the current one.
     std::vector<Point> first_piece_{};
     std::vector<Point> piece_{};
-    // The dash lengths a stroke uses: the shape's, or them scaled up to a
-    // device pixel.
-    std::vector<double> dashes_{};
+    double coverage_scale_{1.0};
 };
 
 } // namespace gui_forms::detail

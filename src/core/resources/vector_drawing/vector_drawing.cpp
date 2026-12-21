@@ -835,13 +835,16 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
         return;
     }
     const PaintPathView outline{outline_verbs_, outline_points_};
+    // A sub-pixel dash pattern was stroked solid: drawn at its duty.
+    stx_svg::Draw shown = item;
+    shown.opacity = static_cast<float>(static_cast<double>(item.opacity) * stroker_.coverage_scale());
     if (!gradient) {
-        painter_.fill_path(outline, paint_colour(paint, static_cast<double>(item.opacity)), PolygonFillRule::nonzero);
+        painter_.fill_path(outline, paint_colour(paint, static_cast<double>(shown.opacity)), PolygonFillRule::nonzero);
         return;
     }
     painter_.save();
     painter_.clip_path(outline, PolygonFillRule::nonzero);
-    paint_gradient(item, detail::vector_multiply(map, detail::vector_map_of(paint.map)), paint_path_bounds(outline));
+    paint_gradient(shown, detail::vector_multiply(map, detail::vector_map_of(paint.map)), paint_path_bounds(outline));
     painter_.restore();
 }
 
@@ -1051,6 +1054,8 @@ void PainterPlayer::add_content(const stx_svg::Draw& item, const double opacity,
         if (!stroke_outline(item, map)) {
             return;
         }
+        // A sub-pixel dash pattern was stroked solid: drawn at its duty.
+        shape.opacity = shape.opacity * stroker_.coverage_scale();
         std::shared_ptr<HeldOutline> held = detail::make_library_shared<HeldOutline>();
         (*held).verbs = outline_verbs_;
         (*held).points = outline_points_;

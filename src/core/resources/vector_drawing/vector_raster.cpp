@@ -516,6 +516,15 @@ PixelBox Rasterizer::stroke_coverage(const stx_svg::Draw& draw, const detail::Ve
         outline_[index] = detail::vector_apply(from_stroke, outline[index]);
     }
     const PixelBox box = fill_coverage(outline_, stroker_.contours(), PolygonFillRule::nonzero);
+    // A sub-pixel dash pattern, stroked solid: its coverage at the duty.
+    const double scale = stroker_.coverage_scale();
+    if (scale != 1.0) {
+        for (std::size_t y = box.top; y < box.bottom; ++y) {
+            for (std::size_t x = box.left; x < box.right; ++x) {
+                coverage_[y * width_ + x] *= scale;
+            }
+        }
+    }
     return box;
 }
 
