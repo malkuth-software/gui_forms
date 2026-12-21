@@ -754,7 +754,7 @@ void Ribbon::set_tabs(std::vector<RibbonTabSpec> tabs, std::vector<RibbonTabSetS
     selected_tab_.reset();
     last_core_tab_.reset();
     first_group_ = 0U;
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::definition_changed);
     // The press on a part of the old definition goes; File's and help's stay.
     drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::group_button, Hit::Kind::tab,
                 Hit::Kind::scroll_left, Hit::Kind::scroll_right});
@@ -903,7 +903,7 @@ void Ribbon::select_tab(std::size_t tab, SelectionCause cause) {
     advance_layout_revision();
     first_group_ = 0U;
     advance_layout_revision();
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::tab_selected);
     drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::group_button});
     const Stop* const held_stop = stop_.value();
     if (held_stop != nullptr && !(*held_stop).on_tab_row()) {
@@ -926,7 +926,7 @@ void Ribbon::prepare_write(const decltype(minimized)&, bool& incoming) {
 }
 
 void Ribbon::written(const decltype(minimized)&) {
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::minimized_changed);
     const Stop* const held_stop = stop_.value();
     if (minimized.read() && held_stop != nullptr && !(*held_stop).on_tab_row()) {
         stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
@@ -1193,7 +1193,7 @@ void Ribbon::QuickAccessWatch::operator()(const QuickAccessToolbarPlacementChang
     if (!(*ribbon).is_alive()) {
         return;
     }
-    (*ribbon).hot_ = Hit{};
+    (*ribbon).set_hot(Hit{}, HotChange::quick_access_moved);
     (*ribbon).advance_layout_revision();
     (*ribbon).invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -1291,7 +1291,7 @@ void Ribbon::apply_plane_hiding() {
             stop_.set(Stop{StopKind::tab, selected_tab_.value_or(0U), {}});
         }
     }
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::plane_hidden);
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -2353,7 +2353,12 @@ Ribbon::Hit Ribbon::hit_test(const Layout& placed, Point local) const {
     return hit;
 }
 
-void Ribbon::set_hot(const Hit& hit) {
+void Ribbon::set_hot(const Hit& hit, const HotChange reason) {
+    if (reason != HotChange::pointer) {
+        // The caller repaints or rebuilds more than the parts.
+        hot_ = hit;
+        return;
+    }
     if (hot_.kind == hit.kind && hot_.index == hit.index && hot_.command == hit.command && hot_.zone == hit.zone) {
         return;
     }
@@ -2588,7 +2593,7 @@ void Ribbon::press(const Hit& hit, PointerEvent& event) {
         // sideways on selection, so the tab under the held pointer is hot
         // again and its dent shows until the release.
         if (is_alive() && pressed_at(Hit::Kind::tab, hit.index) && hot_.kind == Hit::Kind::none) {
-            set_hot(hit);
+            set_hot(hit, HotChange::pointer);
         }
     } else if (hit.kind == Hit::Kind::help) {
         stop_.set(Stop{StopKind::help, 0U, {}});
@@ -2686,7 +2691,7 @@ void Ribbon::release(const Hit& hit, PointerEvent& event) {
 
 void Ribbon::on_mouse_leave() {
     if (eligible_for_input()) {
-        set_hot(Hit{});
+        set_hot(Hit{}, HotChange::pointer);
     }
     Control::on_mouse_leave();
 }
@@ -2695,7 +2700,7 @@ void Ribbon::on_mouse_leave() {
 // ribbon sets it).
 void Ribbon::on_mouse_move(MouseEventArgs& arguments) {
     if (eligible_for_input()) {
-        set_hot(hit_test(layout(), arguments.location));
+        set_hot(hit_test(layout(), arguments.location), HotChange::pointer);
     }
     Control::on_mouse_move(arguments);
 }
@@ -2781,7 +2786,7 @@ void Ribbon::overlay_pointer(PointerEvent& event, Rect panel) {
         return;
     }
     if (event.action == PointerAction::leave) {
-        set_hot(Hit{});
+        set_hot(Hit{}, HotChange::pointer);
         return;
     }
     const ScaleFrame local_frame = (*group_overlay_).window_frame();
@@ -2789,7 +2794,7 @@ void Ribbon::overlay_pointer(PointerEvent& event, Rect panel) {
     const Layout placed = overlay_layout(panel);
     const Hit hit = hit_test(placed, local);
     if (event.action == PointerAction::move || event.action == PointerAction::enter) {
-        set_hot(hit);
+        set_hot(hit, HotChange::pointer);
         return;
     }
     if (event.button != PointerButton::primary) {
@@ -3636,7 +3641,7 @@ void Ribbon::finish_group_overlay() noexcept {
     overlay_stop_.reset();
     overlay_focused_ = false;
     drop_press({Hit::Kind::group_button});
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::group_overlay_closed);
     if (!is_alive()) {
         return;
     }
@@ -3781,7 +3786,7 @@ void Ribbon::popup_pointer(PointerEvent& event, Rect panel) {
         return;
     }
     if (event.action == PointerAction::leave) {
-        set_hot(Hit{});
+        set_hot(Hit{}, HotChange::pointer);
         return;
     }
     const ScaleFrame local_frame = (*plane_popup_).window_frame();
@@ -3789,7 +3794,7 @@ void Ribbon::popup_pointer(PointerEvent& event, Rect panel) {
     const Layout placed = popup_layout(panel);
     const Hit hit = hit_test(placed, local);
     if (event.action == PointerAction::move || event.action == PointerAction::enter) {
-        set_hot(hit);
+        set_hot(hit, HotChange::pointer);
         return;
     }
     if (event.button != PointerButton::primary) {
@@ -3841,7 +3846,7 @@ bool Ribbon::show_plane_popup() {
     // before it leaves, the hosted controls back in the ribbon.
     FocusScopeId scope{};
     try {
-        hot_ = Hit{};
+        set_hot(Hit{}, HotChange::plane_popup_opened);
         const std::size_t tab = *selected_tab_.value();
         (*plane_popup_).accessible_name = parse_mnemonic_text(tabs_[tab].text).display_text;
         // The selected tab's hosted controls move into the popup, in record order.
@@ -3936,7 +3941,7 @@ void Ribbon::finish_plane_popup() noexcept {
     overlay_focused_ = false;
     move_hosted_to_ribbon(plane_popup_);
     drop_press({Hit::Kind::command, Hit::Kind::launcher, Hit::Kind::scroll_left, Hit::Kind::scroll_right});
-    hot_ = Hit{};
+    set_hot(Hit{}, HotChange::plane_popup_closed);
     if (!is_alive()) {
         return;
     }
@@ -4830,7 +4835,7 @@ void Ribbon::written(const decltype(help_button_visible)&) {
     if (!help_button_visible.read()) {
         drop_press({Hit::Kind::help});
         if (hot_.kind == Hit::Kind::help) {
-            hot_ = Hit{};
+            set_hot(Hit{}, HotChange::help_hidden);
         }
         if (holds(stop_, Stop{StopKind::help, 0U, {}})) {
             const StopKind fallback = selected_tab_.present() ? StopKind::tab : StopKind::application;

@@ -475,7 +475,7 @@ public:
     void forget_capsule(HostWindowId window);
     // A layer was moved, shown, hidden, restacked or changed state: the
     // next turn composes the difference.
-    void scene_changed() noexcept { scene_dirty_ = true; }
+    void scene_changed() noexcept { scene_request_.request(); }
     // Begins a nested modal loop for `modal`: the desk blocks every window
     // it does not own, and a press held on a window now blocked no longer
     // keeps the pointer, so the modal window takes the release and later
@@ -635,7 +635,21 @@ private:
     std::uint64_t dialog_tickets_{};
     std::uint64_t drag_sessions_{};
     std::uint64_t private_windows_{};
-    bool scene_dirty_{true};
+    // The compose the scene owes (scattered reads, ordered writes): every
+    // change requests it (request), next_deadline reads it, and compose
+    // takes it at its settle (take), before it composes, so a request made
+    // while composing (a failed acquire or present) stays for the next
+    // turn. True at first: the first turn composes.
+    class SceneRequest final {
+    public:
+        void request() noexcept { requested_ = true; }
+        [[nodiscard]] bool pending() const noexcept { return requested_; }
+        void take() noexcept { requested_ = false; }
+
+    private:
+        bool requested_{true};
+    };
+    SceneRequest scene_request_{};
     bool frames_wanted_{};
     // The host still reads the last present (SurfacePresentResult::pending).
     bool present_pending_{};

@@ -1494,7 +1494,7 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
         gui_forms::detail::make_library_shared<NativeWindow>(*this, std::move(entry), window_id, content, initial);
     windows.push_back(window);
     (*window).attach();
-    scene_dirty_ = true;
+    scene_request_.request();
     return window;
 }
 
@@ -1529,7 +1529,7 @@ NativeWindow* Runtime::keyboard_window() noexcept {
 
 void Runtime::activation_moved(HostWindowId before) {
     const HostWindowId after = desk.active();
-    scene_dirty_ = true;
+    scene_request_.request();
     if (before == after) {
         return;
     }
@@ -1552,7 +1552,7 @@ void Runtime::activation_moved(HostWindowId before) {
 void Runtime::activate(HostWindowId target, bool takes_focus) {
     const HostWindowId before = desk.active();
     const HostWindowId after = desk.activate(target, takes_focus);
-    scene_dirty_ = true;
+    scene_request_.request();
     if (before == after) {
         NativeWindow* same = window(after);
         if (same != nullptr) {
@@ -1600,7 +1600,7 @@ bool Runtime::maximize_window(HostWindowId target) {
         (*found).apply_content(*placed);
     }
     (*found).refresh_chrome();
-    scene_dirty_ = true;
+    scene_request_.request();
     return true;
 }
 
@@ -1618,7 +1618,7 @@ bool Runtime::restore_window(HostWindowId target) {
         (*found).apply_content(*placed);
     }
     (*found).refresh_chrome();
-    scene_dirty_ = true;
+    scene_request_.request();
     if (was_minimized) {
         static_cast<void>((*found).dispatch(HostOcclusionEvent{host_hidden}));
         if (windowing && (*windowing).live(target)) {
@@ -1645,7 +1645,7 @@ void Runtime::show_cursor(CursorKind cursor) {
         return;
     }
     cursor_kind_ = cursor;
-    scene_dirty_ = true;
+    scene_request_.request();
 }
 
 void Runtime::damage_surface() noexcept {
@@ -1653,7 +1653,7 @@ void Runtime::damage_surface() noexcept {
     // at the gate.
     const Rect whole{0.0, 0.0, extent.width, extent.height};
     gui_forms::detail::call_failing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
-    scene_dirty_ = true;
+    scene_request_.request();
 }
 
 void Runtime::reclaim() {
@@ -1665,12 +1665,12 @@ void Runtime::reclaim() {
             continue;
         }
         windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));
-        scene_dirty_ = true;
+        scene_request_.request();
     }
 }
 
 std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool& immediate) {
-    bool work = scene_dirty_;
+    bool work = scene_request_.pending();
     for (std::size_t index = 0U; index < windows.size() && !work; ++index) {
         if ((*windows[index]).has_compose_work()) {
             work = true;
@@ -2027,7 +2027,7 @@ void Runtime::compose() {
     scrolling_damage_.clear();
     moved_areas_.clear();
     gather_damage();
-    scene_dirty_ = false;
+    scene_request_.take();
     if (surface_damage_.empty() && scrolling_.empty()) {
         composed_quads_ = quads_;
         composed_tabs_ = tabs_;
@@ -2061,7 +2061,7 @@ void Runtime::compose() {
         for (std::size_t index = 0U; index < waiting.size(); ++index) {
             surface_damage_.add(waiting[index]);
         }
-        scene_dirty_ = true;
+        scene_request_.request();
         return;
     }
     // The grant is the only name of the buffer's pixels: compose writes
@@ -2140,7 +2140,7 @@ void Runtime::compose() {
                                      static_cast<double>(area.right - area.left) / scale,
                                      static_cast<double>(area.bottom - area.top) / scale});
         }
-        scene_dirty_ = true;
+        scene_request_.request();
         break;
     }
 }
@@ -2477,7 +2477,7 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
     pointer_position = point;
     if (!host.draws_cursor()) {
         cursor_inside_ = action != SurfacePointerAction::leave;
-        scene_dirty_ = true;
+        scene_request_.request();
     }
     // A capsule press owns the pointer until its release, a capsule move
     // included (it is a frame drag the capsule steers).

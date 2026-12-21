@@ -856,8 +856,7 @@ bool DataGridView::set_cell_value(DataGridViewRowPosition row, std::size_t colum
 
 void DataGridView::structure_changed() {
     ++structure_revision_;
-    auto_size_stale_ = true;
-    row_auto_size_stale_ = true;
+    size_validity_.content_changed();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -871,7 +870,7 @@ void DataGridView::reset_row_state() {
     pressed_cell_.reset();
     visited_links_.clear();
     own_row_heights_.clear();
-    row_heights_stale_ = true;
+    row_index_validity_.invalidate();
     first_row_ = 0U;
     cell_errors_.clear();
     row_errors_.clear();
@@ -1377,7 +1376,7 @@ void DataGridView::set_column_header_text(std::size_t column, std::string text) 
     }
     columns_[column].header_text = std::move(text);
     // A header-sized column measures its header again.
-    auto_size_stale_ = true;
+    size_validity_.widths_changed();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics);
 }
 
@@ -1612,7 +1611,7 @@ void DataGridView::prepare_write(const decltype(minimum_row_height)&, double& in
 }
 
 void DataGridView::written(const decltype(minimum_row_height)&) {
-    row_heights_stale_ = true;
+    row_index_validity_.invalidate();
     structure_changed();
 }
 
@@ -2703,7 +2702,7 @@ void DataGridView::set_row_height_at(DataGridViewRowPosition row, double height)
         return;
     }
     // The index takes the one change in place, unless it is rebuilt anyway.
-    if (!row_heights_stale_ && row_heights_.count() == row_count()) {
+    if (!row_index_validity_.stale() && row_heights_.count() == row_count()) {
         row_heights_.set_height(row.value, height);
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -2726,7 +2725,7 @@ void DataGridView::reset_row_height_at(DataGridViewRowPosition row) {
     if (auto_size_rows_mode.read() != DataGridViewAutoSizeRowsMode::none || before == row_height.read()) {
         return;
     }
-    if (!row_heights_stale_ && row_heights_.count() == row_count()) {
+    if (!row_index_validity_.stale() && row_heights_.count() == row_count()) {
         row_heights_.set_height(row.value, row_height.read());
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -2856,7 +2855,7 @@ void DataGridView::on_horizontal_scroll(double value) {
 }
 
 bool DataGridView::scroll_copy_allowed() const {
-    if (cells_host_ || row_heights_stale_) {
+    if (cells_host_ || row_index_validity_.stale()) {
         return false;
     }
     if (auto_size_rows_mode.read() != DataGridViewAutoSizeRowsMode::none) {

@@ -1,5 +1,6 @@
 #include "gui_forms/controls/up_down_base.hpp"
 #include "../../basic/basic_control_rendering.hpp"
+#include "spin_buttons.hpp"
 
 #include <algorithm>
 #include <span>
@@ -64,6 +65,22 @@ stxlib::Optional<double> UpDownBase::first_baseline(const double width) {
 stxlib::Optional<double> UpDownBase::last_baseline(const double width) {
     const stxlib::Optional<double> single = first_baseline(width);
     return single;
+}
+
+void UpDownBase::make_editor() {
+    const std::string prefix(stable_id().value());
+    editor_ = make_control<TextBox>(StableId(prefix + ".editor"));
+    (*editor_).border_style = BorderStyle::none;
+}
+
+void UpDownBase::make_spinner() {
+    const std::string prefix(stable_id().value());
+    spinner_ = make_control<SpinButtons>(StableId(prefix + ".spinner"));
+}
+
+void UpDownBase::attach_parts() {
+    add_child(editor_);
+    add_child(spinner_);
 }
 
 } // namespace gui_forms

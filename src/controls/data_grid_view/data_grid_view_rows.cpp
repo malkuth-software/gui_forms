@@ -204,11 +204,10 @@ void DataGridView::written(const decltype(rows)&, const CollectionEdit& edit) {
         break;
     }
     ++structure_revision_;
-    auto_size_stale_ = true;
-    row_auto_size_stale_ = true;
+    size_validity_.content_changed();
     Dirty effects = Dirty::arrange | Dirty::hit_test | Dirty::semantics;
     if (edit.structural()) {
-        row_heights_stale_ = true;
+        row_index_validity_.invalidate();
         effects |= Dirty::measure;
     }
     invalidate(effects);

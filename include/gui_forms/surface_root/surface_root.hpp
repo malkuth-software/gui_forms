@@ -45,6 +45,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <algorithm>
 #include <array>
 #include <compare>
 #include <cstddef>
@@ -787,6 +788,300 @@ struct GUI_FORMS_API PaintControlCheckpoint final {
 };
 using PaintControlCheckpointList = std::vector<PaintControlCheckpoint>;
 
+// A surface root's frame cycle (scattered reads, ordered writes): the
+// paint phase, whether a host frame is open, and the revisions a frame
+// moves through, as one state whose only mutators are the named
+// transitions below; everything else reads. Write, record, settle,
+// present: a change touches the content revision (touch_paint), a frame
+// opens (open_frame) and its pass renders a revision (begin_paint,
+// rendered), and a receipt presents it (presented). Between transitions:
+//   - presented_revision <= rendered_revision <= content_revision: a pass
+//     renders at most the content it began with (lease_revision), and a
+//     receipt is accepted only for a rendered revision (notify_presented);
+//   - a routine's touch while the engines describe is owed to the next
+//     frame: the touch revision is present only from that touch until the
+//     next frame advances (advance_frame), and a pass begun meanwhile
+//     renders the revision before it (lease_revision);
+//   - presenting lies inside a pass or a capture (detail::PaintPhase and
+//     its helpers fail fast otherwise);
+//   - damage handed to the host (damage_handed_out) is presented by that
+//     paint's receipt: until a pass renders, the unchanged revision is not
+//     presented (may_present_unchanged).
+// The generation floor is the display generation when the open frame
+// began (never above the current one); it is kept after the frame closes
+// (a capture between frames reads the last frame's).
+class GUI_FORMS_API FrameCycle final {
+public:
+    // ---- reads ----
+    [[nodiscard]] PaintPhase phase() const noexcept { return phase_; }
+    [[nodiscard]] bool in_paint() const noexcept { return paint_phase_in_paint(phase_); }
+    [[nodiscard]] bool frame_open() const noexcept { return frame_open_; }
+    [[nodiscard]] std::uint64_t generation_floor() const noexcept { return generation_floor_; }
+    // The display generation: each chunk recorded for the retained tree
+    // takes the next one (next_display_generation); window pieces and
+    // transient chunks are recorded at the current one.
+    [[nodiscard]] std::uint64_t display_generation() const noexcept { return display_generation_; }
+    [[nodiscard]] std::uint64_t content_revision() const noexcept { return content_revision_; }
+    [[nodiscard]] std::uint64_t rendered_revision() const noexcept { return rendered_revision_; }
+    [[nodiscard]] std::uint64_t presented_revision() const noexcept { return presented_revision_; }
+    [[nodiscard]] bool damage_awaiting_paint() const noexcept { return damage_awaiting_paint_; }
+    // Content changed while a pass rendered (or a pass was deferred or
+    // abandoned): the next pass is owed.
+    [[nodiscard]] bool dirty_after_render() const noexcept { return dirty_after_render_; }
+    [[nodiscard]] bool routine_touched() const noexcept { return routine_touch_.has_value(); }
+    // The revision a pass begun now renders: the one before a routine's
+    // touch in this frame's describe, else the content revision.
+    [[nodiscard]] std::uint64_t lease_revision() const noexcept {
+        return routine_touch_.has_value() ? *routine_touch_ : content_revision_;
+    }
+    // Whether content moved since the pass that renders `lease` began.
+    [[nodiscard]] bool changed_since(const std::uint64_t lease) const noexcept {
+        return dirty_after_render_ || content_revision_ != lease;
+    }
+    // Whether an unchanged revision may be presented without a paint: no
+    // damage handed out unpainted, no pass running, content past the
+    // rendered revision and that one presented (present_unchanged_revision
+    // also asks that no paint be pending).
+    [[nodiscard]] bool may_present_unchanged() const noexcept {
+        return !damage_awaiting_paint_ && !in_paint() && content_revision_ != rendered_revision_ &&
+            rendered_revision_ == presented_revision_;
+    }
+
+    // ---- transitions ----
+    // Paint was touched (touch_paint): a new content revision; while the
+    // engines describe (`describing`) and no pass runs, the first touch
+    // keeps the revision before it; in a pass, the pass ends dirty.
+    void touch_paint(const bool describing) noexcept {
+        if (describing && !in_paint() && !routine_touch_.has_value()) {
+            routine_touch_ = content_revision_;
+        }
+        ++content_revision_;
+        if (in_paint()) {
+            dirty_after_render_ = true;
+        }
+    }
+    // A new frame's bits advance: a routine's touch in the last describe is
+    // this frame's work.
+    void advance_frame() noexcept { routine_touch_.reset(); }
+    // A host frame opens unless one is open, at the current display
+    // generation (its floor).
+    void open_frame() noexcept {
+        if (!frame_open_) {
+            generation_floor_ = display_generation_;
+        }
+        frame_open_ = true;
+    }
+    // A retained chunk is recorded: the generation it takes.
+    [[nodiscard]] std::uint64_t next_display_generation() noexcept { return ++display_generation_; }
+    // An abandoned pass's chunks came back: the generation returns to
+    // `before`, the one the pass began at.
+    void restore_display_generation(const std::uint64_t before) noexcept { display_generation_ = before; }
+    // The damage of the open frame went to the host to paint.
+    void damage_handed_out() noexcept { damage_awaiting_paint_ = true; }
+    // A pass asked for while routines run: deferred, owed.
+    void defer_paint() noexcept { dirty_after_render_ = true; }
+    // The window's pass begins (not reentrant: fails fast inside another);
+    // it starts dirty when a routine's touch is owed to the next frame.
+    void begin_paint() noexcept {
+        phase_ = paint_phase_begun(phase_, PaintPhase::painting);
+        dirty_after_render_ = routine_touch_.has_value();
+    }
+    // A capture's lease begins and ends.
+    void begin_capture() noexcept { phase_ = paint_phase_begun(phase_, PaintPhase::capturing); }
+    void end_capture() noexcept { phase_ = PaintPhase::idle; }
+    // The handover: presenting begins inside the pass or capture, and ends
+    // with it (or on any other exit).
+    void begin_presenting() noexcept { phase_ = paint_phase_presented(phase_); }
+    void end_presenting() noexcept { phase_ = paint_phase_unpresented(phase_); }
+    // The completed pass ends, and the frame with it.
+    void end_paint() noexcept {
+        phase_ = PaintPhase::idle;
+        frame_open_ = false;
+    }
+    // The completed pass rendered `lease` (its lease_revision); the damage
+    // handed out is painted.
+    void rendered(const std::uint64_t lease) noexcept {
+        rendered_revision_ = lease;
+        damage_awaiting_paint_ = false;
+    }
+    // The pass was abandoned: it ends, and what it painted is owed again.
+    void abandon_paint() noexcept {
+        dirty_after_render_ = true;
+        phase_ = PaintPhase::idle;
+    }
+    // A receipt of `revision` was accepted (notify_presented checks it).
+    void presented(const std::uint64_t revision) noexcept { presented_revision_ = revision; }
+    // Nothing a paint can reach changed: the content revision counts as
+    // rendered and presented (after may_present_unchanged).
+    void present_unchanged() noexcept {
+        rendered_revision_ = content_revision_;
+        presented_revision_ = content_revision_;
+    }
+
+private:
+    PaintPhase phase_{PaintPhase::idle};
+    bool frame_open_{};
+    std::uint64_t generation_floor_{};
+    std::uint64_t display_generation_{};
+    std::uint64_t content_revision_{1U};
+    std::uint64_t rendered_revision_{};
+    std::uint64_t presented_revision_{};
+    bool damage_awaiting_paint_{};
+    bool dirty_after_render_{};
+    std::optional<std::uint64_t> routine_touch_{};
+};
+
+// What the current paint pass's frame batches counted, for its
+// FrameDrawCounts: written only through the operations below, by the
+// batch (begin_batch, the preparation and the state calls), the plan's
+// gather (Gather) and the draw (reused, rewritten); the pass reads them
+// into its counts and takes the ones that run across batches.
+class GUI_FORMS_API FramePassCounts final {
+public:
+    // ---- reads ----
+    [[nodiscard]] const FrameGenerateCounts& generated() const noexcept { return generated_; }
+    [[nodiscard]] const std::array<std::uint64_t, 16>& kinds() const noexcept { return kinds_; }
+    [[nodiscard]] std::uint64_t plan_placed() const noexcept { return plan_placed_; }
+    [[nodiscard]] std::uint64_t gather_touched() const noexcept { return gather_touched_; }
+    [[nodiscard]] std::uint64_t gathered() const noexcept { return gathered_; }
+    [[nodiscard]] std::uint64_t hidden() const noexcept { return hidden_; }
+    [[nodiscard]] double hidden_area() const noexcept { return hidden_area_; }
+    [[nodiscard]] std::uint64_t levels() const noexcept { return levels_; }
+    [[nodiscard]] bool planned() const noexcept { return planned_; }
+    [[nodiscard]] std::uint64_t chunks_prepared() const noexcept { return chunks_prepared_; }
+    [[nodiscard]] std::uint64_t prepare_nanoseconds() const noexcept { return prepare_nanoseconds_; }
+    [[nodiscard]] std::uint64_t state_calls() const noexcept { return state_calls_; }
+    [[nodiscard]] std::uint64_t entries_rewritten() const noexcept { return entries_rewritten_; }
+
+    // ---- operations ----
+    // A frame batch begins: Gather's and Generate's counts start again.
+    void begin_batch() noexcept {
+        generated_ = FrameGenerateCounts{};
+        kinds_.fill(0U);
+        gather_touched_ = 0U;
+        gathered_ = 0U;
+        hidden_ = 0U;
+        hidden_area_ = 0.0;
+        levels_ = 0U;
+        planned_ = false;
+    }
+    // Generate's counts, lent to the painter's draw_frame for one call.
+    [[nodiscard]] FrameGenerateCounts* lend_generated() noexcept { return &generated_; }
+    // The pass draws through the window's plan.
+    void drew_through_plan() noexcept { planned_ = true; }
+    // The plan placed `count` items (its lists' settle).
+    void placed(const std::uint64_t count) noexcept { plan_placed_ += count; }
+    // Gather's walk: what it touched and hid.
+    void gather_walked(const std::uint64_t touched, const std::uint64_t hidden, const double hidden_area) noexcept {
+        gather_touched_ += touched;
+        hidden_ += hidden;
+        hidden_area_ += hidden_area;
+    }
+    // Gather took an item of `kind` (an index below 16) at `level`.
+    void gathered_item(const std::size_t kind, const std::uint64_t level) noexcept {
+        ++kinds_[kind];
+        ++gathered_;
+        levels_ = std::max<std::uint64_t>(levels_, level + 1U);
+    }
+    // A chunk was prepared, and the time the preparation took.
+    void chunk_prepared() noexcept { ++chunks_prepared_; }
+    void prepared_for(const std::uint64_t nanoseconds) noexcept { prepare_nanoseconds_ += nanoseconds; }
+    // The draw's state calls (saves, translations, clips and restores).
+    void state_called(const std::uint64_t calls) noexcept { state_calls_ += calls; }
+    void begin_state_calls() noexcept { state_calls_ = 0U; }
+    // A chunk drawn that no engine recorded in this frame.
+    void chunk_reused() noexcept { ++chunks_reused_; }
+    // A rewrite wrote `count` draw entries.
+    void entries_written(const std::uint64_t count) noexcept { entries_rewritten_ += count; }
+    // The pass took its counts: the preparation's, and the plan's placed.
+    void take_preparation() noexcept {
+        chunks_prepared_ = 0U;
+        prepare_nanoseconds_ = 0U;
+    }
+    void take_placed() noexcept { plan_placed_ = 0U; }
+    [[nodiscard]] std::uint64_t take_reused() noexcept { return std::exchange(chunks_reused_, 0U); }
+    [[nodiscard]] std::uint64_t take_rewritten() noexcept { return std::exchange(entries_rewritten_, 0U); }
+
+private:
+    FrameGenerateCounts generated_{};
+    std::array<std::uint64_t, 16> kinds_{};
+    std::uint64_t plan_placed_{};
+    std::uint64_t gather_touched_{};
+    std::uint64_t gathered_{};
+    std::uint64_t hidden_{};
+    double hidden_area_{};
+    std::uint64_t levels_{};
+    bool planned_{};
+    std::uint64_t chunks_prepared_{};
+    std::uint64_t prepare_nanoseconds_{};
+    std::uint64_t state_calls_{};
+    std::uint64_t chunks_reused_{};
+    std::uint64_t entries_rewritten_{};
+};
+
+// The painter the chunks were last prepared with and its preparation
+// epoch (DisplayChunk::prepared_for): a new epoch for another painter, and
+// for each capture's framebuffer painter (a new one may sit where the last
+// one was freed). Epochs count up across windows from 1.
+class GUI_FORMS_API PreparationEpoch final {
+public:
+    [[nodiscard]] std::uint64_t epoch() const noexcept { return epoch_; }
+    // Whether chunks prepared before are stale for `painter`.
+    [[nodiscard]] bool stale_for(const Painter& painter) const noexcept {
+        return &painter != painter_ || capture_made_;
+    }
+    // A capture made its framebuffer: its painter is new.
+    void capture_framebuffer_made() noexcept { capture_made_ = true; }
+    // Preparation begins with `painter` at `epoch` (next_preparation_epoch).
+    void begin(const Painter& painter, const std::uint64_t epoch) noexcept {
+        painter_ = &painter;
+        epoch_ = epoch;
+        capture_made_ = false;
+    }
+
+private:
+    const Painter* painter_{};
+    std::uint64_t epoch_{};
+    bool capture_made_{};
+};
+
+// Whether the kept draw order is current (D-2): current, stale in one
+// subtree (a geometry change: rewritten in place from its nearest common
+// ancestor), or stale whole (a structural change: rebuilt). A subtree has
+// its slot only in that state; whole subsumes subtree.
+class GUI_FORMS_API DrawOrderValidity final {
+public:
+    [[nodiscard]] bool current() const noexcept { return state_ == State::current; }
+    [[nodiscard]] bool whole_stale() const noexcept { return state_ == State::whole_stale; }
+    [[nodiscard]] bool subtree_stale() const noexcept { return state_ == State::subtree_stale; }
+    // The stale subtree's root slot (subtree_stale only).
+    [[nodiscard]] tracker::Slot subtree_slot() const noexcept { return slot_; }
+
+    // A structural change: rebuild whole.
+    void mark_whole() noexcept { state_ = State::whole_stale; }
+    // A geometry change under `slot` while current.
+    void mark_subtree(const tracker::Slot slot) noexcept {
+        state_ = State::subtree_stale;
+        slot_ = slot;
+    }
+    // The stale subtree widens to `ancestor` (both changes under it).
+    void widen_subtree(const tracker::Slot ancestor) noexcept { slot_ = ancestor; }
+    // The subtree's rewrite ran: current when it rewrote, else stale whole.
+    // A whole staleness raised meanwhile stays.
+    void subtree_rewritten(const bool rewritten) noexcept {
+        if (state_ == State::subtree_stale) {
+            state_ = rewritten ? State::current : State::whole_stale;
+        }
+    }
+    // Rebuilt whole.
+    void rebuilt() noexcept { state_ = State::current; }
+
+private:
+    enum class State : std::uint8_t { current, subtree_stale, whole_stale };
+    State state_{State::whole_stale};
+    tracker::Slot slot_{};
+};
+
 // A surface root's paint and frame state (layer order, ruling C): the
 // paint pass's leases and revisions, the kept draw order, the frame batch,
 // the window's plan and what the last frame counted. The root holds one
@@ -804,16 +1099,14 @@ struct GUI_FORMS_API FrameState final {
     // tick (prepare_frame_in_shadow_frame), added to that tick's measure
     // against the paint budget (paint_timed) and zeroed there.
     std::uint64_t prepared_nanoseconds{};
-    // A host frame is open: take_damage began it (advance_frame_bits), and
-    // the completed paint pass that follows ends it. A paint with no frame
-    // open begins its own.
-    bool frame_open{};
+    // The frame cycle (FrameCycle): the paint phase, the open frame and
+    // its generation floor, and the revisions. A host frame is open from
+    // take_damage (advance_frame_bits) until the completed paint pass that
+    // follows; a paint with no frame open begins its own.
+    FrameCycle cycle{};
     // What the last completed paint pass drew (frame_draw_counts); written
     // at the end of paint_rectangles_in_frame.
     FrameDrawCounts frame_draw{};
-    // The state calls the draw walk issued in the current paint pass (its
-    // saves, translations, clips and restores, and the chunks' own).
-    std::uint64_t frame_state_calls{};
     // The kept draw order (D-2): one list per plane for the root's tree,
     // one list for the overlays (overlay by overlay, plane by plane). Owner:
     // this root; rebuilt by refresh_draw_order when draw_order_stale, the
@@ -826,25 +1119,19 @@ struct GUI_FORMS_API FrameState final {
     // A rewrite's scratch lists, reused (rewrite_draw_subtree).
     std::array<std::vector<detail::DrawEntry>, paint_plane_count> draw_scratch_cold{};
     std::array<std::vector<detail::DrawHot>, paint_plane_count> draw_scratch_hot{};
-    // The subtree whose geometry is stale (mark_draw_geometry_stale), when
-    // draw_geometry_stale; its slot, checked by generation.
-    detail::tracker::Slot draw_geometry_slot{};
-    bool draw_geometry_stale{};
-    // The entries the rewrites wrote since the last completed paint pass
-    // (FrameDrawCounts::entries_rewritten).
-    std::uint64_t draw_entries_rewritten{};
-    // The chunks the frame's batches prepared, and the time
-    // (FrameDrawCounts::chunks_prepared, prepare_nanoseconds).
-    std::uint64_t frame_chunks_prepared{};
-    // The painter the chunks were last prepared with and its preparation
-    // epoch (DisplayChunk::prepared_for): a new epoch for another painter,
-    // and for each capture's framebuffer painter (`preparing_capture`, set
-    // where a capture makes its framebuffer: a new one may sit where the
-    // last one was freed). Epochs count up across windows from 1.
-    const Painter* preparing_painter{};
-    std::uint64_t preparing_epoch{};
-    bool preparing_capture{};
-    std::uint64_t frame_prepare_nanoseconds{};
+    // Whether the draw order is current (DrawOrderValidity): rebuilt by
+    // refresh_draw_order when stale whole, rewritten when one subtree's
+    // geometry is stale (mark_draw_geometry_stale; its slot, checked by
+    // generation).
+    DrawOrderValidity draw_validity{};
+    // What the pass's batches, gather and draw counted (FramePassCounts):
+    // the entries the rewrites wrote since the last completed pass
+    // (FrameDrawCounts::entries_rewritten), the chunks prepared and the
+    // time, the state calls, the chunks reused, and Gather's and
+    // Generate's counts.
+    FramePassCounts pass{};
+    // The painter the chunks were last prepared with, and its epoch.
+    PreparationEpoch preparation{};
     // The host painter of the paint pass under way, which Gather asks
     // whether a live surface's newest frame covers
     // (live_surface_window_cover); null outside a pass's draw.
@@ -902,7 +1189,6 @@ struct GUI_FORMS_API FrameState final {
     std::vector<std::uint32_t> draw_first_entry{};
     std::vector<Rect> draw_bounds{};
     std::vector<std::uint32_t> draw_starts{};
-    bool draw_order_stale{true};
     // Descriptions found stale twice in a row (E-3 fix): counted, not owed
     // again until the control is next marked.
     std::uint64_t frame_stale_texts{};
@@ -919,18 +1205,6 @@ struct GUI_FORMS_API FrameState final {
     // in note_frame_plan_range) and placed in refresh_frame_plan.
     std::unique_ptr<detail::FramePlan, void (*)(detail::FramePlan*) noexcept> frame_plan{
     nullptr, &detail::destroy_frame_plan};
-    // What the current pass's Gather and Generate did (FrameDrawCounts),
-    // zeroed by begin_frame_batch: Generate's own counts (the batch lends
-    // them to draw_frame), and the plan's side.
-    FrameGenerateCounts frame_generated{};
-    std::array<std::uint64_t, 16> frame_kinds{};
-    std::uint64_t frame_plan_placed{};
-    std::uint64_t frame_gather_touched{};
-    std::uint64_t frame_gathered{};
-    std::uint64_t frame_hidden{};
-    double frame_hidden_area{};
-    std::uint64_t frame_levels{};
-    bool frame_planned{};
     // What the engines did in the last prepare_frame, for the counters:
     // controls described (routines run), presented again, and visited by
     // the describe loop (described, deferred or skipped).
@@ -941,23 +1215,20 @@ struct GUI_FORMS_API FrameState final {
     // display_chunks_rebuilt, paint_invalidations_consumed,
     // display_chunks_reused): chunks the describe and present engines
     // recorded and the marks they consumed since the last completed paint
-    // pass, and chunks that pass drew that no engine recorded in its frame.
-    // Recorded by the paint pass and zeroed there.
+    // pass (the chunks that pass drew that no engine recorded in its frame
+    // are pass.chunk_reused). Recorded by the paint pass and zeroed there.
     std::uint64_t engine_chunks_rebuilt{};
     std::uint64_t engine_invalidations_consumed{};
-    std::uint64_t frame_chunks_reused{};
-    // display_generation_ when the open frame began: a chunk of a later
-    // generation was recorded in this frame (not reused by its draw).
-    std::uint64_t frame_generation_floor{};
-    // The paint pass (PaintPhase): idle, the window's pass or a capture's
-    // lease, each before or after the handover. Presenting (structure
-    // refactor stage C, 2.3) begins when settle_for_presenting returns, in
-    // retained presenting at the surface's own scale, and ends with the
-    // frame's (or the capture's) presenting. In it no control code runs and
-    // no control memory is written; the pass also covers the specification
-    // before it. ensure_layout does not lay out while presenting and counts
+    // The paint pass is cycle.phase() (PaintPhase): idle, the window's pass
+    // or a capture's lease, each before or after the handover. Presenting
+    // (structure refactor stage C, 2.3) begins when settle_for_presenting
+    // returns, in retained presenting at the surface's own scale, and ends
+    // with the frame's (or the capture's) presenting. In it no control code
+    // runs and no control memory is written; the pass also covers the
+    // specification before it. A chunk of a later display generation than
+    // cycle.generation_floor() was recorded in this frame (not reused by
+    // its draw). ensure_layout does not lay out while presenting and counts
     // the read (layout_reads_while_presenting).
-    detail::PaintPhase paint_phase{detail::PaintPhase::idle};
     std::uint64_t layout_reads_while_presenting{};
     // Zero, except while a capture at another scale than the window's
     // records (CapturePaintLease): paint_recursive then records every
@@ -982,14 +1253,6 @@ struct GUI_FORMS_API FrameState final {
     std::vector<const Control*> recorded_ahead{};
     std::vector<Rect> painted_rectangles{};
     bool inline_with_theme_reported{};
-    std::uint64_t content_revision{1U};
-    std::uint64_t rendered_revision{};
-    std::uint64_t presented_revision{};
-    // take_damage handed the host a region no paint pass has rendered yet:
-    // that paint's receipt presents the revision, so present_unchanged_revision
-    // must not (set by a take_damage that returns damage, cleared when a
-    // paint pass renders).
-    bool damage_awaiting_paint{};
     std::uint64_t surface_epoch{1U};
     std::uint64_t paint_leases_started{};
     std::uint64_t paint_leases_completed{};
@@ -999,15 +1262,6 @@ struct GUI_FORMS_API FrameState final {
     std::uint64_t paint_wakes_coalesced{};
     std::uint64_t presentation_receipts_accepted{};
     std::uint64_t presentation_receipts_rejected{};
-    bool dirty_after_render{};
-    // A routine touched paint while the engines described this frame
-    // (touch_paint): its mark is owed to the next frame (describe_next), so
-    // the paint pass that follows renders the revision before that touch,
-    // routine_touch_revision, and starts dirty. Cleared when the frame's
-    // bits advance (advance_frame_bits), where those marks become the
-    // frame's own.
-    bool routine_touched{};
-    std::uint64_t routine_touch_revision{};
     // The resolution writing scope (settle-time resolutions): above zero
     // while a frame sequence runs on the root (paint, take_damage, a
     // capture). With the root's settle and layout flush (its settling and
@@ -3973,7 +4227,7 @@ private:
     //   subtrees take their nearest common ancestor's; a rewrite whose
     //   entries come out different (or that reaches another list) builds
     //   whole instead.
-    void mark_draw_order_stale() noexcept { frame_.draw_order_stale = true; }
+    void mark_draw_order_stale() noexcept { frame_.draw_validity.mark_whole(); }
     void mark_draw_geometry_stale(const Control& control) noexcept;
     void refresh_draw_order();
     // Rewrites the stale subtree's range in place; false when it cannot
@@ -4088,9 +4342,9 @@ private:
     // The frame boundary (E-3 fix): what was owed to the next frame
     // (describe_next) becomes owed (describe_owed). At the start of
     // take_damage, and at the start of a paint pass when no take_damage
-    // opened the frame (frame_.frame_open); never for a capture.
+    // opened the frame (frame_.cycle.frame_open()); never for a capture.
     void advance_frame_bits();
-    // Opens the host frame when none is open (frame_.frame_open): advances the
+    // Opens the host frame when none is open (frame_.cycle): advances the
     // frame bits and sets the reuse floor. Called by paint before its first
     // preparation, so that a paint with no take_damage before it prepares
     // inside its own frame once, and a mark a routine makes while that
@@ -4191,12 +4445,14 @@ private:
     [[nodiscard]] bool routines_running() const noexcept {
         return in_paint_pass() || frame_phases_.within(detail::FramePhase::describing);
     }
-    // The paint phase, read (frame_.paint_phase): a pass or a capture is under
+    // The paint phase, read (frame_.cycle.phase()): a pass or a capture is under
     // way; presenting inside one; the window's pass is
     // recording its checkpoints (audit C1).
-    [[nodiscard]] bool in_paint_pass() const noexcept { return detail::paint_phase_in_paint(frame_.paint_phase); }
-    [[nodiscard]] bool presenting_now() const noexcept { return detail::paint_phase_presenting(frame_.paint_phase); }
-    [[nodiscard]] bool checkpointing_paint() const noexcept { return detail::paint_phase_checkpointing(frame_.paint_phase); }
+    [[nodiscard]] bool in_paint_pass() const noexcept { return frame_.cycle.in_paint(); }
+    [[nodiscard]] bool presenting_now() const noexcept { return detail::paint_phase_presenting(frame_.cycle.phase()); }
+    [[nodiscard]] bool checkpointing_paint() const noexcept {
+        return detail::paint_phase_checkpointing(frame_.cycle.phase());
+    }
     // The layout flush is running (FramePhase::laying_out).
     [[nodiscard]] bool laying_out() const noexcept { return frame_phases_.within(detail::FramePhase::laying_out); }
     [[nodiscard]] bool describing_now() const noexcept { return frame_phases_.within(detail::FramePhase::describing); }
@@ -4216,7 +4472,7 @@ private:
     // described, its regions collected); it settles what arrived since,
     // gathers the model veil when due, and under published checking verifies
     // what the presenter will reach; then, in retained presenting at the
-    // surface's own scale, presenting begins (frame_.paint_phase).
+    // surface's own scale, presenting begins (frame_.cycle).
     // The thread check ("paint") and the layout flush (ensure_layout(true))
     // precede it in paint_rectangles, before the pass begins, so that a
     // layout mark made while laying out is not taken for one made in paint.
@@ -5218,7 +5474,7 @@ private:
     // the frame poll, the layout flush, prepare_frame, the engines, the
     // semantic snapshot, lifecycle notifications). Each is held by a
     // FramePhaseScope, so an exception leaves them as it found them; the
-    // paint pass is frame_.paint_phase.
+    // paint pass is frame_.cycle.phase().
     detail::FramePhaseStack frame_phases_{};
     // Reports into the base's metrics, which outlive it.
     MotionClock motion_clock_{*this};
@@ -5293,7 +5549,7 @@ private:
     // Shared with every window constructed with the same resources; this
     // window is registered with them from construction to destruction.
     std::shared_ptr<ApplicationResources> resources_;
-    std::uint64_t display_generation_{};
+    // The display generation is frame_.cycle's (FrameCycle::display_generation).
     // The backplane's damage generation (E9-B); starts at 1.
     std::uint64_t backplane_generation_{1U};
     // Engine-part slots of backplane readers damaged while the engines
@@ -5324,7 +5580,35 @@ private:
     std::shared_ptr<PartRaster> backplane_image_writable_{};
     using FrameRequestList =
         std::vector<std::shared_ptr<detail::ScheduledFrameRequest>>;
-    FrameRequestList frame_requests_;
+    // The window's frame schedule (scattered reads, ordered writes): read
+    // as a sequence; its list changes only by admit (a new request, after
+    // full()), cancel_all (every request disconnected and forgotten) and
+    // forget_disconnected (compact_frame_requests). A request's own state
+    // (its deadline, flags, connection) is the request's.
+    class FrameRequestSchedule final {
+    public:
+        using const_iterator = FrameRequestList::const_iterator;
+        [[nodiscard]] const_iterator begin() const noexcept { return list_.begin(); }
+        [[nodiscard]] const_iterator end() const noexcept { return list_.end(); }
+        [[nodiscard]] std::size_t size() const noexcept { return list_.size(); }
+        [[nodiscard]] bool empty() const noexcept { return list_.empty(); }
+        // No room for another request (maximum_scheduled_frame_requests).
+        [[nodiscard]] bool full() const noexcept { return list_.size() >= maximum_scheduled_frame_requests; }
+        // The newest request (after an admit).
+        [[nodiscard]] detail::ScheduledFrameRequest& newest() const noexcept;
+        // `request` joins as the newest (the list may grow).
+        void admit(std::shared_ptr<detail::ScheduledFrameRequest> request);
+        // Every request is disconnected and forgotten. These four are out
+        // of line: ScheduledFrameRequest is complete only in the library's
+        // sources (window_scheduler.cpp).
+        void cancel_all() noexcept;
+        // The disconnected requests are forgotten, the rest kept in order.
+        void forget_disconnected() noexcept;
+
+    private:
+        FrameRequestList list_;
+    };
+    FrameRequestSchedule frame_requests_;
     // poll_frame's scratch (audit C10): the requests it walks, copied so a
     // callback may add or end requests, and the controls it invalidated.
     // Owned here so a poll allocates nothing once warm; both are emptied
@@ -5477,8 +5761,35 @@ private:
     // (note_presentation_completed).
     DisplayTimingEstimator presentation_estimator_{};
     FrameTime last_presentation_time_{};
-    std::function<void()> paint_wake_handler_;
-    bool paint_wake_pending_{};
+    // A host wake (the paint wake, the schedule wake): the host's handler
+    // and whether a wake was handed to it and not yet answered. Written
+    // only by install (the host's handler, nothing owed), release (none),
+    // arm (handed, before the handler runs), acknowledge (the host
+    // answered) and cancel (the handler threw: not handed, a later request
+    // retries).
+    class HostWake final {
+    public:
+        [[nodiscard]] bool installed() const noexcept { return static_cast<bool>(handler_); }
+        [[nodiscard]] bool pending() const noexcept { return pending_; }
+        void install(std::function<void()> handler) {
+            handler_ = std::move(handler);
+            pending_ = false;
+        }
+        void release() noexcept {
+            handler_ = nullptr;
+            pending_ = false;
+        }
+        void arm() noexcept { pending_ = true; }
+        // Runs the host's handler; it may throw (the caller's advisory catch).
+        void call() const { handler_(); }
+        void acknowledge() noexcept { pending_ = false; }
+        void cancel() noexcept { pending_ = false; }
+
+    private:
+        std::function<void()> handler_;
+        bool pending_{};
+    };
+    HostWake paint_wake_;
     // Ambient wakes running now (their invalidations do not hold settling).
     std::uint32_t ambient_wake_depth_{};
     // Paint not made by an ambient wake: counted as it is asked for, and
@@ -5490,9 +5801,9 @@ private:
     std::uint64_t settling_revision_{1U};
     std::uint64_t painted_settling_revision_{};
     std::uint64_t lease_settling_revision_{};
-    std::function<void()> schedule_wake_handler_;
-    // A schedule wake was handed to the host and its poll has not run yet.
-    bool schedule_wake_pending_{};
+    // Pending: a schedule wake was handed to the host and its poll has not
+    // run yet.
+    HostWake schedule_wake_;
     std::uint64_t semantic_generation_{1U};
     // The focused node the author diagnostic last looked at (0: none), and
     // the diagnostics written (semantic_author_diagnostic_count).

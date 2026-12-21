@@ -25,7 +25,7 @@ struct SurfaceRoot::InteractionHoverWake final {
 
 FrameRequestToken SurfaceRoot::request_one_shot_wake(FrameTime deadline, std::function<void(FrameTime)> callback) {
     compact_frame_requests();
-    if (frame_requests_.size() >= maximum_scheduled_frame_requests) {
+    if (frame_requests_.full()) {
         // Every caller is the window's own housekeeping, reached from input
         // and frame-poll dispatch, so a full schedule fails soft, as
         // arm_engine_idle does (A-gf-core-17-F3): an empty token, counted;
@@ -38,7 +38,7 @@ FrameRequestToken SurfaceRoot::request_one_shot_wake(FrameTime deadline, std::fu
     // the interval is never reached.
     std::shared_ptr<detail::ScheduledFrameRequest> request = gui_forms::detail::make_library_shared<detail::ScheduledFrameRequest>(
         deadline, std::chrono::duration_cast<FrameInterval>(std::chrono::hours(1)), std::move(callback));
-    frame_requests_.push_back(request);
+    frame_requests_.admit(request);
     metrics_.record_frame_request();
     return FrameRequestToken(request);
 }
@@ -47,7 +47,7 @@ FrameRequestToken SurfaceRoot::request_ambient_wake(FrameTime deadline, std::fun
     FrameRequestToken token = request_one_shot_wake(deadline, std::move(callback));
     // The request is the newest in the schedule when one was made.
     if (token.connected() && !frame_requests_.empty()) {
-        (*frame_requests_.back()).ambient = true;
+        frame_requests_.newest().ambient = true;
     }
     return token;
 }

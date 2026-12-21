@@ -256,7 +256,7 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
         return stxlib::Optional<ControlSnapshot>::none();
     }
     // Its painter is new: the chunks are prepared again for it.
-    frame_.preparing_capture = true;
+    frame_.preparation.capture_framebuffer_made();
     // Record: the subtree's planes, each in order, into one command list in
     // the subtree's own coordinates, its materials baked at the snapshot's
     // scale.
@@ -372,7 +372,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
         return std::nullopt;
     }
     // Its painter is new: the chunks are prepared again for it.
-    frame_.preparing_capture = true;
+    frame_.preparation.capture_framebuffer_made();
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
@@ -489,33 +489,32 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
         drawn.controls_scanned = visited_nodes;
         drawn.chunks_replayed = painted_controls;
         drawn.commands = frame_.frame_batch_commands;
-        drawn.state_calls = frame_.frame_state_calls;
+        drawn.state_calls = frame_.pass.state_calls();
         drawn.items = frame_.frame_batch_items;
         drawn.batch_bytes = frame_.frame_batch_items * sizeof(FrameBatchItem);
-        drawn.through_plan = frame_.frame_planned;
-        drawn.items_by_kind = frame_.frame_kinds;
+        drawn.through_plan = frame_.pass.planned();
+        drawn.items_by_kind = frame_.pass.kinds();
         if (frame_.frame_plan) {
             for (const detail::FramePlanList& list : (*frame_.frame_plan).lists) {
                 drawn.plan_items += list.items().size();
                 drawn.dropped_calls += list.dropped_calls();
             }
         }
-        drawn.gather_touched = frame_.frame_gather_touched;
-        drawn.gathered_items = frame_.frame_gathered;
-        drawn.hidden_items = frame_.frame_hidden;
-        drawn.hidden_area = frame_.frame_hidden_area;
-        drawn.levels = frame_.frame_levels;
-        drawn.runs = frame_.frame_generated.runs;
-        drawn.runs_to_workers = frame_.frame_generated.runs_to_workers;
-        drawn.dropped_items = frame_.frame_generated.dropped;
-        drawn.kernel_items = frame_.frame_generated.kernel_items;
-        drawn.by_call_items = frame_.frame_generated.by_call_items;
-        drawn.by_call_commands = frame_.frame_generated.by_call_commands;
-        drawn.window_chunk_commands = frame_.frame_generated.window_chunk_commands;
-        drawn.chunks_prepared = frame_.frame_chunks_prepared;
-        drawn.prepare_nanoseconds = frame_.frame_prepare_nanoseconds;
-        frame_.frame_chunks_prepared = 0U;
-        frame_.frame_prepare_nanoseconds = 0U;
+        drawn.gather_touched = frame_.pass.gather_touched();
+        drawn.gathered_items = frame_.pass.gathered();
+        drawn.hidden_items = frame_.pass.hidden();
+        drawn.hidden_area = frame_.pass.hidden_area();
+        drawn.levels = frame_.pass.levels();
+        drawn.runs = frame_.pass.generated().runs;
+        drawn.runs_to_workers = frame_.pass.generated().runs_to_workers;
+        drawn.dropped_items = frame_.pass.generated().dropped;
+        drawn.kernel_items = frame_.pass.generated().kernel_items;
+        drawn.by_call_items = frame_.pass.generated().by_call_items;
+        drawn.by_call_commands = frame_.pass.generated().by_call_commands;
+        drawn.window_chunk_commands = frame_.pass.generated().window_chunk_commands;
+        drawn.chunks_prepared = frame_.pass.chunks_prepared();
+        drawn.prepare_nanoseconds = frame_.pass.prepare_nanoseconds();
+        frame_.pass.take_preparation();
         frame_.frame_draw = drawn;
     }
     Access::end_frame_batch(surface_);
@@ -572,7 +571,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
         return std::nullopt;
     }
     // Its painter is new: the chunks are prepared again for it.
-    frame_.preparing_capture = true;
+    frame_.preparation.capture_framebuffer_made();
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
@@ -682,7 +681,7 @@ void detail::FrameSequence::draw_from_order(Painter* const direct, const std::sp
         // was written after it (an abandoned pass's restored chunks, a
         // frame drawn without the engines), and is otherwise a no-op.
         refresh_frame_plan();
-        frame_.frame_planned = true;
+        frame_.pass.drew_through_plan();
     }
     // The content wash of the MCP in-use sign over the application's
     // planes; the overlays and the band after it keep their colour.
@@ -863,7 +862,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
         // Refresh/Update/native paint recursion requests a later pass. It must
         // never re-enter application painting while the exclusive lease is held.
         ++frame_.reentrant_paint_requests_deferred;
-        frame_.dirty_after_render = true;
+        frame_.cycle.defer_paint();
         // Audit C6: the later pass paints what was asked, not the whole
         // window. A request for the pending damage leaves that damage
         // pending as it is; an explicit request adds its rectangles.
@@ -932,29 +931,28 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     // A routine's touch while the frame was described is owed to the next
     // frame: this lease renders the revision before it, and starts dirty.
     const std::uint64_t lease_revision =
-        frame_.routine_touched ? frame_.routine_touch_revision : frame_.content_revision;
+        frame_.cycle.lease_revision();
     const std::uint64_t lease_epoch = frame_.surface_epoch;
     const std::uint64_t generation_before = Access::display_generation(surface_);
     ++frame_.paint_leases_started;
     Access::lease_settling_revision(surface_) = Access::settling_revision(surface_);
     // The pass begins, recording its checkpoints (audit C1).
-    frame_.paint_phase = detail::paint_phase_begun(frame_.paint_phase, detail::PaintPhase::painting);
-    frame_.dirty_after_render = frame_.routine_touched;
+    frame_.cycle.begin_paint();
     // Presenting ends where the pass ends (and in abandon_paint); this
     // guard ends it on any other exit (set by the handover below).
     class PresentingEnd final {
     public:
-        explicit PresentingEnd(detail::PaintPhase& phase) noexcept : phase_(phase) {}
+        explicit PresentingEnd(detail::FrameCycle& cycle) noexcept : cycle_(cycle) {}
         PresentingEnd(const PresentingEnd&) = delete;
         PresentingEnd& operator=(const PresentingEnd&) = delete;
         PresentingEnd(PresentingEnd&&) = delete;
         PresentingEnd& operator=(PresentingEnd&&) = delete;
-        ~PresentingEnd() { phase_ = detail::paint_phase_unpresented(phase_); }
+        ~PresentingEnd() { cycle_.end_presenting(); }
 
     private:
-        detail::PaintPhase& phase_;
+        detail::FrameCycle& cycle_;
     };
-    const PresentingEnd presenting_end(frame_.paint_phase);
+    const PresentingEnd presenting_end(frame_.cycle);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
     std::uint64_t consumed_invalidations = 0;
@@ -987,7 +985,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
             candidate.emplace(Access::text_metrics_provider(surface_), DeviceScale{surface_.scale()});
         }
         Painter* const direct = transaction_frame ? static_cast<Painter*>(&*candidate) : nullptr;
-        frame_.frame_state_calls = 0U;
+        frame_.pass.begin_state_calls();
         Access::begin_frame_batch(surface_);
         drawn.through_transaction = transaction_frame;
         // A top-level retained surface owns an explicit backplane even when
@@ -1161,7 +1159,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
             Access::flush_frame_batch(surface_, painter);
             commands_replayed = frame_.frame_batch_commands;
             drawn.commands = commands_replayed;
-            drawn.state_calls = frame_.frame_state_calls;
+            drawn.state_calls = frame_.pass.state_calls();
         }
         drawn.items = frame_.frame_batch_items;
         drawn.batch_bytes = frame_.frame_batch_items * sizeof(FrameBatchItem);
@@ -1184,12 +1182,11 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     frame_.recorded_ahead.clear();
     frame_.paint_checkpoints.clear();
     // The pass ends, and presenting with it: the bookkeeping and the
-    // deferred image fills below are neither (stage C, 2.3).
-    frame_.paint_phase = detail::PaintPhase::idle;
-    // The frame ends: what a routine owed to the next one stays owed to it
-    // until that frame begins (take_damage, or a paint with no frame open),
-    // so a capture between frames does not describe it.
-    frame_.frame_open = false;
+    // deferred image fills below are neither (stage C, 2.3). The frame
+    // ends too: what a routine owed to the next one stays owed to it until
+    // that frame begins (take_damage, or a paint with no frame open), so a
+    // capture between frames does not describe it.
+    frame_.cycle.end_paint();
     if (Access::invalidation_overlay(surface_) != nullptr || SurfaceRoot::invalidation_traced()) {
         Access::attribute_painted_damage(surface_, painted);
     }
@@ -1199,15 +1196,13 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     if (Access::lease_settling_revision(surface_) > Access::painted_settling_revision(surface_)) {
         Access::painted_settling_revision(surface_) = Access::lease_settling_revision(surface_);
     }
-    frame_.rendered_revision = lease_revision;
-    frame_.damage_awaiting_paint = false;
+    frame_.cycle.rendered(lease_revision);
 
     // Damage that arrived while callbacks were running belongs to the next
     // revision. Never consume it as though it were part of this lease. A
     // plane's damage is consumed only when a painted rectangle covers each
     // of its pending rectangles.
-    const bool changed_while_rendering =
-        frame_.dirty_after_render || frame_.content_revision != lease_revision;
+    const bool changed_while_rendering = frame_.cycle.changed_since(lease_revision);
     if (!changed_while_rendering) {
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const std::span<const Rect> pending = Access::plane_damage(surface_)[index].rectangles();
@@ -1230,47 +1225,44 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     // recorded).
     chunks_rebuilt += frame_.engine_chunks_rebuilt;
     consumed_invalidations += frame_.engine_invalidations_consumed;
-    chunks_reused += frame_.frame_chunks_reused;
+    chunks_reused += frame_.pass.take_reused();
     frame_.engine_chunks_rebuilt = 0U;
     frame_.engine_invalidations_consumed = 0U;
-    frame_.frame_chunks_reused = 0U;
     drawn.controls_scanned = visited_nodes;
     drawn.chunks_replayed = painted_controls;
-    drawn.entries_rewritten = frame_.draw_entries_rewritten;
-    frame_.draw_entries_rewritten = 0U;
-    drawn.through_plan = frame_.frame_planned;
-    if (frame_.frame_planned) {
-        drawn.items_by_kind = frame_.frame_kinds;
+    drawn.entries_rewritten = frame_.pass.take_rewritten();
+    drawn.through_plan = frame_.pass.planned();
+    if (frame_.pass.planned()) {
+        drawn.items_by_kind = frame_.pass.kinds();
         if (frame_.frame_plan) {
             for (const detail::FramePlanList& list : (*frame_.frame_plan).lists) {
                 drawn.plan_items += list.items().size();
                 drawn.dropped_calls += list.dropped_calls();
             }
         }
-        drawn.plan_items_placed = frame_.frame_plan_placed;
-        drawn.gather_touched = frame_.frame_gather_touched;
-        drawn.gathered_items = frame_.frame_gathered;
+        drawn.plan_items_placed = frame_.pass.plan_placed();
+        drawn.gather_touched = frame_.pass.gather_touched();
+        drawn.gathered_items = frame_.pass.gathered();
         // legacy_items, legacy_commands, whole_items and whole_commands
         // stay zero: no item replays a range of commands, and no picture
         // is replayed whole.
-        drawn.runs = frame_.frame_generated.runs;
-        drawn.hidden_items = frame_.frame_hidden;
-        drawn.hidden_area = frame_.frame_hidden_area;
-        drawn.levels = frame_.frame_levels;
-        drawn.runs_to_workers = frame_.frame_generated.runs_to_workers;
-        drawn.dropped_items = frame_.frame_generated.dropped;
+        drawn.runs = frame_.pass.generated().runs;
+        drawn.hidden_items = frame_.pass.hidden();
+        drawn.hidden_area = frame_.pass.hidden_area();
+        drawn.levels = frame_.pass.levels();
+        drawn.runs_to_workers = frame_.pass.generated().runs_to_workers;
+        drawn.dropped_items = frame_.pass.generated().dropped;
     }
     // The routes are counted on every frame, the transaction's too (its
     // batch draws into the recording through the same default).
-    drawn.kernel_items = frame_.frame_generated.kernel_items;
-    drawn.by_call_items = frame_.frame_generated.by_call_items;
-    drawn.by_call_commands = frame_.frame_generated.by_call_commands;
-    drawn.window_chunk_commands = frame_.frame_generated.window_chunk_commands;
-    drawn.chunks_prepared = frame_.frame_chunks_prepared;
-    drawn.prepare_nanoseconds = frame_.frame_prepare_nanoseconds;
-    frame_.frame_chunks_prepared = 0U;
-    frame_.frame_prepare_nanoseconds = 0U;
-    frame_.frame_plan_placed = 0U;
+    drawn.kernel_items = frame_.pass.generated().kernel_items;
+    drawn.by_call_items = frame_.pass.generated().by_call_items;
+    drawn.by_call_commands = frame_.pass.generated().by_call_commands;
+    drawn.window_chunk_commands = frame_.pass.generated().window_chunk_commands;
+    drawn.chunks_prepared = frame_.pass.chunks_prepared();
+    drawn.prepare_nanoseconds = frame_.pass.prepare_nanoseconds();
+    frame_.pass.take_preparation();
+    frame_.pass.take_placed();
     frame_.frame_draw = drawn;
     const bool full_window = painted_area >= window_bounds.area();
     Access::metrics(surface_).record_paint(visited_nodes, painted_controls, consumed_invalidations,
@@ -1300,7 +1292,7 @@ void detail::FrameSequence::settle_capture_for_presenting(const std::span<const 
     if (detail::published_checking()) {
         Access::check_presenting_validity(surface_);
     }
-    frame_.paint_phase = detail::paint_phase_presented(frame_.paint_phase);
+    frame_.cycle.begin_presenting();
 }
 
 void detail::FrameSequence::prepare_frame_in_shadow_frame() {
@@ -1326,10 +1318,7 @@ DamageRegion detail::FrameSequence::take_damage() {
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
     // E-3), so the region is exact and complete.
     Access::advance_frame_bits(surface_);
-    if (!frame_.frame_open) {
-        frame_.frame_generation_floor = Access::display_generation(surface_);
-    }
-    frame_.frame_open = true;
+    frame_.cycle.open_frame();
     prepare_frame_in_shadow_frame();
     DamageRegion result;
     std::size_t plane_index = 0U;
@@ -1352,7 +1341,7 @@ DamageRegion detail::FrameSequence::take_damage() {
         Access::apply_frame_end_fills(surface_);
         Access::present_unchanged_revision(surface_);
     } else {
-        frame_.damage_awaiting_paint = true;
+        frame_.cycle.damage_handed_out();
     }
     return result;
 }
@@ -1363,10 +1352,7 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
         throw std::invalid_argument("invalid paint plane");
     }
     Access::advance_frame_bits(surface_);
-    if (!frame_.frame_open) {
-        frame_.frame_generation_floor = Access::display_generation(surface_);
-    }
-    frame_.frame_open = true;
+    frame_.cycle.open_frame();
     prepare_frame_in_shadow_frame();
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(Access::plane_damage(surface_)[index]);
@@ -1378,7 +1364,7 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
     if (result.empty()) {
         Access::present_unchanged_revision(surface_);
     } else {
-        frame_.damage_awaiting_paint = true;
+        frame_.cycle.damage_handed_out();
     }
     return result;
 }
@@ -1896,7 +1882,7 @@ void detail::FrameSequence::refresh_frame_plan() {
             lists.rebuild(plan.pictures, static_cast<PaintPlane>(list));
         }
         lists.settle();
-        frame_.frame_plan_placed += lists.take_placed();
+        frame_.pass.placed(lists.take_placed());
     }
 }
 

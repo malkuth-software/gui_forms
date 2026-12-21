@@ -438,7 +438,7 @@ public:
     // The live region's current text.
     [[nodiscard]] std::string_view announcement() const& noexcept { return announcement_; }
     std::string_view announcement() const&& = delete;
-    [[nodiscard]] const NodeCanvasStatistics& statistics() const noexcept { return statistics_; }
+    [[nodiscard]] const NodeCanvasStatistics& statistics() const noexcept { return statistics_.values(); }
     [[nodiscard]] DragTrackerStatistics drag_statistics() const;
     [[nodiscard]] const SpatialIndexStatistics& node_index_statistics() const noexcept {
         return node_index_.statistics();
@@ -734,7 +734,129 @@ private:
     std::string announcement_{};
     std::string text_{};
 
-    NodeCanvasStatistics statistics_{};
+    // The statistics record (scattered reads, ordered writes): read whole
+    // (statistics()), written only through these operations, grouped by
+    // the phase that counts: the caches, the hit test, edits, input and
+    // paint.
+    class StatisticsRecord final {
+    public:
+        enum class Cache : std::uint8_t {
+            node_index_built,
+            link_index_built,
+            moved_in_place,
+            move_refused,
+            routed,
+            lamp_repainted,
+        };
+        enum class Edit : std::uint8_t {
+            knife_cuts,
+            connection_made,
+            connection_refused,
+            magnet_candidates,
+            edit_requested,
+            edit_committed,
+            edit_cancelled,
+            palette_requested,
+        };
+        enum class Input : std::uint8_t {
+            gesture_started,
+            gesture_committed,
+            gesture_cancelled,
+            link_detached,
+            link_dragged,
+            magnet_captured,
+            marquee_selected,
+            click_suppressed,
+            key_press_suppressed,
+        };
+        enum class Paint : std::uint8_t {
+            frame,
+            nodes,
+            link_points,
+            caption,
+            text_skipped_small,
+            port,
+            lamp,
+            focus_ring,
+            item_look,
+            flow_links,
+            flow_frame,
+        };
+
+        [[nodiscard]] const NodeCanvasStatistics& values() const noexcept { return values_; }
+        void cached(const Cache what) noexcept {
+            switch (what) {
+            case Cache::node_index_built: ++values_.node_index_builds; break;
+            case Cache::link_index_built: ++values_.link_index_builds; break;
+            case Cache::moved_in_place: ++values_.index_moves_in_place; break;
+            case Cache::move_refused: ++values_.index_moves_refused; break;
+            case Cache::routed: ++values_.router_runs; break;
+            case Cache::lamp_repainted: ++values_.lamp_repaints; break;
+            default: break;
+            }
+        }
+        void hit_tested() noexcept { ++values_.hit_tests; }
+        void edited(const Edit what, const std::uint64_t count = 1U) noexcept {
+            switch (what) {
+            case Edit::knife_cuts: values_.knife_cuts += count; break;
+            case Edit::connection_made: values_.connections_made += count; break;
+            case Edit::connection_refused: values_.connections_refused += count; break;
+            case Edit::magnet_candidates: values_.magnet_candidates += count; break;
+            case Edit::edit_requested: values_.edit_requests += count; break;
+            case Edit::edit_committed: values_.edits_committed += count; break;
+            case Edit::edit_cancelled: values_.edits_cancelled += count; break;
+            case Edit::palette_requested: values_.palette_requests += count; break;
+            default: break;
+            }
+        }
+        void input(const Input what) noexcept {
+            switch (what) {
+            case Input::gesture_started: ++values_.gestures_started; break;
+            case Input::gesture_committed: ++values_.gestures_committed; break;
+            case Input::gesture_cancelled: ++values_.gestures_cancelled; break;
+            case Input::link_detached: ++values_.links_detached; break;
+            case Input::link_dragged: ++values_.link_drags; break;
+            case Input::magnet_captured: ++values_.magnet_captures; break;
+            case Input::marquee_selected: ++values_.marquee_selections; break;
+            case Input::click_suppressed: ++values_.clicks_suppressed; break;
+            case Input::key_press_suppressed: ++values_.key_presses_suppressed; break;
+            default: break;
+            }
+        }
+        void painted(const Paint what, const std::uint64_t count = 1U) noexcept {
+            switch (what) {
+            case Paint::frame: values_.frames_painted += count; break;
+            case Paint::nodes: values_.nodes_painted += count; break;
+            case Paint::link_points: values_.link_points_flattened += count; break;
+            case Paint::caption: values_.captions_drawn += count; break;
+            case Paint::text_skipped_small: values_.text_skipped_small += count; break;
+            case Paint::port: values_.ports_painted += count; break;
+            case Paint::lamp: values_.lamps_painted += count; break;
+            case Paint::focus_ring: values_.focus_rings_painted += count; break;
+            case Paint::item_look: values_.item_looks_resolved += count; break;
+            case Paint::flow_links: values_.flow_links_painted += count; break;
+            case Paint::flow_frame: values_.flow_frames += count; break;
+            default: break;
+            }
+        }
+        // The frame's links: counted, and the frame's own count.
+        void frame_links(const std::size_t painted) noexcept {
+            values_.links_painted += painted;
+            values_.last_frame_links = painted;
+        }
+        void frame_nodes(const std::size_t visible) noexcept { values_.last_frame_nodes = visible; }
+        // The frame's detail level, and whether it moved from the last.
+        void level_reached(const SceneDetailLevel level, const bool moved) noexcept {
+            if (moved) {
+                ++values_.level_transitions;
+            }
+            values_.level = level;
+        }
+
+    private:
+        NodeCanvasStatistics values_{};
+    };
+    StatisticsRecord statistics_{};
     Event<const NodeCanvasSelection&> selection_changed_{};
     Event<const NodeLinkConnected&> link_connected_{};
     Event<const NodeGraphEdited&> graph_edited_{};

@@ -83,8 +83,8 @@ public:
     [[nodiscard]] static BlendFrameCounters& blend_last(SurfaceRoot& root) noexcept { return root.blend_last_; }
     [[nodiscard]] static BlendFrameCounters& blend_totals(SurfaceRoot& root) noexcept { return root.blend_totals_; }
     [[nodiscard]] static detail::ExtentSize& client_extent(SurfaceRoot& root) noexcept { return root.client_extent_; }
-    [[nodiscard]] static std::uint64_t& display_generation(SurfaceRoot& root) noexcept {
-        return root.display_generation_;
+    [[nodiscard]] static std::uint64_t display_generation(const SurfaceRoot& root) noexcept {
+        return root.frame_.cycle.display_generation();
     }
     [[nodiscard]] static EnginePartTable& engine_parts(SurfaceRoot& root) noexcept { return root.engine_parts_; }
     [[nodiscard]] static detail::FramePhaseStack& frame_phases(SurfaceRoot& root) noexcept {

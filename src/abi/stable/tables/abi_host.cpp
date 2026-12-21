@@ -611,7 +611,7 @@ gf_status host_show_dialog_body(const gf_dialog_request* request, gf_dialog_resu
         complete.outcome = abi_outcome(colour.outcome);
         complete.rgba = colour.rgba;
     }
-    engine().dialog_paths() = std::move(paths);
+    engine().record_dialog_paths(std::move(paths));
     write_record(complete, result);
     return GF_STATUS_OK;
 }
