@@ -6271,10 +6271,19 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     for (const ScopedCondition& condition : lowered.scoped_conditions) {
         bytes += lowered_record_bytes + condition.name.size();
     }
-    // Each copy also carries the names the rule reads, one record each.
+    // Each copy also carries the names the rule reads, one record each,
+    // charged to the lowered size (E513) like any record. The work of a
+    // copy's reads is their copy, a step and the name's bytes each, not the
+    // record size: the size charge, at most maximum_lowered_bytes over the
+    // sheet, is what bounds how many read records are copied (a rule
+    // reading a long chain of names, copied per world and per query).
+    std::size_t read_bytes = 0U;
+    std::size_t read_steps = 0U;
     for (const std::string& name : lowered.reads) {
-        bytes += lowered_record_bytes + name.size();
+        read_bytes += lowered_record_bytes + name.size();
+        read_steps += 1U + name.size();
     }
+    bytes += read_bytes;
     for (const LoweredSelector& selector : lowered_selectors_) {
         if (!lower_style_values(selector.selector, style_values_)) {
             return false;
@@ -6295,7 +6304,7 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         }
         budget_.bytes -= rule_bytes;
         work_.rules_emitted += 1U;
-        work_.emitted_bytes += rule_bytes;
+        work_.emitted_bytes += rule_bytes - read_bytes + read_steps;
         if (motion_.written.properties_set && motion_.written.properties.empty()) {
             motion_.instant_rules.push_back(sheet_.rules.size());
         }

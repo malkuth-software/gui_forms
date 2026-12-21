@@ -365,7 +365,9 @@ struct ThemeCompileWork final {
     // Combinations of media and scoped conditions the rules' lowering
     // visited (at most maximum_variable_combinations per rule).
     std::uint64_t variation_worlds{};
-    // Lowered rules written, and their bytes as the E513 budget counts them.
+    // Lowered rules written, and their bytes as the E513 budget counts them,
+    // but for the names each reads: those count their copy (a step and the
+    // name's bytes), not their record size (CompilePass::emit_rule).
     std::uint64_t rules_emitted{};
     std::uint64_t emitted_bytes{};
     // The rules' lowerings, each charged its syntax nodes and selector
