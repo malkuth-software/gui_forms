@@ -1744,6 +1744,12 @@ std::span<const PropertyEntry> Control::property_table() const noexcept {
 }
 
 Control::~Control() {
+    // A child that outlives this control keeps inherited values naming this
+    // control's theme override, which may die with it: dropping it advances
+    // the generation, as clear_theme_override and disposal do.
+    if (theme_override_) {
+        advance_inherited_generation();
+    }
     // The theme compilation this control's look holds becomes evictable.
     release_composite_look();
     // Normally a control leaves its window (detach) before it is destroyed.

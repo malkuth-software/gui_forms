@@ -517,6 +517,9 @@ void PlotView::update_ambient() {
         return;
     }
     MotionClock& clock = (*root).motion_clock();
+    // Gathered here too: a caller (live = false) may come after a series
+    // item was removed and released, before any paint or arrange gathered.
+    gather_series();
     bool produced = false;
     for (std::size_t index = 0U; index < series_items_.size(); ++index) {
         const PlotSeriesItem& item = *series_items_[index];

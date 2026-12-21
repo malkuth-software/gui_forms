@@ -399,6 +399,9 @@ private:
     bool ended_{};
     std::uint64_t next_window_number_{1U};
     std::vector<std::unique_ptr<RunningCall>> calls_{};
+    // The call begin() is taking its first step: not in calls_ yet, held
+    // by begin()'s frame, so no cancel can end it during that step.
+    const RunningCall* beginning_{};
     // The dialogs a model's act opened (or a dialog it holds opened: the
     // chain rule, M1 (b)), by the ID find_open_dialog gives: the model may
     // answer them (dialog_answer) and close them. `destructive`: the act

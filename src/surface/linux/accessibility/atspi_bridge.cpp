@@ -24,6 +24,7 @@
 #include "../services/linux_desktop_bus.hpp"
 #include "../services/x11_foreign_window.hpp"
 #include "../../../host/linux/accessibility/atspi_mapping.hpp"
+#include "gui_forms/controls/text_box.hpp"
 
 #include <stxlib/dbus_connection.hpp>
 #include <stxlib/numeric_text.hpp>
@@ -737,6 +738,9 @@ struct LinuxAccessibility::Impl {
     std::vector<std::unique_ptr<Object>> retired;
     std::uint64_t generation = 0;
     bool published = false;
+    // The focused node withholds its content (a password box), as its last
+    // sync read it: its keys reach no key listener with what they type.
+    bool focus_protected = false;
     SemanticTextLayout text_layout;
 
     static void retire_data(Object& object) {
@@ -830,6 +834,9 @@ struct LinuxAccessibility::Impl {
         }
         const atspi::StateSet new_states = atspi::atspi_states(value.node);
         const bool focused_now = new_states.has(atspi::State::focused);
+        if (focused_now) {
+            focus_protected = has_semantic_state(value.node.states, SemanticState::protected_content);
+        }
         if (created && focused_now) {
             emit_state(value, static_cast<std::uint32_t>(atspi::State::focused), true);
         }
@@ -2883,6 +2890,21 @@ void LinuxAccessibility::forward_key(const AccessibleKey& key) {
     if (!(*impl_).attached || !listening()) {
         return;
     }
+    // A field that withholds its content withholds its keys too: the
+    // Windows (UIA) and macOS bridges send no keystrokes at all, and here a
+    // text key's keysym is the character typed, so it goes to no listener,
+    // and any other key (Tab, Enter, the arrows) goes without its text. The
+    // focused control is read now as well as at the last sync, so a key
+    // typed before the sync after a focus move is held back.
+    bool withheld = (*impl_).focus_protected;
+    if (gui_forms::Window* const window = (*impl_).model.get()) {
+        const gui_forms::Control::Ptr focused = (*window).focused_control();
+        const gui_forms::TextBox* const box = dynamic_cast<const gui_forms::TextBox*>(focused.get());
+        withheld = withheld || (box != nullptr && (*box).password_protected());
+    }
+    if (withheld && key.is_text) {
+        return;
+    }
     // DeviceEventController.NotifyListenersSync((uiiiisb)): the event type
     // (0 pressed, 1 released), the keysym, the keycode, the modifier mask,
     // the time, the text and whether it is text. The registry takes the
@@ -2897,7 +2919,7 @@ void LinuxAccessibility::forward_key(const AccessibleKey& key) {
     out.int32(static_cast<stxlib::i32>(key.keycode));
     out.int32(static_cast<stxlib::i32>(key.modifiers));
     out.int32(static_cast<stxlib::i32>(key.time));
-    out.string(text_of(key.text));
+    out.string(withheld ? TextView("") : text_of(key.text));
     out.boolean(key.is_text);
     out.end_struct();
     const atspi::MethodSignature* const declared =

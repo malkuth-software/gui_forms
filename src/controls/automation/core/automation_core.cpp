@@ -854,24 +854,38 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         return performed;
     }
     case ActKind::input: {
+        // The focus action and every event run the program's handlers,
+        // which may close the window: it is found again through its ref
+        // after each, and never used once it closed.
+        const WindowRef held = window.window_ref();
         const std::uint64_t dropped_before = gui_forms::detail::model_events_dropped(window);
         if (act.focus_first &&
             !window.perform_semantic_action(RuntimeId{act.control_runtime_id}, act.virtual_child,
                                             SemanticAction::focus)) {
-            outcome.detail = "the target could not take focus";
+            outcome.detail = held.get() == nullptr ? "the window closed" : "the target could not take focus";
             return false;
         }
         for (const HostEventPayload& event : act.events) {
+            Window* const live = held.get();
+            if (live == nullptr) {
+                outcome.detail = "the window closed during the act";
+                return false;
+            }
             std::uint64_t timestamp = 0U;
             if (const PointerEvent* const pointer = std::get_if<PointerEvent>(&event)) {
                 timestamp = (*pointer).timestamp_nanoseconds;
             }
-            if (!deliver_input(window, event, timestamp)) {
+            if (!deliver_input(*live, event, timestamp)) {
                 outcome.detail = "the window's session refused the input (closing, or the event was invalid)";
                 return false;
             }
         }
-        if (gui_forms::detail::model_events_dropped(window) != dropped_before) {
+        Window* const after = held.get();
+        if (after == nullptr) {
+            outcome.detail = "the window closed during the act";
+            return false;
+        }
+        if (gui_forms::detail::model_events_dropped(*after) != dropped_before) {
             // The user pressed while the model's button was held: the user
             // won (first come, first served) and the gesture was cancelled.
             outcome.reply = ToolReply::failure(
@@ -1826,6 +1840,23 @@ struct CoreAccess final {
     StepOutcome windows_tool();
     StepOutcome find_tool(RunningCall& call, Window& window);
     StepOutcome reset_tool(RunningCall& call, FrameTime now);
+    // After application code ran inside a reset (a key, a collapse, a
+    // button up, a cancelled drag or scope): the step rule (step()), applied
+    // inside the step. `call_gone` when a cancel in a nested turn ended the
+    // call, which is then touched no more; else `window` is the window
+    // `ref` names now, null once it closed.
+    enum class ResetLive { going, window_gone, call_gone };
+    ResetLive reset_live(const RunningCall* call, const WindowRef& ref, Window*& window) const noexcept {
+        bool listed = call == core.beginning_;
+        for (const std::unique_ptr<RunningCall>& running : core.calls_) {
+            listed = listed || running.get() == call;
+        }
+        if (!listed) {
+            return ResetLive::call_gone;
+        }
+        window = ref.get();
+        return window == nullptr ? ResetLive::window_gone : ResetLive::going;
+    }
     StepOutcome presentation_tool(RunningCall& call, Window& window, FrameTime now);
     StepOutcome reset_wait(RunningCall& call, FrameTime now);
     // After an act: a dialog that it opened is the model's to answer
@@ -2172,17 +2203,33 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
     } else {
         core.fill_windows(windows);
     }
+    // Held by reference from here: every step below may run application
+    // code that closes a window or, in a nested turn, cancels this call
+    // (the step rule, step()). The call is looked up again after each such
+    // step, and each window through its ref.
+    const RunningCall* const running = &call;
+    const ResetLive cancelled = ResetLive::call_gone;
+    std::vector<WindowRef> refs{};
+    for (Window* const window : windows) {
+        refs.push_back((*window).window_ref());
+    }
+    const WindowRef first_window = refs.empty() ? WindowRef{} : refs.front();
     std::string done{};
     std::string left{};
     // The model's host dialogs are cancelled first, as the user's Escape on
     // the native panel: each scope that holds one ends.
     std::vector<gui_forms::detail::VirtualDialogView> views{};
     gui_forms::detail::fill_virtual_dialogs(views);
-    for (gui_forms::detail::ModelQuestionScope& scope : core.held_scopes_) {
+    std::vector<gui_forms::detail::ModelQuestionScope> ending = std::move(core.held_scopes_);
+    core.held_scopes_.clear();
+    for (gui_forms::detail::ModelQuestionScope& scope : ending) {
         std::vector<gui_forms::detail::ModelQuestion> dropped{};
         scope.end(dropped);
     }
-    core.held_scopes_.clear();
+    Window* unused = nullptr;
+    if (reset_live(running, WindowRef{}, unused) == cancelled) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
+    }
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -2194,7 +2241,12 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
                 detail::host_dialog_summary(view.request) + ")\n";
     }
 
-    for (Window* const window : windows) {
+    for (const WindowRef& ref : refs) {
+        Window* window = ref.get();
+        if (window == nullptr) {
+            continue;
+        }
+        const bool first = first_window.get() == window;
         const std::string window_id = core.window_stable_id(*window);
         std::vector<FlatNode> nodes{};
         core.flatten_window(*window, nodes);
@@ -2207,17 +2259,28 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
                 std::vector<HostEventPayload> keys{};
                 append_cancel_keys(keys);
                 const std::uint64_t pressed = detail::nanoseconds_of(now);
+                ResetLive live = ResetLive::going;
                 for (const HostEventPayload& key : keys) {
                     static_cast<void>(deliver_input(*window, key, pressed));
+                    live = reset_live(running, ref, window);
+                    if (live != ResetLive::going) {
+                        break;
+                    }
+                }
+                if (live == cancelled) {
+                    return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
                 }
                 // Checked by reset_wait: a modal window closes once its
                 // nested loop has ended.
                 call.reset_windows.push_back(window_id);
                 call.reset_dialogs.push_back(dialog.id);
+                if (live == ResetLive::window_gone) {
+                    continue;
+                }
             } else {
                 left += "left the dialog [" + dialog.id + "]: the user opened it\n";
             }
-        } else if (dialog.open && dialog.id == "native" && window == windows.front()) {
+        } else if (dialog.open && dialog.id == "native" && first) {
             left += "a system dialog is open: only the user can answer it\n";
         }
         // Popups and menus: what is expanded and opens a popup collapses,
@@ -2225,7 +2288,8 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
         // the window moves.
         core.flatten_window(*window, nodes);
         std::size_t collapsed = 0U;
-        for (std::size_t index = nodes.size(); index > 0U; --index) {
+        ResetLive live = ResetLive::going;
+        for (std::size_t index = nodes.size(); index > 0U && live == ResetLive::going; --index) {
             const FlatNode& node = nodes[index - 1U];
             if (!node.has_popup || !has_semantic_state(node.states, SemanticState::expanded)) {
                 continue;
@@ -2239,6 +2303,13 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
             if (performed) {
                 ++collapsed;
             }
+            live = reset_live(running, ref, window);
+        }
+        if (live == cancelled) {
+            return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
+        }
+        if (live == ResetLive::window_gone) {
+            continue;
         }
         std::size_t popups = 0U;
         for (std::size_t index = 0U; index < Window::maximum_popup_windows; ++index) {
@@ -2248,9 +2319,16 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
         }
         if (popups != 0U) {
             (*window).report_frame_moved();
+            live = reset_live(running, ref, window);
+            if (live == cancelled) {
+                return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
+            }
         }
         if (collapsed + popups != 0U) {
             done += "closed " + std::to_string(collapsed + popups) + " popups and menus in [" + window_id + "]\n";
+        }
+        if (live == ResetLive::window_gone) {
+            continue;
         }
         if ((*window).tool_tip_visible()) {
             (*window).hide_tool_tip();
@@ -2265,19 +2343,31 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
                                                           interaction.pointer_position, Modifier::none, time, 1U),
                                             time));
             done += "released the held primary button in [" + window_id + "]\n";
+            live = reset_live(running, ref, window);
         }
-        if (interaction.secondary_down) {
+        if (live == ResetLive::going && interaction.secondary_down) {
             static_cast<void>(deliver_input(*window,
                                             pointer_event(PointerAction::up, PointerButton::secondary,
                                                           interaction.pointer_position, Modifier::none, time, 1U),
                                             time));
             done += "released the held secondary button in [" + window_id + "]\n";
+            live = reset_live(running, ref, window);
         }
-        if ((*window).captured_control()) {
+        if (live == ResetLive::going && (*window).captured_control()) {
             (*window).release_pointer();
             done += "released pointer capture in [" + window_id + "]\n";
+            live = reset_live(running, ref, window);
         }
-        (*window).cancel_drag();
+        if (live == ResetLive::going) {
+            (*window).cancel_drag();
+            live = reset_live(running, ref, window);
+        }
+        if (live == cancelled) {
+            return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
+        }
+        if (live == ResetLive::window_gone) {
+            continue;
+        }
         // Content that froze stops; its program may start it again.
         std::vector<std::shared_ptr<ContentSurface>> stale{};
         fill_stale_surfaces((*window).root(), stale);
@@ -2286,6 +2376,13 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
             const std::string_view id = (*surface).stable_id().value();
             done += "stopped frozen content [" + (id.empty() ? std::string("content") : std::string(id)) + "] in [" +
                     window_id + "]\n";
+            live = reset_live(running, ref, window);
+            if (live == cancelled) {
+                return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
+            }
+            if (live == ResetLive::window_gone) {
+                break;
+            }
         }
     }
     call.reset_done = std::move(done);
@@ -4573,9 +4670,14 @@ CallStart AutomationCore::begin(std::string_view tool, std::string arguments_jso
         return start;
     }
     (*call).take_backs_at_start = control_.take_backs();
+    // Restored after the step: a nested turn may begin another call.
+    const RunningCall* const outer_beginning = beginning_;
+    beginning_ = call.get();
     try {
         start.outcome = step_call(*call, now);
+        beginning_ = outer_beginning;
     } catch (const std::exception& failure) {
+        beginning_ = outer_beginning;
         start.outcome = StepOutcome::finished(ToolReply::failure(ToolError::internal, failure.what()));
         // A question scope the failed step opened would answer the program's
         // questions (a close's save question) for the model from then on: it
