@@ -413,25 +413,29 @@ AutomationRun::~AutomationRun() {
     if (waited) {
         stxlib::sleep_for(stxlib_interval(std::chrono::milliseconds(200)));
     }
-    // The attach loop first: stop, then join. Its run closes every stream
-    // and listener, discarding, and raises their ended events on its thread
-    // before join returns, so no event of the attach server or the door
-    // (an accept, a refusal, a first line starting a connection's thread)
-    // runs after this; the loop owns every context it calls (io.hpp, "A
-    // context must therefore outlive its loop"; audit R-043).
+    // The attach loop is told to stop first (Loop::stop, sticky): its run
+    // closes every stream and listener, discarding, and raises their ended
+    // events, so no new accept, refusal or first line starts work while
+    // the attach server and the door go (audit R-043). The loop object
+    // stays alive inside its LoopThread until both are gone: their
+    // destructors still call it (close_listener, close, resume) and wait
+    // for their streams' ended events, which that run delivers. Joining it
+    // first (LoopThread::stop, which moves the loop out and destroys it at
+    // the join) left them an empty loop, a requirement failure that ended
+    // the process before the command folder was removed.
     if (attach_loop_) {
-        // stxc-wait: join stop then join: Loop::stop ends the attach loop's run
-        static_cast<void>((*attach_loop_).stop().join());
+        (*attach_loop_).loop().stop();
     }
     // Then the attach server, the script and the transport: their calls end
     // (the windows are gone, so their steps answer window_gone; their
-    // streams have ended) and their tasks are joined before the core they
-    // drive is destroyed. The loop object goes last: their destructors still
-    // name it, and a close of a stream it already ended does nothing.
+    // streams have ended or end now) and their tasks are joined before the
+    // core they drive is destroyed.
     attach_.reset();
     presenter_.set_control_hook(nullptr, nullptr);
     door_server_.reset();
     door_.reset();
+    // The loop last: its destructor joins the run, which has returned or
+    // returns once the closes above are done, then destroys the loop.
     attach_loop_.reset();
     script_.reset();
     if (transport_) {
