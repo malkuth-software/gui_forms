@@ -283,6 +283,13 @@ public:
     // later destructive act asks again, and the act that asked says why
     // (round 2: a question never shown is never "the user did not allow").
     void consent_not_shown(std::string why);
+    // A guest's consent is its embedder's (guest automation, G4): the
+    // answer the embedder gave for the call about to step, allowed or not,
+    // with no question shown. Only a guest's control (one with no
+    // presenter) is set so.
+    void set_embedder_consent(bool allowed) noexcept {
+        consent_ = allowed ? ConsentState::allowed : ConsentState::declined;
+    }
     [[nodiscard]] const std::string& consent_failure() const& noexcept { return consent_failure_; }
     const std::string& consent_failure() const&& = delete;
 

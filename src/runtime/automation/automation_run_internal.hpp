@@ -71,6 +71,9 @@ public:
     // The window-ready hook (session_directory.hpp). Main thread.
     static void window_ready(void* context, SurfaceRoot& window, std::string_view stable_id,
                              const ApplicationWindowHandle& handle) noexcept;
+    // A guest provider was added or removed (guest_providers.hpp): the
+    // tools are bound again at the UI thread's next turn.
+    static void guest_providers_changed(void* context) noexcept;
     // ---- any thread ----
 
     // Runs one tool call to its reply: each step on the UI thread, sleeping

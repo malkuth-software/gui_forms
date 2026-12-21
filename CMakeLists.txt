@@ -2802,6 +2802,10 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp
         src/controls/automation/core/automation_dialogs.cpp
+        src/controls/automation/guest/automation_scope.cpp
+        src/controls/automation/guest/guest_automation.cpp
+        src/controls/automation/guest/guest_providers.cpp
+        src/controls/automation/guest/guest_wire.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_help_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
@@ -2910,6 +2914,10 @@ if(GUI_FORMS_MCP)
                                 "with -DGUI_FORMS_MCP=OFF")
         endif()
     endif()
+else()
+    # Guest automation's declarations without the automation: every call
+    # answers that this build has none (guest_automation_absent.cpp).
+    target_sources(gui_forms_controls PRIVATE src/controls/automation/guest/guest_automation_absent.cpp)
 endif()
 
 # Every archive the Application library holds
