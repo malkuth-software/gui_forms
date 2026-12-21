@@ -11,6 +11,6 @@ stable ABI, and there have been few changes since 1.0.
 
 The roadmap, with what the long-term-support release completes and what is
 not planned, is
-[on the documentation site](https://gui-forms.readthedocs.io/en/latest/dev/roadmap.html).
+[on the documentation site](https://gui-forms.readthedocs.io/dev/roadmap.html).
 What each release changed is in the
-[release notes](https://gui-forms.readthedocs.io/en/latest/release/index.html).
+[release notes](https://gui-forms.readthedocs.io/release/index.html).

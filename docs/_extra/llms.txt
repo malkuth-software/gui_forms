@@ -6,14 +6,14 @@ An agent reads the control tree, operates controls by stable ID with the user's 
 
 ## Start here
 
-- [GUI.Forms MCP server](https://gui-forms.readthedocs.io/en/latest/user/mcp.html): what a client gets, the launch modes, and how it compares with platform automation
-- [Talk to a running program](https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html): launch flags, finding the socket, the console, the command folder, control and help
-- [GUI.Forms MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-tools.html): every tool a program serves, with its arguments
-- [GUI.Forms AI mode](https://gui-forms.readthedocs.io/en/latest/user/ai-mode.html): what the user sees while a model holds control
-- [GUI.Forms MCP skills](https://gui-forms.readthedocs.io/en/latest/user/mcp-skills.html): the skills a program serves (SEP-2640), their digests, and how a program adds its own
+- [GUI.Forms MCP server](https://gui-forms.readthedocs.io/user/mcp.html): what a client gets, the launch modes, and how it compares with platform automation
+- [Talk to a running program](https://gui-forms.readthedocs.io/user/talk-to-a-program.html): launch flags, finding the socket, the console, the command folder, control and help
+- [GUI.Forms MCP tools](https://gui-forms.readthedocs.io/user/mcp-tools.html): every tool a program serves, with its arguments
+- [GUI.Forms AI mode](https://gui-forms.readthedocs.io/user/ai-mode.html): what the user sees while a model holds control
+- [GUI.Forms MCP skills](https://gui-forms.readthedocs.io/user/mcp-skills.html): the skills a program serves (SEP-2640), their digests, and how a program adds its own
 
 ## More
 
-- [Read a program's state over MCP](https://gui-forms.readthedocs.io/en/latest/user/mcp-reading-state.html)
-- [GUI.Forms MCP limits and failures](https://gui-forms.readthedocs.io/en/latest/user/mcp-limits-and-failures.html)
-- [Add a program's own MCP tools](https://gui-forms.readthedocs.io/en/latest/user/mcp-program-tools.html)
+- [Read a program's state over MCP](https://gui-forms.readthedocs.io/user/mcp-reading-state.html)
+- [GUI.Forms MCP limits and failures](https://gui-forms.readthedocs.io/user/mcp-limits-and-failures.html)
+- [Add a program's own MCP tools](https://gui-forms.readthedocs.io/user/mcp-program-tools.html)

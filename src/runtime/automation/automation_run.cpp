@@ -1472,7 +1472,7 @@ void require_library_allocator_if_asked() {
                                    "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_MCP_DIAGNOSTICS=1 is\n"
                                    "--mcp-diagnostics.\n"
                                    "\n"
-                                   "More: https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html\n",
+                                   "More: https://gui-forms.readthedocs.io/user/talk-to-a-program.html\n",
                                    identity.c_str()));
     // Nowhere to report a failed write to standard output; its reader sees the line missing.
     static_cast<void>(std::fflush(stdout));
