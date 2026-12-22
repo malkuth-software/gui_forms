@@ -30,6 +30,7 @@
 #include <stxlib/atomic_word.hpp>
 #include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -750,8 +751,18 @@ private:
     CoreDecodeCrew* crew_;
 };
 
-// A gate the caller entered: opened again if the work unwinds (the next request tries
-// again), finished by name once the work is kept.
+// No ManagedThread run is taken while one is open: a killed run's frames are skipped, not
+// unwound, so a run taken inside a gate would leave it running, and every later request would
+// wait for ever. Opened before the gate is entered and closed after it is finished or opened
+// again, so a condemned run ends its gate first and is taken at its next safe point. Its owner
+// never waits for that: a run condemned at no safe point is let go at once (stxlib/
+// managed_thread.hpp). The work inside is finite: a file read, or decode steps whose calls
+// never wait for one another. STXlib names the scope for a foreign library's locks; a gate is
+// one more lock it cannot see or break.
+using GateHold = stxlib::ForeignLockScope;
+
+// A gate the caller entered, under a GateHold: opened again if the work unwinds (the next
+// request tries again), finished by name once the work is kept.
 class GateRun final {
 public:
     explicit GateRun(stxlib::AtomicWord& state) noexcept : state_(&state) {}
@@ -894,12 +905,15 @@ const FontFaceLoad& BundledFontSet::result_of(const std::size_t index) {
             return *kept;
         }
         load_from_pack(index);
-    } else if (enter_gate(slot.gate.state)) {
-        // The set outlives any run (shared_bundled_font_set), and so do its faces.
-        const ProcessMemoryScope process;
-        GateRun run(slot.gate.state);
-        keep(index, load(index));
-        run.finish();
+    } else {
+        const GateHold hold;
+        if (enter_gate(slot.gate.state)) {
+            // The set outlives any run (shared_bundled_font_set), and so do its faces.
+            const ProcessMemoryScope process;
+            GateRun run(slot.gate.state);
+            keep(index, load(index));
+            run.finish();
+        }
     }
     kept = slot.published.load(std::memory_order_acquire);
     // Every path above keeps a result before it opens or finishes the gate it held; a gate
@@ -1122,6 +1136,7 @@ void BundledFontSet::decode_eager_groups() {
 // for this group alone.
 void BundledFontSet::decode_group_once(const std::uint32_t group) {
     OnceGate& gate = group_gates_[group];
+    const GateHold hold;
     if (!enter_gate(gate.state)) {
         return;
     }
@@ -1132,6 +1147,7 @@ void BundledFontSet::decode_group_once(const std::uint32_t group) {
 
 bool BundledFontSet::decode_group_if_free(const std::uint32_t group, CoreDecodeCrew& crew) {
     OnceGate& gate = group_gates_[group];
+    const GateHold hold;
     if (!try_enter_gate(gate.state)) {
         return false;
     }
