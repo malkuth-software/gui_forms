@@ -1,5 +1,7 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/scaled_panel.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "../../scrollable_control/container_control/scaled_aspect_property.hpp"
 #include "../../scrollable_control/container_control/scaled_layout_utilities.hpp"
 #include "../panel_anatomy.hpp"
@@ -104,10 +106,16 @@ const ControlAnatomy& ScaledPanel::anatomy() const noexcept {
     return scaled_panel_anatomy;
 }
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> scaled_aspect_enum_choices{{{"stretch", 0}, {"uniform", 1}}};
+constexpr PropertyEnumerationSpec scaled_aspect_enum_spec{"scaled_aspect", scaled_aspect_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> scaled_layout_detail::scaled_aspect_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{"scaled_aspect", {{"stretch", 0}, {"uniform", 1}}, false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<scaled_aspect_enum_spec>();
+    return held;
 }
 
 bool ScaledPanel::scales_design_space() const noexcept { return true; }

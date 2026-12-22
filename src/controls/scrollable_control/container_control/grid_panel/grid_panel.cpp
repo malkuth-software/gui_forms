@@ -13,6 +13,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
@@ -409,20 +410,17 @@ void set_number_line(GridLine& line, GridLineKind kind, std::uint32_t number) {
 
 // The child properties GridPanel provides (study 10.9): two views of one
 // placement.
-PropertyDescriptor area_descriptor() {
-    PropertyDescriptor descriptor{"area", BindingValueKind::text, "Layout",
-                                  "The span the child is placed into by name; empty when it is not placed by area.",
-                                  BindingValue{std::string{}}, invalidation::bounds};
+constexpr PropertySpec area_spec{
+    .name = "area",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The span the child is placed into by name; empty when it is not placed by area.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .operations = {true, true, true, false},
     // The write is the child view's assignment (generated forms assign it).
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_area() {
-    static const PropertyDescriptor descriptor =
-        property_table_descriptor(area_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+    .assignable_member = true,
+};
 
 BindingValue read_area(const Component& container, const Control& child) {
     const GridPanel& grid = static_cast<const GridPanel&>(container);
@@ -445,15 +443,15 @@ void reset_area(Component& container, const Control& child) {
 }
 
 // A cell has no default: {0, 0} is a placement, not the automatic one.
-const PropertyDescriptor& describe_cell() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"cell", BindingValueKind::point, "Layout",
-                           "The cell the child is placed at, row then column; a span's anchor places it into "
-                           "the span.",
-                           std::nullopt, invalidation::bounds},
-        PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec cell_spec{
+    .name = "cell",
+    .kind = BindingValueKind::point,
+    .category = "Layout",
+    .description = "The cell the child is placed at, row then column; a span's anchor places it into "
+                   "the span.",
+    .effects = invalidation::bounds,
+    .operations = {true, true, true, false},
+};
 
 BindingValue read_cell(const Component& container, const Control& child) {
     const GridPanel& grid = static_cast<const GridPanel&>(container);
@@ -512,16 +510,17 @@ constexpr std::string_view item_style_guidance =
     "place the child with its area or cell property and define spans with span blocks; its margin lengths "
     "are its own margin";
 
-const PropertyDescriptor& describe_item_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"item_style", BindingValueKind::text, "Layout",
-                           "The child's grid item settings as a CSS inline style: justify-self, align-self, "
-                           "width, height, their minimums and maximums, aspect-ratio, auto margins, position "
-                           "and insets, and display: contents.",
-                           BindingValue{std::string{}}, invalidation::bounds},
-        PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec item_style_spec{
+    .name = "item_style",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The child's grid item settings as a CSS inline style: justify-self, align-self, "
+                   "width, height, their minimums and maximums, aspect-ratio, auto margins, position "
+                   "and insets, and display: contents.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .operations = {true, true, true, false},
+};
 
 GridItemLayout item_layout_from(const LayoutStyle& read, const GridItemLayout& current) {
     const LayoutStyle base{};
@@ -808,9 +807,9 @@ void GridPanel::set_style_property(const BindingValue& value) {
 const std::array<ChildPropertyEntry, GridPanel::grid_child_property_count>&
 GridPanel::grid_child_property_entries() noexcept {
     static constexpr std::array<ChildPropertyEntry, grid_child_property_count> entries{{
-        {"area", &describe_area, &read_area, &write_area, &reset_area, &area_serialized},
-        {"cell", &describe_cell, &read_cell, &write_cell, &reset_cell, &cell_serialized},
-        {"item_style", &describe_item_style, &read_item_style, &write_item_style, &reset_item_style,
+        {"area", &describe_property<area_spec>, &read_area, &write_area, &reset_area, &area_serialized},
+        {"cell", &describe_property<cell_spec>, &read_cell, &write_cell, &reset_cell, &cell_serialized},
+        {"item_style", &describe_property<item_style_spec>, &read_item_style, &write_item_style, &reset_item_style,
          &item_style_serialized},
     }};
     static_assert(property_names_distinct(entries), "GridPanel's child table names a property twice");

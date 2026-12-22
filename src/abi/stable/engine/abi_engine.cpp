@@ -9,6 +9,7 @@
 #include "../schema/abi_schema.hpp"
 
 #include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -208,8 +209,8 @@ void EngineState::publish_all(Window& window) const {
 
 EngineState& engine() {
     // Never destroyed: see abi_engine.hpp.
-    static EngineState* const state = new EngineState();
-    return *state;
+    static gui_forms::detail::ProcessStatic<EngineState> state{};
+    return state.get();
 }
 
 std::unique_ptr<Window> make_run_window(const Control::Ptr& root, Size client_size) {

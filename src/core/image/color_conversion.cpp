@@ -1,5 +1,6 @@
 #include "color_conversion.hpp"
 
+#include "gui_forms/detail/process_static.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -166,8 +167,8 @@ struct EncodeThresholds final {
 };
 const EncodeThresholds& encode_thresholds() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const EncodeThresholds* const thresholds = new const EncodeThresholds{};
-    return *thresholds;
+    static const gui_forms::detail::ProcessStatic<const EncodeThresholds> thresholds{};
+    return thresholds.get();
 }
 
 std::uint16_t srgb_encode(const std::vector<double>& thresholds, double linear) noexcept {

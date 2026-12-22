@@ -4,6 +4,7 @@
 #include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/responsive_track_panel.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "stxlib/rounding.hpp"
@@ -138,25 +139,21 @@ ResponsiveTrackSpec spec_from_text(std::string_view item) {
     return spec;
 }
 
-// The child track's descriptor before validation: nullable, so its default
+// The child track's table data: nullable, so its default
 // (none) is of its kind.
-PropertyDescriptor nullable_child_track() {
-    PropertyDescriptor descriptor{"child_track", BindingValueKind::unsigned_integer, "Layout",
-                                  "The track the child occupies; none takes the next track no child names.",
-                                  BindingValue{}, invalidation::bounds};
-    descriptor.nullable = true;
-    // The write is the child view's assignment (generated forms assign it).
-    descriptor.assignable_member = true;
+constexpr PropertySpec child_track_spec{
+    .name = "child_track",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The track the child occupies; none takes the next track no child names.",
+    .default_value = PropertyDefault::null(),
+    .effects = invalidation::bounds,
     // A track by position among the panel's tracks.
-    descriptor.range = PropertyRange::index_below("track_specs", 0.0);
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_child_track() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(nullable_child_track(),
-                                                                           PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+    .range = PropertyRange::index_below("track_specs", 0.0),
+    .nullable = true,
+    // The write is the child view's assignment (generated forms assign it).
+    .assignable_member = true,
+};
 
 BindingValue read_child_track(const Component& container, const Control& child) {
     const ResponsiveTrackPanel& panel = static_cast<const ResponsiveTrackPanel&>(container);
@@ -560,7 +557,7 @@ void ResponsiveTrackPanel::validate_specs(
 const std::array<ChildPropertyEntry, ResponsiveTrackPanel::track_child_property_count>&
 ResponsiveTrackPanel::track_child_property_entries() noexcept {
     static constexpr std::array<ChildPropertyEntry, track_child_property_count> entries{{
-        {"child_track", &describe_child_track, &read_child_track, &write_child_track, nullptr, nullptr},
+        {"child_track", &describe_property<child_track_spec>, &read_child_track, &write_child_track, nullptr, nullptr},
     }};
     static_assert(property_names_distinct(entries), "ResponsiveTrackPanel's child table names a property twice");
     return entries;

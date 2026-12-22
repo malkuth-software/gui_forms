@@ -13,6 +13,7 @@
 #include "../../core/theme_language/source_text/theme_source_text.hpp"
 
 #include "gui_forms/window/window.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -112,12 +113,21 @@ stxlib::View<char> FormDocumentType::interaction(stxlib::usize index) const noex
 
 // ----- FormDocumentSchema -----
 
+namespace {
+
+detail::FormDocumentSchemaState registry_schema_state() {
+    const detail::FormDocumentSchemaState state{&form_catalog::process_registry_schema()};
+    return state;
+}
+
+} // namespace
+
 const FormDocumentSchema& FormDocumentSchema::registry() {
     // Never destroyed, like the schema it borrows.
-    static const detail::FormDocumentSchemaState* const state =
-        new detail::FormDocumentSchemaState{&form_catalog::process_registry_schema()};
-    static const FormDocumentSchema* const schema = detail::FormDocumentAccess::make_schema(state);
-    return *schema;
+    static const detail::ProcessStatic<const detail::FormDocumentSchemaState> state{&registry_schema_state};
+    static const detail::ProcessStatic<const FormDocumentSchema> schema{&detail::FormDocumentAccess::make_schema,
+                                                                        &state.get()};
+    return schema.get();
 }
 
 stxlib::usize FormDocumentSchema::type_count() const noexcept {

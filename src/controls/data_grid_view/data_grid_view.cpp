@@ -4,6 +4,7 @@
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "gui_forms/window/window.hpp"
 
@@ -6789,18 +6790,13 @@ namespace {
 
 // The DataGridViewSelectionMode enumeration, numbered as declared, for the
 // selection_mode table entry. Static storage; any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> data_grid_view_selection_mode_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "data_grid_view_selection_mode",
-            {{"cell_select", 0},
-             {"full_row_select", 1},
-             {"full_column_select", 2},
-             {"row_header_select", 3},
-             {"column_header_select", 4}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> data_grid_view_selection_mode_enum_choices{{
+    {"cell_select", 0}, {"full_row_select", 1}, {"full_column_select", 2}, {"row_header_select", 3},
+    {"column_header_select", 4},
+}};
+constexpr PropertyEnumerationSpec data_grid_view_selection_mode_enum_spec{
+    "data_grid_view_selection_mode", data_grid_view_selection_mode_enum_choices, false};
+constexpr PropertyEnumerationSource data_grid_view_selection_mode_enum = &property_enumeration<data_grid_view_selection_mode_enum_spec>;
 
 } // namespace
 

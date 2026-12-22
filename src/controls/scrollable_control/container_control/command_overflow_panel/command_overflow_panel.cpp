@@ -10,6 +10,7 @@
 #include "../container_layout_utilities.hpp"
 #include "../../scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "command_overflow_panel_ic_checks.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 
@@ -151,15 +152,15 @@ stxlib::Optional<CommandOverflowGroupSpec> parse_command_overflow_group_spec(std
     return parsed_spec;
 }
 
-const PropertyDescriptor& describe_group_spec() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"group_spec", BindingValueKind::text, "Layout",
-                           "The child's minimum, preferred and maximum extents and optional collapse priority, as "
-                           "\"176 176 176 priority 2\"; empty: a non-collapsible child at its desired width.",
-                           BindingValue{std::string{}}, invalidation::bounds},
-        PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec group_spec_spec{
+    .name = "group_spec",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The child's minimum, preferred and maximum extents and optional collapse priority, as "
+                   "\"176 176 176 priority 2\"; empty: a non-collapsible child at its desired width.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+};
 
 BindingValue read_group_spec(const Component& container, const Control& child) {
     const CommandOverflowPanel& panel = static_cast<const CommandOverflowPanel&>(container);
@@ -192,7 +193,7 @@ CommandOverflowPanel::CommandOverflowPanel(StableId stable_id)
 const std::array<ChildPropertyEntry, CommandOverflowPanel::overflow_child_property_count>&
 CommandOverflowPanel::overflow_child_property_entries() noexcept {
     static constexpr std::array<ChildPropertyEntry, overflow_child_property_count> entries{{
-        {"group_spec", &describe_group_spec, &read_group_spec, &write_group_spec, nullptr, nullptr},
+        {"group_spec", &describe_property<group_spec_spec>, &read_group_spec, &write_group_spec, nullptr, nullptr},
     }};
     static_assert(property_names_distinct(entries), "CommandOverflowPanel's child table names a property twice");
     return entries;

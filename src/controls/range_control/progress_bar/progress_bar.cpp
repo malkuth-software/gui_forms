@@ -1,6 +1,8 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "stxlib/math.hpp"
 
 #include "../range_control_rendering.hpp"
@@ -35,15 +37,12 @@ namespace {
 // The ProgressBarVisualStyle enumeration, numbered as declared
 // (luminance_pulse is pulse's other name). Static storage; any thread may
 // read it.
-std::shared_ptr<const PropertyEnumDescriptor> progress_bar_visual_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "progress_bar_visual_style",
-            {{"blocks", 0}, {"continuous", 1}, {"marquee", 2}, {"pulse", 3}, {"marching_stripes", 4},
-             {"laser_etch", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> progress_bar_visual_style_enum_choices{{
+    {"blocks", 0}, {"continuous", 1}, {"marquee", 2}, {"pulse", 3}, {"marching_stripes", 4}, {"laser_etch", 5},
+}};
+constexpr PropertyEnumerationSpec progress_bar_visual_style_enum_spec{
+    "progress_bar_visual_style", progress_bar_visual_style_enum_choices, false};
+constexpr PropertyEnumerationSource progress_bar_visual_style_enum = &property_enumeration<progress_bar_visual_style_enum_spec>;
 
 // The marching stripes' defaults (owner rulings of 2026-11-11): the pale
 // band 0.4 of the pitch, leaning 45 degrees back from the leading edge,

@@ -4,10 +4,13 @@
 #include "gui_forms/drawing.hpp"
 #include "gui_forms/drawing/font_substitution/font_substitution.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "drawing_platform.hpp"
+#include "drawing_run.hpp"
 #include "drawing_raster_service.h"
 #include "font_resolution_record.hpp"
 #include "caller_buffer.hpp"
+#include "../core/allocation/process_scope/process_lock.hpp"
 
 #include <algorithm>
 #include <array>
@@ -209,7 +212,19 @@ struct ObjectRecord final {
     // empty until its first copying refresh, then kept at its size; used
     // under operation_mutex and destroyed once, with this record.
     gui_drawing::abi::platform::SurfaceStagingOwner surface_staging{};
+    // The run the object was made on, null outside one; set before the
+    // handle is given out.
+    std::shared_ptr<const gui_drawing::abi::DrawingRun> run;
+    // The next record Registry::keep_locked kept.
+    std::shared_ptr<ObjectRecord> next_kept;
 };
+
+// Whether the record's object went with a killed run: its memory may be
+// gone, so nothing of the object, its reference count included, is touched.
+[[nodiscard]] bool lost(const ObjectRecord& record) noexcept {
+    const bool result = record.run != nullptr && (*record.run).gone();
+    return result;
+}
 
 struct Slot final {
     std::uint32_t generation{1};
@@ -314,6 +329,9 @@ public:
             return result;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
+        if (lost(*record)) {
+            return stale("operation");
+        }
         if ((*record).owner_thread != stxlib::current_thread()) {
             return wrong_thread("dispose");
         }
@@ -330,6 +348,9 @@ public:
             return result;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
+        if (lost(*record)) {
+            return stale("operation");
+        }
         if ((*record).owner_thread != stxlib::current_thread()) {
             return wrong_thread("object_state");
         }
@@ -347,6 +368,9 @@ public:
             return result;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
+        if (lost(*record)) {
+            return stale("operation");
+        }
         *kind = (*record).kind;
         return GD_OK;
     }
@@ -361,6 +385,9 @@ public:
             return result;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
+        if (lost(*record)) {
+            return stale("operation");
+        }
         if ((*record).owner_thread != stxlib::current_thread()) {
             (*(*record).object).handoff_to_current_thread();
             (*record).owner_thread = stxlib::current_thread();
@@ -390,6 +417,9 @@ public:
             return result;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
+        if (lost(*record)) {
+            return stale("operation");
+        }
         if ((*record).owner_thread != stxlib::current_thread()) {
             (*(*record).object).handoff_to_current_thread();
             (*record).owner_thread = stxlib::current_thread();
@@ -423,6 +453,9 @@ public:
         const stxlib::MultiLock<stxlib::RecursiveMutex, 2> operation_lock(
             (*left_record).operation_mutex,
             (*right_record).operation_mutex);
+        if (lost(*left_record) || lost(*right_record)) {
+            return stale("operation");
+        }
         if ((*left_record).owner_thread != stxlib::current_thread()) {
             (*(*left_record).object).handoff_to_current_thread();
             (*left_record).owner_thread = stxlib::current_thread();
@@ -486,6 +519,9 @@ public:
             (*font_record).operation_mutex,
             (*brush_record).operation_mutex,
             (*format_record).operation_mutex);
+        if (lost(*recorder_record) || lost(*font_record) || lost(*brush_record) || lost(*format_record)) {
+            return stale("operation");
+        }
         const stxlib::ThreadIdentity current_thread = stxlib::current_thread();
         for (ObjectRecord* record : {recorder_record.get(), font_record.get(),
                                      brush_record.get(), format_record.get()}) {
@@ -535,6 +571,9 @@ public:
             (*recorder_record).operation_mutex,
             (*font_record).operation_mutex,
             (*format_record).operation_mutex);
+        if (lost(*recorder_record) || lost(*font_record) || lost(*format_record)) {
+            return stale("operation");
+        }
         const stxlib::ThreadIdentity current_thread = stxlib::current_thread();
         for (ObjectRecord* record : {recorder_record.get(), font_record.get(), format_record.get()}) {
             if ((*record).owner_thread != current_thread) {
@@ -559,12 +598,17 @@ private:
     gd_result create_record(std::uint32_t kind, gd_handle* output,
                             Arguments&&... arguments) {
         std::shared_ptr<ObjectRecord> record =
-            gui_forms::detail::make_library_shared<ObjectRecord>();
+            gui_forms::detail::make_process_shared<ObjectRecord>();
         (*record).object =
             gui_forms::detail::make_library_shared<Object>(std::forward<Arguments>(arguments)...);
         (*record).owner_thread = stxlib::current_thread();
         (*record).kind = kind;
-        const stxlib::ScopedLock lock(mutex_);
+        (*record).run = gui_drawing::abi::DrawingRun::current();
+        // A let-go run may go on for a while: it makes no more handles.
+        if (lost(*record)) {
+            throw std::logic_error("cannot make a drawing object on a run that was let go");
+        }
+        const gui_forms::detail::ProcessLock lock(mutex_);
         *output = allocate_locked(std::move(record));
         return GD_OK;
     }
@@ -573,11 +617,16 @@ private:
     gd_result adopt_record(std::uint32_t kind, gd_handle* output,
                            std::unique_ptr<Object> object) {
         std::shared_ptr<ObjectRecord> record =
-            gui_forms::detail::make_library_shared<ObjectRecord>();
+            gui_forms::detail::make_process_shared<ObjectRecord>();
         (*record).object = std::shared_ptr<Object>(std::move(object));
         (*record).owner_thread = stxlib::current_thread();
         (*record).kind = kind;
-        const stxlib::ScopedLock lock(mutex_);
+        (*record).run = gui_drawing::abi::DrawingRun::current();
+        // A let-go run may go on for a while: it makes no more handles.
+        if (lost(*record)) {
+            throw std::logic_error("cannot make a drawing object on a run that was let go");
+        }
+        const gui_forms::detail::ProcessLock lock(mutex_);
         *output = allocate_locked(std::move(record));
         return GD_OK;
     }
@@ -595,6 +644,9 @@ private:
             record = (*slot).record;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
+        if (lost(*record)) {
+            return stale("operation");
+        }
         if (!permit_serialized_handoff &&
             (*record).owner_thread != stxlib::current_thread()) {
             return wrong_thread("operation");
@@ -616,6 +668,11 @@ private:
 
     gd_handle allocate_locked(std::shared_ptr<ObjectRecord> record) {
         for (std::size_t index = 0; index < slots_.size(); ++index) {
+            // A killed run's handles nobody asks for again leave their
+            // slots here.
+            if (slots_[index].record && lost(*slots_[index].record)) {
+                keep_locked(slots_[index]);
+            }
             if (!slots_[index].record) {
                 slots_[index].record = std::move(record);
                 return {static_cast<std::uint32_t>(index + 1U), slots_[index].generation};
@@ -658,7 +715,22 @@ private:
             return nullptr;
         }
         Slot &slot = slots_[handle.slot - 1U];
+        if (slot.record && lost(*slot.record)) {
+            keep_locked(slot);
+        }
         return slot.record && slot.generation == handle.generation ? &slot : nullptr;
+    }
+
+    // Takes a killed run's record out of its slot, whose handle is stale
+    // from then on, and keeps it for the process: its object was in the
+    // run's arena, so it is never destroyed, whoever drops the last
+    // reference a call still holds (HandleRegistry::abandon_domain keeps its
+    // objects the same way). The records are the list, so this allocates
+    // nothing.
+    void keep_locked(Slot& slot) noexcept {
+        (*slot.record).next_kept = std::move(kept_);
+        kept_ = std::move(slot.record);
+        recycle_locked(slot);
     }
 
     static void recycle_locked(Slot& slot) noexcept {
@@ -679,6 +751,9 @@ private:
 
     stxlib::Mutex mutex_;
     std::vector<Slot> slots_;
+    // The killed runs' records (keep_locked), never destroyed: the registry
+    // lives for the process.
+    std::shared_ptr<ObjectRecord> kept_;
 };
 
 // The registry and the raster service's lock are never destroyed, as the
@@ -687,13 +762,13 @@ private:
 // meets a destroyed mutex or record, and no record's staging is released
 // under Windows' loader lock at process detach.
 Registry& registry() {
-    static Registry* const value = new Registry();
-    return *value;
+    static gui_forms::detail::ProcessStatic<Registry> value{};
+    return value.get();
 }
 
 stxlib::Mutex& raster_service_mutex() {
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static gui_forms::detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 
 gd_raster_service_v0 raster_service{};

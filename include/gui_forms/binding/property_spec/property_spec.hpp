@@ -4,6 +4,7 @@
 #include "gui_forms/binding/property_range/property_range.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/types.hpp"
 
@@ -144,10 +145,12 @@ struct GUI_FORMS_API PropertySpec final {
 
 // A table entry's describe(): the descriptor of `Spec`, built and checked
 // once, on first use, and kept for the program's life. Spec: a constexpr
-// PropertySpec with static storage.
+// PropertySpec with static storage. The descriptor and every text it holds
+// are the process's (detail::ProcessStatic), whichever thread asks first.
 template <const PropertySpec& Spec>
 [[nodiscard]] const PropertyDescriptor& describe_property() {
-    static const PropertyDescriptor descriptor = property_spec_descriptor(Spec);
+    static const detail::ProcessStatic<const PropertyDescriptor> held{&property_spec_descriptor, Spec};
+    const PropertyDescriptor& descriptor = held.get();
     return descriptor;
 }
 
@@ -171,10 +174,12 @@ struct GUI_FORMS_API PropertyEnumerationSpec final {
 
 // An enumeration's choice set getter (a PropertyEnumerationSource): the
 // descriptor of `Spec`, made once on first use and kept for the program's
-// life. Any thread may read it.
+// life, in the process's memory. Any thread may read it.
 template <const PropertyEnumerationSpec& Spec>
 [[nodiscard]] std::shared_ptr<const PropertyEnumDescriptor> property_enumeration() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value = make_property_enumeration(Spec);
+    static const detail::ProcessStatic<const std::shared_ptr<const PropertyEnumDescriptor>> held{
+        &make_property_enumeration, Spec};
+    std::shared_ptr<const PropertyEnumDescriptor> value = held.get();
     return value;
 }
 

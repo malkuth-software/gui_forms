@@ -460,6 +460,9 @@ ThreadDomain HandleRegistry::begin_domain() {
         }
         domains_.emplace_back();
     }
+    // Before the slot is taken: a refused allocation changes nothing.
+    gui_drawing::abi::DrawingRun& drawing = gui_drawing::abi::DrawingRun::begin();
+    drawing_runs_[index].store(&drawing, std::memory_order_seq_cst);
     SubSurfaceDomain& owner = domains_[index];
     owner.occupied = true;
     owner.ending = false;
@@ -566,6 +569,12 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
         static_cast<void>(detail::call_failing_fast("abi_registry.end_domain", &HandleRegistry::release, *this,
                                                     call.target, dispatch_slot));
     }
+    // Last on this thread: an object's end or a callback's release above
+    // may still have made a drawing handle.
+    gui_drawing::abi::DrawingRun* const drawing = take_drawing_run(domain);
+    if (drawing != nullptr) {
+        (*drawing).end();
+    }
     WindowDispatcher gone;
     {
         const gui_forms::detail::ProcessLock lock(mutex_);
@@ -622,10 +631,23 @@ bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, Poste
     return true;
 }
 
+gui_drawing::abi::DrawingRun* HandleRegistry::take_drawing_run(const ThreadDomain domain) noexcept {
+    // begin_domain gives no slot past maximum_domains.
+    // index: a domain's value is its slot plus one
+    std::atomic<gui_drawing::abi::DrawingRun*>& held = drawing_runs_[domain.value - 1U];
+    gui_drawing::abi::DrawingRun* const result = held.exchange(nullptr, std::memory_order_seq_cst);
+    return result;
+}
+
 // The domain is marked let go in the lock-free table first, so its objects
 // answer stale at once whoever holds the lock; the bookkeeping follows,
 // now if the lock is free, else at a later turn (finish_let_go).
 void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
+    // Before the domain's slot can be given to another domain.
+    gui_drawing::abi::DrawingRun* const drawing = take_drawing_run(domain);
+    if (drawing != nullptr) {
+        (*drawing).let_go();
+    }
     domain_let_go_[domain.value - 1U].store(1U, std::memory_order_seq_cst);
     let_go_work_.store(true, std::memory_order_seq_cst);
     finish_let_go();

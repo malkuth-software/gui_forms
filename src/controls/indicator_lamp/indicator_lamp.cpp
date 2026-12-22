@@ -1,6 +1,8 @@
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/indicator_lamp.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -37,12 +39,10 @@ constexpr PropertyEnumerationSource indicator_lamp_state_enum = &property_enumer
 
 // The IndicatorLampStyle enumeration, numbered as declared. Static storage;
 // any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> indicator_lamp_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-            PropertyEnumDescriptor{"indicator_lamp_style", {{"lens", 0}, {"pinpoint", 1}}, false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> indicator_lamp_style_enum_choices{{{"lens", 0}, {"pinpoint", 1}}};
+constexpr PropertyEnumerationSpec indicator_lamp_style_enum_spec{
+    "indicator_lamp_style", indicator_lamp_style_enum_choices, false};
+constexpr PropertyEnumerationSource indicator_lamp_style_enum = &property_enumeration<indicator_lamp_style_enum_spec>;
 
 // The lamp's metrics, in logical units: the bezel's side beside a legend,
 // the bezel's ring around the lens, and the gap before the legend.

@@ -19,7 +19,9 @@
 #include "gui_forms/content/watchdog/content_watchdog.hpp"
 #include "gui_forms/controls/content_surface.hpp"
 #include "gui_forms/controls/content_text_editor.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "../ic/abi_content_ic_checks.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -129,7 +131,7 @@ public:
     // A new handle to `sink`; zero when GF_CONTENT_MAXIMUM_SINKS are held.
     // Throws std::bad_alloc (nothing changes then).
     [[nodiscard]] gf_content_sink add(ContentFrameSink sink) {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         if (sinks_.size() >= GF_CONTENT_MAXIMUM_SINKS) {
             return 0U;
         }
@@ -176,8 +178,8 @@ private:
 
 [[nodiscard]] SinkTable& sinks() {
     // Never destroyed (the file comment).
-    static SinkTable* const table = new SinkTable();
-    return *table;
+    static gui_forms::detail::ProcessStatic<SinkTable> table{};
+    return table.get();
 }
 
 // Gives the caller a handle to `sink`; GF_STATUS_LIMIT_EXCEEDED when the

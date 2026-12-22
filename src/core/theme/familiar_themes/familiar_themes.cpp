@@ -2104,37 +2104,10 @@ ProfessionalFloor evaluate_professional_floor() {
 
 const ProfessionalFloor& professional_floor() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const ProfessionalFloor* const evaluated = new const ProfessionalFloor(evaluate_professional_floor());
-    return *evaluated;
+    static const detail::ProcessStatic<const ProfessionalFloor> evaluated{&evaluate_professional_floor};
+    return evaluated.get();
 }
 
-// Each theme's build, made on its first use. Function-local statics make
-// each initialization thread-safe; a build is never changed afterwards.
-const FamiliarThemeBuild& classic_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[0]));
-    return *build;
-}
-const FamiliarThemeBuild& modern_flat_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[1]));
-    return *build;
-}
-const FamiliarThemeBuild& xp_style_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[2]));
-    return *build;
-}
-const FamiliarThemeBuild& windows7_style_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[3]));
-    return *build;
-}
-const FamiliarThemeBuild& macos_style_build() {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
-    return *build;
-}
 // The statics of the builds below: each built in place on first use, never
 // destroyed (rule 1; process_static.hpp).
 using HeldFamiliarBuild = detail::ProcessStatic<const FamiliarThemeBuild>;
@@ -2142,6 +2115,33 @@ using HeldPerceptualBuild = detail::ProcessStatic<const PerceptualThemeBuild>;
 static_assert(std::is_trivially_destructible_v<HeldFamiliarBuild>);
 static_assert(std::is_trivially_destructible_v<HeldPerceptualBuild>);
 
+// Each theme's build, made on its first use. Function-local statics make
+// each initialization thread-safe; a build is never changed afterwards.
+const FamiliarThemeBuild& classic_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[0]};
+    return build.get();
+}
+const FamiliarThemeBuild& modern_flat_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[1]};
+    return build.get();
+}
+const FamiliarThemeBuild& xp_style_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[2]};
+    return build.get();
+}
+const FamiliarThemeBuild& windows7_style_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[3]};
+    return build.get();
+}
+const FamiliarThemeBuild& macos_style_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme, descriptions[4]};
+    return build.get();
+}
 const FamiliarThemeBuild& glossy_messenger_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
     static const HeldFamiliarBuild build{build_familiar_theme,
@@ -2151,9 +2151,8 @@ const FamiliarThemeBuild& glossy_messenger_build() {
 const FamiliarThemeBuild& windows_professional_build() {
     const ProfessionalFloor& evaluated = professional_floor();
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build =
-        new const FamiliarThemeBuild(build_from_floor(descriptions[5], evaluated.floor, evaluated.start));
-    return *build;
+    static const HeldFamiliarBuild build{build_from_floor, descriptions[5], evaluated.floor, evaluated.start};
+    return build.get();
 }
 
 // The structure a seeded theme's recipes are evaluated over, from its

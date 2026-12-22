@@ -2,6 +2,7 @@
 // window manager's surface, and the public entry points (web_host.hpp).
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -41,8 +42,8 @@ WebPresentFrame present_record{};
 
 surface_detail::SurfaceInputQueue& web_input_queue() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static surface_detail::SurfaceInputQueue* const queue = new surface_detail::SurfaceInputQueue();
-    return *queue;
+    static gui_forms::detail::ProcessStatic<surface_detail::SurfaceInputQueue> queue{};
+    return queue.get();
 }
 
 std::filesystem::path web_fonts_directory() {

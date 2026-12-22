@@ -13,6 +13,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/allocation/library_memory/library_containers.hpp"
 
+#include "../../drawing_run.hpp"
 #include "../failure/abi_callback_failure.hpp"
 #include "../failure/abi_failure.hpp"
 
@@ -341,9 +342,10 @@ public:
     // queued when the lock is busy. The bookkeeping below is done under a
     // try-lock, now when the lock is free, else at the next UI turn
     // (run_posted, complete_deferred) or the next abandon, step by step,
-    // never waiting (finish_let_go). The objects are kept
-    // as they are, never released, and their identities give
-    // GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
+    // never waiting (finish_let_go). The run's GUI.Drawing handles go stale
+    // with the mark, by a store of their own (../../drawing_run.hpp). The
+    // objects are kept as they are, never released, and their identities
+    // give GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
     // handles stale); the callbacks posted to the domain are dropped
     // unrun and unreleased (their client went with the run), the
     // references they held let go; and the domain ends. Everything the
@@ -501,6 +503,8 @@ private:
     [[nodiscard]] std::atomic<std::uint64_t>& object_word_locked(std::size_t index);
     // Whether domain is marked let go (the table, no lock).
     [[nodiscard]] bool domain_let_go(ThreadDomain domain) const noexcept;
+    // The domain's drawing run for the end it gets, null once taken.
+    [[nodiscard]] gui_drawing::abi::DrawingRun* take_drawing_run(ThreadDomain domain) noexcept;
     // finish_let_go's steps, each false when the lock was busy.
     [[nodiscard]] bool sweep_let_go() noexcept;
     [[nodiscard]] bool drop_let_go_calls() noexcept;
@@ -512,6 +516,10 @@ private:
     // gives its slot to a new domain; a chunk, once made, lives for the
     // process.
     std::array<std::atomic<std::uint8_t>, maximum_domains> domain_let_go_{};
+    // Each domain's drawing run (../../drawing_run.hpp), whose drawing
+    // handles end with a let-go domain: set by begin_domain, taken by the
+    // end the domain gets (end_domain or abandon_domain).
+    std::array<std::atomic<gui_drawing::abi::DrawingRun*>, maximum_domains> drawing_runs_{};
     std::array<std::atomic<ObjectWords*>, object_word_chunks> object_words_{};
     std::atomic<QueuedRelease*> queued_releases_{nullptr};
     // Let-go bookkeeping is left (set by abandon and queue_release, cleared
