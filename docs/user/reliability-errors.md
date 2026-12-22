@@ -41,7 +41,10 @@ own connections in order:
   binding with its error (`binding_complete` with the exception state,
   and the source's `data_error`);
 - `WindowDispatcher::invoke` and `Control::invoke` rethrow the callback's
-  exception on the calling thread.
+  exception on the calling thread;
+- a client of the C ABI, in C++ or C#, reports a callback's exception
+  instead of letting it out, and gets it back from the library call it is
+  waiting in ([Exceptions in a client's callbacks](client-exceptions.md)).
 
 Each of these boundaries delivers only exceptions derived from
 `std::exception`; anything else is a defect and fails fast. Where there

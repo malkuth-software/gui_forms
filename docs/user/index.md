@@ -136,6 +136,7 @@ message-packs-tool
 :maxdepth: 1
 
 reliability
+client-exceptions
 debugging
 threading
 ```

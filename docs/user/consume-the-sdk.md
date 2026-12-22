@@ -291,8 +291,9 @@ not on the importing target alone. The `GF_` macros of the C ABI are not exporte
 ### Without modules: the shield
 
 A C program, or a C++ program built without modules, includes the headers.
-`gui_forms/c/gf_abi.h`, `gui_forms/c/gf_abi.hpp` and
-`gui_forms/drawing_c_api.h` protect themselves. Wrap other GUI.Forms
+`gui_forms/c/gf_abi.h`, `gui_forms/c/gf_abi.hpp`,
+`gui_forms/c/gf_callback_guard.hpp` and `gui_forms/drawing_c_api.h` protect
+themselves. Wrap other GUI.Forms
 includes in the shield's two headers:
 
 ```cpp

@@ -194,6 +194,10 @@ null.
 | C ABI | `set_exception_reflection(1)` turns reflection on for the process (it starts off). An exception the library has no status for is then `GF_STATUS_NATIVE_EXCEPTION` instead of `GF_STATUS_INTERNAL`. `raise_native_exception(message)` throws one on purpose, so a binding can test its handling. |
 | C# | `NativeException.reflection = true`. `Abi.check` then throws a `NativeException` whose `frames` are the snapshot's frames. It is thrown through one named method per frame (`NativeFrames.library_call`, `NativeFrames.posted_callback`, and so on), so the stack trace lists the library's frames between your call and the throw. |
 
+An exception of your own, thrown in a callback of a C ABI client, takes
+another way: it comes back from the library call that ran the callback, with a
+report of its own ([Exceptions in a client's callbacks](client-exceptions.md)).
+
 A native callback entry, such as a window procedure or an AppKit method,
 ends the process when an exception reaches it, because its caller is
 foreign code that takes no status. Its report on stderr prints the

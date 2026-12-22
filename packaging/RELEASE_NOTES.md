@@ -6,6 +6,29 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## Unreleased: a client's exception goes around the library
+
+### Breaking changes
+
+- **C#: `CallbackFailure.unhandled_policy` is `end_run` by default.** An
+  exception in a handler under the event loop, which `unhandled` does not
+  handle, closes the window and is thrown by `windows.run` (or `show_modal`).
+  Set `fail_fast` to end the process instead.
+- **C#: a library call whose callback threw returns
+  `GF_STATUS_CALLBACK_FAILED`**, not `GF_STATUS_OK`. `Abi.check` throws the
+  failure as before; code that compares a status itself uses
+  `Abi.accepted(status)`.
+
+### Other changes
+
+- **C ABI 1.11:** `gf_dispatch_table` gains `callback_failed`,
+  `take_callback_failure`, `write_failure_report` and `failure_route`. A
+  client reports its callback's exception and gets it back from the call it is
+  waiting in. A client that does not call them sees no change.
+- **C++ clients of the C ABI:** `gui_forms/c/gf_callback_guard.hpp`, header
+  only, does this for C++ exceptions with the client's own compiler and
+  runtime. See "Exceptions in a client's callbacks" in the user guide.
+
 ## Unreleased: forms place by flow
 
 ### Breaking changes
