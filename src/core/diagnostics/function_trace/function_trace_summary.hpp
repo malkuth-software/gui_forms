@@ -17,8 +17,10 @@ struct TracedFunction final {
     // From entry to end; a call inside another call of the same function
     // counts in both.
     double total_microseconds{0.0};
-    // Without the traced functions it called.
+    // At work: without the traced functions it called and its waits.
     double own_microseconds{0.0};
+    // In waits it made itself.
+    double waited_microseconds{0.0};
     double longest_microseconds{0.0};
     // Called more often in one frame than the limit; later calls are missing.
     bool muted{false};
@@ -38,7 +40,7 @@ struct FunctionTraceSummary final {
 [[nodiscard]] FunctionTraceSummary summarize_function_trace();
 
 // The summary as lines, at most `limit` functions. A function is named by
-// its linker name where the host knows it, else by its image and the offset
+// its name in the source where the host knows its symbol, else by its image and the offset
 // in it, which a debugger resolves.
 [[nodiscard]] std::string function_trace_text(const FunctionTraceSummary& summary, std::size_t limit);
 

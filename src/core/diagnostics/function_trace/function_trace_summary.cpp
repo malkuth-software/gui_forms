@@ -21,12 +21,14 @@ struct OpenCall final {
     std::uint64_t began{0U};
     // Ticks inside the traced functions it called.
     std::uint64_t inner{0U};
+    std::uint64_t waited{0U};
 };
 
 struct Tally final {
     std::uint64_t calls{0U};
     std::uint64_t total{0U};
     std::uint64_t own{0U};
+    std::uint64_t waited{0U};
     std::uint64_t longest{0U};
     bool muted{false};
 };
@@ -37,14 +39,26 @@ using Tallies = std::unordered_map<std::uintptr_t, Tally>;
 // are no longer kept, and the last may leave calls open: neither is timed.
 void tally_thread(const stxlib::trace::TraceEvent* const events, const std::size_t count, Tallies& tallies) {
     std::vector<OpenCall> open{};
+    std::uint64_t wait_began{0U};
     for (std::size_t index = 0U; index < count; ++index) {
         const stxlib::trace::TraceEvent& event = events[index];
         if (event.kind == stxlib::trace::TraceEventKind::entered) {
-            open.push_back(OpenCall{event.function, event.ticks, 0U});
+            open.push_back(OpenCall{event.function, event.ticks, 0U, 0U});
             continue;
         }
         if (event.kind == stxlib::trace::TraceEventKind::muted) {
             tallies[event.function].muted = true;
+            continue;
+        }
+        if (event.kind == stxlib::trace::TraceEventKind::waiting) {
+            wait_began = event.ticks;
+            continue;
+        }
+        if (event.kind == stxlib::trace::TraceEventKind::resumed) {
+            if (wait_began != 0U && !open.empty()) {
+                open.back().waited += event.ticks - wait_began;
+            }
+            wait_began = 0U;
             continue;
         }
         if (open.empty() || open.back().function != event.function) {
@@ -56,7 +70,8 @@ void tally_thread(const stxlib::trace::TraceEvent* const events, const std::size
         Tally& tally = tallies[call.function];
         ++tally.calls;
         tally.total += took;
-        tally.own += took - std::min(took, call.inner);
+        tally.own += took - std::min(took, call.inner + call.waited);
+        tally.waited += call.waited;
         tally.longest = std::max(tally.longest, took);
         if (!open.empty()) {
             open.back().inner += took;
@@ -76,8 +91,10 @@ std::string function_name(const std::uintptr_t address) {
     }
     const stxlib::AddressDescription& known = *described.value();
     if (known.symbol_name.count() != 0U) {
-        std::string name(known.symbol_name.data(), static_cast<std::size_t>(known.symbol_name.count()));
-        return name;
+        std::array<char, 1024U> shown{};
+        const stxlib::View<char> name =
+            stxlib::symbol_for_display(known.symbol_name, stxlib::MutableView<char>(shown.data(), shown.size()));
+        return std::string(name.data(), static_cast<std::size_t>(name.count()));
     }
     const std::string_view path(known.image_name.data(), static_cast<std::size_t>(known.image_name.count()));
     const std::size_t separator = path.find_last_of("/\\");
@@ -127,6 +144,7 @@ FunctionTraceSummary summarize_function_trace() {
         summary.functions.push_back(TracedFunction{address, tally.calls,
                                                    static_cast<double>(tally.total) * microseconds_per_tick,
                                                    static_cast<double>(tally.own) * microseconds_per_tick,
+                                                   static_cast<double>(tally.waited) * microseconds_per_tick,
                                                    static_cast<double>(tally.longest) * microseconds_per_tick, tally.muted});
     }
     std::sort(summary.functions.begin(), summary.functions.end(), [](const TracedFunction& left, const TracedFunction& right) {
@@ -147,12 +165,13 @@ std::string function_trace_text(const FunctionTraceSummary& summary, const std::
                                     summary.threads, summary.events_recorded, summary.events_read,
                                     summary.span_microseconds / 1000.0, summary.functions.size()));
     std::string text(line.data());
-    text += "own ms, total ms, longest ms, calls, function\n";
+    text += "own ms, waited ms, total ms, longest ms, calls, function\n";
     const std::size_t count = std::min(limit, summary.functions.size());
     for (std::size_t index = 0U; index < count; ++index) {
         const TracedFunction& function = summary.functions[index];
-        static_cast<void>(std::snprintf(line.data(), line.size(), "%.3f, %.3f, %.3f, %" PRIu64 "%s, ",
-                                        function.own_microseconds / 1000.0, function.total_microseconds / 1000.0,
+        static_cast<void>(std::snprintf(line.data(), line.size(), "%.3f, %.3f, %.3f, %.3f, %" PRIu64 "%s, ",
+                                        function.own_microseconds / 1000.0, function.waited_microseconds / 1000.0,
+                                        function.total_microseconds / 1000.0,
                                         function.longest_microseconds / 1000.0, function.calls,
                                         function.muted ? " (muted)" : ""));
         text += line.data();
