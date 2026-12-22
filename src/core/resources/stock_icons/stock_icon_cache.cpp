@@ -4,6 +4,7 @@
 #include "stock_icon_cache.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
@@ -207,8 +208,8 @@ private:
 StockIconCache& process_cache() {
     // A function-local static: made on first use, thread-safe.
     // Never destroyed (rule 1: process termination releases none of our state).
-    static StockIconCache* const cache = new StockIconCache();
-    return *cache;
+    static detail::ProcessStatic<StockIconCache> cache{};
+    return cache.get();
 }
 
 // The square as wide as the shorter side of `destination`, centred in it.

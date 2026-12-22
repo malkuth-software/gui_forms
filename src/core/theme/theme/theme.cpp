@@ -9,6 +9,7 @@
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include "forced_high_contrast.hpp"
 #include "material_layers.hpp"
@@ -2311,11 +2312,20 @@ std::shared_ptr<const Theme> Theme::create(const ThemeDefinition& definition) {
     return result;
 }
 
+namespace {
+
+std::shared_ptr<const detail::ThemeSourceRecord> make_empty_theme_source() {
+    std::shared_ptr<const detail::ThemeSourceRecord> made =
+        detail::make_library_shared<const detail::ThemeSourceRecord>();
+    return made;
+}
+
+} // namespace
+
 std::shared_ptr<const detail::ThemeSourceRecord> detail::empty_theme_source() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const std::shared_ptr<const ThemeSourceRecord>* const empty =
-        new const std::shared_ptr<const ThemeSourceRecord>(gui_forms::detail::make_library_shared<const ThemeSourceRecord>());
-    return *empty;
+    static const ProcessStatic<const std::shared_ptr<const ThemeSourceRecord>> empty{&make_empty_theme_source};
+    return empty.get();
 }
 
 std::shared_ptr<const Theme> detail::ThemeAccess::create_holding(

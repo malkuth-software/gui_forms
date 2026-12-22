@@ -8,6 +8,7 @@
 #include "gui_forms/controls/numeric_up_down_effects.hpp"
 #include "gui_forms/controls/sweep_scope_effects.hpp"
 #include "gui_forms/controls/progress_bar_effects.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 namespace gui_forms {
 namespace {
@@ -26,8 +27,8 @@ EffectRegistry make_built_in_effect_registry() {
 
 const EffectRegistry& built_in_effect_registry() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const EffectRegistry* const registry = new const EffectRegistry(make_built_in_effect_registry());
-    return *registry;
+    static const detail::ProcessStatic<const EffectRegistry> registry{&make_built_in_effect_registry};
+    return registry.get();
 }
 
 void install_built_in_effect_registry() {

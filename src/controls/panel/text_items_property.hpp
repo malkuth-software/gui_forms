@@ -5,6 +5,7 @@
 // collection of "String" text values, as ComboBox's `items` is. Internal to
 // the controls library.
 
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/binding/value/property_collection_value/property_collection_value.hpp"
 #include "gui_forms/dirty.hpp"
@@ -18,18 +19,26 @@
 
 namespace gui_forms::text_items_property {
 
-// The descriptor: a content-serialized, non-bindable collection whose
+// The default: no items.
+[[nodiscard]] inline BindingValue no_items() {
+    BindingValue value{make_property_collection("String", BindingValueKind::text, {})};
+    return value;
+}
+
+// The table data: a content-serialized, non-bindable collection whose
 // default is empty; a change remeasures, repaints and republishes semantics.
-[[nodiscard]] inline PropertyDescriptor descriptor(std::string description) {
-    PropertyDescriptor items{};
-    items.name = "items";
-    items.kind = BindingValueKind::collection;
-    items.category = "Data";
-    items.description = std::move(description);
-    items.default_value = BindingValue{make_property_collection("String", BindingValueKind::text, {})};
-    items.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    items.serialization_visibility = PropertySerializationVisibility::content;
-    items.bindable = false;
+[[nodiscard]] constexpr PropertySpec spec(std::string_view description) noexcept {
+    const PropertySpec items{
+        .name = "items",
+        .kind = BindingValueKind::collection,
+        .category = "Data",
+        .description = description,
+        .default_value = PropertyDefault::made(&no_items),
+        .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+        .operations = {true, true, true, false},
+        .bindable = false,
+        .serialization_visibility = PropertySerializationVisibility::content,
+    };
     return items;
 }
 

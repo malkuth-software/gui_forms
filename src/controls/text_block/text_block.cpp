@@ -1,8 +1,10 @@
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/collections/array.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/text_block.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include "line_wrapping.hpp"
 #include "gui_forms/text.hpp"
@@ -59,14 +61,12 @@ namespace {
     return end;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> text_block_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "text_alignment",
-            {{"start", 0}, {"end", 1}, {"left", 2}, {"right", 3}, {"center", 4}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> text_block_alignment_enum_choices{{
+    {"start", 0}, {"end", 1}, {"left", 2}, {"right", 3}, {"center", 4},
+}};
+constexpr PropertyEnumerationSpec text_block_alignment_enum_spec{
+    "text_alignment", text_block_alignment_enum_choices, false};
+constexpr PropertyEnumerationSource text_block_alignment_enum = &property_enumeration<text_block_alignment_enum_spec>;
 
 // TextBlock's fore_color entry, which replaces Control's: the resolved
 // colour, neither bindable nor nullable, as TextBlock has described it.

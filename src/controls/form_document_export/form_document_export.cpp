@@ -1,6 +1,7 @@
 #include "gui_forms/binding/form_document_export/form_document_export.hpp"
 
 #include "process_form_exports.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #if defined(GUI_FORMS_MCP)
 #include "../automation/model_extensions/model_form_tools.hpp"
@@ -35,8 +36,9 @@ struct ProcessExports final {
 };
 
 [[nodiscard]] ProcessExports& process_exports() {
-    static ProcessExports* const instance = new ProcessExports();
-    return *instance;
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static detail::ProcessStatic<ProcessExports> instance{};
+    return instance.get();
 }
 
 [[nodiscard]] bool valid_utf8(std::string_view text) noexcept {
@@ -142,6 +144,8 @@ FormDocumentRegistration register_form_document(const Control::Ptr& root, const 
     if (!valid_utf8(file_text) || !valid_utf8(document_text)) {
         return FormDocumentRegistration::refused;
     }
+    // What is kept from here on outlives the thread that registers it.
+    const detail::ProcessMemoryScope process;
     // Validate and build first; the registry changes only after.
     std::unique_ptr<form_language::FormSources> made = std::make_unique<form_language::FormSources>();
     for (std::size_t index = 0U; index < source_count; ++index) {

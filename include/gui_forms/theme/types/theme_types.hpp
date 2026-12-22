@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"
 #include "gui_forms/host/compositor/window_backdrop.hpp"
@@ -465,8 +466,9 @@ public:
 private:
     // The default families every empty table reads.
     [[nodiscard]] static const Families& default_families() noexcept {
-        static const Families defaults{};
-        return defaults;
+        // Never destroyed (rule 1: process termination releases none of our state).
+        static const detail::ProcessStatic<const Families> defaults{};
+        return defaults.get();
     }
     [[nodiscard]] const Families& families() const noexcept {
         return families_ == nullptr ? default_families() : *families_;

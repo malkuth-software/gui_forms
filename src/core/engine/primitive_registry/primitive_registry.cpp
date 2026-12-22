@@ -1,4 +1,5 @@
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/schema/types/schema_types.hpp"
@@ -557,8 +558,8 @@ std::span<const EnginePrimitive* const> PrimitiveRegistry::primitives() const no
 
 const PrimitiveRegistry& builtin_primitive_registry() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const PrimitiveRegistry* const registry = new const PrimitiveRegistry(make_builtin_registry());
-    return *registry;
+    static const detail::ProcessStatic<const PrimitiveRegistry> registry{&make_builtin_registry};
+    return registry.get();
 }
 
 namespace {

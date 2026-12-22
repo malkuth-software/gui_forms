@@ -10,6 +10,7 @@
 #include "gui_forms/controls/block_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 
 #include "../../scrollable_anatomy.hpp"
@@ -175,17 +176,18 @@ LayoutStyle item_base() {
     return base;
 }
 
-const PropertyDescriptor& describe_item_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"item_style", BindingValueKind::text, "Layout",
-                           "The child's block flow settings as a CSS inline style: display (block, "
-                           "inline-block, or inline-flex on a flex panel and inline-grid on a grid panel), "
-                           "vertical-align, width, height, their minimums and maximums, aspect-ratio, auto "
-                           "margins, position and insets.",
-                           BindingValue{std::string{}}, invalidation::bounds},
-        PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec item_style_spec{
+    .name = "item_style",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The child's block flow settings as a CSS inline style: display (block, "
+                   "inline-block, or inline-flex on a flex panel and inline-grid on a grid panel), "
+                   "vertical-align, width, height, their minimums and maximums, aspect-ratio, auto "
+                   "margins, position and insets.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .operations = {true, true, true, false},
+};
 
 // An inline child is described by the inline box its type lays out as:
 // inline-block, or inline-flex and inline-grid for the flex and grid panels.
@@ -329,7 +331,7 @@ void BlockPanel::on_paint(Painter& painter, Rect local_damage) {
 
 std::span<const ChildPropertyEntry> BlockPanel::child_property_table() const noexcept {
     static constexpr std::array<ChildPropertyEntry, 1U> entries{{
-        {"item_style", &describe_item_style, &read_item_style, &write_item_style, &reset_item_style,
+        {"item_style", &describe_property<item_style_spec>, &read_item_style, &write_item_style, &reset_item_style,
          &item_style_serialized},
     }};
     return std::span<const ChildPropertyEntry>(entries);

@@ -35,6 +35,7 @@
 #include <utility>
 #include <vector>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 using gui_forms::DamageRegion;
 using gui_forms::DragAction;
@@ -1994,8 +1995,8 @@ struct GuestPanel final {
 // The module's guest panel, main thread only. Never destroyed: the module's
 // memory goes with its release (stxlib/module_release.hpp).
 GuestPanel& guest_panel() {
-    static GuestPanel* const held = new GuestPanel();
-    return *held;
+    static gui_forms::detail::ProcessStatic<GuestPanel> held{};
+    return held.get();
 }
 
 void answer_guest_panel(const NSModalResponse response) {

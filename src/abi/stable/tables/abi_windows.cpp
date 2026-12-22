@@ -20,6 +20,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 
 #include <stxlib/optional.hpp>
@@ -548,8 +549,8 @@ std::vector<std::shared_ptr<OwnedWindow>>& owned_windows() {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): no client callback or control is released by a static
     // destructor at exit.
-    static std::vector<std::shared_ptr<OwnedWindow>>* const windows = new std::vector<std::shared_ptr<OwnedWindow>>();
-    return *windows;
+    static gui_forms::detail::ProcessStatic<std::vector<std::shared_ptr<OwnedWindow>>> windows{};
+    return windows.get();
 }
 
 // The open owned window over root, or null.

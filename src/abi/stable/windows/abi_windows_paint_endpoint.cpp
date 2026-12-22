@@ -11,10 +11,12 @@
 #include "../tables/abi_control_entry.hpp"
 #include "../tables/abi_tables.hpp"
 #include "../ic/abi_windows_paint_endpoint_ic_checks.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 #include "gui_forms/platform/windows_compatibility_paint_endpoint/windows_compatibility_paint_endpoint.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -86,11 +88,11 @@ struct EndpointRegistry final {
     std::uint64_t next_write{1U};
 };
 
-// Leaked on purpose: endpoints a process never released are not torn down
+// Never destroyed: endpoints a process never released are not torn down
 // after the host that backs them during static destruction.
 EndpointRegistry& endpoint_registry() {
-    static EndpointRegistry* registry = new EndpointRegistry();
-    return *registry;
+    static gui_forms::detail::ProcessStatic<EndpointRegistry> registry{};
+    return registry.get();
 }
 
 std::shared_ptr<Endpoint> find_endpoint(gf_paint_endpoint token) {
@@ -191,7 +193,7 @@ gf_status endpoint_acquire_body(gf_object control, std::uint32_t width, std::uin
     TokenNode device_context_node = device_context_scratch.extract(device_context_scratch.begin());
     EndpointRegistry& endpoints = endpoint_registry();
     {
-        const stxlib::ScopedLock lock(endpoints.mutex);
+        const gui_forms::detail::ProcessLock lock(endpoints.mutex);
         gui_forms::detail::reserve_one_more(endpoints.endpoints);
         gui_forms::detail::reserve_one_more(endpoints.tokens_by_handle);
         gui_forms::detail::reserve_one_more(endpoints.tokens_by_device_context);
@@ -445,7 +447,7 @@ gf_status endpoint_begin_write_body(std::uint64_t device_context, gf_paint_write
     EndpointRegistry& endpoints = endpoint_registry();
     std::uint64_t token = 0U;
     {
-        const stxlib::ScopedLock lock(endpoints.mutex);
+        const gui_forms::detail::ProcessLock lock(endpoints.mutex);
         token = endpoints.next_write;
         endpoints.next_write = token + 1U;
         endpoints.writes.emplace(token, WriteBinding{endpoint, static_cast<std::uintptr_t>(device_context),

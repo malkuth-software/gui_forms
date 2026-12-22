@@ -2,7 +2,9 @@
 // HDC leases over GDI DIB sections. Kept in the surface, since Win32 types
 // stay in src/surface/windows/ (tools/check_platform_headers.py).
 #include "../../../abi/drawing_platform.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -42,13 +44,13 @@ struct HdcLease final {
 // SelectObject, DeleteDC or DeleteObject under the loader lock, and a thread
 // still inside a lease call never meets a destroyed mutex.
 stxlib::Mutex& lease_mutex() {
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static gui_forms::detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 
 std::unordered_map<std::uint64_t, HdcLease>& leases() {
-    static std::unordered_map<std::uint64_t, HdcLease>* const value = new std::unordered_map<std::uint64_t, HdcLease>();
-    return *value;
+    static gui_forms::detail::ProcessStatic<std::unordered_map<std::uint64_t, HdcLease>> value{};
+    return value.get();
 }
 
 std::uint64_t next_lease{1U};
@@ -798,7 +800,7 @@ gd_result acquire_hdc(Bitmap& bitmap, std::uintptr_t& output,
     }
     std::memcpy(pixels, snapshot.pixels().data(), snapshot.pixels().size());
     mark_untouched_alpha(static_cast<std::uint8_t*>(pixels), snapshot.pixels().size());
-    const stxlib::ScopedLock lock(lease_mutex());
+    const gui_forms::detail::ProcessLock lock(lease_mutex());
     const std::uint64_t token = next_lease++;
     if (token == 0U) {
         SelectObject(device, previous);

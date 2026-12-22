@@ -261,73 +261,56 @@ void draw_owner_decoration_edge(
         value == BindingValueKind::collection;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> dock_style_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "dock_style",
-            {{"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 3},
-             {"right", 4}, {"fill", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> dock_style_property_enum_impl_choices{{
+    {"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 3}, {"right", 4}, {"fill", 5},
+}};
+constexpr PropertyEnumerationSpec dock_style_property_enum_impl_spec{
+    "dock_style", dock_style_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource dock_style_property_enum_impl = &property_enumeration<dock_style_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> self_alignment_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "self_alignment",
-            {{"automatic", 0}, {"start", 1}, {"center", 2}, {"end", 3},
-             {"stretch", 4}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> self_alignment_property_enum_impl_choices{{
+    {"automatic", 0}, {"start", 1}, {"center", 2}, {"end", 3}, {"stretch", 4},
+}};
+constexpr PropertyEnumerationSpec self_alignment_property_enum_impl_spec{
+    "self_alignment", self_alignment_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource self_alignment_property_enum_impl = &property_enumeration<self_alignment_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> anchor_styles_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "anchor_styles",
-            {{"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 4},
-             {"right", 8}},
-            true});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> anchor_styles_property_enum_impl_choices{{
+    {"none", 0}, {"top", 1}, {"bottom", 2}, {"left", 4}, {"right", 8},
+}};
+constexpr PropertyEnumerationSpec anchor_styles_property_enum_impl_spec{
+    "anchor_styles", anchor_styles_property_enum_impl_choices, true};
+constexpr PropertyEnumerationSource anchor_styles_property_enum_impl = &property_enumeration<anchor_styles_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> auto_size_mode_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "auto_size_mode",
-            {{"grow_and_shrink", 0}, {"grow_only", 1}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> auto_size_mode_property_enum_impl_choices{{
+    {"grow_and_shrink", 0}, {"grow_only", 1},
+}};
+constexpr PropertyEnumerationSpec auto_size_mode_property_enum_impl_spec{
+    "auto_size_mode", auto_size_mode_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource auto_size_mode_property_enum_impl = &property_enumeration<auto_size_mode_property_enum_impl_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> layout_direction_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "layout_direction",
-            {{"inherit", 0}, {"left_to_right", 1}, {"right_to_left", 2}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> layout_direction_property_enum_impl_choices{{
+    {"inherit", 0}, {"left_to_right", 1}, {"right_to_left", 2},
+}};
+constexpr PropertyEnumerationSpec layout_direction_property_enum_impl_spec{
+    "layout_direction", layout_direction_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource layout_direction_property_enum_impl = &property_enumeration<layout_direction_property_enum_impl_spec>;
 
 // Windows Forms' RightToLeft choices at its own values (RightToLeft).
-std::shared_ptr<const PropertyEnumDescriptor> right_to_left_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "right_to_left",
-            {{"no", 0}, {"yes", 1}, {"inherit", 2}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> right_to_left_property_enum_impl_choices{{
+    {"no", 0}, {"yes", 1}, {"inherit", 2},
+}};
+constexpr PropertyEnumerationSpec right_to_left_property_enum_impl_spec{
+    "right_to_left", right_to_left_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource right_to_left_property_enum_impl = &property_enumeration<right_to_left_property_enum_impl_spec>;
 
 // The landmark property's choices at SemanticLandmark's values.
-std::shared_ptr<const PropertyEnumDescriptor> landmark_property_enum_impl() {
-    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{
-            "semantic_landmark",
-            {{"none", 0}, {"main", 1}, {"navigation", 2}, {"search", 3}, {"form", 4}, {"region", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> landmark_property_enum_impl_choices{{
+    {"none", 0}, {"main", 1}, {"navigation", 2}, {"search", 3}, {"form", 4}, {"region", 5},
+}};
+constexpr PropertyEnumerationSpec landmark_property_enum_impl_spec{
+    "semantic_landmark", landmark_property_enum_impl_choices, false};
+constexpr PropertyEnumerationSource landmark_property_enum_impl = &property_enumeration<landmark_property_enum_impl_spec>;
 
 // A container of the control's retained state whose size no write can make
 // (its header corrupted): the defect report, naming what was read.
@@ -452,16 +435,14 @@ Rect mirror_horizontally(Rect bounds, Rect frame) noexcept {
 
 // The cursor property's choices: inherit, then each CursorKind at its
 // underlying value plus one.
-std::shared_ptr<const PropertyEnumDescriptor> cursor_kind_property_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "cursor_kind",
-            {{"inherit", 0}, {"arrow", 1}, {"text", 2}, {"hand", 3}, {"crosshair", 4},
-             {"resize_horizontal", 5}, {"resize_vertical", 6}, {"wait", 7}, {"forbidden", 8},
-             {"resize_diagonal_down", 9}, {"resize_diagonal_up", 10}, {"help", 11}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 12U> cursor_kind_property_enum_choices{{
+    {"inherit", 0}, {"arrow", 1}, {"text", 2}, {"hand", 3}, {"crosshair", 4}, {"resize_horizontal", 5},
+    {"resize_vertical", 6}, {"wait", 7}, {"forbidden", 8}, {"resize_diagonal_down", 9}, {"resize_diagonal_up", 10},
+    {"help", 11},
+}};
+constexpr PropertyEnumerationSpec cursor_kind_property_enum_spec{
+    "cursor_kind", cursor_kind_property_enum_choices, false};
+constexpr PropertyEnumerationSource cursor_kind_property_enum = &property_enumeration<cursor_kind_property_enum_spec>;
 
 // `descriptor`, marked assignable (PropertyDescriptor::assignable_member)
 // when `assignable`.
@@ -687,10 +668,19 @@ void Control::set_back_color_property_value(const BindingValue& value) {
     back_color = stxlib::Optional<Color>::of(std::get<Color>(value));
 }
 
+namespace {
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> active_border_motion_property_enum_choices{{
+    {"steady", 0}, {"flashing", 1}, {"cycling", 2},
+}};
+constexpr PropertyEnumerationSpec active_border_motion_property_enum_spec{
+    "active_border_motion", active_border_motion_property_enum_choices, false};
+
+} // namespace
+
 std::shared_ptr<const PropertyEnumDescriptor> Control::active_border_motion_property_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
-        PropertyEnumDescriptor{"active_border_motion", {{"steady", 0}, {"flashing", 1}, {"cycling", 2}}, false});
-    return value;
+    std::shared_ptr<const PropertyEnumDescriptor> held = property_enumeration<active_border_motion_property_enum_spec>();
+    return held;
 }
 
 BindingValue Control::active_border_property_value(RegisteredProperty property) const {
@@ -1550,10 +1540,17 @@ const PropertyDescriptor& Control::describe_registered() {
                                 Property != RegisteredProperty::back_color &&
                                 Property != RegisteredProperty::fore_color &&
                                 !active_border_property(Property);
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        assignable_descriptor(registered_descriptor(Property), assignable),
-        PropertyOperations{true, true, resettable, raises_change});
-    return descriptor;
+    struct Build final {
+        [[nodiscard]] static PropertyDescriptor make(const bool assigns, const bool resets, const bool raises) {
+            PropertyDescriptor made = property_table_descriptor(
+                assignable_descriptor(registered_descriptor(Property), assigns),
+                PropertyOperations{true, true, resets, raises});
+            return made;
+        }
+    };
+    static const detail::ProcessStatic<const PropertyDescriptor> descriptor{&Build::make, assignable, resettable,
+                                                                            raises_change};
+    return descriptor.get();
 }
 
 template <Control::RegisteredProperty Property>
@@ -3650,9 +3647,12 @@ const ControlBindingsCollection& Control::data_bindings() const {
     if (data_bindings_) {
         return *data_bindings_;
     }
+    struct Build final {
+        [[nodiscard]] static ControlBindingsCollection make() noexcept { return ControlBindingsCollection(); }
+    };
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const ControlBindingsCollection* const empty = new const ControlBindingsCollection();
-    return *empty;
+    static const detail::ProcessStatic<const ControlBindingsCollection> empty{&Build::make};
+    return empty.get();
 }
 
 void Control::set_style(ControlStyles style, bool enabled) {

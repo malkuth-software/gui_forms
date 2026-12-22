@@ -4,10 +4,12 @@
 #include "gui_forms/drawing.hpp"
 #include "gui_forms/drawing/font_substitution/font_substitution.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "drawing_platform.hpp"
 #include "drawing_raster_service.h"
 #include "font_resolution_record.hpp"
 #include "caller_buffer.hpp"
+#include "../core/allocation/process_scope/process_lock.hpp"
 
 #include <algorithm>
 #include <array>
@@ -559,12 +561,12 @@ private:
     gd_result create_record(std::uint32_t kind, gd_handle* output,
                             Arguments&&... arguments) {
         std::shared_ptr<ObjectRecord> record =
-            gui_forms::detail::make_library_shared<ObjectRecord>();
+            gui_forms::detail::make_process_shared<ObjectRecord>();
         (*record).object =
             gui_forms::detail::make_library_shared<Object>(std::forward<Arguments>(arguments)...);
         (*record).owner_thread = stxlib::current_thread();
         (*record).kind = kind;
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         *output = allocate_locked(std::move(record));
         return GD_OK;
     }
@@ -573,11 +575,11 @@ private:
     gd_result adopt_record(std::uint32_t kind, gd_handle* output,
                            std::unique_ptr<Object> object) {
         std::shared_ptr<ObjectRecord> record =
-            gui_forms::detail::make_library_shared<ObjectRecord>();
+            gui_forms::detail::make_process_shared<ObjectRecord>();
         (*record).object = std::shared_ptr<Object>(std::move(object));
         (*record).owner_thread = stxlib::current_thread();
         (*record).kind = kind;
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         *output = allocate_locked(std::move(record));
         return GD_OK;
     }
@@ -687,13 +689,13 @@ private:
 // meets a destroyed mutex or record, and no record's staging is released
 // under Windows' loader lock at process detach.
 Registry& registry() {
-    static Registry* const value = new Registry();
-    return *value;
+    static gui_forms::detail::ProcessStatic<Registry> value{};
+    return value.get();
 }
 
 stxlib::Mutex& raster_service_mutex() {
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static gui_forms::detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 
 gd_raster_service_v0 raster_service{};

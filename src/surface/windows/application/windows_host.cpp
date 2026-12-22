@@ -1,5 +1,7 @@
 #include "../../../core/collections/array.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "gui_forms/detail/environment.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -1489,9 +1491,8 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
 // runs at exit.
 gui_forms::detail::BundledFontLocation bundled_font_location() {
     using Location = gui_forms::detail::BundledFontLocation;
-    alignas(Location) static unsigned char storage[sizeof(Location)];
-    static const Location* const resolved = ::new (static_cast<void*>(storage)) const Location(resolve_bundled_font_location());
-    return *resolved;
+    static const gui_forms::detail::ProcessStatic<const Location> resolved{&resolve_bundled_font_location};
+    return resolved.get();
 }
 
 // The bundled font set in gui_forms::detail::bundled_face_uses() order, as every host
@@ -6714,9 +6715,8 @@ struct WindowsCapabilitiesCache final {
 WindowsCapabilitiesCache& windows_capabilities_cache() noexcept {
     static_assert(__is_nothrow_constructible(WindowsCapabilitiesCache),
                   "the capabilities cache is made without throwing");
-    alignas(WindowsCapabilitiesCache) static unsigned char storage[sizeof(WindowsCapabilitiesCache)];
-    static WindowsCapabilitiesCache* const cache = ::new (static_cast<void*>(storage)) WindowsCapabilitiesCache();
-    return *cache;
+    static gui_forms::detail::ProcessStatic<WindowsCapabilitiesCache> cache{};
+    return cache.get();
 }
 
 void refresh_windows_capabilities() noexcept {
@@ -6782,7 +6782,7 @@ HostCapabilities windows_capabilities() {
     WindowsCapabilitiesCache& cache = windows_capabilities_cache();
     HostCapabilities capabilities{};
     {
-        const stxlib::ScopedLock lock(cache.mutex);
+        const gui_forms::detail::ProcessLock lock(cache.mutex);
         if (cache.built.absent()) {
             cache.built.set(build_windows_capabilities());
         }

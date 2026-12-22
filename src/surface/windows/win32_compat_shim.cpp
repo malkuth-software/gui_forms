@@ -1,3 +1,6 @@
+#include "../../core/allocation/process_scope/process_lock.hpp"
+#include "gui_forms/detail/process_static.hpp"
+
 #include <stxlib/threads.hpp>
 #include <windows.h>
 
@@ -17,8 +20,8 @@ namespace {
 
 stxlib::Mutex& bitmap_orientation_mutex() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static gui_forms::detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 // The top-down DIB sections the shim made, with the size each was made at.
 // Keyed by handle value, which GDI recycles: a record is trusted only while
@@ -30,8 +33,8 @@ struct TopDownExtent final {
 };
 std::unordered_map<HBITMAP, TopDownExtent>& top_down_bitmaps() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::unordered_map<HBITMAP, TopDownExtent>* const value = new std::unordered_map<HBITMAP, TopDownExtent>();
-    return *value;
+    static gui_forms::detail::ProcessStatic<std::unordered_map<HBITMAP, TopDownExtent>> value{};
+    return value.get();
 }
 // DC classifications are keyed by handle value, and GDI recycles DC values.
 // A DC destroyed outside the shim leaves its classification behind, so a
@@ -43,18 +46,18 @@ std::unordered_map<HBITMAP, TopDownExtent>& top_down_bitmaps() {
 // would construct an error message per call for every ordinary DC.
 stxlib::Mutex& endpoint_dc_mutex() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static gui_forms::detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 std::unordered_set<HDC>& endpoint_dcs() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::unordered_set<HDC>* const value = new std::unordered_set<HDC>();
-    return *value;
+    static gui_forms::detail::ProcessStatic<std::unordered_set<HDC>> value{};
+    return value.get();
 }
 std::unordered_set<HDC>& ordinary_dcs() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::unordered_set<HDC>* const value = new std::unordered_set<HDC>();
-    return *value;
+    static gui_forms::detail::ProcessStatic<std::unordered_set<HDC>> value{};
+    return value.get();
 }
 
 enum class DcKind : std::uint8_t { unknown, endpoint, ordinary };
@@ -78,7 +81,7 @@ void remember_dc(HDC dc, DcKind kind) noexcept {
         return;
     }
     try {
-        const stxlib::ScopedLock lock(endpoint_dc_mutex());
+        const gui_forms::detail::ProcessLock lock(endpoint_dc_mutex());
         endpoint_dcs().erase(dc);
         ordinary_dcs().erase(dc);
         (kind == DcKind::endpoint ? endpoint_dcs() : ordinary_dcs()).insert(dc);
@@ -125,7 +128,7 @@ void remember_top_down(HBITMAP bitmap, LONG width, LONG height) noexcept {
         return;
     }
     try {
-        const stxlib::ScopedLock lock(bitmap_orientation_mutex());
+        const gui_forms::detail::ProcessLock lock(bitmap_orientation_mutex());
         top_down_bitmaps().insert_or_assign(bitmap, TopDownExtent{width, height});
     } catch (...) {
         // The optimization is optional. An untracked bitmap retains the

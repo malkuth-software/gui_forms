@@ -1,6 +1,7 @@
 #include "../../../../core/binding/property_table/local_entries.hpp"
 #include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/flow_layout_panel_compat.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "../container_layout_utilities.hpp"
 #include "../../scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -25,20 +26,16 @@ using namespace container_layout_detail;
 
 namespace {
 
-PropertyDescriptor flow_break_descriptor() {
-    PropertyDescriptor descriptor{"flow_break", BindingValueKind::boolean, "Layout",
-                                  "Whether the flow continues on a new line after this child.", BindingValue{false},
-                                  invalidation::bounds};
+constexpr PropertySpec flow_break_spec{
+    .name = "flow_break",
+    .kind = BindingValueKind::boolean,
+    .category = "Layout",
+    .description = "Whether the flow continues on a new line after this child.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = invalidation::bounds,
     // The write is the child view's assignment (generated forms assign it).
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flow_break() {
-    static const PropertyDescriptor descriptor =
-        property_table_descriptor(flow_break_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+    .assignable_member = true,
+};
 
 BindingValue read_flow_break(const Component& container, const Control& child) {
     const FlowLayoutPanelCompat& flow = static_cast<const FlowLayoutPanelCompat&>(container);
@@ -55,14 +52,11 @@ constexpr stx::Array<PropertyEnumChoiceSpec, 4U> flow_direction_enum_choices{{{"
 constexpr PropertyEnumerationSpec flow_direction_enum_spec{"flow_direction", flow_direction_enum_choices, false};
 constexpr PropertyEnumerationSource flow_direction_enum = &property_enumeration<flow_direction_enum_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> main_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "flow_main_alignment",
-            {{"start", 0}, {"center", 1}, {"end", 2}, {"space_between", 3}, {"space_around", 4}, {"space_evenly", 5}},
-            false});
-    return value;
-}
+constexpr stx::Array<PropertyEnumChoiceSpec, 6U> main_alignment_enum_choices{{
+    {"start", 0}, {"center", 1}, {"end", 2}, {"space_between", 3}, {"space_around", 4}, {"space_evenly", 5},
+}};
+constexpr PropertyEnumerationSpec main_alignment_enum_spec{"flow_main_alignment", main_alignment_enum_choices, false};
+constexpr PropertyEnumerationSource main_alignment_enum = &property_enumeration<main_alignment_enum_spec>;
 
 constexpr stx::Array<PropertyEnumChoiceSpec, 4U> cross_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}};
 constexpr PropertyEnumerationSpec cross_alignment_enum_spec{"flow_cross_alignment", cross_alignment_enum_choices, false};
@@ -76,7 +70,7 @@ FlowLayoutPanelCompat::FlowLayoutPanelCompat(StableId stable_id)
 const std::array<ChildPropertyEntry, FlowLayoutPanelCompat::flow_child_property_count>&
 FlowLayoutPanelCompat::flow_child_property_entries() noexcept {
     static constexpr std::array<ChildPropertyEntry, flow_child_property_count> entries{{
-        {"flow_break", &describe_flow_break, &read_flow_break, &write_flow_break, nullptr, nullptr},
+        {"flow_break", &describe_property<flow_break_spec>, &read_flow_break, &write_flow_break, nullptr, nullptr},
     }};
     static_assert(property_names_distinct(entries), "FlowLayoutPanelCompat's child table names a property twice");
     return entries;

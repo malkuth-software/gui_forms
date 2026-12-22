@@ -7,6 +7,7 @@
 #include "../windows/abi_window_properties.hpp"
 
 #include "gui_forms/anatomy.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/semantics.hpp"
 #include "gui_forms/theme.hpp"
 
@@ -257,12 +258,12 @@ gf_value_kind value_kind_of(BindingValueKind kind) noexcept {
 }
 
 const Schema& schema() {
-    // Leaked on purpose: the text it lends lives until the process ends.
+    // Never destroyed: the text it lends lives until the process ends.
     // The UI thread and, since 1.1, a sub-surface's thread reach here
     // (A-gf-abi-02-F5), so the build is a function-local static: the
     // language runs it once and makes a racing first caller wait for it.
-    static const Schema* const built = build_schema().release();
-    return *built;
+    static const gui_forms::detail::ProcessStatic<const std::unique_ptr<Schema>> built{&build_schema};
+    return *built.get();
 }
 
 std::size_t catalog_type_count() noexcept {
