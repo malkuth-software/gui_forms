@@ -6,10 +6,10 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "drawing_platform.hpp"
-#include "drawing_run.hpp"
 #include "drawing_raster_service.h"
 #include "font_resolution_record.hpp"
 #include "caller_buffer.hpp"
+#include "../core/allocation/process_scope/content_run.hpp"
 #include "../core/allocation/process_scope/process_lock.hpp"
 
 #include <algorithm>
@@ -214,7 +214,7 @@ struct ObjectRecord final {
     gui_drawing::abi::platform::SurfaceStagingOwner surface_staging{};
     // The run the object was made on, null outside one; set before the
     // handle is given out.
-    std::shared_ptr<const gui_drawing::abi::DrawingRun> run;
+    std::shared_ptr<const gui_forms::detail::ContentRun> run;
     // The next record Registry::keep_locked kept.
     std::shared_ptr<ObjectRecord> next_kept;
 };
@@ -603,7 +603,7 @@ private:
             gui_forms::detail::make_library_shared<Object>(std::forward<Arguments>(arguments)...);
         (*record).owner_thread = stxlib::current_thread();
         (*record).kind = kind;
-        (*record).run = gui_drawing::abi::DrawingRun::current();
+        (*record).run = gui_forms::detail::ContentRun::current();
         // A let-go run may go on for a while: it makes no more handles.
         if (lost(*record)) {
             throw std::logic_error("cannot make a drawing object on a run that was let go");
@@ -621,7 +621,7 @@ private:
         (*record).object = std::shared_ptr<Object>(std::move(object));
         (*record).owner_thread = stxlib::current_thread();
         (*record).kind = kind;
-        (*record).run = gui_drawing::abi::DrawingRun::current();
+        (*record).run = gui_forms::detail::ContentRun::current();
         // A let-go run may go on for a while: it makes no more handles.
         if (lost(*record)) {
             throw std::logic_error("cannot make a drawing object on a run that was let go");

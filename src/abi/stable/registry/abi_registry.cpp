@@ -197,6 +197,11 @@ bool HandleRegistry::on_domain_thread_locked(ThreadDomain domain) const noexcept
     return on_thread;
 }
 
+bool HandleRegistry::domain_ending_locked(const ThreadDomain domain) const noexcept {
+    const bool ending = domain.value != ui_domain.value && domains_[domain.value - 1U].ending;
+    return ending;
+}
+
 std::vector<Component::Ptr>& HandleRegistry::deferred_locked(ThreadDomain domain) noexcept {
     if (domain.value == ui_domain.value) {
         return deferred_;
@@ -252,7 +257,7 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
         const ThreadDomain domain = calling_domain_locked();
         sub_surface = domain.value != ui_domain.value;
         if (sub_surface && ((bind && slot.table_id == GF_TABLE_OBJECTS) || slot.table_id == GF_TABLE_DISPATCH) &&
-            domains_[domain.value - 1U].ending) {
+            domain_ending_locked(domain)) {
             return fail(GF_STATUS_INVALID_STATE, slot, "the sub-surface is stopping");
         }
         if (sub_surface && !admitted_on_sub_surface(slot.table_id)) {
@@ -461,8 +466,8 @@ ThreadDomain HandleRegistry::begin_domain() {
         domains_.emplace_back();
     }
     // Before the slot is taken: a refused allocation changes nothing.
-    gui_drawing::abi::DrawingRun& drawing = gui_drawing::abi::DrawingRun::begin();
-    drawing_runs_[index].store(&drawing, std::memory_order_seq_cst);
+    const std::shared_ptr<gui_forms::detail::ContentRun> run = gui_forms::detail::ContentRun::begin();
+    content_runs_[index].store(run.get(), std::memory_order_seq_cst);
     SubSurfaceDomain& owner = domains_[index];
     owner.occupied = true;
     owner.ending = false;
@@ -536,7 +541,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
                 }
             }
             if (!ended) {
-                std::vector<Component::Ptr>& deferred = domains_[domain.value - 1U].deferred;
+                std::vector<Component::Ptr>& deferred = deferred_locked(domain);
                 if (!deferred.empty()) {
                     ended = std::move(deferred.back());
                     deferred.pop_back();
@@ -552,7 +557,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
         PostedCall call{};
         {
             const gui_forms::detail::ProcessLock lock(mutex_);
-            std::deque<PostedCall>& posted = domains_[domain.value - 1U].posted;
+            std::deque<PostedCall>& posted = posted_locked(domain);
             if (posted.empty()) {
                 break;
             }
@@ -571,9 +576,9 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
     }
     // Last on this thread: an object's end or a callback's release above
     // may still have made a drawing handle.
-    gui_drawing::abi::DrawingRun* const drawing = take_drawing_run(domain);
-    if (drawing != nullptr) {
-        (*drawing).end();
+    gui_forms::detail::ContentRun* const run = take_content_run(domain);
+    if (run != nullptr) {
+        (*run).end();
     }
     WindowDispatcher gone;
     {
@@ -594,7 +599,7 @@ void HandleRegistry::reserve_abandoned_locked(const std::size_t objects, const s
 }
 
 bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, PostedCall& call) noexcept {
-    std::deque<PostedCall>& own = domains_[domain.value - 1U].posted;
+    std::deque<PostedCall>& own = posted_locked(domain);
     if (!own.empty()) {
         call = std::move(own.front());
         own.pop_front();
@@ -631,11 +636,11 @@ bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, Poste
     return true;
 }
 
-gui_drawing::abi::DrawingRun* HandleRegistry::take_drawing_run(const ThreadDomain domain) noexcept {
+gui_forms::detail::ContentRun* HandleRegistry::take_content_run(const ThreadDomain domain) noexcept {
     // begin_domain gives no slot past maximum_domains.
     // index: a domain's value is its slot plus one
-    std::atomic<gui_drawing::abi::DrawingRun*>& held = drawing_runs_[domain.value - 1U];
-    gui_drawing::abi::DrawingRun* const result = held.exchange(nullptr, std::memory_order_seq_cst);
+    std::atomic<gui_forms::detail::ContentRun*>& held = content_runs_[domain.value - 1U];
+    gui_forms::detail::ContentRun* const result = held.exchange(nullptr, std::memory_order_seq_cst);
     return result;
 }
 
@@ -644,9 +649,9 @@ gui_drawing::abi::DrawingRun* HandleRegistry::take_drawing_run(const ThreadDomai
 // now if the lock is free, else at a later turn (finish_let_go).
 void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
     // Before the domain's slot can be given to another domain.
-    gui_drawing::abi::DrawingRun* const drawing = take_drawing_run(domain);
-    if (drawing != nullptr) {
-        (*drawing).let_go();
+    gui_forms::detail::ContentRun* const run = take_content_run(domain);
+    if (run != nullptr) {
+        (*run).let_go();
     }
     domain_let_go_[domain.value - 1U].store(1U, std::memory_order_seq_cst);
     let_go_work_.store(true, std::memory_order_seq_cst);
@@ -931,8 +936,7 @@ gf_status HandleRegistry::find_component_locked(gf_object object, SlotIdentity s
     if (found == nullptr) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
     }
-    if ((*found).orphaned || ((*found).domain.value != ui_domain.value &&
-                              domains_[(*found).domain.value - 1U].ending)) {
+    if ((*found).orphaned || domain_ending_locked((*found).domain)) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface has stopped");
     }
     if ((*found).domain.value != calling_domain_locked().value) {
@@ -971,7 +975,7 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
     // an object obtained through a relation must not bypass the creation
     // gate during teardown. The ABI boundary translates the refusal.
     const ThreadDomain domain = calling_domain_locked();
-    if (domain.value != ui_domain.value && (domains_[domain.value - 1U].ending || domain_let_go(domain))) {
+    if (domain_ending_locked(domain) || domain_let_go(domain)) {
         throw std::logic_error("cannot publish an object on a stopping sub-surface");
     }
     // Reserve every allocation before changing anything, so std::bad_alloc
@@ -1351,8 +1355,7 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
         if (found == nullptr) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target has ended (its last reference was released)");
         }
-        if ((*found).orphaned || ((*found).domain.value != ui_domain.value &&
-                                  domains_[(*found).domain.value - 1U].ending)) {
+        if ((*found).orphaned || domain_ending_locked((*found).domain)) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target's sub-surface has stopped");
         }
         owner = (*found).domain;
