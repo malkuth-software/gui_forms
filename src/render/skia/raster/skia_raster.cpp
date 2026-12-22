@@ -4209,8 +4209,14 @@ bool SkiaRaster::Impl::composite_coverage(SkCanvas& target, const detail::TextCo
     return true;
 }
 
-bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster, const Point origin,
+bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& shown, const Point origin,
                                       const double opacity) {
+    // A sliced raster's pixels, assembled for this composite alone.
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return false;
+    }
+    const PartRaster& raster = *leased.raster;
     const SkMatrix matrix = target.getTotalMatrix();
     const SkScalar raster_scale = static_cast<SkScalar>(raster.scale().value);
     if (!matrix.isScaleTranslate() || raster_scale <= 0.0F) {
@@ -4249,8 +4255,14 @@ bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster
 // As composite_part, stretched over `destination`: its corners go on the
 // device pixels nearest them, and the shared blend samples the raster, at
 // the target's scale whatever scale the raster was baked at.
-bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster& raster, const Rect destination,
+bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster& shown, const Rect destination,
                                              const double opacity) {
+    // A sliced raster's pixels, assembled for this composite alone.
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return false;
+    }
+    const PartRaster& raster = *leased.raster;
     const SkMatrix matrix = target.getTotalMatrix();
     if (!matrix.isScaleTranslate()) {
         return false;
@@ -4982,8 +4994,14 @@ SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix
 namespace {
 
 // A part raster's pixels as an image, borrowed: the caller keeps the raster
-// alive while the image lives. Null for an empty or unreadable raster.
-sk_sp<SkImage> borrowed_part_image(const PartRaster& raster) {
+// alive while the image lives. A sliced raster's pixels are assembled for
+// the image, which then owns them. Null for an empty or unreadable raster.
+sk_sp<SkImage> borrowed_part_image(const PartRaster& shown) {
+    const PartRasterPixels leased = shown.lease();
+    if (leased.raster == nullptr) {
+        return nullptr;
+    }
+    const PartRaster& raster = *leased.raster;
     const DeviceExtent extent = raster.extent();
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
     if (extent.width == 0U || extent.height == 0U || pixels.empty()) {
@@ -4992,6 +5010,11 @@ sk_sp<SkImage> borrowed_part_image(const PartRaster& raster) {
     const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width),
                                                static_cast<std::int32_t>(extent.height), kBGRA_8888_SkColorType,
                                                kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    if (leased.assembled) {
+        sk_sp<SkData> owned = SkData::MakeWithCopy(pixels.data(), pixels.size());
+        sk_sp<SkImage> image = SkImages::RasterFromData(info, std::move(owned), raster.row_bytes());
+        return image;
+    }
     const SkPixmap borrowed(info, pixels.data(), raster.row_bytes());
     sk_sp<SkImage> image = SkImages::RasterFromPixmap(borrowed, nullptr, nullptr);
     return image;

@@ -74,10 +74,12 @@ namespace gui_forms {
 // - Slice references. A primitive that slices (EnginePrimitive::slice_plan)
 //   bakes one reference per distinct request less its sliced lengths: per
 //   material, state and scale, say, for every button of a material,
-//   whatever their widths. A part's raster is assembled from it by copying
-//   (its corners and edges as they are, its center repeated) and cached
-//   like any other. Labels, icons and the focus ring are parts of their
-//   own, drawn over the face, so they never split a face's reference.
+//   whatever their widths. A part's raster is that reference through its
+//   slices (PartRaster::create_sliced: its corners and edges as they are,
+//   its center repeated), holding no pixels of its own; it is cached like
+//   any other at no bytes, and its pixels are assembled only for the
+//   composite that draws it. Labels, icons and the focus ring are parts of
+//   their own, drawn over the face, so they never split a face's reference.
 // - Keyframes (PartRasterRequest::shared). A part whose animated parameters
 //   stand at keyframe levels, or whose ambient effect is at one of its loop's
 //   frames, uses the shared raster for its request as its own, with no copy;
@@ -985,6 +987,18 @@ private:
                                      const PartRasterView& destination, std::uint64_t paint_sequence, bool refresh,
                                      stxlib::Optional<std::uint64_t>& awaited,
                                      std::unique_ptr<PartGeneratorMemo>* memo);
+    // A part its primitive slices, drawn as its slice reference through its
+    // slices (PartRaster::create_sliced): the shared reference, baked when
+    // none is held (again when `refresh`), and no pixels of the part's own.
+    // `applies` is false, and nothing is drawn or counted, when the
+    // primitive does not slice the request or its extent is empty; the
+    // caller then draws it whole. A null raster with `applies` is a refusal.
+    struct SlicedDraw final {
+        bool applies{};
+        std::shared_ptr<PartRaster> raster{};
+    };
+    [[nodiscard]] SlicedDraw draw_sliced(const PartRasterRequest& request, std::uint64_t paint_sequence, bool refresh,
+                                         stxlib::Optional<std::uint64_t>& awaited);
     // The held shared bake answering `request`, or one baked and held now
     // (again in place of the held one when `refresh`); null when the
     // primitive refuses it. `use` chooses the counters. `awaited` is set

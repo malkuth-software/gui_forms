@@ -417,8 +417,26 @@ bool same_raster(const std::shared_ptr<const PartRaster>& first, const std::shar
         const bool same_digest = (*first).content_digest() == (*second).content_digest();
         return same_digest;
     }
-    const BorrowedSpan<std::uint8_t> left = (*first).pixels();
-    const BorrowedSpan<std::uint8_t> right = (*second).pixels();
+    // Sliced rasters of one reference and the same slices are the same
+    // pixels; any other sliced raster is compared through a lease.
+    if ((*first).sliced() && (*second).sliced() && (*first).slice_reference() == (*second).slice_reference()) {
+        const PartRasterSlices a = (*first).slices();
+        const PartRasterSlices b = (*second).slices();
+        const bool same_slices = a.across.sliced == b.across.sliced && a.across.start == b.across.start &&
+                                 a.across.end == b.across.end && a.across.period == b.across.period &&
+                                 a.down.sliced == b.down.sliced && a.down.start == b.down.start &&
+                                 a.down.end == b.down.end && a.down.period == b.down.period;
+        if (same_slices) {
+            return true;
+        }
+    }
+    const PartRasterPixels first_pixels = (*first).lease();
+    const PartRasterPixels second_pixels = (*second).lease();
+    if (first_pixels.raster == nullptr || second_pixels.raster == nullptr) {
+        return false;
+    }
+    const BorrowedSpan<std::uint8_t> left = (*first_pixels.raster).pixels();
+    const BorrowedSpan<std::uint8_t> right = (*second_pixels.raster).pixels();
     const bool same = left.size() == right.size() && std::equal(left.begin(), left.end(), right.begin());
     return same;
 }
@@ -526,23 +544,27 @@ Rect visible_reach(const DisplayCommand& command, const Rect placed) {
         !command.part_raster) {
         return placed;
     }
-    const PartRaster& raster = *command.part_raster;
-    const DeviceExtent extent = raster.extent();
+    const PartRaster& shown = *command.part_raster;
+    const DeviceExtent extent = shown.extent();
     if (extent.width == 0U || extent.height == 0U) {
         return Rect{};
     }
+    // A sliced raster's reach is its reference's, carried through its
+    // slices: its pixels are never assembled for it.
+    const PartRaster& raster = shown.sliced() ? *shown.slice_reference() : shown;
+    const DeviceExtent scanned = raster.extent();
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
     const std::size_t row_bytes = raster.row_bytes();
-    if (row_bytes < static_cast<std::size_t>(extent.width) * 4U ||
-        pixels.size() < row_bytes * static_cast<std::size_t>(extent.height)) {
+    if (row_bytes < static_cast<std::size_t>(scanned.width) * 4U ||
+        pixels.size() < row_bytes * static_cast<std::size_t>(scanned.height)) {
         return placed;
     }
-    std::uint32_t left = extent.width;
-    std::uint32_t top = extent.height;
+    std::uint32_t left = scanned.width;
+    std::uint32_t top = scanned.height;
     std::uint32_t right = 0U;
     std::uint32_t bottom = 0U;
-    for (std::uint32_t y = 0U; y < extent.height; ++y) {
-        for (std::uint32_t x = 0U; x < extent.width; ++x) {
+    for (std::uint32_t y = 0U; y < scanned.height; ++y) {
+        for (std::uint32_t x = 0U; x < scanned.width; ++x) {
             if (pixels[static_cast<std::size_t>(y) * row_bytes + static_cast<std::size_t>(x) * 4U + 3U] == 0U) {
                 continue;
             }
@@ -555,6 +577,11 @@ Rect visible_reach(const DisplayCommand& command, const Rect placed) {
     if (right <= left || bottom <= top) {
         return Rect{};
     }
+    const PartRasterInterior reach = shown.covering(PartRasterInterior{left, top, right, bottom});
+    left = reach.left;
+    top = reach.top;
+    right = reach.right;
+    bottom = reach.bottom;
     const double across = placed.width / static_cast<double>(extent.width);
     const double down = placed.height / static_cast<double>(extent.height);
     const Rect visible{placed.x + static_cast<double>(left) * across, placed.y + static_cast<double>(top) * down,

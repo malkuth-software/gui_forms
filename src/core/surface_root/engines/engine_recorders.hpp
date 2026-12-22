@@ -8,10 +8,12 @@
 // capacity; the immediate path's recordings construct their own.
 // Beside them the window's keeper (drawing sub-plan 11, paint_keeper.hpp),
 // which every recording of the window writes through (SurfaceRoot::
-// paint_keeper sets its budget).
+// paint_keeper sets its budget), and its material slice references
+// (material_raster.hpp), which every recording of the window bakes with.
 
 #include "../../display/paint_list/paint_keeper.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
+#include "../../engine/primitives/material/material_raster.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
@@ -20,6 +22,7 @@ struct EngineRecorders final : public LibraryAllocated {
     RecordingPainter specifying{};
     RecordingPainter presenting{};
     PaintKeeper keeper{minimum_kept_product_budget_bytes};
+    MaterialReferences material_references{};
 };
 
 } // namespace gui_forms::detail

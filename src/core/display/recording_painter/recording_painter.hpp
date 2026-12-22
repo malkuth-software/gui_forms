@@ -15,6 +15,8 @@
 
 namespace gui_forms::detail {
 
+class MaterialReferences;
+
 class RecordingPainter final : public Painter {
 public:
     explicit RecordingPainter(TextMetricsProvider* text_metrics = nullptr) noexcept {
@@ -237,6 +239,13 @@ public:
     // PaintListWriter::set_keeper): set after the recording begins, cleared
     // when the next begins; none keeps nothing.
     void set_paint_keeper(PaintKeeper* keeper) noexcept { state_.keeper = keeper; }
+    // The window's material slice references (material_raster.hpp), which
+    // every material this recording bakes shares: set after the recording
+    // begins, cleared by reset. Without them a material's reference serves
+    // its own raster alone.
+    void set_material_references(MaterialReferences* references) noexcept {
+        state_.material_references = references;
+    }
 
     // Where an emitter may write a finished product straight to this
     // picture's list (drawing sub-plan 9, direct_emission.hpp): the side
@@ -430,6 +439,8 @@ private:
         bool prepared_text_drawn{};
         // set_paint_keeper.
         PaintKeeper* keeper{};
+        // set_material_references.
+        MaterialReferences* material_references{};
         // Whether direct_target opened the side writer in this recording.
         bool side_open{};
     };

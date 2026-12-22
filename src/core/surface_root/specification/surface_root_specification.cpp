@@ -384,6 +384,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // A specification that hands its commands to the chunk hands its list
     // too: written through the window's keeper (drawing sub-plan 11).
     recorder.set_paint_keeper(&paint_keeper());
+    recorder.set_material_references(&engine_recorders().material_references);
     if (expects_plain) {
         recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
     }
@@ -743,6 +744,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     presenter.reset(text_metrics_provider_, DeviceScale{recording_scale});
     // What it writes goes through the window's keeper (drawing sub-plan 11).
     presenter.set_paint_keeper(&paint_keeper());
+    presenter.set_material_references(&engine_recorders().material_references);
     presenter.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
     presenter.set_automatic_cover(automatic_covers_ && !control.declares_clarity());
     presenter.refuse_stale_images(image_resources());

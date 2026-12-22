@@ -118,12 +118,17 @@ private:
     // on whole device pixels at its own size (the painter's pixel-exact
     // copy); otherwise left to the painter.
     void resolve_live(FrameKernelInput& input);
+    // A sliced part raster's pixels item (FrameKernelInput::sliced_raster):
+    // its pixels assembled from its reference for the frame (a lease held
+    // in held_slices_) and set as the source, then planned as any raster's.
+    void resolve_sliced(FrameKernelInput& input);
     // draw without a corpus capture: the items classified, kernel segments
     // drawn, the rest replayed.
     std::uint64_t draw_batch(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
     // The images and frames this draw's inputs read, held until it ends.
     std::vector<std::shared_ptr<const void>> held_images_{};
     std::vector<LiveSurfaceFrame> held_frames_{};
+    std::vector<std::shared_ptr<const PartRaster>> held_slices_{};
     FrameImageSource image_source_{};
     const void* image_context_{};
     // Which items the kernels draw (takes_) and their inputs (inputs_,
