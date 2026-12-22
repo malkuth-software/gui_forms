@@ -2,6 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../core/application/application_state.hpp"
+#include "../../core/application/function_trace.hpp"
 #include "../../core/application/splashscreen_surface.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "../../core/resources/fonts/core_font_start.hpp"
@@ -663,6 +664,7 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         return {ApplicationError::wrong_thread};
     }
 #endif
+    detail::begin_requested_function_trace();
     const RunningScope running_scope{};
     if (!running_scope.acquired()) {
         return {ApplicationError::already_running};

@@ -268,6 +268,17 @@ include(cmake/LocalizablePlugin.cmake)
 if(MINGW)
     add_link_options(-static)
 endif()
+# Function tracing (stxlib/tracing.hpp): with a compiler that has it, every
+# C++ function of 32 instructions or more, or with a loop, tests one word as
+# it begins and as it leaves, and records both while GUI_FORMS_TRACE=1.
+option(GUI_FORMS_FUNCTION_TRACE "Build GUI.Forms' functions so that a run can trace them" ON)
+if(GUI_FORMS_FUNCTION_TRACE)
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag(-fstx-trace GUI_FORMS_COMPILER_TRACES)
+    if(GUI_FORMS_COMPILER_TRACES)
+        add_compile_options($<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-fstx-trace>>)
+    endif()
+endif()
 # Linker pruning for Release programs and the C ABI library, the modules
 # that ship (one module each, above). Every function and datum gets its own
 # section (ELF and PE; Mach-O's subsections need no flag), and each linked
@@ -725,6 +736,7 @@ add_custom_command(
 
 add_library(gui_forms_core STATIC
     src/core/application/application.cpp
+    src/core/application/function_trace.cpp
     src/core/application/host_start.cpp
     src/core/host/session/session_directory.cpp
     src/core/host/session/model_dialogs.cpp

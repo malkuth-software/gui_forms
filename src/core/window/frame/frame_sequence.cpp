@@ -56,6 +56,7 @@
 #include <string_view>
 #include <stxlib/numeric_text.hpp>
 #include <stxlib/optional.hpp>
+#include <stxlib/tracing.hpp>
 #include <utility>
 #include <vector>
 
@@ -1387,6 +1388,7 @@ void detail::FrameSequence::prepare_frame() {
     if (Access::frame_phases(surface_).within(detail::FramePhase::preparing) || Access::routines_running(surface_) || Access::presenting_now(surface_)) {
         return;
     }
+    stxlib::trace::begin_trace_frame();
     const detail::FramePhaseScope preparing(Access::frame_phases(surface_), detail::FramePhase::preparing);
     frame_.frame_described = 0U;
     frame_.frame_presented = 0U;
