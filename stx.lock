@@ -112,6 +112,7 @@
 # 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
 # ad1f50b (claude/windows-stx) is 535cbdc with STXlib b55725e: STXlib's own exception
 # runtime on macOS, Linux and, with a compiler that has the stx target, Windows.
+# 67bb13d is ad1f50b with STXlib 96da177: the exception runtime's landing after pushed arguments (x86-64 Linux).
 [stx]
 repository = "malkuth-software/stx"
-commit = "ad1f50b48e327e5c3697175bc8bf52033f9c6606"
+commit = "67bb13dcd8d0b943994c9d5838170dd00e7dbc9a"
