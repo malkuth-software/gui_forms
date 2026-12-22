@@ -276,6 +276,11 @@ static void audio_blocking_stream(gf_kit* kit, const gf_kit_audio_tables* tables
     memset(&counters, 0, sizeof(counters));
     counters.struct_size = (uint32_t)sizeof(counters);
     gf_kit_status(kit, (*tables).audio.counters(stream, &counters), GF_STATUS_OK, "audio: counters");
+    /* A block is counted once its process returns, after it wakes the reader. */
+    for (int attempt = 0; attempt < poll_limit && counters.blocks == 0u; ++attempt) {
+        wait_one_millisecond();
+        (void)(*tables).audio.counters(stream, &counters);
+    }
     gf_kit_check(kit, counters.blocks > 0u, "audio: a running stream counts its blocks");
     gf_kit_status(kit, (*tables).audio.stop(stream), GF_STATUS_OK, "audio: stop");
     gf_kit_status(kit, (*tables).audio.close(stream), GF_STATUS_OK, "audio: close the blocking stream");
