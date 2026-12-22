@@ -1,0 +1,165 @@
+#include "function_trace_summary.hpp"
+
+#include <stxlib/images.hpp>
+#include <stxlib/tracing.hpp>
+#include <stxlib/view.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cinttypes>
+#include <cstdio>
+#include <memory>
+#include <string_view>
+#include <unordered_map>
+
+namespace gui_forms::detail {
+
+namespace {
+
+struct OpenCall final {
+    std::uintptr_t function{0U};
+    std::uint64_t began{0U};
+    // Ticks inside the traced functions it called.
+    std::uint64_t inner{0U};
+};
+
+struct Tally final {
+    std::uint64_t calls{0U};
+    std::uint64_t total{0U};
+    std::uint64_t own{0U};
+    std::uint64_t longest{0U};
+    bool muted{false};
+};
+
+using Tallies = std::unordered_map<std::uintptr_t, Tally>;
+
+// One thread's events, oldest first. The first may end calls whose entries
+// are no longer kept, and the last may leave calls open: neither is timed.
+void tally_thread(const stxlib::trace::TraceEvent* const events, const std::size_t count, Tallies& tallies) {
+    std::vector<OpenCall> open{};
+    for (std::size_t index = 0U; index < count; ++index) {
+        const stxlib::trace::TraceEvent& event = events[index];
+        if (event.kind == stxlib::trace::TraceEventKind::entered) {
+            open.push_back(OpenCall{event.function, event.ticks, 0U});
+            continue;
+        }
+        if (event.kind == stxlib::trace::TraceEventKind::muted) {
+            tallies[event.function].muted = true;
+            continue;
+        }
+        if (open.empty() || open.back().function != event.function) {
+            continue;
+        }
+        const OpenCall call = open.back();
+        open.pop_back();
+        const std::uint64_t took = event.ticks - call.began;
+        Tally& tally = tallies[call.function];
+        ++tally.calls;
+        tally.total += took;
+        tally.own += took - std::min(took, call.inner);
+        tally.longest = std::max(tally.longest, took);
+        if (!open.empty()) {
+            open.back().inner += took;
+        }
+    }
+}
+
+std::string function_name(const std::uintptr_t address) {
+    std::array<char, 512U> image{};
+    std::array<char, 1024U> symbol{};
+    const auto described = stxlib::describe_address(address, stxlib::MutableView<char>(image.data(), image.size()),
+                                                    stxlib::MutableView<char>(symbol.data(), symbol.size()));
+    std::array<char, 32U> offset{};
+    if (described.failed()) {
+        static_cast<void>(std::snprintf(offset.data(), offset.size(), "0x%" PRIxPTR, address));
+        return std::string(offset.data());
+    }
+    const stxlib::AddressDescription& known = *described.value();
+    if (known.symbol_name.count() != 0U) {
+        std::string name(known.symbol_name.data(), static_cast<std::size_t>(known.symbol_name.count()));
+        return name;
+    }
+    const std::string_view path(known.image_name.data(), static_cast<std::size_t>(known.image_name.count()));
+    const std::size_t separator = path.find_last_of("/\\");
+    static_cast<void>(std::snprintf(offset.data(), offset.size(), "+0x%" PRIxPTR, address - known.image_base));
+    std::string name(separator == std::string_view::npos ? path : path.substr(separator + 1U));
+    name += offset.data();
+    return name;
+}
+
+} // namespace
+
+FunctionTraceSummary summarize_function_trace() {
+    FunctionTraceSummary summary{};
+    const stxlib::trace::TraceClock clock = stxlib::trace::trace_clock();
+    if (clock.now_ticks <= clock.begin_ticks) {
+        return summary;
+    }
+    summary.tracing = true;
+    const double microseconds_per_tick = static_cast<double>(clock.now_nanoseconds - clock.begin_nanoseconds) / 1000.0 /
+                                         static_cast<double>(clock.now_ticks - clock.begin_ticks);
+    const std::size_t capacity = stxlib::trace::trace_event_capacity;
+    const std::unique_ptr<stxlib::trace::TraceEvent[]> events = std::make_unique<stxlib::trace::TraceEvent[]>(capacity);
+    Tallies tallies{};
+    std::uint64_t oldest = clock.now_ticks;
+    std::uint64_t newest = clock.begin_ticks;
+    for (std::size_t place = 0U; place < stxlib::trace::trace_thread_capacity; ++place) {
+        const stxlib::trace::TraceThreadReading reading = stxlib::trace::read_trace_thread(
+            place, stxlib::MutableView<stxlib::trace::TraceEvent>(events.get(), capacity));
+        if (reading.recorded == 0U) {
+            continue;
+        }
+        ++summary.threads;
+        summary.events_recorded += reading.recorded;
+        summary.events_read += reading.given;
+        if (reading.given == 0U) {
+            continue;
+        }
+        oldest = std::min(oldest, events[0U].ticks);
+        newest = std::max(newest, events[reading.given - 1U].ticks);
+        tally_thread(events.get(), reading.given, tallies);
+    }
+    if (newest > oldest) {
+        summary.span_microseconds = static_cast<double>(newest - oldest) * microseconds_per_tick;
+    }
+    summary.functions.reserve(tallies.size());
+    for (const auto& [address, tally] : tallies) {
+        summary.functions.push_back(TracedFunction{address, tally.calls,
+                                                   static_cast<double>(tally.total) * microseconds_per_tick,
+                                                   static_cast<double>(tally.own) * microseconds_per_tick,
+                                                   static_cast<double>(tally.longest) * microseconds_per_tick, tally.muted});
+    }
+    std::sort(summary.functions.begin(), summary.functions.end(), [](const TracedFunction& left, const TracedFunction& right) {
+        return left.own_microseconds != right.own_microseconds ? left.own_microseconds > right.own_microseconds
+                                                               : left.address < right.address;
+    });
+    return summary;
+}
+
+std::string function_trace_text(const FunctionTraceSummary& summary, const std::size_t limit) {
+    if (!summary.tracing) {
+        return "not tracing: launch with GUI_FORMS_TRACE=1, in a build whose compiler traces\n";
+    }
+    std::array<char, 200U> line{};
+    static_cast<void>(std::snprintf(line.data(), line.size(),
+                                    "%" PRIu64 " threads, %" PRIu64 " events recorded, %" PRIu64
+                                    " read over %.1f ms, %zu functions\n",
+                                    summary.threads, summary.events_recorded, summary.events_read,
+                                    summary.span_microseconds / 1000.0, summary.functions.size()));
+    std::string text(line.data());
+    text += "own ms, total ms, longest ms, calls, function\n";
+    const std::size_t count = std::min(limit, summary.functions.size());
+    for (std::size_t index = 0U; index < count; ++index) {
+        const TracedFunction& function = summary.functions[index];
+        static_cast<void>(std::snprintf(line.data(), line.size(), "%.3f, %.3f, %.3f, %" PRIu64 "%s, ",
+                                        function.own_microseconds / 1000.0, function.total_microseconds / 1000.0,
+                                        function.longest_microseconds / 1000.0, function.calls,
+                                        function.muted ? " (muted)" : ""));
+        text += line.data();
+        text += function_name(function.address);
+        text += '\n';
+    }
+    return text;
+}
+
+} // namespace gui_forms::detail

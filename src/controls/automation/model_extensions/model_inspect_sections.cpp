@@ -1,5 +1,6 @@
 #include "model_inspect_sections.hpp"
 
+#include "../../../core/diagnostics/function_trace/function_trace_summary.hpp"
 #include "../../../core/model_inspection/model_inspection.hpp"
 
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
@@ -50,6 +51,15 @@ void resources_section(void* context, const InspectRequest& request, std::string
     text += model_inspection::resource_summary((*request.window).image_resource_snapshot(), allocation_statistics());
 }
 
+// Functions listed: what a reader takes in at once.
+constexpr std::size_t traced_functions_listed = 60U;
+
+void trace_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    static_cast<void>(request);
+    text += gui_forms::detail::function_trace_text(gui_forms::detail::summarize_function_trace(), traced_functions_listed);
+}
+
 } // namespace
 
 std::size_t register_model_inspect_sections(ToolRegistry& tools) {
@@ -75,6 +85,12 @@ std::size_t register_model_inspect_sections(ToolRegistry& tools) {
     }
     if (tools.add_inspect_section("resources", "the window's images and the counted allocations by subsystem",
                                   &string_section<&resources_section>, nullptr) == ToolRegistration::added) {
+        added = added + 1U;
+    }
+    if (tools.add_inspect_section("trace",
+                                  "the program's functions by the time each took itself, with calls, total and longest "
+                                  "time, over the newest events of every thread; for a run launched with GUI_FORMS_TRACE=1",
+                                  &string_section<&trace_section>, nullptr) == ToolRegistration::added) {
         added = added + 1U;
     }
     return added;

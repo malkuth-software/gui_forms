@@ -277,6 +277,9 @@ if(GUI_FORMS_FUNCTION_TRACE)
     check_cxx_compiler_flag(-fstx-trace GUI_FORMS_COMPILER_TRACES)
     if(GUI_FORMS_COMPILER_TRACES)
         add_compile_options($<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-fstx-trace>>)
+        # Reading the trace adds nothing to it.
+        set_source_files_properties(src/core/diagnostics/function_trace/function_trace_summary.cpp PROPERTIES
+            COMPILE_OPTIONS -fno-stx-trace)
     endif()
 endif()
 # Linker pruning for Release programs and the C ABI library, the modules
@@ -737,6 +740,7 @@ add_custom_command(
 add_library(gui_forms_core STATIC
     src/core/application/application.cpp
     src/core/application/function_trace.cpp
+    src/core/diagnostics/function_trace/function_trace_summary.cpp
     src/core/application/host_start.cpp
     src/core/host/session/session_directory.cpp
     src/core/host/session/model_dialogs.cpp
