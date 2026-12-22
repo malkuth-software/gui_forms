@@ -3849,29 +3849,6 @@ Properties beyond every control's: none.
 |---|---|
 | `status_changed` | `ContentSurfaceStatus` |
 
-## `hosted_document` (HostedDocument, control)
-
-| Part | Role | Reuses | Own states |
-|---|---|---|---|
-| `region` | region |  |  |
-| `focus` | focus |  |  |
-
-States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
-
-Properties beyond every control's: none.
-
-| Interaction | Payload |
-|---|---|
-| `close_requested` | none |
-| `recovery_offered` | `HostedRecoveryOffer`, by reference |
-| `title_changed` | none |
-| `status_changed` | `ContentSurfaceStatus` |
-| `close_answered` | `bool` |
-| `request_raised` | `HostedDocumentRequest`, by reference |
-| `requests_revoked` | `std::vector<std::uint64_t>` |
-| `unsaved_changed` | `bool` |
-| `menu_changed` | none |
-
 ## `content_text_editor` (ContentTextEditor, control)
 
 | Part | Role | Reuses | Own states |
@@ -3959,6 +3936,7 @@ Interactions: none.
 | Interaction | Payload |
 |---|---|
 | `file_ok` | `FileDialogOk`, by reference |
+| `dialog_ended` | `FileDialogEnded` |
 
 ## `save_file_dialog` (SaveFileDialog, component)
 

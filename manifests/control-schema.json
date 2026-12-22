@@ -15772,7 +15772,8 @@
       "type": "OpenFileDialog",
       "kind": "component",
       "interactions": [
-        {"name": "file_ok", "payload": "FileDialogOk", "mutable_payload": true}
+        {"name": "file_ok", "payload": "FileDialogOk", "mutable_payload": true},
+        {"name": "dialog_ended", "payload": "FileDialogEnded", "mutable_payload": false}
       ]
     },
     {
