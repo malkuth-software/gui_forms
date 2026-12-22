@@ -158,6 +158,9 @@ function(gui_forms_application_identity target)
         set(_gf_tool GUIForms::icon_tool)
     elseif(TARGET gui_forms_icon_tool)
         set(_gf_tool gui_forms_icon_tool)
+    elseif(GUI_FORMS_USE_HOST_TOOLS)
+        # A cross build's SDK installs no tools of its own.
+        set(_gf_tool GUIForms::icon_tool)
     else()
         message(FATAL_ERROR "${_gf_where}: no gui_forms_icon_tool (GUI.Forms builds it with the form compiler, "
                             "GUI_FORMS_BUILD_FORM_COMPILER)")
