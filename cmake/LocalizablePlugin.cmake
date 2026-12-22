@@ -257,7 +257,7 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
         "-DCMAKE_MODULE_LINKER_FLAGS="
         "-DCMAKE_SHARED_LINKER_FLAGS="
         "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${_gf_plugin_dir}")
-    if(APPLE)
+    if(APPLE AND NOT CMAKE_CROSSCOMPILING)
         # The installed plugin is held to the package's macOS minimum
         # (template_harness audit_macos_minimum.py) like every other library.
         list(APPEND _gf_plugin_arguments
@@ -265,7 +265,8 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
             "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
             "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
     elseif(_gf_plugin_host_apple)
-        # A cross build on a Mac: the host project finds the SDK itself.
+        # A cross build on a Mac, for macOS too (STXlib's cmake/
+        # macos-from-linux.cmake): the host project finds the SDK itself.
         list(APPEND _gf_plugin_arguments "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
     endif()
     # A probe that succeeded is not repeated while its inputs stay the same;
