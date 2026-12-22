@@ -529,6 +529,7 @@ bool plan_choice(std::span<const FlatNode> nodes, std::size_t index, const std::
     }
     if (found != no_parent) {
         const FlatNode& target = nodes[found];
+        write.popup_slot = target.popup_slot;
         write.control_runtime_id = target.control_runtime_id;
         write.virtual_child = target.is_virtual ? target.stable_id : std::string{};
         write.action = has_action(target, SemanticAction::select) ? SemanticAction::select : SemanticAction::press;
@@ -783,6 +784,7 @@ bool plan_field_writes(std::span<const FlatNode> nodes, std::size_t first, std::
         }
         FieldWrite write{};
         write.field = name;
+        write.popup_slot = node.popup_slot;
         write.control_runtime_id = node.control_runtime_id;
         write.virtual_child = node.is_virtual ? node.stable_id : std::string{};
         switch (kind) {

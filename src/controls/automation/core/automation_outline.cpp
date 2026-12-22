@@ -3,6 +3,7 @@
 #include "automation_internal.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
+#include "../../../core/surface_root/access/surface_automation_access.hpp"
 #include "../marks/automation_marks_internal.hpp"
 
 #include "gui_forms/window.hpp"
@@ -678,12 +679,13 @@ bool names_an_opener(std::string_view name) noexcept {
 }
 
 std::string modal_scope_of(const Window& window) {
-    const Control::Ptr scope = window.active_focus_scope_root();
+    // The scope that restricts the tree: a menu's or drop-down's is not
+    // modal and leaves it whole, so a dialog under an open menu still counts.
+    const Control::Ptr scope = gui_forms::detail::SurfaceAutomationAccess::semantic_scope_root(window);
     if (!scope || scope == window.root()) {
         return std::string{};
     }
-    // A modal dialog at or above the scope's root (a menu's scope is not
-    // modal, and leaves the tree whole).
+    // A modal dialog at or above the scope's root.
     for (Control::Ptr ancestor = scope; ancestor != nullptr; ancestor = (*ancestor).parent()) {
         const SemanticDescriptor descriptor = (*ancestor).semantic_descriptor();
         if (descriptor.role != SemanticRole::dialog || !descriptor.modal) {

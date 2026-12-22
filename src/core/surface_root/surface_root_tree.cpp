@@ -5537,11 +5537,20 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
         SemanticSnapshot snapshot;
         snapshot.generation = generation;
         const Control::Ptr focused = focused_.lock();
-        const Control::Ptr scoped = focus_allowed_by_active_scope(root_) ? Control::Ptr{} : active_focus_scope_root();
+        const Control::Ptr scoped = semantic_scope_root();
         std::vector<Control::Ptr> roots{scoped ? scoped : root_};
         roots.reserve(1U + overlays_.size());
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-            if (!scoped || contains_control(scoped, (*overlay).owner())) { roots.push_back((*overlay).overlay()); }
+            // Under a dialog's scope an overlay is the dialog's when its owner
+            // lies in the dialog or in an overlay that is (a menu opened from
+            // a drop-down of the dialog); overlays_ holds owners first.
+            bool belongs = !scoped;
+            for (std::size_t index = 0U; index < roots.size() && !belongs; ++index) {
+                belongs = contains_control(roots[index], (*overlay).owner());
+            }
+            if (belongs) {
+                roots.push_back((*overlay).overlay());
+            }
         }
         for (const Control::Ptr& root : roots) {
             if (!root || !(*root).is_alive() || !detail::ControlTreeAccess::indexed_by(*root, segment()) ||
@@ -5647,12 +5656,7 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
         return false;
     }
     if (!focus_allowed_by_active_scope(control)) {
-        bool closes_active_overlay = false;
-        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-            if (action == SemanticAction::collapse && (*overlay).owner() == control &&
-                contains_control((*overlay).overlay(), scoped)) { closes_active_overlay = true; break; }
-        }
-        if (!closes_active_overlay) {
+        if (!collapses_active_overlay(control, action)) {
             return false;
         }
     }
@@ -5738,7 +5742,7 @@ bool SurfaceRoot::perform_semantic_action(RuntimeId control_id,
     }
     // The virtual child is published by `control` or, when the semantic tree
     // does not expose the control that publishes it, by a control inside it.
-    if (!semantic_scope_reaches(control)) {
+    if (!semantic_scope_reaches(control) && !collapses_active_overlay(control, action)) {
         return false;
     }
     const bool claimed = dispatch_semantic_child_action(control, virtual_child, action, value);
@@ -5790,6 +5794,40 @@ Control::Ptr SurfaceRoot::find_runtime_control(RuntimeId control) const {
     }
     Control::Ptr result = (*found).shared_from_this();
     return result;
+}
+
+Control::Ptr SurfaceRoot::semantic_scope_root() const {
+    for (FocusScopeList::const_reverse_iterator current = focus_scopes_.rbegin(); current != focus_scopes_.rend();
+         ++current) {
+        if (!(*current).active) {
+            continue;
+        }
+        const Control::Ptr scope = (*current).root.lock();
+        if (!(*current).options.contain_focus || !scope || contains_control(scope, root_)) {
+            return Control::Ptr{};
+        }
+        bool transient = false;
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            transient = transient || ((*overlay).transient() && contains_control((*overlay).overlay(), scope));
+        }
+        if (!transient) {
+            return scope;
+        }
+    }
+    return Control::Ptr{};
+}
+
+bool SurfaceRoot::collapses_active_overlay(const Control::Ptr& control, const SemanticAction action) const {
+    if (action != SemanticAction::collapse) {
+        return false;
+    }
+    const Control::Ptr scoped = active_focus_scope_root();
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        if ((*overlay).owner() == control && contains_control((*overlay).overlay(), scoped)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool SurfaceRoot::semantic_scope_reaches(const Control::Ptr& control) const {

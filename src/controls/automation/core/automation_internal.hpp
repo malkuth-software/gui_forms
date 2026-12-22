@@ -68,7 +68,8 @@ void append_json_string(std::string_view value, std::string& text);
 
 // Flattens `snapshot` in document order (an explicit work list: no
 // recursion), marking the node under the pointer within the hovered and
-// pressed controls (`interaction`). Replaces `nodes`.
+// pressed controls (`interaction`). Replaces `nodes`, all of them the
+// window's own (no_popup_slot).
 void flatten_snapshot(const SemanticSnapshot& snapshot, const InteractionSnapshot& interaction,
                       std::vector<FlatNode>& nodes);
 // "[stable.id]", or "[#r412]" for a node without one.
@@ -143,6 +144,34 @@ struct ResolvedTarget final {
 
 // The nodes under `index` (itself included) that are protected content.
 [[nodiscard]] bool subtree_protected(std::span<const FlatNode> nodes, std::size_t index) noexcept;
+
+// ---- a window's trees (automation_window_trees.cpp) ------------------------------
+
+// One tree a window shows: its own, or that of one of its Popup slots, moved
+// into the window's client coordinates.
+struct WindowTree final {
+    SemanticSnapshot snapshot{};
+    InteractionSnapshot interaction{};
+    std::size_t popup_slot{no_popup_slot};
+    // Where the slot's window lies in the owner's client area.
+    Point origin{};
+};
+// Reads `window`'s own tree, then that of each Popup slot that shows, in
+// slot order (a menu, then its submenus), replacing `trees`; never the
+// tooltip's. At most one node reads as focused: that of the last tree
+// holding one, where the user's keys go. UI thread.
+void read_window_trees(Window& window, std::vector<WindowTree>& trees);
+// The same trees as one snapshot: the Popups' roots after the window's.
+[[nodiscard]] SemanticSnapshot whole_window_snapshot(Window& window);
+// The window that publishes the nodes of `popup_slot`: `window` itself for
+// no_popup_slot, the slot's while it shows, else null.
+[[nodiscard]] Window* window_of_slot(Window& window, std::size_t popup_slot);
+// The topmost Popup slot whose content takes input at `point` (the owner's
+// client coordinates), with where its window lies in `origin`; else
+// no_popup_slot and the zero point.
+[[nodiscard]] std::size_t popup_slot_at(Window& window, Point point, Point& origin);
+// The Popup slot whose window holds a pointer button down, as popup_slot_at.
+[[nodiscard]] std::size_t popup_slot_pressed(Window& window, Point& origin);
 
 // ---- input (automation_input.cpp) -----------------------------------------------
 

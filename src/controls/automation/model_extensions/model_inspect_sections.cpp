@@ -1,5 +1,7 @@
 #include "model_inspect_sections.hpp"
 
+#include "../core/automation_internal.hpp"
+
 #include "../../../core/diagnostics/function_trace/function_trace_summary.hpp"
 #include "../../../core/model_inspection/model_inspection.hpp"
 
@@ -19,7 +21,7 @@ void summary_section(void* context, const InspectRequest& request, std::string& 
         text += "no window\n";
         return;
     }
-    const SemanticSnapshot snapshot = (*request.window).semantic_snapshot();
+    const SemanticSnapshot snapshot = detail::whole_window_snapshot(*request.window);
     text += model_inspection::window_state_summary(snapshot);
     text += '\n';
 }

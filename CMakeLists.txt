@@ -2804,6 +2804,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/control/automation_control.cpp
         src/controls/automation/core/automation_arguments.cpp
         src/controls/automation/core/automation_outline.cpp
+        src/controls/automation/core/automation_window_trees.cpp
         src/controls/automation/core/automation_input.cpp
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp

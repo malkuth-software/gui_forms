@@ -141,6 +141,9 @@ public:
     virtual void advance(FrameTime until) = 0;
 };
 
+// FlatNode::popup_slot for a node of the window's own tree.
+inline constexpr std::size_t no_popup_slot = static_cast<std::size_t>(-1);
+
 // One node of a window's semantic tree, flattened in document order for
 // outlines, diffs and resolution (automation_outline.cpp).
 struct FlatNode final {
@@ -148,6 +151,11 @@ struct FlatNode final {
     // The runtime ID of the control that publishes the node: its own for a
     // control's node, the nearest control's above it for a virtual child.
     std::uint64_t control_runtime_id{};
+    // The Popup slot (Window::show_popup_window) whose window publishes the
+    // node, a menu's row or a drop-down's list, or no_popup_slot. Its bounds
+    // are in the owner's client coordinates all the same; an act on it goes
+    // to the slot's window (detail::window_of_slot).
+    std::size_t popup_slot{no_popup_slot};
     bool is_virtual{};
     std::string stable_id{};
     SemanticRole role{SemanticRole::generic};
@@ -344,7 +352,9 @@ public:
     [[nodiscard]] std::uint64_t tool_generation() const;
 
     // For tools of other stages: the flattened tree of `window` with the
-    // interaction's hover and press, replacing `nodes`.
+    // interaction's hover and press, replacing `nodes`. What its Popup slots
+    // show (menus, submenus, drop-downs, pickers) follows its own nodes, in
+    // slot order and in the window's coordinates; a tooltip never does.
     void flatten_window(Window& window, std::vector<FlatNode>& nodes);
 
     struct RunningCall;
