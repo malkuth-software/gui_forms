@@ -6,6 +6,8 @@
 # destructible as a thread_local, or it gets its before-threads flag.
 src/abi/drawing_c_api.cpp last_error
 src/abi/drawing_c_api.cpp raster_service
+src/abi/stable/failure/abi_callback_failure.cpp reports
+src/abi/stable/failure/abi_callback_failure.cpp thread_calls
 src/abi/stable/failure/abi_failure.cpp current_thread_failure
 src/abi/stable/registry/abi_registry.cpp registry_end
 src/abi/stable/registry/abi_registry.cpp slot_message

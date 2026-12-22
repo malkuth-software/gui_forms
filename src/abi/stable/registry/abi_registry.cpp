@@ -70,25 +70,35 @@ std::uint64_t encode_identity(Identity identity) noexcept {
 // ---------------------------------------------------------------------------
 // Callback bindings.
 
+void release_client(const std::string_view subject, void (GF_CALL* const release)(void* context),
+                    void* const context) noexcept {
+    if (release == nullptr) {
+        return;
+    }
+    const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, subject, "release"};
+    void* released = context;
+    static_cast<void>(call_client(frame, release, released));
+}
+
 CallbackBinding::CallbackBinding(const gf_callback& callback) noexcept : callback_(callback) {}
 
 CallbackBinding::~CallbackBinding() {
-    if (callback_.release != nullptr) {
-        callback_.release(callback_.context);
-    }
+    release_client(std::string_view{}, callback_.release, callback_.context);
 }
 
-void CallbackBinding::invoke(const CallbackFrame& frame, gf_event& event) const noexcept {
+bool CallbackBinding::invoke(const CallbackFrame& frame, gf_event& event) const noexcept {
     void* context = callback_.context;
     gf_event* delivered = &event;
-    call_client(frame, callback_.invoke, context, delivered);
+    const ClientAnswer<void> answer = call_client(frame, callback_.invoke, context, delivered);
+    return !answer.failed;
 }
 
-void CallbackBinding::invoke(gf_event& event) const noexcept {
+bool CallbackBinding::invoke(gf_event& event) const noexcept {
     const std::string_view name = event.name.data == nullptr
         ? std::string_view{} : std::string_view(event.name.data, static_cast<std::size_t>(event.name.size));
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, std::string_view{}, name};
-    invoke(frame, event);
+    const bool succeeded = invoke(frame, event);
+    return succeeded;
 }
 
 void CallbackBinding::disarm() noexcept {
@@ -131,7 +141,7 @@ std::string_view frame_subject(const Component* component) noexcept {
 
 } // namespace
 
-void SubscriptionBinding::raise_callback(const gf_value* payload) noexcept {
+bool SubscriptionBinding::raise_callback(const gf_value* payload) noexcept {
     gf_event event{};
     event.struct_size = sizeof(gf_event);
     event.sender = registry().identity_of(source_);
@@ -139,16 +149,18 @@ void SubscriptionBinding::raise_callback(const gf_value* payload) noexcept {
     event.name.size = name_.size();
     event.payload = payload;
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, frame_subject(source_), name_};
-    callback_.invoke(frame, event);
+    const bool succeeded = callback_.invoke(frame, event);
+    return succeeded;
 }
 
-void SubscriptionBinding::raise_callback(gf_event& event) noexcept {
+bool SubscriptionBinding::raise_callback(gf_event& event) noexcept {
     event.struct_size = sizeof(gf_event);
     event.sender = registry().identity_of(source_);
     event.name.data = name_.data();
     event.name.size = name_.size();
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, frame_subject(source_), name_};
-    callback_.invoke(frame, event);
+    const bool succeeded = callback_.invoke(frame, event);
+    return succeeded;
 }
 
 void SubscriptionBinding::disarm() noexcept {
@@ -269,6 +281,7 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
 }
 
 gf_status HandleRegistry::enter_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
+    bool found_here = false;
     {
         const stxlib::ScopedLock lock(mutex_);
         const ThreadDomain domain = calling_domain_locked();
@@ -284,8 +297,17 @@ gf_status HandleRegistry::enter_component(gf_object object, SlotIdentity slot, C
         // binding (an object identity holds it), so the find runs here.
         if (deferred_locked(domain).empty()) {
             const gf_status found = find_component_locked(object, slot, component);
-            return found;
+            if (found != GF_STATUS_OK || !any_failure_kept()) {
+                return found;
+            }
+            found_here = true;
         }
+    }
+    if (found_here) {
+        // Found above, with failures waiting somewhere: outside the lock,
+        // since delivering may drop one, which calls the client.
+        deliver_component_failures(component.get());
+        return GF_STATUS_OK;
     }
     const gf_status entered = enter_ui(slot, false);
     if (entered != GF_STATUS_OK) {
@@ -552,8 +574,14 @@ HandleRegistry::ObjectSlot* HandleRegistry::object_slot_locked(gf_object object)
 }
 
 gf_status HandleRegistry::find_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
-    const stxlib::ScopedLock lock(mutex_);
-    const gf_status found = find_component_locked(object, slot, component);
+    gf_status found = GF_STATUS_OK;
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        found = find_component_locked(object, slot, component);
+    }
+    if (found == GF_STATUS_OK && any_failure_kept()) {
+        deliver_component_failures(component.get());
+    }
     return found;
 }
 
@@ -1013,7 +1041,7 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
             event.name.size = 6U;
             const CallbackFrame frame{GF_SHADOW_FRAME_KIND_POSTED_CALLBACK, frame_subject(target.get()),
                                       std::string_view{}};
-            (*call.callback).invoke(frame, event);
+            static_cast<void>((*call.callback).invoke(frame, event));
             ++invoked;
         }
         call.callback.reset();

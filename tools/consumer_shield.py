@@ -86,7 +86,8 @@ END_LINE: str = f'#include "{C_SHIELD.end}"'
 # of the C shield's names. The generated ones (gf_abi_classes.h, gf_abi.hpp)
 # get it from their generators.
 HANDSHAKE_HEADERS: tuple[str, ...] = (
-    'gui_forms/c/gf_abi.h', 'gui_forms/c/gf_abi_classes.h', 'gui_forms/c/gf_abi.hpp', 'gui_forms/drawing_c_api.h')
+    'gui_forms/c/gf_abi.h', 'gui_forms/c/gf_abi_classes.h', 'gui_forms/c/gf_abi.hpp',
+    'gui_forms/c/gf_callback_guard.hpp', 'gui_forms/drawing_c_api.h')
 
 PRAGMA_ONCE = re.compile(r'^[ \t]*#[ \t]*pragma[ \t]+once\b[^\n]*\n?', re.MULTILINE)
 DIRECTIVE = re.compile(r'^[ \t]*#[ \t]*(\w+)[ \t]*(\w*)', re.MULTILINE)

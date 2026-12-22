@@ -182,7 +182,8 @@ protected:
     // inside a frame, keeping control alive through the call. False, and
     // nothing called, when control is no longer alive: the layer then runs
     // the raiser below as if there were no table. A C++ exception base caught
-    // is rethrown after entry returns, with the shadow record of its throw.
+    // is rethrown after entry returns, with the shadow record of its throw,
+    // unless the entry reported a failure of its own.
     [[nodiscard]] bool enter_class_hook(Control& control, gf_hook_entry entry, HookKey hook,
                                         std::string_view property, gf_base_raiser base);
     // The same for a raiser with one parameter: argument is lent to base,

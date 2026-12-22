@@ -306,6 +306,89 @@ static void failing_slot_releases(gf_kit* kit) {
                  "no failing slot releases its callback later");
 }
 
+/* A callback's failure (since 1.11): the callback reports it and returns, and
+ * the call that ran the callback gives it back once, to its owner only. */
+typedef struct failing_context {
+    gf_kit* kit;
+    const void* owner;
+    uint32_t dropped;
+    gf_failure_route route;
+    gf_status route_status;
+    gf_status reported;
+    uint64_t report;
+} failing_context;
+
+static void GF_CALL drop_failure(void* exception) {
+    ++(*(failing_context*)exception).dropped;
+}
+
+static void GF_CALL failing_invoke(void* context, gf_event* event) {
+    failing_context* state = (failing_context*)context;
+    gf_callback_failure failure;
+    (void)event;
+    (*state).route_status = (*(*state).kit).dispatch.failure_route(&(*state).route);
+    memset(&failure, 0, sizeof(failure));
+    failure.struct_size = (uint32_t)sizeof(failure);
+    failure.owner = (*state).owner;
+    failure.exception = state;
+    failure.drop = &drop_failure;
+    failure.type = gf_kit_text("kit_failure");
+    failure.message = gf_kit_text("the kit's callback failed");
+    (*state).reported = (*(*state).kit).dispatch.callback_failed(&failure);
+    (*state).report = failure.report;
+}
+
+static void callback_failures(gf_kit* kit) {
+    static const char owner = 'o';
+    static const char other = 'x';
+    failing_context state;
+    gf_callback_failure outside;
+    gf_failure_route route = GF_FAILURE_ROUTE_CALL;
+    void* exception = NULL;
+    uint64_t report = 0u;
+    uint64_t invoked = 0u;
+    memset(&state, 0, sizeof(state));
+    state.kit = kit;
+    state.owner = &owner;
+    const gf_object label = gf_kit_create(kit, "Label", "kit.callbacks.failure");
+    const gf_callback failing = gf_kit_callback(&failing_invoke, NULL, &state);
+
+    memset(&outside, 0, sizeof(outside));
+    outside.struct_size = (uint32_t)sizeof(outside);
+    outside.owner = &owner;
+    outside.exception = &state;
+    outside.drop = &drop_failure;
+    gf_kit_status(kit, (*kit).dispatch.callback_failed(NULL), GF_STATUS_INVALID_ARGUMENT, "a failure needs its record");
+    gf_kit_status(kit, (*kit).dispatch.callback_failed(&outside), GF_STATUS_INVALID_STATE,
+                  "a failure outside a callback is refused");
+    gf_kit_check(kit, state.dropped == 0u, "a refused failure stays the client's");
+    gf_kit_status(kit, (*kit).dispatch.failure_route(&route), GF_STATUS_OK, "failure_route outside a callback");
+    gf_kit_check(kit, route == GF_FAILURE_ROUTE_NONE, "no callback, no route");
+
+    gf_kit_status(kit, (*kit).dispatch.begin_invoke(label, &failing), GF_STATUS_OK, "post a failing callback");
+    gf_kit_status(kit, (*kit).dispatch.run_pending(&invoked), GF_STATUS_CALLBACK_FAILED,
+                  "the call that ran a failing callback says so");
+    gf_kit_check(kit, invoked == 1u, "and has done its work");
+    gf_kit_check(kit, state.route_status == GF_STATUS_OK && state.route == GF_FAILURE_ROUTE_CALL,
+                 "the failure's route is the call");
+    gf_kit_check(kit, state.reported == GF_STATUS_OK && state.report != 0u, "the library takes the failure");
+    gf_kit_status(kit, (*kit).dispatch.take_callback_failure(&other, &exception, &report), GF_STATUS_NOT_FOUND,
+                  "another owner cannot take it");
+    gf_kit_status(kit, (*kit).dispatch.take_callback_failure(&owner, &exception, &report), GF_STATUS_OK,
+                  "its owner takes it");
+    gf_kit_check(kit, exception == &state && report == state.report, "unchanged, with its report");
+    gf_kit_status(kit, (*kit).dispatch.take_callback_failure(&owner, &exception, NULL), GF_STATUS_NOT_FOUND,
+                  "it is given back once");
+    gf_kit_status(kit, (*kit).dispatch.write_failure_report(0u), GF_STATUS_NOT_FOUND, "zero is no report");
+    gf_kit_check(kit, state.dropped == 0u, "a failure given back is not dropped");
+
+    gf_kit_status(kit, (*kit).dispatch.begin_invoke(label, &failing), GF_STATUS_OK, "post it again");
+    gf_kit_status(kit, (*kit).dispatch.run_pending(&invoked), GF_STATUS_CALLBACK_FAILED, "it fails again");
+    gf_kit_check(kit, state.dropped == 0u, "a failure waits for its owner");
+    gf_kit_status(kit, (*kit).objects.release(label), GF_STATUS_OK, "the next library call");
+    gf_kit_check(kit, state.dropped == 1u, "drops a failure nobody took, once");
+}
+
 void gf_kit_callbacks(gf_kit* kit) {
     const gf_object button = gf_kit_create(kit, "Button", "kit.callbacks");
     payloads(kit, button);
@@ -314,4 +397,5 @@ void gf_kit_callbacks(gf_kit* kit) {
     endings(kit);
     refusals(kit);
     failing_slot_releases(kit);
+    callback_failures(kit);
 }

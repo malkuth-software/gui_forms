@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -47,9 +48,15 @@ thread_local AbiSubSurfaceContent* building_content = nullptr;
 // the sub-surface; it gives the domain the sub-surface's dispatcher once
 // the root exists; and its destructor ends the domain, destroying the
 // domain's objects on that thread after the sub-surface released its tree.
+//
+// A callback that fails on its thread (dispatch.callback_failed) ends this
+// sub-surface alone, at the end of the loop's turn: it reads as failed, with
+// the exception's type and message as its failure text, and the UI thread's
+// next call about the host returns the failure.
 class AbiSubSurfaceContent final : public SubSurfaceContent {
 public:
-    explicit AbiSubSurfaceContent(const gf_callback& build) : build_(std::make_unique<CallbackBinding>(build)) {}
+    AbiSubSurfaceContent(const gf_callback& build, std::shared_ptr<FailureHome> failures)
+        : failures_(std::move(failures)), build_(std::make_unique<CallbackBinding>(build)) {}
 
     ~AbiSubSurfaceContent() override {
         root_.reset();
@@ -64,6 +71,8 @@ public:
     AbiSubSurfaceContent& operator=(const AbiSubSurfaceContent&) = delete;
 
     [[nodiscard]] Control::Ptr build_root() override {
+        // The thread's failures go to the home from here to the destructor.
+        thread_home_.emplace(*failures_);
         domain_ = registry().begin_domain();
         const BuildScope scope(*this);
         gf_event event{};
@@ -74,6 +83,7 @@ public:
         (*build_).invoke(event);
         // Released after its one invoke, on this thread.
         build_.reset();
+        end_when_failed();
         Control::Ptr built = std::move(root_);
         return built;
     }
@@ -83,6 +93,8 @@ public:
             registry().set_domain_wake(*domain_, dispatcher);
         }
     }
+
+    void turn_finished() override { end_when_failed(); }
 
     void hand_over(Control::Ptr root) noexcept { root_ = std::move(root); }
 
@@ -110,6 +122,19 @@ private:
         AbiSubSurfaceContent* previous_;
     };
 
+    // Ends the loop as failed once a callback has failed on it.
+    void end_when_failed() const {
+        if (!(*failures_).failed()) {
+            return;
+        }
+        const FailureText text = describe_failure("a callback failed", (*failures_).report());
+        throw std::runtime_error(std::string(text.view()));
+    }
+
+    // Shared with the list of the host's homes, which keeps a failure past
+    // this content.
+    std::shared_ptr<FailureHome> failures_;
+    std::optional<ThreadHomeScope> thread_home_;
     std::unique_ptr<CallbackBinding> build_;
     std::optional<ThreadDomain> domain_;
     Control::Ptr root_;
@@ -175,7 +200,8 @@ gf_status subsurfaces_set_content_body(gf_object host, const gf_subsurface_conte
     std::unique_ptr<SubSurfaceContent> made;
     AbiSubSurfaceContent* view = nullptr;
     if (content != nullptr) {
-        std::unique_ptr<AbiSubSurfaceContent> typed = std::make_unique<AbiSubSurfaceContent>(build);
+        std::unique_ptr<AbiSubSurfaceContent> typed =
+            std::make_unique<AbiSubSurfaceContent>(build, make_component_home(found));
         view = typed.get();
         made = std::move(typed);
     }

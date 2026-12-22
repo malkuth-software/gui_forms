@@ -10,6 +10,12 @@
 // entry holds the C callbacks behind an AudioStreamHandler; the stream is
 // declared after them and closes first, so release runs after the last
 // process call.
+//
+// A callback that fails (dispatch.callback_failed) ends its stream: process
+// answers silence and abort from then on, and the next call about the stream
+// returns the failure. The place it waits in (StreamHome) is made as the
+// stream opens, so the device's thread takes no lock and allocates nothing
+// of the library's.
 
 #include "abi_records.hpp"
 #include "abi_tables.hpp"
@@ -21,8 +27,10 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/audio/audio.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -76,16 +84,14 @@ static_assert(GF_AUDIO_ABORT == static_cast<std::uint32_t>(AudioBlockAnswer::abo
 // when the handler goes.
 class CallbackHandler final : public AudioStreamHandler, public LibraryAllocated {
 public:
-    explicit CallbackHandler(const gf_audio_stream_callbacks& callbacks) noexcept : callbacks_(callbacks) {}
+    // `place` outlives the handler (StreamEntry closes it).
+    CallbackHandler(const gf_audio_stream_callbacks& callbacks, StreamHome& place) noexcept
+        : callbacks_(callbacks), place_(place) {}
     CallbackHandler(const CallbackHandler&) = delete;
     CallbackHandler& operator=(const CallbackHandler&) = delete;
     CallbackHandler(CallbackHandler&&) = delete;
     CallbackHandler& operator=(CallbackHandler&&) = delete;
-    ~CallbackHandler() {
-        if (callbacks_.release != nullptr) {
-            callbacks_.release(callbacks_.context);
-        }
-    }
+    ~CallbackHandler() { release_client("audio stream", callbacks_.release, callbacks_.context); }
 
     AudioBlockAnswer process(const AudioBlock& block, std::span<const float> input,
                              std::span<float> output) noexcept override {
@@ -101,7 +107,16 @@ public:
         record.input_underflow = block.input_underflow ? 1U : 0U;
         const float* const in = input.empty() ? nullptr : input.data();
         float* const out = output.empty() ? nullptr : output.data();
-        const gf_audio_block_answer answer = callbacks_.process(callbacks_.context, &record, in, out);
+        gf_audio_block_answer answer = GF_AUDIO_ABORT;
+        // A failed changed has ended the stream already.
+        if (!place_.home.failed()) {
+            answer = call_process(record, in, out);
+        }
+        if (place_.home.failed()) {
+            // The block is not whole.
+            std::fill(output.begin(), output.end(), 0.0F);
+            return AudioBlockAnswer::abort;
+        }
         if (answer == GF_AUDIO_CARRY_ON) { return AudioBlockAnswer::carry_on; }
         if (answer == GF_AUDIO_DRAIN) { return AudioBlockAnswer::drain; }
         return AudioBlockAnswer::abort;
@@ -114,11 +129,34 @@ public:
         record.kind = static_cast<gf_audio_notice_kind>(notice.kind);
         record.state = static_cast<gf_audio_stream_state>(notice.state);
         record.direction = static_cast<gf_audio_direction>(notice.direction);
-        callbacks_.changed(callbacks_.context, &record);
+        call_changed(record);
     }
 
 private:
+    // The program's functions behind the fail-fast gate: a C function does
+    // not throw, and an exception a C++ program lets out is reported and
+    // stops the process, on the device's thread too.
+    gf_audio_block_answer call_process(const gf_audio_block& record, const float* const in,
+                                       float* const out) noexcept {
+        const StreamCallbackScope running(place_.process_thread);
+        try {
+            const gf_audio_block_answer answer = callbacks_.process(callbacks_.context, &record, in, out);
+            return answer;
+        } catch (...) {
+            gui_forms::detail::fail_fast_at_gate("audio.process");
+        }
+    }
+    void call_changed(const gf_audio_notice& record) noexcept {
+        const StreamCallbackScope running(place_.notice_thread);
+        try {
+            callbacks_.changed(callbacks_.context, &record);
+        } catch (...) {
+            gui_forms::detail::fail_fast_at_gate("audio.changed");
+        }
+    }
+
     gf_audio_stream_callbacks callbacks_;
+    StreamHome& place_;
 };
 
 // One open stream. Exactly one of the two streams is used, by `blocking`.
@@ -127,6 +165,8 @@ struct StreamEntry final : public LibraryAllocated {
     bool blocking{false};
     std::uint32_t output_channels{0};
     std::uint32_t input_channels{0};
+    // Where a callback's failure waits; null for a blocking stream.
+    StreamHome* place{nullptr};
     std::unique_ptr<CallbackHandler> handler{};
     // After the handler: closed first.
     AudioStream stream{};
@@ -139,6 +179,13 @@ struct StreamEntry final : public LibraryAllocated {
     ~StreamEntry() {
         blocking_stream.close();
         stream.close();
+        // No callback runs now. The stream's own failure is told before one
+        // its release makes; both go to the call that ends the entry.
+        if (place != nullptr) {
+            deliver_failure((*place).home);
+            handler.reset();
+            close_stream_home(*place);
+        }
     }
 };
 
@@ -271,6 +318,9 @@ gf_status open_entry(const gf_audio_stream token, const SlotIdentity slot, Entry
     entry = find_entry(token);
     if (!entry) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the stream is not open");
+    }
+    if ((*entry).place != nullptr) {
+        deliver_failure((*(*entry).place).home);
     }
     return GF_STATUS_OK;
 }
@@ -405,11 +455,10 @@ gf_status open_stream_body(const gf_audio_stream_config* const config, const gf_
     EntryPointer entry{};
     try {
         entry = gui_forms::detail::make_library_shared<StreamEntry>();
-        (*entry).handler = std::make_unique<CallbackHandler>(*callbacks);
+        (*entry).place = open_stream_home();
+        (*entry).handler = std::make_unique<CallbackHandler>(*callbacks, *(*entry).place);
     } catch (const std::bad_alloc&) {
-        if ((*callbacks).release != nullptr) {
-            (*callbacks).release((*callbacks).context);
-        }
+        release_client("audio stream", (*callbacks).release, (*callbacks).context);
         return fail(GF_STATUS_OUT_OF_MEMORY, open_stream_slot, "the stream's state could not be allocated");
     }
     AudioStreamConfig made{};

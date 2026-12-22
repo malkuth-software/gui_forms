@@ -130,12 +130,32 @@ struct AdapterReferences final {
     std::atomic<std::uint32_t> count{1U};
 };
 
+// Calls a program's tool or inspect function through a pointer the adapter
+// holds, inside a callback record so the function can report a failure
+// (dispatch.callback_failed). Not the fail-fast gate of call_client: the
+// registry relays a std::exception the function lets out as the reply.
+// Returns whether the function reported a failure; an event loop that ran it
+// has then been told to end.
+template <typename Record>
+bool call_adapter(const std::string_view subject, const std::string_view name,
+                  void (GF_CALL* const function)(void* context, const Record* record), void* const context,
+                  const Record& record) {
+    CurrentCallback current(subject, name);
+    // Held: the caller's reference holds the adapter across the call.
+    gui_forms::detail::call_out_held_to(function, context, &record);
+    current.returned();
+    return current.failed();
+}
+
 struct ToolAdapter final {
     std::string name{};
     void* context{};
     void(GF_CALL* call)(void* context, const gf_automation_tool_call* call){};
     void(GF_CALL* release)(void* context){};
     AdapterReferences references{};
+    // Its failures on a thread with no library call under way (an ANY_THREAD
+    // tool on the server's thread): unregister_tool returns one.
+    FailureHome failures{};
     // Registered and not yet unregistered; guarded by Adapters::lock.
     bool registered{};
 };
@@ -146,6 +166,8 @@ struct SectionAdapter final {
     void(GF_CALL* inspect)(void* context, const gf_automation_inspect_call* call){};
     void(GF_CALL* release)(void* context){};
     AdapterReferences references{};
+    // As ToolAdapter's; unregister_inspect_section returns one.
+    FailureHome failures{};
     // Registered and not yet unregistered while it holds the section;
     // guarded by Adapters::lock.
     automation::ModelInspectSection section{};
@@ -182,15 +204,13 @@ bool drop_reference(AdapterReferences& references) noexcept {
 }
 
 void release_tool(ToolAdapter& adapter) noexcept {
-    if (adapter.release != nullptr) {
-        adapter.release(adapter.context);
-    }
+    const ThreadHomeScope home(adapter.failures);
+    release_client(adapter.name, adapter.release, adapter.context);
 }
 
 void release_section(SectionAdapter& adapter) noexcept {
-    if (adapter.release != nullptr) {
-        adapter.release(adapter.context);
-    }
+    const ThreadHomeScope home(adapter.failures);
+    release_client(adapter.name, adapter.release, adapter.context);
 }
 
 // ---- the call tokens ----------------------------------------------------------------
@@ -320,8 +340,11 @@ void tool_trampoline(void* context, const ModelToolCall& call, ModelToolReply& r
     } else {
         const TokenScope lent(token);
         record.reply = reinterpret_cast<void*>(token);
-        // Held: the reference taken above holds the adapter across the call.
-        gui_forms::detail::call_out_held_to(adapter.call, adapter.context, &record);
+        const ThreadHomeScope home(adapter.failures);
+        const bool failed = call_adapter(adapter.name, "tool", adapter.call, adapter.context, record);
+        if (failed) {
+            reply.fail(ModelToolError::internal, "the tool failed", nullptr);
+        }
     }
     if (drop_reference(adapter.references)) {
         release_tool(adapter);
@@ -343,7 +366,12 @@ void section_trampoline(void* context, const ModelInspectRequest& request, Model
     if (token != 0U) {
         const TokenScope lent(token);
         record.text = reinterpret_cast<void*>(token);
-        adapter.inspect(adapter.context, &record);
+        const ThreadHomeScope home(adapter.failures);
+        const bool failed = call_adapter(adapter.name, "inspect", adapter.inspect, adapter.context, record);
+        if (failed) {
+            constexpr std::string_view notice = "(the section failed)\n";
+            static_cast<void>(text.append(notice.data(), notice.size()));
+        }
     }
     if (drop_reference(adapter.references)) {
         release_section(adapter);
@@ -641,6 +669,7 @@ gf_status unregister_tool_body(gf_utf8_view name) {
     if (drop_reference((*adapter).references)) {
         release_tool(*adapter);
     }
+    deliver_failure((*adapter).failures);
     return GF_STATUS_OK;
 }
 
@@ -815,6 +844,7 @@ gf_status unregister_section_body(gf_utf8_view name) {
     if (drop_reference((*adapter).references)) {
         release_section(*adapter);
     }
+    deliver_failure((*adapter).failures);
     return GF_STATUS_OK;
 }
 

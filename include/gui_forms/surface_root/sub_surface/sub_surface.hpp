@@ -65,6 +65,10 @@ public:
     // shows the update. An exception stops the sub-surface as failed. The
     // base ignores updates.
     virtual void apply_update(SubSurfaceContentUpdate& update);
+    // Called on the sub-surface's thread at the end of every turn of its
+    // loop, after the turn's frame. An exception stops the sub-surface as
+    // failed: how a content ends its own sub-surface. The base does nothing.
+    virtual void turn_finished() {}
 };
 
 // The state both sides agree on in one visible frame (design note section

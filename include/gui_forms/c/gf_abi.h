@@ -111,11 +111,13 @@ extern "C" {
  * adds preview availability to the custom controls table
  * (open_publication to close_publication and gf_publication_spec),
  * appended; 1.10 adds device audio (GF_TABLE_AUDIO and its records),
- * additions only. The
+ * additions only; 1.11 adds client failures (GF_STATUS_CALLBACK_FAILED,
+ * gf_callback_failure, gf_failure_route and the dispatch table's
+ * callback_failed to failure_route), appended. The
  * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 10u
+#define GF_ABI_MINOR 11u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -143,6 +145,12 @@ typedef int32_t gf_status;
  * it was thrown under. With reflection off the same failure is
  * GF_STATUS_INTERNAL, also with a snapshot. */
 #define GF_STATUS_NATIVE_EXCEPTION 16
+/* Since 1.11. A callback the call ran reported a failure
+ * (gf_dispatch_table callback_failed). The call's own work is done, its
+ * outputs are written and it has taken what a success takes; the caller
+ * reads the failure with take_callback_failure. Only a client that calls
+ * callback_failed ever receives this status. */
+#define GF_STATUS_CALLBACK_FAILED 17
 
 /* gf_table_id: names one function table for gf_abi_get_table. */
 typedef uint32_t gf_table_id;
@@ -406,7 +414,15 @@ typedef struct gf_runtime_table {
  * once, and calls its release exactly once, on the UI thread, after the last
  * invoke has returned. A callback may call any function, including the ones
  * that end it. When a call that would take a callback fails, the library has
- * not taken it and never calls it or its release.
+ * not taken it and never calls it or its release
+ * (GF_STATUS_CALLBACK_FAILED is not such a failure: the call succeeded).
+ *
+ * A callback's failure (since 1.11). No exception leaves a callback: one that
+ * does ends the process with a report. A client that can fail catches its own
+ * exception inside the callback, gives it to dispatch.callback_failed and
+ * returns; the library ignores what that callback answered and gives the
+ * failure back from the call the client is waiting in, or from run or
+ * show_modal, which end. gf_dispatch_table states where each failure goes.
  */
 
 /* gf_object_state: an object's life. A disposed object keeps its identity
@@ -1014,9 +1030,49 @@ typedef struct gf_events_table {
                                        gf_value* element);
 } gf_events_table;
 
+/* gf_failure_route: where a failure of the running callback would go
+ * (since 1.11, dispatch.failure_route). */
+typedef uint32_t gf_failure_route;
+#define GF_FAILURE_ROUTE_NONE 0u /* no callback is running here, or no later call could return it */
+#define GF_FAILURE_ROUTE_CALL 1u /* the library call that ran the callback returns it */
+#define GF_FAILURE_ROUTE_EVENT_LOOP 2u /* windows.run or windows.show_modal ends and returns it */
+#define GF_FAILURE_ROUTE_OBJECT 3u /* another thread's content, stream or tool: its next call returns it */
+
+/*
+ * A failure a client's callback reports (since 1.11,
+ * dispatch.callback_failed). The library keeps exception and never looks at
+ * it. It gives exception back through take_callback_failure to a caller that
+ * names the same owner, or calls drop with it once, on the thread that lets
+ * it go; drop must not fail and must not call callback_failed. type and
+ * message are for the report; either may be empty, and both are copied.
+ */
+typedef struct gf_callback_failure {
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    uint32_t reserved; /* zero */
+    const void* owner; /* an address only the reporting module has; not null */
+    void* exception; /* the client's own parked exception */
+    /* Called once with exception when nobody takes it; not null. */
+    void (GF_CALL* drop)(void* exception);
+    /* In: zero, or the report this same exception already has. Out: the
+     * report's number, zero when none was made. */
+    uint64_t report;
+    gf_utf8_view type; /* the exception's type, as the client names it */
+    gf_utf8_view message; /* the exception's message */
+} gf_callback_failure;
+
 /*
  * GF_TABLE_DISPATCH: work for the UI thread. Posted callbacks run in the
  * order they were posted, while a window runs or at run_pending.
+ *
+ * Since 1.11 the table also carries a callback's failure back to the client.
+ * A failure belongs to the innermost library call the thread is inside: an
+ * ordinary call finishes its work and returns GF_STATUS_CALLBACK_FAILED, and
+ * windows.run and windows.show_modal end first. A call that fails for a
+ * reason of its own keeps its own status, and the failure can still be
+ * taken. A sub-surface, a content program, an audio stream or a model tool
+ * whose callback fails on a thread with no call under way ends or refuses
+ * alone; the next call about that object returns the failure. A call keeps
+ * its first failure and drops later ones.
  */
 // ic: gf_abi::dispatch: generated from include/gui_forms/c/gf_abi_dispatch.ic.toml by tools/ic_declarations.py; edit
 // ic: the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by
@@ -1037,6 +1093,35 @@ typedef struct gf_dispatch_table {
      * call; invoked receives how many ran. */
     // ic: Requires not_null(invoked), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* run_pending)(uint64_t* invoked);
+    /* Reports that the running callback failed (since 1.11). Called inside
+     * the callback, on its thread, after the client caught its exception; the
+     * callback then returns at once. With GF_STATUS_OK the library has taken
+     * failure and set its report; with any other status it has not, and the
+     * client lets its exception go on, which ends the process with a report.
+     * The function changes no error detail. */
+    // ic: Requires not_null(failure), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code:
+    // ic: struct_size below 72, reserved not zero, or owner or drop null), unchanged; invalid_state
+    // ic: (GF_STATUS_INVALID_STATE outside a callback, or where no later call could return the failure.), unchanged.
+    // ic: Thread: any.
+    gf_status (GF_CALL* callback_failed)(gf_callback_failure* failure);
+    /* Gives back the failure of the library call that returned last on this
+     * thread (since 1.11): exception becomes the caller's, and report, which
+     * may be null, the report's number. The next library call on the thread
+     * drops a failure not taken. The function changes no error detail. */
+    // ic: Requires not_null(owner) and not_null(exception), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails
+    // ic: not_found (GF_STATUS_NOT_FOUND when the last call left no failure, or one another owner made.), unchanged.
+    // ic: Thread: any.
+    gf_status (GF_CALL* take_callback_failure)(const void* owner, void** exception, uint64_t* report);
+    /* Writes report to standard error (since 1.11): the exception's type and
+     * message, the control and event of the callback that failed, the call it
+     * went to and the stack at callback_failed. For a client's terminate
+     * handler. The library keeps the last reports only. */
+    // ic: Fails not_found (GF_STATUS_NOT_FOUND for a report never made or no longer kept.), unchanged. Thread: any.
+    gf_status (GF_CALL* write_failure_report)(uint64_t report);
+    /* Where a failure of the running callback would go (since 1.11), so a
+     * client can offer it to a handler of its own before an event loop ends. */
+    // ic: Requires not_null(route), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
+    gf_status (GF_CALL* failure_route)(gf_failure_route* route);
 } gf_dispatch_table;
 
 /* gf_run_flags: how a window runs. None are defined at 1.0; a later minor
@@ -1532,7 +1617,10 @@ typedef struct gf_windows_table {
      * sizes). Once admitted, a run ends a window from create whatever its
      * result: after a refusal by the run (INVALID_ARGUMENT,
      * UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a
-     * new one to try again. Only the INVALID_STATE refusal leaves it. */
+     * new one to try again. Only the INVALID_STATE refusal leaves it.
+     * GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback of the run
+     * reported a failure: the window then closed, "closing" could not keep
+     * it open, and "closed" was called. */
     // ic: Admitted in created; then ended. In running: returns GF_STATUS_INVALID_STATE, unchanged. In ended: returns
     // ic: GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a window the run
     // ic: refuses, with a message naming the reason (for a client size below the minimum, both sizes).), unchanged;
@@ -1596,7 +1684,9 @@ typedef struct gf_windows_table {
      * dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one).
      * When the run ends during the loop (the running window closed), the
      * loop ends with GF_STATUS_CANCELLED and the window closes with the
-     * run. A callback inside the loop may call show_modal again, up to 8
+     * run. GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback the loop
+     * ran reported a failure: this window alone then closed, and the run
+     * goes on. A callback inside the loop may call show_modal again, up to 8
      * deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run
      * (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY
      * where the host has no nested loop; GF_STATUS_INVALID_STATE when root

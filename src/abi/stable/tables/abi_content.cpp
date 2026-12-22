@@ -405,7 +405,8 @@ thread_local ContentContext* running_context = nullptr;
 // thread was refused) never releases the callback, so the caller keeps it.
 class AbiContentProgram final : public ContentProgram {
 public:
-    explicit AbiContentProgram(const gf_callback& run) : run_(std::make_unique<CallbackBinding>(run)) {}
+    AbiContentProgram(const gf_callback& run, std::shared_ptr<FailureHome> failures)
+        : failures_(std::move(failures)), run_(std::make_unique<CallbackBinding>(run)) {}
 
     ~AbiContentProgram() override {
         if (run_ && !started_) {
@@ -418,6 +419,10 @@ public:
 
     void run(ContentContext& context) override {
         started_ = true;
+        // A run callback that fails (dispatch.callback_failed) ends the
+        // program as failed; the next call about the surface returns the
+        // failure.
+        const ThreadHomeScope home(*failures_);
         {
             const RunScope scope(*this, context);
             gf_event event{};
@@ -429,6 +434,10 @@ public:
         }
         // Released after its one invoke, on this thread.
         run_.reset();
+        if ((*failures_).failed()) {
+            const FailureText text = describe_failure("the program's run callback failed", (*failures_).report());
+            throw std::runtime_error(std::string(text.view()));
+        }
         if (failed_) {
             throw std::runtime_error(failure_);
         }
@@ -462,6 +471,9 @@ private:
         ContentContext* previous_context_;
     };
 
+    // Shared with the list of the surface's homes, which keeps a failure past
+    // this program.
+    std::shared_ptr<FailureHome> failures_;
     std::unique_ptr<CallbackBinding> run_;
     std::string failure_{};
     bool failed_{};
@@ -525,7 +537,7 @@ gf_status content_start_program_body(gf_object surface, const gf_content_program
     }
     // A program that never runs (start_program throws) disarms itself:
     // the caller keeps the callback (N20).
-    std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run);
+    std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run, make_component_home(found));
     (*found).start_program(std::move(made), (*program).opaque == 1U);
     return GF_STATUS_OK;
 }

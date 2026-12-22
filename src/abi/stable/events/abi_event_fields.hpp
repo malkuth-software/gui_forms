@@ -849,10 +849,15 @@ struct EventForwarder final {
             // for this emission.
             return;
         }
-        (*binding).raise_callback(event);
+        const bool succeeded = (*binding).raise_callback(event);
         fields.end_publication();
         if constexpr (any_mutable) {
-            (read_argument<mutable_argument<Arguments>>(fields, Indices, count, arguments), ...);
+            // What a failed callback wrote is not its answer.
+            if (succeeded) {
+                (read_argument<mutable_argument<Arguments>>(fields, Indices, count, arguments), ...);
+            }
+        } else {
+            static_cast<void>(succeeded);
         }
     }
 };

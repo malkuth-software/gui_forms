@@ -49,9 +49,18 @@ public:
     void detach() noexcept override;
 
 private:
+    // After a callback that changes the client's data. One that failed part
+    // way (dispatch.callback_failed) is a refusal to the source, which also
+    // reads the provider again once this call has returned to it. Asked once
+    // until such a callback succeeds, since the source sorts and filters
+    // again on a reset.
+    void note_change(gf_status status);
+
     BindingSchema schema_;
     gf_binding_provider_callbacks callbacks_{};
     std::uint64_t id_{};
+    BindingProviderLink link_;
+    bool reset_asked_{};
     // Scratch for the text write_cell lends write_value: checked builds copy
     // and poison it after the callback, plain builds lend in place.
     LentCallTexts lent_texts_;

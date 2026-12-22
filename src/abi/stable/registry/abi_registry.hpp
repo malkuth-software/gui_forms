@@ -12,6 +12,7 @@
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/event.hpp"
 
+#include "../failure/abi_callback_failure.hpp"
 #include "../failure/abi_failure.hpp"
 
 #include "../../../core/diagnostics/shadow_frames/shadow_frame_records.hpp"
@@ -29,6 +30,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -83,15 +85,31 @@ struct ClientFunctionCall final {
     }
 };
 
+// What a client's C function answered. When it reported a failure
+// (dispatch.callback_failed) its value is not the client's word: the caller
+// ignores value and takes the course it takes for a refused or absent
+// answer.
+template <typename Result>
+struct ClientAnswer final {
+    Result value{};
+    bool failed = false;
+};
+
+template <>
+struct ClientAnswer<void> final {
+    bool failed = false;
+};
+
 // Calls a client's C function behind STXlib's callback gate (survey B2,
-// S2 = 1) inside frame, the frame's only shadow frame. A C client cannot
-// throw; a C++ client that lets an exception out breaks the header's rule,
-// and the gate records it with the frames it was thrown under and fails
-// fast through GUI.Forms' report (fail_fast.hpp). The arguments are lvalues
-// the function takes by value.
+// S2 = 1) inside frame, the frame's only shadow frame, and says whether it
+// reported a failure; the event loop that ran it, if one did, has then been
+// told to end. A C client cannot throw; a C++ client that lets an exception
+// out breaks the header's rule, and the gate records it with the frames it
+// was thrown under and fails fast through GUI.Forms' report
+// (fail_fast.hpp). The arguments are lvalues the function takes by value.
 template <typename Result, typename... Parameters, typename... Arguments>
-Result call_client(const CallbackFrame& frame, Result (GF_CALL* function)(Parameters...),
-                   Arguments&... arguments) noexcept {
+ClientAnswer<Result> call_client(const CallbackFrame& frame, Result (GF_CALL* function)(Parameters...),
+                                 Arguments&... arguments) noexcept {
     detail::ensure_fail_fast_reporter();
     const ClientFunctionCall<Result, Parameters...> call{function};
     const stxlib::GateFrame gate{
@@ -100,8 +118,29 @@ Result call_client(const CallbackFrame& frame, Result (GF_CALL* function)(Parame
         .subject = detail::well_formed_text(frame.subject),
         .name = detail::well_formed_text(frame.name),
     };
-    return stxlib::invoke_callback_classified(detail::fail_fast_classifier, gate, call, arguments...);
+    CurrentCallback current(frame.subject, frame.name);
+    ClientAnswer<Result> answer{};
+    if constexpr (std::is_void_v<Result>) {
+        stxlib::invoke_callback_classified(detail::fail_fast_classifier, gate, call, arguments...);
+    } else {
+        answer.value = stxlib::invoke_callback_classified(detail::fail_fast_classifier, gate, call, arguments...);
+    }
+    answer.failed = current.failed();
+    current.returned();
+    return answer;
 }
+
+// The status a client's function answered; GF_STATUS_CALLBACK_FAILED when it
+// reported a failure, whatever it returned.
+[[nodiscard]] inline gf_status client_status(const ClientAnswer<gf_status>& answer) noexcept {
+    const gf_status status = answer.failed ? GF_STATUS_CALLBACK_FAILED : answer.value;
+    return status;
+}
+
+// Calls a client's release function, when it gave one, through call_client:
+// no other place calls a release. What a failed release had to free is the
+// client's to lose; the library has let go of the context either way.
+void release_client(std::string_view subject, void (GF_CALL* release)(void* context), void* context) noexcept;
 
 class CallbackBinding final {
 public:
@@ -111,10 +150,11 @@ public:
     CallbackBinding& operator=(const CallbackBinding&) = delete;
 
     // Calls the client's invoke with event through call_client, inside
-    // frame.
-    void invoke(const CallbackFrame& frame, gf_event& event) const noexcept;
+    // frame. False when it reported a failure: what it wrote to event is then
+    // not read.
+    bool invoke(const CallbackFrame& frame, gf_event& event) const noexcept;
     // As above, inside an event_callback frame named by the event's name.
-    void invoke(gf_event& event) const noexcept;
+    bool invoke(gf_event& event) const noexcept;
     void disarm() noexcept;
 
 private:
@@ -142,11 +182,12 @@ public:
     // Only from the binding's forwarder, which is itself a handler of the
     // GUI.Forms event: the C callback runs inside that event's call-out
     // (gui_forms/event/call_out/call_out.hpp), whose caller checks its own
-    // survival, and the forwarder uses nothing after it.
-    void raise_callback(const gf_value* payload) noexcept;
+    // survival, and the forwarder uses nothing after it. False when the
+    // callback reported a failure.
+    bool raise_callback(const gf_value* payload) noexcept;
     // Calls the callback with event, whose payload and fields the caller
     // filled, after setting its sender and name (as above).
-    void raise_callback(gf_event& event) noexcept;
+    bool raise_callback(gf_event& event) noexcept;
     void disarm() noexcept;
 
 private:
@@ -216,7 +257,9 @@ public:
     // The control behind object; GF_STATUS_WRONG_HANDLE_KIND for a
     // component that is not a control.
     [[nodiscard]] gf_status find_object(gf_object object, SlotIdentity slot, Control::Ptr& control);
-    // The component (a control among them) behind object.
+    // The component (a control among them) behind object. A failure of the
+    // component's content on another thread moves into the call under way
+    // (deliver_component_failures), as from enter_component.
     [[nodiscard]] gf_status find_component(gf_object object, SlotIdentity slot, Component::Ptr& component);
     // A new reference to component, reusing its identity when it has one.
     // A new identity belongs to the calling thread: the UI thread, or the
@@ -447,7 +490,9 @@ struct SlotCall final {
 // exception that leaves the body is caught by the gate (survey B1), recorded
 // with the frames it was thrown under, and filed by fail_with_record. The
 // body is a named function taking the slot's parameters by value; the
-// arguments are the slot's own parameters.
+// arguments are the slot's own parameters. A failure one of the call's
+// callbacks reported (dispatch.callback_failed) turns a success into
+// GF_STATUS_CALLBACK_FAILED (WaitingCall::finish).
 template <typename Body, typename... Arguments>
 gf_status call_slot(const SlotIdentity slot, Body& body, Arguments&... arguments) noexcept {
     SlotCall<Body, Arguments...> call{body};
@@ -457,13 +502,11 @@ gf_status call_slot(const SlotIdentity slot, Body& body, Arguments&... arguments
         .second = slot.slot_index,
         .kind = GF_SHADOW_FRAME_KIND_LIBRARY_CALL,
     };
+    WaitingCall waiting(slot);
     const stxlib::OperationResult<gf_status> outcome = stxlib::call_gate_classified(slot_classifier, frame, call, arguments...);
-    if (outcome.succeeded()) {
-        const gf_status status = *outcome.value();
-        return status;
-    }
-    const gf_status failed = fail_with_record(slot, *outcome.error());
-    return failed;
+    const gf_status status = outcome.succeeded() ? *outcome.value() : fail_with_record(slot, *outcome.error());
+    const gf_status finished = waiting.finish(status);
+    return finished;
 }
 
 // The failure message for a stable id that breaks the rule

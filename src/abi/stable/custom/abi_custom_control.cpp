@@ -230,7 +230,8 @@ BindingValue CustomControlState::get(const Control& control, std::size_t index) 
     std::uint64_t property = static_cast<std::uint64_t>(index);
     gf_value* answer = &record;
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), descriptor.name};
-    const gf_status status = call_client(frame, callbacks_.get_property, context, self, property, answer);
+    const gf_status status = client_status(
+        call_client(frame, callbacks_.get_property, context, self, property, answer));
     if (status != GF_STATUS_OK) {
         throw std::logic_error("the custom control's get_property failed");
     }
@@ -271,7 +272,7 @@ void CustomControlState::set(const Control& control, std::size_t index, const Bi
     std::uint64_t property = static_cast<std::uint64_t>(index);
     const gf_value* given = &record;
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), descriptor.name};
-    const gf_status status = call_client(frame, callbacks_.set_property, context, self, property, given);
+    const gf_status status = client_status(call_client(frame, callbacks_.set_property, context, self, property, given));
     if (status != GF_STATUS_OK) {
         throw std::invalid_argument("the custom control's set_property refused the value");
     }
@@ -352,16 +353,28 @@ void CustomControlState::paint(Control& control, Painter& painter, Rect local_da
     target.pixels = reinterpret_cast<std::uint8_t*>(pixels.data());
     target.scale = scale;
     target.damage = gf_logical_rect{damage.x, damage.y, damage.width, damage.height};
+    bool paint_failed = false;
     {
         void* context = callbacks_.context;
         gf_object self = registry().identity_of(&control);
         gf_paint_target* painted = &target;
         const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), paint_frame_name};
-        call_client(frame, callbacks_.paint, context, self, painted);
+        const ClientAnswer<void> answer = call_client(frame, callbacks_.paint, context, self, painted);
+        paint_failed = answer.failed;
     }
     if (revoked_) {
         // The callback disposed the control.
         lease.abandon();
+        return;
+    }
+    if (paint_failed) {
+        // The frame is not whole: the last one stays on screen, and the next
+        // paint, whatever asks for it, repaints the surface. Nothing asks
+        // for one here, or a callback that always fails would be painted
+        // for ever.
+        lease.abandon();
+        stale_surface_ = true;
+        painter.draw_live_surface(surface_, destination);
         return;
     }
     Rect pixel_damage{};
@@ -455,8 +468,8 @@ void CustomControlState::revoke() noexcept {
     static_cast<void>(close_publication());
     revoked_ = true;
     disconnect_wake();
-    if (armed_ && callbacks_.release != nullptr) {
-        callbacks_.release(callbacks_.context);
+    if (armed_) {
+        release_client(std::string_view{}, callbacks_.release, callbacks_.context);
     }
 }
 
@@ -472,7 +485,7 @@ std::optional<Size> CustomControlState::measure(const Control& control, Size ava
     gf_object self = registry().identity_of(&control);
     gf_logical_size* answer = &preferred;
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), "measure"};
-    const gf_status status = call_client(frame, layout_.measure, context, self, given, answer);
+    const gf_status status = client_status(call_client(frame, layout_.measure, context, self, given, answer));
     if (status != GF_STATUS_OK || !std::isfinite(preferred.width) || !std::isfinite(preferred.height) ||
         preferred.width < 0.0 || preferred.height < 0.0) {
         return std::nullopt;
@@ -493,7 +506,7 @@ std::optional<bool> CustomControlState::hit_test(const Control& control, Point l
     gf_object self = registry().identity_of(&control);
     std::uint32_t* answer = &hit;
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), "hit_test"};
-    const gf_status status = call_client(frame, layout_.hit_test, context, self, point, answer);
+    const gf_status status = client_status(call_client(frame, layout_.hit_test, context, self, point, answer));
     if (status != GF_STATUS_OK || hit > 1U) {
         return std::nullopt;
     }
@@ -518,7 +531,7 @@ void CustomControlState::describe(const Control& control, SemanticDescriptor& de
     gf_object self = registry().identity_of(&control);
     gf_custom_semantics* answer = &record;
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), "semantics"};
-    const gf_status status = call_client(frame, layout_.semantics, context, self, answer);
+    const gf_status status = client_status(call_client(frame, layout_.semantics, context, self, answer));
     if (status != GF_STATUS_OK || record.role >= semantic_role_count) {
         return;
     }
@@ -645,7 +658,7 @@ gf_status CustomControlState::close_publication() noexcept {
         void* context = closed.context;
         const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, std::string_view{},
                                   publication_release_frame_name};
-        call_client(frame, closed.release, context);
+        static_cast<void>(call_client(frame, closed.release, context));
     }
     return GF_STATUS_OK;
 }
@@ -679,9 +692,16 @@ void CustomControlState::grant_publication(Control& control, PublicationGrant gr
     std::int64_t frame_time_ns =
         std::chrono::duration_cast<std::chrono::nanoseconds>(grant.frame_time.time_since_epoch()).count();
     const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), grant_frame_name};
+    const ClientAnswer<void> answer =
+        call_client(frame, publication_spec_.grant, context, self, ticket, frame_time_ns);
     // The caller may close the publication or dispose the control in the
-    // grant; nothing of this state is read after it.
-    call_client(frame, publication_spec_.grant, context, self, ticket, frame_time_ns);
+    // grant (its state lives in the control, which the grant's target
+    // holds). A failed grant publishes nothing: its ticket is given back, so
+    // the window does not wait for it. A ticket of a closed publication is
+    // unknown to the handle, which refuses it.
+    if (answer.failed && !revoked_ && publication_open_) {
+        static_cast<void>(publication_.release(grant.ticket));
+    }
 }
 
 template <typename Base>

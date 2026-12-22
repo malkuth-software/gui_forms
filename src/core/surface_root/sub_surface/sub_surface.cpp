@@ -493,6 +493,7 @@ void SubSurfaceLoop::run_tree() {
         produce(root);
         publish_caret(root);
         publish_semantics(root);
+        (*content_).turn_finished();
     }
     // Leaving the scope releases the tree on this thread (SubSurface's
     // destructor), before run() releases the content.

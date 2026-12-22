@@ -171,7 +171,7 @@ AbiBindingProvider::AbiBindingProvider(BindingSchema schema, const gf_binding_pr
 AbiBindingProvider::~AbiBindingProvider() {
     if (callbacks_.release != nullptr) {
         void* context = callbacks_.context;
-        call_client(provider_frame("release"), callbacks_.release, context);
+        static_cast<void>(call_client(provider_frame("release"), callbacks_.release, context));
     }
 }
 
@@ -192,7 +192,8 @@ std::size_t AbiBindingProvider::row_count() {
     std::uint64_t count = 0U;
     void* context = callbacks_.context;
     std::uint64_t* answer = &count;
-    const gf_status status = call_client(provider_frame("row_count"), callbacks_.row_count, context, answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("row_count"), callbacks_.row_count, context, answer));
     if (status != GF_STATUS_OK) {
         // No answer: the source shows no rows and reports the provider.
         throw std::runtime_error("the provider's row_count failed");
@@ -210,8 +211,8 @@ bool AbiBindingProvider::read_cell(std::size_t row, std::size_t column, BindingV
     std::uint64_t row_index = static_cast<std::uint64_t>(row);
     std::uint64_t column_index = static_cast<std::uint64_t>(column);
     gf_value* answer = &record;
-    const gf_status status =
-        call_client(provider_frame("read_value"), callbacks_.read_value, context, row_index, column_index, answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("read_value"), callbacks_.read_value, context, row_index, column_index, answer));
     if (status != GF_STATUS_OK) {
         return false;
     }
@@ -230,8 +231,8 @@ bool AbiBindingProvider::read_stable_id(std::size_t row, std::string& stable_id)
     void* context = callbacks_.context;
     std::uint64_t row_index = static_cast<std::uint64_t>(row);
     gf_utf8_view* answer_view = &identity;
-    const gf_status status =
-        call_client(provider_frame("read_stable_id"), callbacks_.read_stable_id, context, row_index, answer_view);
+    const gf_status status = client_status(
+        call_client(provider_frame("read_stable_id"), callbacks_.read_stable_id, context, row_index, answer_view));
     if (status != GF_STATUS_OK || (identity.data == nullptr && identity.size != 0U) ||
         identity.size > binding_maximum_text_bytes || !well_formed_answer(identity)) {
         return false;
@@ -258,8 +259,10 @@ BindingWriteResult AbiBindingProvider::write_cell(std::size_t row, std::size_t c
     const gf_value* given = &record;
     std::uint32_t* accepted_answer = &accepted;
     gf_utf8_view* reason_answer = &reason;
-    const gf_status status = call_client(provider_frame("write_value"), callbacks_.write_value, context, row_index,
-                                         column_index, given, accepted_answer, reason_answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("write_value"), callbacks_.write_value, context, row_index, column_index, given,
+                    accepted_answer, reason_answer));
+    note_change(status);
     if (status != GF_STATUS_OK) {
         return BindingWriteResult{BindingWriteStatus::refused, "the provider's write_value failed"};
     }
@@ -284,8 +287,9 @@ bool AbiBindingProvider::cell_read_only(std::size_t row, std::size_t column) {
     std::uint64_t column_index = static_cast<std::uint64_t>(column);
     std::uint32_t* read_only_answer = &read_only;
     gf_utf8_view* error_answer = &error;
-    const gf_status status = call_client(provider_frame("read_cell_state"), callbacks_.read_cell_state, context,
-                                         row_index, column_index, read_only_answer, error_answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("read_cell_state"), callbacks_.read_cell_state, context, row_index, column_index,
+                    read_only_answer, error_answer));
     // A failed answer, or a flag other than 0 or 1, keeps the cell
     // read-only: the safe reading of an answer that cannot be trusted.
     const bool locked = status != GF_STATUS_OK || read_only != 0U;
@@ -304,8 +308,9 @@ bool AbiBindingProvider::read_error(std::size_t row, std::size_t column, std::st
     std::uint64_t column_index = static_cast<std::uint64_t>(column);
     std::uint32_t* read_only_answer = &read_only;
     gf_utf8_view* error_answer = &error;
-    const gf_status status = call_client(provider_frame("read_cell_state"), callbacks_.read_cell_state, context,
-                                         row_index, column_index, read_only_answer, error_answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("read_cell_state"), callbacks_.read_cell_state, context, row_index, column_index,
+                    read_only_answer, error_answer));
     if (status != GF_STATUS_OK || error.size == 0U || !well_formed_answer(error)) {
         return false;
     }
@@ -331,8 +336,10 @@ BindingWriteResult AbiBindingProvider::insert_row(std::size_t row, const Binding
     const gf_value* given = records.data();
     std::uint64_t given_count = static_cast<std::uint64_t>(records.size());
     std::uint32_t* accepted_answer = &accepted;
-    const gf_status status = call_client(provider_frame("insert_row"), callbacks_.insert_row, context, row_index,
-                                         identity, given, given_count, accepted_answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("insert_row"), callbacks_.insert_row, context, row_index, identity, given,
+                    given_count, accepted_answer));
+    note_change(status);
     if (status != GF_STATUS_OK || accepted != 1U) {
         return BindingWriteResult{BindingWriteStatus::refused, "the provider refused the row"};
     }
@@ -348,8 +355,10 @@ BindingWriteResult AbiBindingProvider::remove_rows(std::size_t row, std::size_t 
     std::uint64_t row_index = static_cast<std::uint64_t>(row);
     std::uint64_t removed_count = static_cast<std::uint64_t>(count);
     std::uint32_t* accepted_answer = &accepted;
-    const gf_status status = call_client(provider_frame("remove_rows"), callbacks_.remove_rows, context, row_index,
-                                         removed_count, accepted_answer);
+    const gf_status status = client_status(
+        call_client(provider_frame("remove_rows"), callbacks_.remove_rows, context, row_index, removed_count,
+                    accepted_answer));
+    note_change(status);
     if (status != GF_STATUS_OK || accepted != 1U) {
         return BindingWriteResult{BindingWriteStatus::refused, "the provider refused the removal"};
     }
@@ -372,8 +381,9 @@ bool AbiBindingProvider::apply_sort(std::span<const BindingSortKey> keys) {
     void* context = callbacks_.context;
     const gf_binding_sort_key* given = records.data();
     std::uint64_t given_count = static_cast<std::uint64_t>(records.size());
-    const gf_status status = call_client(provider_frame("apply_sort"), callbacks_.apply_sort, context, given,
-                                         given_count);
+    const gf_status status = client_status(
+        call_client(provider_frame("apply_sort"), callbacks_.apply_sort, context, given, given_count));
+    note_change(status);
     return status == GF_STATUS_OK;
 }
 
@@ -404,18 +414,32 @@ bool AbiBindingProvider::apply_filter(const BindingFilter& filter) {
     void* context = callbacks_.context;
     const gf_binding_predicate* given = records.data();
     std::uint64_t given_count = static_cast<std::uint64_t>(records.size());
-    const gf_status status = call_client(provider_frame("apply_filter"), callbacks_.apply_filter, context, given,
-                                         given_count);
+    const gf_status status = client_status(
+        call_client(provider_frame("apply_filter"), callbacks_.apply_filter, context, given, given_count));
+    note_change(status);
     return status == GF_STATUS_OK;
 }
 
+void AbiBindingProvider::note_change(const gf_status status) {
+    if (status == GF_STATUS_OK) {
+        reset_asked_ = false;
+        return;
+    }
+    if (status == GF_STATUS_CALLBACK_FAILED && !reset_asked_) {
+        reset_asked_ = true;
+        link_.reset();
+    }
+}
+
 void AbiBindingProvider::attach(const BindingProviderLink& link) {
+    link_ = link;
     ProviderRegistry& registry = provider_registry();
     const stxlib::ScopedLock lock(registry.mutex);
     registry.links.insert_or_assign(id_, link);
 }
 
 void AbiBindingProvider::detach() noexcept {
+    link_ = BindingProviderLink();
     ProviderRegistry& registry = provider_registry();
     const stxlib::ScopedLock lock(registry.mutex);
     static_cast<void>(registry.links.erase(id_));

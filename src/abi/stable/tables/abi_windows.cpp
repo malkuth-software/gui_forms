@@ -13,6 +13,8 @@
 #include "../windows/abi_window_handle.hpp"
 #include "../ic/abi_windows_ic_checks.hpp"
 
+#include "../../../core/application/application_state.hpp"
+
 #include "gui_forms/application.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/window.hpp"
@@ -76,6 +78,24 @@ static_assert(sizeof(gf_run_options) == run_options_size_1_1);
 
 constexpr gf_run_flags known_run_flags = GF_RUN_FLAGS_NONE;
 
+// Ends a window's loop because a client's callback failed
+// (dispatch.callback_failed): from here no closing handler keeps the window
+// open, and it is asked to close. Nothing for a window not ready yet, whose
+// ready asks again, or one already closed. A host that refuses the request
+// has no window left to close, or is asked again by the next failure.
+void end_window_loop(const ApplicationWindowHandle& window) noexcept {
+    const std::shared_ptr<detail::ApplicationWindowState> state = detail::ApplicationHandleAccess::state(window);
+    if (!state || !window.active()) {
+        return;
+    }
+    (*state).must_close = true;
+    if ((*state).close_asked) {
+        // The host is asking to close it now, and closes it on the answer.
+        return;
+    }
+    static_cast<void>(window.request_close());
+}
+
 // The run's three callbacks, owned for the length of run. Destroying them
 // (on the UI thread, when run returns) calls each release once.
 struct RunCallbacks {
@@ -87,6 +107,41 @@ struct RunCallbacks {
     // run's window owns it): closed reads its host_close_reason. Kept across
     // callbacks, so a weak handle, not a borrow.
     WindowRef model;
+    // The run's window, from ready; and the windows.run call itself, which
+    // outlives these callbacks and says whether one of them, or any other
+    // callback of the run, has failed.
+    ApplicationWindowHandle window;
+    WaitingCall* call = nullptr;
+
+    [[nodiscard]] bool failed() const noexcept { return call != nullptr && (*call).failed(); }
+};
+
+// The run's WaitingCall::End.
+void end_run_loop(void* const context) noexcept {
+    const RunCallbacks& callbacks = *static_cast<const RunCallbacks*>(context);
+    end_window_loop(callbacks.window);
+}
+
+// Makes the windows.run call an event loop while the application runs. It
+// ends before the callbacks are released, whose failures the call then
+// returns as an ordinary call does.
+class RunLoopScope final {
+public:
+    explicit RunLoopScope(RunCallbacks& callbacks) noexcept : call_(callbacks.call) {
+        if (call_ != nullptr) {
+            (*call_).end_with(&end_run_loop, &callbacks);
+        }
+    }
+    ~RunLoopScope() {
+        if (call_ != nullptr) {
+            (*call_).end_with(nullptr, nullptr);
+        }
+    }
+    RunLoopScope(const RunLoopScope&) = delete;
+    RunLoopScope& operator=(const RunLoopScope&) = delete;
+
+private:
+    WaitingCall* call_;
 };
 
 // The "reason" field's text (gf_abi.h, "Run callbacks"): the names of
@@ -117,8 +172,9 @@ std::uint32_t call_run_callback(const RunCallbacks& callbacks, const CallbackBin
     event.name.data = name.data();
     event.name.size = name.size();
     if (!reason.has_value()) {
-        (*callback).invoke(event);
-        return event.cancel;
+        const bool succeeded = (*callback).invoke(event);
+        const std::uint32_t cancel = succeeded ? event.cancel : 0U;
+        return cancel;
     }
     EventFields fields;
     gf_value& record = fields.append("reason", GF_VALUE_KIND_ENUMERATION, 0U, nullptr);
@@ -128,9 +184,11 @@ std::uint32_t call_run_callback(const RunCallbacks& callbacks, const CallbackBin
     record.text.data = text.data();
     record.text.size = text.size();
     fields.publish(event, false);
-    (*callback).invoke(event);
+    const bool succeeded = (*callback).invoke(event);
     fields.end_publication();
-    return event.cancel;
+    // What a failed callback wrote is not its answer.
+    const std::uint32_t cancel = succeeded ? event.cancel : 0U;
+    return cancel;
 }
 
 // The host's callbacks, as named targets with the run's callbacks as their
@@ -141,6 +199,13 @@ struct RunReady {
         registry().set_run_window(window);
         engine().attach_window(model);
         (*callbacks).model = model.window_ref();
+        (*callbacks).window = window;
+        if ((*callbacks).failed()) {
+            // A callback failed while the window opened: it closes before
+            // the client hears it is ready.
+            end_window_loop(window);
+            return;
+        }
         static_cast<void>(call_run_callback(*callbacks, (*callbacks).ready.get(), "ready", std::nullopt));
     }
 };
@@ -160,6 +225,11 @@ struct RunDispatchPending {
 struct RunClosing {
     RunCallbacks* callbacks = nullptr;
     void operator()(HostCloseRequest& request) const {
+        if ((*callbacks).failed()) {
+            // The run ends for a failure; the client is not asked.
+            request.cancel = false;
+            return;
+        }
         const std::uint32_t cancel =
             call_run_callback(*callbacks, (*callbacks).closing.get(), "closing", request.reason);
         if (cancel != 0U) {
@@ -349,6 +419,7 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     // root. Past this point the window is handed to Application::run, which
     // destroys it on its own refusals too (A-gf-abi-03-F8; the header says
     // so). Giving it back would need Application::run to return it.
+    callbacks.call = waiting_call();
     const gf_status began = registry().begin_run(root, run_slot);
     if (began != GF_STATUS_OK) {
         disarm_all(callbacks);
@@ -385,6 +456,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     if (handle != nullptr) {
         window = (*handle).take_for_run();
     }
+    // From here the call is an event loop: a failure of any callback it runs
+    // closes the window, and the run then returns it.
+    const RunLoopScope loop(callbacks);
     ApplicationResult result{};
     try {
         // The program's current application runs the window; a C program
@@ -417,6 +491,8 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     }
     // Releases that arrived during the last turn complete before run returns.
     static_cast<void>(registry().run_posted(0U));
+    // Content on other threads whose object is gone has no later call.
+    deliver_ended_failures();
     const gf_status status = application_status(result);
     return status;
 }
@@ -451,6 +527,16 @@ struct OwnedWindow final {
     std::string stable_id;
     ApplicationWindowHandle window;
     bool ready_seen = false;
+    // The show_modal call this window's loop belongs to, while it is under
+    // way; null for show_owned.
+    WaitingCall* call = nullptr;
+
+    // Whether the window's own loop, or one around it, ends for a failure.
+    [[nodiscard]] bool ending() const noexcept {
+        const bool ends = (call != nullptr && (*call).failed()) || event_loop_failed();
+        return ends;
+    }
+
     std::unique_ptr<CallbackBinding> ready;
     std::unique_ptr<CallbackBinding> closing;
     std::unique_ptr<CallbackBinding> closed;
@@ -488,8 +574,10 @@ std::uint32_t call_owned_callback(gf_object root, const CallbackBinding* callbac
     event.sender = root;
     event.name.data = name.data();
     event.name.size = name.size();
-    (*callback).invoke(event);
-    return event.cancel;
+    const bool succeeded = (*callback).invoke(event);
+    // What a failed callback wrote is not its answer.
+    const std::uint32_t cancel = succeeded ? event.cancel : 0U;
+    return cancel;
 }
 
 struct OwnedReady {
@@ -501,6 +589,11 @@ struct OwnedReady {
         // Published values and dialog owners reach the window from here
         // until it closes (N32, N33).
         engine().attach_owned_window((*owned).root, model);
+        if ((*owned).ending()) {
+            // A callback failed while the window opened.
+            end_window_loop(window);
+            return;
+        }
         static_cast<void>(call_owned_callback((*owned).root, (*owned).ready.get(), "ready"));
     }
 };
@@ -508,6 +601,11 @@ struct OwnedReady {
 struct OwnedClosing {
     std::shared_ptr<OwnedWindow> owned;
     void operator()(HostCloseRequest& request) const {
+        if ((*owned).ending()) {
+            // The loop ends for a failure; the client is not asked.
+            request.cancel = false;
+            return;
+        }
         const std::uint32_t cancel = call_owned_callback((*owned).root, (*owned).closing.get(), "closing");
         if (cancel != 0U) {
             request.cancel = true;
@@ -675,6 +773,36 @@ gf_status prepare_owned(gf_object root, const gf_owned_window_options* options, 
     return GF_STATUS_OK;
 }
 
+// show_modal's WaitingCall::End: closes the modal window alone.
+void end_modal_loop(void* const context) noexcept {
+    const OwnedWindow& owned = *static_cast<const OwnedWindow*>(context);
+    end_window_loop(owned.window);
+}
+
+// Makes the show_modal call under way the event loop of its window, for the
+// loop's length. The window may outlive the call (the run ends first), so
+// it forgets the call.
+class ModalLoopScope final {
+public:
+    explicit ModalLoopScope(OwnedWindow& owned) noexcept : owned_(owned) {
+        owned_.call = waiting_call();
+        if (owned_.call != nullptr) {
+            (*owned_.call).end_with(&end_modal_loop, &owned_);
+        }
+    }
+    ~ModalLoopScope() {
+        if (owned_.call != nullptr) {
+            (*owned_.call).end_with(nullptr, nullptr);
+        }
+        owned_.call = nullptr;
+    }
+    ModalLoopScope(const ModalLoopScope&) = delete;
+    ModalLoopScope& operator=(const ModalLoopScope&) = delete;
+
+private:
+    OwnedWindow& owned_;
+};
+
 gf_status show_modal_window(gf_object root, const gf_owned_window_options* options, gf_dialog_result_code* result) {
     ApplicationWindows windows;
     ApplicationWindow entry{};
@@ -684,6 +812,7 @@ gf_status show_modal_window(gf_object root, const gf_owned_window_options* optio
         return prepared;
     }
     ApplicationModalResult shown{};
+    const ModalLoopScope loop(*owned);
     try {
         shown = windows.show_modal(std::move(entry));
     } catch (...) {

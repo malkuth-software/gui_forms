@@ -7,7 +7,7 @@
   ],
   "abi": {
     "major": 1,
-    "minor": 10
+    "minor": 11
   },
   "targets": [
     "x86_64-w64-windows-gnu",
@@ -24,7 +24,7 @@
     },
     {
       "name": "GF_ABI_MINOR",
-      "value": 10,
+      "value": 11,
       "type": "uint32"
     },
     {
@@ -110,6 +110,11 @@
     {
       "name": "GF_STATUS_NATIVE_EXCEPTION",
       "value": 16,
+      "type": "int32"
+    },
+    {
+      "name": "GF_STATUS_CALLBACK_FAILED",
+      "value": 17,
       "type": "int32"
     },
     {
@@ -435,6 +440,26 @@
     {
       "name": "GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL",
       "value": 65536,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_FAILURE_ROUTE_NONE",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_FAILURE_ROUTE_CALL",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_FAILURE_ROUTE_EVENT_LOOP",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_FAILURE_ROUTE_OBJECT",
+      "value": 3,
       "type": "uint32"
     },
     {
@@ -4114,6 +4139,10 @@
       "type": "uint32_t"
     },
     {
+      "name": "gf_failure_route",
+      "type": "uint32_t"
+    },
+    {
       "name": "gf_run_flags",
       "type": "uint32_t"
     },
@@ -6105,9 +6134,74 @@
       ]
     },
     {
+      "name": "gf_callback_failure",
+      "kind": "extensible",
+      "size": 72,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "owner",
+          "type": "const void*",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "exception",
+          "type": "void*",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "drop",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "void",
+            "parameters": [
+              {
+                "name": "exception",
+                "type": "void*"
+              }
+            ]
+          }
+        },
+        {
+          "name": "report",
+          "type": "uint64_t",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "type",
+          "type": "gf_utf8_view",
+          "offset": 40,
+          "size": 16
+        },
+        {
+          "name": "message",
+          "type": "gf_utf8_view",
+          "offset": 56,
+          "size": 16
+        }
+      ]
+    },
+    {
       "name": "gf_dispatch_table",
       "kind": "table",
-      "size": 24,
+      "size": 56,
       "align": 8,
       "fields": [
         {
@@ -6157,6 +6251,78 @@
             ]
           },
           "since": "1.0"
+        },
+        {
+          "name": "callback_failed",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "failure",
+                "type": "gf_callback_failure*"
+              }
+            ]
+          },
+          "since": "1.11"
+        },
+        {
+          "name": "take_callback_failure",
+          "type": "function",
+          "offset": 32,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "owner",
+                "type": "const void*"
+              },
+              {
+                "name": "exception",
+                "type": "void**"
+              },
+              {
+                "name": "report",
+                "type": "uint64_t*"
+              }
+            ]
+          },
+          "since": "1.11"
+        },
+        {
+          "name": "write_failure_report",
+          "type": "function",
+          "offset": 40,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "report",
+                "type": "uint64_t"
+              }
+            ]
+          },
+          "since": "1.11"
+        },
+        {
+          "name": "failure_route",
+          "type": "function",
+          "offset": 48,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "route",
+                "type": "gf_failure_route*"
+              }
+            ]
+          },
+          "since": "1.11"
         }
       ]
     },

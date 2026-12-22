@@ -466,6 +466,39 @@ public:
         return called;
     }
 
+    [[nodiscard]] gf_status callback_failed(gf_callback_failure* failure) const noexcept {
+        if (table_.struct_size < 32u || table_.callback_failed == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.callback_failed(failure);
+        return called;
+    }
+
+    [[nodiscard]] gf_status take_callback_failure(const void* owner, void** exception,
+                                                  uint64_t* report) const noexcept {
+        if (table_.struct_size < 40u || table_.take_callback_failure == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.take_callback_failure(owner, exception, report);
+        return called;
+    }
+
+    [[nodiscard]] gf_status write_failure_report(uint64_t report) const noexcept {
+        if (table_.struct_size < 48u || table_.write_failure_report == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.write_failure_report(report);
+        return called;
+    }
+
+    [[nodiscard]] gf_status failure_route(gf_failure_route* route) const noexcept {
+        if (table_.struct_size < 56u || table_.failure_route == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.failure_route(route);
+        return called;
+    }
+
 private:
     gf_dispatch_table table_;
 };

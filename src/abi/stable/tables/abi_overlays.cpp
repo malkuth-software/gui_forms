@@ -285,12 +285,14 @@ std::uint32_t emit_anchored(AnchoredSession& session, std::string_view name) noe
     event.name.data = name.data();
     event.name.size = name.size();
     ++session.invoking;
-    (*session.events).invoke(event);
+    const bool succeeded = (*session.events).invoke(event);
     --session.invoking;
     if (session.closed && session.invoking == 0U) {
         session.events.reset();
     }
-    return event.cancel;
+    // What a failed callback wrote is not its answer.
+    const std::uint32_t cancel = succeeded ? event.cancel : 0U;
+    return cancel;
 }
 
 // Closes the session once: the focus scope (while the overlay is still
