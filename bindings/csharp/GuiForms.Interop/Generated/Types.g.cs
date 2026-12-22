@@ -237,7 +237,21 @@ public unsafe struct gf_events_table
     public delegate* unmanaged[Cdecl]<gf_event*, ulong, ulong, gf_value*, gf_status> field_element;
 }
 
-/// <summary>gf_dispatch_table (table, 24 bytes).</summary>
+/// <summary>gf_callback_failure (extensible, 72 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_callback_failure
+{
+    public uint struct_size;
+    public uint reserved;
+    public void* owner;
+    public void* exception;
+    public delegate* unmanaged[Cdecl]<void*, void> drop;
+    public ulong report;
+    public gf_utf8_view type;
+    public gf_utf8_view message;
+}
+
+/// <summary>gf_dispatch_table (table, 56 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_dispatch_table
 {
@@ -245,6 +259,10 @@ public unsafe struct gf_dispatch_table
     public uint abi_minor;
     public delegate* unmanaged[Cdecl]<gf_object, gf_callback*, gf_status> begin_invoke;
     public delegate* unmanaged[Cdecl]<ulong*, gf_status> run_pending;
+    public delegate* unmanaged[Cdecl]<gf_callback_failure*, gf_status> callback_failed;
+    public delegate* unmanaged[Cdecl]<void*, void**, ulong*, gf_status> take_callback_failure;
+    public delegate* unmanaged[Cdecl]<ulong, gf_status> write_failure_report;
+    public delegate* unmanaged[Cdecl]<gf_failure_route*, gf_status> failure_route;
 }
 
 /// <summary>gf_schema_interaction (extensible, 40 bytes).</summary>

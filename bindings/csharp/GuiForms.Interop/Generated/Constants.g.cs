@@ -7,7 +7,7 @@ namespace GuiForms.Interop;
 public static class Constants
 {
     public const uint GF_ABI_MAJOR = 1u;
-    public const uint GF_ABI_MINOR = 10u;
+    public const uint GF_ABI_MINOR = 11u;
     public const int GF_STATUS_OK = 0;
     public const int GF_STATUS_INVALID_ARGUMENT = 1;
     public const int GF_STATUS_STALE_HANDLE = 2;
@@ -25,6 +25,7 @@ public static class Constants
     public const int GF_STATUS_CANCELLED = 14;
     public const int GF_STATUS_REMOVED = 15;
     public const int GF_STATUS_NATIVE_EXCEPTION = 16;
+    public const int GF_STATUS_CALLBACK_FAILED = 17;
     public const uint GF_TABLE_RUNTIME = 1u;
     public const uint GF_TABLE_OBJECTS = 2u;
     public const uint GF_TABLE_PROPERTIES = 3u;
@@ -90,6 +91,10 @@ public static class Constants
     public const uint GF_CREATE_MAXIMUM_CHOICES = 256u;
     public const uint GF_CREATE_MAXIMUM_NAME_BYTES = 256u;
     public const uint GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL = 65536u;
+    public const uint GF_FAILURE_ROUTE_NONE = 0u;
+    public const uint GF_FAILURE_ROUTE_CALL = 1u;
+    public const uint GF_FAILURE_ROUTE_EVENT_LOOP = 2u;
+    public const uint GF_FAILURE_ROUTE_OBJECT = 3u;
     public const uint GF_RUN_FLAGS_NONE = 0u;
     public const uint GF_OWNED_WINDOW_FLAGS_NONE = 0u;
     public const uint GF_OWNED_WINDOW_TOOL = 1u;

@@ -12,6 +12,7 @@ global using gf_font_role = uint;
 global using gf_event_field_flags = uint;
 global using gf_subscription = ulong;
 global using gf_create_flags = uint;
+global using gf_failure_route = uint;
 global using gf_run_flags = uint;
 global using gf_owned_window_flags = uint;
 global using gf_dialog_result_code = uint;

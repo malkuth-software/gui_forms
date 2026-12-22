@@ -270,12 +270,12 @@ public static unsafe class ModelTools
             tool.release = &release_tool_thunk;
             status = table().register_tool(&tool);
         }
-        if (status != Constants.GF_STATUS_OK)
+        if (!Abi.accepted(status))
         {
             // A refused registration is never released by the library.
             registration.self.Free();
-            Abi.check(status);
         }
+        Abi.check(status);
     }
 
     /// <summary>Withdraws a tool; false when none has the name.</summary>
@@ -316,11 +316,11 @@ public static unsafe class ModelTools
             section.release = &release_section_thunk;
             status = table().register_inspect_section(&section);
         }
-        if (status != Constants.GF_STATUS_OK)
+        if (!Abi.accepted(status))
         {
             registration.self.Free();
-            Abi.check(status);
         }
+        Abi.check(status);
     }
 
     /// <summary>Withdraws an inspect section; false when none has the name.</summary>
@@ -401,13 +401,27 @@ public static unsafe class ModelTools
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void release_tool_thunk(void* context)
     {
-        GCHandle.FromIntPtr((IntPtr)context).Free();
+        try
+        {
+            GCHandle.FromIntPtr((IntPtr)context).Free();
+        }
+        catch (Exception exception)
+        {
+            CallbackFailure.record(exception);
+        }
     }
 
     [DebuggerStepThrough]
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void release_section_thunk(void* context)
     {
-        GCHandle.FromIntPtr((IntPtr)context).Free();
+        try
+        {
+            GCHandle.FromIntPtr((IntPtr)context).Free();
+        }
+        catch (Exception exception)
+        {
+            CallbackFailure.record(exception);
+        }
     }
 }

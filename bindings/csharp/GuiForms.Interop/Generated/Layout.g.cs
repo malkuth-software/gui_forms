@@ -226,13 +226,30 @@ public static unsafe class Layout
             failures += expect(output, "gf_events_table.field_element offset", (long)((byte*)&value.field_element - start), 40);
         }
         {
+            gf_callback_failure value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_callback_failure size", sizeof(gf_callback_failure), 72);
+            failures += expect(output, "gf_callback_failure.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_callback_failure.reserved offset", (long)((byte*)&value.reserved - start), 4);
+            failures += expect(output, "gf_callback_failure.owner offset", (long)((byte*)&value.owner - start), 8);
+            failures += expect(output, "gf_callback_failure.exception offset", (long)((byte*)&value.exception - start), 16);
+            failures += expect(output, "gf_callback_failure.drop offset", (long)((byte*)&value.drop - start), 24);
+            failures += expect(output, "gf_callback_failure.report offset", (long)((byte*)&value.report - start), 32);
+            failures += expect(output, "gf_callback_failure.type offset", (long)((byte*)&value.type - start), 40);
+            failures += expect(output, "gf_callback_failure.message offset", (long)((byte*)&value.message - start), 56);
+        }
+        {
             gf_dispatch_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_dispatch_table size", sizeof(gf_dispatch_table), 24);
+            failures += expect(output, "gf_dispatch_table size", sizeof(gf_dispatch_table), 56);
             failures += expect(output, "gf_dispatch_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_dispatch_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_dispatch_table.begin_invoke offset", (long)((byte*)&value.begin_invoke - start), 8);
             failures += expect(output, "gf_dispatch_table.run_pending offset", (long)((byte*)&value.run_pending - start), 16);
+            failures += expect(output, "gf_dispatch_table.callback_failed offset", (long)((byte*)&value.callback_failed - start), 24);
+            failures += expect(output, "gf_dispatch_table.take_callback_failure offset", (long)((byte*)&value.take_callback_failure - start), 32);
+            failures += expect(output, "gf_dispatch_table.write_failure_report offset", (long)((byte*)&value.write_failure_report - start), 40);
+            failures += expect(output, "gf_dispatch_table.failure_route offset", (long)((byte*)&value.failure_route - start), 48);
         }
         {
             gf_schema_interaction value = default;

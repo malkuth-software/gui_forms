@@ -248,7 +248,7 @@ public sealed unsafe class BindingListProvider
             }
             status = table.set_provider(source, column_records, (ulong)columns.Length, &callbacks, &made);
         }
-        if (status != Constants.GF_STATUS_OK)
+        if (!Abi.accepted(status))
         {
             // Refused: the library never calls release, so the handle is ours.
             self.Free();
@@ -259,6 +259,7 @@ public sealed unsafe class BindingListProvider
         {
             binding_list.ListChanged += list_changed;
         }
+        Abi.check(status);
     }
 
     private void notify(gf_binding_notification_kind kind, ulong row, ulong count, ulong target)
