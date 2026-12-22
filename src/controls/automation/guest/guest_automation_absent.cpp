@@ -6,7 +6,7 @@
 
 #include "gui_forms/automation/guests/guest_automation.hpp"
 #include "gui_forms/automation/guests/guest_providers.hpp"
-#include "gui_forms/c/gf_abi.h"
+#include "gui_forms/c/gf_abi_guest.h"
 
 namespace gui_forms::automation {
 

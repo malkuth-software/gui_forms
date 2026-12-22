@@ -4,6 +4,7 @@
 #include "gui_forms/binding/property_range/property_range.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/types.hpp"

@@ -15,6 +15,7 @@
 #import <IOKit/hid/IOHIDKeys.h>
 #import <IOKit/hid/IOHIDManager.h>
 
+#include <cstdint>
 #include <cstdio>
 #include <optional>
 #include <span>

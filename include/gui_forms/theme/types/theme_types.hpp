@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"

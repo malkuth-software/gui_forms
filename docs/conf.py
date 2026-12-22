@@ -85,8 +85,8 @@ def read_package_version(repository: Path) -> str:
 
 
 def read_c_abi(repository: Path) -> str:
-    """GF_ABI_MAJOR.GF_ABI_MINOR from include/gui_forms/c/gf_abi.h."""
-    relative = "include/gui_forms/c/gf_abi.h"
+    """GF_ABI_MAJOR.GF_ABI_MINOR from include/gui_forms/c/gf_abi_basic.h."""
+    relative = "include/gui_forms/c/gf_abi_basic.h"
     major = read_match(repository, relative, r"^#define\s+GF_ABI_MAJOR\s+(\d+)u?\b", "GF_ABI_MAJOR")
     minor = read_match(repository, relative, r"^#define\s+GF_ABI_MINOR\s+(\d+)u?\b", "GF_ABI_MINOR")
     return f"{major.group(1)}.{minor.group(1)}"

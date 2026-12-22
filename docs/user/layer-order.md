@@ -28,10 +28,10 @@ every reference lies below the diagonal. An entry above the diagonal
 points up the chosen order. It closes a cycle if there is also a path
 back to the referring area.
 
-{src}`manifests/layers.toml` fixes the order: twelve library layers, lowest
-first (`threading`, `core`, `audio`, `drawing`, `render`, `plots`,
-`controls`, `host`, `automation`, `surface`, `runtime`, `abi`), and inside
-core nine areas, lowest first: `presentation`, `theme`, `display`,
+{src}`manifests/layers.toml` fixes the order: fifteen library layers, lowest
+first (`export`, `threading`, `core`, `audio`, `drawing`, `render`, `plots`,
+`controls`, `a661`, `gallery`, `host`, `automation`, `surface`, `runtime`,
+`abi`), and inside core nine areas, lowest first: `presentation`, `theme`, `display`,
 `dispatcher`, `tracker`, `control`, `surface_root`, `window`, `resolver`.
 
 ## The rules

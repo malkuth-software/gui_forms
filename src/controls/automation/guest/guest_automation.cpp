@@ -5,7 +5,7 @@
 
 #include "../control/automation_control.hpp"
 #include "../core/automation_core.hpp"
-#include "gui_forms/c/gf_abi.h"
+#include "gui_forms/c/gf_abi_guest.h"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>

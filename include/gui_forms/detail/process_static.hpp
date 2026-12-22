@@ -43,12 +43,12 @@
 // tools/check_exit_statics.py reads a static as never destroying anything.
 //
 // The object outlives any run, so it is built inside a ProcessMemoryScope
-// (library_memory.hpp): built first on a ManagedThread, it takes nothing
+// (process_memory_scope.hpp): built first on a ManagedThread, it takes nothing
 // from that run's arena. What it gains later is its own type's to place:
 // a mutable table grows under a process lock or in Process containers
 // (docs/user/managed-threads.md, "Process scope").
 
-#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 
 #include <array>
 #include <cstddef>
