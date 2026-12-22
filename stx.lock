@@ -114,6 +114,7 @@
 # runtime on macOS, Linux and, with a compiler that has the stx target, Windows.
 # 67bb13d is ad1f50b with STXlib 96da177: the exception runtime's landing after pushed arguments (x86-64 Linux).
 # c60a74c (claude/fold-2026-12-22) is stx main with STXlib's fold of 2026-12-22.
+# 30e0e89 is c60a74c with STXlib eef373d: the fold with its proofs complete.
 [stx]
 repository = "malkuth-software/stx"
-commit = "c60a74c7d388398031a8d02931b3236b364ccd27"
+commit = "30e0e894c193fddf9334893e53985bf194164d5e"
