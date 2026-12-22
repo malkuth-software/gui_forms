@@ -1679,8 +1679,11 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
             drop_raster(part);
             cached.raster = sliced.raster;
             cached.shared = false;
+            // Counted as a raster drawn into new storage (its view), as an
+            // assembled raster was: every request drawn is one count.
             statistics_.bytes = statistics_.bytes + (*sliced.raster).held_bytes();
             statistics_.rasters = statistics_.rasters + 1U;
+            statistics_.storage_allocations = statistics_.storage_allocations + 1U;
             list_raster_newest(cached, paint_sequence);
             keep_request(cached, request, std::move(sliced_material), sliced_revision);
             cached.awaited_patterns = sliced_awaited;

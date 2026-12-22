@@ -432,7 +432,8 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::size_t rasters{};
     std::size_t bytes{};
     // Requests answered from the cache, drawn into reused storage, drawn
-    // into new storage, and drawn without caching.
+    // into new storage (a sliced raster, which holds no pixels of its own,
+    // counts here), and drawn without caching.
     std::uint64_t hits{};
     std::uint64_t storage_reuses{};
     std::uint64_t storage_allocations{};
