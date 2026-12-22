@@ -97,7 +97,8 @@ struct GUI_FORMS_API GuestWindowsParent final {
     void* window{};
 };
 
-// macOS: the parent view (an NSView*). The guest's view is a subview of it.
+// macOS: the parent view, a pointer to the embedder's native view object.
+// The guest's view is a subview of it.
 struct GUI_FORMS_API GuestMacParent final {
     void* view{};
 };

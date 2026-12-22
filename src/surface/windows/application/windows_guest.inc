@@ -428,14 +428,20 @@ private:
 
 // Each watched ancestor's subclass: its WM_DESTROY detaches the guest
 // before its children go; every message then goes on down the chain.
-LRESULT CALLBACK guest_parent_subclass(const HWND window, const UINT message, const WPARAM wparam,
-                                       const LPARAM lparam, const UINT_PTR id, const DWORD_PTR data) {
-    static_cast<void>(id);
+LRESULT answer_guest_parent_subclass(const HWND window, const UINT message, const WPARAM wparam,
+                                     const LPARAM lparam, const DWORD_PTR data) {
     if (message == WM_DESTROY) {
         (*reinterpret_cast<WindowsGuestHost*>(data)).parent_destroying();
     }
     const LRESULT result = guest_subclassing.forward(window, message, wparam, lparam);
     return result;
+}
+
+LRESULT CALLBACK guest_parent_subclass(const HWND window, const UINT message, const WPARAM wparam,
+                                       const LPARAM lparam, const UINT_PTR id, const DWORD_PTR data) {
+    static_cast<void>(id);
+    return gui_forms::detail::call_failing_fast("windows.guest_parent_subclass", &answer_guest_parent_subclass, window,
+                                                message, wparam, lparam, data);
 }
 
 gui_forms::detail::GuestHostMade make_windows_guest_host(std::unique_ptr<Window>& model, const GuestParent& parent,

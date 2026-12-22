@@ -68,7 +68,7 @@ namespace gui_forms::automation {
 
 // What a call may do (G4). The defaults are what an embedder that says
 // nothing allows: reads only.
-struct GuestOperations final {
+struct GUI_FORMS_API GuestOperations final {
     bool read{true};
     bool act{};
     bool destructive{};
@@ -102,7 +102,7 @@ enum class GuestRefusal : std::uint8_t {
     revoked,
 };
 
-struct GuestCallStep final {
+struct GUI_FORMS_API GuestCallStep final {
     GuestCallState state{GuestCallState::refused};
     GuestRefusal refusal{GuestRefusal::none};
     std::chrono::nanoseconds resume_after{};

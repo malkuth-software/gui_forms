@@ -366,6 +366,11 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
 - (void)notifyClosed;
 - (void)notifyClosedWithReason:(HostCloseReason)reason;
 - (void)notifyActivation:(BOOL)active;
+// What the first-responder and opacity entries answer, behind the fail-fast
+// boundary.
+- (BOOL)answerBecomeFirstResponder;
+- (BOOL)answerResignFirstResponder;
+- (BOOL)answerIsOpaque;
 // AppKit's occlusion changed (or attach read it): the input the model's
 // occlusion is derived from (refreshOcclusion).
 - (void)notifyOcclusion:(BOOL)occluded;

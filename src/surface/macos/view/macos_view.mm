@@ -159,6 +159,15 @@ NSRect run_view_accessibility_frame(GUIFormsView* object) {
 void run_view_screen_parameters_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerScreenParametersChanged:notification];
 }
+BOOL run_view_become_first_responder(GUIFormsView* object) {
+    return [object answerBecomeFirstResponder];
+}
+BOOL run_view_resign_first_responder(GUIFormsView* object) {
+    return [object answerResignFirstResponder];
+}
+BOOL run_view_is_opaque(GUIFormsView* object) {
+    return [object answerIsOpaque];
+}
 NSString* run_view_accessibility_label(GUIFormsView* object) {
     return [object answerAccessibilityLabel];
 }
@@ -1038,6 +1047,11 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)becomeFirstResponder {
+    return gui_forms::detail::call_failing_fast(
+        "macos.view.becomeFirstResponder", &run_view_become_first_responder, self);
+}
+
+- (BOOL)answerBecomeFirstResponder {
     // A guest is never its window's whole content: it is active while it
     // holds the keyboard (no window delegate reports key status for it).
     if (_guest == YES) {
@@ -1047,6 +1061,11 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)resignFirstResponder {
+    return gui_forms::detail::call_failing_fast(
+        "macos.view.resignFirstResponder", &run_view_resign_first_responder, self);
+}
+
+- (BOOL)answerResignFirstResponder {
     if (_guest == YES) {
         [self notifyActivation:NO];
     }
@@ -1363,6 +1382,10 @@ void link_view_categories() noexcept {
 // (presentCopyClip:). A window granted a non-opaque backdrop (stage T5)
 // presents alpha, and its view is not opaque.
 - (BOOL)isOpaque {
+    return gui_forms::detail::call_failing_fast("macos.view.isOpaque", &run_view_is_opaque, self);
+}
+
+- (BOOL)answerIsOpaque {
     return self.window == nil || self.window.opaque == YES;
 }
 

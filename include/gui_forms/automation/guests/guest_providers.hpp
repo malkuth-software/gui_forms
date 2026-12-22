@@ -49,7 +49,7 @@ enum class GuestProviderRefusal : std::uint8_t {
     not_in_this_build,
 };
 
-struct GuestProviderAdded final {
+struct GUI_FORMS_API GuestProviderAdded final {
     // The instance ID dispensed, or 0 when refused.
     std::uint64_t instance_id{};
     GuestProviderRefusal refusal{GuestProviderRefusal::none};
