@@ -143,6 +143,10 @@ find_dependency(X11)
 find_dependency(PkgConfig)
 if(NOT TARGET PkgConfig::GUI_FORMS_ATK)
     pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET @GUI_FORMS_LINUX_PKG_MODULES_TEXT@)
+    # One link order on every build machine (GUI.Forms' CMakeLists.txt).
+    get_target_property(_gui_forms_atk_libraries PkgConfig::GUI_FORMS_ATK INTERFACE_LINK_LIBRARIES)
+    list(SORT _gui_forms_atk_libraries)
+    set_target_properties(PkgConfig::GUI_FORMS_ATK PROPERTIES INTERFACE_LINK_LIBRARIES "${_gui_forms_atk_libraries}")
 endif()
 ]=])
     # The modules the host was built with (GUI_FORMS_LINUX_ACCESSIBILITY).
