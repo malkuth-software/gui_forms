@@ -6,12 +6,13 @@
 // GD_ERROR_STALE_HANDLE from then on and their objects are never touched
 // again (src/abi/drawing_c_api.cpp, Registry).
 //
-// Each runner of content keeps one per run, begun and ended on the run's
+// The two runners of content keep one per run, begun and ended on the run's
 // thread and marked let go wherever the run is lost: ContentWorker
-// (../../content/operation/content_worker.cpp), and the C ABI's
-// HandleRegistry for a sub-surface domain (begin_domain, end_domain,
-// abandon_domain). Marking is one atomic store: it takes no lock, so it
-// never waits for a run that may hold one for ever.
+// (../../content/operation/content_worker.cpp) and SubSurfaceThread
+// (../../surface_root/sub_surface/sub_surface.cpp), for C and C++ content
+// alike. A run has one record, its runner's: nothing else begins one.
+// Marking is one atomic store, under the runner's own mutex, which content
+// never holds while it runs.
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 

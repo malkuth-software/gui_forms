@@ -5,6 +5,7 @@
 
 #include "sub_surface_let_go.hpp"
 
+#include "../../allocation/process_scope/content_run.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 
 #include <cstdint>
@@ -95,6 +96,9 @@ struct SubSurfaceChannel final {
     // run once by SubSurfaceThread::state when STXlib lets the run go
     // unreclaimed. Null for other content, and once taken.
     std::shared_ptr<SubSurfaceLetGo> let_go{};
+    // On a ManagedThread, from the run's start (begin_content_run): marked
+    // let go by whatever ends the run but its own return.
+    std::shared_ptr<ContentRun> content_run{};
     std::string failure{};
     SubSurfaceStatistics statistics{};
 };
