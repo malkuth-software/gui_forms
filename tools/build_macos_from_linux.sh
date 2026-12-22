@@ -39,6 +39,7 @@ JOBS=${JOBS:-8}
 STXMAC_LLVM_BIN=${STXMAC_LLVM_BIN:-$(dirname "$(command -v clang)")}
 export STXLIB_SOURCE STXMAC_LLVM_BIN LLVM_SRC JOBS
 mkdir -p "$WORK/logs"
+WORK=$(cd "$WORK" && pwd)
 architectures=${*:-arm64 x86_64}
 
 step() {
@@ -72,6 +73,8 @@ if [ -z "${GUI_FORMS_HOST_TOOLS_DIR:-}" ]; then
         gui_forms_icon_tool gui_forms_helpbook_compiler
 fi
 export GUI_FORMS_HOST_TOOLS_DIR
+. "$root/tools/cross_path_maps.sh"
+map_paths
 
 for arch in $architectures; do
     case "$arch" in arm64|x86_64) ;; *) echo "build_macos_from_linux: arm64 or x86_64, not $arch" >&2; exit 2 ;; esac

@@ -39,6 +39,9 @@ export PATH GUI_FORMS_LINUX_TARGET GUI_FORMS_LINUX_SYSROOT GUI_FORMS_LLVM_RUNTIM
 base=$WORK/$GUI_FORMS_LINUX_TARGET
 sdk=$base/gui-forms-sdk
 mkdir -p "$WORK/logs"
+WORK=$(cd "$WORK" && pwd)
+. "$root/tools/cross_path_maps.sh"
+map_paths
 
 step() {
     name=$GUI_FORMS_LINUX_TARGET-$1; shift

@@ -2423,6 +2423,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         set(GUI_FORMS_LINUX_PKG_MODULES gio-2.0)
     endif()
     pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET ${GUI_FORMS_LINUX_PKG_MODULES})
+    # pkg-config implementations order the libraries differently, and the
+    # program lists them in link order: one order for every build machine.
+    get_target_property(GUI_FORMS_ATK_LIBRARIES PkgConfig::GUI_FORMS_ATK INTERFACE_LINK_LIBRARIES)
+    list(SORT GUI_FORMS_ATK_LIBRARIES)
+    set_target_properties(PkgConfig::GUI_FORMS_ATK PROPERTIES INTERFACE_LINK_LIBRARIES "${GUI_FORMS_ATK_LIBRARIES}")
     if(TARGET X11::Xcursor)
         set(GUI_FORMS_XCURSOR_AVAILABLE ON)
     endif()
