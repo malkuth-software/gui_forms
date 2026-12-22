@@ -4,9 +4,11 @@
 #include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace gui_forms::detail {
 
@@ -51,5 +53,52 @@ enum class MaterialPainting : std::uint8_t { layers, kernel };
 [[nodiscard]] std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& material,
                                                                      Size logical_size, DeviceScale scale,
                                                                      double outset);
+
+// The most bytes of material slice references one window keeps
+// (MaterialReferences): a few kilobytes each, so hundreds of materials.
+inline constexpr std::size_t material_reference_budget_bytes = 4U * 1024U * 1024U;
+
+// A window's material slice references (E7r): the reference a sliced
+// material raster is drawn from, kept by the material baked, the
+// reference's extent, the scale and the outset, so that every control
+// painting one material shares one reference whatever its size, and no
+// control keeps pixels of its own for it. At most
+// material_reference_budget_bytes of references are held, the least
+// recently used dropped first; a dropped reference lives on while a raster
+// drawn from it does. Owner: the window (EngineRecorders), given to its
+// recorders (RecordingPainter::set_material_references). Root thread only.
+class MaterialReferences final {
+public:
+    // The reference held for the key, or null.
+    [[nodiscard]] std::shared_ptr<const PartRaster> find(const SurfaceMaterial& material, DeviceExtent extent,
+                                                         DeviceScale scale, double outset) noexcept;
+    // Holds `reference` for the key, dropping the least recently used
+    // references past the budget; one larger than the budget is not held.
+    void hold(const SurfaceMaterial& material, DeviceExtent extent, DeviceScale scale, double outset,
+              std::shared_ptr<const PartRaster> reference);
+    // The references' bytes and how many are held now.
+    [[nodiscard]] std::size_t bytes() const noexcept { return bytes_; }
+    [[nodiscard]] std::size_t count() const noexcept { return entries_.size(); }
+
+private:
+    struct Entry final {
+        SurfaceMaterial material{};
+        DeviceExtent extent{};
+        DeviceScale scale{};
+        double outset{};
+        std::shared_ptr<const PartRaster> reference{};
+        std::uint64_t last_used{};
+    };
+    std::vector<Entry> entries_{};
+    std::size_t bytes_{};
+    std::uint64_t uses_{};
+};
+
+// bake_material_raster, its slice reference shared through `references`
+// (null: baked for this raster alone). A sliced material's raster is then
+// a sliced raster (PartRaster::create_sliced) of the shared reference.
+[[nodiscard]] std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& material,
+                                                                     Size logical_size, DeviceScale scale,
+                                                                     double outset, MaterialReferences* references);
 
 } // namespace gui_forms::detail

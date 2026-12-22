@@ -27,6 +27,7 @@
 
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/types/painter/painter.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -199,6 +200,10 @@ struct FrameKernelInput final {
     // empty): the source's bytes, its size and row stride, and the device
     // pixel its top-left lands on.
     std::span<const std::uint8_t> source{};
+    // pixels: a sliced part raster (PartRaster::create_sliced), whose
+    // pixels the generator leases for the frame and sets as the source
+    // (FrameGenerator::resolve_sliced); null for any other.
+    const PartRaster* sliced_raster{};
     std::uint32_t source_width{};
     std::uint32_t source_height{};
     std::size_t source_row_bytes{};

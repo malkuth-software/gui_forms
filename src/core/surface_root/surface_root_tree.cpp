@@ -22,6 +22,7 @@
 #include "../display/chunk/display_chunk.hpp"
 #include "../display/frame_plan/frame_plan.hpp"
 #include "../display/paint_list/paint_list_writer.hpp"
+#include "engines/engine_recorders.hpp"
 #include "../control/control/control_tree_walk.hpp"
 #include "../tracker/parts/specified_parts.hpp"
 #include "../tracker/presenter/presenter_records.hpp"
@@ -8465,6 +8466,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     // transient recording (a capture at another scale) keeps nothing.
     if (!transient) {
         recorder.set_paint_keeper(&paint_keeper());
+        recorder.set_material_references(&engine_recorders().material_references);
     }
     if (!transient) {
         recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(*control));

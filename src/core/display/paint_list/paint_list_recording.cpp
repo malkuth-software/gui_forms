@@ -1381,7 +1381,12 @@ private:
             }
         }
         const PaintMap& map = placement.map;
-        const PartRaster& raster = *pixels.part_raster;
+        // A sliced raster's pixels, assembled for the product alone.
+        const PartRasterPixels leased = (*pixels.part_raster).lease();
+        if (leased.raster == nullptr) {
+            return false;
+        }
+        const PartRaster& raster = *leased.raster;
         const double scale = raster.scale().value;
         if (!map.axis_aligned() || !map.finite() || std::fabs(map.a - scale) > 1.0e-9 ||
             std::fabs(map.d - scale) > 1.0e-9) {

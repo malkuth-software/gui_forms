@@ -6,6 +6,7 @@
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "stxlib/rounding.hpp"
 
 #include <stxlib/casts.hpp>
@@ -306,6 +307,20 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
     plan_frame_image(input);
 }
 
+void FrameGenerator::resolve_sliced(FrameKernelInput& input) {
+    if (input.sliced_raster == nullptr || !input.source.empty()) {
+        return;
+    }
+    const PartRasterPixels leased = (*input.sliced_raster).lease();
+    if (leased.raster == nullptr || !leased.assembled) {
+        return;
+    }
+    const PartRaster& raster = *leased.raster;
+    input.source = unchecked_view(raster.pixels());
+    held_slices_.push_back(leased.assembled);
+    plan_frame_image(input);
+}
+
 void FrameGenerator::resolve_live(FrameKernelInput& input) {
     const bool pixels = input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place;
     if (!pixels || input.live_surface == nullptr || !input.source.empty() || !input.axis_aligned ||
@@ -390,6 +405,7 @@ void FrameGenerator::classify(const FrameBatch& batch) {
         }
         resolve_image(input);
         resolve_live(input);
+        resolve_sliced(input);
         if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) {
             continue;
         }
@@ -402,6 +418,7 @@ void FrameGenerator::classify(const FrameBatch& batch) {
 std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter) {
     held_images_.clear();
     held_frames_.clear();
+    held_slices_.clear();
     FrameCorpusWriter* const corpus = frame_corpus_capture();
     const bool captured = corpus != nullptr && (*corpus).good();
     const std::uint64_t replayed =
@@ -410,6 +427,7 @@ std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& t
     // past the frame would keep the producer's buffer.
     held_images_.clear();
     held_frames_.clear();
+    held_slices_.clear();
     return replayed;
 }
 
@@ -765,6 +783,7 @@ std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::s
     }
     resolve_image(input);
     resolve_live(input);
+    resolve_sliced(input);
     const FramePixelRect area = frame_kernel_area(input, target);
     read_area(target, area, before_);
     const std::int64_t started = stxlib::IntervalTime::now().count_nanoseconds();

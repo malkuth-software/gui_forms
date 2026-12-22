@@ -1029,7 +1029,7 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
     }
     const double outset = material_raster_outset(material);
     if (!raster) {
-        raster = bake_material_raster(material, box, *state_.raster_scale, outset);
+        raster = bake_material_raster(material, box, *state_.raster_scale, outset, state_.material_references);
         if (!raster) {
             paint_material_layers(*this, bounds, authored);
             return;
