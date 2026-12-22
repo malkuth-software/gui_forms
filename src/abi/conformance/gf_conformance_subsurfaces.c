@@ -248,7 +248,7 @@ static void on_doomed_killed(subsurface_run* run) {
     (void)(*kit).windows.request_close((*run).root);
 }
 
-static void GF_CALL poll(void* context, gf_event* event) {
+static void GF_CALL poll_turn(void* context, gf_event* event) {
     subsurface_run* run = (subsurface_run*)context;
     gf_kit* kit = (*run).kit;
     (void)event;
@@ -367,7 +367,7 @@ void gf_kit_subsurfaces(gf_kit* kit) {
 
     const gf_subsurface_content content = content_of(&run, &build_content);
     gf_kit_status(kit, (*kit).subsurfaces.set_content(run.host, &content), GF_STATUS_OK, "give the host content");
-    run.poll_callback = gf_kit_callback(&poll, NULL, &run);
+    run.poll_callback = gf_kit_callback(&poll_turn, NULL, &run);
     run.inside_callback = gf_kit_callback(&inside_content, &release_inside, &run);
     run.hang_callback = gf_kit_callback(&hang, NULL, &run);
     const gf_callback ready = gf_kit_callback(&on_ready, NULL, &run);
