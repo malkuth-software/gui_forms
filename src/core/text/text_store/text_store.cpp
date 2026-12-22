@@ -177,6 +177,7 @@ void apply_offset_splice(std::vector<std::uint32_t> &offsets,
 }
 
 [[nodiscard]] bool context_safe_point(std::string_view text, std::size_t position) noexcept {
+  // index: position > 0, tested first.
   const bool safe = position > 0U && position < text.size() && printable_ascii(text[position - 1U]) &&
                     printable_ascii(text[position]);
   return safe;

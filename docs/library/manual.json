@@ -8561,6 +8561,7 @@
     "LibraryAllocator::rebind": {
       "name": "rebind",
       "declaration_header": "include/gui_forms/allocation/library_memory/library_memory.hpp",
+      "qualified_name": "gui_forms::LibraryAllocator::rebind",
       "summary": "The allocator-traits rebind of `LibraryAllocator`: `other` is `LibraryAllocator<Other>`, so a container that allocates nodes of another type keeps the GUI.Forms library allocator."
     },
     "AllocationStatistics": {

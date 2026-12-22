@@ -246,6 +246,7 @@ private:
     void erase_node(DockNodeId id) {
         for (std::size_t index = 0; index < state_.nodes.size(); ++index) {
             if (state_.nodes[index].id == id) {
+                // index: index < nodes.size(), the loop's test.
                 state_.nodes.erase(state_.nodes.begin() + static_cast<std::ptrdiff_t>(index));
                 return;
             }

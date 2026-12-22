@@ -75,8 +75,10 @@ std::string colour_text(Color colour) {
 std::string number_text(double value) {
     stx::Array<char, 32> text{};
     std::to_chars_result written =
+        // index: to_chars takes the array's own end and writes only before it.
         std::to_chars(text.data(), text.data() + text.size(), value, std::chars_format::fixed, 2);
     if (written.ec != std::errc{}) {
+        // index: the array's own end, as above.
         written = std::to_chars(text.data(), text.data() + text.size(), value);
     }
     if (written.ec != std::errc{}) {
