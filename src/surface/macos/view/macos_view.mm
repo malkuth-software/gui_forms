@@ -387,6 +387,11 @@ void link_view_categories() noexcept {
         _appKitVisible = NO;
         _firstShowPhase = MacFirstShowPhase::none;
         _presentColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        _displayRequestedCount = 0U;
+        _displayRequestedWhole = NO;
+        _drawRequestedCount = 0U;
+        _drawRequestedWhole = YES;
+        _presentClipCount = 0U;
         _wakeSource = dispatch_source_create(
             DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
         // dispatch_source_create answers NULL when it cannot make the
@@ -1351,6 +1356,38 @@ void link_view_categories() noexcept {
         "macos.view.performDragOperation:", &run_view_perform_drag_operation, self, sender);
 }
 #endif
+
+// Output goes out opaque: an opaque window's view is opaque, so AppKit
+// keeps the layer's earlier pixels under a draw's dirty rectangle rather
+// than clearing them, and a draw presents only the rectangles that changed
+// (presentCopyClip:). A window granted a non-opaque backdrop (stage T5)
+// presents alpha, and its view is not opaque.
+- (BOOL)isOpaque {
+    return self.window == nil || self.window.opaque == YES;
+}
+
+// Every request the view makes is recorded for the next draw: AppKit
+// coalesces a layer-backed view's requests into their bounding box, and
+// the draw copies only what was asked for (presentCopyClip:).
+- (void)setNeedsDisplayInRect:(NSRect)rect {
+    if (_displayRequestedWhole == NO) {
+        if (_displayRequestedCount < _displayRequested.size()) {
+            _displayRequested[_displayRequestedCount] =
+                GFRect{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height};
+            ++_displayRequestedCount;
+        } else {
+            _displayRequestedWhole = YES;
+        }
+    }
+    [super setNeedsDisplayInRect:rect];
+}
+
+- (void)setNeedsDisplay:(BOOL)needsDisplay {
+    if (needsDisplay) {
+        _displayRequestedWhole = YES;
+    }
+    [super setNeedsDisplay:needsDisplay];
+}
 
 - (void)drawRect:(NSRect)dirtyRect {
     ++_nativeDrawCount;

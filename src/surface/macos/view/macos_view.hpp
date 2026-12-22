@@ -30,7 +30,9 @@
 #include "macos_presentation.hpp"
 #include "../../../host/touch/touch_digitizer.hpp"
 
+#include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -63,6 +65,11 @@ enum class MacFirstShowPhase : std::uint8_t {
     due,
     ordered,
 };
+
+// How many display requests a view keeps between draws (its own
+// setNeedsDisplayInRect: calls); past it the next draw copies everything
+// AppKit asks for.
+inline constexpr std::size_t maximum_recorded_display_requests = 32U;
 
 // Nullability: every object pointer in the declarations below is non-null
 // unless marked nullable. The pointer ivars are nil until the view sets
@@ -149,6 +156,21 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
     // what it showed (LiveSurface::notify_presented); 0 for no frame.
     std::vector<std::uint64_t> _liveFrameGenerations;
     std::vector<GFRect> _uncoveredDamage;
+    // The rectangles this view asked AppKit to draw since its last draw
+    // (setNeedsDisplayInRect:), and whether a request named the whole view
+    // or outgrew the list; taken at each draw's start (the _drawRequested
+    // copy), so requests made inside a draw are the next draw's.
+    std::array<GFRect, maximum_recorded_display_requests> _displayRequested;
+    std::size_t _displayRequestedCount;
+    BOOL _displayRequestedWhole;
+    std::array<GFRect, maximum_recorded_display_requests> _drawRequested;
+    std::size_t _drawRequestedCount;
+    BOOL _drawRequestedWhole;
+    // This draw's own clip for the copy (presentCopyClip:): the rectangles
+    // the view asked for, when AppKit's request is only their coalesced
+    // bounding box; a count of zero copies everything AppKit asked for.
+    std::array<CGRect, maximum_recorded_display_requests> _presentClip;
+    std::size_t _presentClipCount;
     // Per drawRect: on a reusable raster, the pending live presentations'
     // destinations and the parts of the uncovered damage inside them.
     std::vector<GFRect> _liveDestinations;
