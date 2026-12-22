@@ -53,40 +53,52 @@ HMODULE guest_module_handle() noexcept {
 // registration; UI thread.
 constexpr wchar_t guest_class_prefix[] = L"GUIForms.Guest.v1.";
 constexpr std::size_t guest_class_prefix_length = sizeof(guest_class_prefix) / sizeof(wchar_t) - 1U;
-constinit wchar_t guest_class_name[guest_class_prefix_length + 2U * sizeof(std::uintptr_t) + 1U]{};
-constinit bool guest_class_registered{false};
+
+struct GuestWindowClass final {
+    wchar_t name[guest_class_prefix_length + 2U * sizeof(std::uintptr_t) + 1U]{};
+    bool registered{false};
+};
+using HeldGuestWindowClass = gui_forms::detail::ProcessStatic<GuestWindowClass>;
+static_assert(std::is_trivially_destructible_v<HeldGuestWindowClass>);
+constinit HeldGuestWindowClass guest_window_class{};
 
 void name_guest_class(const HMODULE module) noexcept {
     constexpr wchar_t digits[] = L"0123456789abcdef";
-    for (std::size_t index = 0; index < guest_class_prefix_length; ++index) {
-        guest_class_name[index] = guest_class_prefix[index];
+    GuestWindowClass& held = guest_window_class.get();
+    std::size_t place = 0;
+    while (place < guest_class_prefix_length) {
+        held.name[place] = guest_class_prefix[place];
+        place = place + 1U;
     }
     const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(module);
     constexpr std::size_t nibbles = 2U * sizeof(std::uintptr_t);
     for (std::size_t index = 0; index < nibbles; ++index) {
         const std::size_t shift = (nibbles - 1U - index) * 4U;
-        guest_class_name[guest_class_prefix_length + index] = digits[(address >> shift) & 0xfU];
+        held.name[place] = digits[(address >> shift) & 0xfU];
+        place = place + 1U;
     }
-    guest_class_name[guest_class_prefix_length + nibbles] = L'\0';
+    held.name[place] = L'\0';
 }
 
 // The module's last guest (guest_module.cpp): its class goes with it. Every
 // guest window is destroyed by then.
 void unregister_guest_window_class() noexcept {
-    if (!guest_class_registered) {
+    GuestWindowClass& held = guest_window_class.get();
+    if (!held.registered) {
         return;
     }
     const HMODULE module = guest_module_handle();
     if (module != nullptr) {
-        static_cast<void>(UnregisterClassW(guest_class_name, module));
+        static_cast<void>(UnregisterClassW(held.name, module));
     }
-    guest_class_registered = false;
+    held.registered = false;
 }
 
 // Registers the guest class in this module, once until the module's last
 // guest unregisters it; false when Windows refuses.
 bool register_guest_window_class() noexcept {
-    if (guest_class_registered) {
+    GuestWindowClass& held = guest_window_class.get();
+    if (held.registered) {
         return true;
     }
     const HMODULE module = guest_module_handle();
@@ -102,11 +114,11 @@ bool register_guest_window_class() noexcept {
     native_class.hInstance = module;
     native_class.hCursor = load_system_cursor(IDC_ARROW);
     native_class.hbrBackground = nullptr;
-    native_class.lpszClassName = guest_class_name;
+    native_class.lpszClassName = held.name;
     if (RegisterClassExW(&native_class) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
         return false;
     }
-    guest_class_registered = true;
+    held.registered = true;
     gui_forms::detail::guest_module_on_release(&unregister_guest_window_class);
     return true;
 }
@@ -168,32 +180,35 @@ struct GuestSubclassing final {
 
 // The module's comctl32 calls: loaded by the first watch, freed by the
 // module's last guest. UI thread.
-constinit GuestSubclassing guest_subclassing{};
+using HeldGuestSubclassing = gui_forms::detail::ProcessStatic<GuestSubclassing>;
+static_assert(std::is_trivially_destructible_v<HeldGuestSubclassing>);
+constinit HeldGuestSubclassing guest_subclassing{};
 
 void release_guest_subclassing() noexcept {
-    if (guest_subclassing.library != nullptr) {
-        static_cast<void>(FreeLibrary(guest_subclassing.library));
+    GuestSubclassing& calls = guest_subclassing.get();
+    if (calls.library != nullptr) {
+        static_cast<void>(FreeLibrary(calls.library));
     }
-    guest_subclassing = GuestSubclassing{};
+    calls = GuestSubclassing{};
 }
 
 // The calls, or null when comctl32 or one of them is missing (the parent is
 // then not watched).
 const GuestSubclassing* guest_subclass_calls() noexcept {
-    if (!guest_subclassing.loaded) {
-        guest_subclassing.loaded = true;
+    GuestSubclassing& calls = guest_subclassing.get();
+    if (!calls.loaded) {
+        calls.loaded = true;
         const HMODULE library = LoadLibraryExW(L"comctl32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (library != nullptr) {
-            guest_subclassing.library = library;
-            guest_subclassing.set = load_function<GuestSetSubclass>(library, MAKEINTRESOURCEA(410));
-            guest_subclassing.remove = load_function<GuestRemoveSubclass>(library, MAKEINTRESOURCEA(412));
-            guest_subclassing.forward = load_function<GuestForwardSubclass>(library, MAKEINTRESOURCEA(413));
+            calls.library = library;
+            calls.set = load_function<GuestSetSubclass>(library, MAKEINTRESOURCEA(410));
+            calls.remove = load_function<GuestRemoveSubclass>(library, MAKEINTRESOURCEA(412));
+            calls.forward = load_function<GuestForwardSubclass>(library, MAKEINTRESOURCEA(413));
             gui_forms::detail::guest_module_on_release(&release_guest_subclassing);
         }
     }
-    const bool complete = guest_subclassing.set != nullptr && guest_subclassing.remove != nullptr &&
-                          guest_subclassing.forward != nullptr;
-    return complete ? &guest_subclassing : nullptr;
+    const bool complete = calls.set != nullptr && calls.remove != nullptr && calls.forward != nullptr;
+    return complete ? &calls : nullptr;
 }
 
 class WindowsGuestHost;
@@ -209,7 +224,9 @@ struct GuestVBlankShare final {
     std::size_t users{};
 };
 
-constinit GuestVBlankShare guest_vblank_share{};
+using HeldGuestVBlankShare = gui_forms::detail::ProcessStatic<GuestVBlankShare>;
+static_assert(std::is_trivially_destructible_v<HeldGuestVBlankShare>);
+constinit HeldGuestVBlankShare guest_vblank_share{};
 
 // One guest's share of the module's clock, for the guest's whole life: made
 // before its WindowsHostState and gone after it, which forgets itself on the
@@ -218,28 +235,30 @@ constinit GuestVBlankShare guest_vblank_share{};
 class GuestVBlankUse final {
 public:
     GuestVBlankUse() noexcept {
-        if (guest_vblank_share.clock == nullptr) {
-            guest_vblank_share.clock = new (std::nothrow) windows_detail::WindowsVBlankClock();
-            if (guest_vblank_share.clock == nullptr) {
+        GuestVBlankShare& share = guest_vblank_share.get();
+        if (share.clock == nullptr) {
+            share.clock = new (std::nothrow) windows_detail::WindowsVBlankClock();
+            if (share.clock == nullptr) {
                 return;
             }
         }
-        guest_vblank_share.users = guest_vblank_share.users + 1U;
-        clock_ = guest_vblank_share.clock;
+        share.users = share.users + 1U;
+        clock_ = share.clock;
         static_cast<void>((*clock_).start());
     }
     ~GuestVBlankUse() {
         if (clock_ == nullptr) {
             return;
         }
-        guest_vblank_share.users = guest_vblank_share.users - 1U;
-        if (guest_vblank_share.users != 0U) {
+        GuestVBlankShare& share = guest_vblank_share.get();
+        share.users = share.users - 1U;
+        if (share.users != 0U) {
             return;
         }
         // The last guest: its thread joined before the module can go.
-        (*guest_vblank_share.clock).stop();
-        delete guest_vblank_share.clock;
-        guest_vblank_share.clock = nullptr;
+        (*share.clock).stop();
+        delete share.clock;
+        share.clock = nullptr;
     }
     GuestVBlankUse(const GuestVBlankUse&) = delete;
     GuestVBlankUse& operator=(const GuestVBlankUse&) = delete;
@@ -291,7 +310,7 @@ public:
         const ThreadDpiScope dpi(parent);
         const double scale = query_scale(parent);
         const HWND window = CreateWindowExW(
-            0, guest_class_name, L"", WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_TABSTOP, 0, 0,
+            0, guest_window_class.get().name, L"", WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_TABSTOP, 0, 0,
             guest_device_extent(size.width, scale), guest_device_extent(size.height, scale), parent, nullptr,
             guest_module_handle(), &state_);
         if (window == nullptr) {
@@ -433,7 +452,7 @@ LRESULT answer_guest_parent_subclass(const HWND window, const UINT message, cons
     if (message == WM_DESTROY) {
         (*reinterpret_cast<WindowsGuestHost*>(data)).parent_destroying();
     }
-    const LRESULT result = guest_subclassing.forward(window, message, wparam, lparam);
+    const LRESULT result = guest_subclassing.get().forward(window, message, wparam, lparam);
     return result;
 }
 

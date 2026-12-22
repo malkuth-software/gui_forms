@@ -70,10 +70,10 @@ ScopeEntry* path_scope(ModelQuestionTable& questions, const stxlib::ThreadIdenti
     if (cause == 0U) {
         return nullptr;
     }
-    for (std::size_t index = questions.scopes.size(); index > 0U; --index) {
-        ScopeEntry& scope = questions.scopes[index - 1U];
-        if (scope.thread == thread && scope.call == cause) {
-            return &scope;
+    for (std::vector<ScopeEntry>::reverse_iterator scope = questions.scopes.rbegin(); scope != questions.scopes.rend();
+         ++scope) {
+        if ((*scope).thread == thread && (*scope).call == cause) {
+            return &*scope;
         }
     }
     return nullptr;

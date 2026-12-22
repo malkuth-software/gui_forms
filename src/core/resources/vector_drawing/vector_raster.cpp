@@ -41,6 +41,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <span>
 #include <string>
 #include <utility>
@@ -243,8 +244,8 @@ Premultiplied ramp_colour(const std::span<const float> offsets, const std::span<
     if (t <= static_cast<double>(offsets[0])) {
         return unpack(samples[0]);
     }
-    if (t >= static_cast<double>(offsets[offsets.size() - 1U])) {
-        return unpack(samples[samples.size() - 1U]);
+    if (t >= static_cast<double>(offsets.back())) {
+        return unpack(samples.back());
     }
     std::size_t span = 0U;
     while (span + 2U < offsets.size() && t > static_cast<double>(offsets[span + 1U])) {
@@ -516,9 +517,10 @@ PixelBox Rasterizer::stroke_coverage(const stx_svg::Draw& draw, const detail::Ve
         outline_[index] = detail::vector_apply(from_stroke, outline[index]);
     }
     const PixelBox box = fill_coverage(outline_, stroker_.contours(), PolygonFillRule::nonzero);
-    // A sub-pixel dash pattern, stroked solid: its coverage at the duty.
+    // A sub-pixel dash pattern, stroked solid: its coverage at the duty,
+    // within [0, 1].
     const double scale = stroker_.coverage_scale();
-    if (scale != 1.0) {
+    if (scale < 1.0) {
         for (std::size_t y = box.top; y < box.bottom; ++y) {
             for (std::size_t x = box.left; x < box.right; ++x) {
                 coverage_[y * width_ + x] *= scale;
@@ -841,7 +843,7 @@ void Rasterizer::play(const std::span<const stx_svg::Draw> draws, BoxedCells& ba
             if (group.mask != stx_svg::no_index) {
                 apply_mask(group.mask, top, depth);
             }
-            BoxedCells& below = layers.size() >= 2U ? layers[layers.size() - 2U] : base;
+            BoxedCells& below = layers.size() >= 2U ? *std::next(layers.rbegin()) : base;
             const BoxedCells* const mask = clip_mask(group.clip);
             if (!box_empty(top.box)) {
                 cover(below, top.box, width_, height_);

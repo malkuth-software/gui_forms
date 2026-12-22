@@ -243,17 +243,18 @@ std::optional<std::string> path_from_file_uri(const std::string_view uri) {
     }
     std::string path{};
     path.reserve(rest.size());
-    for (std::size_t index = 0U; index < rest.size(); ++index) {
-        const char character = rest[index];
+    while (!rest.empty()) {
+        const char character = rest.front();
+        rest.remove_prefix(1U);
         if (character != '%') {
             path += character;
             continue;
         }
-        if (index + 2U >= rest.size()) {
+        if (rest.size() < 2U) {
             return std::nullopt;
         }
-        const int high = hex_value(rest[index + 1U]);
-        const int low = hex_value(rest[index + 2U]);
+        const int high = hex_value(rest[0U]);
+        const int low = hex_value(rest[1U]);
         if (high < 0 || low < 0) {
             return std::nullopt;
         }
@@ -262,7 +263,7 @@ std::optional<std::string> path_from_file_uri(const std::string_view uri) {
             return std::nullopt;
         }
         path += decoded;
-        index += 2U;
+        rest.remove_prefix(2U);
     }
     const stxlib::OperationResult<TextView> valid = stxlib::validate_utf8(path.data(), path.size());
     if (valid.failed()) {

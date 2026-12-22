@@ -9,6 +9,7 @@
 #include <cinttypes>
 #include <cstdio>
 #include <memory>
+#include <span>
 #include <string_view>
 #include <unordered_map>
 
@@ -145,8 +146,9 @@ FunctionTraceSummary summarize_function_trace() {
         if (reading.given == 0U) {
             continue;
         }
-        oldest = std::min<std::uint64_t>(oldest, events[0U].ticks);
-        newest = std::max<std::uint64_t>(newest, events[reading.given - 1U].ticks);
+        const std::span<const stxlib::trace::TraceEvent> given(events.get(), reading.given);
+        oldest = std::min<std::uint64_t>(oldest, given.front().ticks);
+        newest = std::max<std::uint64_t>(newest, given.back().ticks);
         tally_thread(events.get(), reading.given, tallies);
     }
     if (newest > oldest) {

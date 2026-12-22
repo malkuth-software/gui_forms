@@ -31,6 +31,7 @@
 #include <exception>
 #include <memory>
 #include <optional>
+#include <type_traits>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -2030,8 +2031,21 @@ void guest_panel_answered(GuestPanelBlock*, const NSModalResponse response) {
 }
 
 const GuestPanelBlockDescriptor guest_panel_descriptor{0UL, sizeof(GuestPanelBlock)};
-GuestPanelBlock guest_panel_block{static_cast<void*>(_NSConcreteGlobalBlock), guest_panel_block_is_global, 0,
-                                  &guest_panel_answered, &guest_panel_descriptor};
+
+GuestPanelBlock make_guest_panel_block() noexcept {
+    const GuestPanelBlock block{static_cast<void*>(_NSConcreteGlobalBlock), guest_panel_block_is_global, 0,
+                                &guest_panel_answered, &guest_panel_descriptor};
+    return block;
+}
+
+// The one block, for the process: AppKit keeps its address, never a copy
+// (a global block is not copied).
+GuestPanelBlock& guest_panel_block() noexcept {
+    using HeldBlock = gui_forms::detail::ProcessStatic<GuestPanelBlock>;
+    static_assert(std::is_trivially_destructible_v<HeldBlock>);
+    static const HeldBlock held{&make_guest_panel_block};
+    return held.get();
+}
 
 HostServiceStatus begin_guest_panel(AppKitHostServices& services, NSView* const view, const HostDialogRequest& request,
                                     const bool cancel_for_testing) {
@@ -2055,7 +2069,7 @@ HostServiceStatus begin_guest_panel(AppKitHostServices& services, NSView* const 
     state.filter_switch = filter_switch;
     state.filter_count = (*payload).filters.size();
     state.request_id = request.request_id;
-    const GuestPanelCompletion completion = (__bridge GuestPanelCompletion)static_cast<void*>(&guest_panel_block);
+    const GuestPanelCompletion completion = (__bridge GuestPanelCompletion)static_cast<void*>(&guest_panel_block());
     // A sheet on the embedder's window, where the guest's view is in one;
     // else a panel of its own. Neither runs a loop: each returns at once.
     NSWindow* const window = view != nil ? view.window : nil;

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include <utility>
 
 namespace gui_forms {
@@ -288,15 +289,15 @@ std::uint64_t PartRaster::content_digest() const noexcept {
         content_digest_known_ = true;
         return digest;
     }
-    const std::size_t size = pixels_.size();
-    const std::size_t words = size / sizeof(std::uint64_t);
-    for (std::size_t word = 0U; word < words; ++word) {
+    std::span<const std::uint8_t> rest(pixels_.data(), pixels_.size());
+    while (rest.size() >= sizeof(std::uint64_t)) {
         std::uint64_t value = 0U;
-        std::memcpy(&value, pixels_.data() + word * sizeof(std::uint64_t), sizeof value);
+        std::memcpy(&value, rest.data(), sizeof value);
         digest = (digest ^ value) * prime;
+        rest = rest.subspan(sizeof value);
     }
-    for (std::size_t offset = words * sizeof(std::uint64_t); offset < size; ++offset) {
-        digest = (digest ^ pixels_[offset]) * prime;
+    for (const std::uint8_t byte : rest) {
+        digest = (digest ^ byte) * prime;
     }
     content_digest_ = digest;
     content_digest_known_ = true;
@@ -316,12 +317,15 @@ void PartRaster::record_opaque_interior(const PartRasterInterior interior) noexc
     }
     const std::size_t first = static_cast<std::size_t>(interior.left) * part_raster_bytes_per_pixel + 3U;
     const std::size_t end = static_cast<std::size_t>(interior.right) * part_raster_bytes_per_pixel;
+    const std::span<const std::uint8_t> pixels(pixels_.data(), pixels_.size());
     for (std::uint32_t y = interior.top; y < interior.bottom; ++y) {
-        const std::size_t row = static_cast<std::size_t>(y) * row_bytes_;
+        // The row's bytes from its first alpha to the interior's right edge.
+        const std::span<const std::uint8_t> alphas =
+            pixels.subspan(static_cast<std::size_t>(y) * row_bytes_ + first, end - first);
         // The AND of the row's alpha bytes: no exit inside the row.
         std::uint8_t every = 255U;
-        for (std::size_t offset = first; offset < end; offset += part_raster_bytes_per_pixel) {
-            every = static_cast<std::uint8_t>(every & pixels_[row + offset]);
+        for (std::size_t offset = 0U; offset < alphas.size(); offset += part_raster_bytes_per_pixel) {
+            every = static_cast<std::uint8_t>(every & alphas[offset]);
         }
         if (every != 255U) {
             return;

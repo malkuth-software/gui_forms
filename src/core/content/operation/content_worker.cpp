@@ -4,8 +4,8 @@
 #include "../../allocation/process_scope/content_run.hpp"
 #include "../channel/content_channel.hpp"
 #include "../../failure/proven_calls.hpp"
-#include "../../threading/library_thread_key.hpp"
-#include "../../threading/managed_run.hpp"
+#include "../execution/library_thread_key.hpp"
+#include "../execution/managed_run.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/clocks.hpp>

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <stxlib/threads.hpp>
 
@@ -54,9 +55,10 @@ constexpr std::size_t maximum_instance_name_bytes = 128U;
 
 // Whether `text` is UTF-8 with no control character.
 bool valid_utf8(std::string_view text) noexcept {
-    std::size_t index = 0U;
-    while (index < text.size()) {
-        const unsigned char lead = static_cast<unsigned char>(text[index]);
+    std::string_view rest = text;
+    while (!rest.empty()) {
+        const unsigned char lead = static_cast<unsigned char>(rest.front());
+        rest.remove_prefix(1U);
         std::size_t extra = 0U;
         if (lead < 0x20U) {
             return false;
@@ -72,16 +74,16 @@ bool valid_utf8(std::string_view text) noexcept {
         } else {
             return false;
         }
-        if (extra >= text.size() - index) {
+        if (extra > rest.size()) {
             return false;
         }
-        for (std::size_t offset = 1U; offset <= extra; ++offset) {
-            const unsigned char next = static_cast<unsigned char>(text[index + offset]);
+        for (const char character : rest.substr(0U, extra)) {
+            const unsigned char next = static_cast<unsigned char>(character);
             if ((next & 0xC0U) != 0x80U) {
                 return false;
             }
         }
-        index += extra + 1U;
+        rest.remove_prefix(extra);
     }
     return true;
 }
@@ -116,9 +118,9 @@ void forget_request(std::uint64_t instance, std::uint64_t request) noexcept {
         return;
     }
     std::vector<std::uint64_t>& requests = (*provider).requests;
-    for (std::size_t index = 0U; index < requests.size(); ++index) {
-        if (requests[index] == request) {
-            requests.erase(requests.begin() + static_cast<std::ptrdiff_t>(index));
+    for (std::vector<std::uint64_t>::iterator held = requests.begin(); held != requests.end(); ++held) {
+        if (*held == request) {
+            requests.erase(held);
             return;
         }
     }
@@ -589,18 +591,17 @@ bool remove_guest_automation_provider(std::uint64_t instance_id) noexcept {
     {
         detail::ProviderTable& providers = detail::table();
         const gui_forms::detail::ProcessLock lock(providers.mutex);
-        std::size_t found = providers.providers.size();
-        for (std::size_t index = 0U; index < providers.providers.size(); ++index) {
-            if (providers.providers[index].instance == instance_id) {
-                found = index;
-            }
+        // An instance ID is given once, so at most one provider has it.
+        std::vector<detail::Provider>::iterator found = providers.providers.begin();
+        while (found != providers.providers.end() && (*found).instance != instance_id) {
+            ++found;
         }
-        if (found == providers.providers.size()) {
+        if (found == providers.providers.end()) {
             return false;
         }
-        record = providers.providers[found].record;
-        requests.swap(providers.providers[found].requests);
-        providers.providers.erase(providers.providers.begin() + static_cast<std::ptrdiff_t>(found));
+        record = (*found).record;
+        requests.swap((*found).requests);
+        providers.providers.erase(found);
         ++providers.generation;
     }
     // The calls in flight end at the guest; each host call's next step

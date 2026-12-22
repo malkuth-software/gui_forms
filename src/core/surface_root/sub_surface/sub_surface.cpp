@@ -10,8 +10,8 @@
 #include "sub_surface_tool_tips.hpp"
 #include "../../dispatcher/access/dispatcher_access.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
-#include "../../threading/library_thread_key.hpp"
-#include "../../threading/managed_run.hpp"
+#include "../../content/execution/library_thread_key.hpp"
+#include "../../content/execution/managed_run.hpp"
 #include "../../threading/start_thread.hpp"
 #include "../../failure/proven_calls.hpp"
 

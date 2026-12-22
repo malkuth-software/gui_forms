@@ -1,5 +1,5 @@
-#ifndef GUI_FORMS_CORE_THREADING_LIBRARY_THREAD_KEY_HPP
-#define GUI_FORMS_CORE_THREADING_LIBRARY_THREAD_KEY_HPP
+#ifndef GUI_FORMS_CORE_CONTENT_EXECUTION_LIBRARY_THREAD_KEY_HPP
+#define GUI_FORMS_CORE_CONTENT_EXECUTION_LIBRARY_THREAD_KEY_HPP
 
 // The library's key to a GUI.Forms thread (content_execution.hpp): only
 // code that sees this definition can name ContentExecution::

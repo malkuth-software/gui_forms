@@ -46,14 +46,14 @@ bool AutomationScope::add_command(Command& command) {
 }
 
 void AutomationScope::remove_command(const Command& command) noexcept {
-    for (std::size_t index = 0U; index < commands_.size(); ++index) {
-        if (commands_[index].command != &command) {
+    for (std::vector<HeldCommand>::iterator held = commands_.begin(); held != commands_.end(); ++held) {
+        if ((*held).command != &command) {
             continue;
         }
-        if (gui_forms::detail::command_live(commands_[index].command, commands_[index].serial)) {
+        if (gui_forms::detail::command_live((*held).command, (*held).serial)) {
             static_cast<void>(gui_forms::detail::set_command_scoped(command, false));
         }
-        commands_.erase(commands_.begin() + static_cast<std::ptrdiff_t>(index));
+        commands_.erase(held);
         ++generation_;
         return;
     }
@@ -81,12 +81,12 @@ bool AutomationScope::set_action_destructive(std::string_view stable_id, Semanti
     if (!mark_text_valid(stable_id)) {
         return false;
     }
-    for (std::size_t index = 0U; index < destructive_.size(); ++index) {
-        if (destructive_[index].stable_id != stable_id || destructive_[index].action != action) {
+    for (std::vector<DestructiveMark>::iterator mark = destructive_.begin(); mark != destructive_.end(); ++mark) {
+        if ((*mark).stable_id != stable_id || (*mark).action != action) {
             continue;
         }
         if (!destructive) {
-            destructive_.erase(destructive_.begin() + static_cast<std::ptrdiff_t>(index));
+            destructive_.erase(mark);
         }
         return true;
     }
@@ -113,12 +113,12 @@ bool AutomationScope::set_command_hidden(std::string_view stable_id, bool hidden
     if (!mark_text_valid(stable_id)) {
         return false;
     }
-    for (std::size_t index = 0U; index < hidden_.size(); ++index) {
-        if (hidden_[index] != stable_id) {
+    for (std::vector<std::string>::iterator held = hidden_.begin(); held != hidden_.end(); ++held) {
+        if (*held != stable_id) {
             continue;
         }
         if (!hidden) {
-            hidden_.erase(hidden_.begin() + static_cast<std::ptrdiff_t>(index));
+            hidden_.erase(held);
             ++generation_;
         }
         return true;

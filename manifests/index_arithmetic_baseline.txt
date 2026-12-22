@@ -172,7 +172,6 @@ src/core/engine/lcd/lcd_film.cpp	36
 src/core/engine/lcd/lcd_ink_coverage.cpp	1
 src/core/engine/light_planes/light_planes.cpp	11
 src/core/engine/part_table/engine_part_table.cpp	3
-src/core/engine/part_table/slice_assembly.cpp	2
 src/core/engine/primitives/bulge/bulge_primitives.cpp	9
 src/core/engine/primitives/finish/finish_kernel.cpp	3
 src/core/engine/primitives/kernel/backplane_read.hpp	12
