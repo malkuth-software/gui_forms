@@ -3,6 +3,7 @@
 #include "guest_wire.hpp"
 
 #include "../../../core/allocation/process_scope/process_lock.hpp"
+#include "gui_forms/automation/guests/guest_automation.hpp"
 #include "gui_forms/automation/guests/guest_providers.hpp"
 #include "gui_forms/c/gf_abi.h"
 #include "gui_forms/detail/process_static.hpp"
