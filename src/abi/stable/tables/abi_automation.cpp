@@ -19,10 +19,12 @@
 #include "../failure/abi_failure.hpp"
 #include "../registry/abi_registry.hpp"
 #include "../windows/abi_window_handle.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/window.hpp"
 
@@ -31,7 +33,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <new>
 #include <stxlib/threads.hpp>
 #include <string>
 #include <string_view>
@@ -182,8 +183,8 @@ struct Adapters final {
 [[nodiscard]] Adapters& adapters() {
     // Never destroyed (as the fonts table's held families): a late call or
     // unregister never meets a destroyed lock.
-    static Adapters* const held = new Adapters();
-    return *held;
+    static gui_forms::detail::ProcessStatic<Adapters> held{};
+    return held.get();
 }
 
 // Takes a call's reference unless the registration's is gone.
@@ -256,9 +257,8 @@ struct TokenTable final {
 // nothing.
 TokenTable& tokens() noexcept {
     static_assert(__is_nothrow_constructible(TokenTable), "the token table is made without throwing");
-    alignas(TokenTable) static unsigned char storage[sizeof(TokenTable)];
-    static TokenTable* const held = ::new (static_cast<void*>(storage)) TokenTable();
-    return *held;
+    static gui_forms::detail::ProcessStatic<TokenTable> held{};
+    return held.get();
 }
 
 // Issues a token for `reply` or `text`; 0 when every entry is live or
@@ -607,8 +607,13 @@ gf_status register_tool_body(const gf_automation_tool* tool) {
     if (read != GF_STATUS_OK) {
         return read;
     }
-    std::unique_ptr<ToolAdapter> made = std::make_unique<ToolAdapter>();
-    (*made).name = name;
+    std::unique_ptr<ToolAdapter> made{};
+    {
+        // Kept until the process ends (adapters()), whichever thread registers it.
+        const gui_forms::detail::ProcessMemoryScope process;
+        made = std::make_unique<ToolAdapter>();
+        (*made).name = name;
+    }
     (*made).context = (*tool).context;
     (*made).call = (*tool).call;
     (*made).release = (*tool).release;
@@ -624,7 +629,7 @@ gf_status register_tool_body(const gf_automation_tool* tool) {
                                                                          : automation::ModelToolThread::ui;
     spec.settles = ((*tool).flags & GF_AUTOMATION_TOOL_SETTLES) != 0U;
     Adapters& held = adapters();
-    const stxlib::ScopedLock lock(held.lock);
+    const gui_forms::detail::ProcessLock lock(held.lock);
     ToolAdapter* const adapter = made.get();
     held.tools.push_back(std::move(made));
     const ModelToolRegistration added = automation::register_model_tool(spec, &tool_trampoline, adapter);
@@ -797,13 +802,18 @@ gf_status register_section_body(const gf_automation_inspect_section* section) {
     if (read != GF_STATUS_OK) {
         return read;
     }
-    std::unique_ptr<SectionAdapter> made = std::make_unique<SectionAdapter>();
-    (*made).name = name;
+    std::unique_ptr<SectionAdapter> made{};
+    {
+        // Kept until the process ends (adapters()), whichever thread registers it.
+        const gui_forms::detail::ProcessMemoryScope process;
+        made = std::make_unique<SectionAdapter>();
+        (*made).name = name;
+    }
     (*made).context = (*section).context;
     (*made).inspect = (*section).inspect;
     (*made).release = (*section).release;
     Adapters& held = adapters();
-    const stxlib::ScopedLock lock(held.lock);
+    const gui_forms::detail::ProcessLock lock(held.lock);
     SectionAdapter* const adapter = made.get();
     held.sections.push_back(std::move(made));
     automation::ModelInspectSectionRegistration added =

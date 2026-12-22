@@ -3,6 +3,7 @@
 #include "gui_forms/controls/table_layout_panel_compat.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "../container_layout_utilities.hpp"
 #include "../text_collection_property.hpp"
 #include "../../scrollable_anatomy.hpp"
@@ -114,14 +115,14 @@ std::size_t count_from(const BindingValue& value) {
     return static_cast<std::size_t>(count);
 }
 
-const PropertyDescriptor& describe_cell() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"cell", BindingValueKind::point, "Layout",
-                           "The child's cell, row then column; without one it is placed automatically.",
-                           std::nullopt, invalidation::bounds},
-        PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec cell_spec{
+    .name = "cell",
+    .kind = BindingValueKind::point,
+    .category = "Layout",
+    .description = "The child's cell, row then column; without one it is placed automatically.",
+    .effects = invalidation::bounds,
+    .operations = {true, true, true, false},
+};
 
 constexpr PropertySpec column_span_spec{
     .name = "column_span",
@@ -475,7 +476,7 @@ void TableLayoutPanelCompat::set_row_styles(std::span<const TableLayoutStyle> st
 const std::array<ChildPropertyEntry, TableLayoutPanelCompat::table_child_property_count>&
 TableLayoutPanelCompat::table_child_property_entries() noexcept {
     static constexpr std::array<ChildPropertyEntry, table_child_property_count> entries{{
-        {"cell", &describe_cell, &read_cell, &write_cell, &reset_cell, &cell_serialized},
+        {"cell", &describe_property<cell_spec>, &read_cell, &write_cell, &reset_cell, &cell_serialized},
         {"column_span", &describe_property<column_span_spec>, &read_column_span, &write_column_span, nullptr, nullptr},
         {"row_span", &describe_property<row_span_spec>, &read_row_span, &write_row_span, nullptr, nullptr},
     }};

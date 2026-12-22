@@ -228,8 +228,15 @@ std::shared_ptr<const StockIconVectors> StockIconVectors::create(double grid, st
     if (verb_start != verbs.size() || point_start != points.size()) {
         throw std::invalid_argument("GUI.Forms stock icon layers must end at the verbs' and points' ends");
     }
+    // Process scope, the arrays copied into it: the process's icon cache
+    // holds the vectors it has drawn, by address, and a sub-surface's run
+    // may have made these (docs/user/managed-threads.md, "Process scope").
+    const detail::ProcessMemoryScope process;
+    std::vector<PaintPathVerb> held_verbs(verbs.begin(), verbs.end());
+    std::vector<Point> held_points(points.begin(), points.end());
+    std::vector<StockIconLayer> held_layers(layers.begin(), layers.end());
     std::shared_ptr<const StockIconVectors> made(
-        new StockIconVectors(grid, std::move(verbs), std::move(points), std::move(layers)));
+        new StockIconVectors(grid, std::move(held_verbs), std::move(held_points), std::move(held_layers)));
     return made;
 }
 

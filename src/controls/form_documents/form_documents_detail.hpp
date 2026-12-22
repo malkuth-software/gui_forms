@@ -62,8 +62,8 @@ struct FormDocumentAccess final {
     [[nodiscard]] static const FormDocumentSchemaState* state(const FormDocumentSchema& schema) noexcept {
         return schema.state_;
     }
-    [[nodiscard]] static FormDocumentSchema* make_schema(const FormDocumentSchemaState* state) {
-        return new FormDocumentSchema(state);
+    [[nodiscard]] static FormDocumentSchema make_schema(const FormDocumentSchemaState* state) noexcept {
+        return FormDocumentSchema(state);
     }
     [[nodiscard]] static FormDocumentCheck make_check(stxlib::Unique<FormDocumentCheckState> state) noexcept {
         FormDocumentCheck check(std::move(state));

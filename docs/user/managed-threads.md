@@ -96,11 +96,28 @@ at any instruction, is gone from .NET.
   container process storage wherever it grows.
   `detail::library_allocate(size, alignment, MemoryScope::process)` is the
   raw form.
+- **Handles of a killed run.** Content on a ManagedThread, in C or C++,
+  owns the GUI.Drawing handles its thread makes, whether it is a
+  sub-surface's content or a content program; a sub-surface built through
+  the C ABI also owns the objects its thread makes. When the run is killed,
+  crashes or is let go, those handles answer `GD_ERROR_STALE_HANDLE` and
+  `GF_STATUS_STALE_HANDLE`; the objects behind them are not destroyed,
+  since their memory goes with the run's arena. When the run ends by
+  itself, a sub-surface's objects are destroyed on its thread, and
+  GUI.Drawing handles stay valid until they are released.
 - **Out of scope.** A ManagedThread guards against content that hangs,
   spins or faults, not against content that writes where it must not. A
   host lock it takes outside STXlib (a `std::mutex`, a lock inside a
   library) is invisible to it: a run abandoned while it holds one keeps
   it until the run reaches a safe point.
+- **A drawing object a run changes is outside it.** A GUI.Drawing object
+  made on another thread keeps its handle when the run is killed, but what
+  the run added to it (the commands it recorded) may be in the run's arena.
+  Give a run its own recorder.
+- **A crash while a bundled font loads is outside it.** A kill waits for
+  the load to finish; a crash inside it leaves the load unfinished, and a
+  later request for that face, or for its group in the font pack, waits
+  for it.
 - **Raw frame channels are outside it.** `open_content` and
   `ContentTextEditor::open_frames` only receive frames from your own
   threads; GUI.Forms runs none of your code there

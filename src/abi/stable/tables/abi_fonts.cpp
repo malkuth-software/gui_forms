@@ -15,6 +15,7 @@
 // registry is constant-initialized, so it outlives this table at exit.
 
 #include "../../../core/collections/array.hpp"
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "abi_records.hpp"
 #include "abi_tables.hpp"
 
@@ -26,6 +27,7 @@
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <array>
@@ -125,8 +127,8 @@ struct HeldAppFonts final {
     // A-gf-abi-03-F2): the held families are not unloaded by a static
     // destructor at exit, and another thread's load or unload never meets a
     // destroyed lock.
-    static HeldAppFonts* const held = new HeldAppFonts();
-    return *held;
+    static gui_forms::detail::ProcessStatic<HeldAppFonts> held{};
+    return held.get();
 }
 
 [[nodiscard]] const char* app_font_status_name(AppFontStatus status) noexcept {
@@ -215,7 +217,7 @@ gf_status fonts_load_family_body(gf_utf8_view name, const gf_app_font_face* face
         const std::byte* const first = reinterpret_cast<const std::byte*>(face.bytes.data);
         const std::size_t size = static_cast<std::size_t>(face.bytes.size);
         AppFontFace& target = copied[index];
-        target.bytes = gui_forms::detail::make_library_shared<const std::vector<std::byte>>(first, first + size);
+        target.bytes = gui_forms::detail::make_process_shared<const std::vector<std::byte>>(first, first + size);
         target.weight = static_cast<std::uint16_t>(face.weight);
         target.italic = face.italic == 1U;
     }
@@ -227,7 +229,7 @@ gf_status fonts_load_family_body(gf_utf8_view name, const gf_app_font_face* face
     const FontFamilyId id = loaded.family.id();
     HeldAppFonts& held = held_app_fonts();
     {
-        const stxlib::ScopedLock guard(held.lock);
+        const gui_forms::detail::ProcessLock guard(held.lock);
         held.families.push_back(std::move(loaded.family));
     }
     *family = static_cast<std::uint32_t>(id.value);

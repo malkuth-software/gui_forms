@@ -1,9 +1,11 @@
 #include "bundled_font_set.hpp"
 #include "program_typefaces.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../failure/fail_fast.hpp"
 
 #include "gui_forms/threading.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "stx_fontpack/loader.hpp"
 #include "../../../platform/library_files.hpp"
 #include "gui_forms/platform/page_files.hpp"
@@ -28,6 +30,7 @@
 #include <stxlib/atomic_word.hpp>
 #include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -80,14 +83,14 @@ struct SharedFontSet final {
 };
 SharedFontSet& shared_font_set() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static SharedFontSet* const value = new SharedFontSet{};
-    return *value;
+    static ProcessStatic<SharedFontSet> value{};
+    return value.get();
 }
 // Guards shared_font_set: the hosts ask on the UI thread, GUI.Drawing's executors on theirs.
 stxlib::Mutex& shared_font_set_mutex() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 
 // The process's font lookups (bundled_font_diagnostics). The refusal and notice texts are
@@ -100,23 +103,23 @@ std::atomic<std::uint32_t> fallback_faces_expected{0U};
 std::atomic<std::uint64_t> font_pack_refusals{0U};
 stxlib::Mutex& font_refusal_mutex() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 std::string& font_refusal() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::string* const value = new std::string();
-    return *value;
+    static ProcessStatic<std::string> value{};
+    return value.get();
 }
 std::string& font_notice() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::string* const value = new std::string();
-    return *value;
+    static ProcessStatic<std::string> value{};
+    return value.get();
 }
 std::string& font_pack_refusal() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static std::string* const value = new std::string();
-    return *value;
+    static ProcessStatic<std::string> value{};
+    return value.get();
 }
 
 // Records a pack refusal (bundled_font_pack_refusal); the process's first is also written to
@@ -133,7 +136,7 @@ void record_pack_refusal(const std::string& text) {
     if (before == 0U) {
         static_cast<void>(std::fprintf(stderr, "%s\n", text.c_str()));
     }
-    const stxlib::ScopedLock lock(font_refusal_mutex());
+    const ProcessLock lock(font_refusal_mutex());
     font_pack_refusal() = text;
 #endif
 }
@@ -439,7 +442,7 @@ std::shared_ptr<BundledFontSet> active_svg_fonts() {
 
 std::shared_ptr<BundledFontSet> shared_bundled_font_set(const std::filesystem::path& directory,
                                                         const SealedPageFunctions& pages) {
-    const stxlib::ScopedLock lock(shared_font_set_mutex());
+    const ProcessLock lock(shared_font_set_mutex());
     std::shared_ptr<BundledFontSet> set = shared_font_set().set.lock();
     if (set && !shared_font_set().embedded_pack && shared_font_set().directory == directory) {
         return set;
@@ -461,7 +464,7 @@ std::shared_ptr<BundledFontSet> shared_bundled_font_set(const BundledFontLocatio
         set = shared_bundled_font_set(location.directory, pages);
         return set;
     }
-    const stxlib::ScopedLock lock(shared_font_set_mutex());
+    const ProcessLock lock(shared_font_set_mutex());
     set = shared_font_set().set.lock();
     if (set && shared_font_set().embedded_pack) {
         return set;
@@ -522,9 +525,10 @@ BundledFontLocation locate_bundled_fonts(const BundledFontLookup& lookup) {
         if (found != expected) {
             notice = joined_notice(std::move(notice), packed_fallback_notice_text(found, expected, absent));
         }
-        const stxlib::ScopedLock lock(font_refusal_mutex());
+        const ProcessLock lock(font_refusal_mutex());
         font_refusal().clear();
-        font_notice() = std::move(notice);
+        // Copied, not moved: the notice's own storage is this thread's.
+        font_notice() = notice;
         return location;
     }
     if (location.source != BundledFontSource::none) {
@@ -537,9 +541,10 @@ BundledFontLocation locate_bundled_fonts(const BundledFontLookup& lookup) {
         if (found != expected) {
             notice = fallback_notice_text(location.directory, found, expected, absent);
         }
-        const stxlib::ScopedLock lock(font_refusal_mutex());
+        const ProcessLock lock(font_refusal_mutex());
         font_refusal().clear();
-        font_notice() = std::move(notice);
+        // Copied, not moved: the notice's own storage is this thread's.
+        font_notice() = notice;
         return location;
     }
     fallback_faces_found.store(0U, std::memory_order_relaxed);
@@ -549,7 +554,7 @@ BundledFontLocation locate_bundled_fonts(const BundledFontLookup& lookup) {
     if (before == 0U) {
         static_cast<void>(std::fprintf(stderr, "%s\n", refusal.c_str()));
     }
-    const stxlib::ScopedLock lock(font_refusal_mutex());
+    const ProcessLock lock(font_refusal_mutex());
     font_refusal() = refusal;
     font_notice().clear();
     return location;
@@ -746,8 +751,18 @@ private:
     CoreDecodeCrew* crew_;
 };
 
-// A gate the caller entered: opened again if the work unwinds (the next request tries
-// again), finished by name once the work is kept.
+// No ManagedThread run is taken while one is open: a killed run's frames are skipped, not
+// unwound, so a run taken inside a gate would leave it running, and every later request would
+// wait for ever. Opened before the gate is entered and closed after it is finished or opened
+// again, so a condemned run ends its gate first and is taken at its next safe point. Its owner
+// never waits for that: a run condemned at no safe point is let go at once (stxlib/
+// managed_thread.hpp). The work inside is finite: a file read, or decode steps whose calls
+// never wait for one another. STXlib names the scope for a foreign library's locks; a gate is
+// one more lock it cannot see or break.
+using GateHold = stxlib::ForeignLockScope;
+
+// A gate the caller entered, under a GateHold: opened again if the work unwinds (the next
+// request tries again), finished by name once the work is kept.
 class GateRun final {
 public:
     explicit GateRun(stxlib::AtomicWord& state) noexcept : state_(&state) {}
@@ -859,6 +874,7 @@ FontFaceLoad BundledFontSet::face(std::string_view file_name) {
     // not_fetched_yet is answered without keeping it, so a later request asks again.
     if (pack_set_ && pack_opened_ && pack_fonts_[*position] == no_pack_font &&
         faces_[*position].published.load(std::memory_order_acquire) == nullptr) {
+        const ProcessMemoryScope process;
         FontFaceLoad answered = load_from_page(*position);
         if (answered.error() == FontSetError::not_fetched_yet) {
             return answered;
@@ -889,10 +905,15 @@ const FontFaceLoad& BundledFontSet::result_of(const std::size_t index) {
             return *kept;
         }
         load_from_pack(index);
-    } else if (enter_gate(slot.gate.state)) {
-        GateRun run(slot.gate.state);
-        keep(index, load(index));
-        run.finish();
+    } else {
+        const GateHold hold;
+        if (enter_gate(slot.gate.state)) {
+            // The set outlives any run (shared_bundled_font_set), and so do its faces.
+            const ProcessMemoryScope process;
+            GateRun run(slot.gate.state);
+            keep(index, load(index));
+            run.finish();
+        }
     }
     kept = slot.published.load(std::memory_order_acquire);
     // Every path above keeps a result before it opens or finishes the gate it held; a gate
@@ -1115,6 +1136,7 @@ void BundledFontSet::decode_eager_groups() {
 // for this group alone.
 void BundledFontSet::decode_group_once(const std::uint32_t group) {
     OnceGate& gate = group_gates_[group];
+    const GateHold hold;
     if (!enter_gate(gate.state)) {
         return;
     }
@@ -1125,6 +1147,7 @@ void BundledFontSet::decode_group_once(const std::uint32_t group) {
 
 bool BundledFontSet::decode_group_if_free(const std::uint32_t group, CoreDecodeCrew& crew) {
     OnceGate& gate = group_gates_[group];
+    const GateHold hold;
     if (!try_enter_gate(gate.state)) {
         return false;
     }
@@ -1140,6 +1163,8 @@ void BundledFontSet::decode_group(const std::uint32_t group) { decode_group_with
 // sealed copy of every manifest face in it and gives the decoded storage back, so the set
 // holds each face once. A refusal refuses every manifest face of the group and is recorded.
 void BundledFontSet::decode_group_with(const std::uint32_t group, CoreDecodeCrew* const crew) {
+    // The set outlives any run (shared_bundled_font_set), and so do its faces.
+    const ProcessMemoryScope process;
     decoded_groups_.fetch_add(1U, std::memory_order_acq_rel);
     stx_fontpack::Executor executor = stx_fontpack::serial_executor();
     const std::uint32_t workers = decode_workers();

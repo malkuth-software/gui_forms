@@ -8,6 +8,7 @@
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 
 #include <algorithm>
 #include <array>
@@ -590,16 +591,8 @@ namespace {
 
 // The items collection in its BindingValue form (text_items_property.hpp):
 // a hand table entry (extra_entries) over the CollectionCell.
-PropertyDescriptor domain_up_down_items_descriptor() {
-    PropertyDescriptor descriptor = text_items_property::descriptor("Ordered text items the spinner steps through.");
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_domain_up_down_items() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        domain_up_down_items_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec domain_up_down_items_spec =
+    text_items_property::spec("Ordered text items the spinner steps through.");
 
 } // namespace
 
@@ -607,7 +600,7 @@ const PropertyDescriptor& describe_domain_up_down_items() {
 
 const std::array<PropertyEntry, DomainUpDown::domain_up_down_property_count>& DomainUpDown::domain_up_down_property_entries() noexcept {
     static constexpr stx::Array<PropertyEntry, 1U> own{{
-        {"items", &describe_domain_up_down_items,
+        {"items", &describe_property<domain_up_down_items_spec>,
          &read_member_entry<DomainUpDown, decltype(&DomainUpDown::items_property_value), &DomainUpDown::items_property_value>,
          &write_member_entry<DomainUpDown, decltype(&DomainUpDown::set_items_property), &DomainUpDown::set_items_property>,
          &reset_member_entry<DomainUpDown, decltype(&DomainUpDown::reset_items_property), &DomainUpDown::reset_items_property>, &should_serialize_member_entry<DomainUpDown, decltype(&DomainUpDown::should_serialize_items_property), &DomainUpDown::should_serialize_items_property>, nullptr,

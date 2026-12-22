@@ -197,6 +197,11 @@ bool HandleRegistry::on_domain_thread_locked(ThreadDomain domain) const noexcept
     return on_thread;
 }
 
+bool HandleRegistry::domain_ending_locked(const ThreadDomain domain) const noexcept {
+    const bool ending = domain.value != ui_domain.value && domains_[domain.value - 1U].ending;
+    return ending;
+}
+
 std::vector<Component::Ptr>& HandleRegistry::deferred_locked(ThreadDomain domain) noexcept {
     if (domain.value == ui_domain.value) {
         return deferred_;
@@ -252,7 +257,7 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
         const ThreadDomain domain = calling_domain_locked();
         sub_surface = domain.value != ui_domain.value;
         if (sub_surface && ((bind && slot.table_id == GF_TABLE_OBJECTS) || slot.table_id == GF_TABLE_DISPATCH) &&
-            domains_[domain.value - 1U].ending) {
+            domain_ending_locked(domain)) {
             return fail(GF_STATUS_INVALID_STATE, slot, "the sub-surface is stopping");
         }
         if (sub_surface && !admitted_on_sub_surface(slot.table_id)) {
@@ -533,7 +538,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
                 }
             }
             if (!ended) {
-                std::vector<Component::Ptr>& deferred = domains_[domain.value - 1U].deferred;
+                std::vector<Component::Ptr>& deferred = deferred_locked(domain);
                 if (!deferred.empty()) {
                     ended = std::move(deferred.back());
                     deferred.pop_back();
@@ -549,7 +554,7 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
         PostedCall call{};
         {
             const gui_forms::detail::ProcessLock lock(mutex_);
-            std::deque<PostedCall>& posted = domains_[domain.value - 1U].posted;
+            std::deque<PostedCall>& posted = posted_locked(domain);
             if (posted.empty()) {
                 break;
             }
@@ -585,7 +590,7 @@ void HandleRegistry::reserve_abandoned_locked(const std::size_t objects, const s
 }
 
 bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, PostedCall& call) noexcept {
-    std::deque<PostedCall>& own = domains_[domain.value - 1U].posted;
+    std::deque<PostedCall>& own = posted_locked(domain);
     if (!own.empty()) {
         call = std::move(own.front());
         own.pop_front();
@@ -909,8 +914,7 @@ gf_status HandleRegistry::find_component_locked(gf_object object, SlotIdentity s
     if (found == nullptr) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
     }
-    if ((*found).orphaned || ((*found).domain.value != ui_domain.value &&
-                              domains_[(*found).domain.value - 1U].ending)) {
+    if ((*found).orphaned || domain_ending_locked((*found).domain)) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface has stopped");
     }
     if ((*found).domain.value != calling_domain_locked().value) {
@@ -949,7 +953,7 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
     // an object obtained through a relation must not bypass the creation
     // gate during teardown. The ABI boundary translates the refusal.
     const ThreadDomain domain = calling_domain_locked();
-    if (domain.value != ui_domain.value && (domains_[domain.value - 1U].ending || domain_let_go(domain))) {
+    if (domain_ending_locked(domain) || domain_let_go(domain)) {
         throw std::logic_error("cannot publish an object on a stopping sub-surface");
     }
     // Reserve every allocation before changing anything, so std::bad_alloc
@@ -1329,8 +1333,7 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
         if (found == nullptr) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target has ended (its last reference was released)");
         }
-        if ((*found).orphaned || ((*found).domain.value != ui_domain.value &&
-                                  domains_[(*found).domain.value - 1U].ending)) {
+        if ((*found).orphaned || domain_ending_locked((*found).domain)) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target's sub-surface has stopped");
         }
         owner = (*found).domain;

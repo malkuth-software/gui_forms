@@ -341,9 +341,11 @@ public:
     // queued when the lock is busy. The bookkeeping below is done under a
     // try-lock, now when the lock is free, else at the next UI turn
     // (run_posted, complete_deferred) or the next abandon, step by step,
-    // never waiting (finish_let_go). The objects are kept
-    // as they are, never released, and their identities give
-    // GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
+    // never waiting (finish_let_go). The run's GUI.Drawing handles are not
+    // the registry's: SubSurfaceThread marked them stale before it told the
+    // content (src/core/allocation/process_scope/content_run.hpp). The
+    // objects are kept as they are, never released, and their identities
+    // give GF_STATUS_STALE_HANDLE; the subscriptions on them are freed (their
     // handles stale); the callbacks posted to the domain are dropped
     // unrun and unreleased (their client went with the run), the
     // references they held let go; and the domain ends. Everything the
@@ -454,6 +456,9 @@ private:
     [[nodiscard]] ThreadDomain calling_domain_locked() const noexcept;
     // Whether the caller runs on the thread of domain.
     [[nodiscard]] bool on_domain_thread_locked(ThreadDomain domain) const noexcept;
+    // Whether domain is a sub-surface's that is stopping: it admits nothing
+    // new, and its objects are stale.
+    [[nodiscard]] bool domain_ending_locked(ThreadDomain domain) const noexcept;
     [[nodiscard]] std::vector<Component::Ptr>& deferred_locked(ThreadDomain domain) noexcept;
     [[nodiscard]] std::deque<PostedCall>& posted_locked(ThreadDomain domain) noexcept;
     // Wakes domain's thread: the UI's run wake, called with the lock held,

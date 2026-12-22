@@ -6,6 +6,7 @@
 #include "gui_forms/audio/audio.hpp"
 #include "clip_access.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "../core/collections/array.hpp"
 #include "../platform/library_files.hpp"
 #include "../platform/stxlib_bridge.hpp"
@@ -40,8 +41,8 @@ constexpr std::size_t vorbis_arena_bytes = 16 * 1024 * 1024;
 // tables on open, and the stx decoder keeps that contract.
 stxlib::Mutex& vorbis_open_mutex() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+    static detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 std::atomic<std::uint64_t> clip_bytes{0};
 #ifdef GUI_FORMS_AUDIO_TESTING

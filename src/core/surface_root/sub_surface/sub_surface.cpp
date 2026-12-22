@@ -429,6 +429,40 @@ bool sub_surface_thread_ended(const void* const context) noexcept {
     return channel.thread_ended;
 }
 
+// The managed run's record, begun on the run's thread before the content
+// builds. A run its owner killed or let go first is let go from the start.
+void begin_content_run(SubSurfaceChannel& channel) {
+    const std::shared_ptr<ContentRun> run = ContentRun::begin();
+    const stxlib::ScopedLock lock(channel.mutex);
+    channel.content_run = run;
+    if (channel.state != SubSurfaceState::starting) {
+        (*run).let_go();
+    }
+}
+
+// The run was killed, crashed or let go: what it made is gone or may go at
+// any time. The caller holds the channel's mutex. Nothing before the run
+// began, or on a GUI.Forms thread, whose memory is the process heap's.
+void let_go_content_run_locked(const SubSurfaceChannel& channel) noexcept {
+    if (channel.content_run) {
+        (*channel.content_run).let_go();
+    }
+}
+
+// The loop, its tree and its content are destroyed: the record ends on the
+// run's thread. The channel keeps it, for a kill that finds the run before
+// its thread has returned (managed_reclaimed).
+void end_content_run(SubSurfaceChannel& channel) noexcept {
+    std::shared_ptr<ContentRun> run;
+    {
+        const stxlib::ScopedLock lock(channel.mutex);
+        run = channel.content_run;
+    }
+    if (run) {
+        (*run).end();
+    }
+}
+
 } // namespace
 
 void SubSurfaceLoop::thread_main(const stxlib::StopSignal& stop, void* const context) noexcept {
@@ -475,6 +509,11 @@ void SubSurfaceLoop::orphan() noexcept {
 void SubSurfaceLoop::managed_reclaimed(void* const context, const stxlib::ManagedThreadState state) noexcept {
     std::unique_ptr<ManagedSubSurfaceRun> managed(static_cast<ManagedSubSurfaceRun*>(context));
     const std::shared_ptr<SubSurfaceChannel> channel = (*managed).channel;
+    // First: what orphan() tells the content follows from it.
+    if (state != stxlib::ManagedThreadState::ended) {
+        const stxlib::ScopedLock lock((*channel).mutex);
+        let_go_content_run_locked(*channel);
+    }
     // Cut inside the loop: orphaned. A loop run() began to destroy is not
     // touched again (its rest goes with the arena).
     if ((*managed).loop != nullptr) {
@@ -524,6 +563,9 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop, ManagedSubSurface
     // The channel owns them; `channel` below keeps it past the clear.
     detail::set_thread_revocable_invokes((*(*loop).channel_).revocable_invokes.get());
     try {
+        if (managed != nullptr) {
+            begin_content_run(*(*loop).channel_);
+        }
         (*loop).run_tree();
     } catch (const std::exception& error) {
         end = SubSurfaceState::failed;
@@ -540,6 +582,8 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop, ManagedSubSurface
         (*managed).loop = nullptr;
     }
     loop.reset();
+    // Last of the content's: its destructor may still make something.
+    end_content_run(*channel);
     detail::set_thread_revocable_invokes(nullptr);
     // What reaches the parent from here is the process heap's (a
     // ManagedThread's arena goes when it ends; content_execution.hpp).
@@ -1415,6 +1459,7 @@ void SubSurfaceThread::stop_managed() noexcept {
         ended = ended || !live;
         if (!ended) {
             (*channel_).state = SubSurfaceState::killed;
+            detail::let_go_content_run_locked(*channel_);
         }
     }
     if (!ended) {
@@ -1467,6 +1512,7 @@ SubSurfaceState SubSurfaceThread::state() const {
             } else if (live) {
                 (*channel_).state = SubSurfaceState::killed;
             }
+            detail::let_go_content_run_locked(*channel_);
             hook.swap((*channel_).let_go);
         }
         result = (*channel_).state;

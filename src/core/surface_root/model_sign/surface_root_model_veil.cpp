@@ -18,6 +18,7 @@
 #include "model_sign_state.hpp"
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../display/chunk/display_chunk.hpp"
 #include "../../display/paint_list/direct_emission.hpp"
@@ -355,6 +356,11 @@ CursorImage x_cursor_image(std::int32_t scale) {
     return image;
 }
 
+CursorImagesPtr make_x_cursor_images() {
+    CursorImagesPtr images = CursorImages::create({x_cursor_image(1), x_cursor_image(2)}, 0.0, 0.0);
+    return images;
+}
+
 } // namespace
 
 bool SurfaceRoot::model_cursor(CursorImagesPtr& images, CursorKind& fallback) const {
@@ -362,9 +368,8 @@ bool SurfaceRoot::model_cursor(CursorImagesPtr& images, CursorKind& fallback) co
         return false;
     }
     // Never destroyed (exit releases nothing).
-    static const CursorImagesPtr* const shared =
-        new CursorImagesPtr(CursorImages::create({x_cursor_image(1), x_cursor_image(2)}, 0.0, 0.0));
-    images = *shared;
+    static const detail::ProcessStatic<const CursorImagesPtr> shared{&make_x_cursor_images};
+    images = shared.get();
     fallback = CursorKind::forbidden;
     return true;
 }

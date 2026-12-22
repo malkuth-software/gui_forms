@@ -57,9 +57,8 @@ std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>& open_overlays() {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): no client callback or control is released by a static
     // destructor at exit.
-    static std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>* const overlays =
-        new std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>();
-    return *overlays;
+    static gui_forms::detail::ProcessStatic<std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>> overlays{};
+    return overlays.get();
 }
 
 // The token's closed event: the window closed the overlay. Drops the entry
