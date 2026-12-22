@@ -116,6 +116,7 @@
 # c60a74c (claude/fold-2026-12-22) is stx main with STXlib's fold of 2026-12-22.
 # 30e0e89 is c60a74c with STXlib eef373d: the fold with its proofs complete.
 # 457aae3 takes STXlib f1a00e1: ManagedThread's Windows fixes and the wait before the owner's hook, copy_file's special bits.
+# 471ac3b publishes Skia's process singletons through SkOnce (no guarded statics; ThreadSanitizer sees the publication).
 [stx]
 repository = "malkuth-software/stx"
-commit = "457aae3620c99a23a6f181837c6a71201fb2e545"
+commit = "471ac3bafcb2c97746745e74829354a90e46e98f"
