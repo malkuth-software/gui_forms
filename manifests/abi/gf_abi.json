@@ -3,6 +3,8 @@
   "generator": "tools/abi_audit.py extract",
   "header": "include/gui_forms/c/gf_abi.h",
   "includes": [
+    "include/gui_forms/c/gf_abi_basic.h",
+    "include/gui_forms/c/gf_abi_guest.h",
     "include/gui_forms/c/gf_abi_classes.h"
   ],
   "abi": {
