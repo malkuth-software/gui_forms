@@ -29,10 +29,16 @@ class ThemeLibrary;
 class Window;
 class SurfaceRoot;
 class SubSurface;
+class Control;
 namespace detail {
 class SurfaceFrameAccess;
 // The resources' lifetime cell (application_resources.cpp).
 struct ResourcesLifetime;
+// Released windows' trees, destroyed over later turns
+// (src/core/control/reclaim/control_reclaimer.hpp), and the posted work that
+// runs one turn (application_resources.cpp).
+class ControlReclaimer;
+struct ReclaimTurn;
 }
 struct DeferredThemeRequest;
 struct ThemeCompileOptions;
@@ -339,6 +345,8 @@ private:
     // The frame sequence fills deferred atlases after its pass
     // (apply_deferred_image_fills).
     friend class detail::SurfaceFrameAccess;
+    // Runs one reclamation turn (run_reclaim_turn).
+    friend struct detail::ReclaimTurn;
     // Writes its backing image in place (registry) and refuses fills during
     // a paint (painting).
     friend class ImageAtlas;
@@ -355,7 +363,21 @@ private:
     // Every surface root showing these resources: a Window, or a
     // SubSurface with resources of its own on its own thread.
     void attach(SurfaceRoot& root);
+    // Removes `root`; a reclamation turn posted on it moves to another root
+    // (schedule_reclaim_turn).
     void detach(SurfaceRoot& root) noexcept;
+    // A closed root's tree, its last owner `root` (detached: no segment
+    // indexes any of it), taken for destruction over later turns when
+    // another root of these resources can carry them; `root` is then
+    // empty. False otherwise, `root` unchanged: the caller destroys the tree
+    // now. UI thread; never throws.
+    [[nodiscard]] bool reclaim_tree(std::shared_ptr<Control>& root, const SurfaceRoot& leaving) noexcept;
+    // One reclamation turn (detail::ReclaimTurn, posted work), then the next
+    // one posted while trees remain.
+    void run_reclaim_turn() noexcept;
+    // Posts the next turn on a root other than `leaving` unless one is
+    // posted already; with no such root, releases what is left now.
+    void schedule_reclaim_turn(const SurfaceRoot* leaving) noexcept;
     // A window shows the fallback for `theme` in `scheme`: writes W403
     // to the log the first time for that theme and scheme.
     void note_theme_variant_missing(const Theme& theme, ColourScheme scheme);
@@ -441,6 +463,14 @@ private:
     bool follow_host_locale_{};
     // The light-plane bakes, null while no directory is set. Owned.
     std::unique_ptr<engine_light::LightPlaneCache> light_planes_{};
+    // Released windows' trees waiting for their turns; made on the first
+    // tree taken. Shared: a posted turn reaches it through the lifetime
+    // cell and holds it for the turn. The destructor's body releases what
+    // it holds first, while every other member exists.
+    std::shared_ptr<detail::ControlReclaimer> reclaimer_{};
+    // The root whose posted work holds the next turn; null when none is
+    // posted. Observing: cleared when that root detaches.
+    SurfaceRoot* reclaim_turn_root_{};
 };
 
 } // namespace gui_forms

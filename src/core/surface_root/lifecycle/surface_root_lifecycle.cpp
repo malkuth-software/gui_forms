@@ -6,6 +6,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../control/control/control_tree_access.hpp"
+#include "../../control/reclaim/control_reclaimer.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
@@ -72,6 +73,7 @@ void SurfaceRoot::release_tree() noexcept {
     // each behind its gate: a throw past them here is a defect, stopped at
     // the gate.
     releasing_tree_ = true;
+    released_population_ = segment_.live_count();
     if (root_) {
         detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
     }
@@ -98,6 +100,19 @@ SurfaceRoot::~SurfaceRoot() {
     if (touch_hold_ring_overlay_.attachment_) {
         (*touch_hold_ring_overlay_.attachment_).revoke(false);
     }
+    hand_released_tree_to_reclaimer();
+}
+
+void SurfaceRoot::hand_released_tree_to_reclaimer() noexcept {
+    // Only a tree release_tree detached whole: no segment indexes any of it,
+    // so nothing in it names this root, which is going. A tree the program
+    // still holds (the root shared) loses nothing here.
+    if (!releasing_tree_ || !root_ || !resources_ ||
+        released_population_ < detail::reclaim_threshold_controls ||
+        segment_.live_count() != 0U || root_.use_count() != 1) {
+        return;
+    }
+    static_cast<void>((*resources_).reclaim_tree(root_, *this));
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {

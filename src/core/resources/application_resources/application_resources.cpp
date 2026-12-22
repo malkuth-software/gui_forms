@@ -10,6 +10,7 @@
 
 #include "../../control/control/inline_restyle.hpp"
 #include "../page_files/content_arrival.hpp"
+#include "../../control/reclaim/control_reclaimer.hpp"
 #include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
@@ -25,6 +26,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
+#include <functional>
+#include <memory>
+#include <new>
 #include <stxlib/threads.hpp>
 
 #include <stdexcept>
@@ -43,7 +48,23 @@ namespace detail {
 // resources survived (call_out.hpp's rule: nothing of the caller is read
 // after a call-out that destroyed it).
 struct ResourcesLifetime final {
-    const ApplicationResources* resources{};
+    ApplicationResources* resources{};
+};
+
+// One reclamation turn, posted on a root of the resources
+// (ApplicationResources::schedule_reclaim_turn). It holds the lifetime cell,
+// never the resources: resources that ended before the turn ran leave it
+// nothing to do.
+struct ReclaimTurn final {
+    std::shared_ptr<ResourcesLifetime> lifetime;
+
+    void operator()() const {
+        ApplicationResources* const resources = (*lifetime).resources;
+        if (resources == nullptr) {
+            return;
+        }
+        (*resources).run_reclaim_turn();
+    }
 };
 
 } // namespace detail
@@ -95,6 +116,12 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
 }
 
 ApplicationResources::~ApplicationResources() {
+    // Released trees still waiting go now, while every member they might
+    // reach exists. Inside a running turn this does nothing: the turn holds
+    // the reclaimer, which finishes when the turn lets it go.
+    if (reclaimer_) {
+        (*reclaimer_).release_all();
+    }
     detail::unregister_content_arrival(*this);
     // A call-out walking the windows reads this before anything of the
     // resources (show_theme_in_windows).
@@ -163,8 +190,88 @@ void ApplicationResources::detach(SurfaceRoot& window) noexcept {
             continue;
         }
         windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(index));
+        break;
+    }
+    // The leaving root's dispatcher cancelled the turn posted on it.
+    if (reclaim_turn_root_ == &window) {
+        schedule_reclaim_turn(&window);
+    }
+}
+
+bool ApplicationResources::reclaim_tree(std::shared_ptr<Control>& root, const SurfaceRoot& leaving) noexcept {
+    if (!root || !check_access()) {
+        return false;
+    }
+    bool carried = false;
+    for (std::size_t index = 0U; index < windows_.size(); ++index) {
+        if (windows_[index] != &leaving) {
+            carried = true;
+            break;
+        }
+    }
+    if (!carried) {
+        return false;
+    }
+    if (!reclaimer_) {
+        try {
+            reclaimer_ = detail::make_library_shared<detail::ControlReclaimer>();
+        } catch (const std::bad_alloc&) {
+            return false;
+        }
+    }
+    if (!(*reclaimer_).adopt(root)) {
+        return false;
+    }
+    schedule_reclaim_turn(&leaving);
+    return true;
+}
+
+void ApplicationResources::run_reclaim_turn() noexcept {
+    reclaim_turn_root_ = nullptr;
+    if (!reclaimer_) {
         return;
     }
+    // Both held through the turn: a destructor the turn runs may end these
+    // resources (the last window's owner going), and the reclaimer then
+    // finishes when this frame lets it go.
+    const std::shared_ptr<detail::ControlReclaimer> reclaimer = reclaimer_;
+    const std::shared_ptr<detail::ResourcesLifetime> lifetime = lifetime_;
+    static_cast<void>((*reclaimer).run_turn(detail::reclaim_turn_controls, detail::reclaim_turn_budget));
+    if ((*lifetime).resources == nullptr) {
+        return;
+    }
+    schedule_reclaim_turn(nullptr);
+}
+
+void ApplicationResources::schedule_reclaim_turn(const SurfaceRoot* leaving) noexcept {
+    if (!reclaimer_ || !(*reclaimer_).pending()) {
+        reclaim_turn_root_ = nullptr;
+        return;
+    }
+    if (reclaim_turn_root_ != nullptr && reclaim_turn_root_ != leaving) {
+        return;
+    }
+    reclaim_turn_root_ = nullptr;
+    for (std::size_t index = 0U; index < windows_.size(); ++index) {
+        SurfaceRoot* const carrier = windows_[index];
+        if (carrier == leaving) {
+            continue;
+        }
+        // A refused post (the root's dispatcher closed, or no memory for
+        // the work) tries the next root.
+        try {
+            std::function<void()> turn = detail::ReclaimTurn{lifetime_};
+            const DispatchOperation posted = (*carrier).begin_invoke(std::move(turn));
+            if (posted.pending()) {
+                reclaim_turn_root_ = carrier;
+                return;
+            }
+        } catch (const std::exception&) {
+            continue;
+        }
+    }
+    // No root carries a turn: what is left goes in this one.
+    (*reclaimer_).release_all();
 }
 
 void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {

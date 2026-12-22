@@ -2717,6 +2717,12 @@ protected:
     // detached) while the dispatcher still accepts their posts, then shuts
     // the dispatcher down, cancelling what they posted.
     void release_tree() noexcept;
+    // The destructor's last step: a released tree of
+    // detail::reclaim_threshold_controls controls or more, held by nothing
+    // but root_, goes to the resources' reclaimer to be destroyed over later
+    // turns (src/core/control/reclaim/control_reclaimer.hpp); otherwise it
+    // goes with root_, now.
+    void hand_released_tree_to_reclaimer() noexcept;
 
     // The primitives the derived roots call (layer order, ruling C): Window
     // and SubSurface are not the root's friends; what their own code needs of
@@ -5325,6 +5331,9 @@ private:
     // nothing will be presented again, so the detach places no damage
     // (whose bounds would resolve the controls' looks outside any settle).
     bool releasing_tree_{};
+    // The controls the segment indexed when release_tree began (overlays
+    // included): the size hand_released_tree_to_reclaimer judges.
+    std::size_t released_population_{};
     const Control* scroll_translating_{};
     Point scroll_translation_{};
     // The control the layout pass is arranging (its arrange and on_layout),

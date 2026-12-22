@@ -1147,6 +1147,8 @@ add_library(gui_forms_core STATIC
     src/core/control/active_border/active_border.cpp
     src/core/control/active_border/control_active_border.cpp
     src/core/control/control/control.cpp
+    src/core/control/control/control_release_walk.cpp
+    src/core/control/reclaim/control_reclaimer.cpp
     src/core/control/stable_id/stable_id.cpp
     src/core/control/static_tree/control_factory/control_factory.cpp
     src/core/window/window.cpp

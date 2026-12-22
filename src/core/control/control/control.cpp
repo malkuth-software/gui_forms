@@ -24,6 +24,7 @@
 #include "control_tree_access.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "control_release_walk.hpp"
 #include "control_tree_walk.hpp"
 #include "../active_border/control_active_border.hpp"
 #include "../../surface_root/access/surface_mouse_rule_access.hpp"
@@ -2133,68 +2134,13 @@ BorrowedPointer<Window> Control::window() const noexcept {
     return detail::lend_pointer_through(detail::tracker::link_of(*this).segment, presenting);
 }
 
-// A dying control's children, released without recursion. A child this
-// list holds last gives its own children to the next frame before it is
-// destroyed, so its destructor finds none; a grandchild is released when
-// its frame reaches it, by then held by nothing but the frame (the dying
-// child's members that also held it have gone with the child). A child
-// another owner still holds keeps its children and outlives this parent.
-// Either way each released child's observing link is cleared, as its weak
-// parent_ expires, so an ancestor walk (absolute_bounds) stops at it
-// instead of reading freed memory.
-//
-// Order: each list is released in painter order, and a child's own
-// children after the child, where they used to go inside its destructor,
-// before it. A dying control's weak links have expired either way, and no
-// Control destructor reads its children, so nothing observes the change.
-// use_count() is exact here: a control is owned and released on its
-// window's root thread. A weak pointer locked on another thread at this
-// instant could keep a child the count called last; that child is then
-// left without its children, which go with their dying ancestor.
-//
-// The storage is one frame per level, maximum_control_tree_depth of them;
-// a child found at the last frame with children (which attach_child never
-// builds) is released with its children, through its destructor.
+// A dying control's children, released without recursion: the release
+// walk (control_release_walk.hpp) run unbounded, in this frame. Its frames
+// are one per level, maximum_control_tree_depth of them.
 void Control::release_children_iteratively(ChildList& children) noexcept {
-    struct TeardownFrame final {
-        ChildList children;
-        std::size_t next_child{0U};
-    };
-    std::array<TeardownFrame, maximum_control_tree_depth> frames{};
-    frames[0].children = std::move(children);
-    children.clear();
-    std::size_t depth = 1U;
-    while (depth > 0U) {
-        TeardownFrame& frame = frames[depth - 1U];
-        if (frame.next_child == frame.children.size()) {
-            // Every element is already empty; the list's storage goes.
-            frame.children.clear();
-            frame.children.shrink_to_fit();
-            frame.next_child = 0U;
-            --depth;
-            continue;
-        }
-        Ptr child = std::move(frame.children[frame.next_child]);
-        ++frame.next_child;
-        if (!child) {
-            continue;
-        }
-        (*child).parent_link_ = nullptr;
-        const bool last_owner = child.use_count() == 1;
-        if (last_owner && !(*child).children_.empty() && depth < frames.size()) {
-            TeardownFrame& below = frames[depth];
-            below.children = std::move((*child).children_);
-            (*child).children_.clear();
-            below.next_child = 0U;
-            for (const Ptr& grandchild : below.children) {
-                if (grandchild) {
-                    (*grandchild).parent_link_ = nullptr;
-                }
-            }
-            ++depth;
-        }
-        child.reset();
-    }
+    detail::ReleaseWalk walk;
+    walk.start_children(children);
+    static_cast<void>(walk.run(std::numeric_limits<std::size_t>::max()));
 }
 
 double Control::effective_text_scale() const noexcept {
