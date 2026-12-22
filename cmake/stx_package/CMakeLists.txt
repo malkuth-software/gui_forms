@@ -57,6 +57,17 @@ if(MINGW)
     add_link_options(-static)
 endif()
 
+# Function tracing, as in GUI.Forms' CMakeLists.txt: every C++ function of the
+# package can be traced by the program that links it.
+option(GUI_FORMS_FUNCTION_TRACE "Build the functions so that a run can trace them" ON)
+if(GUI_FORMS_FUNCTION_TRACE)
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag(-fstx-trace GUI_FORMS_COMPILER_TRACES)
+    if(GUI_FORMS_COMPILER_TRACES)
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fstx-trace>)
+    endif()
+endif()
+
 # --- component `stx`: the stx root, without stx_skia and without tests -------
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME stx)
 set(STX_BUILD_TESTS OFF CACHE BOOL "" FORCE)

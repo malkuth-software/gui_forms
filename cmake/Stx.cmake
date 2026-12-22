@@ -166,6 +166,7 @@ else()
     set(_gui_stx_arguments
         -DGUI_FORMS_STX_PACKAGE_SKIA=${_gui_stx_with_skia}
         -DSTX_WITH_VORBIS=${_gui_stx_with_vorbis}
+        -DGUI_FORMS_FUNCTION_TRACE=${GUI_FORMS_FUNCTION_TRACE}
         # One module (owner decision, 2026-11-15): STXlib's state is a static
         # archive linked into the one module that holds it, a program or the C
         # ABI library, whose shared object needs position-independent code.
