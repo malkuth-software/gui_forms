@@ -13,6 +13,7 @@
 #include <stxlib/error.hpp>
 #include <stxlib/managed_thread.hpp>
 #include <stxlib/result.hpp>
+#include <stxlib/threads.hpp>
 
 #include <cstdint>
 #include <new>
@@ -59,6 +60,24 @@ inline void start_managed_run(stxlib::ManagedThread& thread, const stxlib::Manag
             throw std::bad_alloc();
         }
         throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again), what);
+    }
+}
+
+// The managed form of joining a thread that said it is done: waits for a
+// run whose entry has nothing left but to return. Its owner calls it before
+// it lets the ManagedThread go, whose destructor condemns a run that has
+// not returned yet: an orderly end would become a kill, and blocks the run
+// handed out would go with its arena. Bounded, for a run the host does not
+// schedule; one still running past it is killed as before.
+inline constexpr stxlib::Duration managed_return_limit = stxlib::Duration::milliseconds(250);
+
+inline void await_managed_return(const stxlib::ManagedThread& thread) noexcept {
+    const stxlib::IntervalTime started = stxlib::IntervalTime::now();
+    while (thread.state() != stxlib::ManagedThreadState::idle && !thread.let_go()) {
+        if (managed_return_limit < stxlib::IntervalTime::now().since(started)) {
+            return;
+        }
+        stxlib::yield_thread();
     }
 }
 

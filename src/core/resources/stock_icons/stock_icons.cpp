@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 
 #include "stock_icon_drawing.hpp"
@@ -251,6 +252,9 @@ StockIconLoad load_stock_icons() {
     if (loaded_set.load(std::memory_order_acquire) != nullptr) {
         return StockIconLoad{};
     }
+    // The set is the process's: a sub-surface's run may be the first to
+    // load it (docs/user/managed-threads.md, "Process scope").
+    const detail::ProcessMemoryScope process_scope{};
     // The pack is unsigned char; its std::byte view is the standard's.
     const std::span<const std::byte> block = std::as_bytes(std::span<const unsigned char>(data::pack));
     stx_svg::OpenError error{};
