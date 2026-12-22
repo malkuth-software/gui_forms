@@ -26,6 +26,11 @@ struct TracedFunction final {
     bool muted{false};
 };
 
+struct CountedFunction final {
+    std::uintptr_t address{0U};
+    std::uint64_t calls{0U};
+};
+
 struct FunctionTraceSummary final {
     bool tracing{false};
     std::uint64_t threads{0U};
@@ -35,11 +40,15 @@ struct FunctionTraceSummary final {
     double span_microseconds{0.0};
     // Most own time first.
     std::vector<TracedFunction> functions{};
+    // Every call of the run, the muted and overwritten ones too; most first.
+    std::uint64_t calls{0U};
+    std::vector<CountedFunction> counted{};
 };
 
 [[nodiscard]] FunctionTraceSummary summarize_function_trace();
 
-// The summary as lines, at most `limit` functions. A function is named by
+// The summary as lines, at most `limit` functions by
+// own time and as many by calls. A function is named by
 // its name in the source where the host knows its symbol, else by its image and the offset
 // in it, which a debugger resolves.
 [[nodiscard]] std::string function_trace_text(const FunctionTraceSummary& summary, std::size_t limit);

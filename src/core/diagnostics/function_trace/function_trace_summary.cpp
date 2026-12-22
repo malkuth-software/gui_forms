@@ -118,6 +118,9 @@ FunctionTraceSummary summarize_function_trace() {
     const std::size_t capacity = stxlib::trace::trace_event_capacity;
     const std::unique_ptr<stxlib::trace::TraceEvent[]> events = std::make_unique<stxlib::trace::TraceEvent[]>(capacity);
     Tallies tallies{};
+    const std::unique_ptr<stxlib::trace::TraceCount[]> counts =
+        std::make_unique<stxlib::trace::TraceCount[]>(stxlib::trace::trace_count_capacity);
+    std::unordered_map<std::uintptr_t, std::uint64_t> calls{};
     std::uint64_t oldest = clock.now_ticks;
     std::uint64_t newest = clock.begin_ticks;
     for (std::size_t place = 0U; place < stxlib::trace::trace_thread_capacity; ++place) {
@@ -127,6 +130,12 @@ FunctionTraceSummary summarize_function_trace() {
             continue;
         }
         ++summary.threads;
+        const std::size_t known = stxlib::trace::read_trace_counts(
+            place, stxlib::MutableView<stxlib::trace::TraceCount>(counts.get(), stxlib::trace::trace_count_capacity));
+        for (std::size_t index = 0U; index < known; ++index) {
+            calls[counts[index].function] += counts[index].calls;
+            summary.calls += counts[index].calls;
+        }
         summary.events_recorded += reading.recorded;
         summary.events_read += reading.given;
         if (reading.given == 0U) {
@@ -150,6 +159,13 @@ FunctionTraceSummary summarize_function_trace() {
     std::sort(summary.functions.begin(), summary.functions.end(), [](const TracedFunction& left, const TracedFunction& right) {
         return left.own_microseconds != right.own_microseconds ? left.own_microseconds > right.own_microseconds
                                                                : left.address < right.address;
+    });
+    summary.counted.reserve(calls.size());
+    for (const auto& [address, count] : calls) {
+        summary.counted.push_back(CountedFunction{address, count});
+    }
+    std::sort(summary.counted.begin(), summary.counted.end(), [](const CountedFunction& left, const CountedFunction& right) {
+        return left.calls != right.calls ? left.calls > right.calls : left.address < right.address;
     });
     return summary;
 }
@@ -176,6 +192,15 @@ std::string function_trace_text(const FunctionTraceSummary& summary, const std::
                                         function.muted ? " (muted)" : ""));
         text += line.data();
         text += function_name(function.address);
+        text += '\n';
+    }
+    static_cast<void>(std::snprintf(line.data(), line.size(), "\n%" PRIu64 " calls of %zu functions in the run\ncalls, function\n",
+                                    summary.calls, summary.counted.size()));
+    text += line.data();
+    for (std::size_t index = 0U; index < std::min(limit, summary.counted.size()); ++index) {
+        static_cast<void>(std::snprintf(line.data(), line.size(), "%" PRIu64 ", ", summary.counted[index].calls));
+        text += line.data();
+        text += function_name(summary.counted[index].address);
         text += '\n';
     }
     return text;
