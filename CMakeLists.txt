@@ -2530,7 +2530,8 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
     if(GUI_FORMS_ENABLE_FRAMEBUFFER_HOST)
         # The framebuffer host, chosen at run time (GUI_FORMS_HOST=framebuffer).
         target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_FRAMEBUFFER=1)
-        list(APPEND _gf_application_archives gui_forms_host_framebuffer)
+        # Its window manager comes with it; the touch rules are the X11 host's own.
+        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_framebuffer)
     endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
