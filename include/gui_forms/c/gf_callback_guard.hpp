@@ -21,6 +21,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <initializer_list>
 #include <memory>
 #include <new>
 #include <typeinfo>
@@ -60,14 +61,53 @@ namespace guard_detail {
 // parked it.
 GF_GUARD_MODULE_LOCAL inline constexpr char module_owner = 0;
 
-// The last exception settle rethrew on this thread, and its report. Kept so
-// that an exception crossing several callbacks keeps its first report, and
-// for the terminate handler; it keeps that exception alive until the next.
+// What a callback hands the library for a failure, and settle takes back.
+struct Parked final {
+    std::exception_ptr exception{};
+    uint64_t likeness{};
+};
+
+// The last exception settle rethrew on this thread, and its report, so that
+// an exception crossing several callbacks keeps its first report, and for the
+// terminate handler; it keeps that exception alive until the next.
+//
+// Two captures of one exception compare equal on the Itanium C++ ABI only:
+// Microsoft's runtime copies the exception at every rethrow and capture. So
+// an outer callback knows the exception by `taken`, which says that settle
+// rethrew one while its body ran, and `likeness`, its type and message; the
+// terminate handler knows it by `searching`.
 struct Taken final {
     std::exception_ptr exception{};
     uint64_t report{};
+    uint64_t likeness{};
+    uint64_t taken{};
+    bool searching{};
 };
 GF_GUARD_MODULE_LOCAL inline thread_local Taken last_taken{};
+
+// Set while the runtime looks for a handler of the exception settle rethrows.
+// Unwinding starts once one is found and destroys this first, so in a
+// terminate handler a set flag means that nothing catches that exception.
+class Searching final {
+public:
+    GF_GUARD_MODULE_LOCAL Searching() noexcept { last_taken.searching = true; }
+    GF_GUARD_MODULE_LOCAL ~Searching() { last_taken.searching = false; }
+    Searching(const Searching&) = delete;
+    Searching& operator=(const Searching&) = delete;
+};
+
+// FNV-1a over the type's name and the message, a zero byte between them.
+[[nodiscard]] GF_GUARD_MODULE_LOCAL inline uint64_t likeness_of(const char* const type,
+                                                                const char* const message) noexcept {
+    uint64_t hash = 14695981039346656037u;
+    for (const char* const text : {type, message}) {
+        for (const char* at = text; at != nullptr && *at != '\0'; ++at) {
+            hash = (hash ^ static_cast<unsigned char>(*at)) * 1099511628211u;
+        }
+        hash *= 1099511628211u;
+    }
+    return hash;
+}
 
 using WriteReport = gf_status (GF_CALL*)(uint64_t report);
 
@@ -78,8 +118,10 @@ GF_GUARD_MODULE_LOCAL inline GF_GUARD_TERMINATE_SCOPE std::atomic<WriteReport> t
 
 [[noreturn]] GF_GUARD_MODULE_LOCAL inline void report_and_terminate() {
     const WriteReport write = terminate_write.load(std::memory_order_acquire);
+    // Unwound into a noexcept function, the exception counts as caught there.
     const std::exception_ptr current = std::current_exception();
-    if (write != nullptr && last_taken.report != 0u && current != nullptr && current == last_taken.exception) {
+    const bool uncaught = last_taken.searching || (current != nullptr && current == last_taken.exception);
+    if (write != nullptr && last_taken.report != 0u && uncaught) {
         static_cast<void>(write(last_taken.report));
     }
     const std::terminate_handler previous = terminate_previous.load(std::memory_order_acquire);
@@ -101,7 +143,7 @@ GF_GUARD_MODULE_LOCAL inline void install_terminate_report(const WriteReport wri
 }
 
 GF_GUARD_MODULE_LOCAL inline void GF_CALL drop_exception(void* const exception) {
-    const std::unique_ptr<std::exception_ptr> dropped(static_cast<std::exception_ptr*>(exception));
+    const std::unique_ptr<Parked> dropped(static_cast<Parked*>(exception));
 }
 
 [[nodiscard]] GF_GUARD_MODULE_LOCAL inline gf_utf8_view text_view(const char* const text) noexcept {
@@ -172,14 +214,15 @@ public:
     // park it) the exception goes on, which ends the process with a report.
     template <typename Body>
     GF_GUARD_MODULE_LOCAL void run(Body&& body) const {
+        const uint64_t before = guard_detail::last_taken.taken;
         try {
             std::forward<Body>(body)();
         } catch (const std::exception& exception) {
-            if (!park(guard_detail::type_name(exception), exception.what())) {
+            if (!park(guard_detail::type_name(exception), exception.what(), before)) {
                 throw;
             }
         } catch (...) {
-            if (!park("", "an exception that is not a std::exception")) {
+            if (!park("", "an exception that is not a std::exception", before)) {
                 throw;
             }
         }
@@ -189,15 +232,16 @@ public:
     // body threw. The library does not use the result of a failed callback.
     template <typename Result, typename Body>
     [[nodiscard]] GF_GUARD_MODULE_LOCAL Result answer(Result failed, Body&& body) const {
+        const uint64_t before = guard_detail::last_taken.taken;
         try {
             Result result = std::forward<Body>(body)();
             return result;
         } catch (const std::exception& exception) {
-            if (!park(guard_detail::type_name(exception), exception.what())) {
+            if (!park(guard_detail::type_name(exception), exception.what(), before)) {
                 throw;
             }
         } catch (...) {
-            if (!park("", "an exception that is not a std::exception")) {
+            if (!park("", "an exception that is not a std::exception", before)) {
                 throw;
             }
         }
@@ -223,14 +267,17 @@ public:
         }
         std::exception_ptr exception{};
         {
-            const std::unique_ptr<std::exception_ptr> kept(static_cast<std::exception_ptr*>(parked));
-            exception = *kept;
+            const std::unique_ptr<guard_detail::Parked> kept(static_cast<guard_detail::Parked*>(parked));
+            exception = (*kept).exception;
+            guard_detail::last_taken.likeness = (*kept).likeness;
         }
         guard_detail::last_taken.exception = exception;
         guard_detail::last_taken.report = report;
+        ++guard_detail::last_taken.taken;
         if (uncaught == Uncaught::write_report) {
             guard_detail::install_terminate_report(write_);
         }
+        const guard_detail::Searching searching{};
         std::rethrow_exception(exception);
     }
 
@@ -239,8 +286,9 @@ private:
     static constexpr uint32_t served_size = 48u;
 
     // Inside a catch block: parks the exception being handled. False when it
-    // must go on.
-    [[nodiscard]] GF_GUARD_MODULE_LOCAL bool park(const char* const type, const char* const message) const noexcept {
+    // must go on. `before` is last_taken.taken as the callback's body began.
+    [[nodiscard]] GF_GUARD_MODULE_LOCAL bool park(const char* const type, const char* const message,
+                                                  const uint64_t before) const noexcept {
         if (!carries_failures()) {
             return false;
         }
@@ -249,7 +297,10 @@ private:
         if (current == nullptr) {
             return false;
         }
-        std::unique_ptr<std::exception_ptr> kept(new (std::nothrow) std::exception_ptr(current));
+        const uint64_t likeness = guard_detail::likeness_of(type, message);
+        const guard_detail::Taken& last = guard_detail::last_taken;
+        const bool crossing = last.taken != before && last.likeness == likeness;
+        std::unique_ptr<guard_detail::Parked> kept(new (std::nothrow) guard_detail::Parked{current, likeness});
         if (kept == nullptr) {
             return false;
         }
@@ -258,7 +309,7 @@ private:
         failure.owner = &guard_detail::module_owner;
         failure.exception = kept.get();
         failure.drop = &guard_detail::drop_exception;
-        failure.report = guard_detail::last_taken.exception == current ? guard_detail::last_taken.report : 0u;
+        failure.report = crossing ? last.report : 0u;
         failure.type = guard_detail::text_view(type);
         failure.message = guard_detail::text_view(message);
         const gf_status told = failed_(&failure);
