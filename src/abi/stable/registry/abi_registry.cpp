@@ -465,9 +465,6 @@ ThreadDomain HandleRegistry::begin_domain() {
         }
         domains_.emplace_back();
     }
-    // Before the slot is taken: a refused allocation changes nothing.
-    const std::shared_ptr<gui_forms::detail::ContentRun> run = gui_forms::detail::ContentRun::begin();
-    content_runs_[index].store(run.get(), std::memory_order_seq_cst);
     SubSurfaceDomain& owner = domains_[index];
     owner.occupied = true;
     owner.ending = false;
@@ -574,12 +571,6 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
         static_cast<void>(detail::call_failing_fast("abi_registry.end_domain", &HandleRegistry::release, *this,
                                                     call.target, dispatch_slot));
     }
-    // Last on this thread: an object's end or a callback's release above
-    // may still have made a drawing handle.
-    gui_forms::detail::ContentRun* const run = take_content_run(domain);
-    if (run != nullptr) {
-        (*run).end();
-    }
     WindowDispatcher gone;
     {
         const gui_forms::detail::ProcessLock lock(mutex_);
@@ -636,23 +627,10 @@ bool HandleRegistry::take_abandoned_call_locked(const ThreadDomain domain, Poste
     return true;
 }
 
-gui_forms::detail::ContentRun* HandleRegistry::take_content_run(const ThreadDomain domain) noexcept {
-    // begin_domain gives no slot past maximum_domains.
-    // index: a domain's value is its slot plus one
-    std::atomic<gui_forms::detail::ContentRun*>& held = content_runs_[domain.value - 1U];
-    gui_forms::detail::ContentRun* const result = held.exchange(nullptr, std::memory_order_seq_cst);
-    return result;
-}
-
 // The domain is marked let go in the lock-free table first, so its objects
 // answer stale at once whoever holds the lock; the bookkeeping follows,
 // now if the lock is free, else at a later turn (finish_let_go).
 void HandleRegistry::abandon_domain(const ThreadDomain domain) noexcept {
-    // Before the domain's slot can be given to another domain.
-    gui_forms::detail::ContentRun* const run = take_content_run(domain);
-    if (run != nullptr) {
-        (*run).let_go();
-    }
     domain_let_go_[domain.value - 1U].store(1U, std::memory_order_seq_cst);
     let_go_work_.store(true, std::memory_order_seq_cst);
     finish_let_go();

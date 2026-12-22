@@ -96,14 +96,15 @@ at any instruction, is gone from .NET.
   container process storage wherever it grows.
   `detail::library_allocate(size, alignment, MemoryScope::process)` is the
   raw form.
-- **Handles of a killed run.** A sub-surface built through the C ABI owns
-  the objects and the GUI.Drawing handles its thread makes; a content
-  program, in C or C++, owns the GUI.Drawing handles its thread makes. When
-  the run is killed, crashes or is let go, those handles answer
-  `GF_STATUS_STALE_HANDLE` and `GD_ERROR_STALE_HANDLE`; the objects behind
-  them are not destroyed, since their memory goes with the run's arena.
-  When the run ends by itself, a sub-surface's objects are destroyed on its
-  thread, and GUI.Drawing handles stay valid until they are released.
+- **Handles of a killed run.** Content on a ManagedThread, in C or C++,
+  owns the GUI.Drawing handles its thread makes, whether it is a
+  sub-surface's content or a content program; a sub-surface built through
+  the C ABI also owns the objects its thread makes. When the run is killed,
+  crashes or is let go, those handles answer `GD_ERROR_STALE_HANDLE` and
+  `GF_STATUS_STALE_HANDLE`; the objects behind them are not destroyed,
+  since their memory goes with the run's arena. When the run ends by
+  itself, a sub-surface's objects are destroyed on its thread, and
+  GUI.Drawing handles stay valid until they are released.
 - **Out of scope.** A ManagedThread guards against content that hangs,
   spins or faults, not against content that writes where it must not. A
   host lock it takes outside STXlib (a `std::mutex`, a lock inside a
