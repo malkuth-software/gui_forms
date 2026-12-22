@@ -2,12 +2,11 @@
 
 #include "abi_callback_failure.hpp"
 
-#include "abi_calling_thread.hpp"
-
 #include "../../../core/diagnostics/shadow_frames/shadow_frame_records.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
@@ -17,6 +16,7 @@
 #include <stxlib/threads.hpp>
 #include <stxlib/types.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <new>
 #include <span>
@@ -231,7 +231,7 @@ FailureHome* calling_stream_home() noexcept {
     if (stream == nullptr) {
         return nullptr;
     }
-    const std::uint64_t thread = calling_thread_number();
+    const std::uint64_t thread = stxlib::current_thread().value();
     while (stream != nullptr) {
         if ((*stream).process_thread.load(std::memory_order_acquire) == thread ||
             (*stream).notice_thread.load(std::memory_order_acquire) == thread) {
@@ -480,7 +480,7 @@ bool finished_home(const ComponentHome& entry) noexcept {
 } // namespace
 
 std::shared_ptr<FailureHome> make_component_home(const std::shared_ptr<Component>& component) {
-    std::shared_ptr<FailureHome> made = std::make_shared<FailureHome>();
+    std::shared_ptr<FailureHome> made = detail::make_library_shared<FailureHome>();
     ComponentHomes& known = component_homes();
     const stxlib::ScopedLock lock(known.mutex);
     // Finished homes leave here, so the list holds the contents alive now
@@ -580,7 +580,7 @@ void close_stream_home(StreamHome& stream) noexcept {
 
 StreamCallbackScope::StreamCallbackScope(std::atomic<std::uint64_t>& thread) noexcept
     : thread_(thread), previous_(thread.load(std::memory_order_relaxed)) {
-    thread_.store(calling_thread_number(), std::memory_order_release);
+    thread_.store(stxlib::current_thread().value(), std::memory_order_release);
 }
 
 StreamCallbackScope::~StreamCallbackScope() {
@@ -592,9 +592,8 @@ StreamCallbackScope::~StreamCallbackScope() {
 
 void FailureText::append(const std::string_view text) noexcept {
     const std::size_t length = utf8_prefix_length(text, bytes.size() - size);
-    if (length != 0U) {
-        std::memcpy(bytes.data() + size, text.data(), length);
-    }
+    const std::span<char> left = std::span<char>(bytes).subspan(size);
+    std::copy_n(text.begin(), length, left.begin());
     size += static_cast<std::uint32_t>(length);
 }
 
@@ -632,7 +631,7 @@ void write_number_part(const std::uint64_t value) noexcept {
         digits[first] = static_cast<char>('0' + static_cast<int>(left % 10U));
         left = left / 10U;
     } while (left != 0U);
-    write_text_part(std::string_view(digits.data() + first, digits.size() - first));
+    write_text_part(std::string_view(digits.data(), digits.size()).substr(first));
 }
 
 void write_labelled(const std::string_view label, const std::string_view text) noexcept {

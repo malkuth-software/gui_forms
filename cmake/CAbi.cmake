@@ -129,7 +129,6 @@ add_library(gui_forms_abi_objects OBJECT
     src/abi/stable/entry/abi_entry.cpp
     src/abi/stable/events/abi_event_fields.cpp
     src/abi/stable/failure/abi_callback_failure.cpp
-    src/abi/stable/failure/abi_calling_thread.cpp
     src/abi/stable/failure/abi_failure.cpp
     src/abi/stable/registry/abi_registry.cpp
     src/abi/stable/schema/abi_create_with.cpp

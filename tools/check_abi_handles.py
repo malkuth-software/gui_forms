@@ -9,7 +9,7 @@ lexically from the C headers and src/abi:
 
 1. Every `void*` in include/gui_forms/c/*.h is classified in KINDS below:
    a client's own pointer the library hands back unread (`context`,
-   `instance`), a caller's buffer the library fills (`table`), or a token
+   `instance`, a parked failure's `owner` and `exception`), a caller's buffer the library fills (`table`), or a token
    the library issues. An unclassified one fails, so a new pointer in the
    ABI is a decision, not a default.
 2. No handle typedef in those headers is a pointer: handles are integers
@@ -37,6 +37,8 @@ ISSUED_TOKEN = "issued token"
 KINDS = {
     "context": CLIENT_POINTER,
     "instance": CLIENT_POINTER,
+    "owner": CLIENT_POINTER,
+    "exception": CLIENT_POINTER,
     "table": CALLER_BUFFER,
     "reply": ISSUED_TOKEN,
     "text": ISSUED_TOKEN,

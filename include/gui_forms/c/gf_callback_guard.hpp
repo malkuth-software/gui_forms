@@ -58,7 +58,7 @@ namespace guard_detail {
 
 // Its address names this module: a failure goes back only to the module that
 // parked it.
-GF_GUARD_MODULE_LOCAL inline char module_owner = 0;
+GF_GUARD_MODULE_LOCAL inline constexpr char module_owner = 0;
 
 // The last exception settle rethrew on this thread, and its report. Kept so
 // that an exception crossing several callbacks keeps its first report, and
@@ -71,20 +71,18 @@ GF_GUARD_MODULE_LOCAL inline thread_local Taken last_taken{};
 
 using WriteReport = gf_status (GF_CALL*)(uint64_t report);
 
-struct TerminateChain final {
-    std::atomic<bool> installed{false};
-    std::atomic<std::terminate_handler> previous{nullptr};
-    std::atomic<WriteReport> write{nullptr};
-};
-GF_GUARD_MODULE_LOCAL inline GF_GUARD_TERMINATE_SCOPE TerminateChain terminate_chain{};
+// The terminate handler write_report installs, and what it calls.
+GF_GUARD_MODULE_LOCAL inline GF_GUARD_TERMINATE_SCOPE std::atomic<bool> terminate_installed{false};
+GF_GUARD_MODULE_LOCAL inline GF_GUARD_TERMINATE_SCOPE std::atomic<std::terminate_handler> terminate_previous{nullptr};
+GF_GUARD_MODULE_LOCAL inline GF_GUARD_TERMINATE_SCOPE std::atomic<WriteReport> terminate_write{nullptr};
 
 [[noreturn]] GF_GUARD_MODULE_LOCAL inline void report_and_terminate() {
-    const WriteReport write = terminate_chain.write.load(std::memory_order_acquire);
+    const WriteReport write = terminate_write.load(std::memory_order_acquire);
     const std::exception_ptr current = std::current_exception();
     if (write != nullptr && last_taken.report != 0u && current != nullptr && current == last_taken.exception) {
         static_cast<void>(write(last_taken.report));
     }
-    const std::terminate_handler previous = terminate_chain.previous.load(std::memory_order_acquire);
+    const std::terminate_handler previous = terminate_previous.load(std::memory_order_acquire);
     if (previous != nullptr) {
         previous();
     }
@@ -95,11 +93,11 @@ GF_GUARD_MODULE_LOCAL inline GF_GUARD_TERMINATE_SCOPE TerminateChain terminate_c
 // never removed: a rethrown exception may end the process long after run
 // returned.
 GF_GUARD_MODULE_LOCAL inline void install_terminate_report(const WriteReport write) noexcept {
-    terminate_chain.write.store(write, std::memory_order_release);
-    if (terminate_chain.installed.exchange(true, std::memory_order_acq_rel)) {
+    terminate_write.store(write, std::memory_order_release);
+    if (terminate_installed.exchange(true, std::memory_order_acq_rel)) {
         return;
     }
-    terminate_chain.previous.store(std::set_terminate(&report_and_terminate), std::memory_order_release);
+    terminate_previous.store(std::set_terminate(&report_and_terminate), std::memory_order_release);
 }
 
 GF_GUARD_MODULE_LOCAL inline void GF_CALL drop_exception(void* const exception) {

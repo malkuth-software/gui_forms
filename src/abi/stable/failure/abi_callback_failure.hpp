@@ -205,13 +205,12 @@ void deliver_ended_failures() noexcept;
 void deliver_failure(FailureHome& home) noexcept;
 
 // An audio stream's place, found by the thread its callback runs on: the
-// device's thread has no library call under way and its thread-local storage
-// is not touched while its callbacks succeed. The places are made as streams
+// device's thread has no library call under way. The places are made as streams
 // open, reused as they close and never freed, so callback_failed walks their
 // list without a lock.
 struct StreamHome final {
     FailureHome home{};
-    // calling_thread_number while the stream's process, or its changed, runs;
+    // The thread's identity while the stream's process, or its changed, runs;
     // else zero. Apart, since the two may run on two threads at once.
     std::atomic<std::uint64_t> process_thread{0U};
     std::atomic<std::uint64_t> notice_thread{0U};

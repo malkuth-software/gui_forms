@@ -959,8 +959,32 @@
     },
     {
       "type": "gf_abi::dispatch",
+      "member": "callback_failed",
+      "constraints": "Requires not_null(failure), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails invalid_argument (code: struct_size below 72, reserved not zero, or owner or drop null), unchanged; invalid_state (GF_STATUS_INVALID_STATE outside a callback, or where no later call could return the failure.), unchanged. Thread: any.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
+      "member": "failure_route",
+      "constraints": "Requires not_null(route), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
       "member": "run_pending",
       "constraints": "Requires not_null(invoked), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
+      "member": "take_callback_failure",
+      "constraints": "Requires not_null(owner) and not_null(exception), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (GF_STATUS_NOT_FOUND when the last call left no failure, or one another owner made.), unchanged. Thread: any.",
+      "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
+    },
+    {
+      "type": "gf_abi::dispatch",
+      "member": "write_failure_report",
+      "constraints": "Fails not_found (GF_STATUS_NOT_FOUND for a report never made or no longer kept.), unchanged. Thread: any.",
       "declaration": "include/gui_forms/c/gf_abi_dispatch.ic.toml"
     },
     {

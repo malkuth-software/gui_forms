@@ -139,20 +139,15 @@ private:
     gf_audio_block_answer call_process(const gf_audio_block& record, const float* const in,
                                        float* const out) noexcept {
         const StreamCallbackScope running(place_.process_thread);
-        try {
-            const gf_audio_block_answer answer = callbacks_.process(callbacks_.context, &record, in, out);
-            return answer;
-        } catch (...) {
-            gui_forms::detail::fail_fast_at_gate("audio.process");
-        }
+        const gf_audio_block* const block = &record;
+        const gf_audio_block_answer answer = gui_forms::detail::call_object_failing_fast(
+            "audio.process", callbacks_.process, callbacks_.context, block, in, out);
+        return answer;
     }
     void call_changed(const gf_audio_notice& record) noexcept {
         const StreamCallbackScope running(place_.notice_thread);
-        try {
-            callbacks_.changed(callbacks_.context, &record);
-        } catch (...) {
-            gui_forms::detail::fail_fast_at_gate("audio.changed");
-        }
+        const gf_audio_notice* const notice = &record;
+        gui_forms::detail::call_object_failing_fast("audio.changed", callbacks_.changed, callbacks_.context, notice);
     }
 
     gf_audio_stream_callbacks callbacks_;

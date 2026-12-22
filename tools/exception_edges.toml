@@ -118,6 +118,14 @@ path = "include/gui_forms/detail/fail_fast_gate.*"
 function = "(?!.*operator\\(\\)$)(?!(gui_forms::detail::)?(rethrow_delivered|call_object_relaying)$).*"
 kind = "gate"
 
+# The client's side of the C ABI, compiled into the client: a callback's body,
+# whose exception is parked with the library or, with nobody to take it,
+# passed on to the gate around the callback.
+[[edge]]
+path = "include/gui_forms/c/gf_callback_guard.hpp"
+function = "(?:.*::)?(?:run|answer)"
+kind = "gate"
+
 # -- the C ABI: every entry translates an exception into a status ---------
 #
 # The edge is the exported C entry points and the handlers they call, not

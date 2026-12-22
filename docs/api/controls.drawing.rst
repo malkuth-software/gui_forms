@@ -1831,6 +1831,10 @@ Related types
 
       Called on the sub-surface's thread with the update a configuration carried, after the configuration is applied and before its input, posted work and flush: the frame published at that content epoch shows the update. An exception stops the sub-surface as failed. The base ignores updates.
 
+   .. cpp:function:: virtual void turn_finished()
+
+      Called on the sub-surface's thread at the end of every turn of its loop, after the turn's frame. An exception stops the sub-surface as failed: how a content ends its own sub-surface. The base does nothing.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: SubSurfaceContentUpdate
