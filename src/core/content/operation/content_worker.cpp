@@ -534,6 +534,10 @@ ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept
             abandon();
         }
     }
+    if (thread_ && (*thread_).managed_run && done() && !condemned_by_owner()) {
+        // The program ended by itself: the run has only to return.
+        detail::await_managed_return((*thread_).managed);
+    }
     const ContentWorkerState result = state();
     return result;
 }
