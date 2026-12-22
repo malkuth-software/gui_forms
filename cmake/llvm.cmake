@@ -374,6 +374,24 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         endif()
     endforeach()
 endif()
+# LLVM 23's post-register-allocation machine sinking can move a copy into a
+# landing pad, over the exception pointer, and the catch then crashes
+# (llvm/llvm-project#224802, fixed in LLVM 24 and in our gf2 package). A
+# compiler without the fix compiles C++ without that pass; flags given on
+# the command line, or cached by an older tree, get the switch once. Windows'
+# C++ ABI has no landing pads.
+if(NOT _gf_in_try_compile AND NOT CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT CMAKE_HOST_WIN32)
+    execute_process(COMMAND "${_gf_clangxx}" --version OUTPUT_VARIABLE _gf_clang_version ERROR_QUIET)
+    if(_gf_clang_version MATCHES "clang version 23\\." AND NOT _gf_clang_version MATCHES "^gf([2-9]|[1-9][0-9]+) ")
+        foreach(_gf_variable IN ITEMS CMAKE_CXX_FLAGS CMAKE_OBJCXX_FLAGS)
+            string(APPEND ${_gf_variable}_INIT " -mllvm -disable-postra-machine-sink")
+            if(DEFINED CACHE{${_gf_variable}} AND NOT "$CACHE{${_gf_variable}}" MATCHES "-disable-postra-machine-sink")
+                set(${_gf_variable} "$CACHE{${_gf_variable}} -mllvm -disable-postra-machine-sink" CACHE STRING
+                    "Flags without post-RA machine sinking (llvm.cmake)" FORCE)
+            endif()
+        endforeach()
+    endif()
+endif()
 # The same for lld: a link variable given on the command line (or cached
 # by a tree configured before lld was pinned) gets the lld flags appended
 # once, until it names --ld-path. llvm-check-linker.cmake refuses a tree
