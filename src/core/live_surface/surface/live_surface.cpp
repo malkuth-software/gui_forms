@@ -65,6 +65,12 @@ std::shared_ptr<LiveSurface> LiveSurface::create(
     if (!detail::valid_live_surface_description(description)) {
         return {};
     }
+    // A surface is shared between a producer, which may be a ManagedThread,
+    // and its presenters: its state, buffers and wake lists are the process
+    // heap's, whoever makes them (docs/user/managed-threads.md, "What leaves
+    // a run is the process heap's"), here and in every call below that
+    // replaces one.
+    const detail::ProcessMemoryScope process_scope{};
     std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = gui_forms::detail::make_library_shared<detail::LiveSurfaceState>();
     (*state).description = description;
     (*state).presentation_region = detail::full_live_surface_damage(description);
@@ -105,6 +111,7 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
             return true;
         }
     }
+    const detail::ProcessMemoryScope process_scope{};
     std::vector<std::shared_ptr<detail::LiveSurfaceBuffer>> replacement(
         description.buffer_count);
     for (std::shared_ptr<gui_forms::detail::LiveSurfaceBuffer>& buffer : replacement) {
@@ -379,6 +386,7 @@ LiveSurfaceWakeConnection LiveSurface::connect_presentation_wake(
     if (!state_ || !wake) {
         return {};
     }
+    const detail::ProcessMemoryScope process_scope{};
     std::shared_ptr<gui_forms::detail::LiveSurfaceWake> connection = gui_forms::detail::make_library_shared<detail::LiveSurfaceWake>();
     (*connection).callback = std::move(wake);
     {
@@ -443,6 +451,7 @@ LiveSurfaceWakeConnection LiveSurface::connect_presented_wake(std::function<void
     if (!state_ || !wake) {
         return {};
     }
+    const detail::ProcessMemoryScope process_scope{};
     std::shared_ptr<gui_forms::detail::LiveSurfaceWake> connection = gui_forms::detail::make_library_shared<detail::LiveSurfaceWake>();
     (*connection).callback = std::move(wake);
     {

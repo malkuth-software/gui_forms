@@ -1,6 +1,7 @@
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 
 #include "../state/live_surface_state.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <cstdint>
 #include <stxlib/threads.hpp>
@@ -38,6 +39,9 @@ void LiveSurfaceWakeConnection::disconnect() noexcept {
     }
     (*wake_).connected.store(false, std::memory_order_release);
     if (const std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = state_.lock()) {
+        // The new lists stay with the surface: the process heap's, though a
+        // ManagedThread disconnects as its run ends (LiveSurface::create).
+        const detail::ProcessMemoryScope process_scope{};
         const stxlib::ScopedLock lock((*state).mutex);
         // A new list for each, made without throwing (LiveSurfaceWakeList::
         // remove). The wake is already out (connected is false, and readers
