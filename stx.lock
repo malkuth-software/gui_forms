@@ -113,6 +113,7 @@
 # ad1f50b (claude/windows-stx) is 535cbdc with STXlib b55725e: STXlib's own exception
 # runtime on macOS, Linux and, with a compiler that has the stx target, Windows.
 # 67bb13d is ad1f50b with STXlib 96da177: the exception runtime's landing after pushed arguments (x86-64 Linux).
+# c60a74c (claude/fold-2026-12-22) is stx main with STXlib's fold of 2026-12-22.
 [stx]
 repository = "malkuth-software/stx"
-commit = "67bb13dcd8d0b943994c9d5838170dd00e7dbc9a"
+commit = "c60a74c7d388398031a8d02931b3236b364ccd27"
