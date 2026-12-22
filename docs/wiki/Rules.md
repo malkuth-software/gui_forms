@@ -36,4 +36,4 @@ const gf::RuleAddResult added = window.rules().add(rule);   // added.token, or a
 
 Form documents hold no rules. The C ABI has `GF_TABLE_RULES`.
 
-Full page: [Rules](https://gui-forms.readthedocs.io/en/latest/user/rules.html).
+Full page: [Rules](https://gui-forms.readthedocs.io/user/rules.html).

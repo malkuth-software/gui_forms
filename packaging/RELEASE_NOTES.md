@@ -573,7 +573,7 @@ are kept.
   `urn:gui-forms:form:1` namespace; each object is an element named by its
   type, with its stable ID in `id`. A document in the earlier syntax is
   refused (E821, `form_xml_invalid`). See
-  [Forms](https://gui-forms.readthedocs.io/en/latest/user/forms.html).
+  [Forms](https://gui-forms.readthedocs.io/user/forms.html).
 - **Form documents bind with `<bind>` elements.** A property is bound by a
   child element, `<bind property="checked" to="autosave"/>`, with `field`,
   `mode`, `update` and `converter` as its attributes. The `bind(...)`
@@ -648,7 +648,7 @@ are kept.
   `key_press`, `key_up` (KeyPreview) and the raw `key_state_changed` on
   windows; `Window::is_key_down`. `KeyEventArgs` carries the Windows Forms
   key code, the physical key and the scan code. See
-  [Input and focus](https://gui-forms.readthedocs.io/en/latest/user/input-and-focus.html#key-events).
+  [Input and focus](https://gui-forms.readthedocs.io/user/input-and-focus.html#key-events).
 - **Composite focus:** focusing a combo box, an up-down control, a masked
   box, a token box or a search field puts the caret in its edit part
   (`Control::focus_target`). The composite is the active control.
@@ -658,7 +658,7 @@ are kept.
   a modal window over it closes.
 - Relative pointer mode, with raw motion, confinement and warping where the
   host offers them. See
-  [Relative pointer mode](https://gui-forms.readthedocs.io/en/latest/user/relative-pointer.html).
+  [Relative pointer mode](https://gui-forms.readthedocs.io/user/relative-pointer.html).
 - The user's locale is read from the host on macOS, Windows and Linux.
 
 #### Windows and hosts
@@ -679,10 +679,10 @@ are kept.
   them on the command line.
 - **The window band:** per-edge reservations, color roles, cycling and
   textures, the control border as schema properties, and window shaping.
-  See [The window band](https://gui-forms.readthedocs.io/en/latest/user/window-band.html).
+  See [The window band](https://gui-forms.readthedocs.io/user/window-band.html).
 - **One presentation layer** on every host, with host scroll copies; a
   window stays off screen until its first frame is painted, on macOS and
-  X11. See [Presentation](https://gui-forms.readthedocs.io/en/latest/user/presentation.html).
+  X11. See [Presentation](https://gui-forms.readthedocs.io/user/presentation.html).
 - The business card, which shows the program's identity
   (`application.set_program_identity` in the C ABI), and the diagnostic
   overlay's counters card.
@@ -740,13 +740,13 @@ are kept.
   ABI and C#.
 - Application font families: a program loads its own families for its
   composites and sub-surfaces; stock controls and themes never draw them.
-  See [Application font families](https://gui-forms.readthedocs.io/en/latest/user/app-fonts.html).
+  See [Application font families](https://gui-forms.readthedocs.io/user/app-fonts.html).
 - **Styled text runs in TextBox:** decoration layers over a multiline box's
   text, for syntax highlighting, diagnostics and search matches. Each layer
   gives byte ranges a theme ink or a color, a weight, italics, an underline
   or squiggle, and a background. They follow every edit and undo. A color
   change repaints only the affected rows. See
-  [Styled text](https://gui-forms.readthedocs.io/en/latest/user/styled-text.html).
+  [Styled text](https://gui-forms.readthedocs.io/user/styled-text.html).
 - Paragraph layout, with glyph runs as output and `Painter::draw_glyph_runs`.
 - Greedy wrapping measures each segment once, so a max-content measure of a
   long paragraph does not reshape it for every candidate break.
@@ -767,7 +767,7 @@ are kept.
   and auto-generated columns. TreeListView shows virtual rows over a
   height-indexed tree.
 - Composite controls written as `.control` documents and named in form
-  documents. See [Forms](https://gui-forms.readthedocs.io/en/latest/user/forms.html).
+  documents. See [Forms](https://gui-forms.readthedocs.io/user/forms.html).
 - The help system: help lines, help bodies and keywords in each control's
   text record, stand-alone topics, HelpBook and its CHM-shaped viewer and
   window, search, F1 and What's This, and a print layout.
@@ -879,7 +879,7 @@ are kept.
   draws the text and GUI.Forms supplies the caret, input, undo and
   accessibility; hosted content, the content program in its own process, on
   macOS, Linux and Windows (`GUIForms::HostedClient`). See
-  [Content surfaces](https://gui-forms.readthedocs.io/en/latest/user/content-surfaces.html).
+  [Content surfaces](https://gui-forms.readthedocs.io/user/content-surfaces.html).
 
 #### Library and consumers
 
