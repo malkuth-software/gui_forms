@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+# A Mac's own build. A cross build on a Mac takes its target from the toolchain
+# file (cmake/llvm-linux.cmake, STXlib's cmake/macos-from-linux.cmake).
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT STXMAC_ARCH AND NOT GUI_FORMS_LINUX_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Minimum supported macOS")
     set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Supported Apple architecture")
     if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
@@ -70,9 +72,10 @@ if(EMSCRIPTEN)
     set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
-# A FreeBSD build is always a cross build (cmake/llvm-freebsd.cmake): the Clang
+# A FreeBSD build is always a cross build (cmake/llvm-freebsd.cmake), and a Linux
+# build from a sysroot is one on any host (cmake/llvm-linux.cmake): the Clang
 # plugin passes load into the build host's LLVM, so they are built for no target.
-if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND CMAKE_CROSSCOMPILING)
+if(CMAKE_CROSSCOMPILING AND (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
     set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()

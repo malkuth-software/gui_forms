@@ -48,13 +48,20 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # Link maps: lld-link's /lldmap on Windows (GUI_FORMS_LINK_MAP,
 # cmake/llvm-windows-msvc-own.cmake); here the same evidence is
 # -Wl,-Map=<file> for ld.lld and -Wl,-map,<file> for ld64.lld.
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+# What the build is for decides the linker, the SDK and the runtime: the
+# target a cross toolchain file named before including this one, else the host.
+if(CMAKE_SYSTEM_NAME)
+    set(_gf_target_system "${CMAKE_SYSTEM_NAME}")
+else()
+    set(_gf_target_system "${CMAKE_HOST_SYSTEM_NAME}")
+endif()
+if(_gf_target_system STREQUAL "Darwin")
     set(_gf_lld_name ld64.lld)
 else()
     set(_gf_lld_name ld.lld)
 endif()
 get_property(_gf_in_try_compile GLOBAL PROPERTY IN_TRY_COMPILE)
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
+if(_gf_target_system STREQUAL "Darwin" AND NOT _gf_in_try_compile)
     foreach(_gf_lld_variable GUI_FORMS_LLD HARNESS_LLD)
         if(DEFINED ENV{${_gf_lld_variable}})
             message(FATAL_ERROR "${_gf_lld_variable} is set in the environment ($ENV{${_gf_lld_variable}}); macOS "
@@ -109,7 +116,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
     file(TO_CMAKE_PATH "${_gf_pinned_lld_path}" GUI_FORMS_LLD)
 elseif(NOT GUI_FORMS_LLD AND DEFINED ENV{GUI_FORMS_LLD})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLD}" GUI_FORMS_LLD)
-elseif(NOT GUI_FORMS_LLD AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND DEFINED ENV{HARNESS_LLD})
+elseif(NOT GUI_FORMS_LLD AND NOT _gf_target_system STREQUAL "Darwin" AND DEFINED ENV{HARNESS_LLD})
     file(TO_CMAKE_PATH "$ENV{HARNESS_LLD}" GUI_FORMS_LLD)
 endif()
 if(NOT GUI_FORMS_LLD)
@@ -165,7 +172,7 @@ if(NOT DEFINED CMAKE_PROJECT_INCLUDE)
     set(CMAKE_PROJECT_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/llvm-check-linker.cmake")
 endif()
 
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+if(_gf_target_system STREQUAL "Darwin")
     # The macOS SDK is pinned to 15 (owner ruling, 2026-12-04): the newest SDK
     # (26 on a current Xcode) gives programs the macOS 26 window design. The
     # rule is template_harness's, not a copy of it: its
@@ -278,7 +285,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "${_gf_link}")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "${_gf_link}")
     set(GUI_FORMS_STATIC_CXX_RUNTIME OFF CACHE BOOL "The C++ runtime is linked statically (cmake/llvm.cmake)" FORCE)
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+elseif(_gf_target_system STREQUAL "Linux" OR _gf_target_system STREQUAL "FreeBSD")
     # Linux builds against LLVM's libc++ 23 and libc++abi, as macOS and
     # Windows do (owner decision, 2026-11-15), and links them statically,
     # with LLVM's unwinder: a shipped program depends on no C++ runtime
@@ -316,8 +323,9 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     # (1325 warnings a Linux build); the link flags keep it.
     set(_gf_cxx "-nostdinc++ -isystem \"${_gf_runtime}/include/c++/v1\"")
     set(_gf_link "${_gf_use_lld} -stdlib=libc++ -nostdlib++")
-    # musl is the build host's own C library, so a FreeBSD target (cmake/llvm-freebsd.cmake,
-    # cross-compiled here) never reads the probe; its runtime must be one built for FreeBSD.
+    # musl is looked for where the target's C library is: the host's root, or the
+    # sysroot. A FreeBSD target (cmake/llvm-freebsd.cmake) never reads the probe; its
+    # runtime must be one built for FreeBSD.
     set(_gf_musl_loader "")
     if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
         file(READ "${_gf_runtime}/runtime-manifest.json" _gf_runtime_manifest)
@@ -326,7 +334,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
                                 "links libc++ 23 built for the target (llvm-23.1.7-freebsd-<processor>)")
         endif()
     else()
-        file(GLOB _gf_musl_loader "/lib/ld-musl-*.so.1")
+        file(GLOB _gf_musl_loader "${CMAKE_SYSROOT}/lib/ld-musl-*.so.1")
     endif()
     if(_gf_musl_loader)
         string(APPEND _gf_link " -rtlib=compiler-rt -unwindlib=none")
