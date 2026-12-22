@@ -11,7 +11,6 @@ src/abi/stable/failure/abi_callback_failure.cpp reports
 src/abi/stable/failure/abi_failure.cpp current_thread_failure
 src/abi/stable/registry/abi_registry.cpp registry_end
 src/abi/stable/registry/abi_registry.cpp slot_message
-src/abi/stable/windows/abi_windows_paint_endpoint.cpp registry
 src/core/allocation/allocation_sites/allocation_sites.cpp ordered
 src/core/allocation/allocation_sites/allocation_sites.cpp tables
 src/core/allocation/statistics/allocation_statistics.cpp shared_counts
