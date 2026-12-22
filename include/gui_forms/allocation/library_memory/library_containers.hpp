@@ -97,6 +97,17 @@ using LibraryDeque = std::deque<Value, LibraryAllocator<Value>>;
 template <typename Value>
 using LibraryList = std::list<Value, LibraryAllocator<Value>>;
 
+// The containers of process structures (ProcessAllocator): their storage is
+// the process heap's wherever they grow.
+template <typename Value>
+using ProcessVector = std::vector<Value, ProcessAllocator<Value>>;
+using ProcessString = std::basic_string<char, std::char_traits<char>, ProcessAllocator<char>>;
+template <typename Key, typename Mapped, typename Hash = std::hash<Key>, typename Equal = std::equal_to<Key>>
+using ProcessUnorderedMap =
+    std::unordered_map<Key, Mapped, Hash, Equal, ProcessAllocator<std::pair<const Key, Mapped>>>;
+template <typename Value>
+using ProcessDeque = std::deque<Value, ProcessAllocator<Value>>;
+
 // The deleter of LibraryUnique: destroys the object and releases its block
 // to the library seam. A deleter of a base accepts a derived owner's; for a
 // polymorphic type the block is found from the most-derived object, so a

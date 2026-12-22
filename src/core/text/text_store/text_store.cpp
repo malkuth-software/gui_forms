@@ -163,6 +163,50 @@ void apply_offset_splice(std::vector<std::uint32_t> &offsets,
   }
 }
 
+// Whether a grapheme boundary lies at `position` (0 < position < size)
+// that no text before it and no text after it can move: the scalars on its
+// two sides are printable ASCII, which no grapheme rule joins (none is an
+// Extend, SpacingMark, ZWJ, Prepend, regional indicator, pictographic or
+// conjunct scalar), and every rule that looks back through a run (emoji
+// sequences, regional indicator pairs, conjuncts) stops at one. Analysis
+// that starts or ends there leaves the boundaries outside it unchanged.
+[[nodiscard]] bool printable_ascii(char byte) noexcept {
+  const unsigned char value = static_cast<unsigned char>(byte);
+  return value >= 0x20U && value <= 0x7eU;
+}
+
+[[nodiscard]] bool context_safe_point(std::string_view text, std::size_t position) noexcept {
+  const bool safe = position > 0U && position < text.size() && printable_ascii(text[position - 1U]) &&
+                    printable_ascii(text[position]);
+  return safe;
+}
+
+// The safe point nearest before `start` (whose byte the edit leaves alone),
+// at least `floor` (a line start, itself safe); `floor` when there is none.
+[[nodiscard]] std::size_t context_start_before(std::string_view text, std::size_t floor,
+                                               std::size_t start) noexcept {
+  std::size_t position = start;
+  while (position > floor + 1U) {
+    --position;
+    if (context_safe_point(text, position)) {
+      return position;
+    }
+  }
+  return floor;
+}
+
+// The safe point nearest after `end` (the byte before it left alone), below
+// `ceiling` (the next line start or the text's end); `ceiling` when none.
+[[nodiscard]] std::size_t context_end_after(std::string_view text, std::size_t end,
+                                            std::size_t ceiling) noexcept {
+  for (std::size_t position = end + 1U; position < ceiling; ++position) {
+    if (context_safe_point(text, position)) {
+      return position;
+    }
+  }
+  return ceiling;
+}
+
 } // namespace
 
 struct TextStore::Metadata final {
@@ -353,8 +397,15 @@ TextEditResult TextStore::replace(Utf8Range range, std::string_view replacement,
     }
     const std::size_t next_line = detail::upper_bound_index(
         std::span<const std::uint32_t>(line_starts_), end);
-    const std::size_t region_old_end =
+    const std::size_t line_end =
         next_line == line_starts_.size() ? old_size : line_starts_[next_line];
+    // Narrowed within the line to the edit's grapheme context: the nearest
+    // safe points around it (context_safe_point), so a keystroke in a long
+    // line analyses the clusters near it, not the whole line. A line with
+    // none (no two printable ASCII scalars side by side) keeps the line.
+    const std::size_t line_start = region_start;
+    region_start = context_start_before(text_, line_start, start);
+    const std::size_t region_old_end = context_end_after(text_, end, line_end);
     const bool region_reaches_end = region_old_end == old_size;
     const std::size_t region_new_end =
         region_old_end - removed_bytes + replacement.size();
@@ -395,13 +446,19 @@ TextEditResult TextStore::replace(Utf8Range range, std::string_view replacement,
       if (!region_reaches_end) {
         region_content_ends = region_content_ends.first(region_content_ends.size() - 1U);
       }
+      // analyze() opens a line at the region's start; that is a line start
+      // only where the region starts at one (not a safe point mid-line).
+      std::span<const std::size_t> region_line_starts = region.line_starts;
+      if (region_start != line_start) {
+        region_line_starts = region_line_starts.subspan(1U);
+      }
       const std::span<const std::uint32_t> old_starts(line_starts_);
       const std::span<const std::uint32_t> old_ends(line_content_ends_);
       const std::span<const std::uint32_t> old_boundaries(grapheme_boundaries_);
       const OffsetSplice starts{
           detail::lower_bound_index(old_starts, region_start),
           detail::upper_bound_index(old_starts, region_old_end),
-          region.line_starts, region_start};
+          region_line_starts, region_start};
       const OffsetSplice ends{
           detail::lower_bound_index(old_ends, region_start),
           region_reaches_end ? old_ends.size()
@@ -512,6 +569,10 @@ Utf8Offset TextStore::utf8_offset(Utf16Offset position) const {
     ++rejected_position_query_count_;
     throw std::out_of_range("GUI.Forms UTF-16 position exceeds text length");
   }
+  // All ASCII: one byte, one unit.
+  if (utf16_units_ == text_.size()) {
+    return Utf8Offset(position.value());
+  }
   std::size_t offset = 0;
   std::size_t units = 0;
   while (offset < text_.size() && units < position.value()) {
@@ -533,6 +594,10 @@ Utf8Offset TextStore::utf8_offset(ScalarIndex position) const {
     ++rejected_position_query_count_;
     throw std::out_of_range("GUI.Forms scalar position exceeds text length");
   }
+  // All ASCII: one byte, one scalar.
+  if (scalar_count_ == text_.size()) {
+    return Utf8Offset(position.value());
+  }
   std::size_t offset = 0;
   for (std::size_t scalar = 0; scalar < position.value(); ++scalar) {
     offset += decode_valid(text_, offset).bytes;
@@ -550,6 +615,9 @@ Utf8Offset TextStore::utf8_offset(GraphemeIndex position) const {
 
 Utf16Offset TextStore::utf16_offset(Utf8Offset position) const {
   validate_position(position);
+  if (utf16_units_ == text_.size()) {
+    return Utf16Offset(position.value());
+  }
   std::size_t offset = 0;
   std::size_t units = 0;
   while (offset < position.value()) {
@@ -562,6 +630,9 @@ Utf16Offset TextStore::utf16_offset(Utf8Offset position) const {
 
 ScalarIndex TextStore::scalar_index(Utf8Offset position) const {
   validate_position(position);
+  if (scalar_count_ == text_.size()) {
+    return ScalarIndex(position.value());
+  }
   std::size_t offset = 0;
   std::size_t scalars = 0;
   while (offset < position.value()) {

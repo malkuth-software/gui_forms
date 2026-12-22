@@ -223,7 +223,10 @@ struct GUI_FORMS_API DataGridViewCellsTextRequest final {
 // sub-surfaces decision 3(a): a model the sub-surface's thread owns): the
 // application's model of the rows' text, moved to the region's thread with
 // its content (DataGridView::set_cells_text_provider) and called only
-// there, once per snapshot that has provided cells. The UI thread then
+// there, once per snapshot that has provided cells. It is the program's
+// code, so a region with a provider runs on a ManagedThread
+// (DataGridViewCellsContent::execution): a provider that hangs or faults
+// kills the region, never the application. The UI thread then
 // neither asks DataGridViewCellValueProvider::cell_value nor raises
 // cell_formatting for those cells; it still does for the cells semantics,
 // the editor and the application read through the grid. The provider is
@@ -262,8 +265,15 @@ public:
         : stable_id_(std::move(stable_id)), provider_(std::move(provider)) {}
     [[nodiscard]] Control::Ptr build_root() override;
     void apply_update(SubSurfaceContentUpdate& update) override;
+    // With a provider, the program's code runs here: a ManagedThread.
+    // Without one only GUI.Forms' own drawing does: a GUI.Forms thread
+    // (content_execution.hpp).
+    [[nodiscard]] ContentExecution execution() const override;
 
 private:
+    // The library's key without a provider (SubSurfaceContent).
+    [[nodiscard]] const detail::LibraryThreadKey* library_thread_key() const noexcept override;
+
     // Asks the provider for the provided cells' text, in paint order, and
     // stores the ranges in the cells. Sub-surface thread.
     void fill_provided(DataGridViewCellsSnapshot& snapshot);

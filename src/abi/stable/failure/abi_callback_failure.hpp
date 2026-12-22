@@ -1,7 +1,7 @@
 #pragma once
 
 // A client's failure inside a callback, carried around the library's frames
-// (gf_abi.h, "A callback's failure"; since 1.11). The client's wrapper
+// (gf_abi.h, "A callback's failure"; since 1.13). The client's wrapper
 // catches its own exception at the callback's edge, gives it to
 // callback_failed and returns, so nothing unwinds through the library. The
 // failure waits here until the library call the client is inside returns
@@ -159,6 +159,9 @@ public:
     // The failure kept, or an empty one. Any thread.
     [[nodiscard]] HeldFailure take() noexcept;
     [[nodiscard]] bool kept() const noexcept;
+    // Lets go of a failure nobody took without calling its drop: its thread's
+    // run was killed or crashed, and the exception may have gone with it.
+    void forget() noexcept { static_cast<void>(take()); }
     // Drops a failure nobody took and forgets that one was ever kept, for a
     // new owner of the place.
     void reset() noexcept;

@@ -7,6 +7,7 @@
 // take no lock (the text engine reads a stack for every shaped run).
 
 #include "gui_forms/typography/font_families/font_families.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
@@ -65,7 +66,7 @@ FontFamilyStackId register_font_family_stack(std::span<const FontFamilyId> famil
     }
     candidate.count = families.size();
     FontFamilyStackTable& table = stack_table();
-    const stxlib::ScopedLock lock(table.registration);
+    const gui_forms::detail::ProcessLock lock(table.registration);
     const std::size_t published = table.published.load(std::memory_order_relaxed);
     for (std::size_t index = 0U; index < published; ++index) {
         if (!(table.stacks[index] == candidate)) {

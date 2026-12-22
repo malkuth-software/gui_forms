@@ -16,7 +16,6 @@
 #include "../../controls/automation/skills/model_skills.hpp"
 
 #include "gui_forms/application/application.hpp"
-#include "gui_forms/content/hosted/hosted_program_wire.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/window.hpp"
 
@@ -72,13 +71,6 @@ public:
     // The window-ready hook (session_directory.hpp). Main thread.
     static void window_ready(void* context, SurfaceRoot& window, std::string_view stable_id,
                              const ApplicationWindowHandle& handle) noexcept;
-    // A frame's routed call (hosted_automation_hook.hpp), on the hosted
-    // host's automation thread: its window path resolved among this run's
-    // windows (frame_paths.hpp, the window step), then driven as any call.
-    // The frame's tool-list call answers the program's own tools.
-    static void hosted_call(void* context, const HostedAutomationCallRecord& call,
-                            HostedAutomationReplyRecord& reply);
-
     // ---- any thread ----
 
     // Runs one tool call to its reply: each step on the UI thread, sleeping

@@ -303,8 +303,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::veil_items_chunk(const 
     }
     const std::optional<Rect> extent = detail::paint_list_logical_extent(list, scale);
     std::shared_ptr<detail::DisplayChunk> chunk = gui_forms::detail::make_library_shared<detail::DisplayChunk>(
-        display_generation_, PaintPlane::overlay, window_bounds, detail::DisplayCommandList{}, std::nullopt, false,
-        extent, 0U, false, false);
+        frame_.cycle.display_generation(), PaintPlane::overlay, window_bounds, detail::DisplayCommandList{},
+        std::nullopt, false, extent, 0U, false, false);
     (*chunk).writable_paint_list() = std::move(list);
     return chunk;
 }

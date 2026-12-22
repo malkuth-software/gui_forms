@@ -53,7 +53,7 @@ struct CapabilityBit final {
     gf_host_capability abi = 0U;
 };
 
-constexpr stx::Array<CapabilityBit, 46> capability_bits{{
+constexpr stx::Array<CapabilityBit, 45> capability_bits{{
     {HostCapability::lifecycle, GF_HOST_CAPABILITY_LIFECYCLE},
     {HostCapability::scale_notifications, GF_HOST_CAPABILITY_SCALE_NOTIFICATIONS},
     {HostCapability::monitor_geometry, GF_HOST_CAPABILITY_MONITOR_GEOMETRY},
@@ -89,7 +89,6 @@ constexpr stx::Array<CapabilityBit, 46> capability_bits{{
     {HostCapability::transient_surfaces, GF_HOST_CAPABILITY_TRANSIENT_SURFACES},
     {HostCapability::window_corners, GF_HOST_CAPABILITY_WINDOW_CORNERS},
     {HostCapability::window_state_reports, GF_HOST_CAPABILITY_WINDOW_STATE_REPORTS},
-    {HostCapability::hosted_content, GF_HOST_CAPABILITY_HOSTED_CONTENT},
     {HostCapability::relative_pointer, GF_HOST_CAPABILITY_RELATIVE_POINTER},
     {HostCapability::raw_pointer_motion, GF_HOST_CAPABILITY_RAW_POINTER_MOTION},
     {HostCapability::pointer_confinement, GF_HOST_CAPABILITY_POINTER_CONFINEMENT},
@@ -612,7 +611,7 @@ gf_status host_show_dialog_body(const gf_dialog_request* request, gf_dialog_resu
         complete.outcome = abi_outcome(colour.outcome);
         complete.rgba = colour.rgba;
     }
-    engine().dialog_paths() = std::move(paths);
+    engine().record_dialog_paths(std::move(paths));
     write_record(complete, result);
     return GF_STATUS_OK;
 }

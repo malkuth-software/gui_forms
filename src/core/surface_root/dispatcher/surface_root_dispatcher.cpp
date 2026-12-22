@@ -109,8 +109,16 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
     // leaves the rest of the turn held, where the nested loop's turns reach
     // it; taken out as one batch, it waited behind the nested loop (round
     // 3: an MCP act's step behind Plan Paint's modal Resize dialog).
-    detail::DispatcherState& state = *dispatcher_state_;
+    // A callback may close and destroy this window (a window that posts its
+    // own disposal): the state is held by the turn, so the queue outlives
+    // the root, and the turn ends at once when the window is gone, touching
+    // nothing of the root (call_out.hpp: a caller that did not survive
+    // touches nothing of itself).
+    const std::shared_ptr<detail::DispatcherState> held_state = dispatcher_state_;
+    detail::DispatcherState& state = *held_state;
     detail::DispatchPostQueue& posts = state.posts;
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     posts.take();
     const std::size_t count = std::min(maximum_callbacks, posts.held());
     const std::uint64_t last_ordinal = count != 0U ? posts.ordinal_at(count - 1U) : 0U;
@@ -184,6 +192,13 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
                               stxlib::MemoryOrder::release);
             (*work).state.notify_all();
             ++result.faulted;
+        }
+        if ((*lifetime).window != presenting) {
+            state.invoked.add(result.invoked);
+            state.cancelled.add(result.cancelled);
+            state.faulted.add(result.faulted);
+            result.remaining = posts.pending();
+            return result;
         }
         metrics_.record_callback_emitted();
     }
@@ -275,7 +290,10 @@ void SurfaceRoot::close_dispatcher() noexcept {
     if (!dispatcher_state_) {
         return;
     }
-    detail::DispatcherState& state = *dispatcher_state_;
+    detail::close_dispatcher_state(*dispatcher_state_);
+}
+
+void detail::close_dispatcher_state(DispatcherState& state) noexcept {
     if (!state.accepting()) {
         return;
     }

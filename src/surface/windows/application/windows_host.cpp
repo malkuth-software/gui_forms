@@ -6520,9 +6520,6 @@ HostCapabilities build_windows_capabilities() {
                 HostCapability::transient_surfaces |
                 HostCapability::window_corners |
                 HostCapability::window_state_reports |
-                // A program in a process of its own on a content surface
-                // (src/surface/windows/hosted/hosted_content_windows.cpp).
-                HostCapability::hosted_content |
                 // Addresses open through the shell (open_url_impl).
                 HostCapability::open_url |
                 // The common print dialog and GDI (windows_printing.cpp).

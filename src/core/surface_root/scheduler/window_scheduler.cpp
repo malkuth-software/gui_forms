@@ -78,12 +78,12 @@ FrameRequestToken SurfaceRoot::schedule_paint(const Control::Ptr& control,
         throw std::logic_error("GUI.Forms frame deadline requires an attached control");
     }
     compact_frame_requests();
-    if (frame_requests_.size() >= maximum_scheduled_frame_requests) {
+    if (frame_requests_.full()) {
         throw std::length_error("GUI.Forms scheduled frame request limit reached");
     }
     std::shared_ptr<gui_forms::detail::ScheduledFrameRequest> request = gui_forms::detail::make_library_shared<detail::ScheduledFrameRequest>(
         detail::FrameRequestKind::deadline, control, deadline);
-    frame_requests_.push_back(request);
+    frame_requests_.admit(request);
     (*control).own_revocable(request);
     metrics_.record_frame_request();
     request_schedule_wake();
@@ -93,7 +93,7 @@ FrameRequestToken SurfaceRoot::schedule_paint(const Control::Ptr& control,
 FrameRequestToken SurfaceRoot::request_motion_frames(FrameTime first_deadline) {
     require_root_thread("motion clock scheduling");
     compact_frame_requests();
-    if (frame_requests_.size() >= maximum_scheduled_frame_requests) {
+    if (frame_requests_.full()) {
         throw std::length_error("GUI.Forms scheduled frame request limit reached");
     }
     // Paced: the first refresh after one period before the deadline asked
@@ -107,7 +107,7 @@ FrameRequestToken SurfaceRoot::request_motion_frames(FrameTime first_deadline) {
         detail::FrameRequestKind::motion_clock, Control::WeakPtr{}, deadline, period);
     (*request).paced_to_display = true;
     (*request).requested_interval = FrameInterval::zero();
-    frame_requests_.push_back(request);
+    frame_requests_.admit(request);
     metrics_.record_frame_request();
     request_schedule_wake();
     return FrameRequestToken(request);
@@ -165,7 +165,7 @@ FrameRequestToken SurfaceRoot::schedule_animation_frames(Component& owner, Frame
     FrameRequestToken token = schedule_ui_timer(owner, period, first_tick, std::move(callback));
     // schedule_ui_timer appends its request last; it returned, so the
     // request is there.
-    detail::ScheduledFrameRequest& request = *frame_requests_.back();
+    detail::ScheduledFrameRequest& request = frame_requests_.newest();
     request.paced_to_display = true;
     request.requested_interval = requested;
     return token;
@@ -263,12 +263,12 @@ FrameRequestToken SurfaceRoot::schedule_ui_timer(
         throw std::invalid_argument("GUI.Forms UI timer requires a callback");
     }
     compact_frame_requests();
-    if (frame_requests_.size() >= maximum_scheduled_frame_requests) {
+    if (frame_requests_.full()) {
         throw std::length_error("GUI.Forms scheduled frame request limit reached");
     }
     std::shared_ptr<gui_forms::detail::ScheduledFrameRequest> request = gui_forms::detail::make_library_shared<detail::ScheduledFrameRequest>(
         first_deadline, interval, std::move(callback));
-    frame_requests_.push_back(request);
+    frame_requests_.admit(request);
     owner.own_revocable(request);
     metrics_.record_frame_request();
     // A Timer started or restarted outside a tick (posted work, another
@@ -283,7 +283,7 @@ FrameRequestToken SurfaceRoot::schedule_resting_ui_timer(
     FrameRequestToken token = schedule_ui_timer(owner, interval, first_deadline, std::move(callback));
     // schedule_ui_timer appends its request last; it returned, so the
     // request is there.
-    (*frame_requests_.back()).rests_while_occluded = true;
+    frame_requests_.newest().rests_while_occluded = true;
     return token;
 }
 
@@ -306,7 +306,7 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     detail::FramePhaseScope polling(frame_phases_, detail::FramePhase::frame_poll);
     // The host is polling, so it arms its wake after this: an owed schedule
     // wake is answered.
-    schedule_wake_pending_ = false;
+    schedule_wake_.acknowledge();
     // Ends the poll on every path: the scratch is emptied (keeping its
     // capacity) and the copied requests are released (before the phase
     // ends: destroyed first).
@@ -515,10 +515,31 @@ void SurfaceRoot::cancel_frame_requests() {
     ++frame_request_cancellations_;
     // Motion ends with the requests: every value jumps to its end.
     motion_clock_.cancel();
-    for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
+    frame_requests_.cancel_all();
+}
+
+detail::ScheduledFrameRequest& SurfaceRoot::FrameRequestSchedule::newest() const noexcept { return *list_.back(); }
+
+void SurfaceRoot::FrameRequestSchedule::admit(std::shared_ptr<detail::ScheduledFrameRequest> request) {
+    list_.push_back(std::move(request));
+}
+
+void SurfaceRoot::FrameRequestSchedule::cancel_all() noexcept {
+    for (const std::shared_ptr<detail::ScheduledFrameRequest>& request : list_) {
         (*request).disconnect();
     }
-    frame_requests_.clear();
+    list_.clear();
+}
+
+void SurfaceRoot::FrameRequestSchedule::forget_disconnected() noexcept {
+    FrameRequestList::iterator request = list_.begin();
+    while (request != list_.end()) {
+        if (!(*(*request)).connected()) {
+            request = list_.erase(request);
+        } else {
+            ++request;
+        }
+    }
 }
 
 void SurfaceRoot::set_occluded(bool occluded, FrameTime) {

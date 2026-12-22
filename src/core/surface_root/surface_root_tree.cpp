@@ -1252,6 +1252,10 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
     if (event.action != KeyAction::down) {
         return false;
     }
+    // A callback may close and destroy this window: the offer ends there
+    // (the caller tests the lifetime too).
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     const AcceleratorList snapshot = accelerators_;
     for (AcceleratorList::const_reverse_iterator iterator = snapshot.rbegin();
          iterator != snapshot.rend(); ++iterator) {
@@ -1268,6 +1272,9 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
         }
         if ((*accelerator).invoke()) {
             return true;
+        }
+        if (window_destroyed(*lifetime, presenting)) {
+            return false;
         }
     }
     return false;
@@ -2825,7 +2832,11 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     note_engine_pointer(event);
     if (event.action == PointerAction::down &&
         event.button == PointerButton::primary) {
+        // The focus cue's handlers may close and destroy this window.
         set_focus_cue_visible(false);
+        if (window_destroyed(*lifetime, presenting)) {
+            return true;
+        }
     }
     PointerHit hit{};
     if (event.action == PointerAction::move) {
@@ -3097,6 +3108,11 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
         // A handler may dispose its own control (audit A6).
         if ((*target).is_alive()) {
             detail::ControlTreeAccess::publish_change(*target, detail::ControlTreeAccess::pointer_observed_(*target), event);
+            // Its subscribers run at once and may close this window, as in
+            // the preview phase.
+            if (!caller.survived()) {
+                return true;
+            }
         }
     }
     if (!event.handled) {
@@ -3545,13 +3561,19 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
 
 bool SurfaceRoot::route_key(KeyEvent event) {
     metrics_.record_input();
+    // Held before the first raiser: the focus cue's handlers
+    // (on_focus_cue_changed, on_change_ui_cues) may close and destroy this
+    // window, and a closed window routes the key no further.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     if (event.action == KeyAction::down) {
         set_focus_cue_visible(true);
+        if (window_destroyed(*lifetime, presenting)) {
+            return false;
+        }
         // A new key's text is its own: an earlier suppression has lapsed.
         suppress_key_text_ = false;
     }
-    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
-    Window* const presenting = (*lifetime).window;
     // The window's key rules run before the control route (the owner's
     // Q-C5); a consuming rule ends the key. The set is held for the offer:
     // a rule's action may close and destroy this window.
@@ -3586,8 +3608,13 @@ bool SurfaceRoot::route_key(KeyEvent event) {
         }
         input_key = preview.is_input_key;
     }
-    // The command keys (ProcessCmdKey) come before the key events.
+    // The command keys (ProcessCmdKey) come before the key events. An
+    // accelerator's callback may close the window and still report the key
+    // unhandled.
     if (focus_scopes_.empty() && dispatch_accelerator(event, true)) {
+        return true;
+    }
+    if (window_destroyed(*lifetime, presenting)) {
         return true;
     }
     // The window's KeyPreview.
@@ -3745,7 +3772,14 @@ bool SurfaceRoot::is_key_down(std::uint32_t physical_key) const noexcept {
 }
 
 bool SurfaceRoot::finish_unhandled_key(const KeyEvent& event, bool input_key) {
+    // An accelerator's callback may close and destroy this window and still
+    // report the key unhandled: nothing of the root is read then.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     if (dispatch_accelerator(event, false)) {
+        return true;
+    }
+    if (window_destroyed(*lifetime, presenting)) {
         return true;
     }
     // A key the focused control claimed (is_input_key) is not a dialog key.
@@ -4562,9 +4596,23 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
     require_root_thread("visual-tree detachment");
     mark_draw_order_stale();
     clear_dialog_targets_for_subtree(control);
+    // Each of the three below runs application code (an overlay's closed
+    // event, a focus scope's end, focus and capture publications) that may
+    // close and destroy this window: the detach ends there.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     close_overlays_for_subtree(control, PassiveOverlays::close);
+    if (window_destroyed(*lifetime, presenting)) {
+        return;
+    }
     close_focus_scopes_for_subtree(control);
+    if (window_destroyed(*lifetime, presenting)) {
+        return;
+    }
     revoke_interaction_for_subtree(control, true);
+    if (window_destroyed(*lifetime, presenting)) {
+        return;
+    }
     if (!detail::ControlTreeAccess::indexed_by(*control, segment())) {
         return;
     }
@@ -4691,6 +4739,11 @@ void SurfaceRoot::clear_dialog_targets_for_subtree(
 
 void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
                                             bool notify_focus) {
+    // The focus publication and the capture's end run application code that
+    // may destroy this root: the rest of the revocation reads it, so it ends
+    // there.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     Control::Ptr focused = focused_.lock();
     if (contains_control(control, focused)) {
         focused_.reset();
@@ -4699,10 +4752,6 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
         metrics_.record_focus_revocation();
         plan_focus_succession(control, focused);
         if (notify_focus && focused && (*focused).is_alive()) {
-            // The publication's handlers may destroy this root: the rest of
-            // the revocation reads it, so it ends there.
-            const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
-            Window* const presenting = (*lifetime).window;
             detail::ControlTreeAccess::publish_change(*focused, static_cast<const void*>(&detail::ControlTreeAccess::focus_observed_(*focused)),
                 FocusChangePublication{this, focused, false});
             if (window_destroyed(*lifetime, presenting)) {
@@ -4716,6 +4765,9 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
         // A5, class (b)).
         detail::call_failing_fast("surface_root.dispose_capture", &SurfaceRoot::change_pointer_capture, *this,
                                   Control::Ptr{}, std::uint64_t{0U}, true);
+        if (window_destroyed(*lifetime, presenting)) {
+            return;
+        }
     }
     end_relative_pointer_for_subtree(control);
     if (contains_control(control, pressed_.lock())) {
@@ -4743,9 +4795,15 @@ void SurfaceRoot::close_focus_scopes_for_subtree(const Control::Ptr& control) {
             closing.append_or_throw(state.id);
         }
     }
+    // A scope's end runs focus handlers and its closed event, which may
+    // close and destroy this window: the next scope is not ended then.
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    Window* const presenting = (*lifetime).window;
     for (FocusScopeId scope : closing.view()) {
-        static_cast<void>(end_focus_scope(
-            scope, FocusScopeCloseReason::owner_unavailable, control));
+        static_cast<void>(end_focus_scope(scope, FocusScopeCloseReason::owner_unavailable, control));
+        if (window_destroyed(*lifetime, presenting)) {
+            return;
+        }
     }
 }
 
@@ -6059,7 +6117,7 @@ void SurfaceRoot::trace_invalidation(const InvalidationCause cause, const std::s
     const std::int32_t written = std::snprintf(
         line.data(), line.size(),
         "gui-forms-invalidation frame=%" PRIu64 " kind=%.*s control=%.*s rect=%.1f,%.1f,%.1f,%.1f site=%.*s",
-        static_cast<std::uint64_t>(display_generation_),
+        static_cast<std::uint64_t>(frame_.cycle.display_generation()),
         static_cast<std::int32_t>(invalidation_cause_name(cause).size()), invalidation_cause_name(cause).data(),
         static_cast<std::int32_t>(std::min<std::size_t>(source.size(), 96U)), source.data(), bounds.x, bounds.y,
         bounds.width, bounds.height, static_cast<std::int32_t>(std::min<std::size_t>(site.size(), 64U)), site.data());
@@ -6620,35 +6678,36 @@ bool SurfaceRoot::keeps_pixels_on_resize(const Control& control) const noexcept 
 }
 
 void SurfaceRoot::request_paint_wake() noexcept {
-    if (paint_wake_pending_) {
+    if (paint_wake_.pending()) {
         ++frame_.paint_wakes_coalesced;
         return;
     }
-    if (occluded_ || !paint_wake_handler_) {
+    if (occluded_ || !paint_wake_.installed()) {
         return;
     }
-    paint_wake_pending_ = true;
+    paint_wake_.arm();
     try {
-        paint_wake_handler_();
+        paint_wake_.call();
         ++frame_.paint_wakes_queued;
     } catch (...) {
         // Host wake seams are advisory and must never make a retained model
         // mutation fail. Clearing the coalescing bit permits a later mutation
         // or exposure transition to retry.
-        paint_wake_pending_ = false;
+        paint_wake_.cancel();
     }
 }
 
 void SurfaceRoot::request_schedule_wake() noexcept {
-    if (frame_phases_.within(detail::FramePhase::frame_poll) || schedule_wake_pending_ || !schedule_wake_handler_) {
+    if (frame_phases_.within(detail::FramePhase::frame_poll) || schedule_wake_.pending() ||
+        !schedule_wake_.installed()) {
         return;
     }
-    schedule_wake_pending_ = true;
+    schedule_wake_.arm();
     try {
-        schedule_wake_handler_();
+        schedule_wake_.call();
     } catch (...) {
         // Advisory, as the paint wake: a later request retries.
-        schedule_wake_pending_ = false;
+        schedule_wake_.cancel();
     }
 }
 
@@ -6661,7 +6720,7 @@ void SurfaceRoot::acknowledge_paint_wake_if_damage_drained() noexcept {
         }
     }
     if (!damage_remains) {
-        paint_wake_pending_ = false;
+        paint_wake_.acknowledge();
         painted_settling_revision_ = settling_revision_;
     }
 }
@@ -6670,23 +6729,16 @@ void SurfaceRoot::touch_paint() noexcept {
     // A routine's touch while the engines describe is owed to the next
     // frame: the revision before the first such touch is the one this
     // frame renders.
-    if (describing_now() && !in_paint_pass() && !frame_.routine_touched) {
-        frame_.routine_touched = true;
-        frame_.routine_touch_revision = frame_.content_revision;
-    }
-    ++frame_.content_revision;
+    frame_.cycle.touch_paint(describing_now());
     if (ambient_wake_depth_ == 0U) {
         ++settling_revision_;
-    }
-    if (in_paint_pass()) {
-        frame_.dirty_after_render = true;
     }
     request_paint_wake();
 }
 
 PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
     if (in_paint_pass()) {
-        const PaintLeaseState rendering = frame_.dirty_after_render
+        const PaintLeaseState rendering = frame_.cycle.dirty_after_render()
             ? PaintLeaseState::rendering_dirty
             : PaintLeaseState::rendering;
         return rendering;
@@ -6694,7 +6746,7 @@ PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
     // The routines run while the engines describe, inside the window's
     // paint frame (E-3): rendering, dirty once a routine has touched paint.
     if (describing_now()) {
-        const PaintLeaseState describing = frame_.routine_touched
+        const PaintLeaseState describing = frame_.cycle.routine_touched()
             ? PaintLeaseState::rendering_dirty
             : PaintLeaseState::rendering;
         return describing;
@@ -6709,7 +6761,7 @@ PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
     // Nothing owed. A content revision past the rendered one changed nothing
     // a paint can reach (a control outside the client area), so it is not
     // queued; what remains is whether the last render has been presented.
-    if (frame_.presented_revision < frame_.rendered_revision) {
+    if (frame_.cycle.presented_revision() < frame_.cycle.rendered_revision()) {
         return PaintLeaseState::ready;
     }
     return PaintLeaseState::clean;
@@ -8516,11 +8568,11 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     if (transient) {
         // Shown by this capture alone; the generation is not
         // advanced, as the capture's own recording does not.
-        transient_chunk = recorder.finish(display_generation_, plane, logical_bounds);
+        transient_chunk = recorder.finish(frame_.cycle.display_generation(), plane, logical_bounds);
     } else {
         const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(*control) != nullptr;
-        detail::ControlTreeAccess::root_display_chunk(*control) = recorder.finish(++display_generation_, plane,
-                                                  logical_bounds);
+        detail::ControlTreeAccess::root_display_chunk(*control) =
+            recorder.finish(frame_.cycle.next_display_generation(), plane, logical_bounds);
         detail::ControlTreeAccess::root_recorded_frame_scale(*control) = local_frame.scale;
         note_display_chunk_change(*control, had_chunk);
         ++chunks_rebuilt;
@@ -8805,7 +8857,7 @@ std::uint64_t SurfaceRoot::display_cache_entries(const Control::Ptr& control) co
 }
 
 void SurfaceRoot::update_display_cache_metrics() noexcept {
-    metrics_.set_display_cache(display_cache_entries_, display_generation_);
+    metrics_.set_display_cache(display_cache_entries_, frame_.cycle.display_generation());
 }
 
 void SurfaceRoot::recount_display_cache() noexcept {
@@ -8887,14 +8939,7 @@ void SurfaceRoot::compact_frame_requests() noexcept {
             (*request).disconnect();
         }
     }
-    FrameRequestList::iterator request = frame_requests_.begin();
-    while (request != frame_requests_.end()) {
-        if (!(*(*request)).connected()) {
-            request = frame_requests_.erase(request);
-        } else {
-            ++request;
-        }
-    }
+    frame_requests_.forget_disconnected();
 }
 
 Rect SurfaceRoot::absolute_bounds_of(const Control& control) const {
@@ -8985,7 +9030,7 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
 
 void SurfaceRoot::advance_frame_bits() {
     // A routine's touch in the last frame's describe is this frame's work.
-    frame_.routine_touched = false;
+    frame_.cycle.advance_frame();
     // The rectangles a routine asked to be painted while the engines
     // described (paint_rectangles) are this frame's damage now.
     // Drained (audit H1's class): a rectangle stays listed until placed.
@@ -9301,25 +9346,24 @@ void SurfaceRoot::damage_content_effect(const Control& control) {
 
 void SurfaceRoot::mark_draw_geometry_stale(const Control& control) noexcept {
     // A structural change pending builds whole anyway.
-    if (frame_.draw_order_stale) {
+    if (frame_.draw_validity.whole_stale()) {
         return;
     }
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
-        frame_.draw_order_stale = true;
+        frame_.draw_validity.mark_whole();
         return;
     }
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    if (!frame_.draw_geometry_stale) {
-        frame_.draw_geometry_slot = slot;
-        frame_.draw_geometry_stale = true;
+    if (frame_.draw_validity.current()) {
+        frame_.draw_validity.mark_subtree(slot);
         return;
     }
-    if (frame_.draw_geometry_slot == slot) {
+    if (frame_.draw_validity.subtree_slot() == slot) {
         return;
     }
-    detail::tracker::Record* const record = segment_.record_at(frame_.draw_geometry_slot);
+    detail::tracker::Record* const record = segment_.record_at(frame_.draw_validity.subtree_slot());
     if (record == nullptr) {
-        frame_.draw_order_stale = true;
+        frame_.draw_validity.mark_whole();
         return;
     }
     // The nearest common ancestor of the two: count each one's depth, lift
@@ -9347,26 +9391,24 @@ void SurfaceRoot::mark_draw_geometry_stale(const Control& control) noexcept {
         second = detail::ControlTreeAccess::parent_link_(*second);
     }
     if (first == nullptr || first != second || !detail::ControlTreeAccess::indexed_by(*first, segment_)) {
-        frame_.draw_order_stale = true;
+        frame_.draw_validity.mark_whole();
         return;
     }
-    frame_.draw_geometry_slot = detail::ControlTreeAccess::link_slot(*first);
+    frame_.draw_validity.widen_subtree(detail::ControlTreeAccess::link_slot(*first));
 }
 
 void SurfaceRoot::refresh_draw_order() {
-    if (!frame_.draw_order_stale && frame_.draw_geometry_stale) {
+    if (frame_.draw_validity.subtree_stale()) {
         const bool rewritten = rewrite_draw_subtree();
-        frame_.draw_geometry_stale = false;
+        frame_.draw_validity.subtree_rewritten(rewritten);
         if (rewritten) {
             return;
         }
-        frame_.draw_order_stale = true;
     }
-    if (!frame_.draw_order_stale) {
+    if (!frame_.draw_validity.whole_stale()) {
         return;
     }
-    frame_.draw_order_stale = false;
-    frame_.draw_geometry_stale = false;
+    frame_.draw_validity.rebuilt();
     // The backplane plane's entries as they were, to tell whether the
     // rebuild changed what its image is made of (make_window_backplane).
     const std::vector<detail::DrawEntry>& backplane_entries = frame_.draw_order[paint_plane_index(PaintPlane::backplane)];
@@ -9460,7 +9502,7 @@ std::uint32_t SurfaceRoot::draw_entry_index_of(const Control& control, std::size
 }
 
 const detail::DrawEntry* SurfaceRoot::draw_entry_of(const Control& control) const noexcept {
-    if (frame_.draw_order_stale || frame_.draw_geometry_stale) {
+    if (!frame_.draw_validity.current()) {
         return nullptr;
     }
     std::size_t list = paint_plane_count;
@@ -9473,7 +9515,7 @@ const detail::DrawEntry* SurfaceRoot::draw_entry_of(const Control& control) cons
 }
 
 bool SurfaceRoot::rewrite_draw_subtree() {
-    detail::tracker::Record* const record = segment_.record_at(frame_.draw_geometry_slot);
+    detail::tracker::Record* const record = segment_.record_at(frame_.draw_validity.subtree_slot());
     if (record == nullptr) {
         return false;
     }
@@ -9549,7 +9591,7 @@ bool SurfaceRoot::rewrite_draw_subtree() {
         hot[begin + offset] = row;
     }
     compute_draw_boxes(cold, hot, begin, end);
-    frame_.draw_entries_rewritten += written.size();
+    frame_.pass.entries_written(written.size());
     // A backplane subtree moved: what the window's backplane image is made
     // of changed (make_window_backplane).
     if (list == paint_plane_index(PaintPlane::backplane)) {
@@ -9817,9 +9859,9 @@ void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, c
     }
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
-    // Reused: recorded before this frame began (frame_.frame_generation_floor).
-    if (shown.info().generation <= frame_.frame_generation_floor) {
-        ++frame_.frame_chunks_reused;
+    // Reused: recorded before this frame began (frame_.cycle.generation_floor()).
+    if (shown.info().generation <= frame_.cycle.generation_floor()) {
+        frame_.pass.chunk_reused();
     }
     if (drawn.empty()) {
         return;
@@ -10130,9 +10172,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
     hide_under_live_covers(plane_index, counts);
     scanned += counts.touched;
-    frame_.frame_gather_touched += counts.touched;
-    frame_.frame_hidden += counts.hidden;
-    frame_.frame_hidden_area += counts.hidden_area;
+    frame_.pass.gather_walked(counts.touched, counts.hidden, counts.hidden_area);
     const std::vector<std::uint32_t>& selected = frame_plan.selected;
     DrawRegions regions{};
     regions.reset(rectangles[0]);
@@ -10325,8 +10365,8 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
     }
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
-    if (shown.info().generation <= frame_.frame_generation_floor) {
-        ++frame_.frame_chunks_reused;
+    if (shown.info().generation <= frame_.cycle.generation_floor()) {
+        frame_.pass.chunk_reused();
     }
     if (drawn.empty()) {
         return;
@@ -10373,9 +10413,7 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
             continue;
         }
         batch_paint_item(chunk, entry.frame, drawn, local, &control, item.paint_index, item.level);
-        ++frame_.frame_kinds[static_cast<std::size_t>(item.kind)];
-        ++frame_.frame_gathered;
-        frame_.frame_levels = std::max<std::uint64_t>(frame_.frame_levels, static_cast<std::uint64_t>(item.level) + 1U);
+        frame_.pass.gathered_item(static_cast<std::size_t>(item.kind), static_cast<std::uint64_t>(item.level));
     }
 }
 

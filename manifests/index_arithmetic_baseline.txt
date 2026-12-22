@@ -5,8 +5,6 @@ demo/lab_controls/src/typography_specimen.cpp	1
 demo/labs/layered_material_lab.cpp	4
 examples/bridge_touch/faces.hpp	1
 examples/bridge_touch/main.cpp	3
-examples/content_boundary/crashing_program.cpp	1
-examples/content_boundary/freezing_renderer.cpp	1
 include/gui_forms/anatomy/types/anatomy_types.hpp	1
 include/gui_forms/binding/collection_cell/collection_cell.hpp	4
 include/gui_forms/binding/property_table/property_table.hpp	1
@@ -137,8 +135,6 @@ src/core/binding/number_format/number_format.cpp	8
 src/core/binding/value/binding_value.cpp	1
 src/core/commands/command_route/command_route.cpp	1
 src/core/component/component/component.cpp	1
-src/core/content/hosted/hosted_channel.cpp	1
-src/core/content/hosted/hosted_protocol.cpp	3
 src/core/control/control/control.cpp	11
 src/core/control_language/composite_definition/composite_definition.cpp	9
 src/core/control_language/control_expression/control_expression.cpp	5
@@ -365,7 +361,6 @@ src/surface/macos/services/appkit_status_items.mm	2
 src/surface/macos/view/macos_view_diagnostics.mm	1
 src/surface/macos/view/macos_view_drawing.mm	1
 src/surface/posix/attach/attach_endpoint_posix.cpp	4
-src/surface/posix/hosted/hosted_client_posix.cpp	1
 src/surface/windows/accessibility/windows_automation.cpp	1
 src/surface/windows/accessibility/windows_text_automation.cpp	4
 src/surface/windows/application/windows_application_run.inc	3
@@ -374,7 +369,6 @@ src/surface/windows/application/windows_host.cpp	3
 src/surface/windows/application/windows_splashscreen.inc	1
 src/surface/windows/attach/attach_endpoint_windows.cpp	5
 src/surface/windows/drawing/drawing_platform_windows.cpp	18
-src/surface/windows/hosted/hosted_client_windows.cpp	1
 src/surface/windows/locale/windows_date_pattern.cpp	4
 src/surface/windows/locale/windows_locale.cpp	1
 src/surface/windows/paint_endpoint/windows_compatibility_paint_endpoint.cpp	3

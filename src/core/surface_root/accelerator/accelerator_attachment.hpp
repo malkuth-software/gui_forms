@@ -25,7 +25,16 @@ public:
     [[nodiscard]] KeyGesture gesture() const noexcept { return gesture_; }
     [[nodiscard]] AcceleratorOptions options() const noexcept { return options_; }
     // The callback is application code, called behind the fail-fast gate.
-    bool invoke() { return callback_ && detail::call_out_last_gated("accelerator.invoke", callback_); }
+    // It runs from a copy held for the call: a callback that disconnects
+    // its own accelerator (revoke clears callback_) is not destroyed while
+    // it runs, nor are its captures.
+    bool invoke() {
+        if (!callback_) {
+            return false;
+        }
+        const std::function<bool()> running = callback_;
+        return detail::call_out_last_gated("accelerator.invoke", running);
+    }
     void revoke() noexcept {
         connected_ = false;
         window_ = nullptr;

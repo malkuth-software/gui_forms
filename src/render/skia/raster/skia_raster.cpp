@@ -57,12 +57,14 @@
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
 #include "include/effects/SkGradient.h"
+#include "stx_skia/process_scope.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "stxlib/rounding.hpp"
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/result.hpp>
 #include <algorithm>
@@ -76,6 +78,7 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <string>
@@ -88,6 +91,37 @@
 
 namespace gui_forms::render {
 namespace {
+
+// Skia's process state (its caches, singletons and SkOnce results, filled
+// under its own locks) is kept for the process: stx_skia opens STXlib's
+// process scope wherever it fills it (stx_skia/process_scope.hpp), so a
+// managed thread's draw never leaves the process holding its arena. The
+// same scope spans every SkMutex hold, so it is also a foreign lock
+// (stxlib::ForeignLockScope): a ManagedThread is never taken at a safe
+// point while it holds one, so no kill strands Skia's locks.
+struct SkiaProcessScope final {
+    stxlib::ProcessHeapScope heap;
+    stxlib::ForeignLockScope foreign;
+};
+static_assert(sizeof(SkiaProcessScope) <= 8U && alignof(SkiaProcessScope) <= 8U,
+              "stx_skia's scope storage holds STXlib's scopes");
+
+void open_skia_process_scope(void* const storage) noexcept {
+    static_cast<void>(::new (storage) SkiaProcessScope());
+}
+
+void close_skia_process_scope(void* const storage) noexcept {
+    SkiaProcessScope& held = *std::launder(static_cast<SkiaProcessScope*>(storage));
+    held.~SkiaProcessScope();
+}
+
+bool install_skia_process_scope() noexcept {
+    stx_skia::ProcessScopeHooks hooks;
+    hooks.open = &open_skia_process_scope;
+    hooks.close = &close_skia_process_scope;
+    stx_skia::set_process_scope_hooks(hooks);
+    return true;
+}
 
 // The images that ship with GUI.Forms (bundled_images.hpp), decoded once for
 // the process and shared by every raster: a raster keeps a reference to the
@@ -2106,6 +2140,9 @@ SkiaRaster::Impl::Preparer& SkiaRaster::Impl::begin_preparing(const double devic
 SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     // Selects stx_skia's SIMD tier for the process (stx_skia/simd.hpp) and installs its
     // kernels before the first draw; thread-safe and idempotent, so every raster calls it.
+    // Skia's process scope goes in first, once for the process.
+    static const bool skia_process_scope = install_skia_process_scope();
+    static_cast<void>(skia_process_scope);
     SkGraphics::Init();
     // The keeper's generators (drawing plan sub-plan 11), for keepers made
     // from here on; one stateless maker for the process.

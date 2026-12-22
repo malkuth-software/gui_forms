@@ -339,7 +339,11 @@ public:
     PathFill(const kernels::DeviceMap& map, const SkPath& path, const SkIRect& area) noexcept
         : map_(map), path_(path), area_(area) {}
     kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
-        return kernels::path_coverage(map_, path_, kernels::Edges::antialiased, area_, scratch);
+        const kernels::MappedPath device = kernels::device_path(map_, path_, scratch);
+        if (device.status != kernels::GeneratorStatus::written) {
+            return device.status;
+        }
+        return kernels::path_coverage(device.path, kernels::Edges::antialiased, area_, scratch);
     }
 
 private:
@@ -372,7 +376,11 @@ public:
                   const SkIRect& area) noexcept
         : map_(map), outline_(outline), area_(area) {}
     kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
-        return kernels::stroke_coverage(map_, outline_, area_, scratch);
+        const kernels::MappedPath device = kernels::device_path(map_, outline_, scratch);
+        if (device.status != kernels::GeneratorStatus::written) {
+            return device.status;
+        }
+        return kernels::stroke_coverage(device.path, area_, scratch);
     }
 
 private:

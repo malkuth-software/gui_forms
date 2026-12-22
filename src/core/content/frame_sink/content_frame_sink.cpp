@@ -5,7 +5,9 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <stxlib/clocks.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -37,6 +39,11 @@ ContentPublishResult ContentFrameSink::publish(const ContentFrame& frame) {
     if (!channel_) {
         return ContentPublishResult::revoked;
     }
+    // A frame is a heartbeat (a ManagedThread's heartbeat budget), and what
+    // the publication keeps is read by the interface, so it is the process
+    // heap's (content_execution.hpp).
+    stxlib::ManagedThread::heartbeat();
+    const stxlib::ProcessHeapScope process_heap;
     const ContentPublishResult result = detail::publish_content_frame(*channel_, frame);
     return result;
 }
@@ -45,12 +52,21 @@ void ContentFrameSink::heartbeat() noexcept {
     if (!channel_) {
         return;
     }
+    stxlib::ManagedThread::heartbeat();
     detail::record_content_heartbeat(*channel_);
 }
 
 ContentSemanticsResult ContentFrameSink::publish_semantics(ContentSemantics semantics) {
     if (!channel_) {
         return ContentSemanticsResult::revoked;
+    }
+    // Kept for the interface: on a ManagedThread copied to the process heap
+    // (content_execution.hpp), the arena's copy released.
+    std::optional<stxlib::ProcessHeapScope> process_heap{};
+    if (stxlib::ManagedThread::on_managed_thread()) {
+        process_heap.emplace();
+        ContentSemantics owned(semantics);
+        semantics = std::move(owned);
     }
     const ContentSemanticsResult result = detail::publish_content_semantics(*channel_, std::move(semantics));
     return result;

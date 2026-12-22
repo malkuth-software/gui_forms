@@ -306,7 +306,7 @@ static void failing_slot_releases(gf_kit* kit) {
                  "no failing slot releases its callback later");
 }
 
-/* A callback's failure (since 1.11): the callback reports it and returns, and
+/* A callback's failure (since 1.13): the callback reports it and returns, and
  * the call that ran the callback gives it back once, to its owner only. */
 typedef struct failing_context {
     gf_kit* kit;

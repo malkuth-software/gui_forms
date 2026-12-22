@@ -11,11 +11,13 @@
 
 #include <stxlib/error.hpp>
 #include <stxlib/fail_fast.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/memory.hpp>
 
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 namespace gui_forms::detail {
 
@@ -146,6 +148,28 @@ void* library_allocate(const std::size_t size, const std::size_t alignment) noex
     }
     thread_granted = thread_granted + 1U;
     return block;
+}
+
+void* library_allocate(const std::size_t size, const std::size_t alignment, const MemoryScope scope) noexcept {
+    if (scope == MemoryScope::run) {
+        void* const block = library_allocate(size, alignment);
+        return block;
+    }
+    const stxlib::ProcessHeapScope process;
+    void* const block = library_allocate(size, alignment);
+    return block;
+}
+
+static_assert(sizeof(stxlib::ProcessHeapScope) <= 8U && alignof(stxlib::ProcessHeapScope) <= 8U,
+              "ProcessMemoryScope's storage holds STXlib's scope");
+
+ProcessMemoryScope::ProcessMemoryScope() noexcept {
+    static_cast<void>(::new (static_cast<void*>(storage_)) stxlib::ProcessHeapScope());
+}
+
+ProcessMemoryScope::~ProcessMemoryScope() {
+    stxlib::ProcessHeapScope& held = *std::launder(reinterpret_cast<stxlib::ProcessHeapScope*>(storage_));
+    held.~ProcessHeapScope();
 }
 
 void library_release(void* const block) noexcept {

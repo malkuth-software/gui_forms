@@ -17,7 +17,10 @@
 // layer is weighted, before it is composited, by its mask: the mask's
 // content played onto a layer of its own (its own clips, groups and masks
 // drawn as anywhere else, with its real paints even for a role's
-// coverage), read by luminance or alpha, times the mask region's coverage. Gradients are
+// coverage), read by luminance or alpha, times the mask region's coverage.
+// Every layer and clip mask covers only the pixels drawn into it (BoxedCells),
+// so open groups, masks and clips cost what they show, not a whole picture
+// each. Gradients are
 // sampled from the drawing's ramp (stx_skia's layout), or from a ramp made
 // here when a stop is a role.
 
@@ -75,6 +78,97 @@ struct PixelBox final {
     std::size_t right{0U};
     std::size_t bottom{0U};
 };
+
+bool box_empty(const PixelBox& box) noexcept {
+    const bool empty = box.left >= box.right || box.top >= box.bottom;
+    return empty;
+}
+
+std::size_t box_pixels(const PixelBox& box) noexcept {
+    const std::size_t pixels = box_empty(box) ? 0U : (box.right - box.left) * (box.bottom - box.top);
+    return pixels;
+}
+
+bool box_holds(const PixelBox& box, const std::size_t x, const std::size_t y) noexcept {
+    const bool holds = x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+    return holds;
+}
+
+// Whether `outer` holds every pixel of `inner` (an empty one included).
+bool box_contains(const PixelBox& outer, const PixelBox& inner) noexcept {
+    if (box_empty(inner)) {
+        return true;
+    }
+    const bool contains = !box_empty(outer) && inner.left >= outer.left && inner.right <= outer.right &&
+                          inner.top >= outer.top && inner.bottom <= outer.bottom;
+    return contains;
+}
+
+PixelBox box_union(const PixelBox& first, const PixelBox& second) noexcept {
+    if (box_empty(first)) {
+        return second;
+    }
+    if (box_empty(second)) {
+        return first;
+    }
+    const PixelBox joined{std::min(first.left, second.left), std::min(first.top, second.top),
+                          std::max(first.right, second.right), std::max(first.bottom, second.bottom)};
+    return joined;
+}
+
+// Cells over a pixel box of the picture, `channels` doubles a pixel, zero
+// (transparent, or no coverage) outside the box. A group's layer, a mask's
+// content and a clip's mask start empty and grow to cover what is drawn
+// into them, so each costs what its content can show, not the whole
+// picture.
+struct BoxedCells final {
+    explicit BoxedCells(const std::size_t channel_count) : channels(channel_count) {}
+    BoxedCells(const PixelBox& whole, const std::size_t channel_count)
+        : box(whole), channels(channel_count), cells(stx::Buffer<double>::rectangle(box_pixels(whole), channel_count)) {}
+
+    PixelBox box{};
+    std::size_t channels{4U};
+    stx::Buffer<double> cells{0U};
+};
+
+// Where pixel (x, y), inside the box, starts in `cells`.
+std::size_t boxed_offset(const BoxedCells& cells, const std::size_t x, const std::size_t y) noexcept {
+    const std::size_t width = cells.box.right - cells.box.left;
+    const std::size_t offset = ((y - cells.box.top) * width + (x - cells.box.left)) * cells.channels;
+    return offset;
+}
+
+// `cells` grown to hold `wanted` within a `width` x `height` picture, what
+// it held kept. A first box is taken as it is; a later growth takes half
+// as much again on every side (within the picture), so a layer drawn into
+// piece by piece is copied a few times, not once a piece.
+void cover(BoxedCells& cells, const PixelBox& wanted, const std::size_t width, const std::size_t height) {
+    if (box_contains(cells.box, wanted)) {
+        return;
+    }
+    PixelBox grown = box_union(cells.box, wanted);
+    if (!box_empty(cells.box)) {
+        const std::size_t across = (grown.right - grown.left) / 2U;
+        const std::size_t down = (grown.bottom - grown.top) / 2U;
+        grown.left = grown.left > across ? grown.left - across : 0U;
+        grown.top = grown.top > down ? grown.top - down : 0U;
+        grown.right = std::min(grown.right + across, width);
+        grown.bottom = std::min(grown.bottom + down, height);
+    }
+    BoxedCells larger(grown, cells.channels);
+    if (!box_empty(cells.box)) {
+        const stx::Buffer<double>::Read from_loan = cells.cells.view();
+        const std::span<const double> from = from_loan.unchecked_span();
+        const stx::Buffer<double>::Write to_loan = larger.cells.mutable_view();
+        const std::span<double> to = to_loan.unchecked_span();
+        const std::size_t row = (cells.box.right - cells.box.left) * cells.channels;
+        for (std::size_t y = cells.box.top; y < cells.box.bottom; ++y) {
+            std::copy_n(from.data() + boxed_offset(cells, cells.box.left, y), row,
+                        to.data() + boxed_offset(larger, cells.box.left, y));
+        }
+    }
+    cells = std::move(larger);
+}
 
 // A premultiplied colour in [0, 1].
 struct Premultiplied final {
@@ -194,7 +288,8 @@ private:
         contours_.resize(maximum_flattened_contours);
         coverage_.assign(area, 0.0);
         row_.assign(width_, 0.0);
-        clip_masks_.assign(drawing_.clips().size(), std::vector<double>());
+        clip_masks_.clear();
+        clip_masks_.resize(drawing_.clips().size());
     }
 
     // `path` flattened within a device tolerance under `device` and mapped
@@ -206,19 +301,22 @@ private:
     PixelBox fill_coverage(std::span<const Point> points, std::span<const FlattenedContour> contours,
                            PolygonFillRule rule);
     PixelBox stroke_coverage(const stx_svg::Draw& draw, const detail::VectorMap& device);
-    const std::vector<double>* clip_mask(std::uint32_t clip);
+    // The clip's mask (1 channel), built on first use; null for none.
+    const BoxedCells* clip_mask(std::uint32_t clip);
     bool paint_at(const stx_svg::Draw& draw, std::size_t x, std::size_t y, Premultiplied& colour) const;
     void prepare_paint(const stx_svg::Draw& draw);
-    void composite(const stx_svg::Draw& draw, const PixelBox& box, std::span<double> layer, std::uint32_t role);
-    // `draws` played onto `base` (area x 4 premultiplied floats), skipping
+    void composite(const stx_svg::Draw& draw, const PixelBox& box, BoxedCells& layer, std::uint32_t role);
+    // `draws` played onto `base` (4 premultiplied floats a pixel), skipping
     // the runs of masks nested in them (begin_mask ... end_mask); `depth`
     // counts the masks whose content is being played.
-    void play(std::span<const stx_svg::Draw> draws, std::span<double> base, std::uint32_t role, bool fixed_only,
+    void play(std::span<const stx_svg::Draw> draws, BoxedCells& base, std::uint32_t role, bool fixed_only,
               std::size_t depth);
     // `layer` weighted by mask `mask` (played at `depth` + 1).
-    void apply_mask(std::uint32_t mask, std::span<double> layer, std::size_t depth);
-    // The base layer into `pixels` as premultiplied BGRA bytes.
-    void write_out(std::span<const double> base, std::span<std::byte> pixels) const;
+    void apply_mask(std::uint32_t mask, BoxedCells& layer, std::size_t depth);
+    // The base layer, the whole picture, into `pixels` as premultiplied
+    // BGRA bytes.
+    void write_out(const BoxedCells& base, std::span<std::byte> pixels) const;
+    [[nodiscard]] PixelBox picture() const noexcept { return PixelBox{0U, 0U, width_, height_}; }
 
     const detail::VectorDrawingState& state_;
     const stx_svg::Drawing& drawing_;
@@ -238,7 +336,13 @@ private:
     std::vector<Point> outline_{};
     std::vector<double> row_{};
     std::vector<double> coverage_{};
-    std::vector<std::vector<double>> clip_masks_{};
+    struct ClipMask final {
+        BoxedCells mask{1U};
+        bool built{false};
+    };
+    std::vector<ClipMask> clip_masks_{};
+    // What a draw or group with no clip reads its mask cells from: nothing.
+    const BoxedCells unclipped_{1U};
     // The current draw's paint, prepared once per draw.
     Premultiplied solid_{};
     bool gradient_{false};
@@ -403,6 +507,7 @@ PixelBox Rasterizer::stroke_coverage(const stx_svg::Draw& draw, const detail::Ve
     shape.dashes = std::span<const double>(dashes.data(), stroke.dash_count);
     shape.dash_offset = static_cast<double>(stroke.dash_offset);
     shape.tolerance = flattening_pixels / std::max(max_stretch(from_stroke), 1e-6);
+    shape.device_pixel = 1.0 / std::max(max_stretch(from_stroke), 1e-6);
     stroker_.stroke(std::span<const Point>(points_.data(), flattened.point_count),
                     std::span<const FlattenedContour>(contours_.data(), flattened.contour_count), shape);
     const std::span<const Point> outline = stroker_.points();
@@ -411,21 +516,30 @@ PixelBox Rasterizer::stroke_coverage(const stx_svg::Draw& draw, const detail::Ve
         outline_[index] = detail::vector_apply(from_stroke, outline[index]);
     }
     const PixelBox box = fill_coverage(outline_, stroker_.contours(), PolygonFillRule::nonzero);
+    // A sub-pixel dash pattern, stroked solid: its coverage at the duty.
+    const double scale = stroker_.coverage_scale();
+    if (scale != 1.0) {
+        for (std::size_t y = box.top; y < box.bottom; ++y) {
+            for (std::size_t x = box.left; x < box.right; ++x) {
+                coverage_[y * width_ + x] *= scale;
+            }
+        }
+    }
     return box;
 }
 
-const std::vector<double>* Rasterizer::clip_mask(const std::uint32_t clip) {
+const BoxedCells* Rasterizer::clip_mask(const std::uint32_t clip) {
     if (clip == stx_svg::no_index || clip >= clip_masks_.size()) {
         return nullptr;
     }
-    std::vector<double>& mask = clip_masks_[clip];
-    if (!mask.empty()) {
-        return &mask;
+    if (clip_masks_[clip].built) {
+        return &clip_masks_[clip].mask;
     }
     const stx_svg::Clip& record = drawing_.clips()[clip];
-    const std::vector<double>* const parent = clip_mask(record.parent);
-    const std::size_t area = static_cast<std::size_t>(width_) * height_;
-    std::vector<double> built(area, 0.0);
+    // The parent first: clip_masks_ is sized once, so the pointer to its
+    // record stays valid while this one is built.
+    const BoxedCells* const parent = clip_mask(record.parent);
+    BoxedCells built(1U);
     for (std::uint32_t index = 0U; index < record.shape_count; ++index) {
         const stx_svg::ClipShape& shape = drawing_.clip_shapes()[record.first_shape + index];
         const detail::VectorMap map = detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[shape.map]));
@@ -435,25 +549,36 @@ const std::vector<double>* Rasterizer::clip_mask(const std::uint32_t clip) {
         const PixelBox box = fill_coverage(std::span<const Point>(points_.data(), flattened.point_count),
                                            std::span<const FlattenedContour>(contours_.data(), flattened.contour_count),
                                            rule);
+        cover(built, box, width_, height_);
+        if (box_empty(box)) {
+            continue;
+        }
+        const stx::Buffer<double>::Write cells_loan = built.cells.mutable_view();
+        const std::span<double> cells = cells_loan.unchecked_span();
         for (std::size_t y = box.top; y < box.bottom; ++y) {
             for (std::size_t x = box.left; x < box.right; ++x) {
-                const std::size_t cell = y * width_ + x;
-                built[cell] = std::max(built[cell], coverage_[cell]);
+                double& cell = cells[boxed_offset(built, x, y)];
+                cell = std::max(cell, coverage_[y * width_ + x]);
             }
         }
     }
-    if (parent != nullptr) {
-        for (std::size_t cell = 0U; cell < area; ++cell) {
-            built[cell] *= (*parent)[cell];
+    if (parent != nullptr && !box_empty(built.box)) {
+        const stx::Buffer<double>::Write cells_loan = built.cells.mutable_view();
+        const std::span<double> cells = cells_loan.unchecked_span();
+        const stx::Buffer<double>::Read parent_loan = (*parent).cells.view();
+        const std::span<const double> parent_cells = parent_loan.unchecked_span();
+        for (std::size_t y = built.box.top; y < built.box.bottom; ++y) {
+            for (std::size_t x = built.box.left; x < built.box.right; ++x) {
+                const double kept =
+                    box_holds((*parent).box, x, y) ? parent_cells[boxed_offset(*parent, x, y)] : 0.0;
+                cells[boxed_offset(built, x, y)] *= kept;
+            }
         }
     }
-    // A clip of no shapes is all zero: everything clipped away. Kept
-    // non-empty so it is built once.
-    mask = std::move(built);
-    if (mask.empty()) {
-        mask.assign(1U, 0.0);
-    }
-    return &mask;
+    // A clip of no shapes covers nothing: everything clipped away.
+    clip_masks_[clip].mask = std::move(built);
+    clip_masks_[clip].built = true;
+    return &clip_masks_[clip].mask;
 }
 
 void Rasterizer::prepare_paint(const stx_svg::Draw& draw) {
@@ -576,25 +701,32 @@ bool Rasterizer::paint_at(const stx_svg::Draw& draw, const std::size_t x, const 
     return true;
 }
 
-void Rasterizer::composite(const stx_svg::Draw& draw, const PixelBox& box, std::span<double> layer,
+void Rasterizer::composite(const stx_svg::Draw& draw, const PixelBox& box, BoxedCells& layer,
                            const std::uint32_t role) {
-    const std::vector<double>* const mask = clip_mask(draw.clip);
+    const BoxedCells* const mask = clip_mask(draw.clip);
     const bool coverage_only = role != stx_svg::no_index;
     if (!coverage_only) {
         prepare_paint(draw);
     }
+    if (box_empty(box)) {
+        return;
+    }
+    cover(layer, box, width_, height_);
     // The coverage, the mask and the width read once, so the per-pixel loop
     // keeps them in registers.
     const double* const coverage = coverage_.data();
-    const std::span<const double> mask_cells =
-        mask != nullptr ? std::span<const double>(*mask) : std::span<const double>();
+    const BoxedCells& clip_cells = mask != nullptr ? *mask : unclipped_;
+    const stx::Buffer<double>::Read mask_loan = clip_cells.cells.view();
+    const std::span<const double> mask_cells = mask_loan.unchecked_span();
+    const stx::Buffer<double>::Write layer_loan = layer.cells.mutable_view();
+    const std::span<double> cells = layer_loan.unchecked_span();
     const std::size_t width = width_;
     for (std::size_t y = box.top; y < box.bottom; ++y) {
         for (std::size_t x = box.left; x < box.right; ++x) {
             const std::size_t cell = y * width + x;
             double covered = coverage[cell];
             if (mask != nullptr) {
-                covered *= mask_cells.size() > cell ? mask_cells[cell] : 0.0;
+                covered *= box_holds((*mask).box, x, y) ? mask_cells[boxed_offset(*mask, x, y)] : 0.0;
             }
             if (covered <= 0.0) {
                 continue;
@@ -607,7 +739,7 @@ void Rasterizer::composite(const stx_svg::Draw& draw, const PixelBox& box, std::
             if (alpha <= 0.0) {
                 continue;
             }
-            double* const pixel = layer.data() + cell * 4U;
+            double* const pixel = cells.data() + boxed_offset(layer, x, y);
             const double keep = 1.0 - alpha;
             pixel[0] = colour.red * covered + pixel[0] * keep;
             pixel[1] = colour.green * covered + pixel[1] * keep;
@@ -617,19 +749,18 @@ void Rasterizer::composite(const stx_svg::Draw& draw, const PixelBox& box, std::
     }
 }
 
-void Rasterizer::apply_mask(const std::uint32_t mask, std::span<double> layer, const std::size_t depth) {
+void Rasterizer::apply_mask(const std::uint32_t mask, BoxedCells& layer, const std::size_t depth) {
     if (mask >= drawing_.masks().size() || depth >= stx_svg::maximum_mask_nesting) {
         return;
     }
-    const std::size_t area = static_cast<std::size_t>(width_) * height_;
-    stx::Buffer<double> drawn_storage = stx::Buffer<double>::rectangle(area, 4U);
-    const stx::Buffer<double>::Write drawn_storage_loan = drawn_storage.mutable_view();
-    const std::span<double> drawn = drawn_storage_loan.unchecked_span();
+    // The content on a layer of its own, as large as what it draws.
+    BoxedCells drawn(4U);
     play(drawing_.mask_content(mask), drawn, stx_svg::no_index, false, depth + 1U);
     const stx_svg::Mask& record = drawing_.masks()[mask];
-    // The region's coverage, a quadrilateral through its map.
-    stx::Buffer<double> region_storage(0);
-    std::span<double> region{};
+    // The region's coverage, a quadrilateral through its map, read from the
+    // coverage storage within its box (0 outside it).
+    bool regioned = false;
+    PixelBox region{};
     if (record.has_region != 0U && record.region_map < drawing_.maps().size()) {
         const detail::VectorMap map =
             detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[record.region_map]));
@@ -643,36 +774,43 @@ void Rasterizer::apply_mask(const std::uint32_t mask, std::span<double> layer, c
                                            detail::vector_apply(map, Point{right, bottom}),
                                            detail::vector_apply(map, Point{left, bottom})};
         const stx::Array<FlattenedContour, 1> contour{FlattenedContour{4U, true}};
-        const PixelBox covered = fill_coverage(corners, contour, PolygonFillRule::nonzero);
-        region_storage = stx::Buffer<double>(area);
-        const stx::Buffer<double>::Write region_storage_loan = region_storage.mutable_view();
-        region = region_storage_loan.unchecked_span();
-        for (std::size_t y = covered.top; y < covered.bottom; ++y) {
-            for (std::size_t x = covered.left; x < covered.right; ++x) {
-                region[y * width_ + x] = coverage_[y * width_ + x];
-            }
-        }
+        region = fill_coverage(corners, contour, PolygonFillRule::nonzero);
+        regioned = true;
+    }
+    if (box_empty(layer.box)) {
+        return;
     }
     const bool luminance = record.mode == stx_svg::MaskMode::luminance;
-    for (std::size_t cell = 0U; cell < area; ++cell) {
-        const double* const content = drawn.data() + cell * 4U;
-        const double read = luminance ? 0.2126 * content[0] + 0.7152 * content[1] + 0.0722 * content[2] : content[3];
-        double weight = std::clamp(read, 0.0, 1.0);
-        if (!region.empty()) {
-            weight *= region[cell];
-        }
-        double* const pixel = layer.data() + cell * 4U;
-        for (std::size_t channel = 0U; channel < 4U; ++channel) {
-            pixel[channel] *= weight;
+    const stx::Buffer<double>::Read drawn_loan = drawn.cells.view();
+    const std::span<const double> content_cells = drawn_loan.unchecked_span();
+    const stx::Buffer<double>::Write layer_loan = layer.cells.mutable_view();
+    const std::span<double> cells = layer_loan.unchecked_span();
+    // Outside the layer's box the layer is transparent, which any weight
+    // leaves so.
+    for (std::size_t y = layer.box.top; y < layer.box.bottom; ++y) {
+        for (std::size_t x = layer.box.left; x < layer.box.right; ++x) {
+            double read = 0.0;
+            if (box_holds(drawn.box, x, y)) {
+                const double* const content = content_cells.data() + boxed_offset(drawn, x, y);
+                read = luminance ? 0.2126 * content[0] + 0.7152 * content[1] + 0.0722 * content[2] : content[3];
+            }
+            double weight = std::clamp(read, 0.0, 1.0);
+            if (regioned) {
+                weight *= box_holds(region, x, y) ? coverage_[y * width_ + x] : 0.0;
+            }
+            double* const pixel = cells.data() + boxed_offset(layer, x, y);
+            for (std::size_t channel = 0U; channel < 4U; ++channel) {
+                pixel[channel] *= weight;
+            }
         }
     }
 }
 
-void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::span<double> base, const std::uint32_t role,
+void Rasterizer::play(const std::span<const stx_svg::Draw> draws, BoxedCells& base, const std::uint32_t role,
                       const bool fixed_only, const std::size_t depth) {
-    const std::size_t area = static_cast<std::size_t>(width_) * height_;
-    // The layers of the open groups, above `base`.
-    std::vector<stx::Buffer<double>> layers;
+    // The layers of the open groups, above `base`, each as large as what is
+    // drawn into it.
+    std::vector<BoxedCells> layers;
     std::vector<const stx_svg::Draw*> groups;
     std::size_t nested = 0U;
     for (const stx_svg::Draw& draw : draws) {
@@ -690,7 +828,7 @@ void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::span<doub
             continue;
         }
         if (draw.kind == stx_svg::DrawKind::begin_group) {
-            layers.push_back(stx::Buffer<double>::rectangle(area, 4U));
+            layers.emplace_back(4U);
             groups.push_back(&draw);
             continue;
         }
@@ -699,37 +837,42 @@ void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::span<doub
                 continue;
             }
             const stx_svg::Draw& group = *groups.back();
-            const stx::Buffer<double>::Write top_layer = layers.back().mutable_view();
-            const std::span<double> top = top_layer.unchecked_span();
+            BoxedCells& top = layers.back();
             if (group.mask != stx_svg::no_index) {
                 apply_mask(group.mask, top, depth);
             }
-            std::span<double> below = base;
-            if (layers.size() >= 2U) {
-                const stx::Buffer<double>::Write target_layer = layers[layers.size() - 2U].mutable_view();
-                below = target_layer.unchecked_span();
-            }
-            const std::vector<double>* const mask = clip_mask(group.clip);
-            // The mask's cells read once, so the per-cell loop keeps them in registers.
-            const std::span<const double> mask_cells =
-                mask != nullptr ? std::span<const double>(*mask) : std::span<const double>();
-            const double opacity = role != stx_svg::no_index ? 1.0 : static_cast<double>(group.opacity);
-            for (std::size_t cell = 0U; cell < area; ++cell) {
-                double weight = opacity;
-                if (mask != nullptr) {
-                    weight *= mask_cells.size() > cell ? mask_cells[cell] : 0.0;
+            BoxedCells& below = layers.size() >= 2U ? layers[layers.size() - 2U] : base;
+            const BoxedCells* const mask = clip_mask(group.clip);
+            if (!box_empty(top.box)) {
+                cover(below, top.box, width_, height_);
+                const stx::Buffer<double>::Read top_loan = top.cells.view();
+                const std::span<const double> top_cells = top_loan.unchecked_span();
+                const stx::Buffer<double>::Write below_loan = below.cells.mutable_view();
+                const std::span<double> below_cells = below_loan.unchecked_span();
+                // The mask's cells read once, so the per-cell loop keeps them in registers.
+                const BoxedCells& clip_cells = mask != nullptr ? *mask : unclipped_;
+                const stx::Buffer<double>::Read mask_loan = clip_cells.cells.view();
+                const std::span<const double> mask_cells = mask_loan.unchecked_span();
+                const double opacity = role != stx_svg::no_index ? 1.0 : static_cast<double>(group.opacity);
+                for (std::size_t y = top.box.top; y < top.box.bottom; ++y) {
+                    for (std::size_t x = top.box.left; x < top.box.right; ++x) {
+                        double weight = opacity;
+                        if (mask != nullptr) {
+                            weight *= box_holds((*mask).box, x, y) ? mask_cells[boxed_offset(*mask, x, y)] : 0.0;
+                        }
+                        const double* const source = top_cells.data() + boxed_offset(top, x, y);
+                        double* const target = below_cells.data() + boxed_offset(below, x, y);
+                        const double alpha = source[3] * weight;
+                        if (alpha <= 0.0) {
+                            continue;
+                        }
+                        const double keep = 1.0 - alpha;
+                        for (std::size_t channel = 0U; channel < 3U; ++channel) {
+                            target[channel] = source[channel] * weight + target[channel] * keep;
+                        }
+                        target[3] = alpha + target[3] * keep;
+                    }
                 }
-                const double* const source = top.data() + cell * 4U;
-                double* const target = below.data() + cell * 4U;
-                const double alpha = source[3] * weight;
-                if (alpha <= 0.0) {
-                    continue;
-                }
-                const double keep = 1.0 - alpha;
-                for (std::size_t channel = 0U; channel < 3U; ++channel) {
-                    target[channel] = source[channel] * weight + target[channel] * keep;
-                }
-                target[3] = alpha + target[3] * keep;
             }
             layers.pop_back();
             groups.pop_back();
@@ -757,19 +900,16 @@ void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::span<doub
         } else {
             box = stroke_coverage(draw, map);
         }
-        if (layers.empty()) {
-            composite(draw, box, base, role);
-        } else {
-            const stx::Buffer<double>::Write target_layer = layers.back().mutable_view();
-            composite(draw, box, target_layer.unchecked_span(), role);
-        }
+        composite(draw, box, layers.empty() ? base : layers.back(), role);
     }
 }
 
-void Rasterizer::write_out(std::span<const double> base, const std::span<std::byte> pixels) const {
+void Rasterizer::write_out(const BoxedCells& base, const std::span<std::byte> pixels) const {
     const std::size_t area = static_cast<std::size_t>(width_) * height_;
+    const stx::Buffer<double>::Read base_loan = base.cells.view();
+    const std::span<const double> cells = base_loan.unchecked_span();
     for (std::size_t cell = 0U; cell < area; ++cell) {
-        const double* const source = base.data() + cell * 4U;
+        const double* const source = cells.data() + cell * 4U;
         const double alpha = std::clamp(source[3], 0.0, 1.0);
         std::byte* const pixel = pixels.data() + cell * 4U;
         pixel[0] = static_cast<std::byte>(stxlib::round_to_i64_saturated(std::clamp(source[2], 0.0, alpha) * 255.0));
@@ -781,7 +921,6 @@ void Rasterizer::write_out(std::span<const double> base, const std::span<std::by
 
 void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role, const bool fixed_only) {
     prepare();
-    const std::size_t area = static_cast<std::size_t>(width_) * height_;
     frame_ = detail::vector_frame_map(drawing_.frame(), Rect{0.0, 0.0, static_cast<double>(width_),
                                                              static_cast<double>(height_)});
     const stx_svg::Frame& frame = drawing_.frame();
@@ -793,9 +932,8 @@ void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role
     host_ = detail::VectorMap{};
     host_.a = host_width > 0.0 ? static_cast<double>(width_) / host_width : 1.0;
     host_.d = host_height > 0.0 ? static_cast<double>(height_) / host_height : 1.0;
-    stx::Buffer<double> base_storage = stx::Buffer<double>::rectangle(area, 4U);
-    const stx::Buffer<double>::Write base_storage_loan = base_storage.mutable_view();
-    const std::span<double> base = base_storage_loan.unchecked_span();
+    // The base is the whole picture: write_out reads every pixel of it.
+    BoxedCells base(picture(), 4U);
     play(drawing_.draws(), base, role, fixed_only, 0U);
     write_out(base, pixels);
 }
@@ -803,12 +941,9 @@ void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role
 void Rasterizer::run_draws(const std::span<std::byte> pixels, const std::span<const stx_svg::Draw> draws,
                            const detail::VectorMap& frame, const detail::VectorMap& host) {
     prepare();
-    const std::size_t area = static_cast<std::size_t>(width_) * height_;
     frame_ = frame;
     host_ = host;
-    stx::Buffer<double> base_storage = stx::Buffer<double>::rectangle(area, 4U);
-    const stx::Buffer<double>::Write base_storage_loan = base_storage.mutable_view();
-    const std::span<double> base = base_storage_loan.unchecked_span();
+    BoxedCells base(picture(), 4U);
     play(draws, base, stx_svg::no_index, false, 0U);
     write_out(base, pixels);
 }

@@ -18,6 +18,7 @@
 
 #include <array>
 #include <atomic>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -68,13 +69,20 @@ std::string colour_text(Color colour) {
     return std::string(text.data(), static_cast<std::size_t>(written));
 }
 
+// Two decimals, or the shortest form when that does not fit the array (a
+// theme number may be as large as 10^40): to_chars writes only inside the
+// array and says when it could not.
 std::string number_text(double value) {
     stx::Array<char, 32> text{};
-    const std::int32_t written = std::snprintf(text.data(), text.size(), "%.2f", value);
-    if (written <= 0) {
+    std::to_chars_result written =
+        std::to_chars(text.data(), text.data() + text.size(), value, std::chars_format::fixed, 2);
+    if (written.ec != std::errc{}) {
+        written = std::to_chars(text.data(), text.data() + text.size(), value);
+    }
+    if (written.ec != std::errc{}) {
         return std::string("?");
     }
-    return std::string(text.data(), static_cast<std::size_t>(written));
+    return std::string(text.data(), written.ptr);
 }
 
 std::string states_text(AnatomyStateSet states) {

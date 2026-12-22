@@ -1,4 +1,5 @@
 #include "../../collections/bounded.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "../../collections/array.hpp"
 #include "stock_icon_cache.hpp"
 
@@ -113,7 +114,7 @@ class StockIconCache final {
 public:
     std::shared_ptr<const PartRaster> raster(const std::shared_ptr<const StockIconVectors>& vectors,
                                              std::uint32_t side, DeviceScale scale, Color colour) {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         const IconBucket bucket = icon_bucket(vectors.get(), side, colour);
         for (std::uint16_t link = rasters_.first(bucket); link != 0U; link = rasters_.next(link)) {
             const RasterEntry& entry = rasters_.at(link);
@@ -136,7 +137,7 @@ public:
     }
 
     void prebake(double scale) {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         if (std::find(prebaked_scales_.begin(), prebaked_scales_.end(), scale) != prebaked_scales_.end()) {
             return;
         }
@@ -161,7 +162,7 @@ public:
     }
 
     StockIconBakeCounts counts() {
-        const stxlib::ScopedLock lock(mutex_);
+        const gui_forms::detail::ProcessLock lock(mutex_);
         StockIconBakeCounts result{};
         result.coverage_bakes = coverage_bakes_;
         result.raster_bakes = raster_bakes_;

@@ -9,7 +9,7 @@
 // GF_STATUS_CALLBACK_FAILED, and CallbackGuard::settle rethrows the parked
 // exception from there.
 //
-// With a library older than C ABI 1.11 nothing is parked: the exception goes
+// With a library older than C ABI 1.13 nothing is parked: the exception goes
 // on out of the callback, and the library reports it and stops the process.
 #pragma once
 #include "gui_forms/c/gf_c_shield_begin.h"
@@ -160,7 +160,7 @@ public:
         return adopted;
     }
 
-    // Whether the library carries failures (C ABI 1.11).
+    // Whether the library carries failures (C ABI 1.13).
     [[nodiscard]] bool carries_failures() const noexcept {
         const bool carries = failed_ != nullptr && take_ != nullptr && write_ != nullptr;
         return carries;
@@ -235,7 +235,7 @@ public:
     }
 
 private:
-    // The dispatch table through write_failure_report (C ABI 1.11).
+    // The dispatch table through write_failure_report (C ABI 1.13).
     static constexpr uint32_t served_size = 48u;
 
     // Inside a catch block: parks the exception being handled. False when it

@@ -3,10 +3,13 @@
 
 #include "../channel/content_channel.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../threading/library_thread_key.hpp"
+#include "../../threading/managed_run.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/error.hpp>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
@@ -44,6 +47,9 @@ struct ContentWorkerShared final {
     bool start_in_root{};
     ContentWorkerState state{ContentWorkerState::running};
     std::string failure{};
+    // On a ManagedThread: the owner's stop or abandon condemned the run
+    // (its end is the owner's to report, never noticed).
+    bool condemned_by_owner{};
 };
 
 // What a worker's thread starts from and owns: the worker's shared state.
@@ -54,6 +60,8 @@ struct ContentWorkerShared final {
 // returning thread takes it out of the root and frees it there.
 struct ContentWorkerStart final : public LibraryAllocated {
     std::shared_ptr<detail::ContentWorkerShared> shared{};
+    // On a ManagedThread the root's hook frees the block, never the run.
+    bool managed{};
 };
 
 // The thread a worker runs on: an STXlib thread (stxlib::Thread, the
@@ -71,6 +79,11 @@ struct ContentWorkerThread final : public LibraryAllocated {
     stxlib::Thread thread{};
     ContentWorkerStart* start{};
     bool joinable{};
+    // The program's choice (ContentProgram::execution): a ManagedThread
+    // runs it in place of `thread`, never joined or abandoned, and is
+    // condemned at a stop past its grace.
+    bool managed_run{};
+    stxlib::ManagedThread managed{};
 };
 
 } // namespace detail
@@ -200,6 +213,9 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
     }
     // The program's destructor runs here, inside the bounded wait.
     shared.program.reset();
+    // The outcome reaches the owner: the process heap's on a ManagedThread
+    // (content_execution.hpp).
+    const stxlib::ProcessHeapScope process_heap;
     bool abandoned = false;
     bool start_in_root = false;
     {
@@ -209,11 +225,13 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
         start_in_root = shared.start_in_root;
         if (!abandoned) {
             shared.state = outcome;
-            shared.failure = std::move(failure);
+            shared.failure.assign(failure.data(), failure.size());
         }
     }
     shared.finished.notify_all();
-    if (start_in_root) {
+    if ((*start).managed) {
+        // Freed by the root's hook (content_worker_reclaimed).
+    } else if (start_in_root) {
         release_abandoned_start(start);
     } else {
         std::unique_ptr<ContentWorkerStart> owned(start);
@@ -234,6 +252,44 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
 void content_worker_thread_main(const stxlib::StopSignal& stop, void* argument) noexcept {
     static_cast<void>(stop);
     run_content_worker(static_cast<ContentWorkerStart*>(argument));
+}
+
+// The ManagedThread's body: runs the worker as a thread does.
+void content_worker_managed_main(const stxlib::StopSignal& stop, void* argument) noexcept {
+    static_cast<void>(stop);
+    run_content_worker(static_cast<ContentWorkerStart*>(argument));
+}
+
+// The ManagedThread root's hook: on the run's thread (or the supervisor's),
+// with every allocation the process heap's. A run that ended by itself set
+// done; one cut before that was killed or crashed: its program is leaked
+// with the arena (no destructor of it runs), the end recorded, and the
+// surface told unless the owner's stop or abandon asked for it. Frees the
+// start block last.
+void content_worker_reclaimed(void* const context, const stxlib::ManagedThreadState state) noexcept {
+    std::unique_ptr<ContentWorkerStart> start(static_cast<ContentWorkerStart*>(context));
+    const std::shared_ptr<detail::ContentWorkerShared> held = (*start).shared;
+    detail::ContentWorkerShared& shared = *held;
+    bool notice = false;
+    {
+        const stxlib::ScopedLock lock(shared.mutex);
+        if (!shared.done) {
+            static_cast<void>(shared.program.release());
+            shared.done = true;
+            if (state == stxlib::ManagedThreadState::crashed) {
+                shared.state = ContentWorkerState::crashed;
+                keep_failure_message(shared.failure,
+                                     "the content program crashed (ContentWorker::managed_diagnostics)");
+            } else {
+                shared.state = ContentWorkerState::killed;
+            }
+            notice = !shared.condemned_by_owner;
+        }
+    }
+    shared.finished.notify_all();
+    if (notice) {
+        static_cast<void>(post_content_notice(*shared.channel));
+    }
 }
 
 // Gives a started thread up: it runs until its code returns or the process
@@ -269,6 +325,8 @@ std::string_view content_worker_state_name(ContentWorkerState state) noexcept {
     case ContentWorkerState::finished: return "finished";
     case ContentWorkerState::failed: return "failed";
     case ContentWorkerState::abandoned: return "abandoned";
+    case ContentWorkerState::killed: return "killed";
+    case ContentWorkerState::crashed: return "crashed";
     }
     return "unknown";
 }
@@ -277,6 +335,13 @@ std::uint64_t abandoned_content_workers() noexcept {
     const std::uint64_t count = abandoned_worker_count.load(std::memory_order_acquire);
     return count;
 }
+
+ContentExecution ContentProgram::execution() const {
+    const ContentExecution result = ContentExecution::managed_thread();
+    return result;
+}
+
+const detail::LibraryThreadKey* ContentProgram::library_thread_key() const noexcept { return nullptr; }
 
 ContentContext::ContentContext(ContentFrameSink sink) noexcept : sink_(std::move(sink)) {}
 
@@ -303,6 +368,10 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     if (!channel) {
         throw std::invalid_argument("ContentWorker needs an open sink");
     }
+    // The program's type chooses its thread (content_execution.hpp), read
+    // before it moves.
+    const ContentExecution execution = (*program).execution();
+    const ContentThread chosen = detail::chosen_thread(execution, (*program).library_thread_key());
     shared_ = gui_forms::detail::make_library_shared<detail::ContentWorkerShared>();
     (*shared_).program = std::move(program);
     (*shared_).sink = std::move(sink);
@@ -313,6 +382,16 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     // released with shared_ then.
     std::unique_ptr<ContentWorkerStart> start = std::make_unique<ContentWorkerStart>();
     (*start).shared = shared_;
+    if (chosen == ContentThread::managed_thread) {
+        (*start).managed = true;
+        (*thread_).managed_run = true;
+        (*thread_).managed.set_reclaimed(&content_worker_reclaimed);
+        detail::start_managed_run((*thread_).managed, &content_worker_managed_main, start.get(), execution.budget(),
+                                  "ContentWorker could not start its ManagedThread");
+        // The run, then its root's hook, own the start block from here.
+        (*thread_).start = start.release();
+        return;
+    }
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&content_worker_thread_main, start.get());
     if (started.failed()) {
         // The thread never ran: the start block is still ours, freed here.
@@ -349,6 +428,11 @@ bool ContentWorker::done() const noexcept {
 }
 
 bool ContentWorker::join_if_done() noexcept {
+    if (thread_ && (*thread_).managed_run) {
+        // Never joined: done is the run's end (or its reclaim).
+        const bool result = done();
+        return result;
+    }
     if (!thread_ || !(*thread_).joinable) {
         return true;
     }
@@ -362,7 +446,33 @@ bool ContentWorker::join_if_done() noexcept {
     return true;
 }
 
+bool ContentWorker::condemned_by_owner() const noexcept {
+    const stxlib::ScopedLock lock((*shared_).mutex);
+    const bool result = (*shared_).condemned_by_owner;
+    return result;
+}
+
+void ContentWorker::kill() noexcept {
+    {
+        const stxlib::ScopedLock lock((*shared_).mutex);
+        // An end already recorded (a let-go crash or kill) is kept.
+        if ((*shared_).done || (*shared_).state != ContentWorkerState::running) {
+            return;
+        }
+        (*shared_).condemned_by_owner = true;
+        (*shared_).state = ContentWorkerState::killed;
+    }
+    // Nothing the run does from now on reaches what the interface reads,
+    // whether the preempt lands at once or the run is out of reach a while.
+    detail::revoke_content_channel(*(*shared_).channel);
+    (*thread_).managed.condemn();
+}
+
 void ContentWorker::abandon() noexcept {
+    if (shared_ && thread_ && (*thread_).managed_run) {
+        kill();
+        return;
+    }
     if (!shared_ || !thread_ || !(*thread_).joinable) {
         return;
     }
@@ -394,8 +504,25 @@ ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept
     if (!shared_) {
         return ContentWorkerState::finished;
     }
+    // A managed run already at an end (crashed or killed, let go by STXlib
+    // or by an earlier stop): nothing to wait for or change.
+    if (thread_ && (*thread_).managed_run) {
+        const ContentWorkerState seen = state();
+        if (seen == ContentWorkerState::crashed || seen == ContentWorkerState::killed) {
+            return seen;
+        }
+    }
     request_stop();
-    if (thread_ && (*thread_).joinable) {
+    if (thread_ && (*thread_).managed_run && !done() && !condemned_by_owner()) {
+        const std::chrono::milliseconds bounded =
+            std::clamp(grace, std::chrono::milliseconds(0), maximum_content_termination_grace);
+        {
+            stxlib::ScopedLock lock((*shared_).mutex);
+            static_cast<void>((*shared_).finished.wait_for(lock, &worker_done, shared_.get(),
+                                                           stxlib::Duration::milliseconds(bounded.count())));
+        }
+        kill();
+    } else if (thread_ && (*thread_).joinable) {
         const std::chrono::milliseconds bounded =
             std::clamp(grace, std::chrono::milliseconds(0), maximum_content_termination_grace);
         {
@@ -411,12 +538,45 @@ ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept
     return result;
 }
 
+// A managed run STXlib let go unreclaimed (abandoned outside a safe point,
+// or crashed) is ended here, at the owner's first look: killed or crashed,
+// its channel revoked, as kill() does. Its root's hook, if it ever runs,
+// finds the end recorded.
 ContentWorkerState ContentWorker::state() const noexcept {
     if (!shared_) {
         return ContentWorkerState::finished;
     }
-    const stxlib::ScopedLock lock((*shared_).mutex);
-    const ContentWorkerState result = (*shared_).state;
+    const detail::ManagedLetGo let_go = thread_ && (*thread_).managed_run ? detail::managed_let_go((*thread_).managed)
+                                                                          : detail::ManagedLetGo::no;
+    bool revoke = false;
+    ContentWorkerState result = ContentWorkerState::running;
+    {
+        const stxlib::ScopedLock lock((*shared_).mutex);
+        if (let_go != detail::ManagedLetGo::no && !(*shared_).done &&
+            (*shared_).state == ContentWorkerState::running) {
+            if (let_go == detail::ManagedLetGo::crashed) {
+                (*shared_).state = ContentWorkerState::crashed;
+                keep_failure_message((*shared_).failure,
+                                     "the content program crashed (ContentWorker::managed_diagnostics)");
+            } else {
+                (*shared_).state = ContentWorkerState::killed;
+            }
+            revoke = true;
+        }
+        result = (*shared_).state;
+    }
+    if (revoke) {
+        detail::revoke_content_channel(*(*shared_).channel);
+    }
+    return result;
+}
+
+stxlib::ManagedThreadDiagnostics ContentWorker::managed_diagnostics() const noexcept {
+    if (!thread_) {
+        const stxlib::ManagedThreadDiagnostics none{};
+        return none;
+    }
+    const stxlib::ManagedThreadDiagnostics result = (*thread_).managed.diagnostics();
     return result;
 }
 

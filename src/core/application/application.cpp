@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <span>
 #include <stdexcept>
+#include <stxlib/managed_thread.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>
@@ -495,6 +496,13 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
         result.error = ApplicationCreateError::already_exists;
         return result;
     }
+    // The ManagedThread range (content_execution.hpp), reserved at the
+    // program's start in the build's shape, before anything allocates
+    // around it. Refused only when already reserved (an earlier
+    // application, or the program's own instantiate_managed_threads), or,
+    // rarely, when the host has no room for it: the first content start
+    // then reports that, as its start refusal.
+    static_cast<void>(stxlib::instantiate_managed_threads(stxlib::default_managed_thread_configuration()));
     // The core fonts first, at this fixed point (owner, 2026-12-06: they
     // load as soon as possible): their decode runs on the shared pool while
     // the theme compiles and the program builds its windows. A refusal

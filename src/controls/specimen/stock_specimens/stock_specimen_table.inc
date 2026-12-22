@@ -128,7 +128,6 @@
     {"node_canvas", "Drawing", Size{368.0, 152.0}, "Node canvas", &make_node_canvas, nullptr, ""},
     {"sub_surface_host", "Drawing", Size{240.0, 144.0}, "Sub surface host", &make_plain<SubSurfaceHost>, nullptr, "hosts a program's own surface and is empty until one is attached"},
     {"content_surface", "Drawing", Size{240.0, 144.0}, "Content surface", &make_plain<ContentSurface>, nullptr, "shows the frames a consumer renders and is empty until content publishes one"},
-    {"hosted_document", "Drawing", Size{240.0, 144.0}, "Hosted document", &make_plain<HostedDocument>, nullptr, "shows another program's document and is empty until a program is started"},
     {"content_text_editor", "Drawing", Size{240.0, 144.0}, "Content text editor", &make_plain<ContentTextEditor>, nullptr, "shows the text a consumer renders and is empty until content publishes a frame"},
     {"metrics_view", "Diagnostics", Size{340.0, 210.0}, "Metrics view", &make_plain<MetricsView>, nullptr, ""},
     {"help_book", "Information display", Size{340.0, 220.0}, "Help book", &make_help_book, nullptr, ""},

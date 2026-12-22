@@ -297,13 +297,19 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     return generated(status);
 }
 
-// A path's coverage under `map`, its scratch grown for its points.
+// A path's coverage under `map`, its scratch grown for its points. The
+// path reaches the converter only as stx_skia's DevicePath, so a point the
+// map sends past the device limit refuses the item.
 [[nodiscard]] Generated mapped_path_coverage(const stx_skia::kernels::DeviceMap& map, const SkPath& path,
                                              const SkIRect& area, FrameKernelScratch& scratch) {
     const std::size_t points = static_cast<std::size_t>(std::max(path.countPoints(), 0));
     scratch.coverage.reserve(area_pixels(area), points);
+    const stx_skia::kernels::MappedPath device = stx_skia::kernels::device_path(map, path, scratch.coverage);
+    if (device.status != stx_skia::kernels::GeneratorStatus::written) {
+        return generated(device.status);
+    }
     const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::path_coverage(
-        map, path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage);
+        device.path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage);
     return generated(status);
 }
 

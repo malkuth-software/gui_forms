@@ -8,7 +8,7 @@ gives it to the library as an opaque address, the callback returns, and the
 library call the client is waiting in gives it back, where it is thrown
 again. C# does this by itself. A C++ client uses
 {src}`include/gui_forms/c/gf_callback_guard.hpp`. A C client uses the
-functions below directly. All of it needs C ABI 1.11.
+functions below directly. All of it needs C ABI 1.13.
 
 A static C++ program, which links GUI.Forms' C++ library, does not have this
 boundary: there an exception out of an event handler is a defect, and the
@@ -82,7 +82,7 @@ try {
   given. That includes a callback passed to it.
 - `Uncaught::write_report` writes the library's report to standard error when
   nothing catches the exception, before the program's terminate handler runs.
-- With a library older than C ABI 1.11, `carries_failures()` is false, and an
+- With a library older than C ABI 1.13, `carries_failures()` is false, and an
   exception out of a callback ends the process with the library's report.
 
 An exception goes back only to the module that threw it. When two shared

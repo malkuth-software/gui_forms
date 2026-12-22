@@ -79,9 +79,55 @@ throws and applies nothing ([GUI.Forms threading](threading.md#the-ui-thread)).
 - **Sub-surface to window:** write atomics the window's thread reads (a
   status line's counters), or post to the window's dispatcher.
 
-When the host leaves its window the thread is stopped and joined: stop is
-requested, its pending invokes onto the parent are revoked, then it is
-joined, and the tree is released on its own thread.
+## When content freezes
+
+The thread is stopped when the host leaves its window (the window closes,
+the application shuts down), when the host is destroyed, and when new
+content replaces the old. A stop never waits longer than the host's
+termination grace, as a content surface's does
+([GUI.Forms content surfaces](content-surfaces.md#when-content-freezes)):
+
+1. The stop is requested, and the thread's synchronous invokes onto any
+   window are revoked, so they cannot hold it.
+2. The stop waits up to `SubSurfaceHost::termination_grace()` (default
+   `default_sub_surface_termination_grace`, 250 ms; `set_termination_grace`
+   changes it, up to `maximum_sub_surface_termination_grace`, 10 s; C
+   programs call `subsurfaces.set_termination_grace`, since C ABI 1.11). A
+   thread whose loop sees the stop in time releases its tree on its own
+   thread and is joined; the state becomes `stopped`.
+3. Content still in user code when the grace passes (a database call that
+   hangs) is killed. A sub-surface runs on a ManagedThread
+   ([STXlib ManagedThread](managed-threads.md)) unless its content is
+   GUI.Forms' own: the run is let go at once and taken to its root at its
+   next safe point (an STXlib wait or system call, its heartbeat), where
+   its tree's memory, its handles and its locks are reclaimed and its
+   root's dispatcher is sealed, so a post to it is refused. Content that
+   is computing when the grace passes is abandoned until then
+   (`stxlib::ManagedThreadState::abandoned_unsafe`). Its tree's
+   destructors do not run. Callbacks it
+   posted to the window's thread or another sub-surface are dropped unrun
+   and unreleased; its subscriptions are on its own objects only, so
+   nothing live calls into it again. The state becomes `killed` and
+   `stopped` reports `SubSurfaceStopped::killed()`.
+4. GUI.Forms' own content runs on a GUI.Forms thread, which is abandoned
+   at the grace instead: detached, it runs on until its code returns. It
+   owns its tree and its channel, so nothing it touches is freed under it,
+   and nothing it does reaches the window any more. The state becomes
+   `abandoned`, `stopped` reports `SubSurfaceStopped::abandoned()`, and
+   `abandoned_sub_surface_threads()` counts it until it returns.
+
+A ManagedThread's content also ends without a stop: `killed` once its
+budget runs out (`SubSurfaceContent::execution` returning
+`ContentExecution::managed_thread(budget)`; C content sets `deadline_ms`
+and `heartbeat_ms` in `gf_subsurface_content`, since C ABI 1.12), and
+`crashed` when it faults, with the fault in `failure()`; a crashed run is
+abandoned, never reclaimed. Either raises
+`stopped`. `SubSurfaceHost::managed_diagnostics()` says what the
+supervisor saw.
+
+After `set_content(nullptr)` an abandoned or killed thread's last frame
+stays, drawn dimmed, until new content starts. A host that leaves its
+window or is destroyed keeps nothing.
 
 ## Input
 
@@ -143,7 +189,9 @@ there.
 ## Used by
 
 `DataGridView`'s cells region (`cells_on_sub_surface`) and `PlotView`'s live
-plot. Pocket Reference's speed mockups in
+plot. Both run on a GUI.Forms thread, except a cells region with a text
+provider (`set_cells_text_provider`): the provider is your code, so that
+region runs on a ManagedThread. Pocket Reference's speed mockups in
 [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit)
 (`pocket_reference/src/mockups/speed_stage.cpp`) are the smallest complete
 pattern: a content that starts its clock in `root_started`, a stage

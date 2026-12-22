@@ -1,4 +1,5 @@
 #include "gui_forms/platform/page_files.hpp"
+#include "../../allocation/process_scope/process_lock.hpp"
 #include "content_arrival.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -194,7 +195,7 @@ void gui_forms::detail::page_file_arrived(int id, void* data, int size) {
     gui_forms::PageFileTable& table = gui_forms::page_file_table();
     bool stored = false;
     {
-        const stxlib::ScopedLock lock(table.mutex);
+        const gui_forms::detail::ProcessLock lock(table.mutex);
         gui_forms::PageFileEntry* entry = gui_forms::entry_by_id(table, static_cast<std::uint32_t>(id));
         if (entry != nullptr && (*entry).state == gui_forms::EntryState::pending) {
             if (size >= 0 && held.data() != nullptr) {
@@ -225,7 +226,7 @@ PageFileAnswer request_page_file(std::string_view path) {
     std::uint32_t started = 0U;
     const char* started_path = nullptr;
     {
-        const stxlib::ScopedLock lock(table.mutex);
+        const gui_forms::detail::ProcessLock lock(table.mutex);
         PageFileEntry& entry = kept_entry(table, path);
         switch (entry.state) {
         case EntryState::arrived: {
@@ -293,7 +294,7 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
     std::uint32_t refusals = 0U;
     std::chrono::milliseconds window{};
     {
-        const stxlib::ScopedLock lock(table.mutex);
+        const gui_forms::detail::ProcessLock lock(table.mutex);
         PageFileEntry& entry = kept_entry(table, path);
         entry.refusals += entry.refusals == 0xffffffffU ? 0U : 1U;
         refusals = entry.refusals;

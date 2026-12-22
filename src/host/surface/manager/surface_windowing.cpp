@@ -233,13 +233,30 @@ HostServiceStatus SurfaceWindowing::run_modal_impl(HostWindowId window) {
     const stxlib::Optional<HostWindowId> owner_held = owner(window);
     const HostWindowId* const owner_id = owner_held.value();
     runtime_.begin_modal_scope(window);
-    runtime_.activate(window, true);
-    const HostWindowId main_window = primary();
-    while (runtime_.window(window) != nullptr && !runtime_.quitting &&
-           (!main_window.valid() || runtime_.window(main_window) != nullptr)) {
-        runtime_.step();
+    {
+        // The scope ends on every exit, a nested turn that throws included,
+        // so the other windows are never left blocked (audit R-026).
+        class ModalScope final {
+        public:
+            ModalScope(SurfaceDesk& desk, HostWindowId modal) noexcept : desk_(desk), modal_(modal) {}
+            ModalScope(const ModalScope&) = delete;
+            ModalScope& operator=(const ModalScope&) = delete;
+            ModalScope(ModalScope&&) = delete;
+            ModalScope& operator=(ModalScope&&) = delete;
+            ~ModalScope() { desk_.end_modal(modal_); }
+
+        private:
+            SurfaceDesk& desk_;
+            HostWindowId modal_;
+        };
+        const ModalScope scope(runtime_.desk, window);
+        runtime_.activate(window, true);
+        const HostWindowId main_window = primary();
+        while (runtime_.window(window) != nullptr && !runtime_.quitting &&
+               (!main_window.valid() || runtime_.window(main_window) != nullptr)) {
+            runtime_.step();
+        }
     }
-    runtime_.desk.end_modal(window);
     if (owner_id != nullptr && runtime_.window(*owner_id) != nullptr) {
         runtime_.activate(*owner_id, true);
     }

@@ -39,11 +39,6 @@
 #include "skia_raster.hpp"
 #endif
 
-#if defined(GUI_FORMS_APPLICATION_HOSTED)
-#include "gui_forms/platform/surface_host.hpp"
-#include "../../host/hosted/hosted_host.hpp"
-#endif
-
 #if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
 #include "gui_forms/platform/surface_host.hpp"
 #include "../../host/framebuffer/framebuffer_host.hpp"
@@ -373,8 +368,8 @@ void adopt_show_ceiling(host::WindowsHostOptions& options, std::chrono::millisec
     static_cast<void>(ceiling);
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB) || \
-    defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) || defined(GUI_FORMS_APPLICATION_HAIKU)
+#if defined(GUI_FORMS_APPLICATION_WEB) || defined(GUI_FORMS_APPLICATION_FRAMEBUFFER) || \
+    defined(GUI_FORMS_APPLICATION_HAIKU)
 void adopt_show_ceiling(host::SurfaceHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
     static_cast<void>(options);
     static_cast<void>(ceiling);
@@ -714,29 +709,16 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
     const std::shared_ptr<detail::ApplicationRunState> run_state =
         gui_forms::detail::make_library_shared<detail::ApplicationRunState>();
     (*run_state).key_bindings = key_bindings_;
-    // A program a frame program started as one of its documents runs its
-    // windows as the frame's layers (src/host/hosted), opening no native
-    // window; every other run takes the platform's host.
-    bool ran_hosted = false;
-#if defined(GUI_FORMS_APPLICATION_HOSTED)
-    if (host::hosted_program_requested()) {
-        std::vector<host::SurfaceApplicationWindow> hosted{};
-        prepare(windows, bridges, failure, run_state, hosted);
-        host::SurfaceApplicationOptions application{};
-        application.windowing_ready =
-            WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
-        application.windowing_ended = WindowingEnded{run_state};
-        result.native_exit_code = host::run_hosted_application(std::move(hosted), std::move(application));
-        ran_hosted = true;
-    }
-#endif
+    // Whether a surface host (the framebuffer, Haiku) ran the windows;
+    // otherwise the platform's native host takes them.
+    bool ran_surface = false;
 #if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER)
     // The framebuffer, the Application's only host or asked for
     // (GUI_FORMS_HOST=framebuffer) where the X11 host is built beside it.
 #if defined(GUI_FORMS_APPLICATION_FRAMEBUFFER_ONLY)
-    const bool framebuffer_run = !ran_hosted;
+    const bool framebuffer_run = !ran_surface;
 #else
-    const bool framebuffer_run = !ran_hosted && host::framebuffer_requested();
+    const bool framebuffer_run = !ran_surface && host::framebuffer_requested();
 #endif
     if (framebuffer_run) {
         std::vector<host::SurfaceApplicationWindow> surface_windows{};
@@ -747,13 +729,13 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         application.windowing_ended = WindowingEnded{run_state};
         result.native_exit_code =
             host::run_framebuffer_application(std::move(surface_windows), std::move(application));
-        ran_hosted = true;
+        ran_surface = true;
     }
 #endif
 #if defined(GUI_FORMS_APPLICATION_HAIKU)
     // Haiku: the window manager in one Application Kit window, the
     // Application's only host (src/host/haiku).
-    if (!ran_hosted) {
+    if (!ran_surface) {
         std::vector<host::SurfaceApplicationWindow> surface_windows{};
         prepare(windows, bridges, failure, run_state, surface_windows);
         host::SurfaceApplicationOptions application{};
@@ -761,10 +743,10 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
             WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
         application.windowing_ended = WindowingEnded{run_state};
         result.native_exit_code = host::run_haiku_application(std::move(surface_windows), std::move(application));
-        ran_hosted = true;
+        ran_surface = true;
     }
 #endif
-    if (!ran_hosted) {
+    if (!ran_surface) {
 #if defined(GUI_FORMS_APPLICATION_MACOS)
         std::vector<host::MacApplicationWindow> native{};
         prepare(windows, bridges, failure, run_state, native);

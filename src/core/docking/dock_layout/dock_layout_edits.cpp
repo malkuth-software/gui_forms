@@ -155,6 +155,43 @@ public:
         }
     }
 
+    // detach_panel for every panel of one stack that `leaving` marks, in
+    // one pass: the place is remembered once, the kept panels close up in
+    // order, and the selection follows detach_panel's rule (the same panel,
+    // else the next kept one, else the last).
+    void detach_stack_panels(DockNodeId stack_id, std::span<const std::uint8_t> leaving) {
+        if (find_dock_node(state_, stack_id) == nullptr) {
+            return;
+        }
+        remember(stack_id);
+        DockNode& stack = *find_dock_node(state_, stack_id);
+        const std::size_t count = stack.panels.size();
+        const std::size_t selected = stack.selected;
+        std::size_t kept = 0U;
+        bool chosen = false;
+        std::size_t next_selected = 0U;
+        for (std::size_t index = 0U; index < count; ++index) {
+            if (index < leaving.size() && leaving[index] != 0U) {
+                continue;
+            }
+            if (!chosen && index >= selected) {
+                next_selected = kept;
+                chosen = true;
+            }
+            if (kept != index) {
+                stack.panels[kept] = std::move(stack.panels[index]);
+            }
+            ++kept;
+        }
+        stack.panels.erase(stack.panels.begin() + static_cast<std::ptrdiff_t>(kept), stack.panels.end());
+        if (stack.panels.empty()) {
+            unlink_stack(stack_id);
+            erase_node(stack_id);
+            return;
+        }
+        stack.selected = static_cast<std::uint32_t>(chosen ? next_selected : kept - 1U);
+    }
+
 private:
     [[nodiscard]] DockRefusal refuse(DockRefusalReason reason, DockRefusalLayer layer,
                                      const DockPanelId& panel = {}) const {
@@ -1157,6 +1194,19 @@ void detach_dock_panel(DockLayoutState& state, const DockPanelId& panel) {
                           .user_docking_locked = false};
     DockEditor editor(state, rules, DockEditOrigin::program);
     editor.detach_panel(panel);
+}
+
+void detach_dock_stack_panels(DockLayoutState& state, DockNodeId stack, std::span<const std::uint8_t> leaving) {
+    const std::vector<DockPanelDescriptor> no_descriptors{};
+    const std::vector<DockGroupDescriptor> no_groups{};
+    const DockSiteRestrictions no_restrictions{};
+    const DockRules rules{.descriptors = no_descriptors,
+                          .groups = no_groups,
+                          .main_site = no_restrictions,
+                          .floating_site = no_restrictions,
+                          .user_docking_locked = false};
+    DockEditor editor(state, rules, DockEditOrigin::program);
+    editor.detach_stack_panels(stack, leaving);
 }
 
 } // namespace gui_forms::detail

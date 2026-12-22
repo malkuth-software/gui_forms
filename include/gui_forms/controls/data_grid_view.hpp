@@ -1651,6 +1651,10 @@ private:
     // The row height index, rebuilt first when the rows changed since it
     // was built.
     [[nodiscard]] const DataGridViewRowHeights& row_heights() const;
+    // row_heights' lazy step: the index built for `count` rows at
+    // `default_height`, own heights raised to `minimum`.
+    [[nodiscard]] const DataGridViewRowHeights& resolve_row_heights(std::size_t count, double minimum,
+                                                                    double default_height) const;
     // A change to the rows: structure_changed, and the index rebuilt.
     void rows_changed();
     // A row's top relative to the data area's, in layout units: a frozen
@@ -2089,13 +2093,27 @@ private:
     bool allow_add_rows_{true};
     // Rows' own heights by row ID, and the index of every row's height by
     // position built from them. The index is a cache: const queries rebuild
-    // it when row_heights_stale_ (set by rows_changed) or when the row count
-    // or default height no longer match it; set_row_height_at updates it in
-    // place. The scratch list is reused by each rebuild. Single UI thread.
+    // it (resolve_row_heights, the one lazy step a const query takes) when
+    // row_index_validity_ is stale or when the row count or default height
+    // no longer match it; set_row_height_at updates it in place. The
+    // scratch list is reused by each rebuild. Single UI thread.
     using RowHeightsById = std::unordered_map<std::string, double, RowIdHash, std::equal_to<>>;
     RowHeightsById own_row_heights_{};
     mutable DataGridViewRowHeights row_heights_{};
-    mutable bool row_heights_stale_{true};
+    // Whether the row-height index is stale: invalidated by the row
+    // changes (reset_row_state, rows_changed, a structural edit, the
+    // minimum row height), resolved where the index is built again
+    // (resolve_row_heights, apply_row_auto_sizes).
+    class RowIndexValidity final {
+    public:
+        [[nodiscard]] bool stale() const noexcept { return stale_; }
+        void invalidate() noexcept { stale_ = true; }
+        void resolved() noexcept { stale_ = false; }
+
+    private:
+        bool stale_{true};
+    };
+    mutable RowIndexValidity row_index_validity_{};
     mutable std::vector<DataGridViewRowHeight> row_height_scratch_{};
     // The shown columns' placement, rebuilt by columns_placed_changed; the
     // widths are its reused scratch.
@@ -2118,17 +2136,37 @@ private:
     stxlib::Optional<std::size_t> sorted_column_{};
     DataGridViewSortDirection sort_order_{DataGridViewSortDirection::none};
     bool sorting_{};
-    // Whether the cell modes' widths need measuring again: set by every
-    // change to the values, rows, columns or styles, cleared by
-    // apply_auto_sizes.
-    bool auto_size_stale_{true};
+    // What the automatic sizes owe (scattered reads, ordered writes):
+    // whether the cell modes' widths and the all modes' row heights need
+    // measuring again. Written only by the named invalidations and the
+    // takes at apply (apply_auto_sizes, apply_row_auto_sizes).
+    class SizeValidity final {
+    public:
+        [[nodiscard]] bool widths_stale() const noexcept { return widths_; }
+        [[nodiscard]] bool row_sizes_stale() const noexcept { return row_sizes_; }
+        // The values, rows, columns or styles changed: both measured again.
+        void content_changed() noexcept {
+            widths_ = true;
+            row_sizes_ = true;
+        }
+        // A column header's text, or the text scale the widths were
+        // measured at, changed: the widths.
+        void widths_changed() noexcept { widths_ = true; }
+        // The rows, the text scale or the column widths the heights were
+        // measured at changed: the row heights.
+        void row_sizes_changed() noexcept { row_sizes_ = true; }
+        // The takes at apply.
+        void widths_applied() noexcept { widths_ = false; }
+        void row_sizes_applied() noexcept { row_sizes_ = false; }
+
+    private:
+        bool widths_{true};
+        bool row_sizes_{true};
+    };
+    SizeValidity size_validity_{};
     // The text scale the cell modes' widths were measured at.
     double auto_size_scale_{};
-    // Whether the all modes' heights need measuring again (set with
-    // auto_size_stale_ and by rows_changed, cleared by
-    // apply_row_auto_sizes), and the text scale and column widths they were
-    // measured at.
-    bool row_auto_size_stale_{true};
+    // The text scale and column widths the row heights were measured at.
     double row_auto_size_scale_{};
     std::vector<double> row_auto_size_widths_{};
 

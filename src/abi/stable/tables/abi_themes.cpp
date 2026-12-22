@@ -429,15 +429,11 @@ gf_status themes_publish_value_body(gf_utf8_view name, double value) {
     }
     EngineState& state = engine();
     static_cast<void>(state.resources());
-    PublishedInput* input = state.find_published(text);
-    if (input == nullptr) {
+    if (!state.publish_again(text, value)) {
         if (state.published_count() >= maximum_published_values) {
             return fail(GF_STATUS_LIMIT_EXCEEDED, publish_value_slot, "the library publishes at most 256 names");
         }
         static_cast<void>(state.add_published(text, value)); // the new entry needs nothing more
-    } else {
-        (*input).value = value;
-        (*input).present = true;
     }
     // Every open window: the run's and each owned one, as a theme
     // switch reaches them all (N33).
@@ -469,11 +465,9 @@ gf_status themes_withdraw_value_body(gf_utf8_view name) {
     }
     EngineState& state = engine();
     static_cast<void>(state.resources());
-    PublishedInput* input = state.find_published(text);
-    if (input == nullptr || !(*input).present) {
+    if (!state.withdraw_published(text)) {
         return GF_STATUS_OK;
     }
-    (*input).present = false;
     Window* window = state.running_window();
     if (window != nullptr) {
         (*window).withdraw_value(text);

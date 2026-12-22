@@ -17,6 +17,7 @@
 #include <ios>
 #include <locale>
 #include <optional>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -520,12 +521,61 @@ public:
         return true;
     }
 
+    // The nodes and records are kept in file order while loading, each found
+    // through its index, and sorted once here: a sorted insert per element
+    // moved the whole vector for IDs in descending order (audit R-041).
     [[nodiscard]] DockLayoutState take_state() {
+        std::sort(state_.nodes.begin(), state_.nodes.end(), NodeOrder{});
+        std::sort(state_.panels.begin(), state_.panels.end(), RecordOrder{});
+        node_at_.clear();
+        record_at_.clear();
         DockLayoutState state = std::move(state_);
         return state;
     }
 
 private:
+    struct OwnerOrder final {
+        bool operator()(const DockUnknownOwner& left, const DockUnknownOwner& right) const noexcept {
+            if (left.kind != right.kind) {
+                return left.kind < right.kind;
+            }
+            if (left.id != right.id) {
+                return left.id < right.id;
+            }
+            return left.panel < right.panel;
+        }
+    };
+    struct NodeOrder final {
+        bool operator()(const DockNode& left, const DockNode& right) const noexcept { return left.id < right.id; }
+    };
+    struct RecordOrder final {
+        bool operator()(const DockPanelRecord& left, const DockPanelRecord& right) const noexcept {
+            return left.id < right.id;
+        }
+    };
+
+    void add_node(DockNode&& node) {
+        const std::uint32_t id = node.id.value;
+        state_.nodes.push_back(std::move(node));
+        node_at_[id] = state_.nodes.size() - 1U;
+    }
+
+    [[nodiscard]] DockNode* node_of(DockNodeId id) {
+        const std::map<std::uint32_t, std::size_t>::const_iterator found = node_at_.find(id.value);
+        if (found == node_at_.end()) {
+            return nullptr;
+        }
+        return &state_.nodes[(*found).second];
+    }
+
+    void add_record(DockPanelRecord&& record) {
+        DockPanelId id = record.id;
+        state_.panels.push_back(std::move(record));
+        record_at_.emplace(std::move(id), state_.panels.size() - 1U);
+    }
+
+    [[nodiscard]] bool has_record(const DockPanelId& id) const { return record_at_.contains(id); }
+
     // A node element (split or document area) whose children are being read.
     struct NodeFrame final {
         stxlib::xml::NodeRef element{};
@@ -604,15 +654,16 @@ private:
     }
 
     // The kept unknown fields of an owner, added on first use.
+    // Found through fields_at_, not by a walk of every owner per element.
     DockUnknownFields& fields_of(const DockUnknownOwner& owner) {
-        for (DockUnknownFields& fields : state_.unknown_fields) {
-            if (fields.owner == owner) {
-                return fields;
-            }
+        const std::map<DockUnknownOwner, std::size_t, OwnerOrder>::const_iterator found = fields_at_.find(owner);
+        if (found != fields_at_.end()) {
+            return state_.unknown_fields[(*found).second];
         }
         DockUnknownFields fields{};
         fields.owner = owner;
         state_.unknown_fields.push_back(std::move(fields));
+        fields_at_.emplace(owner, state_.unknown_fields.size() - 1U);
         return state_.unknown_fields.back();
     }
 
@@ -972,7 +1023,7 @@ private:
             split.second = children[1];
             set_parent(children[0], split.id);
             set_parent(children[1], split.id);
-            detail::insert_dock_node(state_, std::move(split));
+            add_node(std::move(split));
             node = DockNodeId{frame.id};
             return true;
         }
@@ -986,7 +1037,7 @@ private:
             area.first = children[0];
             set_parent(children[0], area.id);
         }
-        detail::insert_dock_node(state_, std::move(area));
+        add_node(std::move(area));
         node = DockNodeId{frame.id};
         return true;
     }
@@ -1046,7 +1097,7 @@ private:
             selected = 0;
         }
         stack.selected = selected;
-        detail::insert_dock_node(state_, std::move(stack));
+        add_node(std::move(stack));
         node = DockNodeId{id};
         return true;
     }
@@ -1083,7 +1134,7 @@ private:
     }
 
     void set_parent(DockNodeId child, DockNodeId parent) {
-        DockNode* node = detail::find_dock_node(state_, child);
+        DockNode* node = node_of(child);
         if (node != nullptr) {
             (*node).parent = parent;
         }
@@ -1168,7 +1219,7 @@ private:
         if (roots.empty()) {
             return true;
         }
-        const DockNode& root = *detail::find_dock_node(state_, roots[0]);
+        const DockNode& root = *node_of(roots[0]);
         if (root.kind == DockNodeKind::document_area) {
             return structure("a document area in a floating site");
         }
@@ -1237,7 +1288,7 @@ private:
         if (stacks.empty()) {
             return true;
         }
-        const DockNode& stack = *detail::find_dock_node(state_, stacks[0]);
+        const DockNode& stack = *node_of(stacks[0]);
         if (stack.kind != DockNodeKind::tool_stack) {
             return structure("an auto-hidden entry is not a tool stack");
         }
@@ -1266,7 +1317,7 @@ private:
         }
         DockPanelRecord record{};
         record.id = DockPanelId{std::string(*id)};
-        if (detail::find_dock_record(state_, record.id) != nullptr) {
+        if (has_record(record.id)) {
             report(DockRestoreDiagnosticKind::duplicate_panel, "panel_record " + record.id.value);
             return true;
         }
@@ -1375,7 +1426,7 @@ private:
                 record.auto_hidden.set(memory);
             }
         }
-        detail::insert_dock_record(state_, std::move(record));
+        add_record(std::move(record));
         return true;
     }
 
@@ -1388,7 +1439,7 @@ private:
             }
             const DockPanelKind kind = node.kind == DockNodeKind::tool_stack ? DockPanelKind::tool : DockPanelKind::document;
             for (const DockPanelId& panel : node.panels) {
-                if (detail::find_dock_record(state_, panel) != nullptr) {
+                if (has_record(panel)) {
                     continue;
                 }
                 DockPanelRecord record{};
@@ -1398,7 +1449,7 @@ private:
             }
         }
         for (const DockPanelId& panel : orphans_) {
-            if (detail::find_dock_record(state_, panel) != nullptr) {
+            if (has_record(panel)) {
                 continue;
             }
             DockPanelRecord record{};
@@ -1406,10 +1457,10 @@ private:
             pending_records_.push_back(std::move(record));
         }
         for (DockPanelRecord& record : pending_records_) {
-            if (detail::find_dock_record(state_, record.id) != nullptr) {
+            if (has_record(record.id)) {
                 continue;
             }
-            detail::insert_dock_record(state_, std::move(record));
+            add_record(std::move(record));
         }
         pending_records_.clear();
     }
@@ -1425,6 +1476,11 @@ private:
     std::set<std::uint32_t> used_ids_{};
     std::uint32_t largest_id_{0};
     std::set<DockPanelId> seen_panels_{};
+    // Where each node and record read so far stands in state_ (file order).
+    std::map<std::uint32_t, std::size_t> node_at_{};
+    std::map<DockPanelId, std::size_t> record_at_{};
+    // Where each owner's kept unknown fields stand in state_.unknown_fields.
+    std::map<DockUnknownOwner, std::size_t, OwnerOrder> fields_at_{};
     std::vector<DockPanelId> orphans_{};
     std::vector<DockPanelRecord> pending_records_{};
 };
@@ -1643,36 +1699,49 @@ DockRestoreResult DockLayout::restore_xml(std::string_view xml, const DockRestor
     }
 
     // 4. Panel identities: an unregistered panel, or one whose registered
-    // kind no longer fits its stack, becomes a placeholder.
-    stx::Vector<DockPanelId> placed{};
-    for (const DockNode& node : state.nodes) {
-        if (!detail::is_dock_stack(node.kind)) {
-            continue;
-        }
-        for (const DockPanelId& panel : node.panels) {
-            placed.append_or_throw(panel);
-        }
-    }
+    // kind no longer fits its stack, becomes a placeholder. Each stack is
+    // read once, its leaving panels marked and detached in one pass (a
+    // locate and a detach per panel was quadratic and worse: audit R-041).
     for (DockPanelRecord& record : state.panels) {
         const DockPanelDescriptor* descriptor = find_descriptor(record.id);
         if (descriptor != nullptr) {
             record.kind = (*descriptor).kind;
         }
     }
-    for (const DockPanelId& panel : placed.view()) {
-        const DockPanelDescriptor* descriptor = find_descriptor(panel);
-        if (descriptor == nullptr) {
-            detail::detach_dock_panel(state, panel);
-            report(diagnostics, DockRestoreDiagnosticKind::unknown_panel_kept_as_placeholder, panel.value);
+    stx::Vector<DockNodeId> stacks{};
+    for (const DockNode& node : state.nodes) {
+        if (detail::is_dock_stack(node.kind)) {
+            stacks.append_or_throw(node.id);
+        }
+    }
+    std::vector<std::uint8_t> leaving{};
+    for (const DockNodeId& stack_id : stacks.view()) {
+        const DockNode* const found = detail::find_dock_node(state, stack_id);
+        if (found == nullptr) {
             continue;
         }
-        const DockPanelLocation location = detail::locate_dock_panel(state, panel);
-        const DockNode& stack = *detail::find_dock_node(state, location.stack);
-        const bool tool = (*descriptor).kind == DockPanelKind::tool;
-        const bool fits = stack.kind == DockNodeKind::tool_stack ? tool : (!tool || (*descriptor).dock_as_document);
-        if (!fits) {
-            detail::detach_dock_panel(state, panel);
-            report(diagnostics, DockRestoreDiagnosticKind::panel_moved_to_placeholder, panel.value);
+        const DockNode& stack = *found;
+        leaving.assign(stack.panels.size(), std::uint8_t{0U});
+        bool any = false;
+        for (std::size_t index = 0U; index < stack.panels.size(); ++index) {
+            const DockPanelId& panel = stack.panels[index];
+            const DockPanelDescriptor* descriptor = find_descriptor(panel);
+            if (descriptor == nullptr) {
+                leaving[index] = 1U;
+                any = true;
+                report(diagnostics, DockRestoreDiagnosticKind::unknown_panel_kept_as_placeholder, panel.value);
+                continue;
+            }
+            const bool tool = (*descriptor).kind == DockPanelKind::tool;
+            const bool fits = stack.kind == DockNodeKind::tool_stack ? tool : (!tool || (*descriptor).dock_as_document);
+            if (!fits) {
+                leaving[index] = 1U;
+                any = true;
+                report(diagnostics, DockRestoreDiagnosticKind::panel_moved_to_placeholder, panel.value);
+            }
+        }
+        if (any) {
+            detail::detach_dock_stack_panels(state, stack_id, leaving);
         }
     }
 

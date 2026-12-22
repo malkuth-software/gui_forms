@@ -120,13 +120,37 @@ void EngineState::keep_owner(const Component::Ptr& dependent, Component::Ptr own
     kept_owners_.push_back(std::move(kept));
 }
 
-PublishedInput* EngineState::find_published(std::string_view name) noexcept {
-    for (PublishedInput& input : published_) {
+const PublishedInput* EngineState::find_published(std::string_view name) const noexcept {
+    for (const PublishedInput& input : published_) {
         if (input.name == name) {
             return &input;
         }
     }
     return nullptr;
+}
+
+bool EngineState::publish_again(std::string_view name, double value) noexcept {
+    for (PublishedInput& input : published_) {
+        if (input.name == name) {
+            input.value = value;
+            input.present = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool EngineState::withdraw_published(std::string_view name) noexcept {
+    for (PublishedInput& input : published_) {
+        if (input.name == name) {
+            if (!input.present) {
+                return false;
+            }
+            input.present = false;
+            return true;
+        }
+    }
+    return false;
 }
 
 PublishedInput& EngineState::add_published(std::string_view name, double value) {

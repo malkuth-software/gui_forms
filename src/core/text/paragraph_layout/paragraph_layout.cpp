@@ -287,7 +287,13 @@ struct LineChoice final {
     std::size_t content{};
     std::size_t next{};
     double width{};
+    // Under break_word, set by estimate_line when the line's first word
+    // passed the limit before any place the line may end: the first cluster
+    // start past the overflow. The word is cut before it, whatever follows.
+    std::size_t overflow_bound{};
 };
+
+[[nodiscard]] bool cluster_starts(const ParagraphPass& pass, std::size_t position) noexcept;
 
 // The end of the line from `begin` by advance sums alone: the last
 // candidate end before the first whose run does not fit, the first always
@@ -309,6 +315,19 @@ struct LineChoice final {
             content = position;
         }
         if (!line_may_end(pass, position)) {
+            // Under break_word a first word already past the limit is cut
+            // inside itself: the search ends at the next cluster start, so
+            // the line costs its own length, not the rest of the word (the
+            // header's bound; a long token was quadratic).
+            if (!has_accepted && pass.overflow_wrap == ParagraphOverflowWrap::break_word &&
+                content_sum - pass.font.letter_spacing > pass.limit) {
+                std::size_t bound = position;
+                while (bound < size && !line_may_end(pass, bound) && !cluster_starts(pass, bound)) {
+                    ++bound;
+                }
+                accepted.overflow_bound = bound;
+                return accepted;
+            }
             continue;
         }
         double estimate = content_sum;
@@ -481,6 +500,18 @@ struct LineGlyphRuns final {
 // alone and too wide.
 [[nodiscard]] LineChoice choose_line(ParagraphPass& pass, std::size_t begin) {
     LineChoice choice = estimate_line(pass, begin);
+    if (choice.overflow_bound != 0U) {
+        // The first word overflows: broken within [begin, bound), never
+        // measured to its end. A run of one cluster is the line, whole.
+        const std::size_t bound = choice.overflow_bound;
+        LineChoice whole{begin, bound, bound, advance_sum(pass, begin, bound)};
+        if (pass.fit == ParagraphFit::verified) {
+            whole.width = whole_width(pass, begin, bound);
+            capture_glyphs(pass, begin, bound);
+        }
+        const LineChoice broken = break_inside_word(pass, begin, bound, whole);
+        return broken;
+    }
     if (pass.fit == ParagraphFit::verified) {
         choice = verify_line(pass, choice);
     }

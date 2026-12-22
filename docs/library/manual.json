@@ -8833,10 +8833,6 @@
         "statistics": "The channel's counts (`ContentSurfaceStatistics`): frames published, refused and dropped, heartbeats, watchdog stale and recovery transitions, semantics published and refused, publications after revocation, and the newest refusal. Any thread."
       }
     },
-    "HostedContentOptions": {
-      "declaration_header": "include/gui_forms/content/hosted/hosted_content.hpp",
-      "summary": "What `make_hosted_content` starts: the `executable` by absolute path (never looked up on `PATH`) and its `arguments`; `slot_bytes`, each shared frame slot's size (frames larger than a slot are refused); `start_timeout`, how long the program may take to send its hello before it is ended as failed (5000 ms by default); and `stop_grace`, how long a stopped program may take to exit before it is killed (100 ms by default; keep it below the surface's termination grace)."
-    },
     "ContentContext": {
       "declaration_header": "include/gui_forms/content/operation/content_operation.hpp",
       "methods": {

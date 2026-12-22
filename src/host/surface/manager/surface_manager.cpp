@@ -316,12 +316,19 @@ void release_frame_model(Window& model) {
     model.set_framebuffer_painter(nullptr);
 }
 
+// The dispatch wake stays until the session is shut down: the shutdown
+// ends the dispatcher and cancels every waiting Invoke, after which
+// release_dispatch_wake cannot meet one (audit R-147; the order the Windows
+// and macOS hosts keep).
 void release_window_model(Window& model) {
-    model.set_dispatch_wake_handler({});
     model.set_live_surface_idle_wake_handler({});
     model.set_paint_wake_handler({});
     install_schedule_wake(model, nullptr);
     release_frame_model(model);
+}
+
+void release_dispatch_wake(Window& model) {
+    model.set_dispatch_wake_handler({});
 }
 
 } // namespace
@@ -330,18 +337,10 @@ SurfaceHost::~SurfaceHost() = default;
 
 presentation::PresentTrace* SurfaceHost::presentation_trace() noexcept { return nullptr; }
 
-bool SurfaceHost::layered() const noexcept { return false; }
-
-void SurfaceHost::present_layers(std::span<const SurfaceHostLayer> layers) { static_cast<void>(layers); }
-
-void SurfaceHost::key_unhandled(const SurfaceInputRecord& record) { static_cast<void>(record); }
-
 void SurfaceHost::close_answered(std::uint64_t query, bool allowed) {
     static_cast<void>(query);
     static_cast<void>(allowed);
 }
-
-void SurfaceHost::host_work() {}
 
 presentation::PresentPolicy SurfaceHost::presentation_policy() const {
     const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
@@ -634,6 +633,7 @@ NativeWindow::~NativeWindow() {
     if (session) {
         (*session).shutdown();
     }
+    gui_forms::detail::call_failing_fast("surface.release_dispatch_wake", &release_dispatch_wake, *entry.model);
 }
 
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
@@ -754,11 +754,13 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
     }
     visible = false;
     static_cast<void>(dispatch(HostClosedEvent{reason}));
-    (*entry.model).set_dispatch_wake_handler({});
     (*entry.model).set_live_surface_idle_wake_handler({});
     (*entry.model).set_paint_wake_handler({});
     install_schedule_wake(*entry.model, nullptr);
+    // The session's shutdown ends the dispatcher and cancels what waits;
+    // the dispatch wake goes after it (release_window_model).
     (*session).shutdown();
+    (*entry.model).set_dispatch_wake_handler({});
     runtime.desk.remove(window_id);
     runtime.scene_changed();
     if (runtime.pressed_window == window_id) {
@@ -1492,7 +1494,7 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
         gui_forms::detail::make_library_shared<NativeWindow>(*this, std::move(entry), window_id, content, initial);
     windows.push_back(window);
     (*window).attach();
-    scene_dirty_ = true;
+    scene_request_.request();
     return window;
 }
 
@@ -1527,7 +1529,7 @@ NativeWindow* Runtime::keyboard_window() noexcept {
 
 void Runtime::activation_moved(HostWindowId before) {
     const HostWindowId after = desk.active();
-    scene_dirty_ = true;
+    scene_request_.request();
     if (before == after) {
         return;
     }
@@ -1550,7 +1552,7 @@ void Runtime::activation_moved(HostWindowId before) {
 void Runtime::activate(HostWindowId target, bool takes_focus) {
     const HostWindowId before = desk.active();
     const HostWindowId after = desk.activate(target, takes_focus);
-    scene_dirty_ = true;
+    scene_request_.request();
     if (before == after) {
         NativeWindow* same = window(after);
         if (same != nullptr) {
@@ -1598,7 +1600,7 @@ bool Runtime::maximize_window(HostWindowId target) {
         (*found).apply_content(*placed);
     }
     (*found).refresh_chrome();
-    scene_dirty_ = true;
+    scene_request_.request();
     return true;
 }
 
@@ -1616,7 +1618,7 @@ bool Runtime::restore_window(HostWindowId target) {
         (*found).apply_content(*placed);
     }
     (*found).refresh_chrome();
-    scene_dirty_ = true;
+    scene_request_.request();
     if (was_minimized) {
         static_cast<void>((*found).dispatch(HostOcclusionEvent{host_hidden}));
         if (windowing && (*windowing).live(target)) {
@@ -1643,7 +1645,7 @@ void Runtime::show_cursor(CursorKind cursor) {
         return;
     }
     cursor_kind_ = cursor;
-    scene_dirty_ = true;
+    scene_request_.request();
 }
 
 void Runtime::damage_surface() noexcept {
@@ -1651,7 +1653,7 @@ void Runtime::damage_surface() noexcept {
     // at the gate.
     const Rect whole{0.0, 0.0, extent.width, extent.height};
     gui_forms::detail::call_failing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
-    scene_dirty_ = true;
+    scene_request_.request();
 }
 
 void Runtime::reclaim() {
@@ -1663,12 +1665,12 @@ void Runtime::reclaim() {
             continue;
         }
         windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));
-        scene_dirty_ = true;
+        scene_request_.request();
     }
 }
 
 std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool& immediate) {
-    bool work = scene_dirty_;
+    bool work = scene_request_.pending();
     for (std::size_t index = 0U; index < windows.size() && !work; ++index) {
         if ((*windows[index]).has_compose_work()) {
             work = true;
@@ -1705,17 +1707,45 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     return deadline;
 }
 
+namespace {
+
+// Takes a pending answer off the runtime's list on every exit from its
+// wait, a nested turn that throws included: the list never keeps the
+// address of a frame that is gone (audit R-026). The erase allocates
+// nothing.
+class PendingDialogEntry final {
+public:
+    PendingDialogEntry(std::vector<PendingDialog*>& dialogs, PendingDialog& pending)
+        : dialogs_(dialogs), pending_(pending) {
+        dialogs_.push_back(&pending_);
+    }
+    PendingDialogEntry(const PendingDialogEntry&) = delete;
+    PendingDialogEntry& operator=(const PendingDialogEntry&) = delete;
+    PendingDialogEntry(PendingDialogEntry&&) = delete;
+    PendingDialogEntry& operator=(PendingDialogEntry&&) = delete;
+    ~PendingDialogEntry() {
+        for (std::size_t index = dialogs_.size(); index > 0U; --index) {
+            if (dialogs_[index - 1U] == &pending_) {
+                dialogs_.erase(dialogs_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+                break;
+            }
+        }
+    }
+
+private:
+    std::vector<PendingDialog*>& dialogs_;
+    PendingDialog& pending_;
+};
+
+} // namespace
+
 PendingDialog Runtime::wait_for_dialog(std::uint64_t ticket) {
     PendingDialog pending{};
     pending.ticket = ticket;
-    dialogs_.push_back(&pending);
-    while (!pending.done && !quitting && primary_open()) {
-        step();
-    }
-    for (std::size_t index = dialogs_.size(); index > 0U; --index) {
-        if (dialogs_[index - 1U] == &pending) {
-            dialogs_.erase(dialogs_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
-            break;
+    {
+        const PendingDialogEntry entry(dialogs_, pending);
+        while (!pending.done && !quitting && primary_open()) {
+            step();
         }
     }
     if (!pending.done) {
@@ -1987,77 +2017,7 @@ void Runtime::build_layers() {
     }
 }
 
-// A layered host's compose: no surface; every shown window goes to the
-// host as a layer, back to front, with whether its raster changed. The
-// changes are taken as gather_damage takes them, so a later compose sees
-// only what changed after this one.
-void Runtime::compose_layered() {
-    desk.scene(quads_);
-    bool changed = quads_.size() != composed_quads_.size();
-    host_layers_.clear();
-    for (std::size_t index = 0U; index < quads_.size(); ++index) {
-        const SurfaceDeskQuad& quad = quads_[index];
-        NativeWindow* found = window(quad.window);
-        if (found == nullptr || (*found).closed || (*found).raster.pixels() == nullptr) {
-            continue;
-        }
-        NativeWindow& target = *found;
-        const bool moved = index >= composed_quads_.size() || !(composed_quads_[index] == quad);
-        const bool repainted = target.raster_resized || !target.composed.empty();
-        changed = changed || moved || repainted;
-        SurfaceHostLayer layer{};
-        layer.window = target.window_id;
-        layer.role = SurfaceHostLayerRole::window;
-        if (target.initial && is_primary(target.entry)) {
-            layer.role = SurfaceHostLayerRole::primary;
-        } else if (target.entry.popup.present()) {
-            layer.role = SurfaceHostLayerRole::popup;
-        } else if (desk.modal(target.window_id)) {
-            layer.role = SurfaceHostLayerRole::modal;
-        }
-        if (!target.entry.owner_id.empty()) {
-            for (std::size_t other = 0U; other < windows.size(); ++other) {
-                const NativeWindow& candidate = *windows[other];
-                if (!candidate.closed && candidate.entry.stable_id == target.entry.owner_id) {
-                    layer.owner = candidate.window_id;
-                }
-            }
-        }
-        layer.content = quad.content;
-        layer.scale = scale;
-        layer.pixels = static_cast<const std::uint8_t*>(target.raster.pixels());
-        layer.row_bytes = target.raster.row_bytes();
-        layer.width = target.raster.pixel_width();
-        layer.height = target.raster.pixel_height();
-        layer.blended = target.entry.popup.present() || target.present_alpha;
-        layer.splash =
-            target.entry.popup.present() && host_transient_is_splash((*target.entry.popup.value()).kind);
-        layer.repainted = repainted;
-        layer.active = quad.active;
-        layer.title = target.entry.options.title;
-        layer.model = target.entry.model.get();
-        layer.stable_id = target.entry.stable_id;
-        host_layers_.push_back(layer);
-        target.composed.clear();
-        target.composed_painted.clear();
-        target.composed_copies.clear();
-        target.copies_composable = false;
-        target.raster_resized = false;
-        target.chrome_composed.clear();
-        target.chrome_resized = false;
-    }
-    composed_quads_ = quads_;
-    scene_dirty_ = false;
-    if (changed) {
-        host.present_layers(host_layers_);
-    }
-}
-
 void Runtime::compose() {
-    if (host.layered()) {
-        compose_layered();
-        return;
-    }
     // While the host reads the last present, or another surface holds the
     // screen, the surface is left alone; the damage waits.
     if (present_pending_ || surface_inactive_) {
@@ -2067,7 +2027,7 @@ void Runtime::compose() {
     scrolling_damage_.clear();
     moved_areas_.clear();
     gather_damage();
-    scene_dirty_ = false;
+    scene_request_.take();
     if (surface_damage_.empty() && scrolling_.empty()) {
         composed_quads_ = quads_;
         composed_tabs_ = tabs_;
@@ -2101,7 +2061,7 @@ void Runtime::compose() {
         for (std::size_t index = 0U; index < waiting.size(); ++index) {
             surface_damage_.add(waiting[index]);
         }
-        scene_dirty_ = true;
+        scene_request_.request();
         return;
     }
     // The grant is the only name of the buffer's pixels: compose writes
@@ -2180,7 +2140,7 @@ void Runtime::compose() {
                                      static_cast<double>(area.right - area.left) / scale,
                                      static_cast<double>(area.bottom - area.top) / scale});
         }
-        scene_dirty_ = true;
+        scene_request_.request();
         break;
     }
 }
@@ -2432,15 +2392,6 @@ void Runtime::handle(SurfaceInputRecord& record) {
     case SurfaceInputKind::locale:
         handle_locale();
         break;
-    case SurfaceInputKind::dismiss: {
-        NativeWindow* const dismissed = window(HostWindowId{record.window});
-        // The primary window is never dismissed: the frame closes a
-        // document through its close query.
-        if (dismissed != nullptr && !(*dismissed).closed && !((*dismissed).initial && is_primary((*dismissed).entry))) {
-            (*dismissed).close(HostCloseReason::user);
-        }
-        break;
-    }
     case SurfaceInputKind::close_query: {
         // The primary window is asked as a user's close: its closing
         // handlers (a save question) may refuse.
@@ -2456,9 +2407,6 @@ void Runtime::handle(SurfaceInputRecord& record) {
         host.close_answered(record.sequence, allowed);
         break;
     }
-    case SurfaceInputKind::host_work:
-        host.host_work();
-        break;
     case SurfaceInputKind::close: {
         quitting = true;
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
@@ -2529,7 +2477,7 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
     pointer_position = point;
     if (!host.draws_cursor()) {
         cursor_inside_ = action != SurfacePointerAction::leave;
-        scene_dirty_ = true;
+        scene_request_.request();
     }
     // A capsule press owns the pointer until its release, a capsule move
     // included (it is a frame drag the capsule steers).
@@ -2845,13 +2793,7 @@ void Runtime::handle_wheel(const SurfaceInputRecord& record) {
 }
 
 void Runtime::handle_key(const SurfaceInputRecord& record) {
-    // A layered host's key comes back to it when nothing handled it (the
-    // frame program resumes it: the sub-surface input rule); a press the
-    // capsule or a window took does not.
-    const bool handled = route_key(record);
-    if (record.sequence != 0U && !handled) {
-        host.key_unhandled(record);
-    }
+    static_cast<void>(route_key(record));
 }
 
 // The key to the capsule or the keyboard window; true when one took it.

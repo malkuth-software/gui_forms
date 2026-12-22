@@ -14,6 +14,12 @@
 // colour and alpha arithmetic, time, and fixed-format parsing, whose ranges
 // are checked where they are read. The lab's vectorized loops stay free of
 // it, so they stay bit-exact.
+//
+// A bounded range is not a defined value: std::clamp passes NaN through, so a
+// clamped value that may be NaN (a coverage edge with no finite slope, a
+// colour through an unchecked matrix, a quantized channel, a device column
+// from a non-finite coordinate) converts here too, kernels included. Its
+// finite results are static_cast's, so such kernels stay bit-exact.
 
 #include <limits>
 #include <type_traits>

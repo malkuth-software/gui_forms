@@ -2,6 +2,7 @@
 
 #include "abi_callback_failure.hpp"
 
+#include "../../../core/allocation/process_scope/process_lock.hpp"
 #include "../../../core/diagnostics/shadow_frames/shadow_frame_records.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
@@ -27,9 +28,9 @@
 namespace gui_forms::abi1 {
 namespace {
 
-// The 1.11 size of gf_callback_failure: a client passes at least this much.
-constexpr std::uint32_t callback_failure_size_1_11 = 72U;
-static_assert(sizeof(gf_callback_failure) == callback_failure_size_1_11);
+// The 1.13 size of gf_callback_failure: a client passes at least this much.
+constexpr std::uint32_t callback_failure_size_1_13 = 72U;
+static_assert(sizeof(gf_callback_failure) == callback_failure_size_1_13);
 static_assert(std::is_trivially_destructible_v<HeldFailure>);
 
 // What one thread is doing: the library call it is inside, the client
@@ -480,9 +481,10 @@ bool finished_home(const ComponentHome& entry) noexcept {
 } // namespace
 
 std::shared_ptr<FailureHome> make_component_home(const std::shared_ptr<Component>& component) {
-    std::shared_ptr<FailureHome> made = detail::make_library_shared<FailureHome>();
     ComponentHomes& known = component_homes();
-    const stxlib::ScopedLock lock(known.mutex);
+    // The homes outlive any run, so they and their list are the process's.
+    const detail::ProcessLock lock(known.mutex);
+    std::shared_ptr<FailureHome> made = detail::make_library_shared<FailureHome>();
     // Finished homes leave here, so the list holds the contents alive now
     // and the failures not delivered yet.
     std::erase_if(known.homes, &finished_home);
@@ -513,7 +515,7 @@ namespace {
 // which calls the client.
 HeldFailure next_component_failure(const Component* const component) noexcept {
     ComponentHomes& known = component_homes();
-    const stxlib::ScopedLock lock(known.mutex);
+    const detail::ProcessLock lock(known.mutex);
     for (const ComponentHome& entry : known.homes) {
         const bool ended = entry.component.expired();
         const bool matches = component == nullptr ? ended : !ended && entry.key == component;
@@ -561,6 +563,7 @@ StreamHome* open_stream_home() {
         free = (*free).next;
     }
     // The list keeps it for the process: a place is reused, never freed.
+    const detail::ProcessMemoryScope process_scope{};
     std::unique_ptr<StreamHome> built = std::make_unique<StreamHome>();
     StreamHome* const made = built.release();
     (*made).in_use.store(true, std::memory_order_relaxed);
@@ -649,7 +652,7 @@ void write_labelled(const std::string_view label, const std::string_view text) n
 // The dispatch table's functions.
 
 gf_status keep_callback_failure(gf_callback_failure& failure) noexcept {
-    if (failure.struct_size < callback_failure_size_1_11 || failure.reserved != 0U || failure.owner == nullptr ||
+    if (failure.struct_size < callback_failure_size_1_13 || failure.reserved != 0U || failure.owner == nullptr ||
         failure.drop == nullptr) {
         return GF_STATUS_INVALID_ARGUMENT;
     }

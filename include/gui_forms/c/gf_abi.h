@@ -71,7 +71,7 @@ extern "C" {
  * anchored overlay, data grid, docking and fonts surfaces and the slots
  * marked since 1.2, additions only; 1.3 adds the class tables
  * (gf_abi_classes.h, GF_TABLE_CLASSES), additions only; 1.4 adds the
- * content boundary (GF_TABLE_CONTENT, GF_HOST_CAPABILITY_HOSTED_CONTENT),
+ * content boundary (GF_TABLE_CONTENT),
  * additions only; 1.5 adds the window outer band and shaping, the
  * window's pointer location, the list view table (GF_TABLE_LIST_VIEW), the
  * failure detail (gf_failure_detail, diagnostics.failure_detail), the
@@ -111,13 +111,19 @@ extern "C" {
  * adds preview availability to the custom controls table
  * (open_publication to close_publication and gf_publication_spec),
  * appended; 1.10 adds device audio (GF_TABLE_AUDIO and its records),
- * additions only; 1.11 adds client failures (GF_STATUS_CALLBACK_FAILED,
+ * additions only; 1.11 adds the subsurfaces table's
+ * set_termination_grace and GF_SUBSURFACE_STATE_ABANDONED, appended; 1.12
+ * runs C content on a ManagedThread (budgets appended to
+ * gf_subsurface_content and gf_content_program, the KILLED and CRASHED
+ * states and statuses, gf_managed_diagnostics, and the subsurfaces table's
+ * managed_diagnostics and the content table's program_diagnostics),
+ * additions only; 1.13 adds client failures (GF_STATUS_CALLBACK_FAILED,
  * gf_callback_failure, gf_failure_route and the dispatch table's
  * callback_failed to failure_route), appended. The
  * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 11u
+#define GF_ABI_MINOR 13u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -145,7 +151,7 @@ typedef int32_t gf_status;
  * it was thrown under. With reflection off the same failure is
  * GF_STATUS_INTERNAL, also with a snapshot. */
 #define GF_STATUS_NATIVE_EXCEPTION 16
-/* Since 1.11. A callback the call ran reported a failure
+/* Since 1.13. A callback the call ran reported a failure
  * (gf_dispatch_table callback_failed). The call's own work is done, its
  * outputs are written and it has taken what a success takes; the caller
  * reads the failure with take_callback_failure. Only a client that calls
@@ -179,7 +185,7 @@ typedef uint32_t gf_table_id;
 #define GF_TABLE_HELP 23u
 /* Since 1.3: objects made from class tables (gf_abi_classes.h). */
 #define GF_TABLE_CLASSES 24u
-/* Since 1.4: content surfaces, content editing and hosted content. */
+/* Since 1.4: content surfaces and content editing. */
 #define GF_TABLE_CONTENT 25u
 /* Since 1.5: a list view's columns, items, groups and selection. */
 #define GF_TABLE_LIST_VIEW 26u
@@ -417,7 +423,7 @@ typedef struct gf_runtime_table {
  * not taken it and never calls it or its release
  * (GF_STATUS_CALLBACK_FAILED is not such a failure: the call succeeded).
  *
- * A callback's failure (since 1.11). No exception leaves a callback: one that
+ * A callback's failure (since 1.13). No exception leaves a callback: one that
  * does ends the process with a report. A client that can fail catches its own
  * exception inside the callback, gives it to dispatch.callback_failed and
  * returns; the library ignores what that callback answered and gives the
@@ -1031,7 +1037,7 @@ typedef struct gf_events_table {
 } gf_events_table;
 
 /* gf_failure_route: where a failure of the running callback would go
- * (since 1.11, dispatch.failure_route). */
+ * (since 1.13, dispatch.failure_route). */
 typedef uint32_t gf_failure_route;
 #define GF_FAILURE_ROUTE_NONE 0u /* no callback is running here, or no later call could return it */
 #define GF_FAILURE_ROUTE_CALL 1u /* the library call that ran the callback returns it */
@@ -1039,7 +1045,7 @@ typedef uint32_t gf_failure_route;
 #define GF_FAILURE_ROUTE_OBJECT 3u /* another thread's content, stream or tool: its next call returns it */
 
 /*
- * A failure a client's callback reports (since 1.11,
+ * A failure a client's callback reports (since 1.13,
  * dispatch.callback_failed). The library keeps exception and never looks at
  * it. It gives exception back through take_callback_failure to a caller that
  * names the same owner, or calls drop with it once, on the thread that lets
@@ -1064,7 +1070,7 @@ typedef struct gf_callback_failure {
  * GF_TABLE_DISPATCH: work for the UI thread. Posted callbacks run in the
  * order they were posted, while a window runs or at run_pending.
  *
- * Since 1.11 the table also carries a callback's failure back to the client.
+ * Since 1.13 the table also carries a callback's failure back to the client.
  * A failure belongs to the innermost library call the thread is inside: an
  * ordinary call finishes its work and returns GF_STATUS_CALLBACK_FAILED, and
  * windows.run and windows.show_modal end first. A call that fails for a
@@ -1093,7 +1099,7 @@ typedef struct gf_dispatch_table {
      * call; invoked receives how many ran. */
     // ic: Requires not_null(invoked), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* run_pending)(uint64_t* invoked);
-    /* Reports that the running callback failed (since 1.11). Called inside
+    /* Reports that the running callback failed (since 1.13). Called inside
      * the callback, on its thread, after the client caught its exception; the
      * callback then returns at once. With GF_STATUS_OK the library has taken
      * failure and set its report; with any other status it has not, and the
@@ -1105,20 +1111,20 @@ typedef struct gf_dispatch_table {
     // ic: Thread: any.
     gf_status (GF_CALL* callback_failed)(gf_callback_failure* failure);
     /* Gives back the failure of the library call that returned last on this
-     * thread (since 1.11): exception becomes the caller's, and report, which
+     * thread (since 1.13): exception becomes the caller's, and report, which
      * may be null, the report's number. The next library call on the thread
      * drops a failure not taken. The function changes no error detail. */
     // ic: Requires not_null(owner) and not_null(exception), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails
     // ic: not_found (GF_STATUS_NOT_FOUND when the last call left no failure, or one another owner made.), unchanged.
     // ic: Thread: any.
     gf_status (GF_CALL* take_callback_failure)(const void* owner, void** exception, uint64_t* report);
-    /* Writes report to standard error (since 1.11): the exception's type and
+    /* Writes report to standard error (since 1.13): the exception's type and
      * message, the control and event of the callback that failed, the call it
      * went to and the stack at callback_failed. For a client's terminate
      * handler. The library keeps the last reports only. */
     // ic: Fails not_found (GF_STATUS_NOT_FOUND for a report never made or no longer kept.), unchanged. Thread: any.
     gf_status (GF_CALL* write_failure_report)(uint64_t report);
-    /* Where a failure of the running callback would go (since 1.11), so a
+    /* Where a failure of the running callback would go (since 1.13), so a
      * client can offer it to a handler of its own before an event loop ends. */
     // ic: Requires not_null(route), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
     gf_status (GF_CALL* failure_route)(gf_failure_route* route);
@@ -1618,7 +1624,7 @@ typedef struct gf_windows_table {
      * result: after a refusal by the run (INVALID_ARGUMENT,
      * UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a
      * new one to try again. Only the INVALID_STATE refusal leaves it.
-     * GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback of the run
+     * GF_STATUS_CALLBACK_FAILED (since 1.13) after a callback of the run
      * reported a failure: the window then closed, "closing" could not keep
      * it open, and "closed" was called. */
     // ic: Admitted in created; then ended. In running: returns GF_STATUS_INVALID_STATE, unchanged. In ended: returns
@@ -1684,7 +1690,7 @@ typedef struct gf_windows_table {
      * dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one).
      * When the run ends during the loop (the running window closed), the
      * loop ends with GF_STATUS_CANCELLED and the window closes with the
-     * run. GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback the loop
+     * run. GF_STATUS_CALLBACK_FAILED (since 1.13) after a callback the loop
      * ran reported a failure: this window alone then closed, and the run
      * goes on. A callback inside the loop may call show_modal again, up to 8
      * deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run
@@ -2626,9 +2632,9 @@ typedef uint64_t gf_host_capability;
  * window outer band declared to hide in full screen hides only where the
  * host reports it. Windows, macOS and X11. */
 #define GF_HOST_CAPABILITY_WINDOW_STATE_REPORTS 34359738368ull
-/* Since 1.4: hosted content, a program in a process of its own on a content
- * surface (GF_TABLE_CONTENT start_hosted). macOS, Linux and Windows. */
-#define GF_HOST_CAPABILITY_HOSTED_CONTENT 68719476736ull
+/* Bit 68719476736ull (1 << 36) is retired: it was hosted content
+ * (GF_HOST_CAPABILITY_HOSTED_CONTENT), removed before the 1.0.9 promise.
+ * No host reports it, and it is never given another meaning. */
 /* Since 1.5: relative pointer mode (gf_controls_table
  * request_relative_pointer). RELATIVE_POINTER: the host delivers motion
  * deltas itself (without it the window derives them from positions).
@@ -4597,6 +4603,87 @@ typedef uint32_t gf_subsurface_state;
 #define GF_SUBSURFACE_STATE_RUNNING 2u
 /* The build handed over no root; the thread ended (subsurfaces.failure). */
 #define GF_SUBSURFACE_STATE_FAILED 3u
+/* (since 1.11) A stop found the content's code still running after the
+ * host's termination grace: the thread was abandoned (detached, running on
+ * until that code returns); after a null set_content the host shows its
+ * last frame dimmed. */
+#define GF_SUBSURFACE_STATE_ABANDONED 4u
+/* (since 1.12) The content's ManagedThread was killed: a stop found its
+ * code still running after the termination grace, or its budget
+ * (gf_subsurface_content's deadline_ms, heartbeat_ms) ran out. Its memory,
+ * handles and locks were reclaimed; its tree's destructors did not run.
+ * subsurfaces.managed_diagnostics says more. */
+#define GF_SUBSURFACE_STATE_KILLED 5u
+/* (since 1.12) The content faulted on its ManagedThread (an access
+ * violation, an illegal instruction, a division trap): ended as KILLED is,
+ * the process untouched; subsurfaces.failure names the fault. */
+#define GF_SUBSURFACE_STATE_CRASHED 6u
+/* The longest sub-surface termination grace accepted, in milliseconds
+ * (longer ones are lowered); since 1.11. */
+#define GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS 10000u
+
+/* gf_managed_state: where a ManagedThread's run is (C++
+ * stxlib::ManagedThreadState); since 1.12. */
+typedef uint32_t gf_managed_state;
+/* No run (not started, or a GUI.Forms thread). */
+#define GF_MANAGED_STATE_IDLE 0u
+#define GF_MANAGED_STATE_RUNNING 1u
+/* Condemned: to be taken at its next safe point. */
+#define GF_MANAGED_STATE_PREEMPTING 2u
+#define GF_MANAGED_STATE_KILLED 3u
+/* No longer reported: a crashed run is GF_MANAGED_STATE_CRASHED_ABANDONED. */
+#define GF_MANAGED_STATE_CRASHED 4u
+/* Condemned inside a safe region (an STXlib wait or system call) past the
+ * kill limit: let go, it cleans itself up when its call returns. */
+#define GF_MANAGED_STATE_UNKILLABLE_ABANDONED 5u
+/* The run returned. */
+#define GF_MANAGED_STATE_ENDED 6u
+/* Condemned outside every safe point: let go at once, reclaimed (then
+ * KILLED) when it reaches a safe point or returns. */
+#define GF_MANAGED_STATE_ABANDONED_UNSAFE 7u
+/* Crashed: its locks broken, its thread parked; never reclaimed. */
+#define GF_MANAGED_STATE_CRASHED_ABANDONED 8u
+
+/* gf_managed_reason: why a run left running; since 1.12. */
+typedef uint32_t gf_managed_reason;
+#define GF_MANAGED_REASON_NONE 0u
+#define GF_MANAGED_REASON_RETURNED 1u
+/* A stop past its grace (or the run's owner went). */
+#define GF_MANAGED_REASON_CONDEMNED 2u
+#define GF_MANAGED_REASON_DEADLINE 3u
+#define GF_MANAGED_REASON_HEARTBEAT_MISSED 4u
+#define GF_MANAGED_REASON_CRASH 5u
+
+/* The return addresses a gf_managed_diagnostics holds at most. */
+#define GF_MANAGED_STACK_SAMPLE_CAPACITY 16u
+
+/* What the supervisor recorded about a ManagedThread's run (C++
+ * stxlib::ManagedThreadDiagnostics), an output record (the caller sets
+ * struct_size; the library writes no more than it); since 1.12. Times are
+ * nanoseconds; the lifetime is to the end, or to now while running. */
+typedef struct gf_managed_diagnostics {
+    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
+    gf_managed_state state; /* where the run is */
+    gf_managed_reason reason; /* why it left running */
+    uint32_t preempt_attempts; /* preempts sent before the run was taken back */
+    uint64_t lifetime_ns; /* from the start to the end, or to now */
+    uint64_t since_heartbeat_ns; /* from the last heartbeat to the end, or to now */
+    uint64_t cpu_time_ns; /* CPU time the thread used, as the host last reported it */
+    uint64_t arena_bytes_in_use; /* bytes its arena handed out and holds now */
+    uint64_t arena_bytes_peak; /* the most its arena ever held */
+    uint64_t arena_bytes_committed; /* pages its arena committed */
+    uint64_t late_releases_dropped; /* releases into its arena after the reclaim */
+    uint32_t handles_held; /* handles it has open now */
+    uint32_t handles_refused; /* opens refused: the ledger was full */
+    uint32_t handles_closed_at_kill; /* handles the kill closed */
+    uint32_t locks_broken; /* locks the kill or crash broke */
+    int64_t crash_code; /* the host's code: a signal number or an NTSTATUS */
+    uint64_t crash_address; /* the faulting address */
+    uint64_t preempt_pc; /* the program counter at the preempt or the crash */
+    uint32_t overrun_count; /* blocking calls past their budget */
+    uint32_t stack_sample_count; /* entries of stack_sample written */
+    uint64_t stack_sample[16]; /* GF_MANAGED_STACK_SAMPLE_CAPACITY return addresses at the preempt or crash */
+} gf_managed_diagnostics;
 
 /*
  * A sub-surface's content. The caller sets struct_size to
@@ -4608,11 +4695,21 @@ typedef uint32_t gf_subsurface_state;
  * content never started (replaced first, or its host destroyed first).
  * opaque is 1 when the content covers its whole region with opaque pixels
  * (the window then copies its frames instead of blending them), else 0.
+ *
+ * The sub-surface's thread is a ManagedThread (since 1.12): content that
+ * does not honor a stop within the termination grace, that faults, or
+ * that outlives its budget is killed and its thread reclaimed
+ * (GF_SUBSURFACE_STATE_KILLED, GF_SUBSURFACE_STATE_CRASHED). deadline_ms and
+ * heartbeat_ms (since 1.12; a record of the 1.1 size, 40 bytes, has none)
+ * are its budget, zero for none: killed once deadline_ms passed since the
+ * start, or heartbeat_ms passed without a turn of the sub-surface's loop.
  */
 typedef struct gf_subsurface_content {
     uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
     uint32_t opaque; /* 1 when the content covers its region with opaque pixels */
     gf_callback build; /* invoked once on the sub-surface's thread to create the root */
+    uint64_t deadline_ms; /* (since 1.12) the run's deadline; zero none */
+    uint64_t heartbeat_ms; /* (since 1.12) the longest a loop turn may take; zero none */
 } gf_subsurface_content;
 
 // ic: gf_abi::subsurfaces: generated from include/gui_forms/c/gf_abi_subsurfaces.ic.toml by tools/ic_declarations.py;
@@ -4658,6 +4755,19 @@ typedef struct gf_subsurfaces_table {
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind
     // ic: (code: the object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* failure)(gf_object host, char* buffer, uint64_t capacity, uint64_t* required);
+    /* (since 1.11) How long a stop of the host's sub-surface (a null or new
+     * content, leaving the window, disposal) waits for its thread before
+     * abandoning it (default 250), at most
+     * GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS; longer ones are lowered.
+     * A host that is not a sub_surface_host gives
+     * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+    gf_status (GF_CALL* set_termination_grace)(gf_object host, uint64_t milliseconds);
+    /* (since 1.12) The ManagedThread diagnostics of the host's sub-surface,
+     * or of the last one stopped while there is none (state
+     * GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the
+     * caller's, at least its 1.12 size. A host that is not a sub_surface_host gives
+     * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+    gf_status (GF_CALL* managed_diagnostics)(gf_object host, gf_managed_diagnostics* diagnostics);
 } gf_subsurfaces_table;
 
 /*
@@ -6151,18 +6261,16 @@ typedef struct gf_help_table {
  * <gui_forms/content.hpp>; docs/user/content-surfaces.md). A content
  * surface (objects.create "ContentSurface") shows finished frames that a
  * consumer renders itself, on a thread of its own with its own engine and
- * fonts, or in a process of its own (hosted content). A content text
- * editor (objects.create "ContentTextEditor") keeps the text, caret,
+ * fonts. A content text editor (objects.create "ContentTextEditor") keeps the text, caret,
  * selection, editing keys, input methods, undo, clipboard and
  * accessibility, while the consumer supplies the text layout and the
  * pixels. It is an integrity boundary, not a security boundary: what the
  * content hands over is validated before it is used, and content that
  * stalls, fails or crashes cannot stop or corrupt the interface; content in
- * the process, and a hosted program, are not confined.
+ * the process is not confined.
  *
- * Threads. The surface, editor and hosted slots are UI-thread slots;
- * hosted_support may be called from any thread. A gf_content_sink is the
- * consumer's end of one channel: any thread may call the sink slots, at
+ * Threads. The surface and editor slots are UI-thread slots. A
+ * gf_content_sink is the consumer's end of one channel: any thread may call the sink slots, at
  * any time, until it releases the sink. Once the surface revokes the
  * channel (close_content, new content, the surface leaving its window or
  * its destruction, a termination), every publication reports
@@ -6184,17 +6292,6 @@ typedef struct gf_help_table {
  * (its channel is revoked and its thread left to finish on its own). The
  * library releases run once, on the program's thread after run returns;
  * when start_program fails the caller keeps it.
- *
- * Hosted content. start_hosted starts a program by absolute path in a
- * process of its own (C++ ContentSurface::start_hosted_content), with its
- * frames through shared memory and its input through a channel; the
- * surface forwards its pointer, keys, text and focus to the process in the
- * owner's input order (manifests/abi/interaction_order.json), and only what
- * no subscriber or rule handled. A crash ends the process only: the
- * surface's status becomes GF_CONTENT_STATUS_FAILED with the signal or exit
- * status as its failure. Where hosted content is not available
- * (hosted_support; GF_HOST_CAPABILITY_HOSTED_CONTENT) start_hosted gives
- * GF_STATUS_UNSUPPORTED_CAPABILITY.
  */
 
 /* A sink: nonzero, never reused; zero is none. */
@@ -6215,12 +6312,17 @@ typedef uint32_t gf_content_status;
 #define GF_CONTENT_STATUS_TERMINATING 4u
 /* The content finished, or honored a termination. */
 #define GF_CONTENT_STATUS_ENDED 5u
-/* The content did not finish within the termination grace, or a hosted
- * program was killed. */
+/* The content did not finish within the termination grace. */
 #define GF_CONTENT_STATUS_ABANDONED 6u
-/* The program failed (program_fail), or a hosted program crashed or broke
- * the protocol (the failure slot says how). */
+/* The program failed (program_fail; the failure slot says how). */
 #define GF_CONTENT_STATUS_FAILED 7u
+/* (since 1.12) The program's ManagedThread was killed: it did not finish
+ * within the termination grace, or its budget (gf_content_program's
+ * deadline_ms, heartbeat_ms) ran out. program_diagnostics says more. */
+#define GF_CONTENT_STATUS_KILLED 8u
+/* (since 1.12) The program faulted on its ManagedThread; ended as KILLED
+ * is, the process untouched; the failure slot names the fault. */
+#define GF_CONTENT_STATUS_CRASHED 9u
 
 /* gf_content_publish_result: what one frame publication did. Every result
  * but PUBLISHED leaves the surface showing what it showed before. */
@@ -6279,12 +6381,6 @@ typedef uint32_t gf_content_pixel_format;
 /* Four bytes a pixel, blue, green, red, alpha, premultiplied, sRGB. */
 #define GF_CONTENT_PIXEL_FORMAT_BGRA32_PREMULTIPLIED_SRGB 0u
 
-/* gf_hosted_support: whether hosted content exists on this platform. */
-typedef uint32_t gf_hosted_support;
-#define GF_HOSTED_SUPPORT_AVAILABLE 0u
-/* Not written for this platform yet (Windows). */
-#define GF_HOSTED_SUPPORT_NOT_REPORTED 1u
-
 #define GF_CONTENT_MAXIMUM_FRAME_EXTENT 16384u
 #define GF_CONTENT_MAXIMUM_FRAME_BYTES 268435456u
 #define GF_CONTENT_MAXIMUM_SEMANTIC_TEXT_BYTES 1048576u
@@ -6292,12 +6388,11 @@ typedef uint32_t gf_hosted_support;
 /* The longest termination grace accepted, in milliseconds (longer ones are
  * lowered). */
 #define GF_CONTENT_MAXIMUM_TERMINATION_GRACE_MS 10000u
-/* The longest stale interval, wait and hosted timeout accepted, in
+/* The longest stale interval and wait accepted, in
  * milliseconds (an hour); longer ones give GF_STATUS_INVALID_ARGUMENT. */
 #define GF_CONTENT_MAXIMUM_WAIT_MS 3600000u
-/* The most sinks held at once, and the most arguments of a hosted program. */
+/* The most sinks held at once. */
 #define GF_CONTENT_MAXIMUM_SINKS 65536u
-#define GF_HOSTED_MAXIMUM_ARGUMENTS 4096u
 
 /* A rectangle of a frame's pixels. */
 typedef struct gf_content_pixel_rect {
@@ -6371,42 +6466,20 @@ typedef struct gf_content_statistics {
 
 /* A content program (start_program), an input record: struct_size at least
  * its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first
- * frame), run as the section above describes. */
+ * frame), run as the section above describes. Its thread is a
+ * ManagedThread (since 1.12): killed (GF_CONTENT_STATUS_KILLED) at a
+ * termination past its grace or once its budget runs out, crashed
+ * (GF_CONTENT_STATUS_CRASHED) on a fault. deadline_ms and heartbeat_ms
+ * (since 1.12; a record of the 1.4 size, 40 bytes, has none) are the
+ * budget, zero for none: killed once deadline_ms passed since the start,
+ * or heartbeat_ms passed without a frame or heartbeat published. */
 typedef struct gf_content_program {
     uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
     uint32_t opaque; /* 0 or 1: the placeholder's promise until the first frame */
     gf_callback run; /* runs the program on a thread of its own */
+    uint64_t deadline_ms; /* (since 1.12) the run's deadline; zero none */
+    uint64_t heartbeat_ms; /* (since 1.12) the longest between frames or heartbeats; zero none */
 } gf_content_program;
-
-/* A hosted program (start_hosted), an input record: struct_size at least
- * its 1.4 size, opaque 0 or 1. executable is the program's absolute path
- * (UTF-8; it is not looked up on PATH), arguments its argument_count
- * arguments after its name (at most GF_HOSTED_MAXIMUM_ARGUMENTS). slot_bytes
- * is each frame slot's size (zero: 32 MiB; at most
- * GF_CONTENT_MAXIMUM_FRAME_BYTES); start_timeout_ms how long the program
- * may take to connect (zero: 5000); stop_grace_ms how long a stopped
- * program may take to exit before it is killed (zero: 100; keep it below
- * the surface's termination grace). Both times at most
- * GF_CONTENT_MAXIMUM_WAIT_MS. */
-typedef struct gf_hosted_options {
-    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
-    uint32_t opaque; /* 0 or 1: whether the program's frames are opaque */
-    gf_utf8_view executable; /* the program's absolute path, UTF-8; PATH is not searched */
-    const gf_utf8_view* arguments; /* its arguments after its name */
-    uint64_t argument_count; /* at most GF_HOSTED_MAXIMUM_ARGUMENTS */
-    uint64_t slot_bytes; /* each frame slot's size; zero takes 32 MiB */
-    uint64_t start_timeout_ms; /* how long the program may take to connect; zero takes 5000 */
-    uint64_t stop_grace_ms; /* how long a stopped program may take to exit; zero takes 100 */
-} gf_hosted_options;
-
-/* The input channel to a surface's hosted program, an output record (the
- * caller sets struct_size): connected is 1 while the process runs and is
- * connected; dropped counts the forwarded events it could not take. */
-typedef struct gf_hosted_input_report {
-    uint32_t struct_size; /* the caller's sizeof this record; the library reads or writes no more */
-    uint32_t connected; /* 1 while the process runs and is connected */
-    uint64_t dropped; /* forwarded events it could not take */
-} gf_hosted_input_report;
 
 /* One line of an editor's layout: its UTF-8 byte range [start, end) of the
  * text and its box, in the editor's logical coordinates. */
@@ -6496,7 +6569,9 @@ typedef struct gf_content_table {
     /* Opens a new channel on surface and gives its sink, revoking any
      * earlier channel (and stopping a running program, bounded). opaque is
      * 0 or 1. The status becomes waiting. A surface that is not a
-     * content_surface gives GF_STATUS_WRONG_HANDLE_KIND. */
+     * content_surface gives GF_STATUS_WRONG_HANDLE_KIND. A raw frame
+     * channel: the library runs none of the caller's code for it, so no
+     * ManagedThread is involved; a frozen producer leaves the surface stale. */
     // ic: Fails invalid_argument (code: open_content needs an output), unchanged; limit_exceeded (code:
     // ic: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged; wrong_handle_kind (A surface that is
     // ic: not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged. Returns gf_content_sink, owned by the
@@ -6510,14 +6585,10 @@ typedef struct gf_content_table {
     // ic: Fails invalid_argument (code: a gf_content_program needs struct_size of at least 40 and opaque 0 or 1),
     // ic: unchanged.
     gf_status (GF_CALL* start_program)(gf_object surface, const gf_content_program* program);
-    /* Starts a hosted program and forwards the surface's input to it (the
-     * section above). GF_STATUS_INVALID_ARGUMENT for an executable that is
-     * not an absolute path or a slot size over the limit. */
-    // ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot
-    // ic: size over the limit.), unchanged; limit_exceeded (code: a hosted program takes at most
-    // ic: GF_HOSTED_MAXIMUM_ARGUMENTS arguments), unchanged; unsupported_capability (code: hosted content is not
-    // ic: available on this platform (GF_HOST_CAPABILITY_HOSTED_CONTENT)), unchanged.
-    gf_status (GF_CALL* start_hosted)(gf_object surface, const gf_hosted_options* options);
+    /* Slot 3 is retired: it was start_hosted (hosted content, removed
+     * before the 1.0.9 promise). It takes nothing and always returns
+     * GF_STATUS_REMOVED; the slot number is never reused. */
+    gf_status (GF_CALL* retired_start_hosted)(void);
     /* Asks the content to stop and returns at once. */
     gf_status (GF_CALL* terminate)(gf_object surface);
     /* The bounded wait of a termination, close or replacement (default
@@ -6554,15 +6625,12 @@ typedef struct gf_content_table {
     /* 1 while a program the surface started has not been reaped. */
     // ic: Requires not_null(running), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* program_running)(gf_object surface, uint32_t* running);
-    /* The surface's hosted input channel; not connected and zero dropped
-     * without hosted content. */
-    // ic: Requires not_null(report), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires report_size >=
-    // ic: hosted_input_report_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals
-    // ic: apply: hosted_input_report, then hosted_input_report_size.
-    gf_status (GF_CALL* hosted_input)(gf_object surface, gf_hosted_input_report* report);
-    /* Whether hosted content exists here. Any thread. */
-    // ic: Requires not_null(support), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Thread: any.
-    gf_status (GF_CALL* hosted_support)(gf_hosted_support* support);
+    /* Slots 14 and 15 are retired: they were hosted_input and
+     * hosted_support (hosted content, removed before the 1.0.9 promise).
+     * Each takes nothing and always returns GF_STATUS_REMOVED; the slot
+     * numbers are never reused. */
+    gf_status (GF_CALL* retired_hosted_input)(void);
+    gf_status (GF_CALL* retired_hosted_support)(void);
     /* Validates frame, then copies it into the surface (result says what
      * happened; a refusal is not a failed call). Any thread. */
     // ic: Fails invalid_argument (code: a gf_content_frame needs struct_size of at least 64, reserved zero, opaque 0 or
@@ -6635,7 +6703,8 @@ typedef struct gf_content_table {
     // ic: Requires not_null(current), else returns GF_STATUS_INVALID_ARGUMENT, unchanged.
     gf_status (GF_CALL* editor_layout_current)(gf_object editor, uint32_t* current);
     /* Opens the channel the editor's frames are published through and gives
-     * its sink, revoking any earlier one. opaque is 0 or 1. */
+     * its sink, revoking any earlier one. opaque is 0 or 1. A raw frame
+     * channel, as open_content's. */
     // ic: Requires not_null(sink), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails limit_exceeded (code:
     // ic: GF_CONTENT_MAXIMUM_SINKS sinks are held; release one first), unchanged. Returns gf_content_sink, owned by the
     // ic: caller.
@@ -6710,6 +6779,11 @@ typedef struct gf_content_table {
     // ic: unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged.
     gf_status (GF_CALL* editor_composition_quads)(gf_object editor, gf_content_quad* buffer, uint64_t capacity,
                                                   uint64_t* required);
+    /* (since 1.12) The ManagedThread diagnostics of the surface's program,
+     * or of the last one reaped while there is none (state
+     * GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the
+     * caller's, at least its 1.12 size. UI thread. */
+    gf_status (GF_CALL* program_diagnostics)(gf_object surface, gf_managed_diagnostics* diagnostics);
 } gf_content_table;
 
 /*

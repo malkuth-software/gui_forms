@@ -1584,23 +1584,21 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
         }
     }
     // The palette's definitions that may win: those left in its cascade.
+    // palette_variants writes one definition's variants (a block of several
+    // queries gives one variant a query) together, so each definition is
+    // one run of the list, walked once.
     const std::vector<MediaVariant>& variants = name.variants;
+    std::size_t run_first = 0U;
     for (std::size_t index = 0U; index < variants.size(); ++index) {
         const std::uint32_t ordinal = variants[index].ordinal;
-        // One candidate per definition, at its last variant (a block of
-        // several queries gives one variant a query).
-        bool later_same = false;
-        std::size_t queries = 0U;
-        for (std::size_t other = 0U; other < variants.size(); ++other) {
-            if (variants[other].ordinal != ordinal) {
-                continue;
-            }
-            queries = queries + 1U;
-            later_same = later_same || other > index;
+        if (index == 0U || variants[index - 1U].ordinal != ordinal) {
+            run_first = index;
         }
-        if (later_same) {
+        // One candidate per definition, at its last variant.
+        if (index + 1U < variants.size() && variants[index + 1U].ordinal == ordinal) {
             continue;
         }
+        const std::size_t queries = index - run_first + 1U;
         VariableCandidate candidate{};
         candidate.ordinal = ordinal;
         candidate.unscoped = true;
@@ -1609,9 +1607,7 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
         if (queries == 1U && !media_condition_unconditional(variants[index].media)) {
             candidate.needs = variants[index].media;
         }
-        for (std::size_t later = index + 1U; later < variants.size(); ++later) {
-            candidate.replaced_under.push_back(variants[later].media);
-        }
+        candidate.replaced_from = static_cast<std::uint32_t>(index + 1U);
         name.candidates.push_back(std::move(candidate));
     }
     // The scoped definitions, but for one a later declaration in its rule
@@ -1653,9 +1649,8 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
     if (variants.empty() || !media_condition_unconditional(variants[0].media)) {
         VariableCandidate none{};
         none.unscoped = true;
-        for (const MediaVariant& variant : variants) {
-            none.replaced_under.push_back(variant.media);
-        }
+        // Every palette definition replaces none.
+        none.replaced_from = 0U;
         name.candidates.push_back(std::move(none));
     }
     return true;
@@ -2010,9 +2005,9 @@ bool CompilePass::candidates_meet(std::size_t depth, std::size_t world, const Me
     for (std::size_t index = 0U; index <= depth; ++index) {
         const NameVariation& name = variations.names[variations.scoped_read[index]];
         const VariableCandidate& candidate = name.candidates[variations.scoped_choice[index]];
-        for (const MediaCondition& replacing : candidate.replaced_under) {
+        for (std::size_t later = candidate.replaced_from; later < name.variants.size(); ++later) {
             MediaCondition with{};
-            if (join_media(needed, replacing, with) && with == needed) {
+            if (join_media(needed, name.variants[later].media, with) && with == needed) {
                 return false;
             }
         }
@@ -6276,6 +6271,19 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     for (const ScopedCondition& condition : lowered.scoped_conditions) {
         bytes += lowered_record_bytes + condition.name.size();
     }
+    // Each copy also carries the names the rule reads, one record each,
+    // charged to the lowered size (E513) like any record. The work of a
+    // copy's reads is their copy, a step and the name's bytes each, not the
+    // record size: the size charge, at most maximum_lowered_bytes over the
+    // sheet, is what bounds how many read records are copied (a rule
+    // reading a long chain of names, copied per world and per query).
+    std::size_t read_bytes = 0U;
+    std::size_t read_steps = 0U;
+    for (const std::string& name : lowered.reads) {
+        read_bytes += lowered_record_bytes + name.size();
+        read_steps += 1U + name.size();
+    }
+    bytes += read_bytes;
     for (const LoweredSelector& selector : lowered_selectors_) {
         if (!lower_style_values(selector.selector, style_values_)) {
             return false;
@@ -6296,7 +6304,7 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         }
         budget_.bytes -= rule_bytes;
         work_.rules_emitted += 1U;
-        work_.emitted_bytes += rule_bytes;
+        work_.emitted_bytes += rule_bytes - read_bytes + read_steps;
         if (motion_.written.properties_set && motion_.written.properties.empty()) {
             motion_.instant_rules.push_back(sheet_.rules.size());
         }

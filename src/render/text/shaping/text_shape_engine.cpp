@@ -1265,7 +1265,24 @@ public:
         for (std::size_t index = 0; index < direction_count; ++index) {
             const WorkspaceDirectionRun& direction = directions[index];
             const std::size_t begin = visual_count;
-            for (std::size_t segment_index = 0; segment_index < segment_count; ++segment_index) {
+            // The segments are in logical order and tile the text: the run
+            // meets those from the first that ends after its start to the
+            // last that starts before its end (found by halving), so the
+            // walk is linear in its output, not runs x segments.
+            std::size_t low = 0;
+            std::size_t high = segment_count;
+            while (low < high) {
+                const std::size_t middle = low + (high - low) / 2U;
+                if (segments[middle].range.end.value() <= direction.range.start.value()) {
+                    low = middle + 1U;
+                } else {
+                    high = middle;
+                }
+            }
+            for (std::size_t segment_index = low;
+                 segment_index < segment_count &&
+                 segments[segment_index].range.start.value() < direction.range.end.value();
+                 ++segment_index) {
                 const WorkspaceFontSegment& segment = segments[segment_index];
                 const std::size_t start = std::max(segment.range.start.value(), direction.range.start.value());
                 const std::size_t end = std::min(segment.range.end.value(), direction.range.end.value());
@@ -1504,7 +1521,24 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
         counters.intersection_pairs += counters.segments;
 #endif
         parts.clear();
-        for (const Segment& segment : segments) {
+        // The segments are in logical order and tile the text: only those
+        // from the first that ends after the run's start, up to its end,
+        // meet it (linear in the output, not runs x segments).
+        std::size_t low = 0U;
+        std::size_t high = segments.size();
+        while (low < high) {
+            const std::size_t middle = low + (high - low) / 2U;
+            if (segments[middle].range.end.value() <= direction.range.start.value()) {
+                low = middle + 1U;
+            } else {
+                high = middle;
+            }
+        }
+        for (std::size_t segment_index = low;
+             segment_index < segments.size() &&
+             segments[segment_index].range.start.value() < direction.range.end.value();
+             ++segment_index) {
+            const Segment& segment = segments[segment_index];
             const std::size_t start = std::max(segment.range.start.value(), direction.range.start.value());
             const std::size_t end = std::min(segment.range.end.value(), direction.range.end.value());
             if (start < end) { parts.append_or_throw({segment.face, {Utf8Offset(start), Utf8Offset(end)}, direction.rtl}); }

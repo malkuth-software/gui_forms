@@ -701,7 +701,7 @@ HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
   pid_t child = 0;
   // The opener's browser may outlive the application: it inherits standard
   // input, output and error only, never a channel, socket or pipe of this
-  // process that lacks FD_CLOEXEC (a copy would keep a hosted program's
+  // process that lacks FD_CLOEXEC (a copy would keep another child's
   // channel open after it ended). glibc 2.34 provides the action; an older
   // C library relies on FD_CLOEXEC alone.
   posix_spawn_file_actions_t actions;

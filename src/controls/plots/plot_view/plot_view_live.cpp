@@ -1,4 +1,5 @@
 #include "plot_view_live.hpp"
+#include "../../../core/threading/library_thread_key.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -427,6 +428,13 @@ Control::Ptr PlotLiveContent::build_root() {
     Control::Ptr root = frame_;
     return root;
 }
+
+ContentExecution PlotLiveContent::execution() const {
+    const ContentExecution result = detail::library_thread();
+    return result;
+}
+
+const detail::LibraryThreadKey* PlotLiveContent::library_thread_key() const noexcept { return &detail::library_key(); }
 
 void PlotLiveContent::apply_update(SubSurfaceContentUpdate& update) {
     PlotLiveUpdate* const live_update = dynamic_cast<PlotLiveUpdate*>(&update);

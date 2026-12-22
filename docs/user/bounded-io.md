@@ -6,7 +6,7 @@ moves bytes over pipes and sockets with all of its memory allocated by
 `Loop::create`: a fixed table of streams, one receive window per stream and
 a fixed set of send lanes per stream. A slow peer fills that memory and then
 slows down; it never makes the program allocate. GUI.Forms runs its MCP
-attach endpoint and its hosted-content channels on this loop. Windows Forms
+attach endpoint on this loop. Windows Forms
 has no counterpart. The nearest .NET type is `System.IO.Pipelines`, whose
 `PipeOptions` pause and resume the writer at byte thresholds; Qt's
 `QAbstractSocket` buffers without limit unless `setReadBufferSize` sets one.
@@ -95,8 +95,8 @@ A message longer than `message_limit` ends the stream with
 `StreamEnd::oversized`; with `Oversized::skip` (newline, in place) the line
 is dropped and one message with `oversized` set reports it. When the window
 is full the stream pauses: the loop issues no read, the kernel buffer
-fills and the peer's writes slow. Reads resume once retires free
-`resume_room_bytes` (default a quarter of the window). A consumer that
+fills and the peer's writes slow. Reads resume once every grant is
+retired, when the window can be compacted. A consumer that
 cannot take a message returns `Take::would_block` from the event; the
 message stays in the window and is delivered again after `Loop::resume`.
 

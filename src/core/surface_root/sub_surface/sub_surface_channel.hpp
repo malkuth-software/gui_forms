@@ -3,6 +3,8 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "sub_surface_let_go.hpp"
+
 #include "../../dispatcher/state/dispatcher_state.hpp"
 
 #include <cstdint>
@@ -79,8 +81,20 @@ struct SubSurfaceChannel final {
     // A dispatch or paint wake arrived since the loop last looked.
     bool signalled{};
     SubSurfaceState state{SubSurfaceState::starting};
+    // Set by the thread as its last act on the channel, with `ended`
+    // notified under the mutex; stop() waits on it for the termination
+    // grace.
+    bool thread_ended{};
+    stxlib::ConditionVariable ended;
+    // Set by stop() when the grace passed first: the thread, at its end,
+    // leaves the state as abandoned and only leaves the abandoned count.
+    bool abandoned{};
     // Set once the tree is built (state running).
     WindowDispatcher dispatcher{};
+    // The content's let-go hook (SubSurfaceContent::let_go_hook), taken and
+    // run once by SubSurfaceThread::state when STXlib lets the run go
+    // unreclaimed. Null for other content, and once taken.
+    std::shared_ptr<SubSurfaceLetGo> let_go{};
     std::string failure{};
     SubSurfaceStatistics statistics{};
 };

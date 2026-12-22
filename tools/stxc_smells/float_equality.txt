@@ -343,7 +343,6 @@ src/core/display/recording_painter/recording_painter.cpp | previous.second.y == 
 src/render/skia/raster/skia_raster.cpp | (*(*kept).raster).scale().value == (*kept).scale; | cache-key: tests whether the kept bake's raster was made at the scale the memo stored for it; a tolerance would composite a bake made for a different scale as it is
 src/core/display/group_effect/group_mask.cpp | if (from.y == to.y) { | geometry: an exact predicate on coordinates that are copied or snapped, not reached by different computations (axis-aligned and coincidence tests)
 examples/bridge_touch/main.cpp | const double bias = target == actual ? 0.05 : 0.0; | exact marker overlap: offset the indicator only when both values coincide
-src/controls/automation/core/automation_router.cpp | static_cast<std::uint64_t>(*generation) == document.generation()); | whole: the client's generation, range-checked and cast to an integer, against the document's integer generation; the compare is of integers
 src/controls/panel/rich_text_box/rich_text_box_layout.cpp | layout_scale_ == scale && | cache-key: the shaped lines must match the exact device scale
 src/controls/panel/text_box/text_box.cpp | multiline_device_scale_ == device_scale; | cache-key: retained line positions must use precisely the current scale
 src/controls/panel/text_box/text_box.cpp | multiline_device_scale_ == device_scale && | cache-key: retained line positions must use precisely the current scale
