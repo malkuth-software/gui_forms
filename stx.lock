@@ -119,6 +119,7 @@
 # 471ac3b publishes Skia's process singletons through SkOnce (no guarded statics; ThreadSanitizer sees the publication).
 # d90ba7f takes STXlib f04c79d: test text and the LLVM #224802 switch in STXlib's own builds.
 # a867178 takes STXlib 40ecbca: the generated macOS declarations.
+# 042ded0 takes STXlib 8147d69: ManagedThread's slot fixes and the Windows C library's own data off a run's arena.
 [stx]
 repository = "malkuth-software/stx"
-commit = "a8671783d64ce5f376e6269d3346967c47d98ec8"
+commit = "042ded0c4913756c79877115dcfb2ef643c6ccdd"
