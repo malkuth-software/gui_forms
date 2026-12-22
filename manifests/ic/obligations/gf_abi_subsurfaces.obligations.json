@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "include/gui_forms/c/gf_abi_subsurfaces.ic.toml",
-    "sha256": "ff19c421736166ebbf5f38eb8240e75b3bae9dd938ab8be54fbecd067779e42e"
+    "sha256": "e7eb483b0a07e70dad8511084b574efda7e1bead6b1e9a7a24966af8926e2fd6"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
@@ -198,6 +198,74 @@
         ],
         "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
         "what": "the misuse block drives failure in disposed and checks the refusal and that nothing changed"
+      }
+    },
+    {
+      "id": "gf_abi.subsurfaces.set_termination_grace.outside.disposing",
+      "kind": "typestate-refusal",
+      "statement": "set_termination_grace in disposing: returns GF_STATUS_DISPOSED, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.set_termination_grace.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives set_termination_grace in disposing and checks the refusal and that nothing changed"
+      }
+    },
+    {
+      "id": "gf_abi.subsurfaces.set_termination_grace.outside.disposed",
+      "kind": "typestate-refusal",
+      "statement": "set_termination_grace in disposed: returns GF_STATUS_DISPOSED, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.set_termination_grace.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives set_termination_grace in disposed and checks the refusal and that nothing changed"
+      }
+    },
+    {
+      "id": "gf_abi.subsurfaces.managed_diagnostics.outside.disposing",
+      "kind": "typestate-refusal",
+      "statement": "managed_diagnostics in disposing: returns GF_STATUS_DISPOSED, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.managed_diagnostics.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives managed_diagnostics in disposing and checks the refusal and that nothing changed"
+      }
+    },
+    {
+      "id": "gf_abi.subsurfaces.managed_diagnostics.outside.disposed",
+      "kind": "typestate-refusal",
+      "statement": "managed_diagnostics in disposed: returns GF_STATUS_DISPOSED, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.managed_diagnostics.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives managed_diagnostics in disposed and checks the refusal and that nothing changed"
       }
     },
     {

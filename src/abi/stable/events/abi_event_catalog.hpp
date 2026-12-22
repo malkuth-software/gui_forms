@@ -1540,6 +1540,7 @@ void append_field(EventFields& fields, std::string_view name, const DockPanelId&
 void append_field(EventFields& fields, std::string_view name, const DragInteraction& value);
 void append_field(EventFields& fields, std::string_view name, const EditButtonClick& value);
 void append_field(EventFields& fields, std::string_view name, const ErrorProviderChange& value);
+void append_field(EventFields& fields, std::string_view name, const FileDialogEnded& value);
 void append_field(EventFields& fields, std::string_view name, const FileDialogOk& value);
 void read_field(EventFields& fields, std::string_view name, FileDialogOk& value);
 void append_field(EventFields& fields, std::string_view name, const FinishFill& value);
@@ -2455,6 +2456,12 @@ inline void append_field(EventFields& fields, std::string_view name, const Error
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "target_stable_id", value.target_stable_id);
     append_field(fields, "error", value.error);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const FileDialogEnded& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "result", value.result);
     fields.leave(prefix);
 }
 
@@ -5140,6 +5147,15 @@ inline SubscriptionToken connect_tab_control_deselecting(Component& source, cons
     return token;
 }
 
+inline SubscriptionToken connect_open_file_dialog_dialog_ended(Component& source, const EventSink& sink) {
+    OpenFileDialog* typed = dynamic_cast<OpenFileDialog*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).dialog_ended(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_ribbon_dialog_launcher_clicked(Component& source, const EventSink& sink) {
     Ribbon* typed = dynamic_cast<Ribbon*>(&source);
     if (typed == nullptr) {
@@ -7809,7 +7825,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 406> event_connectors{{
+inline constexpr std::array<EventConnector, 407> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -7924,6 +7940,7 @@ inline constexpr std::array<EventConnector, 406> event_connectors{{
     {"default_values_needed", "DataGridView", &connect_data_grid_view_default_values_needed},
     {"deselected", "TabControl", &connect_tab_control_deselected},
     {"deselecting", "TabControl", &connect_tab_control_deselecting},
+    {"dialog_ended", "OpenFileDialog", &connect_open_file_dialog_dialog_ended},
     {"dialog_launcher_clicked", "Ribbon", &connect_ribbon_dialog_launcher_clicked},
     {"dialog_result_changed", "Button", &connect_button_dialog_result_changed},
     {"dialog_result_changed", "Window", &connect_window_dialog_result_changed},

@@ -163,12 +163,12 @@
     _ZGVZN9gui_forms10automation14ModelSkillFile*;
     _ZGVZN9gui_forms10automation14ModelSkillSpec*;
     _ZGVZN9gui_forms10automation14ModelToolReply*;
+    _ZGVZN9gui_forms10automation15GuestAutomation*;
     _ZGVZN9gui_forms10automation16ModelInspectText*;
     _ZGVZN9gui_forms10automation16ModelToolRefusal*;
     _ZGVZN9gui_forms10automation19ModelInspectRequest*;
     _ZGVZN9gui_forms10automation19ModelInspectSection*;
     _ZGVZN9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZGVZN9gui_forms10automation9PathMatch*;
     _ZGVZN9gui_forms10engine_lcd11LcdPixelBox*;
     _ZGVZN9gui_forms10engine_lcd12LcdGridShape*;
     _ZGVZN9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -301,6 +301,8 @@
     _ZGVZN9gui_forms12GrayTextMask*;
     _ZGVZN9gui_forms12GridItemArea*;
     _ZGVZN9gui_forms12GridLineName*;
+    _ZGVZN9gui_forms12GuestOptions*;
+    _ZGVZN9gui_forms12GuestSurface*;
     _ZGVZN9gui_forms12GuiThemeSeed*;
     _ZGVZN9gui_forms12HatchPattern*;
     _ZGVZN9gui_forms12HelpPageCell*;
@@ -391,6 +393,7 @@
     _ZGVZN9gui_forms13ButtonTextBox*;
     _ZGVZN9gui_forms13CaretSettings*;
     _ZGVZN9gui_forms13CommandTarget*;
+    _ZGVZN9gui_forms13ContentBudget*;
     _ZGVZN9gui_forms13ContentRegion*;
     _ZGVZN9gui_forms13ContentWorker*;
     _ZGVZN9gui_forms13ControlLookup*;
@@ -422,6 +425,7 @@
     _ZGVZN9gui_forms13GridPlacement*;
     _ZGVZN9gui_forms13GridTrackList*;
     _ZGVZN9gui_forms13GridTrackSize*;
+    _ZGVZN9gui_forms13GuestLoopCall*;
     _ZGVZN9gui_forms13HelpBookImage*;
     _ZGVZN9gui_forms13HelpLinkEntry*;
     _ZGVZN9gui_forms13HelpLinkHover*;
@@ -537,6 +541,8 @@
     _ZGVZN9gui_forms14GlyphRunRecord*;
     _ZGVZN9gui_forms14GridItemLayout*;
     _ZGVZN9gui_forms14GridItemResult*;
+    _ZGVZN9gui_forms14GuestMacParent*;
+    _ZGVZN9gui_forms14GuestX11Parent*;
     _ZGVZN9gui_forms14HelpBookLabels*;
     _ZGVZN9gui_forms14HelpBookRecord*;
     _ZGVZN9gui_forms14HelpBookSystem*;
@@ -672,6 +678,7 @@
     _ZGVZN9gui_forms15EnginePartTable*;
     _ZGVZN9gui_forms15EnginePrimitive*;
     _ZGVZN9gui_forms15EventStatistics*;
+    _ZGVZN9gui_forms15FileDialogEnded*;
     _ZGVZN9gui_forms15FocusSuccession*;
     _ZGVZN9gui_forms15FontDeclaration*;
     _ZGVZN9gui_forms15FontFamilyOrder*;
@@ -786,6 +793,7 @@
     _ZGVZN9gui_forms16CompositeControl*;
     _ZGVZN9gui_forms16ContainerControl*;
     _ZGVZN9gui_forms16ContentCaretStop*;
+    _ZGVZN9gui_forms16ContentExecution*;
     _ZGVZN9gui_forms16ContentFrameSink*;
     _ZGVZN9gui_forms16ContentPixelRect*;
     _ZGVZN9gui_forms16ContentPixelSize*;
@@ -1100,6 +1108,7 @@
     _ZGVZN9gui_forms18FormDocumentWindow*;
     _ZGVZN9gui_forms18GridContainerInput*;
     _ZGVZN9gui_forms18GridContainerStyle*;
+    _ZGVZN9gui_forms18GuestWindowsParent*;
     _ZGVZN9gui_forms18GuiFormsThemeBuild*;
     _ZGVZN9gui_forms18HelpBookReadLimits*;
     _ZGVZN9gui_forms18HelpBookReadResult*;
@@ -1107,6 +1116,7 @@
     _ZGVZN9gui_forms18HelpLinkActivation*;
     _ZGVZN9gui_forms18HelpResolvedRecord*;
     _ZGVZN9gui_forms18HelpTopicPlacement*;
+    _ZGVZN9gui_forms18HostDialogReceiver*;
     _ZGVZN9gui_forms18HostDispatchResult*;
     _ZGVZN9gui_forms18HostOcclusionEvent*;
     _ZGVZN9gui_forms18HostPopupPlacement*;
@@ -1822,6 +1832,7 @@
     _ZGVZN9gui_forms6Window*;
     _ZGVZN9gui_forms6Wizard*;
     _ZGVZN9gui_forms6detail10ExtentSize*;
+    _ZGVZN9gui_forms6detail10FrameCycle*;
     _ZGVZN9gui_forms6detail10FrameState*;
     _ZGVZN9gui_forms6detail10PaintScope*;
     _ZGVZN9gui_forms6detail10RuleSource*;
@@ -1841,18 +1852,22 @@
     _ZGVZN9gui_forms6detail15DrawListTargets*;
     _ZGVZN9gui_forms6detail15FailureBoundary*;
     _ZGVZN9gui_forms6detail15FailureSnapshot*;
+    _ZGVZN9gui_forms6detail15FramePassCounts*;
     _ZGVZN9gui_forms6detail15FramePhaseScope*;
     _ZGVZN9gui_forms6detail15FramePhaseStack*;
     _ZGVZN9gui_forms6detail16BorrowOwnerState*;
     _ZGVZN9gui_forms6detail16GeometryAreaView*;
     _ZGVZN9gui_forms6detail16GeometryItemView*;
+    _ZGVZN9gui_forms6detail16PreparationEpoch*;
     _ZGVZN9gui_forms6detail17ComponentLifetime*;
     _ZGVZN9gui_forms6detail17ControlHelpFields*;
+    _ZGVZN9gui_forms6detail17DrawOrderValidity*;
     _ZGVZN9gui_forms6detail17FailureStatistics*;
     _ZGVZN9gui_forms6detail17LibraryBlockGuard*;
     _ZGVZN9gui_forms6detail17PopupInputForward*;
     _ZGVZN9gui_forms6detail17RecordingServices*;
     _ZGVZN9gui_forms6detail18GeometryLayoutView*;
+    _ZGVZN9gui_forms6detail18ProcessMemoryScope*;
     _ZGVZN9gui_forms6detail18WindowHelpFallback*;
     _ZGVZN9gui_forms6detail19NestedEmissionScope*;
     _ZGVZN9gui_forms6detail19PositiveFiniteScale*;
@@ -1977,6 +1992,8 @@
     _ZGVZN9gui_forms9GridLevel*;
     _ZGVZN9gui_forms9GridPanel*;
     _ZGVZN9gui_forms9GridTrack*;
+    _ZGVZN9gui_forms9GuestLoop*;
+    _ZGVZN9gui_forms9GuestPump*;
     _ZGVZN9gui_forms9HelpIndex*;
     _ZGVZN9gui_forms9HelpPlace*;
     _ZGVZN9gui_forms9HelpReply*;
@@ -2180,12 +2197,12 @@
     _ZGVZNK9gui_forms10automation14ModelSkillFile*;
     _ZGVZNK9gui_forms10automation14ModelSkillSpec*;
     _ZGVZNK9gui_forms10automation14ModelToolReply*;
+    _ZGVZNK9gui_forms10automation15GuestAutomation*;
     _ZGVZNK9gui_forms10automation16ModelInspectText*;
     _ZGVZNK9gui_forms10automation16ModelToolRefusal*;
     _ZGVZNK9gui_forms10automation19ModelInspectRequest*;
     _ZGVZNK9gui_forms10automation19ModelInspectSection*;
     _ZGVZNK9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZGVZNK9gui_forms10automation9PathMatch*;
     _ZGVZNK9gui_forms10engine_lcd11LcdPixelBox*;
     _ZGVZNK9gui_forms10engine_lcd12LcdGridShape*;
     _ZGVZNK9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -2318,6 +2335,8 @@
     _ZGVZNK9gui_forms12GrayTextMask*;
     _ZGVZNK9gui_forms12GridItemArea*;
     _ZGVZNK9gui_forms12GridLineName*;
+    _ZGVZNK9gui_forms12GuestOptions*;
+    _ZGVZNK9gui_forms12GuestSurface*;
     _ZGVZNK9gui_forms12GuiThemeSeed*;
     _ZGVZNK9gui_forms12HatchPattern*;
     _ZGVZNK9gui_forms12HelpPageCell*;
@@ -2408,6 +2427,7 @@
     _ZGVZNK9gui_forms13ButtonTextBox*;
     _ZGVZNK9gui_forms13CaretSettings*;
     _ZGVZNK9gui_forms13CommandTarget*;
+    _ZGVZNK9gui_forms13ContentBudget*;
     _ZGVZNK9gui_forms13ContentRegion*;
     _ZGVZNK9gui_forms13ContentWorker*;
     _ZGVZNK9gui_forms13ControlLookup*;
@@ -2439,6 +2459,7 @@
     _ZGVZNK9gui_forms13GridPlacement*;
     _ZGVZNK9gui_forms13GridTrackList*;
     _ZGVZNK9gui_forms13GridTrackSize*;
+    _ZGVZNK9gui_forms13GuestLoopCall*;
     _ZGVZNK9gui_forms13HelpBookImage*;
     _ZGVZNK9gui_forms13HelpLinkEntry*;
     _ZGVZNK9gui_forms13HelpLinkHover*;
@@ -2554,6 +2575,8 @@
     _ZGVZNK9gui_forms14GlyphRunRecord*;
     _ZGVZNK9gui_forms14GridItemLayout*;
     _ZGVZNK9gui_forms14GridItemResult*;
+    _ZGVZNK9gui_forms14GuestMacParent*;
+    _ZGVZNK9gui_forms14GuestX11Parent*;
     _ZGVZNK9gui_forms14HelpBookLabels*;
     _ZGVZNK9gui_forms14HelpBookRecord*;
     _ZGVZNK9gui_forms14HelpBookSystem*;
@@ -2689,6 +2712,7 @@
     _ZGVZNK9gui_forms15EnginePartTable*;
     _ZGVZNK9gui_forms15EnginePrimitive*;
     _ZGVZNK9gui_forms15EventStatistics*;
+    _ZGVZNK9gui_forms15FileDialogEnded*;
     _ZGVZNK9gui_forms15FocusSuccession*;
     _ZGVZNK9gui_forms15FontDeclaration*;
     _ZGVZNK9gui_forms15FontFamilyOrder*;
@@ -2803,6 +2827,7 @@
     _ZGVZNK9gui_forms16CompositeControl*;
     _ZGVZNK9gui_forms16ContainerControl*;
     _ZGVZNK9gui_forms16ContentCaretStop*;
+    _ZGVZNK9gui_forms16ContentExecution*;
     _ZGVZNK9gui_forms16ContentFrameSink*;
     _ZGVZNK9gui_forms16ContentPixelRect*;
     _ZGVZNK9gui_forms16ContentPixelSize*;
@@ -3117,6 +3142,7 @@
     _ZGVZNK9gui_forms18FormDocumentWindow*;
     _ZGVZNK9gui_forms18GridContainerInput*;
     _ZGVZNK9gui_forms18GridContainerStyle*;
+    _ZGVZNK9gui_forms18GuestWindowsParent*;
     _ZGVZNK9gui_forms18GuiFormsThemeBuild*;
     _ZGVZNK9gui_forms18HelpBookReadLimits*;
     _ZGVZNK9gui_forms18HelpBookReadResult*;
@@ -3124,6 +3150,7 @@
     _ZGVZNK9gui_forms18HelpLinkActivation*;
     _ZGVZNK9gui_forms18HelpResolvedRecord*;
     _ZGVZNK9gui_forms18HelpTopicPlacement*;
+    _ZGVZNK9gui_forms18HostDialogReceiver*;
     _ZGVZNK9gui_forms18HostDispatchResult*;
     _ZGVZNK9gui_forms18HostOcclusionEvent*;
     _ZGVZNK9gui_forms18HostPopupPlacement*;
@@ -3839,6 +3866,7 @@
     _ZGVZNK9gui_forms6Window*;
     _ZGVZNK9gui_forms6Wizard*;
     _ZGVZNK9gui_forms6detail10ExtentSize*;
+    _ZGVZNK9gui_forms6detail10FrameCycle*;
     _ZGVZNK9gui_forms6detail10FrameState*;
     _ZGVZNK9gui_forms6detail10PaintScope*;
     _ZGVZNK9gui_forms6detail10RuleSource*;
@@ -3858,18 +3886,22 @@
     _ZGVZNK9gui_forms6detail15DrawListTargets*;
     _ZGVZNK9gui_forms6detail15FailureBoundary*;
     _ZGVZNK9gui_forms6detail15FailureSnapshot*;
+    _ZGVZNK9gui_forms6detail15FramePassCounts*;
     _ZGVZNK9gui_forms6detail15FramePhaseScope*;
     _ZGVZNK9gui_forms6detail15FramePhaseStack*;
     _ZGVZNK9gui_forms6detail16BorrowOwnerState*;
     _ZGVZNK9gui_forms6detail16GeometryAreaView*;
     _ZGVZNK9gui_forms6detail16GeometryItemView*;
+    _ZGVZNK9gui_forms6detail16PreparationEpoch*;
     _ZGVZNK9gui_forms6detail17ComponentLifetime*;
     _ZGVZNK9gui_forms6detail17ControlHelpFields*;
+    _ZGVZNK9gui_forms6detail17DrawOrderValidity*;
     _ZGVZNK9gui_forms6detail17FailureStatistics*;
     _ZGVZNK9gui_forms6detail17LibraryBlockGuard*;
     _ZGVZNK9gui_forms6detail17PopupInputForward*;
     _ZGVZNK9gui_forms6detail17RecordingServices*;
     _ZGVZNK9gui_forms6detail18GeometryLayoutView*;
+    _ZGVZNK9gui_forms6detail18ProcessMemoryScope*;
     _ZGVZNK9gui_forms6detail18WindowHelpFallback*;
     _ZGVZNK9gui_forms6detail19NestedEmissionScope*;
     _ZGVZNK9gui_forms6detail19PositiveFiniteScale*;
@@ -3994,6 +4026,8 @@
     _ZGVZNK9gui_forms9GridLevel*;
     _ZGVZNK9gui_forms9GridPanel*;
     _ZGVZNK9gui_forms9GridTrack*;
+    _ZGVZNK9gui_forms9GuestLoop*;
+    _ZGVZNK9gui_forms9GuestPump*;
     _ZGVZNK9gui_forms9HelpIndex*;
     _ZGVZNK9gui_forms9HelpPlace*;
     _ZGVZNK9gui_forms9HelpReply*;
@@ -4259,6 +4293,7 @@
     _ZN9gui_forms10automation14model_app_noteE*;
     _ZN9gui_forms10automation14model_drivableB*;
     _ZN9gui_forms10automation14model_drivableE*;
+    _ZN9gui_forms10automation15GuestAutomation*;
     _ZN9gui_forms10automation16ModelInspectText*;
     _ZN9gui_forms10automation16ModelToolRefusal*;
     _ZN9gui_forms10automation16set_mcp_identityB*;
@@ -4309,6 +4344,8 @@
     _ZN9gui_forms10automation22unregister_model_skillE*;
     _ZN9gui_forms10automation23model_pending_state_setB*;
     _ZN9gui_forms10automation23model_pending_state_setE*;
+    _ZN9gui_forms10automation23narrow_guest_operationsB*;
+    _ZN9gui_forms10automation23narrow_guest_operationsE*;
     _ZN9gui_forms10automation23set_model_pending_stateB*;
     _ZN9gui_forms10automation23set_model_pending_stateE*;
     _ZN9gui_forms10automation24model_tool_refusal_countB*;
@@ -4321,14 +4358,19 @@
     _ZN9gui_forms10automation27clipboard_readable_by_modelE*;
     _ZN9gui_forms10automation28model_tool_registration_nameB*;
     _ZN9gui_forms10automation28model_tool_registration_nameE*;
+    _ZN9gui_forms10automation29add_guest_automation_providerB*;
+    _ZN9gui_forms10automation29add_guest_automation_providerE*;
     _ZN9gui_forms10automation29set_command_hidden_from_modelB*;
     _ZN9gui_forms10automation29set_command_hidden_from_modelE*;
     _ZN9gui_forms10automation30register_model_inspect_sectionB*;
     _ZN9gui_forms10automation30register_model_inspect_sectionE*;
     _ZN9gui_forms10automation31ModelInspectSectionRegistration*;
+    _ZN9gui_forms10automation31guest_automation_provider_countB*;
+    _ZN9gui_forms10automation31guest_automation_provider_countE*;
     _ZN9gui_forms10automation31set_clipboard_readable_by_modelB*;
     _ZN9gui_forms10automation31set_clipboard_readable_by_modelE*;
-    _ZN9gui_forms10automation9PathMatch*;
+    _ZN9gui_forms10automation32remove_guest_automation_providerB*;
+    _ZN9gui_forms10automation32remove_guest_automation_providerE*;
     _ZN9gui_forms10colour_hexB*;
     _ZN9gui_forms10colour_hexE*;
     _ZN9gui_forms10engine_lcd11LcdPixelBox*;
@@ -4525,6 +4567,8 @@
     _ZN9gui_forms12GrayTextMask*;
     _ZN9gui_forms12GridItemArea*;
     _ZN9gui_forms12GridLineName*;
+    _ZN9gui_forms12GuestOptions*;
+    _ZN9gui_forms12GuestSurface*;
     _ZN9gui_forms12GuiThemeSeed*;
     _ZN9gui_forms12HatchPattern*;
     _ZN9gui_forms12HelpPageCell*;
@@ -4681,6 +4725,7 @@
     _ZN9gui_forms13ButtonTextBox*;
     _ZN9gui_forms13CaretSettings*;
     _ZN9gui_forms13CommandTarget*;
+    _ZN9gui_forms13ContentBudget*;
     _ZN9gui_forms13ContentRegion*;
     _ZN9gui_forms13ContentWorker*;
     _ZN9gui_forms13ControlLookup*;
@@ -4712,6 +4757,7 @@
     _ZN9gui_forms13GridPlacement*;
     _ZN9gui_forms13GridTrackList*;
     _ZN9gui_forms13GridTrackSize*;
+    _ZN9gui_forms13GuestLoopCall*;
     _ZN9gui_forms13HelpBookImage*;
     _ZN9gui_forms13HelpLinkEntry*;
     _ZN9gui_forms13HelpLinkHover*;
@@ -4857,6 +4903,8 @@
     _ZN9gui_forms14GlyphRunRecord*;
     _ZN9gui_forms14GridItemLayout*;
     _ZN9gui_forms14GridItemResult*;
+    _ZN9gui_forms14GuestMacParent*;
+    _ZN9gui_forms14GuestX11Parent*;
     _ZN9gui_forms14HelpBookLabels*;
     _ZN9gui_forms14HelpBookRecord*;
     _ZN9gui_forms14HelpBookSystem*;
@@ -5070,6 +5118,7 @@
     _ZN9gui_forms15EnginePartTable*;
     _ZN9gui_forms15EnginePrimitive*;
     _ZN9gui_forms15EventStatistics*;
+    _ZN9gui_forms15FileDialogEnded*;
     _ZN9gui_forms15FocusSuccession*;
     _ZN9gui_forms15FontDeclaration*;
     _ZN9gui_forms15FontFamilyOrder*;
@@ -5252,6 +5301,7 @@
     _ZN9gui_forms16CompositeControl*;
     _ZN9gui_forms16ContainerControl*;
     _ZN9gui_forms16ContentCaretStop*;
+    _ZN9gui_forms16ContentExecution*;
     _ZN9gui_forms16ContentFrameSink*;
     _ZN9gui_forms16ContentPixelRect*;
     _ZN9gui_forms16ContentPixelSize*;
@@ -5776,6 +5826,7 @@
     _ZN9gui_forms18FormDocumentWindow*;
     _ZN9gui_forms18GridContainerInput*;
     _ZN9gui_forms18GridContainerStyle*;
+    _ZN9gui_forms18GuestWindowsParent*;
     _ZN9gui_forms18GuiFormsThemeBuild*;
     _ZN9gui_forms18HelpBookReadLimits*;
     _ZN9gui_forms18HelpBookReadResult*;
@@ -5783,6 +5834,7 @@
     _ZN9gui_forms18HelpLinkActivation*;
     _ZN9gui_forms18HelpResolvedRecord*;
     _ZN9gui_forms18HelpTopicPlacement*;
+    _ZN9gui_forms18HostDialogReceiver*;
     _ZN9gui_forms18HostDispatchResult*;
     _ZN9gui_forms18HostOcclusionEvent*;
     _ZN9gui_forms18HostPopupPlacement*;
@@ -7493,6 +7545,8 @@
     _ZN9gui_forms29DataGridViewRowPostPaintEvent*;
     _ZN9gui_forms29HostDesktopNotificationResult*;
     _ZN9gui_forms29PrimitiveParameterDeclaration*;
+    _ZN9gui_forms29abandoned_sub_surface_threadsB*;
+    _ZN9gui_forms29abandoned_sub_surface_threadsE*;
     _ZN9gui_forms29add_semantic_contract_findingB*;
     _ZN9gui_forms29add_semantic_contract_findingE*;
     _ZN9gui_forms29animation_interval_for_travelB*;
@@ -7856,6 +7910,7 @@
     _ZN9gui_forms6Window*;
     _ZN9gui_forms6Wizard*;
     _ZN9gui_forms6detail10ExtentSize*;
+    _ZN9gui_forms6detail10FrameCycle*;
     _ZN9gui_forms6detail10FrameState*;
     _ZN9gui_forms6detail10PaintScope*;
     _ZN9gui_forms6detail10RuleSource*;
@@ -7867,6 +7922,8 @@
     _ZN9gui_forms6detail11fail_borrowE*;
     _ZN9gui_forms6detail11item_piecesB*;
     _ZN9gui_forms6detail11item_piecesE*;
+    _ZN9gui_forms6detail11library_keyB*;
+    _ZN9gui_forms6detail11library_keyE*;
     _ZN9gui_forms6detail12BorrowLender*;
     _ZN9gui_forms6detail12RasterExtent*;
     _ZN9gui_forms6detail13AscendingLess*;
@@ -7883,6 +7940,7 @@
     _ZN9gui_forms6detail15DrawListTargets*;
     _ZN9gui_forms6detail15FailureBoundary*;
     _ZN9gui_forms6detail15FailureSnapshot*;
+    _ZN9gui_forms6detail15FramePassCounts*;
     _ZN9gui_forms6detail15FramePhaseScope*;
     _ZN9gui_forms6detail15FramePhaseStack*;
     _ZN9gui_forms6detail15frame_of_recordB*;
@@ -7894,6 +7952,7 @@
     _ZN9gui_forms6detail16BorrowOwnerState*;
     _ZN9gui_forms6detail16GeometryAreaView*;
     _ZN9gui_forms6detail16GeometryItemView*;
+    _ZN9gui_forms6detail16PreparationEpoch*;
     _ZN9gui_forms6detail16count_allocationB*;
     _ZN9gui_forms6detail16count_allocationE*;
     _ZN9gui_forms6detail16library_allocateB*;
@@ -7904,6 +7963,7 @@
     _ZN9gui_forms6detail16well_formed_textE*;
     _ZN9gui_forms6detail17ComponentLifetime*;
     _ZN9gui_forms6detail17ControlHelpFields*;
+    _ZN9gui_forms6detail17DrawOrderValidity*;
     _ZN9gui_forms6detail17FailureStatistics*;
     _ZN9gui_forms6detail17LibraryBlockGuard*;
     _ZN9gui_forms6detail17PopupInputForward*;
@@ -7917,6 +7977,7 @@
     _ZN9gui_forms6detail17toggle_rule_valueB*;
     _ZN9gui_forms6detail17toggle_rule_valueE*;
     _ZN9gui_forms6detail18GeometryLayoutView*;
+    _ZN9gui_forms6detail18ProcessMemoryScope*;
     _ZN9gui_forms6detail18WindowHelpFallback*;
     _ZN9gui_forms6detail18copy_record_framesB*;
     _ZN9gui_forms6detail18copy_record_framesE*;
@@ -8235,6 +8296,8 @@
     _ZN9gui_forms9GridLevel*;
     _ZN9gui_forms9GridPanel*;
     _ZN9gui_forms9GridTrack*;
+    _ZN9gui_forms9GuestLoop*;
+    _ZN9gui_forms9GuestPump*;
     _ZN9gui_forms9HelpIndex*;
     _ZN9gui_forms9HelpPlace*;
     _ZN9gui_forms9HelpReply*;
@@ -8498,12 +8561,12 @@
     _ZNK[RO]9gui_forms10automation14ModelSkillFile*;
     _ZNK[RO]9gui_forms10automation14ModelSkillSpec*;
     _ZNK[RO]9gui_forms10automation14ModelToolReply*;
+    _ZNK[RO]9gui_forms10automation15GuestAutomation*;
     _ZNK[RO]9gui_forms10automation16ModelInspectText*;
     _ZNK[RO]9gui_forms10automation16ModelToolRefusal*;
     _ZNK[RO]9gui_forms10automation19ModelInspectRequest*;
     _ZNK[RO]9gui_forms10automation19ModelInspectSection*;
     _ZNK[RO]9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZNK[RO]9gui_forms10automation9PathMatch*;
     _ZNK[RO]9gui_forms10engine_lcd11LcdPixelBox*;
     _ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*;
     _ZNK[RO]9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -8636,6 +8699,8 @@
     _ZNK[RO]9gui_forms12GrayTextMask*;
     _ZNK[RO]9gui_forms12GridItemArea*;
     _ZNK[RO]9gui_forms12GridLineName*;
+    _ZNK[RO]9gui_forms12GuestOptions*;
+    _ZNK[RO]9gui_forms12GuestSurface*;
     _ZNK[RO]9gui_forms12GuiThemeSeed*;
     _ZNK[RO]9gui_forms12HatchPattern*;
     _ZNK[RO]9gui_forms12HelpPageCell*;
@@ -8726,6 +8791,7 @@
     _ZNK[RO]9gui_forms13ButtonTextBox*;
     _ZNK[RO]9gui_forms13CaretSettings*;
     _ZNK[RO]9gui_forms13CommandTarget*;
+    _ZNK[RO]9gui_forms13ContentBudget*;
     _ZNK[RO]9gui_forms13ContentRegion*;
     _ZNK[RO]9gui_forms13ContentWorker*;
     _ZNK[RO]9gui_forms13ControlLookup*;
@@ -8757,6 +8823,7 @@
     _ZNK[RO]9gui_forms13GridPlacement*;
     _ZNK[RO]9gui_forms13GridTrackList*;
     _ZNK[RO]9gui_forms13GridTrackSize*;
+    _ZNK[RO]9gui_forms13GuestLoopCall*;
     _ZNK[RO]9gui_forms13HelpBookImage*;
     _ZNK[RO]9gui_forms13HelpLinkEntry*;
     _ZNK[RO]9gui_forms13HelpLinkHover*;
@@ -8872,6 +8939,8 @@
     _ZNK[RO]9gui_forms14GlyphRunRecord*;
     _ZNK[RO]9gui_forms14GridItemLayout*;
     _ZNK[RO]9gui_forms14GridItemResult*;
+    _ZNK[RO]9gui_forms14GuestMacParent*;
+    _ZNK[RO]9gui_forms14GuestX11Parent*;
     _ZNK[RO]9gui_forms14HelpBookLabels*;
     _ZNK[RO]9gui_forms14HelpBookRecord*;
     _ZNK[RO]9gui_forms14HelpBookSystem*;
@@ -9007,6 +9076,7 @@
     _ZNK[RO]9gui_forms15EnginePartTable*;
     _ZNK[RO]9gui_forms15EnginePrimitive*;
     _ZNK[RO]9gui_forms15EventStatistics*;
+    _ZNK[RO]9gui_forms15FileDialogEnded*;
     _ZNK[RO]9gui_forms15FocusSuccession*;
     _ZNK[RO]9gui_forms15FontDeclaration*;
     _ZNK[RO]9gui_forms15FontFamilyOrder*;
@@ -9121,6 +9191,7 @@
     _ZNK[RO]9gui_forms16CompositeControl*;
     _ZNK[RO]9gui_forms16ContainerControl*;
     _ZNK[RO]9gui_forms16ContentCaretStop*;
+    _ZNK[RO]9gui_forms16ContentExecution*;
     _ZNK[RO]9gui_forms16ContentFrameSink*;
     _ZNK[RO]9gui_forms16ContentPixelRect*;
     _ZNK[RO]9gui_forms16ContentPixelSize*;
@@ -9435,6 +9506,7 @@
     _ZNK[RO]9gui_forms18FormDocumentWindow*;
     _ZNK[RO]9gui_forms18GridContainerInput*;
     _ZNK[RO]9gui_forms18GridContainerStyle*;
+    _ZNK[RO]9gui_forms18GuestWindowsParent*;
     _ZNK[RO]9gui_forms18GuiFormsThemeBuild*;
     _ZNK[RO]9gui_forms18HelpBookReadLimits*;
     _ZNK[RO]9gui_forms18HelpBookReadResult*;
@@ -9442,6 +9514,7 @@
     _ZNK[RO]9gui_forms18HelpLinkActivation*;
     _ZNK[RO]9gui_forms18HelpResolvedRecord*;
     _ZNK[RO]9gui_forms18HelpTopicPlacement*;
+    _ZNK[RO]9gui_forms18HostDialogReceiver*;
     _ZNK[RO]9gui_forms18HostDispatchResult*;
     _ZNK[RO]9gui_forms18HostOcclusionEvent*;
     _ZNK[RO]9gui_forms18HostPopupPlacement*;
@@ -10157,6 +10230,7 @@
     _ZNK[RO]9gui_forms6Window*;
     _ZNK[RO]9gui_forms6Wizard*;
     _ZNK[RO]9gui_forms6detail10ExtentSize*;
+    _ZNK[RO]9gui_forms6detail10FrameCycle*;
     _ZNK[RO]9gui_forms6detail10FrameState*;
     _ZNK[RO]9gui_forms6detail10PaintScope*;
     _ZNK[RO]9gui_forms6detail10RuleSource*;
@@ -10176,18 +10250,22 @@
     _ZNK[RO]9gui_forms6detail15DrawListTargets*;
     _ZNK[RO]9gui_forms6detail15FailureBoundary*;
     _ZNK[RO]9gui_forms6detail15FailureSnapshot*;
+    _ZNK[RO]9gui_forms6detail15FramePassCounts*;
     _ZNK[RO]9gui_forms6detail15FramePhaseScope*;
     _ZNK[RO]9gui_forms6detail15FramePhaseStack*;
     _ZNK[RO]9gui_forms6detail16BorrowOwnerState*;
     _ZNK[RO]9gui_forms6detail16GeometryAreaView*;
     _ZNK[RO]9gui_forms6detail16GeometryItemView*;
+    _ZNK[RO]9gui_forms6detail16PreparationEpoch*;
     _ZNK[RO]9gui_forms6detail17ComponentLifetime*;
     _ZNK[RO]9gui_forms6detail17ControlHelpFields*;
+    _ZNK[RO]9gui_forms6detail17DrawOrderValidity*;
     _ZNK[RO]9gui_forms6detail17FailureStatistics*;
     _ZNK[RO]9gui_forms6detail17LibraryBlockGuard*;
     _ZNK[RO]9gui_forms6detail17PopupInputForward*;
     _ZNK[RO]9gui_forms6detail17RecordingServices*;
     _ZNK[RO]9gui_forms6detail18GeometryLayoutView*;
+    _ZNK[RO]9gui_forms6detail18ProcessMemoryScope*;
     _ZNK[RO]9gui_forms6detail18WindowHelpFallback*;
     _ZNK[RO]9gui_forms6detail19NestedEmissionScope*;
     _ZNK[RO]9gui_forms6detail19PositiveFiniteScale*;
@@ -10312,6 +10390,8 @@
     _ZNK[RO]9gui_forms9GridLevel*;
     _ZNK[RO]9gui_forms9GridPanel*;
     _ZNK[RO]9gui_forms9GridTrack*;
+    _ZNK[RO]9gui_forms9GuestLoop*;
+    _ZNK[RO]9gui_forms9GuestPump*;
     _ZNK[RO]9gui_forms9HelpIndex*;
     _ZNK[RO]9gui_forms9HelpPlace*;
     _ZNK[RO]9gui_forms9HelpReply*;
@@ -10515,12 +10595,12 @@
     _ZN[KRO]9gui_forms10automation14ModelSkillFile*;
     _ZN[KRO]9gui_forms10automation14ModelSkillSpec*;
     _ZN[KRO]9gui_forms10automation14ModelToolReply*;
+    _ZN[KRO]9gui_forms10automation15GuestAutomation*;
     _ZN[KRO]9gui_forms10automation16ModelInspectText*;
     _ZN[KRO]9gui_forms10automation16ModelToolRefusal*;
     _ZN[KRO]9gui_forms10automation19ModelInspectRequest*;
     _ZN[KRO]9gui_forms10automation19ModelInspectSection*;
     _ZN[KRO]9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZN[KRO]9gui_forms10automation9PathMatch*;
     _ZN[KRO]9gui_forms10engine_lcd11LcdPixelBox*;
     _ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*;
     _ZN[KRO]9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -10653,6 +10733,8 @@
     _ZN[KRO]9gui_forms12GrayTextMask*;
     _ZN[KRO]9gui_forms12GridItemArea*;
     _ZN[KRO]9gui_forms12GridLineName*;
+    _ZN[KRO]9gui_forms12GuestOptions*;
+    _ZN[KRO]9gui_forms12GuestSurface*;
     _ZN[KRO]9gui_forms12GuiThemeSeed*;
     _ZN[KRO]9gui_forms12HatchPattern*;
     _ZN[KRO]9gui_forms12HelpPageCell*;
@@ -10743,6 +10825,7 @@
     _ZN[KRO]9gui_forms13ButtonTextBox*;
     _ZN[KRO]9gui_forms13CaretSettings*;
     _ZN[KRO]9gui_forms13CommandTarget*;
+    _ZN[KRO]9gui_forms13ContentBudget*;
     _ZN[KRO]9gui_forms13ContentRegion*;
     _ZN[KRO]9gui_forms13ContentWorker*;
     _ZN[KRO]9gui_forms13ControlLookup*;
@@ -10774,6 +10857,7 @@
     _ZN[KRO]9gui_forms13GridPlacement*;
     _ZN[KRO]9gui_forms13GridTrackList*;
     _ZN[KRO]9gui_forms13GridTrackSize*;
+    _ZN[KRO]9gui_forms13GuestLoopCall*;
     _ZN[KRO]9gui_forms13HelpBookImage*;
     _ZN[KRO]9gui_forms13HelpLinkEntry*;
     _ZN[KRO]9gui_forms13HelpLinkHover*;
@@ -10889,6 +10973,8 @@
     _ZN[KRO]9gui_forms14GlyphRunRecord*;
     _ZN[KRO]9gui_forms14GridItemLayout*;
     _ZN[KRO]9gui_forms14GridItemResult*;
+    _ZN[KRO]9gui_forms14GuestMacParent*;
+    _ZN[KRO]9gui_forms14GuestX11Parent*;
     _ZN[KRO]9gui_forms14HelpBookLabels*;
     _ZN[KRO]9gui_forms14HelpBookRecord*;
     _ZN[KRO]9gui_forms14HelpBookSystem*;
@@ -11024,6 +11110,7 @@
     _ZN[KRO]9gui_forms15EnginePartTable*;
     _ZN[KRO]9gui_forms15EnginePrimitive*;
     _ZN[KRO]9gui_forms15EventStatistics*;
+    _ZN[KRO]9gui_forms15FileDialogEnded*;
     _ZN[KRO]9gui_forms15FocusSuccession*;
     _ZN[KRO]9gui_forms15FontDeclaration*;
     _ZN[KRO]9gui_forms15FontFamilyOrder*;
@@ -11138,6 +11225,7 @@
     _ZN[KRO]9gui_forms16CompositeControl*;
     _ZN[KRO]9gui_forms16ContainerControl*;
     _ZN[KRO]9gui_forms16ContentCaretStop*;
+    _ZN[KRO]9gui_forms16ContentExecution*;
     _ZN[KRO]9gui_forms16ContentFrameSink*;
     _ZN[KRO]9gui_forms16ContentPixelRect*;
     _ZN[KRO]9gui_forms16ContentPixelSize*;
@@ -11452,6 +11540,7 @@
     _ZN[KRO]9gui_forms18FormDocumentWindow*;
     _ZN[KRO]9gui_forms18GridContainerInput*;
     _ZN[KRO]9gui_forms18GridContainerStyle*;
+    _ZN[KRO]9gui_forms18GuestWindowsParent*;
     _ZN[KRO]9gui_forms18GuiFormsThemeBuild*;
     _ZN[KRO]9gui_forms18HelpBookReadLimits*;
     _ZN[KRO]9gui_forms18HelpBookReadResult*;
@@ -11459,6 +11548,7 @@
     _ZN[KRO]9gui_forms18HelpLinkActivation*;
     _ZN[KRO]9gui_forms18HelpResolvedRecord*;
     _ZN[KRO]9gui_forms18HelpTopicPlacement*;
+    _ZN[KRO]9gui_forms18HostDialogReceiver*;
     _ZN[KRO]9gui_forms18HostDispatchResult*;
     _ZN[KRO]9gui_forms18HostOcclusionEvent*;
     _ZN[KRO]9gui_forms18HostPopupPlacement*;
@@ -12174,6 +12264,7 @@
     _ZN[KRO]9gui_forms6Window*;
     _ZN[KRO]9gui_forms6Wizard*;
     _ZN[KRO]9gui_forms6detail10ExtentSize*;
+    _ZN[KRO]9gui_forms6detail10FrameCycle*;
     _ZN[KRO]9gui_forms6detail10FrameState*;
     _ZN[KRO]9gui_forms6detail10PaintScope*;
     _ZN[KRO]9gui_forms6detail10RuleSource*;
@@ -12193,18 +12284,22 @@
     _ZN[KRO]9gui_forms6detail15DrawListTargets*;
     _ZN[KRO]9gui_forms6detail15FailureBoundary*;
     _ZN[KRO]9gui_forms6detail15FailureSnapshot*;
+    _ZN[KRO]9gui_forms6detail15FramePassCounts*;
     _ZN[KRO]9gui_forms6detail15FramePhaseScope*;
     _ZN[KRO]9gui_forms6detail15FramePhaseStack*;
     _ZN[KRO]9gui_forms6detail16BorrowOwnerState*;
     _ZN[KRO]9gui_forms6detail16GeometryAreaView*;
     _ZN[KRO]9gui_forms6detail16GeometryItemView*;
+    _ZN[KRO]9gui_forms6detail16PreparationEpoch*;
     _ZN[KRO]9gui_forms6detail17ComponentLifetime*;
     _ZN[KRO]9gui_forms6detail17ControlHelpFields*;
+    _ZN[KRO]9gui_forms6detail17DrawOrderValidity*;
     _ZN[KRO]9gui_forms6detail17FailureStatistics*;
     _ZN[KRO]9gui_forms6detail17LibraryBlockGuard*;
     _ZN[KRO]9gui_forms6detail17PopupInputForward*;
     _ZN[KRO]9gui_forms6detail17RecordingServices*;
     _ZN[KRO]9gui_forms6detail18GeometryLayoutView*;
+    _ZN[KRO]9gui_forms6detail18ProcessMemoryScope*;
     _ZN[KRO]9gui_forms6detail18WindowHelpFallback*;
     _ZN[KRO]9gui_forms6detail19NestedEmissionScope*;
     _ZN[KRO]9gui_forms6detail19PositiveFiniteScale*;
@@ -12329,6 +12424,8 @@
     _ZN[KRO]9gui_forms9GridLevel*;
     _ZN[KRO]9gui_forms9GridPanel*;
     _ZN[KRO]9gui_forms9GridTrack*;
+    _ZN[KRO]9gui_forms9GuestLoop*;
+    _ZN[KRO]9gui_forms9GuestPump*;
     _ZN[KRO]9gui_forms9HelpIndex*;
     _ZN[KRO]9gui_forms9HelpPlace*;
     _ZN[KRO]9gui_forms9HelpReply*;
@@ -12532,12 +12629,12 @@
     _ZT[VIST]N9gui_forms10automation14ModelSkillFile*E;
     _ZT[VIST]N9gui_forms10automation14ModelSkillSpec*E;
     _ZT[VIST]N9gui_forms10automation14ModelToolReply*E;
+    _ZT[VIST]N9gui_forms10automation15GuestAutomation*E;
     _ZT[VIST]N9gui_forms10automation16ModelInspectText*E;
     _ZT[VIST]N9gui_forms10automation16ModelToolRefusal*E;
     _ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E;
     _ZT[VIST]N9gui_forms10automation19ModelInspectSection*E;
     _ZT[VIST]N9gui_forms10automation31ModelInspectSectionRegistration*E;
-    _ZT[VIST]N9gui_forms10automation9PathMatch*E;
     _ZT[VIST]N9gui_forms10engine_lcd11LcdPixelBox*E;
     _ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E;
     _ZT[VIST]N9gui_forms10engine_lcd12LcdInkPlanes*E;
@@ -12670,6 +12767,8 @@
     _ZT[VIST]N9gui_forms12GrayTextMask*E;
     _ZT[VIST]N9gui_forms12GridItemArea*E;
     _ZT[VIST]N9gui_forms12GridLineName*E;
+    _ZT[VIST]N9gui_forms12GuestOptions*E;
+    _ZT[VIST]N9gui_forms12GuestSurface*E;
     _ZT[VIST]N9gui_forms12GuiThemeSeed*E;
     _ZT[VIST]N9gui_forms12HatchPattern*E;
     _ZT[VIST]N9gui_forms12HelpPageCell*E;
@@ -12760,6 +12859,7 @@
     _ZT[VIST]N9gui_forms13ButtonTextBox*E;
     _ZT[VIST]N9gui_forms13CaretSettings*E;
     _ZT[VIST]N9gui_forms13CommandTarget*E;
+    _ZT[VIST]N9gui_forms13ContentBudget*E;
     _ZT[VIST]N9gui_forms13ContentRegion*E;
     _ZT[VIST]N9gui_forms13ContentWorker*E;
     _ZT[VIST]N9gui_forms13ControlLookup*E;
@@ -12791,6 +12891,7 @@
     _ZT[VIST]N9gui_forms13GridPlacement*E;
     _ZT[VIST]N9gui_forms13GridTrackList*E;
     _ZT[VIST]N9gui_forms13GridTrackSize*E;
+    _ZT[VIST]N9gui_forms13GuestLoopCall*E;
     _ZT[VIST]N9gui_forms13HelpBookImage*E;
     _ZT[VIST]N9gui_forms13HelpLinkEntry*E;
     _ZT[VIST]N9gui_forms13HelpLinkHover*E;
@@ -12906,6 +13007,8 @@
     _ZT[VIST]N9gui_forms14GlyphRunRecord*E;
     _ZT[VIST]N9gui_forms14GridItemLayout*E;
     _ZT[VIST]N9gui_forms14GridItemResult*E;
+    _ZT[VIST]N9gui_forms14GuestMacParent*E;
+    _ZT[VIST]N9gui_forms14GuestX11Parent*E;
     _ZT[VIST]N9gui_forms14HelpBookLabels*E;
     _ZT[VIST]N9gui_forms14HelpBookRecord*E;
     _ZT[VIST]N9gui_forms14HelpBookSystem*E;
@@ -13041,6 +13144,7 @@
     _ZT[VIST]N9gui_forms15EnginePartTable*E;
     _ZT[VIST]N9gui_forms15EnginePrimitive*E;
     _ZT[VIST]N9gui_forms15EventStatistics*E;
+    _ZT[VIST]N9gui_forms15FileDialogEnded*E;
     _ZT[VIST]N9gui_forms15FocusSuccession*E;
     _ZT[VIST]N9gui_forms15FontDeclaration*E;
     _ZT[VIST]N9gui_forms15FontFamilyOrder*E;
@@ -13155,6 +13259,7 @@
     _ZT[VIST]N9gui_forms16CompositeControl*E;
     _ZT[VIST]N9gui_forms16ContainerControl*E;
     _ZT[VIST]N9gui_forms16ContentCaretStop*E;
+    _ZT[VIST]N9gui_forms16ContentExecution*E;
     _ZT[VIST]N9gui_forms16ContentFrameSink*E;
     _ZT[VIST]N9gui_forms16ContentPixelRect*E;
     _ZT[VIST]N9gui_forms16ContentPixelSize*E;
@@ -13469,6 +13574,7 @@
     _ZT[VIST]N9gui_forms18FormDocumentWindow*E;
     _ZT[VIST]N9gui_forms18GridContainerInput*E;
     _ZT[VIST]N9gui_forms18GridContainerStyle*E;
+    _ZT[VIST]N9gui_forms18GuestWindowsParent*E;
     _ZT[VIST]N9gui_forms18GuiFormsThemeBuild*E;
     _ZT[VIST]N9gui_forms18HelpBookReadLimits*E;
     _ZT[VIST]N9gui_forms18HelpBookReadResult*E;
@@ -13476,6 +13582,7 @@
     _ZT[VIST]N9gui_forms18HelpLinkActivation*E;
     _ZT[VIST]N9gui_forms18HelpResolvedRecord*E;
     _ZT[VIST]N9gui_forms18HelpTopicPlacement*E;
+    _ZT[VIST]N9gui_forms18HostDialogReceiver*E;
     _ZT[VIST]N9gui_forms18HostDispatchResult*E;
     _ZT[VIST]N9gui_forms18HostOcclusionEvent*E;
     _ZT[VIST]N9gui_forms18HostPopupPlacement*E;
@@ -14191,6 +14298,7 @@
     _ZT[VIST]N9gui_forms6Window*E;
     _ZT[VIST]N9gui_forms6Wizard*E;
     _ZT[VIST]N9gui_forms6detail10ExtentSize*E;
+    _ZT[VIST]N9gui_forms6detail10FrameCycle*E;
     _ZT[VIST]N9gui_forms6detail10FrameState*E;
     _ZT[VIST]N9gui_forms6detail10PaintScope*E;
     _ZT[VIST]N9gui_forms6detail10RuleSource*E;
@@ -14210,18 +14318,22 @@
     _ZT[VIST]N9gui_forms6detail15DrawListTargets*E;
     _ZT[VIST]N9gui_forms6detail15FailureBoundary*E;
     _ZT[VIST]N9gui_forms6detail15FailureSnapshot*E;
+    _ZT[VIST]N9gui_forms6detail15FramePassCounts*E;
     _ZT[VIST]N9gui_forms6detail15FramePhaseScope*E;
     _ZT[VIST]N9gui_forms6detail15FramePhaseStack*E;
     _ZT[VIST]N9gui_forms6detail16BorrowOwnerState*E;
     _ZT[VIST]N9gui_forms6detail16GeometryAreaView*E;
     _ZT[VIST]N9gui_forms6detail16GeometryItemView*E;
+    _ZT[VIST]N9gui_forms6detail16PreparationEpoch*E;
     _ZT[VIST]N9gui_forms6detail17ComponentLifetime*E;
     _ZT[VIST]N9gui_forms6detail17ControlHelpFields*E;
+    _ZT[VIST]N9gui_forms6detail17DrawOrderValidity*E;
     _ZT[VIST]N9gui_forms6detail17FailureStatistics*E;
     _ZT[VIST]N9gui_forms6detail17LibraryBlockGuard*E;
     _ZT[VIST]N9gui_forms6detail17PopupInputForward*E;
     _ZT[VIST]N9gui_forms6detail17RecordingServices*E;
     _ZT[VIST]N9gui_forms6detail18GeometryLayoutView*E;
+    _ZT[VIST]N9gui_forms6detail18ProcessMemoryScope*E;
     _ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E;
     _ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E;
     _ZT[VIST]N9gui_forms6detail19PositiveFiniteScale*E;
@@ -14346,6 +14458,8 @@
     _ZT[VIST]N9gui_forms9GridLevel*E;
     _ZT[VIST]N9gui_forms9GridPanel*E;
     _ZT[VIST]N9gui_forms9GridTrack*E;
+    _ZT[VIST]N9gui_forms9GuestLoop*E;
+    _ZT[VIST]N9gui_forms9GuestPump*E;
     _ZT[VIST]N9gui_forms9HelpIndex*E;
     _ZT[VIST]N9gui_forms9HelpPlace*E;
     _ZT[VIST]N9gui_forms9HelpReply*E;
@@ -14549,12 +14663,12 @@
     _ZT[hvc]*9gui_forms10automation14ModelSkillFile*;
     _ZT[hvc]*9gui_forms10automation14ModelSkillSpec*;
     _ZT[hvc]*9gui_forms10automation14ModelToolReply*;
+    _ZT[hvc]*9gui_forms10automation15GuestAutomation*;
     _ZT[hvc]*9gui_forms10automation16ModelInspectText*;
     _ZT[hvc]*9gui_forms10automation16ModelToolRefusal*;
     _ZT[hvc]*9gui_forms10automation19ModelInspectRequest*;
     _ZT[hvc]*9gui_forms10automation19ModelInspectSection*;
     _ZT[hvc]*9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZT[hvc]*9gui_forms10automation9PathMatch*;
     _ZT[hvc]*9gui_forms10engine_lcd11LcdPixelBox*;
     _ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*;
     _ZT[hvc]*9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -14687,6 +14801,8 @@
     _ZT[hvc]*9gui_forms12GrayTextMask*;
     _ZT[hvc]*9gui_forms12GridItemArea*;
     _ZT[hvc]*9gui_forms12GridLineName*;
+    _ZT[hvc]*9gui_forms12GuestOptions*;
+    _ZT[hvc]*9gui_forms12GuestSurface*;
     _ZT[hvc]*9gui_forms12GuiThemeSeed*;
     _ZT[hvc]*9gui_forms12HatchPattern*;
     _ZT[hvc]*9gui_forms12HelpPageCell*;
@@ -14777,6 +14893,7 @@
     _ZT[hvc]*9gui_forms13ButtonTextBox*;
     _ZT[hvc]*9gui_forms13CaretSettings*;
     _ZT[hvc]*9gui_forms13CommandTarget*;
+    _ZT[hvc]*9gui_forms13ContentBudget*;
     _ZT[hvc]*9gui_forms13ContentRegion*;
     _ZT[hvc]*9gui_forms13ContentWorker*;
     _ZT[hvc]*9gui_forms13ControlLookup*;
@@ -14808,6 +14925,7 @@
     _ZT[hvc]*9gui_forms13GridPlacement*;
     _ZT[hvc]*9gui_forms13GridTrackList*;
     _ZT[hvc]*9gui_forms13GridTrackSize*;
+    _ZT[hvc]*9gui_forms13GuestLoopCall*;
     _ZT[hvc]*9gui_forms13HelpBookImage*;
     _ZT[hvc]*9gui_forms13HelpLinkEntry*;
     _ZT[hvc]*9gui_forms13HelpLinkHover*;
@@ -14923,6 +15041,8 @@
     _ZT[hvc]*9gui_forms14GlyphRunRecord*;
     _ZT[hvc]*9gui_forms14GridItemLayout*;
     _ZT[hvc]*9gui_forms14GridItemResult*;
+    _ZT[hvc]*9gui_forms14GuestMacParent*;
+    _ZT[hvc]*9gui_forms14GuestX11Parent*;
     _ZT[hvc]*9gui_forms14HelpBookLabels*;
     _ZT[hvc]*9gui_forms14HelpBookRecord*;
     _ZT[hvc]*9gui_forms14HelpBookSystem*;
@@ -15058,6 +15178,7 @@
     _ZT[hvc]*9gui_forms15EnginePartTable*;
     _ZT[hvc]*9gui_forms15EnginePrimitive*;
     _ZT[hvc]*9gui_forms15EventStatistics*;
+    _ZT[hvc]*9gui_forms15FileDialogEnded*;
     _ZT[hvc]*9gui_forms15FocusSuccession*;
     _ZT[hvc]*9gui_forms15FontDeclaration*;
     _ZT[hvc]*9gui_forms15FontFamilyOrder*;
@@ -15172,6 +15293,7 @@
     _ZT[hvc]*9gui_forms16CompositeControl*;
     _ZT[hvc]*9gui_forms16ContainerControl*;
     _ZT[hvc]*9gui_forms16ContentCaretStop*;
+    _ZT[hvc]*9gui_forms16ContentExecution*;
     _ZT[hvc]*9gui_forms16ContentFrameSink*;
     _ZT[hvc]*9gui_forms16ContentPixelRect*;
     _ZT[hvc]*9gui_forms16ContentPixelSize*;
@@ -15486,6 +15608,7 @@
     _ZT[hvc]*9gui_forms18FormDocumentWindow*;
     _ZT[hvc]*9gui_forms18GridContainerInput*;
     _ZT[hvc]*9gui_forms18GridContainerStyle*;
+    _ZT[hvc]*9gui_forms18GuestWindowsParent*;
     _ZT[hvc]*9gui_forms18GuiFormsThemeBuild*;
     _ZT[hvc]*9gui_forms18HelpBookReadLimits*;
     _ZT[hvc]*9gui_forms18HelpBookReadResult*;
@@ -15493,6 +15616,7 @@
     _ZT[hvc]*9gui_forms18HelpLinkActivation*;
     _ZT[hvc]*9gui_forms18HelpResolvedRecord*;
     _ZT[hvc]*9gui_forms18HelpTopicPlacement*;
+    _ZT[hvc]*9gui_forms18HostDialogReceiver*;
     _ZT[hvc]*9gui_forms18HostDispatchResult*;
     _ZT[hvc]*9gui_forms18HostOcclusionEvent*;
     _ZT[hvc]*9gui_forms18HostPopupPlacement*;
@@ -16208,6 +16332,7 @@
     _ZT[hvc]*9gui_forms6Window*;
     _ZT[hvc]*9gui_forms6Wizard*;
     _ZT[hvc]*9gui_forms6detail10ExtentSize*;
+    _ZT[hvc]*9gui_forms6detail10FrameCycle*;
     _ZT[hvc]*9gui_forms6detail10FrameState*;
     _ZT[hvc]*9gui_forms6detail10PaintScope*;
     _ZT[hvc]*9gui_forms6detail10RuleSource*;
@@ -16227,18 +16352,22 @@
     _ZT[hvc]*9gui_forms6detail15DrawListTargets*;
     _ZT[hvc]*9gui_forms6detail15FailureBoundary*;
     _ZT[hvc]*9gui_forms6detail15FailureSnapshot*;
+    _ZT[hvc]*9gui_forms6detail15FramePassCounts*;
     _ZT[hvc]*9gui_forms6detail15FramePhaseScope*;
     _ZT[hvc]*9gui_forms6detail15FramePhaseStack*;
     _ZT[hvc]*9gui_forms6detail16BorrowOwnerState*;
     _ZT[hvc]*9gui_forms6detail16GeometryAreaView*;
     _ZT[hvc]*9gui_forms6detail16GeometryItemView*;
+    _ZT[hvc]*9gui_forms6detail16PreparationEpoch*;
     _ZT[hvc]*9gui_forms6detail17ComponentLifetime*;
     _ZT[hvc]*9gui_forms6detail17ControlHelpFields*;
+    _ZT[hvc]*9gui_forms6detail17DrawOrderValidity*;
     _ZT[hvc]*9gui_forms6detail17FailureStatistics*;
     _ZT[hvc]*9gui_forms6detail17LibraryBlockGuard*;
     _ZT[hvc]*9gui_forms6detail17PopupInputForward*;
     _ZT[hvc]*9gui_forms6detail17RecordingServices*;
     _ZT[hvc]*9gui_forms6detail18GeometryLayoutView*;
+    _ZT[hvc]*9gui_forms6detail18ProcessMemoryScope*;
     _ZT[hvc]*9gui_forms6detail18WindowHelpFallback*;
     _ZT[hvc]*9gui_forms6detail19NestedEmissionScope*;
     _ZT[hvc]*9gui_forms6detail19PositiveFiniteScale*;
@@ -16363,6 +16492,8 @@
     _ZT[hvc]*9gui_forms9GridLevel*;
     _ZT[hvc]*9gui_forms9GridPanel*;
     _ZT[hvc]*9gui_forms9GridTrack*;
+    _ZT[hvc]*9gui_forms9GuestLoop*;
+    _ZT[hvc]*9gui_forms9GuestPump*;
     _ZT[hvc]*9gui_forms9HelpIndex*;
     _ZT[hvc]*9gui_forms9HelpPlace*;
     _ZT[hvc]*9gui_forms9HelpReply*;
@@ -16566,12 +16697,12 @@
     _ZZN9gui_forms10automation14ModelSkillFile*;
     _ZZN9gui_forms10automation14ModelSkillSpec*;
     _ZZN9gui_forms10automation14ModelToolReply*;
+    _ZZN9gui_forms10automation15GuestAutomation*;
     _ZZN9gui_forms10automation16ModelInspectText*;
     _ZZN9gui_forms10automation16ModelToolRefusal*;
     _ZZN9gui_forms10automation19ModelInspectRequest*;
     _ZZN9gui_forms10automation19ModelInspectSection*;
     _ZZN9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZZN9gui_forms10automation9PathMatch*;
     _ZZN9gui_forms10engine_lcd11LcdPixelBox*;
     _ZZN9gui_forms10engine_lcd12LcdGridShape*;
     _ZZN9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -16704,6 +16835,8 @@
     _ZZN9gui_forms12GrayTextMask*;
     _ZZN9gui_forms12GridItemArea*;
     _ZZN9gui_forms12GridLineName*;
+    _ZZN9gui_forms12GuestOptions*;
+    _ZZN9gui_forms12GuestSurface*;
     _ZZN9gui_forms12GuiThemeSeed*;
     _ZZN9gui_forms12HatchPattern*;
     _ZZN9gui_forms12HelpPageCell*;
@@ -16794,6 +16927,7 @@
     _ZZN9gui_forms13ButtonTextBox*;
     _ZZN9gui_forms13CaretSettings*;
     _ZZN9gui_forms13CommandTarget*;
+    _ZZN9gui_forms13ContentBudget*;
     _ZZN9gui_forms13ContentRegion*;
     _ZZN9gui_forms13ContentWorker*;
     _ZZN9gui_forms13ControlLookup*;
@@ -16825,6 +16959,7 @@
     _ZZN9gui_forms13GridPlacement*;
     _ZZN9gui_forms13GridTrackList*;
     _ZZN9gui_forms13GridTrackSize*;
+    _ZZN9gui_forms13GuestLoopCall*;
     _ZZN9gui_forms13HelpBookImage*;
     _ZZN9gui_forms13HelpLinkEntry*;
     _ZZN9gui_forms13HelpLinkHover*;
@@ -16940,6 +17075,8 @@
     _ZZN9gui_forms14GlyphRunRecord*;
     _ZZN9gui_forms14GridItemLayout*;
     _ZZN9gui_forms14GridItemResult*;
+    _ZZN9gui_forms14GuestMacParent*;
+    _ZZN9gui_forms14GuestX11Parent*;
     _ZZN9gui_forms14HelpBookLabels*;
     _ZZN9gui_forms14HelpBookRecord*;
     _ZZN9gui_forms14HelpBookSystem*;
@@ -17075,6 +17212,7 @@
     _ZZN9gui_forms15EnginePartTable*;
     _ZZN9gui_forms15EnginePrimitive*;
     _ZZN9gui_forms15EventStatistics*;
+    _ZZN9gui_forms15FileDialogEnded*;
     _ZZN9gui_forms15FocusSuccession*;
     _ZZN9gui_forms15FontDeclaration*;
     _ZZN9gui_forms15FontFamilyOrder*;
@@ -17189,6 +17327,7 @@
     _ZZN9gui_forms16CompositeControl*;
     _ZZN9gui_forms16ContainerControl*;
     _ZZN9gui_forms16ContentCaretStop*;
+    _ZZN9gui_forms16ContentExecution*;
     _ZZN9gui_forms16ContentFrameSink*;
     _ZZN9gui_forms16ContentPixelRect*;
     _ZZN9gui_forms16ContentPixelSize*;
@@ -17503,6 +17642,7 @@
     _ZZN9gui_forms18FormDocumentWindow*;
     _ZZN9gui_forms18GridContainerInput*;
     _ZZN9gui_forms18GridContainerStyle*;
+    _ZZN9gui_forms18GuestWindowsParent*;
     _ZZN9gui_forms18GuiFormsThemeBuild*;
     _ZZN9gui_forms18HelpBookReadLimits*;
     _ZZN9gui_forms18HelpBookReadResult*;
@@ -17510,6 +17650,7 @@
     _ZZN9gui_forms18HelpLinkActivation*;
     _ZZN9gui_forms18HelpResolvedRecord*;
     _ZZN9gui_forms18HelpTopicPlacement*;
+    _ZZN9gui_forms18HostDialogReceiver*;
     _ZZN9gui_forms18HostDispatchResult*;
     _ZZN9gui_forms18HostOcclusionEvent*;
     _ZZN9gui_forms18HostPopupPlacement*;
@@ -18225,6 +18366,7 @@
     _ZZN9gui_forms6Window*;
     _ZZN9gui_forms6Wizard*;
     _ZZN9gui_forms6detail10ExtentSize*;
+    _ZZN9gui_forms6detail10FrameCycle*;
     _ZZN9gui_forms6detail10FrameState*;
     _ZZN9gui_forms6detail10PaintScope*;
     _ZZN9gui_forms6detail10RuleSource*;
@@ -18244,18 +18386,22 @@
     _ZZN9gui_forms6detail15DrawListTargets*;
     _ZZN9gui_forms6detail15FailureBoundary*;
     _ZZN9gui_forms6detail15FailureSnapshot*;
+    _ZZN9gui_forms6detail15FramePassCounts*;
     _ZZN9gui_forms6detail15FramePhaseScope*;
     _ZZN9gui_forms6detail15FramePhaseStack*;
     _ZZN9gui_forms6detail16BorrowOwnerState*;
     _ZZN9gui_forms6detail16GeometryAreaView*;
     _ZZN9gui_forms6detail16GeometryItemView*;
+    _ZZN9gui_forms6detail16PreparationEpoch*;
     _ZZN9gui_forms6detail17ComponentLifetime*;
     _ZZN9gui_forms6detail17ControlHelpFields*;
+    _ZZN9gui_forms6detail17DrawOrderValidity*;
     _ZZN9gui_forms6detail17FailureStatistics*;
     _ZZN9gui_forms6detail17LibraryBlockGuard*;
     _ZZN9gui_forms6detail17PopupInputForward*;
     _ZZN9gui_forms6detail17RecordingServices*;
     _ZZN9gui_forms6detail18GeometryLayoutView*;
+    _ZZN9gui_forms6detail18ProcessMemoryScope*;
     _ZZN9gui_forms6detail18WindowHelpFallback*;
     _ZZN9gui_forms6detail19NestedEmissionScope*;
     _ZZN9gui_forms6detail19PositiveFiniteScale*;
@@ -18380,6 +18526,8 @@
     _ZZN9gui_forms9GridLevel*;
     _ZZN9gui_forms9GridPanel*;
     _ZZN9gui_forms9GridTrack*;
+    _ZZN9gui_forms9GuestLoop*;
+    _ZZN9gui_forms9GuestPump*;
     _ZZN9gui_forms9HelpIndex*;
     _ZZN9gui_forms9HelpPlace*;
     _ZZN9gui_forms9HelpReply*;
@@ -18583,12 +18731,12 @@
     _ZZNK9gui_forms10automation14ModelSkillFile*;
     _ZZNK9gui_forms10automation14ModelSkillSpec*;
     _ZZNK9gui_forms10automation14ModelToolReply*;
+    _ZZNK9gui_forms10automation15GuestAutomation*;
     _ZZNK9gui_forms10automation16ModelInspectText*;
     _ZZNK9gui_forms10automation16ModelToolRefusal*;
     _ZZNK9gui_forms10automation19ModelInspectRequest*;
     _ZZNK9gui_forms10automation19ModelInspectSection*;
     _ZZNK9gui_forms10automation31ModelInspectSectionRegistration*;
-    _ZZNK9gui_forms10automation9PathMatch*;
     _ZZNK9gui_forms10engine_lcd11LcdPixelBox*;
     _ZZNK9gui_forms10engine_lcd12LcdGridShape*;
     _ZZNK9gui_forms10engine_lcd12LcdInkPlanes*;
@@ -18721,6 +18869,8 @@
     _ZZNK9gui_forms12GrayTextMask*;
     _ZZNK9gui_forms12GridItemArea*;
     _ZZNK9gui_forms12GridLineName*;
+    _ZZNK9gui_forms12GuestOptions*;
+    _ZZNK9gui_forms12GuestSurface*;
     _ZZNK9gui_forms12GuiThemeSeed*;
     _ZZNK9gui_forms12HatchPattern*;
     _ZZNK9gui_forms12HelpPageCell*;
@@ -18811,6 +18961,7 @@
     _ZZNK9gui_forms13ButtonTextBox*;
     _ZZNK9gui_forms13CaretSettings*;
     _ZZNK9gui_forms13CommandTarget*;
+    _ZZNK9gui_forms13ContentBudget*;
     _ZZNK9gui_forms13ContentRegion*;
     _ZZNK9gui_forms13ContentWorker*;
     _ZZNK9gui_forms13ControlLookup*;
@@ -18842,6 +18993,7 @@
     _ZZNK9gui_forms13GridPlacement*;
     _ZZNK9gui_forms13GridTrackList*;
     _ZZNK9gui_forms13GridTrackSize*;
+    _ZZNK9gui_forms13GuestLoopCall*;
     _ZZNK9gui_forms13HelpBookImage*;
     _ZZNK9gui_forms13HelpLinkEntry*;
     _ZZNK9gui_forms13HelpLinkHover*;
@@ -18957,6 +19109,8 @@
     _ZZNK9gui_forms14GlyphRunRecord*;
     _ZZNK9gui_forms14GridItemLayout*;
     _ZZNK9gui_forms14GridItemResult*;
+    _ZZNK9gui_forms14GuestMacParent*;
+    _ZZNK9gui_forms14GuestX11Parent*;
     _ZZNK9gui_forms14HelpBookLabels*;
     _ZZNK9gui_forms14HelpBookRecord*;
     _ZZNK9gui_forms14HelpBookSystem*;
@@ -19092,6 +19246,7 @@
     _ZZNK9gui_forms15EnginePartTable*;
     _ZZNK9gui_forms15EnginePrimitive*;
     _ZZNK9gui_forms15EventStatistics*;
+    _ZZNK9gui_forms15FileDialogEnded*;
     _ZZNK9gui_forms15FocusSuccession*;
     _ZZNK9gui_forms15FontDeclaration*;
     _ZZNK9gui_forms15FontFamilyOrder*;
@@ -19206,6 +19361,7 @@
     _ZZNK9gui_forms16CompositeControl*;
     _ZZNK9gui_forms16ContainerControl*;
     _ZZNK9gui_forms16ContentCaretStop*;
+    _ZZNK9gui_forms16ContentExecution*;
     _ZZNK9gui_forms16ContentFrameSink*;
     _ZZNK9gui_forms16ContentPixelRect*;
     _ZZNK9gui_forms16ContentPixelSize*;
@@ -19520,6 +19676,7 @@
     _ZZNK9gui_forms18FormDocumentWindow*;
     _ZZNK9gui_forms18GridContainerInput*;
     _ZZNK9gui_forms18GridContainerStyle*;
+    _ZZNK9gui_forms18GuestWindowsParent*;
     _ZZNK9gui_forms18GuiFormsThemeBuild*;
     _ZZNK9gui_forms18HelpBookReadLimits*;
     _ZZNK9gui_forms18HelpBookReadResult*;
@@ -19527,6 +19684,7 @@
     _ZZNK9gui_forms18HelpLinkActivation*;
     _ZZNK9gui_forms18HelpResolvedRecord*;
     _ZZNK9gui_forms18HelpTopicPlacement*;
+    _ZZNK9gui_forms18HostDialogReceiver*;
     _ZZNK9gui_forms18HostDispatchResult*;
     _ZZNK9gui_forms18HostOcclusionEvent*;
     _ZZNK9gui_forms18HostPopupPlacement*;
@@ -20242,6 +20400,7 @@
     _ZZNK9gui_forms6Window*;
     _ZZNK9gui_forms6Wizard*;
     _ZZNK9gui_forms6detail10ExtentSize*;
+    _ZZNK9gui_forms6detail10FrameCycle*;
     _ZZNK9gui_forms6detail10FrameState*;
     _ZZNK9gui_forms6detail10PaintScope*;
     _ZZNK9gui_forms6detail10RuleSource*;
@@ -20261,18 +20420,22 @@
     _ZZNK9gui_forms6detail15DrawListTargets*;
     _ZZNK9gui_forms6detail15FailureBoundary*;
     _ZZNK9gui_forms6detail15FailureSnapshot*;
+    _ZZNK9gui_forms6detail15FramePassCounts*;
     _ZZNK9gui_forms6detail15FramePhaseScope*;
     _ZZNK9gui_forms6detail15FramePhaseStack*;
     _ZZNK9gui_forms6detail16BorrowOwnerState*;
     _ZZNK9gui_forms6detail16GeometryAreaView*;
     _ZZNK9gui_forms6detail16GeometryItemView*;
+    _ZZNK9gui_forms6detail16PreparationEpoch*;
     _ZZNK9gui_forms6detail17ComponentLifetime*;
     _ZZNK9gui_forms6detail17ControlHelpFields*;
+    _ZZNK9gui_forms6detail17DrawOrderValidity*;
     _ZZNK9gui_forms6detail17FailureStatistics*;
     _ZZNK9gui_forms6detail17LibraryBlockGuard*;
     _ZZNK9gui_forms6detail17PopupInputForward*;
     _ZZNK9gui_forms6detail17RecordingServices*;
     _ZZNK9gui_forms6detail18GeometryLayoutView*;
+    _ZZNK9gui_forms6detail18ProcessMemoryScope*;
     _ZZNK9gui_forms6detail18WindowHelpFallback*;
     _ZZNK9gui_forms6detail19NestedEmissionScope*;
     _ZZNK9gui_forms6detail19PositiveFiniteScale*;
@@ -20397,6 +20560,8 @@
     _ZZNK9gui_forms9GridLevel*;
     _ZZNK9gui_forms9GridPanel*;
     _ZZNK9gui_forms9GridTrack*;
+    _ZZNK9gui_forms9GuestLoop*;
+    _ZZNK9gui_forms9GuestPump*;
     _ZZNK9gui_forms9HelpIndex*;
     _ZZNK9gui_forms9HelpPlace*;
     _ZZNK9gui_forms9HelpReply*;

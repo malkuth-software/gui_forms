@@ -276,6 +276,105 @@
         "value": "GF_STATUS_DISPOSED"
       },
       "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.subsurfaces.set_termination_grace.alive",
+      "mode": "legal",
+      "call": "set_termination_grace",
+      "kind": "member",
+      "thread": "ui",
+      "state": "alive",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::subsurfaces",
+          "state": "alive"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "wrong_handle_kind",
+          "when": "code: the object is not a sub_surface_host",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.subsurfaces.set_termination_grace.outside.disposing",
+      "mode": "misuse",
+      "call": "set_termination_grace",
+      "state": "disposing",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_DISPOSED"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.subsurfaces.set_termination_grace.outside.disposed",
+      "mode": "misuse",
+      "call": "set_termination_grace",
+      "state": "disposed",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_DISPOSED"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.subsurfaces.managed_diagnostics.alive",
+      "mode": "legal",
+      "call": "managed_diagnostics",
+      "kind": "member",
+      "thread": "ui",
+      "state": "alive",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gf_abi::subsurfaces",
+          "state": "alive"
+        }
+      ],
+      "requires": [],
+      "fails": [
+        {
+          "failure": "invalid_argument",
+          "when": "code: the output record is null or smaller than its 1.0 size",
+          "leaves": "unchanged"
+        },
+        {
+          "failure": "wrong_handle_kind",
+          "when": "code: the object is not a sub_surface_host",
+          "leaves": "unchanged"
+        }
+      ],
+      "returns": {}
+    },
+    {
+      "name": "gf_abi.subsurfaces.managed_diagnostics.outside.disposing",
+      "mode": "misuse",
+      "call": "managed_diagnostics",
+      "state": "disposing",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_DISPOSED"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gf_abi.subsurfaces.managed_diagnostics.outside.disposed",
+      "mode": "misuse",
+      "call": "managed_diagnostics",
+      "state": "disposed",
+      "expect": {
+        "kind": "value",
+        "value": "GF_STATUS_DISPOSED"
+      },
+      "leaves": "unchanged"
     }
   ]
 }

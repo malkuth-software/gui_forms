@@ -15,7 +15,7 @@ struct InteractionFieldsEntry final {
     std::string_view fields;
 };
 
-inline constexpr std::array<InteractionFieldsEntry, 207> interaction_fields{{
+inline constexpr std::array<InteractionFieldsEntry, 208> interaction_fields{{
     {"", ""},
     {"AutoValidate", "value: enumeration"},
     {"BackgroundWorkerCompleted", "result: any, error_message: text, cancelled: boolean"},
@@ -75,6 +75,7 @@ inline constexpr std::array<InteractionFieldsEntry, 207> interaction_fields{{
     {"DropDownButton", ""},
     {"EditButtonClick", "button_id: text"},
     {"ErrorProviderChange", "target_stable_id: text, error: text"},
+    {"FileDialogEnded", "result: enumeration"},
     {"FileDialogOk", "file_names: collection, cancel: boolean"},
     {"FocusedControlChange", "previous_id: unsigned_integer, current_id: unsigned_integer, stable_id: text"},
     {"FontChoice", "family: text, size: number"},

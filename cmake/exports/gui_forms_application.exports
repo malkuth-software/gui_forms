@@ -161,12 +161,12 @@ __ZGVZN9gui_forms10automation13ModelToolSpec*
 __ZGVZN9gui_forms10automation14ModelSkillFile*
 __ZGVZN9gui_forms10automation14ModelSkillSpec*
 __ZGVZN9gui_forms10automation14ModelToolReply*
+__ZGVZN9gui_forms10automation15GuestAutomation*
 __ZGVZN9gui_forms10automation16ModelInspectText*
 __ZGVZN9gui_forms10automation16ModelToolRefusal*
 __ZGVZN9gui_forms10automation19ModelInspectRequest*
 __ZGVZN9gui_forms10automation19ModelInspectSection*
 __ZGVZN9gui_forms10automation31ModelInspectSectionRegistration*
-__ZGVZN9gui_forms10automation9PathMatch*
 __ZGVZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZGVZN9gui_forms10engine_lcd12LcdGridShape*
 __ZGVZN9gui_forms10engine_lcd12LcdInkPlanes*
@@ -299,6 +299,8 @@ __ZGVZN9gui_forms12GradientStop*
 __ZGVZN9gui_forms12GrayTextMask*
 __ZGVZN9gui_forms12GridItemArea*
 __ZGVZN9gui_forms12GridLineName*
+__ZGVZN9gui_forms12GuestOptions*
+__ZGVZN9gui_forms12GuestSurface*
 __ZGVZN9gui_forms12GuiThemeSeed*
 __ZGVZN9gui_forms12HatchPattern*
 __ZGVZN9gui_forms12HelpPageCell*
@@ -389,6 +391,7 @@ __ZGVZN9gui_forms13BlockFlowLine*
 __ZGVZN9gui_forms13ButtonTextBox*
 __ZGVZN9gui_forms13CaretSettings*
 __ZGVZN9gui_forms13CommandTarget*
+__ZGVZN9gui_forms13ContentBudget*
 __ZGVZN9gui_forms13ContentRegion*
 __ZGVZN9gui_forms13ContentWorker*
 __ZGVZN9gui_forms13ControlLookup*
@@ -420,6 +423,7 @@ __ZGVZN9gui_forms13GridNamedArea*
 __ZGVZN9gui_forms13GridPlacement*
 __ZGVZN9gui_forms13GridTrackList*
 __ZGVZN9gui_forms13GridTrackSize*
+__ZGVZN9gui_forms13GuestLoopCall*
 __ZGVZN9gui_forms13HelpBookImage*
 __ZGVZN9gui_forms13HelpLinkEntry*
 __ZGVZN9gui_forms13HelpLinkHover*
@@ -535,6 +539,8 @@ __ZGVZN9gui_forms14GlyphPlacement*
 __ZGVZN9gui_forms14GlyphRunRecord*
 __ZGVZN9gui_forms14GridItemLayout*
 __ZGVZN9gui_forms14GridItemResult*
+__ZGVZN9gui_forms14GuestMacParent*
+__ZGVZN9gui_forms14GuestX11Parent*
 __ZGVZN9gui_forms14HelpBookLabels*
 __ZGVZN9gui_forms14HelpBookRecord*
 __ZGVZN9gui_forms14HelpBookSystem*
@@ -670,6 +676,7 @@ __ZGVZN9gui_forms15EffectSelection*
 __ZGVZN9gui_forms15EnginePartTable*
 __ZGVZN9gui_forms15EnginePrimitive*
 __ZGVZN9gui_forms15EventStatistics*
+__ZGVZN9gui_forms15FileDialogEnded*
 __ZGVZN9gui_forms15FocusSuccession*
 __ZGVZN9gui_forms15FontDeclaration*
 __ZGVZN9gui_forms15FontFamilyOrder*
@@ -784,6 +791,7 @@ __ZGVZN9gui_forms16ColorValueEditor*
 __ZGVZN9gui_forms16CompositeControl*
 __ZGVZN9gui_forms16ContainerControl*
 __ZGVZN9gui_forms16ContentCaretStop*
+__ZGVZN9gui_forms16ContentExecution*
 __ZGVZN9gui_forms16ContentFrameSink*
 __ZGVZN9gui_forms16ContentPixelRect*
 __ZGVZN9gui_forms16ContentPixelSize*
@@ -1098,6 +1106,7 @@ __ZGVZN9gui_forms18FormDocumentSource*
 __ZGVZN9gui_forms18FormDocumentWindow*
 __ZGVZN9gui_forms18GridContainerInput*
 __ZGVZN9gui_forms18GridContainerStyle*
+__ZGVZN9gui_forms18GuestWindowsParent*
 __ZGVZN9gui_forms18GuiFormsThemeBuild*
 __ZGVZN9gui_forms18HelpBookReadLimits*
 __ZGVZN9gui_forms18HelpBookReadResult*
@@ -1105,6 +1114,7 @@ __ZGVZN9gui_forms18HelpEntryRejection*
 __ZGVZN9gui_forms18HelpLinkActivation*
 __ZGVZN9gui_forms18HelpResolvedRecord*
 __ZGVZN9gui_forms18HelpTopicPlacement*
+__ZGVZN9gui_forms18HostDialogReceiver*
 __ZGVZN9gui_forms18HostDispatchResult*
 __ZGVZN9gui_forms18HostOcclusionEvent*
 __ZGVZN9gui_forms18HostPopupPlacement*
@@ -1820,6 +1830,7 @@ __ZGVZN9gui_forms6String*
 __ZGVZN9gui_forms6Window*
 __ZGVZN9gui_forms6Wizard*
 __ZGVZN9gui_forms6detail10ExtentSize*
+__ZGVZN9gui_forms6detail10FrameCycle*
 __ZGVZN9gui_forms6detail10FrameState*
 __ZGVZN9gui_forms6detail10PaintScope*
 __ZGVZN9gui_forms6detail10RuleSource*
@@ -1839,18 +1850,22 @@ __ZGVZN9gui_forms6detail14WindowLifetime*
 __ZGVZN9gui_forms6detail15DrawListTargets*
 __ZGVZN9gui_forms6detail15FailureBoundary*
 __ZGVZN9gui_forms6detail15FailureSnapshot*
+__ZGVZN9gui_forms6detail15FramePassCounts*
 __ZGVZN9gui_forms6detail15FramePhaseScope*
 __ZGVZN9gui_forms6detail15FramePhaseStack*
 __ZGVZN9gui_forms6detail16BorrowOwnerState*
 __ZGVZN9gui_forms6detail16GeometryAreaView*
 __ZGVZN9gui_forms6detail16GeometryItemView*
+__ZGVZN9gui_forms6detail16PreparationEpoch*
 __ZGVZN9gui_forms6detail17ComponentLifetime*
 __ZGVZN9gui_forms6detail17ControlHelpFields*
+__ZGVZN9gui_forms6detail17DrawOrderValidity*
 __ZGVZN9gui_forms6detail17FailureStatistics*
 __ZGVZN9gui_forms6detail17LibraryBlockGuard*
 __ZGVZN9gui_forms6detail17PopupInputForward*
 __ZGVZN9gui_forms6detail17RecordingServices*
 __ZGVZN9gui_forms6detail18GeometryLayoutView*
+__ZGVZN9gui_forms6detail18ProcessMemoryScope*
 __ZGVZN9gui_forms6detail18WindowHelpFallback*
 __ZGVZN9gui_forms6detail19NestedEmissionScope*
 __ZGVZN9gui_forms6detail19PositiveFiniteScale*
@@ -1975,6 +1990,8 @@ __ZGVZN9gui_forms9GaugeBase*
 __ZGVZN9gui_forms9GridLevel*
 __ZGVZN9gui_forms9GridPanel*
 __ZGVZN9gui_forms9GridTrack*
+__ZGVZN9gui_forms9GuestLoop*
+__ZGVZN9gui_forms9GuestPump*
 __ZGVZN9gui_forms9HelpIndex*
 __ZGVZN9gui_forms9HelpPlace*
 __ZGVZN9gui_forms9HelpReply*
@@ -2178,12 +2195,12 @@ __ZGVZNK9gui_forms10automation13ModelToolSpec*
 __ZGVZNK9gui_forms10automation14ModelSkillFile*
 __ZGVZNK9gui_forms10automation14ModelSkillSpec*
 __ZGVZNK9gui_forms10automation14ModelToolReply*
+__ZGVZNK9gui_forms10automation15GuestAutomation*
 __ZGVZNK9gui_forms10automation16ModelInspectText*
 __ZGVZNK9gui_forms10automation16ModelToolRefusal*
 __ZGVZNK9gui_forms10automation19ModelInspectRequest*
 __ZGVZNK9gui_forms10automation19ModelInspectSection*
 __ZGVZNK9gui_forms10automation31ModelInspectSectionRegistration*
-__ZGVZNK9gui_forms10automation9PathMatch*
 __ZGVZNK9gui_forms10engine_lcd11LcdPixelBox*
 __ZGVZNK9gui_forms10engine_lcd12LcdGridShape*
 __ZGVZNK9gui_forms10engine_lcd12LcdInkPlanes*
@@ -2316,6 +2333,8 @@ __ZGVZNK9gui_forms12GradientStop*
 __ZGVZNK9gui_forms12GrayTextMask*
 __ZGVZNK9gui_forms12GridItemArea*
 __ZGVZNK9gui_forms12GridLineName*
+__ZGVZNK9gui_forms12GuestOptions*
+__ZGVZNK9gui_forms12GuestSurface*
 __ZGVZNK9gui_forms12GuiThemeSeed*
 __ZGVZNK9gui_forms12HatchPattern*
 __ZGVZNK9gui_forms12HelpPageCell*
@@ -2406,6 +2425,7 @@ __ZGVZNK9gui_forms13BlockFlowLine*
 __ZGVZNK9gui_forms13ButtonTextBox*
 __ZGVZNK9gui_forms13CaretSettings*
 __ZGVZNK9gui_forms13CommandTarget*
+__ZGVZNK9gui_forms13ContentBudget*
 __ZGVZNK9gui_forms13ContentRegion*
 __ZGVZNK9gui_forms13ContentWorker*
 __ZGVZNK9gui_forms13ControlLookup*
@@ -2437,6 +2457,7 @@ __ZGVZNK9gui_forms13GridNamedArea*
 __ZGVZNK9gui_forms13GridPlacement*
 __ZGVZNK9gui_forms13GridTrackList*
 __ZGVZNK9gui_forms13GridTrackSize*
+__ZGVZNK9gui_forms13GuestLoopCall*
 __ZGVZNK9gui_forms13HelpBookImage*
 __ZGVZNK9gui_forms13HelpLinkEntry*
 __ZGVZNK9gui_forms13HelpLinkHover*
@@ -2552,6 +2573,8 @@ __ZGVZNK9gui_forms14GlyphPlacement*
 __ZGVZNK9gui_forms14GlyphRunRecord*
 __ZGVZNK9gui_forms14GridItemLayout*
 __ZGVZNK9gui_forms14GridItemResult*
+__ZGVZNK9gui_forms14GuestMacParent*
+__ZGVZNK9gui_forms14GuestX11Parent*
 __ZGVZNK9gui_forms14HelpBookLabels*
 __ZGVZNK9gui_forms14HelpBookRecord*
 __ZGVZNK9gui_forms14HelpBookSystem*
@@ -2687,6 +2710,7 @@ __ZGVZNK9gui_forms15EffectSelection*
 __ZGVZNK9gui_forms15EnginePartTable*
 __ZGVZNK9gui_forms15EnginePrimitive*
 __ZGVZNK9gui_forms15EventStatistics*
+__ZGVZNK9gui_forms15FileDialogEnded*
 __ZGVZNK9gui_forms15FocusSuccession*
 __ZGVZNK9gui_forms15FontDeclaration*
 __ZGVZNK9gui_forms15FontFamilyOrder*
@@ -2801,6 +2825,7 @@ __ZGVZNK9gui_forms16ColorValueEditor*
 __ZGVZNK9gui_forms16CompositeControl*
 __ZGVZNK9gui_forms16ContainerControl*
 __ZGVZNK9gui_forms16ContentCaretStop*
+__ZGVZNK9gui_forms16ContentExecution*
 __ZGVZNK9gui_forms16ContentFrameSink*
 __ZGVZNK9gui_forms16ContentPixelRect*
 __ZGVZNK9gui_forms16ContentPixelSize*
@@ -3115,6 +3140,7 @@ __ZGVZNK9gui_forms18FormDocumentSource*
 __ZGVZNK9gui_forms18FormDocumentWindow*
 __ZGVZNK9gui_forms18GridContainerInput*
 __ZGVZNK9gui_forms18GridContainerStyle*
+__ZGVZNK9gui_forms18GuestWindowsParent*
 __ZGVZNK9gui_forms18GuiFormsThemeBuild*
 __ZGVZNK9gui_forms18HelpBookReadLimits*
 __ZGVZNK9gui_forms18HelpBookReadResult*
@@ -3122,6 +3148,7 @@ __ZGVZNK9gui_forms18HelpEntryRejection*
 __ZGVZNK9gui_forms18HelpLinkActivation*
 __ZGVZNK9gui_forms18HelpResolvedRecord*
 __ZGVZNK9gui_forms18HelpTopicPlacement*
+__ZGVZNK9gui_forms18HostDialogReceiver*
 __ZGVZNK9gui_forms18HostDispatchResult*
 __ZGVZNK9gui_forms18HostOcclusionEvent*
 __ZGVZNK9gui_forms18HostPopupPlacement*
@@ -3837,6 +3864,7 @@ __ZGVZNK9gui_forms6String*
 __ZGVZNK9gui_forms6Window*
 __ZGVZNK9gui_forms6Wizard*
 __ZGVZNK9gui_forms6detail10ExtentSize*
+__ZGVZNK9gui_forms6detail10FrameCycle*
 __ZGVZNK9gui_forms6detail10FrameState*
 __ZGVZNK9gui_forms6detail10PaintScope*
 __ZGVZNK9gui_forms6detail10RuleSource*
@@ -3856,18 +3884,22 @@ __ZGVZNK9gui_forms6detail14WindowLifetime*
 __ZGVZNK9gui_forms6detail15DrawListTargets*
 __ZGVZNK9gui_forms6detail15FailureBoundary*
 __ZGVZNK9gui_forms6detail15FailureSnapshot*
+__ZGVZNK9gui_forms6detail15FramePassCounts*
 __ZGVZNK9gui_forms6detail15FramePhaseScope*
 __ZGVZNK9gui_forms6detail15FramePhaseStack*
 __ZGVZNK9gui_forms6detail16BorrowOwnerState*
 __ZGVZNK9gui_forms6detail16GeometryAreaView*
 __ZGVZNK9gui_forms6detail16GeometryItemView*
+__ZGVZNK9gui_forms6detail16PreparationEpoch*
 __ZGVZNK9gui_forms6detail17ComponentLifetime*
 __ZGVZNK9gui_forms6detail17ControlHelpFields*
+__ZGVZNK9gui_forms6detail17DrawOrderValidity*
 __ZGVZNK9gui_forms6detail17FailureStatistics*
 __ZGVZNK9gui_forms6detail17LibraryBlockGuard*
 __ZGVZNK9gui_forms6detail17PopupInputForward*
 __ZGVZNK9gui_forms6detail17RecordingServices*
 __ZGVZNK9gui_forms6detail18GeometryLayoutView*
+__ZGVZNK9gui_forms6detail18ProcessMemoryScope*
 __ZGVZNK9gui_forms6detail18WindowHelpFallback*
 __ZGVZNK9gui_forms6detail19NestedEmissionScope*
 __ZGVZNK9gui_forms6detail19PositiveFiniteScale*
@@ -3992,6 +4024,8 @@ __ZGVZNK9gui_forms9GaugeBase*
 __ZGVZNK9gui_forms9GridLevel*
 __ZGVZNK9gui_forms9GridPanel*
 __ZGVZNK9gui_forms9GridTrack*
+__ZGVZNK9gui_forms9GuestLoop*
+__ZGVZNK9gui_forms9GuestPump*
 __ZGVZNK9gui_forms9HelpIndex*
 __ZGVZNK9gui_forms9HelpPlace*
 __ZGVZNK9gui_forms9HelpReply*
@@ -4257,6 +4291,7 @@ __ZN9gui_forms10automation14model_app_noteB*
 __ZN9gui_forms10automation14model_app_noteE*
 __ZN9gui_forms10automation14model_drivableB*
 __ZN9gui_forms10automation14model_drivableE*
+__ZN9gui_forms10automation15GuestAutomation*
 __ZN9gui_forms10automation16ModelInspectText*
 __ZN9gui_forms10automation16ModelToolRefusal*
 __ZN9gui_forms10automation16set_mcp_identityB*
@@ -4307,6 +4342,8 @@ __ZN9gui_forms10automation22unregister_model_skillB*
 __ZN9gui_forms10automation22unregister_model_skillE*
 __ZN9gui_forms10automation23model_pending_state_setB*
 __ZN9gui_forms10automation23model_pending_state_setE*
+__ZN9gui_forms10automation23narrow_guest_operationsB*
+__ZN9gui_forms10automation23narrow_guest_operationsE*
 __ZN9gui_forms10automation23set_model_pending_stateB*
 __ZN9gui_forms10automation23set_model_pending_stateE*
 __ZN9gui_forms10automation24model_tool_refusal_countB*
@@ -4319,14 +4356,19 @@ __ZN9gui_forms10automation27clipboard_readable_by_modelB*
 __ZN9gui_forms10automation27clipboard_readable_by_modelE*
 __ZN9gui_forms10automation28model_tool_registration_nameB*
 __ZN9gui_forms10automation28model_tool_registration_nameE*
+__ZN9gui_forms10automation29add_guest_automation_providerB*
+__ZN9gui_forms10automation29add_guest_automation_providerE*
 __ZN9gui_forms10automation29set_command_hidden_from_modelB*
 __ZN9gui_forms10automation29set_command_hidden_from_modelE*
 __ZN9gui_forms10automation30register_model_inspect_sectionB*
 __ZN9gui_forms10automation30register_model_inspect_sectionE*
 __ZN9gui_forms10automation31ModelInspectSectionRegistration*
+__ZN9gui_forms10automation31guest_automation_provider_countB*
+__ZN9gui_forms10automation31guest_automation_provider_countE*
 __ZN9gui_forms10automation31set_clipboard_readable_by_modelB*
 __ZN9gui_forms10automation31set_clipboard_readable_by_modelE*
-__ZN9gui_forms10automation9PathMatch*
+__ZN9gui_forms10automation32remove_guest_automation_providerB*
+__ZN9gui_forms10automation32remove_guest_automation_providerE*
 __ZN9gui_forms10colour_hexB*
 __ZN9gui_forms10colour_hexE*
 __ZN9gui_forms10engine_lcd11LcdPixelBox*
@@ -4523,6 +4565,8 @@ __ZN9gui_forms12GradientStop*
 __ZN9gui_forms12GrayTextMask*
 __ZN9gui_forms12GridItemArea*
 __ZN9gui_forms12GridLineName*
+__ZN9gui_forms12GuestOptions*
+__ZN9gui_forms12GuestSurface*
 __ZN9gui_forms12GuiThemeSeed*
 __ZN9gui_forms12HatchPattern*
 __ZN9gui_forms12HelpPageCell*
@@ -4679,6 +4723,7 @@ __ZN9gui_forms13BlockFlowLine*
 __ZN9gui_forms13ButtonTextBox*
 __ZN9gui_forms13CaretSettings*
 __ZN9gui_forms13CommandTarget*
+__ZN9gui_forms13ContentBudget*
 __ZN9gui_forms13ContentRegion*
 __ZN9gui_forms13ContentWorker*
 __ZN9gui_forms13ControlLookup*
@@ -4710,6 +4755,7 @@ __ZN9gui_forms13GridNamedArea*
 __ZN9gui_forms13GridPlacement*
 __ZN9gui_forms13GridTrackList*
 __ZN9gui_forms13GridTrackSize*
+__ZN9gui_forms13GuestLoopCall*
 __ZN9gui_forms13HelpBookImage*
 __ZN9gui_forms13HelpLinkEntry*
 __ZN9gui_forms13HelpLinkHover*
@@ -4855,6 +4901,8 @@ __ZN9gui_forms14GlyphPlacement*
 __ZN9gui_forms14GlyphRunRecord*
 __ZN9gui_forms14GridItemLayout*
 __ZN9gui_forms14GridItemResult*
+__ZN9gui_forms14GuestMacParent*
+__ZN9gui_forms14GuestX11Parent*
 __ZN9gui_forms14HelpBookLabels*
 __ZN9gui_forms14HelpBookRecord*
 __ZN9gui_forms14HelpBookSystem*
@@ -5068,6 +5116,7 @@ __ZN9gui_forms15EffectSelection*
 __ZN9gui_forms15EnginePartTable*
 __ZN9gui_forms15EnginePrimitive*
 __ZN9gui_forms15EventStatistics*
+__ZN9gui_forms15FileDialogEnded*
 __ZN9gui_forms15FocusSuccession*
 __ZN9gui_forms15FontDeclaration*
 __ZN9gui_forms15FontFamilyOrder*
@@ -5250,6 +5299,7 @@ __ZN9gui_forms16ColorValueEditor*
 __ZN9gui_forms16CompositeControl*
 __ZN9gui_forms16ContainerControl*
 __ZN9gui_forms16ContentCaretStop*
+__ZN9gui_forms16ContentExecution*
 __ZN9gui_forms16ContentFrameSink*
 __ZN9gui_forms16ContentPixelRect*
 __ZN9gui_forms16ContentPixelSize*
@@ -5774,6 +5824,7 @@ __ZN9gui_forms18FormDocumentSource*
 __ZN9gui_forms18FormDocumentWindow*
 __ZN9gui_forms18GridContainerInput*
 __ZN9gui_forms18GridContainerStyle*
+__ZN9gui_forms18GuestWindowsParent*
 __ZN9gui_forms18GuiFormsThemeBuild*
 __ZN9gui_forms18HelpBookReadLimits*
 __ZN9gui_forms18HelpBookReadResult*
@@ -5781,6 +5832,7 @@ __ZN9gui_forms18HelpEntryRejection*
 __ZN9gui_forms18HelpLinkActivation*
 __ZN9gui_forms18HelpResolvedRecord*
 __ZN9gui_forms18HelpTopicPlacement*
+__ZN9gui_forms18HostDialogReceiver*
 __ZN9gui_forms18HostDispatchResult*
 __ZN9gui_forms18HostOcclusionEvent*
 __ZN9gui_forms18HostPopupPlacement*
@@ -7491,6 +7543,8 @@ __ZN9gui_forms29DataGridViewCellsTextProvider*
 __ZN9gui_forms29DataGridViewRowPostPaintEvent*
 __ZN9gui_forms29HostDesktopNotificationResult*
 __ZN9gui_forms29PrimitiveParameterDeclaration*
+__ZN9gui_forms29abandoned_sub_surface_threadsB*
+__ZN9gui_forms29abandoned_sub_surface_threadsE*
 __ZN9gui_forms29add_semantic_contract_findingB*
 __ZN9gui_forms29add_semantic_contract_findingE*
 __ZN9gui_forms29animation_interval_for_travelB*
@@ -7854,6 +7908,7 @@ __ZN9gui_forms6String*
 __ZN9gui_forms6Window*
 __ZN9gui_forms6Wizard*
 __ZN9gui_forms6detail10ExtentSize*
+__ZN9gui_forms6detail10FrameCycle*
 __ZN9gui_forms6detail10FrameState*
 __ZN9gui_forms6detail10PaintScope*
 __ZN9gui_forms6detail10RuleSource*
@@ -7865,6 +7920,8 @@ __ZN9gui_forms6detail11fail_borrowB*
 __ZN9gui_forms6detail11fail_borrowE*
 __ZN9gui_forms6detail11item_piecesB*
 __ZN9gui_forms6detail11item_piecesE*
+__ZN9gui_forms6detail11library_keyB*
+__ZN9gui_forms6detail11library_keyE*
 __ZN9gui_forms6detail12BorrowLender*
 __ZN9gui_forms6detail12RasterExtent*
 __ZN9gui_forms6detail13AscendingLess*
@@ -7881,6 +7938,7 @@ __ZN9gui_forms6detail14WindowLifetime*
 __ZN9gui_forms6detail15DrawListTargets*
 __ZN9gui_forms6detail15FailureBoundary*
 __ZN9gui_forms6detail15FailureSnapshot*
+__ZN9gui_forms6detail15FramePassCounts*
 __ZN9gui_forms6detail15FramePhaseScope*
 __ZN9gui_forms6detail15FramePhaseStack*
 __ZN9gui_forms6detail15frame_of_recordB*
@@ -7892,6 +7950,7 @@ __ZN9gui_forms6detail15set_item_piecesE*
 __ZN9gui_forms6detail16BorrowOwnerState*
 __ZN9gui_forms6detail16GeometryAreaView*
 __ZN9gui_forms6detail16GeometryItemView*
+__ZN9gui_forms6detail16PreparationEpoch*
 __ZN9gui_forms6detail16count_allocationB*
 __ZN9gui_forms6detail16count_allocationE*
 __ZN9gui_forms6detail16library_allocateB*
@@ -7902,6 +7961,7 @@ __ZN9gui_forms6detail16well_formed_textB*
 __ZN9gui_forms6detail16well_formed_textE*
 __ZN9gui_forms6detail17ComponentLifetime*
 __ZN9gui_forms6detail17ControlHelpFields*
+__ZN9gui_forms6detail17DrawOrderValidity*
 __ZN9gui_forms6detail17FailureStatistics*
 __ZN9gui_forms6detail17LibraryBlockGuard*
 __ZN9gui_forms6detail17PopupInputForward*
@@ -7915,6 +7975,7 @@ __ZN9gui_forms6detail17teardown_allocateE*
 __ZN9gui_forms6detail17toggle_rule_valueB*
 __ZN9gui_forms6detail17toggle_rule_valueE*
 __ZN9gui_forms6detail18GeometryLayoutView*
+__ZN9gui_forms6detail18ProcessMemoryScope*
 __ZN9gui_forms6detail18WindowHelpFallback*
 __ZN9gui_forms6detail18copy_record_framesB*
 __ZN9gui_forms6detail18copy_record_framesE*
@@ -8233,6 +8294,8 @@ __ZN9gui_forms9GaugeBase*
 __ZN9gui_forms9GridLevel*
 __ZN9gui_forms9GridPanel*
 __ZN9gui_forms9GridTrack*
+__ZN9gui_forms9GuestLoop*
+__ZN9gui_forms9GuestPump*
 __ZN9gui_forms9HelpIndex*
 __ZN9gui_forms9HelpPlace*
 __ZN9gui_forms9HelpReply*
@@ -8496,12 +8559,12 @@ __ZNK[RO]9gui_forms10automation13ModelToolSpec*
 __ZNK[RO]9gui_forms10automation14ModelSkillFile*
 __ZNK[RO]9gui_forms10automation14ModelSkillSpec*
 __ZNK[RO]9gui_forms10automation14ModelToolReply*
+__ZNK[RO]9gui_forms10automation15GuestAutomation*
 __ZNK[RO]9gui_forms10automation16ModelInspectText*
 __ZNK[RO]9gui_forms10automation16ModelToolRefusal*
 __ZNK[RO]9gui_forms10automation19ModelInspectRequest*
 __ZNK[RO]9gui_forms10automation19ModelInspectSection*
 __ZNK[RO]9gui_forms10automation31ModelInspectSectionRegistration*
-__ZNK[RO]9gui_forms10automation9PathMatch*
 __ZNK[RO]9gui_forms10engine_lcd11LcdPixelBox*
 __ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*
 __ZNK[RO]9gui_forms10engine_lcd12LcdInkPlanes*
@@ -8634,6 +8697,8 @@ __ZNK[RO]9gui_forms12GradientStop*
 __ZNK[RO]9gui_forms12GrayTextMask*
 __ZNK[RO]9gui_forms12GridItemArea*
 __ZNK[RO]9gui_forms12GridLineName*
+__ZNK[RO]9gui_forms12GuestOptions*
+__ZNK[RO]9gui_forms12GuestSurface*
 __ZNK[RO]9gui_forms12GuiThemeSeed*
 __ZNK[RO]9gui_forms12HatchPattern*
 __ZNK[RO]9gui_forms12HelpPageCell*
@@ -8724,6 +8789,7 @@ __ZNK[RO]9gui_forms13BlockFlowLine*
 __ZNK[RO]9gui_forms13ButtonTextBox*
 __ZNK[RO]9gui_forms13CaretSettings*
 __ZNK[RO]9gui_forms13CommandTarget*
+__ZNK[RO]9gui_forms13ContentBudget*
 __ZNK[RO]9gui_forms13ContentRegion*
 __ZNK[RO]9gui_forms13ContentWorker*
 __ZNK[RO]9gui_forms13ControlLookup*
@@ -8755,6 +8821,7 @@ __ZNK[RO]9gui_forms13GridNamedArea*
 __ZNK[RO]9gui_forms13GridPlacement*
 __ZNK[RO]9gui_forms13GridTrackList*
 __ZNK[RO]9gui_forms13GridTrackSize*
+__ZNK[RO]9gui_forms13GuestLoopCall*
 __ZNK[RO]9gui_forms13HelpBookImage*
 __ZNK[RO]9gui_forms13HelpLinkEntry*
 __ZNK[RO]9gui_forms13HelpLinkHover*
@@ -8870,6 +8937,8 @@ __ZNK[RO]9gui_forms14GlyphPlacement*
 __ZNK[RO]9gui_forms14GlyphRunRecord*
 __ZNK[RO]9gui_forms14GridItemLayout*
 __ZNK[RO]9gui_forms14GridItemResult*
+__ZNK[RO]9gui_forms14GuestMacParent*
+__ZNK[RO]9gui_forms14GuestX11Parent*
 __ZNK[RO]9gui_forms14HelpBookLabels*
 __ZNK[RO]9gui_forms14HelpBookRecord*
 __ZNK[RO]9gui_forms14HelpBookSystem*
@@ -9005,6 +9074,7 @@ __ZNK[RO]9gui_forms15EffectSelection*
 __ZNK[RO]9gui_forms15EnginePartTable*
 __ZNK[RO]9gui_forms15EnginePrimitive*
 __ZNK[RO]9gui_forms15EventStatistics*
+__ZNK[RO]9gui_forms15FileDialogEnded*
 __ZNK[RO]9gui_forms15FocusSuccession*
 __ZNK[RO]9gui_forms15FontDeclaration*
 __ZNK[RO]9gui_forms15FontFamilyOrder*
@@ -9119,6 +9189,7 @@ __ZNK[RO]9gui_forms16ColorValueEditor*
 __ZNK[RO]9gui_forms16CompositeControl*
 __ZNK[RO]9gui_forms16ContainerControl*
 __ZNK[RO]9gui_forms16ContentCaretStop*
+__ZNK[RO]9gui_forms16ContentExecution*
 __ZNK[RO]9gui_forms16ContentFrameSink*
 __ZNK[RO]9gui_forms16ContentPixelRect*
 __ZNK[RO]9gui_forms16ContentPixelSize*
@@ -9433,6 +9504,7 @@ __ZNK[RO]9gui_forms18FormDocumentSource*
 __ZNK[RO]9gui_forms18FormDocumentWindow*
 __ZNK[RO]9gui_forms18GridContainerInput*
 __ZNK[RO]9gui_forms18GridContainerStyle*
+__ZNK[RO]9gui_forms18GuestWindowsParent*
 __ZNK[RO]9gui_forms18GuiFormsThemeBuild*
 __ZNK[RO]9gui_forms18HelpBookReadLimits*
 __ZNK[RO]9gui_forms18HelpBookReadResult*
@@ -9440,6 +9512,7 @@ __ZNK[RO]9gui_forms18HelpEntryRejection*
 __ZNK[RO]9gui_forms18HelpLinkActivation*
 __ZNK[RO]9gui_forms18HelpResolvedRecord*
 __ZNK[RO]9gui_forms18HelpTopicPlacement*
+__ZNK[RO]9gui_forms18HostDialogReceiver*
 __ZNK[RO]9gui_forms18HostDispatchResult*
 __ZNK[RO]9gui_forms18HostOcclusionEvent*
 __ZNK[RO]9gui_forms18HostPopupPlacement*
@@ -10155,6 +10228,7 @@ __ZNK[RO]9gui_forms6String*
 __ZNK[RO]9gui_forms6Window*
 __ZNK[RO]9gui_forms6Wizard*
 __ZNK[RO]9gui_forms6detail10ExtentSize*
+__ZNK[RO]9gui_forms6detail10FrameCycle*
 __ZNK[RO]9gui_forms6detail10FrameState*
 __ZNK[RO]9gui_forms6detail10PaintScope*
 __ZNK[RO]9gui_forms6detail10RuleSource*
@@ -10174,18 +10248,22 @@ __ZNK[RO]9gui_forms6detail14WindowLifetime*
 __ZNK[RO]9gui_forms6detail15DrawListTargets*
 __ZNK[RO]9gui_forms6detail15FailureBoundary*
 __ZNK[RO]9gui_forms6detail15FailureSnapshot*
+__ZNK[RO]9gui_forms6detail15FramePassCounts*
 __ZNK[RO]9gui_forms6detail15FramePhaseScope*
 __ZNK[RO]9gui_forms6detail15FramePhaseStack*
 __ZNK[RO]9gui_forms6detail16BorrowOwnerState*
 __ZNK[RO]9gui_forms6detail16GeometryAreaView*
 __ZNK[RO]9gui_forms6detail16GeometryItemView*
+__ZNK[RO]9gui_forms6detail16PreparationEpoch*
 __ZNK[RO]9gui_forms6detail17ComponentLifetime*
 __ZNK[RO]9gui_forms6detail17ControlHelpFields*
+__ZNK[RO]9gui_forms6detail17DrawOrderValidity*
 __ZNK[RO]9gui_forms6detail17FailureStatistics*
 __ZNK[RO]9gui_forms6detail17LibraryBlockGuard*
 __ZNK[RO]9gui_forms6detail17PopupInputForward*
 __ZNK[RO]9gui_forms6detail17RecordingServices*
 __ZNK[RO]9gui_forms6detail18GeometryLayoutView*
+__ZNK[RO]9gui_forms6detail18ProcessMemoryScope*
 __ZNK[RO]9gui_forms6detail18WindowHelpFallback*
 __ZNK[RO]9gui_forms6detail19NestedEmissionScope*
 __ZNK[RO]9gui_forms6detail19PositiveFiniteScale*
@@ -10310,6 +10388,8 @@ __ZNK[RO]9gui_forms9GaugeBase*
 __ZNK[RO]9gui_forms9GridLevel*
 __ZNK[RO]9gui_forms9GridPanel*
 __ZNK[RO]9gui_forms9GridTrack*
+__ZNK[RO]9gui_forms9GuestLoop*
+__ZNK[RO]9gui_forms9GuestPump*
 __ZNK[RO]9gui_forms9HelpIndex*
 __ZNK[RO]9gui_forms9HelpPlace*
 __ZNK[RO]9gui_forms9HelpReply*
@@ -10513,12 +10593,12 @@ __ZN[KRO]9gui_forms10automation13ModelToolSpec*
 __ZN[KRO]9gui_forms10automation14ModelSkillFile*
 __ZN[KRO]9gui_forms10automation14ModelSkillSpec*
 __ZN[KRO]9gui_forms10automation14ModelToolReply*
+__ZN[KRO]9gui_forms10automation15GuestAutomation*
 __ZN[KRO]9gui_forms10automation16ModelInspectText*
 __ZN[KRO]9gui_forms10automation16ModelToolRefusal*
 __ZN[KRO]9gui_forms10automation19ModelInspectRequest*
 __ZN[KRO]9gui_forms10automation19ModelInspectSection*
 __ZN[KRO]9gui_forms10automation31ModelInspectSectionRegistration*
-__ZN[KRO]9gui_forms10automation9PathMatch*
 __ZN[KRO]9gui_forms10engine_lcd11LcdPixelBox*
 __ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*
 __ZN[KRO]9gui_forms10engine_lcd12LcdInkPlanes*
@@ -10651,6 +10731,8 @@ __ZN[KRO]9gui_forms12GradientStop*
 __ZN[KRO]9gui_forms12GrayTextMask*
 __ZN[KRO]9gui_forms12GridItemArea*
 __ZN[KRO]9gui_forms12GridLineName*
+__ZN[KRO]9gui_forms12GuestOptions*
+__ZN[KRO]9gui_forms12GuestSurface*
 __ZN[KRO]9gui_forms12GuiThemeSeed*
 __ZN[KRO]9gui_forms12HatchPattern*
 __ZN[KRO]9gui_forms12HelpPageCell*
@@ -10741,6 +10823,7 @@ __ZN[KRO]9gui_forms13BlockFlowLine*
 __ZN[KRO]9gui_forms13ButtonTextBox*
 __ZN[KRO]9gui_forms13CaretSettings*
 __ZN[KRO]9gui_forms13CommandTarget*
+__ZN[KRO]9gui_forms13ContentBudget*
 __ZN[KRO]9gui_forms13ContentRegion*
 __ZN[KRO]9gui_forms13ContentWorker*
 __ZN[KRO]9gui_forms13ControlLookup*
@@ -10772,6 +10855,7 @@ __ZN[KRO]9gui_forms13GridNamedArea*
 __ZN[KRO]9gui_forms13GridPlacement*
 __ZN[KRO]9gui_forms13GridTrackList*
 __ZN[KRO]9gui_forms13GridTrackSize*
+__ZN[KRO]9gui_forms13GuestLoopCall*
 __ZN[KRO]9gui_forms13HelpBookImage*
 __ZN[KRO]9gui_forms13HelpLinkEntry*
 __ZN[KRO]9gui_forms13HelpLinkHover*
@@ -10887,6 +10971,8 @@ __ZN[KRO]9gui_forms14GlyphPlacement*
 __ZN[KRO]9gui_forms14GlyphRunRecord*
 __ZN[KRO]9gui_forms14GridItemLayout*
 __ZN[KRO]9gui_forms14GridItemResult*
+__ZN[KRO]9gui_forms14GuestMacParent*
+__ZN[KRO]9gui_forms14GuestX11Parent*
 __ZN[KRO]9gui_forms14HelpBookLabels*
 __ZN[KRO]9gui_forms14HelpBookRecord*
 __ZN[KRO]9gui_forms14HelpBookSystem*
@@ -11022,6 +11108,7 @@ __ZN[KRO]9gui_forms15EffectSelection*
 __ZN[KRO]9gui_forms15EnginePartTable*
 __ZN[KRO]9gui_forms15EnginePrimitive*
 __ZN[KRO]9gui_forms15EventStatistics*
+__ZN[KRO]9gui_forms15FileDialogEnded*
 __ZN[KRO]9gui_forms15FocusSuccession*
 __ZN[KRO]9gui_forms15FontDeclaration*
 __ZN[KRO]9gui_forms15FontFamilyOrder*
@@ -11136,6 +11223,7 @@ __ZN[KRO]9gui_forms16ColorValueEditor*
 __ZN[KRO]9gui_forms16CompositeControl*
 __ZN[KRO]9gui_forms16ContainerControl*
 __ZN[KRO]9gui_forms16ContentCaretStop*
+__ZN[KRO]9gui_forms16ContentExecution*
 __ZN[KRO]9gui_forms16ContentFrameSink*
 __ZN[KRO]9gui_forms16ContentPixelRect*
 __ZN[KRO]9gui_forms16ContentPixelSize*
@@ -11450,6 +11538,7 @@ __ZN[KRO]9gui_forms18FormDocumentSource*
 __ZN[KRO]9gui_forms18FormDocumentWindow*
 __ZN[KRO]9gui_forms18GridContainerInput*
 __ZN[KRO]9gui_forms18GridContainerStyle*
+__ZN[KRO]9gui_forms18GuestWindowsParent*
 __ZN[KRO]9gui_forms18GuiFormsThemeBuild*
 __ZN[KRO]9gui_forms18HelpBookReadLimits*
 __ZN[KRO]9gui_forms18HelpBookReadResult*
@@ -11457,6 +11546,7 @@ __ZN[KRO]9gui_forms18HelpEntryRejection*
 __ZN[KRO]9gui_forms18HelpLinkActivation*
 __ZN[KRO]9gui_forms18HelpResolvedRecord*
 __ZN[KRO]9gui_forms18HelpTopicPlacement*
+__ZN[KRO]9gui_forms18HostDialogReceiver*
 __ZN[KRO]9gui_forms18HostDispatchResult*
 __ZN[KRO]9gui_forms18HostOcclusionEvent*
 __ZN[KRO]9gui_forms18HostPopupPlacement*
@@ -12172,6 +12262,7 @@ __ZN[KRO]9gui_forms6String*
 __ZN[KRO]9gui_forms6Window*
 __ZN[KRO]9gui_forms6Wizard*
 __ZN[KRO]9gui_forms6detail10ExtentSize*
+__ZN[KRO]9gui_forms6detail10FrameCycle*
 __ZN[KRO]9gui_forms6detail10FrameState*
 __ZN[KRO]9gui_forms6detail10PaintScope*
 __ZN[KRO]9gui_forms6detail10RuleSource*
@@ -12191,18 +12282,22 @@ __ZN[KRO]9gui_forms6detail14WindowLifetime*
 __ZN[KRO]9gui_forms6detail15DrawListTargets*
 __ZN[KRO]9gui_forms6detail15FailureBoundary*
 __ZN[KRO]9gui_forms6detail15FailureSnapshot*
+__ZN[KRO]9gui_forms6detail15FramePassCounts*
 __ZN[KRO]9gui_forms6detail15FramePhaseScope*
 __ZN[KRO]9gui_forms6detail15FramePhaseStack*
 __ZN[KRO]9gui_forms6detail16BorrowOwnerState*
 __ZN[KRO]9gui_forms6detail16GeometryAreaView*
 __ZN[KRO]9gui_forms6detail16GeometryItemView*
+__ZN[KRO]9gui_forms6detail16PreparationEpoch*
 __ZN[KRO]9gui_forms6detail17ComponentLifetime*
 __ZN[KRO]9gui_forms6detail17ControlHelpFields*
+__ZN[KRO]9gui_forms6detail17DrawOrderValidity*
 __ZN[KRO]9gui_forms6detail17FailureStatistics*
 __ZN[KRO]9gui_forms6detail17LibraryBlockGuard*
 __ZN[KRO]9gui_forms6detail17PopupInputForward*
 __ZN[KRO]9gui_forms6detail17RecordingServices*
 __ZN[KRO]9gui_forms6detail18GeometryLayoutView*
+__ZN[KRO]9gui_forms6detail18ProcessMemoryScope*
 __ZN[KRO]9gui_forms6detail18WindowHelpFallback*
 __ZN[KRO]9gui_forms6detail19NestedEmissionScope*
 __ZN[KRO]9gui_forms6detail19PositiveFiniteScale*
@@ -12327,6 +12422,8 @@ __ZN[KRO]9gui_forms9GaugeBase*
 __ZN[KRO]9gui_forms9GridLevel*
 __ZN[KRO]9gui_forms9GridPanel*
 __ZN[KRO]9gui_forms9GridTrack*
+__ZN[KRO]9gui_forms9GuestLoop*
+__ZN[KRO]9gui_forms9GuestPump*
 __ZN[KRO]9gui_forms9HelpIndex*
 __ZN[KRO]9gui_forms9HelpPlace*
 __ZN[KRO]9gui_forms9HelpReply*
@@ -12530,12 +12627,12 @@ __ZT[VIST]N9gui_forms10automation13ModelToolSpec*E
 __ZT[VIST]N9gui_forms10automation14ModelSkillFile*E
 __ZT[VIST]N9gui_forms10automation14ModelSkillSpec*E
 __ZT[VIST]N9gui_forms10automation14ModelToolReply*E
+__ZT[VIST]N9gui_forms10automation15GuestAutomation*E
 __ZT[VIST]N9gui_forms10automation16ModelInspectText*E
 __ZT[VIST]N9gui_forms10automation16ModelToolRefusal*E
 __ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E
 __ZT[VIST]N9gui_forms10automation19ModelInspectSection*E
 __ZT[VIST]N9gui_forms10automation31ModelInspectSectionRegistration*E
-__ZT[VIST]N9gui_forms10automation9PathMatch*E
 __ZT[VIST]N9gui_forms10engine_lcd11LcdPixelBox*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdInkPlanes*E
@@ -12668,6 +12765,8 @@ __ZT[VIST]N9gui_forms12GradientStop*E
 __ZT[VIST]N9gui_forms12GrayTextMask*E
 __ZT[VIST]N9gui_forms12GridItemArea*E
 __ZT[VIST]N9gui_forms12GridLineName*E
+__ZT[VIST]N9gui_forms12GuestOptions*E
+__ZT[VIST]N9gui_forms12GuestSurface*E
 __ZT[VIST]N9gui_forms12GuiThemeSeed*E
 __ZT[VIST]N9gui_forms12HatchPattern*E
 __ZT[VIST]N9gui_forms12HelpPageCell*E
@@ -12758,6 +12857,7 @@ __ZT[VIST]N9gui_forms13BlockFlowLine*E
 __ZT[VIST]N9gui_forms13ButtonTextBox*E
 __ZT[VIST]N9gui_forms13CaretSettings*E
 __ZT[VIST]N9gui_forms13CommandTarget*E
+__ZT[VIST]N9gui_forms13ContentBudget*E
 __ZT[VIST]N9gui_forms13ContentRegion*E
 __ZT[VIST]N9gui_forms13ContentWorker*E
 __ZT[VIST]N9gui_forms13ControlLookup*E
@@ -12789,6 +12889,7 @@ __ZT[VIST]N9gui_forms13GridNamedArea*E
 __ZT[VIST]N9gui_forms13GridPlacement*E
 __ZT[VIST]N9gui_forms13GridTrackList*E
 __ZT[VIST]N9gui_forms13GridTrackSize*E
+__ZT[VIST]N9gui_forms13GuestLoopCall*E
 __ZT[VIST]N9gui_forms13HelpBookImage*E
 __ZT[VIST]N9gui_forms13HelpLinkEntry*E
 __ZT[VIST]N9gui_forms13HelpLinkHover*E
@@ -12904,6 +13005,8 @@ __ZT[VIST]N9gui_forms14GlyphPlacement*E
 __ZT[VIST]N9gui_forms14GlyphRunRecord*E
 __ZT[VIST]N9gui_forms14GridItemLayout*E
 __ZT[VIST]N9gui_forms14GridItemResult*E
+__ZT[VIST]N9gui_forms14GuestMacParent*E
+__ZT[VIST]N9gui_forms14GuestX11Parent*E
 __ZT[VIST]N9gui_forms14HelpBookLabels*E
 __ZT[VIST]N9gui_forms14HelpBookRecord*E
 __ZT[VIST]N9gui_forms14HelpBookSystem*E
@@ -13039,6 +13142,7 @@ __ZT[VIST]N9gui_forms15EffectSelection*E
 __ZT[VIST]N9gui_forms15EnginePartTable*E
 __ZT[VIST]N9gui_forms15EnginePrimitive*E
 __ZT[VIST]N9gui_forms15EventStatistics*E
+__ZT[VIST]N9gui_forms15FileDialogEnded*E
 __ZT[VIST]N9gui_forms15FocusSuccession*E
 __ZT[VIST]N9gui_forms15FontDeclaration*E
 __ZT[VIST]N9gui_forms15FontFamilyOrder*E
@@ -13153,6 +13257,7 @@ __ZT[VIST]N9gui_forms16ColorValueEditor*E
 __ZT[VIST]N9gui_forms16CompositeControl*E
 __ZT[VIST]N9gui_forms16ContainerControl*E
 __ZT[VIST]N9gui_forms16ContentCaretStop*E
+__ZT[VIST]N9gui_forms16ContentExecution*E
 __ZT[VIST]N9gui_forms16ContentFrameSink*E
 __ZT[VIST]N9gui_forms16ContentPixelRect*E
 __ZT[VIST]N9gui_forms16ContentPixelSize*E
@@ -13467,6 +13572,7 @@ __ZT[VIST]N9gui_forms18FormDocumentSource*E
 __ZT[VIST]N9gui_forms18FormDocumentWindow*E
 __ZT[VIST]N9gui_forms18GridContainerInput*E
 __ZT[VIST]N9gui_forms18GridContainerStyle*E
+__ZT[VIST]N9gui_forms18GuestWindowsParent*E
 __ZT[VIST]N9gui_forms18GuiFormsThemeBuild*E
 __ZT[VIST]N9gui_forms18HelpBookReadLimits*E
 __ZT[VIST]N9gui_forms18HelpBookReadResult*E
@@ -13474,6 +13580,7 @@ __ZT[VIST]N9gui_forms18HelpEntryRejection*E
 __ZT[VIST]N9gui_forms18HelpLinkActivation*E
 __ZT[VIST]N9gui_forms18HelpResolvedRecord*E
 __ZT[VIST]N9gui_forms18HelpTopicPlacement*E
+__ZT[VIST]N9gui_forms18HostDialogReceiver*E
 __ZT[VIST]N9gui_forms18HostDispatchResult*E
 __ZT[VIST]N9gui_forms18HostOcclusionEvent*E
 __ZT[VIST]N9gui_forms18HostPopupPlacement*E
@@ -14189,6 +14296,7 @@ __ZT[VIST]N9gui_forms6String*E
 __ZT[VIST]N9gui_forms6Window*E
 __ZT[VIST]N9gui_forms6Wizard*E
 __ZT[VIST]N9gui_forms6detail10ExtentSize*E
+__ZT[VIST]N9gui_forms6detail10FrameCycle*E
 __ZT[VIST]N9gui_forms6detail10FrameState*E
 __ZT[VIST]N9gui_forms6detail10PaintScope*E
 __ZT[VIST]N9gui_forms6detail10RuleSource*E
@@ -14208,18 +14316,22 @@ __ZT[VIST]N9gui_forms6detail14WindowLifetime*E
 __ZT[VIST]N9gui_forms6detail15DrawListTargets*E
 __ZT[VIST]N9gui_forms6detail15FailureBoundary*E
 __ZT[VIST]N9gui_forms6detail15FailureSnapshot*E
+__ZT[VIST]N9gui_forms6detail15FramePassCounts*E
 __ZT[VIST]N9gui_forms6detail15FramePhaseScope*E
 __ZT[VIST]N9gui_forms6detail15FramePhaseStack*E
 __ZT[VIST]N9gui_forms6detail16BorrowOwnerState*E
 __ZT[VIST]N9gui_forms6detail16GeometryAreaView*E
 __ZT[VIST]N9gui_forms6detail16GeometryItemView*E
+__ZT[VIST]N9gui_forms6detail16PreparationEpoch*E
 __ZT[VIST]N9gui_forms6detail17ComponentLifetime*E
 __ZT[VIST]N9gui_forms6detail17ControlHelpFields*E
+__ZT[VIST]N9gui_forms6detail17DrawOrderValidity*E
 __ZT[VIST]N9gui_forms6detail17FailureStatistics*E
 __ZT[VIST]N9gui_forms6detail17LibraryBlockGuard*E
 __ZT[VIST]N9gui_forms6detail17PopupInputForward*E
 __ZT[VIST]N9gui_forms6detail17RecordingServices*E
 __ZT[VIST]N9gui_forms6detail18GeometryLayoutView*E
+__ZT[VIST]N9gui_forms6detail18ProcessMemoryScope*E
 __ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E
 __ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E
 __ZT[VIST]N9gui_forms6detail19PositiveFiniteScale*E
@@ -14344,6 +14456,8 @@ __ZT[VIST]N9gui_forms9GaugeBase*E
 __ZT[VIST]N9gui_forms9GridLevel*E
 __ZT[VIST]N9gui_forms9GridPanel*E
 __ZT[VIST]N9gui_forms9GridTrack*E
+__ZT[VIST]N9gui_forms9GuestLoop*E
+__ZT[VIST]N9gui_forms9GuestPump*E
 __ZT[VIST]N9gui_forms9HelpIndex*E
 __ZT[VIST]N9gui_forms9HelpPlace*E
 __ZT[VIST]N9gui_forms9HelpReply*E
@@ -14547,12 +14661,12 @@ __ZT[hvc]*9gui_forms10automation13ModelToolSpec*
 __ZT[hvc]*9gui_forms10automation14ModelSkillFile*
 __ZT[hvc]*9gui_forms10automation14ModelSkillSpec*
 __ZT[hvc]*9gui_forms10automation14ModelToolReply*
+__ZT[hvc]*9gui_forms10automation15GuestAutomation*
 __ZT[hvc]*9gui_forms10automation16ModelInspectText*
 __ZT[hvc]*9gui_forms10automation16ModelToolRefusal*
 __ZT[hvc]*9gui_forms10automation19ModelInspectRequest*
 __ZT[hvc]*9gui_forms10automation19ModelInspectSection*
 __ZT[hvc]*9gui_forms10automation31ModelInspectSectionRegistration*
-__ZT[hvc]*9gui_forms10automation9PathMatch*
 __ZT[hvc]*9gui_forms10engine_lcd11LcdPixelBox*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdInkPlanes*
@@ -14685,6 +14799,8 @@ __ZT[hvc]*9gui_forms12GradientStop*
 __ZT[hvc]*9gui_forms12GrayTextMask*
 __ZT[hvc]*9gui_forms12GridItemArea*
 __ZT[hvc]*9gui_forms12GridLineName*
+__ZT[hvc]*9gui_forms12GuestOptions*
+__ZT[hvc]*9gui_forms12GuestSurface*
 __ZT[hvc]*9gui_forms12GuiThemeSeed*
 __ZT[hvc]*9gui_forms12HatchPattern*
 __ZT[hvc]*9gui_forms12HelpPageCell*
@@ -14775,6 +14891,7 @@ __ZT[hvc]*9gui_forms13BlockFlowLine*
 __ZT[hvc]*9gui_forms13ButtonTextBox*
 __ZT[hvc]*9gui_forms13CaretSettings*
 __ZT[hvc]*9gui_forms13CommandTarget*
+__ZT[hvc]*9gui_forms13ContentBudget*
 __ZT[hvc]*9gui_forms13ContentRegion*
 __ZT[hvc]*9gui_forms13ContentWorker*
 __ZT[hvc]*9gui_forms13ControlLookup*
@@ -14806,6 +14923,7 @@ __ZT[hvc]*9gui_forms13GridNamedArea*
 __ZT[hvc]*9gui_forms13GridPlacement*
 __ZT[hvc]*9gui_forms13GridTrackList*
 __ZT[hvc]*9gui_forms13GridTrackSize*
+__ZT[hvc]*9gui_forms13GuestLoopCall*
 __ZT[hvc]*9gui_forms13HelpBookImage*
 __ZT[hvc]*9gui_forms13HelpLinkEntry*
 __ZT[hvc]*9gui_forms13HelpLinkHover*
@@ -14921,6 +15039,8 @@ __ZT[hvc]*9gui_forms14GlyphPlacement*
 __ZT[hvc]*9gui_forms14GlyphRunRecord*
 __ZT[hvc]*9gui_forms14GridItemLayout*
 __ZT[hvc]*9gui_forms14GridItemResult*
+__ZT[hvc]*9gui_forms14GuestMacParent*
+__ZT[hvc]*9gui_forms14GuestX11Parent*
 __ZT[hvc]*9gui_forms14HelpBookLabels*
 __ZT[hvc]*9gui_forms14HelpBookRecord*
 __ZT[hvc]*9gui_forms14HelpBookSystem*
@@ -15056,6 +15176,7 @@ __ZT[hvc]*9gui_forms15EffectSelection*
 __ZT[hvc]*9gui_forms15EnginePartTable*
 __ZT[hvc]*9gui_forms15EnginePrimitive*
 __ZT[hvc]*9gui_forms15EventStatistics*
+__ZT[hvc]*9gui_forms15FileDialogEnded*
 __ZT[hvc]*9gui_forms15FocusSuccession*
 __ZT[hvc]*9gui_forms15FontDeclaration*
 __ZT[hvc]*9gui_forms15FontFamilyOrder*
@@ -15170,6 +15291,7 @@ __ZT[hvc]*9gui_forms16ColorValueEditor*
 __ZT[hvc]*9gui_forms16CompositeControl*
 __ZT[hvc]*9gui_forms16ContainerControl*
 __ZT[hvc]*9gui_forms16ContentCaretStop*
+__ZT[hvc]*9gui_forms16ContentExecution*
 __ZT[hvc]*9gui_forms16ContentFrameSink*
 __ZT[hvc]*9gui_forms16ContentPixelRect*
 __ZT[hvc]*9gui_forms16ContentPixelSize*
@@ -15484,6 +15606,7 @@ __ZT[hvc]*9gui_forms18FormDocumentSource*
 __ZT[hvc]*9gui_forms18FormDocumentWindow*
 __ZT[hvc]*9gui_forms18GridContainerInput*
 __ZT[hvc]*9gui_forms18GridContainerStyle*
+__ZT[hvc]*9gui_forms18GuestWindowsParent*
 __ZT[hvc]*9gui_forms18GuiFormsThemeBuild*
 __ZT[hvc]*9gui_forms18HelpBookReadLimits*
 __ZT[hvc]*9gui_forms18HelpBookReadResult*
@@ -15491,6 +15614,7 @@ __ZT[hvc]*9gui_forms18HelpEntryRejection*
 __ZT[hvc]*9gui_forms18HelpLinkActivation*
 __ZT[hvc]*9gui_forms18HelpResolvedRecord*
 __ZT[hvc]*9gui_forms18HelpTopicPlacement*
+__ZT[hvc]*9gui_forms18HostDialogReceiver*
 __ZT[hvc]*9gui_forms18HostDispatchResult*
 __ZT[hvc]*9gui_forms18HostOcclusionEvent*
 __ZT[hvc]*9gui_forms18HostPopupPlacement*
@@ -16206,6 +16330,7 @@ __ZT[hvc]*9gui_forms6String*
 __ZT[hvc]*9gui_forms6Window*
 __ZT[hvc]*9gui_forms6Wizard*
 __ZT[hvc]*9gui_forms6detail10ExtentSize*
+__ZT[hvc]*9gui_forms6detail10FrameCycle*
 __ZT[hvc]*9gui_forms6detail10FrameState*
 __ZT[hvc]*9gui_forms6detail10PaintScope*
 __ZT[hvc]*9gui_forms6detail10RuleSource*
@@ -16225,18 +16350,22 @@ __ZT[hvc]*9gui_forms6detail14WindowLifetime*
 __ZT[hvc]*9gui_forms6detail15DrawListTargets*
 __ZT[hvc]*9gui_forms6detail15FailureBoundary*
 __ZT[hvc]*9gui_forms6detail15FailureSnapshot*
+__ZT[hvc]*9gui_forms6detail15FramePassCounts*
 __ZT[hvc]*9gui_forms6detail15FramePhaseScope*
 __ZT[hvc]*9gui_forms6detail15FramePhaseStack*
 __ZT[hvc]*9gui_forms6detail16BorrowOwnerState*
 __ZT[hvc]*9gui_forms6detail16GeometryAreaView*
 __ZT[hvc]*9gui_forms6detail16GeometryItemView*
+__ZT[hvc]*9gui_forms6detail16PreparationEpoch*
 __ZT[hvc]*9gui_forms6detail17ComponentLifetime*
 __ZT[hvc]*9gui_forms6detail17ControlHelpFields*
+__ZT[hvc]*9gui_forms6detail17DrawOrderValidity*
 __ZT[hvc]*9gui_forms6detail17FailureStatistics*
 __ZT[hvc]*9gui_forms6detail17LibraryBlockGuard*
 __ZT[hvc]*9gui_forms6detail17PopupInputForward*
 __ZT[hvc]*9gui_forms6detail17RecordingServices*
 __ZT[hvc]*9gui_forms6detail18GeometryLayoutView*
+__ZT[hvc]*9gui_forms6detail18ProcessMemoryScope*
 __ZT[hvc]*9gui_forms6detail18WindowHelpFallback*
 __ZT[hvc]*9gui_forms6detail19NestedEmissionScope*
 __ZT[hvc]*9gui_forms6detail19PositiveFiniteScale*
@@ -16361,6 +16490,8 @@ __ZT[hvc]*9gui_forms9GaugeBase*
 __ZT[hvc]*9gui_forms9GridLevel*
 __ZT[hvc]*9gui_forms9GridPanel*
 __ZT[hvc]*9gui_forms9GridTrack*
+__ZT[hvc]*9gui_forms9GuestLoop*
+__ZT[hvc]*9gui_forms9GuestPump*
 __ZT[hvc]*9gui_forms9HelpIndex*
 __ZT[hvc]*9gui_forms9HelpPlace*
 __ZT[hvc]*9gui_forms9HelpReply*
@@ -16564,12 +16695,12 @@ __ZZN9gui_forms10automation13ModelToolSpec*
 __ZZN9gui_forms10automation14ModelSkillFile*
 __ZZN9gui_forms10automation14ModelSkillSpec*
 __ZZN9gui_forms10automation14ModelToolReply*
+__ZZN9gui_forms10automation15GuestAutomation*
 __ZZN9gui_forms10automation16ModelInspectText*
 __ZZN9gui_forms10automation16ModelToolRefusal*
 __ZZN9gui_forms10automation19ModelInspectRequest*
 __ZZN9gui_forms10automation19ModelInspectSection*
 __ZZN9gui_forms10automation31ModelInspectSectionRegistration*
-__ZZN9gui_forms10automation9PathMatch*
 __ZZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZZN9gui_forms10engine_lcd12LcdGridShape*
 __ZZN9gui_forms10engine_lcd12LcdInkPlanes*
@@ -16702,6 +16833,8 @@ __ZZN9gui_forms12GradientStop*
 __ZZN9gui_forms12GrayTextMask*
 __ZZN9gui_forms12GridItemArea*
 __ZZN9gui_forms12GridLineName*
+__ZZN9gui_forms12GuestOptions*
+__ZZN9gui_forms12GuestSurface*
 __ZZN9gui_forms12GuiThemeSeed*
 __ZZN9gui_forms12HatchPattern*
 __ZZN9gui_forms12HelpPageCell*
@@ -16792,6 +16925,7 @@ __ZZN9gui_forms13BlockFlowLine*
 __ZZN9gui_forms13ButtonTextBox*
 __ZZN9gui_forms13CaretSettings*
 __ZZN9gui_forms13CommandTarget*
+__ZZN9gui_forms13ContentBudget*
 __ZZN9gui_forms13ContentRegion*
 __ZZN9gui_forms13ContentWorker*
 __ZZN9gui_forms13ControlLookup*
@@ -16823,6 +16957,7 @@ __ZZN9gui_forms13GridNamedArea*
 __ZZN9gui_forms13GridPlacement*
 __ZZN9gui_forms13GridTrackList*
 __ZZN9gui_forms13GridTrackSize*
+__ZZN9gui_forms13GuestLoopCall*
 __ZZN9gui_forms13HelpBookImage*
 __ZZN9gui_forms13HelpLinkEntry*
 __ZZN9gui_forms13HelpLinkHover*
@@ -16938,6 +17073,8 @@ __ZZN9gui_forms14GlyphPlacement*
 __ZZN9gui_forms14GlyphRunRecord*
 __ZZN9gui_forms14GridItemLayout*
 __ZZN9gui_forms14GridItemResult*
+__ZZN9gui_forms14GuestMacParent*
+__ZZN9gui_forms14GuestX11Parent*
 __ZZN9gui_forms14HelpBookLabels*
 __ZZN9gui_forms14HelpBookRecord*
 __ZZN9gui_forms14HelpBookSystem*
@@ -17073,6 +17210,7 @@ __ZZN9gui_forms15EffectSelection*
 __ZZN9gui_forms15EnginePartTable*
 __ZZN9gui_forms15EnginePrimitive*
 __ZZN9gui_forms15EventStatistics*
+__ZZN9gui_forms15FileDialogEnded*
 __ZZN9gui_forms15FocusSuccession*
 __ZZN9gui_forms15FontDeclaration*
 __ZZN9gui_forms15FontFamilyOrder*
@@ -17187,6 +17325,7 @@ __ZZN9gui_forms16ColorValueEditor*
 __ZZN9gui_forms16CompositeControl*
 __ZZN9gui_forms16ContainerControl*
 __ZZN9gui_forms16ContentCaretStop*
+__ZZN9gui_forms16ContentExecution*
 __ZZN9gui_forms16ContentFrameSink*
 __ZZN9gui_forms16ContentPixelRect*
 __ZZN9gui_forms16ContentPixelSize*
@@ -17501,6 +17640,7 @@ __ZZN9gui_forms18FormDocumentSource*
 __ZZN9gui_forms18FormDocumentWindow*
 __ZZN9gui_forms18GridContainerInput*
 __ZZN9gui_forms18GridContainerStyle*
+__ZZN9gui_forms18GuestWindowsParent*
 __ZZN9gui_forms18GuiFormsThemeBuild*
 __ZZN9gui_forms18HelpBookReadLimits*
 __ZZN9gui_forms18HelpBookReadResult*
@@ -17508,6 +17648,7 @@ __ZZN9gui_forms18HelpEntryRejection*
 __ZZN9gui_forms18HelpLinkActivation*
 __ZZN9gui_forms18HelpResolvedRecord*
 __ZZN9gui_forms18HelpTopicPlacement*
+__ZZN9gui_forms18HostDialogReceiver*
 __ZZN9gui_forms18HostDispatchResult*
 __ZZN9gui_forms18HostOcclusionEvent*
 __ZZN9gui_forms18HostPopupPlacement*
@@ -18223,6 +18364,7 @@ __ZZN9gui_forms6String*
 __ZZN9gui_forms6Window*
 __ZZN9gui_forms6Wizard*
 __ZZN9gui_forms6detail10ExtentSize*
+__ZZN9gui_forms6detail10FrameCycle*
 __ZZN9gui_forms6detail10FrameState*
 __ZZN9gui_forms6detail10PaintScope*
 __ZZN9gui_forms6detail10RuleSource*
@@ -18242,18 +18384,22 @@ __ZZN9gui_forms6detail14WindowLifetime*
 __ZZN9gui_forms6detail15DrawListTargets*
 __ZZN9gui_forms6detail15FailureBoundary*
 __ZZN9gui_forms6detail15FailureSnapshot*
+__ZZN9gui_forms6detail15FramePassCounts*
 __ZZN9gui_forms6detail15FramePhaseScope*
 __ZZN9gui_forms6detail15FramePhaseStack*
 __ZZN9gui_forms6detail16BorrowOwnerState*
 __ZZN9gui_forms6detail16GeometryAreaView*
 __ZZN9gui_forms6detail16GeometryItemView*
+__ZZN9gui_forms6detail16PreparationEpoch*
 __ZZN9gui_forms6detail17ComponentLifetime*
 __ZZN9gui_forms6detail17ControlHelpFields*
+__ZZN9gui_forms6detail17DrawOrderValidity*
 __ZZN9gui_forms6detail17FailureStatistics*
 __ZZN9gui_forms6detail17LibraryBlockGuard*
 __ZZN9gui_forms6detail17PopupInputForward*
 __ZZN9gui_forms6detail17RecordingServices*
 __ZZN9gui_forms6detail18GeometryLayoutView*
+__ZZN9gui_forms6detail18ProcessMemoryScope*
 __ZZN9gui_forms6detail18WindowHelpFallback*
 __ZZN9gui_forms6detail19NestedEmissionScope*
 __ZZN9gui_forms6detail19PositiveFiniteScale*
@@ -18378,6 +18524,8 @@ __ZZN9gui_forms9GaugeBase*
 __ZZN9gui_forms9GridLevel*
 __ZZN9gui_forms9GridPanel*
 __ZZN9gui_forms9GridTrack*
+__ZZN9gui_forms9GuestLoop*
+__ZZN9gui_forms9GuestPump*
 __ZZN9gui_forms9HelpIndex*
 __ZZN9gui_forms9HelpPlace*
 __ZZN9gui_forms9HelpReply*
@@ -18581,12 +18729,12 @@ __ZZNK9gui_forms10automation13ModelToolSpec*
 __ZZNK9gui_forms10automation14ModelSkillFile*
 __ZZNK9gui_forms10automation14ModelSkillSpec*
 __ZZNK9gui_forms10automation14ModelToolReply*
+__ZZNK9gui_forms10automation15GuestAutomation*
 __ZZNK9gui_forms10automation16ModelInspectText*
 __ZZNK9gui_forms10automation16ModelToolRefusal*
 __ZZNK9gui_forms10automation19ModelInspectRequest*
 __ZZNK9gui_forms10automation19ModelInspectSection*
 __ZZNK9gui_forms10automation31ModelInspectSectionRegistration*
-__ZZNK9gui_forms10automation9PathMatch*
 __ZZNK9gui_forms10engine_lcd11LcdPixelBox*
 __ZZNK9gui_forms10engine_lcd12LcdGridShape*
 __ZZNK9gui_forms10engine_lcd12LcdInkPlanes*
@@ -18719,6 +18867,8 @@ __ZZNK9gui_forms12GradientStop*
 __ZZNK9gui_forms12GrayTextMask*
 __ZZNK9gui_forms12GridItemArea*
 __ZZNK9gui_forms12GridLineName*
+__ZZNK9gui_forms12GuestOptions*
+__ZZNK9gui_forms12GuestSurface*
 __ZZNK9gui_forms12GuiThemeSeed*
 __ZZNK9gui_forms12HatchPattern*
 __ZZNK9gui_forms12HelpPageCell*
@@ -18809,6 +18959,7 @@ __ZZNK9gui_forms13BlockFlowLine*
 __ZZNK9gui_forms13ButtonTextBox*
 __ZZNK9gui_forms13CaretSettings*
 __ZZNK9gui_forms13CommandTarget*
+__ZZNK9gui_forms13ContentBudget*
 __ZZNK9gui_forms13ContentRegion*
 __ZZNK9gui_forms13ContentWorker*
 __ZZNK9gui_forms13ControlLookup*
@@ -18840,6 +18991,7 @@ __ZZNK9gui_forms13GridNamedArea*
 __ZZNK9gui_forms13GridPlacement*
 __ZZNK9gui_forms13GridTrackList*
 __ZZNK9gui_forms13GridTrackSize*
+__ZZNK9gui_forms13GuestLoopCall*
 __ZZNK9gui_forms13HelpBookImage*
 __ZZNK9gui_forms13HelpLinkEntry*
 __ZZNK9gui_forms13HelpLinkHover*
@@ -18955,6 +19107,8 @@ __ZZNK9gui_forms14GlyphPlacement*
 __ZZNK9gui_forms14GlyphRunRecord*
 __ZZNK9gui_forms14GridItemLayout*
 __ZZNK9gui_forms14GridItemResult*
+__ZZNK9gui_forms14GuestMacParent*
+__ZZNK9gui_forms14GuestX11Parent*
 __ZZNK9gui_forms14HelpBookLabels*
 __ZZNK9gui_forms14HelpBookRecord*
 __ZZNK9gui_forms14HelpBookSystem*
@@ -19090,6 +19244,7 @@ __ZZNK9gui_forms15EffectSelection*
 __ZZNK9gui_forms15EnginePartTable*
 __ZZNK9gui_forms15EnginePrimitive*
 __ZZNK9gui_forms15EventStatistics*
+__ZZNK9gui_forms15FileDialogEnded*
 __ZZNK9gui_forms15FocusSuccession*
 __ZZNK9gui_forms15FontDeclaration*
 __ZZNK9gui_forms15FontFamilyOrder*
@@ -19204,6 +19359,7 @@ __ZZNK9gui_forms16ColorValueEditor*
 __ZZNK9gui_forms16CompositeControl*
 __ZZNK9gui_forms16ContainerControl*
 __ZZNK9gui_forms16ContentCaretStop*
+__ZZNK9gui_forms16ContentExecution*
 __ZZNK9gui_forms16ContentFrameSink*
 __ZZNK9gui_forms16ContentPixelRect*
 __ZZNK9gui_forms16ContentPixelSize*
@@ -19518,6 +19674,7 @@ __ZZNK9gui_forms18FormDocumentSource*
 __ZZNK9gui_forms18FormDocumentWindow*
 __ZZNK9gui_forms18GridContainerInput*
 __ZZNK9gui_forms18GridContainerStyle*
+__ZZNK9gui_forms18GuestWindowsParent*
 __ZZNK9gui_forms18GuiFormsThemeBuild*
 __ZZNK9gui_forms18HelpBookReadLimits*
 __ZZNK9gui_forms18HelpBookReadResult*
@@ -19525,6 +19682,7 @@ __ZZNK9gui_forms18HelpEntryRejection*
 __ZZNK9gui_forms18HelpLinkActivation*
 __ZZNK9gui_forms18HelpResolvedRecord*
 __ZZNK9gui_forms18HelpTopicPlacement*
+__ZZNK9gui_forms18HostDialogReceiver*
 __ZZNK9gui_forms18HostDispatchResult*
 __ZZNK9gui_forms18HostOcclusionEvent*
 __ZZNK9gui_forms18HostPopupPlacement*
@@ -20240,6 +20398,7 @@ __ZZNK9gui_forms6String*
 __ZZNK9gui_forms6Window*
 __ZZNK9gui_forms6Wizard*
 __ZZNK9gui_forms6detail10ExtentSize*
+__ZZNK9gui_forms6detail10FrameCycle*
 __ZZNK9gui_forms6detail10FrameState*
 __ZZNK9gui_forms6detail10PaintScope*
 __ZZNK9gui_forms6detail10RuleSource*
@@ -20259,18 +20418,22 @@ __ZZNK9gui_forms6detail14WindowLifetime*
 __ZZNK9gui_forms6detail15DrawListTargets*
 __ZZNK9gui_forms6detail15FailureBoundary*
 __ZZNK9gui_forms6detail15FailureSnapshot*
+__ZZNK9gui_forms6detail15FramePassCounts*
 __ZZNK9gui_forms6detail15FramePhaseScope*
 __ZZNK9gui_forms6detail15FramePhaseStack*
 __ZZNK9gui_forms6detail16BorrowOwnerState*
 __ZZNK9gui_forms6detail16GeometryAreaView*
 __ZZNK9gui_forms6detail16GeometryItemView*
+__ZZNK9gui_forms6detail16PreparationEpoch*
 __ZZNK9gui_forms6detail17ComponentLifetime*
 __ZZNK9gui_forms6detail17ControlHelpFields*
+__ZZNK9gui_forms6detail17DrawOrderValidity*
 __ZZNK9gui_forms6detail17FailureStatistics*
 __ZZNK9gui_forms6detail17LibraryBlockGuard*
 __ZZNK9gui_forms6detail17PopupInputForward*
 __ZZNK9gui_forms6detail17RecordingServices*
 __ZZNK9gui_forms6detail18GeometryLayoutView*
+__ZZNK9gui_forms6detail18ProcessMemoryScope*
 __ZZNK9gui_forms6detail18WindowHelpFallback*
 __ZZNK9gui_forms6detail19NestedEmissionScope*
 __ZZNK9gui_forms6detail19PositiveFiniteScale*
@@ -20395,6 +20558,8 @@ __ZZNK9gui_forms9GaugeBase*
 __ZZNK9gui_forms9GridLevel*
 __ZZNK9gui_forms9GridPanel*
 __ZZNK9gui_forms9GridTrack*
+__ZZNK9gui_forms9GuestLoop*
+__ZZNK9gui_forms9GuestPump*
 __ZZNK9gui_forms9HelpIndex*
 __ZZNK9gui_forms9HelpPlace*
 __ZZNK9gui_forms9HelpReply*

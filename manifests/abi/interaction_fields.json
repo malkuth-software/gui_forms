@@ -60,6 +60,7 @@
     "DropDownButton": "",
     "EditButtonClick": "button_id: text",
     "ErrorProviderChange": "target_stable_id: text, error: text",
+    "FileDialogEnded": "result: enumeration",
     "FileDialogOk": "file_names: collection, cancel: boolean",
     "FocusedControlChange": "previous_id: unsigned_integer, current_id: unsigned_integer, stable_id: text",
     "FontChoice": "family: text, size: number",

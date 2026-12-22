@@ -7,7 +7,7 @@ namespace GuiForms.Interop;
 public static class Constants
 {
     public const uint GF_ABI_MAJOR = 1u;
-    public const uint GF_ABI_MINOR = 11u;
+    public const uint GF_ABI_MINOR = 14u;
     public const int GF_STATUS_OK = 0;
     public const int GF_STATUS_INVALID_ARGUMENT = 1;
     public const int GF_STATUS_STALE_HANDLE = 2;
@@ -300,7 +300,6 @@ public static class Constants
     public const ulong GF_HOST_CAPABILITY_TRANSIENT_SURFACES = 8589934592ul;
     public const ulong GF_HOST_CAPABILITY_WINDOW_CORNERS = 17179869184ul;
     public const ulong GF_HOST_CAPABILITY_WINDOW_STATE_REPORTS = 34359738368ul;
-    public const ulong GF_HOST_CAPABILITY_HOSTED_CONTENT = 68719476736ul;
     public const ulong GF_HOST_CAPABILITY_RELATIVE_POINTER = 137438953472ul;
     public const ulong GF_HOST_CAPABILITY_RAW_POINTER_MOTION = 274877906944ul;
     public const ulong GF_HOST_CAPABILITY_POINTER_CONFINEMENT = 549755813888ul;
@@ -477,6 +476,26 @@ public static class Constants
     public const uint GF_SUBSURFACE_STATE_STARTING = 1u;
     public const uint GF_SUBSURFACE_STATE_RUNNING = 2u;
     public const uint GF_SUBSURFACE_STATE_FAILED = 3u;
+    public const uint GF_SUBSURFACE_STATE_ABANDONED = 4u;
+    public const uint GF_SUBSURFACE_STATE_KILLED = 5u;
+    public const uint GF_SUBSURFACE_STATE_CRASHED = 6u;
+    public const uint GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS = 10000u;
+    public const uint GF_MANAGED_STATE_IDLE = 0u;
+    public const uint GF_MANAGED_STATE_RUNNING = 1u;
+    public const uint GF_MANAGED_STATE_PREEMPTING = 2u;
+    public const uint GF_MANAGED_STATE_KILLED = 3u;
+    public const uint GF_MANAGED_STATE_CRASHED = 4u;
+    public const uint GF_MANAGED_STATE_UNKILLABLE_ABANDONED = 5u;
+    public const uint GF_MANAGED_STATE_ENDED = 6u;
+    public const uint GF_MANAGED_STATE_ABANDONED_UNSAFE = 7u;
+    public const uint GF_MANAGED_STATE_CRASHED_ABANDONED = 8u;
+    public const uint GF_MANAGED_REASON_NONE = 0u;
+    public const uint GF_MANAGED_REASON_RETURNED = 1u;
+    public const uint GF_MANAGED_REASON_CONDEMNED = 2u;
+    public const uint GF_MANAGED_REASON_DEADLINE = 3u;
+    public const uint GF_MANAGED_REASON_HEARTBEAT_MISSED = 4u;
+    public const uint GF_MANAGED_REASON_CRASH = 5u;
+    public const uint GF_MANAGED_STACK_SAMPLE_CAPACITY = 16u;
     public const uint GF_THEME_BASE_DEFAULT = 0u;
     public const uint GF_THEME_BASE_WINDOWS_PROFESSIONAL = 1u;
     public const uint GF_THEME_BASE_GUI_FORMS = 2u;
@@ -654,6 +673,8 @@ public static class Constants
     public const uint GF_CONTENT_STATUS_ENDED = 5u;
     public const uint GF_CONTENT_STATUS_ABANDONED = 6u;
     public const uint GF_CONTENT_STATUS_FAILED = 7u;
+    public const uint GF_CONTENT_STATUS_KILLED = 8u;
+    public const uint GF_CONTENT_STATUS_CRASHED = 9u;
     public const uint GF_CONTENT_PUBLISH_PUBLISHED = 0u;
     public const uint GF_CONTENT_PUBLISH_DROPPED_BUSY = 1u;
     public const uint GF_CONTENT_PUBLISH_REVOKED = 2u;
@@ -677,8 +698,6 @@ public static class Constants
     public const uint GF_CONTENT_LAYOUT_REFUSED_GEOMETRY = 6u;
     public const uint GF_CONTENT_LAYOUT_REFUSED_CARET = 7u;
     public const uint GF_CONTENT_PIXEL_FORMAT_BGRA32_PREMULTIPLIED_SRGB = 0u;
-    public const uint GF_HOSTED_SUPPORT_AVAILABLE = 0u;
-    public const uint GF_HOSTED_SUPPORT_NOT_REPORTED = 1u;
     public const uint GF_CONTENT_MAXIMUM_FRAME_EXTENT = 16384u;
     public const uint GF_CONTENT_MAXIMUM_FRAME_BYTES = 268435456u;
     public const uint GF_CONTENT_MAXIMUM_SEMANTIC_TEXT_BYTES = 1048576u;
@@ -686,7 +705,6 @@ public static class Constants
     public const uint GF_CONTENT_MAXIMUM_TERMINATION_GRACE_MS = 10000u;
     public const uint GF_CONTENT_MAXIMUM_WAIT_MS = 3600000u;
     public const uint GF_CONTENT_MAXIMUM_SINKS = 65536u;
-    public const uint GF_HOSTED_MAXIMUM_ARGUMENTS = 4096u;
     public const uint GF_LIST_VIEW_ALIGNMENT_LEFT = 0u;
     public const uint GF_LIST_VIEW_ALIGNMENT_CENTER = 1u;
     public const uint GF_LIST_VIEW_ALIGNMENT_RIGHT = 2u;
@@ -732,6 +750,13 @@ public static class Constants
     public const uint GF_AUTOMATION_TOOL_ERROR_BUSY = 17u;
     public const uint GF_AUTOMATION_TOOL_ERROR_INTERNAL = 18u;
     public const uint GF_AUTOMATION_TOOL_ERROR_EXPECTATION_FAILED = 19u;
+    public const uint GF_GUEST_OPERATION_READ = 1u;
+    public const uint GF_GUEST_OPERATION_ACT = 2u;
+    public const uint GF_GUEST_OPERATION_DESTRUCTIVE = 4u;
+    public const uint GF_GUEST_OPERATION_IMAGES = 8u;
+    public const uint GF_GUEST_OPERATION_HOST_WIDE = 16u;
+    public const uint GF_GUEST_CALL_PENDING = 0u;
+    public const uint GF_GUEST_CALL_FINISHED = 1u;
     public const uint GF_SETTINGS_ITEM_WINDOW = 0u;
     public const uint GF_SETTINGS_ITEM_GRID = 1u;
     public const uint GF_SETTINGS_ITEM_DOCK_LAYOUT = 2u;

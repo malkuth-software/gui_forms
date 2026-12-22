@@ -4763,12 +4763,17 @@ typedef struct gf_subsurfaces_table {
      * GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS; longer ones are lowered.
      * A host that is not a sub_surface_host gives
      * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+    // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind
+    // ic: (code: the object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* set_termination_grace)(gf_object host, uint64_t milliseconds);
     /* (since 1.12) The ManagedThread diagnostics of the host's sub-surface,
      * or of the last one stopped while there is none (state
      * GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the
      * caller's, at least its 1.12 size. A host that is not a sub_surface_host gives
      * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+    // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument
+    // ic: (code: the output record is null or smaller than its 1.0 size), unchanged; wrong_handle_kind (code: the
+    // ic: object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* managed_diagnostics)(gf_object host, gf_managed_diagnostics* diagnostics);
 } gf_subsurfaces_table;
 
@@ -6785,6 +6790,7 @@ typedef struct gf_content_table {
      * or of the last one reaped while there is none (state
      * GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the
      * caller's, at least its 1.12 size. UI thread. */
+    // ic: Fails invalid_argument (code: the output record is null or smaller than its 1.0 size), unchanged.
     gf_status (GF_CALL* program_diagnostics)(gf_object surface, gf_managed_diagnostics* diagnostics);
 } gf_content_table;
 

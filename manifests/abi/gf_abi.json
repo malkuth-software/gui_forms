@@ -7,7 +7,7 @@
   ],
   "abi": {
     "major": 1,
-    "minor": 11
+    "minor": 14
   },
   "targets": [
     "x86_64-w64-windows-gnu",
@@ -24,7 +24,7 @@
     },
     {
       "name": "GF_ABI_MINOR",
-      "value": 11,
+      "value": 14,
       "type": "uint32"
     },
     {
@@ -1488,11 +1488,6 @@
       "type": "uint64"
     },
     {
-      "name": "GF_HOST_CAPABILITY_HOSTED_CONTENT",
-      "value": 68719476736,
-      "type": "uint64"
-    },
-    {
       "name": "GF_HOST_CAPABILITY_RELATIVE_POINTER",
       "value": 137438953472,
       "type": "uint64"
@@ -2370,6 +2365,106 @@
     {
       "name": "GF_SUBSURFACE_STATE_FAILED",
       "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SUBSURFACE_STATE_ABANDONED",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SUBSURFACE_STATE_KILLED",
+      "value": 5,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SUBSURFACE_STATE_CRASHED",
+      "value": 6,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS",
+      "value": 10000,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_IDLE",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_RUNNING",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_PREEMPTING",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_KILLED",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_CRASHED",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_UNKILLABLE_ABANDONED",
+      "value": 5,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_ENDED",
+      "value": 6,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_ABANDONED_UNSAFE",
+      "value": 7,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STATE_CRASHED_ABANDONED",
+      "value": 8,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_REASON_NONE",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_REASON_RETURNED",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_REASON_CONDEMNED",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_REASON_DEADLINE",
+      "value": 3,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_REASON_HEARTBEAT_MISSED",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_REASON_CRASH",
+      "value": 5,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_MANAGED_STACK_SAMPLE_CAPACITY",
+      "value": 16,
       "type": "uint32"
     },
     {
@@ -3258,6 +3353,16 @@
       "type": "uint32"
     },
     {
+      "name": "GF_CONTENT_STATUS_KILLED",
+      "value": 8,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_CONTENT_STATUS_CRASHED",
+      "value": 9,
+      "type": "uint32"
+    },
+    {
       "name": "GF_CONTENT_PUBLISH_PUBLISHED",
       "value": 0,
       "type": "uint32"
@@ -3373,16 +3478,6 @@
       "type": "uint32"
     },
     {
-      "name": "GF_HOSTED_SUPPORT_AVAILABLE",
-      "value": 0,
-      "type": "uint32"
-    },
-    {
-      "name": "GF_HOSTED_SUPPORT_NOT_REPORTED",
-      "value": 1,
-      "type": "uint32"
-    },
-    {
       "name": "GF_CONTENT_MAXIMUM_FRAME_EXTENT",
       "value": 16384,
       "type": "uint32"
@@ -3415,11 +3510,6 @@
     {
       "name": "GF_CONTENT_MAXIMUM_SINKS",
       "value": 65536,
-      "type": "uint32"
-    },
-    {
-      "name": "GF_HOSTED_MAXIMUM_ARGUMENTS",
-      "value": 4096,
       "type": "uint32"
     },
     {
@@ -3645,6 +3735,41 @@
     {
       "name": "GF_AUTOMATION_TOOL_ERROR_EXPECTATION_FAILED",
       "value": 19,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_OPERATION_READ",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_OPERATION_ACT",
+      "value": 2,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_OPERATION_DESTRUCTIVE",
+      "value": 4,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_OPERATION_IMAGES",
+      "value": 8,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_OPERATION_HOST_WIDE",
+      "value": 16,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_CALL_PENDING",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_GUEST_CALL_FINISHED",
+      "value": 1,
       "type": "uint32"
     },
     {
@@ -4411,6 +4536,14 @@
       "type": "uint32_t"
     },
     {
+      "name": "gf_managed_state",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_managed_reason",
+      "type": "uint32_t"
+    },
+    {
       "name": "gf_theme_base",
       "type": "uint32_t"
     },
@@ -4535,10 +4668,6 @@
       "type": "uint32_t"
     },
     {
-      "name": "gf_hosted_support",
-      "type": "uint32_t"
-    },
-    {
       "name": "gf_list_view_alignment",
       "type": "uint32_t"
     },
@@ -4560,6 +4689,14 @@
     },
     {
       "name": "gf_automation_tool_error",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_guest_operation_flags",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_guest_call_state",
       "type": "uint32_t"
     },
     {
@@ -13936,9 +14073,143 @@
       ]
     },
     {
+      "name": "gf_managed_diagnostics",
+      "kind": "extensible",
+      "size": 248,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "state",
+          "type": "gf_managed_state",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "reason",
+          "type": "gf_managed_reason",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "preempt_attempts",
+          "type": "uint32_t",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "lifetime_ns",
+          "type": "uint64_t",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "since_heartbeat_ns",
+          "type": "uint64_t",
+          "offset": 24,
+          "size": 8
+        },
+        {
+          "name": "cpu_time_ns",
+          "type": "uint64_t",
+          "offset": 32,
+          "size": 8
+        },
+        {
+          "name": "arena_bytes_in_use",
+          "type": "uint64_t",
+          "offset": 40,
+          "size": 8
+        },
+        {
+          "name": "arena_bytes_peak",
+          "type": "uint64_t",
+          "offset": 48,
+          "size": 8
+        },
+        {
+          "name": "arena_bytes_committed",
+          "type": "uint64_t",
+          "offset": 56,
+          "size": 8
+        },
+        {
+          "name": "late_releases_dropped",
+          "type": "uint64_t",
+          "offset": 64,
+          "size": 8
+        },
+        {
+          "name": "handles_held",
+          "type": "uint32_t",
+          "offset": 72,
+          "size": 4
+        },
+        {
+          "name": "handles_refused",
+          "type": "uint32_t",
+          "offset": 76,
+          "size": 4
+        },
+        {
+          "name": "handles_closed_at_kill",
+          "type": "uint32_t",
+          "offset": 80,
+          "size": 4
+        },
+        {
+          "name": "locks_broken",
+          "type": "uint32_t",
+          "offset": 84,
+          "size": 4
+        },
+        {
+          "name": "crash_code",
+          "type": "int64_t",
+          "offset": 88,
+          "size": 8
+        },
+        {
+          "name": "crash_address",
+          "type": "uint64_t",
+          "offset": 96,
+          "size": 8
+        },
+        {
+          "name": "preempt_pc",
+          "type": "uint64_t",
+          "offset": 104,
+          "size": 8
+        },
+        {
+          "name": "overrun_count",
+          "type": "uint32_t",
+          "offset": 112,
+          "size": 4
+        },
+        {
+          "name": "stack_sample_count",
+          "type": "uint32_t",
+          "offset": 116,
+          "size": 4
+        },
+        {
+          "name": "stack_sample",
+          "type": "uint64_t[16]",
+          "offset": 120,
+          "size": 128
+        }
+      ]
+    },
+    {
       "name": "gf_subsurface_content",
       "kind": "extensible",
-      "size": 40,
+      "size": 56,
       "align": 8,
       "fields": [
         {
@@ -13958,13 +14229,25 @@
           "type": "gf_callback",
           "offset": 8,
           "size": 32
+        },
+        {
+          "name": "deadline_ms",
+          "type": "uint64_t",
+          "offset": 40,
+          "size": 8
+        },
+        {
+          "name": "heartbeat_ms",
+          "type": "uint64_t",
+          "offset": 48,
+          "size": 8
         }
       ]
     },
     {
       "name": "gf_subsurfaces_table",
       "kind": "table",
-      "size": 48,
+      "size": 64,
       "align": 8,
       "fields": [
         {
@@ -14082,6 +14365,46 @@
             ]
           },
           "since": "1.1"
+        },
+        {
+          "name": "set_termination_grace",
+          "type": "function",
+          "offset": 48,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "host",
+                "type": "gf_object"
+              },
+              {
+                "name": "milliseconds",
+                "type": "uint64_t"
+              }
+            ]
+          },
+          "since": "1.14"
+        },
+        {
+          "name": "managed_diagnostics",
+          "type": "function",
+          "offset": 56,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "host",
+                "type": "gf_object"
+              },
+              {
+                "name": "diagnostics",
+                "type": "gf_managed_diagnostics*"
+              }
+            ]
+          },
+          "since": "1.14"
         }
       ]
     },
@@ -17488,7 +17811,7 @@
     {
       "name": "gf_content_program",
       "kind": "extensible",
-      "size": 40,
+      "size": 56,
       "align": 8,
       "fields": [
         {
@@ -17508,87 +17831,17 @@
           "type": "gf_callback",
           "offset": 8,
           "size": 32
-        }
-      ]
-    },
-    {
-      "name": "gf_hosted_options",
-      "kind": "extensible",
-      "size": 64,
-      "align": 8,
-      "fields": [
-        {
-          "name": "struct_size",
-          "type": "uint32_t",
-          "offset": 0,
-          "size": 4
         },
         {
-          "name": "opaque",
-          "type": "uint32_t",
-          "offset": 4,
-          "size": 4
-        },
-        {
-          "name": "executable",
-          "type": "gf_utf8_view",
-          "offset": 8,
-          "size": 16
-        },
-        {
-          "name": "arguments",
-          "type": "const gf_utf8_view*",
-          "offset": 24,
-          "size": 8
-        },
-        {
-          "name": "argument_count",
-          "type": "uint64_t",
-          "offset": 32,
-          "size": 8
-        },
-        {
-          "name": "slot_bytes",
+          "name": "deadline_ms",
           "type": "uint64_t",
           "offset": 40,
           "size": 8
         },
         {
-          "name": "start_timeout_ms",
+          "name": "heartbeat_ms",
           "type": "uint64_t",
           "offset": 48,
-          "size": 8
-        },
-        {
-          "name": "stop_grace_ms",
-          "type": "uint64_t",
-          "offset": 56,
-          "size": 8
-        }
-      ]
-    },
-    {
-      "name": "gf_hosted_input_report",
-      "kind": "extensible",
-      "size": 16,
-      "align": 8,
-      "fields": [
-        {
-          "name": "struct_size",
-          "type": "uint32_t",
-          "offset": 0,
-          "size": 4
-        },
-        {
-          "name": "connected",
-          "type": "uint32_t",
-          "offset": 4,
-          "size": 4
-        },
-        {
-          "name": "dropped",
-          "type": "uint64_t",
-          "offset": 8,
           "size": 8
         }
       ]
@@ -17836,7 +18089,7 @@
     {
       "name": "gf_content_table",
       "kind": "table",
-      "size": 368,
+      "size": 376,
       "align": 8,
       "fields": [
         {
@@ -17912,24 +18165,15 @@
           "since": "1.4"
         },
         {
-          "name": "start_hosted",
+          "name": "retired_start_hosted",
           "type": "function",
           "offset": 32,
           "size": 8,
           "signature": {
             "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "surface",
-                "type": "gf_object"
-              },
-              {
-                "name": "options",
-                "type": "const gf_hosted_options*"
-              }
-            ]
+            "parameters": []
           },
-          "since": "1.4"
+          "since": "1.14"
         },
         {
           "name": "terminate",
@@ -18140,40 +18384,26 @@
           "since": "1.4"
         },
         {
-          "name": "hosted_input",
+          "name": "retired_hosted_input",
           "type": "function",
           "offset": 120,
           "size": 8,
           "signature": {
             "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "surface",
-                "type": "gf_object"
-              },
-              {
-                "name": "report",
-                "type": "gf_hosted_input_report*"
-              }
-            ]
+            "parameters": []
           },
-          "since": "1.4"
+          "since": "1.14"
         },
         {
-          "name": "hosted_support",
+          "name": "retired_hosted_support",
           "type": "function",
           "offset": 128,
           "size": 8,
           "signature": {
             "returns": "gf_status",
-            "parameters": [
-              {
-                "name": "support",
-                "type": "gf_hosted_support*"
-              }
-            ]
+            "parameters": []
           },
-          "since": "1.4"
+          "since": "1.14"
         },
         {
           "name": "sink_publish",
@@ -18822,6 +19052,26 @@
             ]
           },
           "since": "1.5"
+        },
+        {
+          "name": "program_diagnostics",
+          "type": "function",
+          "offset": 368,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "surface",
+                "type": "gf_object"
+              },
+              {
+                "name": "diagnostics",
+                "type": "gf_managed_diagnostics*"
+              }
+            ]
+          },
+          "since": "1.14"
         }
       ]
     },
@@ -20178,6 +20428,320 @@
             ]
           },
           "since": "1.7"
+        }
+      ]
+    },
+    {
+      "name": "gf_guest_operations",
+      "kind": "extensible",
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "flags",
+          "type": "gf_guest_operation_flags",
+          "offset": 4,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "gf_guest_call_result",
+      "kind": "extensible",
+      "size": 24,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "state",
+          "type": "gf_guest_call_state",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "resume_after_ns",
+          "type": "uint64_t",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "required",
+          "type": "uint64_t",
+          "offset": 16,
+          "size": 8
+        }
+      ]
+    },
+    {
+      "name": "gf_guest_automation_callbacks",
+      "kind": "extensible",
+      "size": 88,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "abi_major",
+          "type": "uint32_t",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "abi_minor",
+          "type": "uint32_t",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "reserved",
+          "type": "uint32_t",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "context",
+          "type": "void*",
+          "offset": 16,
+          "size": 8
+        },
+        {
+          "name": "bind_instance",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "instance_id",
+                "type": "uint64_t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "revision",
+          "type": "function",
+          "offset": 32,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "revision",
+                "type": "uint64_t*"
+              }
+            ]
+          }
+        },
+        {
+          "name": "catalog",
+          "type": "function",
+          "offset": 40,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          }
+        },
+        {
+          "name": "inspect",
+          "type": "function",
+          "offset": 48,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "arguments_json",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "operations",
+                "type": "const gf_guest_operations*"
+              },
+              {
+                "name": "now_ns",
+                "type": "uint64_t"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              },
+              {
+                "name": "required",
+                "type": "uint64_t*"
+              }
+            ]
+          }
+        },
+        {
+          "name": "begin",
+          "type": "function",
+          "offset": 56,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "request",
+                "type": "uint64_t"
+              },
+              {
+                "name": "tool",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "arguments_json",
+                "type": "gf_utf8_view"
+              },
+              {
+                "name": "operations",
+                "type": "const gf_guest_operations*"
+              },
+              {
+                "name": "now_ns",
+                "type": "uint64_t"
+              },
+              {
+                "name": "result",
+                "type": "gf_guest_call_result*"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "step",
+          "type": "function",
+          "offset": 64,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "request",
+                "type": "uint64_t"
+              },
+              {
+                "name": "now_ns",
+                "type": "uint64_t"
+              },
+              {
+                "name": "result",
+                "type": "gf_guest_call_result*"
+              },
+              {
+                "name": "buffer",
+                "type": "char*"
+              },
+              {
+                "name": "capacity",
+                "type": "uint64_t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "cancel",
+          "type": "function",
+          "offset": 72,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "request",
+                "type": "uint64_t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "drained",
+          "type": "function",
+          "offset": 80,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "drained",
+                "type": "uint32_t*"
+              }
+            ]
+          }
         }
       ]
     },

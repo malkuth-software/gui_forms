@@ -1312,16 +1312,45 @@ public unsafe struct gf_bindings_table
     public delegate* unmanaged[Cdecl]<gf_object, ulong, ulong, ulong, gf_value*, byte*, ulong, ulong*, gf_status> read_cell;
 }
 
-/// <summary>gf_subsurface_content (extensible, 40 bytes).</summary>
+/// <summary>gf_managed_diagnostics (extensible, 248 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_managed_diagnostics
+{
+    public uint struct_size;
+    public gf_managed_state state;
+    public gf_managed_reason reason;
+    public uint preempt_attempts;
+    public ulong lifetime_ns;
+    public ulong since_heartbeat_ns;
+    public ulong cpu_time_ns;
+    public ulong arena_bytes_in_use;
+    public ulong arena_bytes_peak;
+    public ulong arena_bytes_committed;
+    public ulong late_releases_dropped;
+    public uint handles_held;
+    public uint handles_refused;
+    public uint handles_closed_at_kill;
+    public uint locks_broken;
+    public long crash_code;
+    public ulong crash_address;
+    public ulong preempt_pc;
+    public uint overrun_count;
+    public uint stack_sample_count;
+    public fixed ulong stack_sample[16];
+}
+
+/// <summary>gf_subsurface_content (extensible, 56 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_subsurface_content
 {
     public uint struct_size;
     public uint opaque;
     public gf_callback build;
+    public ulong deadline_ms;
+    public ulong heartbeat_ms;
 }
 
-/// <summary>gf_subsurfaces_table (table, 48 bytes).</summary>
+/// <summary>gf_subsurfaces_table (table, 64 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_subsurfaces_table
 {
@@ -1332,6 +1361,8 @@ public unsafe struct gf_subsurfaces_table
     public delegate* unmanaged[Cdecl]<gf_object, gf_subsurface_state*, gf_status> state;
     public delegate* unmanaged[Cdecl]<gf_object, ulong*, gf_status> content_epoch;
     public delegate* unmanaged[Cdecl]<gf_object, byte*, ulong, ulong*, gf_status> failure;
+    public delegate* unmanaged[Cdecl]<gf_object, ulong, gf_status> set_termination_grace;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_managed_diagnostics*, gf_status> managed_diagnostics;
 }
 
 /// <summary>gf_application_config (extensible, 32 bytes).</summary>
@@ -1736,36 +1767,15 @@ public unsafe struct gf_content_statistics
     public ulong after_revocation;
 }
 
-/// <summary>gf_content_program (extensible, 40 bytes).</summary>
+/// <summary>gf_content_program (extensible, 56 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_content_program
 {
     public uint struct_size;
     public uint opaque;
     public gf_callback run;
-}
-
-/// <summary>gf_hosted_options (extensible, 64 bytes).</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct gf_hosted_options
-{
-    public uint struct_size;
-    public uint opaque;
-    public gf_utf8_view executable;
-    public gf_utf8_view* arguments;
-    public ulong argument_count;
-    public ulong slot_bytes;
-    public ulong start_timeout_ms;
-    public ulong stop_grace_ms;
-}
-
-/// <summary>gf_hosted_input_report (extensible, 16 bytes).</summary>
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct gf_hosted_input_report
-{
-    public uint struct_size;
-    public uint connected;
-    public ulong dropped;
+    public ulong deadline_ms;
+    public ulong heartbeat_ms;
 }
 
 /// <summary>gf_content_text_line (record, 48 bytes).</summary>
@@ -1836,7 +1846,7 @@ public unsafe struct gf_content_text_layout
     public gf_content_layout_transform transform;
 }
 
-/// <summary>gf_content_table (table, 368 bytes).</summary>
+/// <summary>gf_content_table (table, 376 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_content_table
 {
@@ -1845,7 +1855,7 @@ public unsafe struct gf_content_table
     public delegate* unmanaged[Cdecl]<gf_object, uint, gf_content_sink*, gf_status> open_content;
     public delegate* unmanaged[Cdecl]<gf_object, gf_status> close_content;
     public delegate* unmanaged[Cdecl]<gf_object, gf_content_program*, gf_status> start_program;
-    public delegate* unmanaged[Cdecl]<gf_object, gf_hosted_options*, gf_status> start_hosted;
+    public delegate* unmanaged[Cdecl]<gf_status> retired_start_hosted;
     public delegate* unmanaged[Cdecl]<gf_object, gf_status> terminate;
     public delegate* unmanaged[Cdecl]<gf_object, ulong, gf_status> set_termination_grace;
     public delegate* unmanaged[Cdecl]<gf_object, ulong, gf_status> set_stale_interval;
@@ -1856,8 +1866,8 @@ public unsafe struct gf_content_table
     public delegate* unmanaged[Cdecl]<gf_object, gf_content_status, gf_utf8_view, gf_status> set_status_caption;
     public delegate* unmanaged[Cdecl]<gf_object, gf_content_semantics*, gf_status> set_semantics;
     public delegate* unmanaged[Cdecl]<gf_object, uint*, gf_status> program_running;
-    public delegate* unmanaged[Cdecl]<gf_object, gf_hosted_input_report*, gf_status> hosted_input;
-    public delegate* unmanaged[Cdecl]<gf_hosted_support*, gf_status> hosted_support;
+    public delegate* unmanaged[Cdecl]<gf_status> retired_hosted_input;
+    public delegate* unmanaged[Cdecl]<gf_status> retired_hosted_support;
     public delegate* unmanaged[Cdecl]<gf_content_sink, gf_content_frame*, gf_content_publish_result*, gf_status> sink_publish;
     public delegate* unmanaged[Cdecl]<gf_content_sink, gf_status> sink_heartbeat;
     public delegate* unmanaged[Cdecl]<gf_content_sink, gf_content_semantics*, gf_content_semantics_result*, gf_status> sink_publish_semantics;
@@ -1887,6 +1897,7 @@ public unsafe struct gf_content_table
     public delegate* unmanaged[Cdecl]<gf_object, uint*, gf_content_quad*, gf_status> editor_caret_quad;
     public delegate* unmanaged[Cdecl]<gf_object, gf_content_quad*, ulong, ulong*, gf_status> editor_selection_quads;
     public delegate* unmanaged[Cdecl]<gf_object, gf_content_quad*, ulong, ulong*, gf_status> editor_composition_quads;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_managed_diagnostics*, gf_status> program_diagnostics;
 }
 
 /// <summary>gf_list_view_column (extensible, 48 bytes).</summary>
@@ -2035,6 +2046,43 @@ public unsafe struct gf_automation_table
     public delegate* unmanaged[Cdecl]<gf_utf8_view, gf_status> unregister_inspect_section;
     public delegate* unmanaged[Cdecl]<void*, gf_utf8_view, gf_status> inspect_append;
     public delegate* unmanaged[Cdecl]<void*, uint*, gf_status> reply_cancelled;
+}
+
+/// <summary>gf_guest_operations (extensible, 8 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_guest_operations
+{
+    public uint struct_size;
+    public gf_guest_operation_flags flags;
+}
+
+/// <summary>gf_guest_call_result (extensible, 24 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_guest_call_result
+{
+    public uint struct_size;
+    public gf_guest_call_state state;
+    public ulong resume_after_ns;
+    public ulong required;
+}
+
+/// <summary>gf_guest_automation_callbacks (extensible, 88 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_guest_automation_callbacks
+{
+    public uint struct_size;
+    public uint abi_major;
+    public uint abi_minor;
+    public uint reserved;
+    public void* context;
+    public delegate* unmanaged[Cdecl]<void*, ulong, gf_status> bind_instance;
+    public delegate* unmanaged[Cdecl]<void*, ulong*, gf_status> revision;
+    public delegate* unmanaged[Cdecl]<void*, byte*, ulong, ulong*, gf_status> catalog;
+    public delegate* unmanaged[Cdecl]<void*, gf_utf8_view, gf_guest_operations*, ulong, byte*, ulong, ulong*, gf_status> inspect;
+    public delegate* unmanaged[Cdecl]<void*, ulong, gf_utf8_view, gf_utf8_view, gf_guest_operations*, ulong, gf_guest_call_result*, byte*, ulong, gf_status> begin;
+    public delegate* unmanaged[Cdecl]<void*, ulong, ulong, gf_guest_call_result*, byte*, ulong, gf_status> step;
+    public delegate* unmanaged[Cdecl]<void*, ulong, gf_status> cancel;
+    public delegate* unmanaged[Cdecl]<void*, uint*, gf_status> drained;
 }
 
 /// <summary>gf_settings_item (extensible, 32 bytes).</summary>

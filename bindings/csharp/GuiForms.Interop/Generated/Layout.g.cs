@@ -1231,17 +1231,45 @@ public static unsafe class Layout
             failures += expect(output, "gf_bindings_table.read_cell offset", (long)((byte*)&value.read_cell - start), 152);
         }
         {
+            gf_managed_diagnostics value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_managed_diagnostics size", sizeof(gf_managed_diagnostics), 248);
+            failures += expect(output, "gf_managed_diagnostics.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_managed_diagnostics.state offset", (long)((byte*)&value.state - start), 4);
+            failures += expect(output, "gf_managed_diagnostics.reason offset", (long)((byte*)&value.reason - start), 8);
+            failures += expect(output, "gf_managed_diagnostics.preempt_attempts offset", (long)((byte*)&value.preempt_attempts - start), 12);
+            failures += expect(output, "gf_managed_diagnostics.lifetime_ns offset", (long)((byte*)&value.lifetime_ns - start), 16);
+            failures += expect(output, "gf_managed_diagnostics.since_heartbeat_ns offset", (long)((byte*)&value.since_heartbeat_ns - start), 24);
+            failures += expect(output, "gf_managed_diagnostics.cpu_time_ns offset", (long)((byte*)&value.cpu_time_ns - start), 32);
+            failures += expect(output, "gf_managed_diagnostics.arena_bytes_in_use offset", (long)((byte*)&value.arena_bytes_in_use - start), 40);
+            failures += expect(output, "gf_managed_diagnostics.arena_bytes_peak offset", (long)((byte*)&value.arena_bytes_peak - start), 48);
+            failures += expect(output, "gf_managed_diagnostics.arena_bytes_committed offset", (long)((byte*)&value.arena_bytes_committed - start), 56);
+            failures += expect(output, "gf_managed_diagnostics.late_releases_dropped offset", (long)((byte*)&value.late_releases_dropped - start), 64);
+            failures += expect(output, "gf_managed_diagnostics.handles_held offset", (long)((byte*)&value.handles_held - start), 72);
+            failures += expect(output, "gf_managed_diagnostics.handles_refused offset", (long)((byte*)&value.handles_refused - start), 76);
+            failures += expect(output, "gf_managed_diagnostics.handles_closed_at_kill offset", (long)((byte*)&value.handles_closed_at_kill - start), 80);
+            failures += expect(output, "gf_managed_diagnostics.locks_broken offset", (long)((byte*)&value.locks_broken - start), 84);
+            failures += expect(output, "gf_managed_diagnostics.crash_code offset", (long)((byte*)&value.crash_code - start), 88);
+            failures += expect(output, "gf_managed_diagnostics.crash_address offset", (long)((byte*)&value.crash_address - start), 96);
+            failures += expect(output, "gf_managed_diagnostics.preempt_pc offset", (long)((byte*)&value.preempt_pc - start), 104);
+            failures += expect(output, "gf_managed_diagnostics.overrun_count offset", (long)((byte*)&value.overrun_count - start), 112);
+            failures += expect(output, "gf_managed_diagnostics.stack_sample_count offset", (long)((byte*)&value.stack_sample_count - start), 116);
+            failures += expect(output, "gf_managed_diagnostics.stack_sample offset", (long)((byte*)value.stack_sample - start), 120);
+        }
+        {
             gf_subsurface_content value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_subsurface_content size", sizeof(gf_subsurface_content), 40);
+            failures += expect(output, "gf_subsurface_content size", sizeof(gf_subsurface_content), 56);
             failures += expect(output, "gf_subsurface_content.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_subsurface_content.opaque offset", (long)((byte*)&value.opaque - start), 4);
             failures += expect(output, "gf_subsurface_content.build offset", (long)((byte*)&value.build - start), 8);
+            failures += expect(output, "gf_subsurface_content.deadline_ms offset", (long)((byte*)&value.deadline_ms - start), 40);
+            failures += expect(output, "gf_subsurface_content.heartbeat_ms offset", (long)((byte*)&value.heartbeat_ms - start), 48);
         }
         {
             gf_subsurfaces_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_subsurfaces_table size", sizeof(gf_subsurfaces_table), 48);
+            failures += expect(output, "gf_subsurfaces_table size", sizeof(gf_subsurfaces_table), 64);
             failures += expect(output, "gf_subsurfaces_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_subsurfaces_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_subsurfaces_table.set_content offset", (long)((byte*)&value.set_content - start), 8);
@@ -1249,6 +1277,8 @@ public static unsafe class Layout
             failures += expect(output, "gf_subsurfaces_table.state offset", (long)((byte*)&value.state - start), 24);
             failures += expect(output, "gf_subsurfaces_table.content_epoch offset", (long)((byte*)&value.content_epoch - start), 32);
             failures += expect(output, "gf_subsurfaces_table.failure offset", (long)((byte*)&value.failure - start), 40);
+            failures += expect(output, "gf_subsurfaces_table.set_termination_grace offset", (long)((byte*)&value.set_termination_grace - start), 48);
+            failures += expect(output, "gf_subsurfaces_table.managed_diagnostics offset", (long)((byte*)&value.managed_diagnostics - start), 56);
         }
         {
             gf_application_config value = default;
@@ -1630,31 +1660,12 @@ public static unsafe class Layout
         {
             gf_content_program value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_content_program size", sizeof(gf_content_program), 40);
+            failures += expect(output, "gf_content_program size", sizeof(gf_content_program), 56);
             failures += expect(output, "gf_content_program.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_content_program.opaque offset", (long)((byte*)&value.opaque - start), 4);
             failures += expect(output, "gf_content_program.run offset", (long)((byte*)&value.run - start), 8);
-        }
-        {
-            gf_hosted_options value = default;
-            byte* start = (byte*)&value;
-            failures += expect(output, "gf_hosted_options size", sizeof(gf_hosted_options), 64);
-            failures += expect(output, "gf_hosted_options.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
-            failures += expect(output, "gf_hosted_options.opaque offset", (long)((byte*)&value.opaque - start), 4);
-            failures += expect(output, "gf_hosted_options.executable offset", (long)((byte*)&value.executable - start), 8);
-            failures += expect(output, "gf_hosted_options.arguments offset", (long)((byte*)&value.arguments - start), 24);
-            failures += expect(output, "gf_hosted_options.argument_count offset", (long)((byte*)&value.argument_count - start), 32);
-            failures += expect(output, "gf_hosted_options.slot_bytes offset", (long)((byte*)&value.slot_bytes - start), 40);
-            failures += expect(output, "gf_hosted_options.start_timeout_ms offset", (long)((byte*)&value.start_timeout_ms - start), 48);
-            failures += expect(output, "gf_hosted_options.stop_grace_ms offset", (long)((byte*)&value.stop_grace_ms - start), 56);
-        }
-        {
-            gf_hosted_input_report value = default;
-            byte* start = (byte*)&value;
-            failures += expect(output, "gf_hosted_input_report size", sizeof(gf_hosted_input_report), 16);
-            failures += expect(output, "gf_hosted_input_report.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
-            failures += expect(output, "gf_hosted_input_report.connected offset", (long)((byte*)&value.connected - start), 4);
-            failures += expect(output, "gf_hosted_input_report.dropped offset", (long)((byte*)&value.dropped - start), 8);
+            failures += expect(output, "gf_content_program.deadline_ms offset", (long)((byte*)&value.deadline_ms - start), 40);
+            failures += expect(output, "gf_content_program.heartbeat_ms offset", (long)((byte*)&value.heartbeat_ms - start), 48);
         }
         {
             gf_content_text_line value = default;
@@ -1721,13 +1732,13 @@ public static unsafe class Layout
         {
             gf_content_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_content_table size", sizeof(gf_content_table), 368);
+            failures += expect(output, "gf_content_table size", sizeof(gf_content_table), 376);
             failures += expect(output, "gf_content_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_content_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_content_table.open_content offset", (long)((byte*)&value.open_content - start), 8);
             failures += expect(output, "gf_content_table.close_content offset", (long)((byte*)&value.close_content - start), 16);
             failures += expect(output, "gf_content_table.start_program offset", (long)((byte*)&value.start_program - start), 24);
-            failures += expect(output, "gf_content_table.start_hosted offset", (long)((byte*)&value.start_hosted - start), 32);
+            failures += expect(output, "gf_content_table.retired_start_hosted offset", (long)((byte*)&value.retired_start_hosted - start), 32);
             failures += expect(output, "gf_content_table.terminate offset", (long)((byte*)&value.terminate - start), 40);
             failures += expect(output, "gf_content_table.set_termination_grace offset", (long)((byte*)&value.set_termination_grace - start), 48);
             failures += expect(output, "gf_content_table.set_stale_interval offset", (long)((byte*)&value.set_stale_interval - start), 56);
@@ -1738,8 +1749,8 @@ public static unsafe class Layout
             failures += expect(output, "gf_content_table.set_status_caption offset", (long)((byte*)&value.set_status_caption - start), 96);
             failures += expect(output, "gf_content_table.set_semantics offset", (long)((byte*)&value.set_semantics - start), 104);
             failures += expect(output, "gf_content_table.program_running offset", (long)((byte*)&value.program_running - start), 112);
-            failures += expect(output, "gf_content_table.hosted_input offset", (long)((byte*)&value.hosted_input - start), 120);
-            failures += expect(output, "gf_content_table.hosted_support offset", (long)((byte*)&value.hosted_support - start), 128);
+            failures += expect(output, "gf_content_table.retired_hosted_input offset", (long)((byte*)&value.retired_hosted_input - start), 120);
+            failures += expect(output, "gf_content_table.retired_hosted_support offset", (long)((byte*)&value.retired_hosted_support - start), 128);
             failures += expect(output, "gf_content_table.sink_publish offset", (long)((byte*)&value.sink_publish - start), 136);
             failures += expect(output, "gf_content_table.sink_heartbeat offset", (long)((byte*)&value.sink_heartbeat - start), 144);
             failures += expect(output, "gf_content_table.sink_publish_semantics offset", (long)((byte*)&value.sink_publish_semantics - start), 152);
@@ -1769,6 +1780,7 @@ public static unsafe class Layout
             failures += expect(output, "gf_content_table.editor_caret_quad offset", (long)((byte*)&value.editor_caret_quad - start), 344);
             failures += expect(output, "gf_content_table.editor_selection_quads offset", (long)((byte*)&value.editor_selection_quads - start), 352);
             failures += expect(output, "gf_content_table.editor_composition_quads offset", (long)((byte*)&value.editor_composition_quads - start), 360);
+            failures += expect(output, "gf_content_table.program_diagnostics offset", (long)((byte*)&value.program_diagnostics - start), 368);
         }
         {
             gf_list_view_column value = default;
@@ -1908,6 +1920,40 @@ public static unsafe class Layout
             failures += expect(output, "gf_automation_table.unregister_inspect_section offset", (long)((byte*)&value.unregister_inspect_section - start), 144);
             failures += expect(output, "gf_automation_table.inspect_append offset", (long)((byte*)&value.inspect_append - start), 152);
             failures += expect(output, "gf_automation_table.reply_cancelled offset", (long)((byte*)&value.reply_cancelled - start), 160);
+        }
+        {
+            gf_guest_operations value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_guest_operations size", sizeof(gf_guest_operations), 8);
+            failures += expect(output, "gf_guest_operations.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_guest_operations.flags offset", (long)((byte*)&value.flags - start), 4);
+        }
+        {
+            gf_guest_call_result value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_guest_call_result size", sizeof(gf_guest_call_result), 24);
+            failures += expect(output, "gf_guest_call_result.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_guest_call_result.state offset", (long)((byte*)&value.state - start), 4);
+            failures += expect(output, "gf_guest_call_result.resume_after_ns offset", (long)((byte*)&value.resume_after_ns - start), 8);
+            failures += expect(output, "gf_guest_call_result.required offset", (long)((byte*)&value.required - start), 16);
+        }
+        {
+            gf_guest_automation_callbacks value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_guest_automation_callbacks size", sizeof(gf_guest_automation_callbacks), 88);
+            failures += expect(output, "gf_guest_automation_callbacks.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_guest_automation_callbacks.abi_major offset", (long)((byte*)&value.abi_major - start), 4);
+            failures += expect(output, "gf_guest_automation_callbacks.abi_minor offset", (long)((byte*)&value.abi_minor - start), 8);
+            failures += expect(output, "gf_guest_automation_callbacks.reserved offset", (long)((byte*)&value.reserved - start), 12);
+            failures += expect(output, "gf_guest_automation_callbacks.context offset", (long)((byte*)&value.context - start), 16);
+            failures += expect(output, "gf_guest_automation_callbacks.bind_instance offset", (long)((byte*)&value.bind_instance - start), 24);
+            failures += expect(output, "gf_guest_automation_callbacks.revision offset", (long)((byte*)&value.revision - start), 32);
+            failures += expect(output, "gf_guest_automation_callbacks.catalog offset", (long)((byte*)&value.catalog - start), 40);
+            failures += expect(output, "gf_guest_automation_callbacks.inspect offset", (long)((byte*)&value.inspect - start), 48);
+            failures += expect(output, "gf_guest_automation_callbacks.begin offset", (long)((byte*)&value.begin - start), 56);
+            failures += expect(output, "gf_guest_automation_callbacks.step offset", (long)((byte*)&value.step - start), 64);
+            failures += expect(output, "gf_guest_automation_callbacks.cancel offset", (long)((byte*)&value.cancel - start), 72);
+            failures += expect(output, "gf_guest_automation_callbacks.drained offset", (long)((byte*)&value.drained - start), 80);
         }
         {
             gf_settings_item value = default;
