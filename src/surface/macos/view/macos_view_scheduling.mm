@@ -534,6 +534,18 @@ void perform_forced_first_paint_on_main(void* context) {
         [self refreshOcclusion];
         return;
     }
+    if (_guest == YES) {
+        // A guest orders no window and activates nothing: its content,
+        // painted while transparent, is revealed in the embedder's window.
+        // first-frame-show: the first-frame gate releases this reveal.
+        _firstShowPhase = MacFirstShowPhase::ordered;
+        NSView* const content = _guestContent;
+        if (content != nil) {
+            content.alphaValue = 1.0;
+        }
+        [self noteGuestVisible:window.isVisible ? YES : NO];
+        return;
+    }
     // Ordered front below: the model keeps drawing until AppKit reports
     // the window visible (notifyOcclusion).
     _firstShowPhase = MacFirstShowPhase::ordered;

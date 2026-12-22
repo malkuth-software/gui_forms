@@ -44,6 +44,7 @@
 namespace gui_forms::host::linux_detail {
 class Runtime;
 class NativeWindow;
+class PortalFileChooser;
 // A position on the root window in X pixels (XTranslateCoordinates).
 struct X11RootPosition final {
   int x{};
@@ -337,6 +338,12 @@ protected:
   void withdraw_desktop_notification_impl(HostDesktopNotificationId notification_id) noexcept override;
 #endif
   HostDialogResult show_dialog_impl(const HostDialogRequest &request) override;
+#if defined(GUI_FORMS_GUEST_BUILD)
+  // A guest's file-open chooser, begun (NativeWindow::begin_portal_dialog)
+  // and ended through portal_dialog_ended.
+  HostServiceStatus begin_dialog_impl(const HostDialogRequest &request) override;
+  void portal_dialog_ended(const HostDialogResult &result) noexcept;
+#endif
   // A model's virtual dialog: the run's loop turns nested, as the retained
   // dialogs' loops do (linux_dialogs.cpp), until it settles or the window
   // closes.
@@ -529,6 +536,18 @@ public:
   // written non-zero, else the size the window opened with.
   [[nodiscard]] Size minimum_size() const noexcept;
   HostDialogResult dialog(const HostDialogRequest &request);
+  // A guest's file-open chooser: the XDG desktop portal's over the
+  // embedder's top-level window (linux_portal_file_chooser.hpp); its end
+  // reaches the services' portal_dialog_ended. Unsupported in a build
+  // without the bus or outside a guest build.
+  HostServiceStatus begin_portal_dialog(const HostDialogRequest &request);
+  // The X window and what is set on it before its first map, under
+  // `parent` at (x, y) (constructor; rebuild_guest_window).
+  void create_x_window(::Window parent, int x, int y, unsigned width, unsigned height, bool use_argb);
+  // A guest's window that went with its parent (guest_window_lost) made
+  // again under `parent`, unmapped, as detach leaves it; false when the
+  // server refused it.
+  [[nodiscard]] bool rebuild_guest_window(::Window parent);
   // The window's frame in desktop logical units: the client area at its
   // root position (desktop_logical_point over the run's monitors) and its
   // logical size, and the outer frame from _NET_FRAME_EXTENTS (device
@@ -583,6 +602,11 @@ public:
   // windows are released by Runtime::reclaim after they close.
   bool initial{true};
   ::Window xid{};
+  // A guest's window was destroyed with its parent (DestroyNotify): xid is
+  // 0 until LinuxGuestHost makes it again (rebuild_guest_window).
+  bool guest_window_lost{};
+  // A guest's file chooser, made by the first begin_portal_dialog.
+  std::shared_ptr<PortalFileChooser> portal_chooser;
   // The window's visual and depth, fixed at creation: the run's ARGB
   // visual for a window declared non-opaque when the server offers one
   // (`argb`), else the screen's default. `alpha_mask` is the pixel bits
@@ -795,9 +819,20 @@ struct RunWait final {
   int milliseconds{-1};
   bool active{};
 };
+// A guest's run (linux_guest.cpp): the embedder's connection names the
+// display, and `parent` is the embedder's window the guest's is a child of.
+struct RuntimeGuest final {
+  Display *embedder{};
+  ::Window parent{};
+};
 class Runtime final {
 public:
   Runtime();
+  // A guest's run: its own connection to the embedder's display (so that
+  // its events never enter the embedder's queue), no signal handlers, no
+  // desktop bus, no accessibility bridge, no locale modifiers, and its
+  // windows children of `parent`. Turned by guest_step, never by step.
+  explicit Runtime(const RuntimeGuest &embedder);
   Runtime(const Runtime &) = delete;
   Runtime &operator=(const Runtime &) = delete;
   Runtime(Runtime &&) = delete;
@@ -814,6 +849,17 @@ public:
                                     HostWindowId window_id = {},
                                     bool initial = true);
   void step(int maximum_wait = -1);
+  // A guest's turn (linux_guest.cpp): woken work, the queued events and
+  // the windows' service, never a wait; the wait until the next turn
+  // (negative: none scheduled; the connection and the wake pipe still
+  // wake it).
+  RunWait guest_step();
+  // The descriptor of the bus a guest's file chooser holds, which the
+  // embedder's loop watches while it is held; -1 without one.
+  [[nodiscard]] int guest_bus_descriptor() const noexcept;
+  // The guest's parent (Runtime(RuntimeGuest)), 0 for a run of its own.
+  ::Window guest_parent{};
+  bool guest{};
   // The parts of a turn a nested loop (the XDND source's drag) repeats so
   // the program keeps running under it.
   //
@@ -970,6 +1016,8 @@ public:
 #endif
 
 private:
+  // The constructors' shared part, once `display` is open.
+  void start();
   // Writes `bytes` to the requestor's `property` for `request` (by INCR
   // above 64 KiB); false when the transfer table is full or the requestor
   // is gone, and the request is refused.

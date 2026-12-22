@@ -856,6 +856,14 @@ HostServiceStatus Services::start_drag_impl(std::uint64_t session_id, const Host
 HostDialogResult Services::show_dialog_impl(const HostDialogRequest &request) {
   return window_.dialog(request);
 }
+#if defined(GUI_FORMS_GUEST_BUILD)
+HostServiceStatus Services::begin_dialog_impl(const HostDialogRequest &request) {
+  return window_.begin_portal_dialog(request);
+}
+void Services::portal_dialog_ended(const HostDialogResult &result) noexcept {
+  end_dialog(result);
+}
+#endif
 bool Services::run_nested_turns_impl(NestedTurnCondition settled, const void *context) {
   while (!settled(context) && !window_.closed) {
         window_.runtime.step();

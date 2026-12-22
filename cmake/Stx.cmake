@@ -172,6 +172,8 @@ else()
         # ABI library, whose shared object needs position-independent code.
         -DSTXLIB_STATE_SHARED=OFF
         ${GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS}
+        # A guest build's STXlib state is private to its module (cmake/Guest.cmake).
+        ${GUI_FORMS_GUEST_STX_ARGUMENTS}
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON
         "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
         "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}")
@@ -362,6 +364,7 @@ if(NOT _gui_stxlib_state_type STREQUAL "STATIC_LIBRARY")
                         "STXlib's state statically into each module (stx's cmake/Stxlib.cmake: "
                         "STXLIB_STATE_SHARED OFF; cmake/Stx.cmake passes it when it builds the package)")
 endif()
+gui_forms_guest_check_stxlib_state()
 find_package(stx_zlib CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_png CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_raster3d CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")

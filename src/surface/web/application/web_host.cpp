@@ -1,6 +1,7 @@
 // The browser host's program half (web_surface_host.hpp): the canvas as the
 // window manager's surface, and the public entry points (web_host.hpp).
 #include "../../../core/collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../../../host/web/application/web_surface_host.hpp"
 #include "../../../host/web/fonts/sealed_pages_web.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
@@ -49,7 +50,7 @@ std::filesystem::path web_fonts_directory() {
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     std::filesystem::path directory("/gui_forms/fonts");
 #else
-    const char* override_path = std::getenv("GUI_FORMS_FONT_DIR");
+    const char* override_path = gui_forms::detail::environment_value("GUI_FORMS_FONT_DIR");
     std::filesystem::path directory =
         override_path != nullptr && override_path[0] != '\0' ? std::filesystem::path(override_path)
                                                              : std::filesystem::path("/gui_forms/fonts");

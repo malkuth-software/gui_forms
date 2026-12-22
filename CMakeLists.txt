@@ -109,6 +109,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # The high-integrity configuration settles the options below before they are
 # declared, and refuses a configure that contradicts it (cmake/HighIntegrity.cmake).
 include(cmake/HighIntegrity.cmake)
+# The guest configuration (GUIForms::Guest, docs/user/guest-ui.md) settles its
+# options the same way (cmake/Guest.cmake).
+include(cmake/Guest.cmake)
 
 # The tests live in malkuth-software/gui_forms_tests and build against the
 # test cache this tree describes (cmake/TestCache.cmake, tools/test_cache.py).
@@ -2323,47 +2326,13 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         find_library(GUI_FORMS_USERNOTIFICATIONS UserNotifications REQUIRED)
         set(_gf_user_notifications ${GUI_FORMS_USERNOTIFICATIONS})
     endif()
+    # The host's sources (cmake/MacosHostSources.cmake), shared with a guest
+    # module's own copy (cmake/Guest.cmake).
+    include(cmake/MacosHostSources.cmake)
     add_library(gui_forms_host_macos STATIC
-        src/surface/macos/application/macos_host.mm
-        src/surface/macos/application/macos_application_run.mm
-        src/surface/macos/application/macos_host_start.mm
-        src/surface/macos/application/macos_identity_icon.mm
-        src/surface/macos/application/macos_window_delegates.mm
-        src/surface/macos/application/macos_window_requests.mm
-        src/surface/macos/application/macos_main_work.mm
-        src/surface/macos/application/macos_values.mm
-        src/surface/macos/application/macos_bundled_fonts.mm
-        src/surface/macos/application/macos_splashscreen.mm
-        src/host/macos/application/live_surface_damage.cpp
-        src/surface/macos/view/macos_view.mm
-        src/surface/macos/view/macos_view_scheduling.mm
-        src/surface/macos/view/macos_view_drawing.mm
-        src/surface/macos/view/macos_view_input.mm
-        src/surface/macos/view/macos_touch_source.mm
-        src/host/touch/touch_contact_rules.cpp
-        src/host/touch/touch_digitizer.cpp
-        src/host/touch/touch_glass_mapping.cpp
-        src/host/touch/touch_hid_descriptor.cpp
-        src/host/touch/touch_surface_routes.cpp
-        src/surface/macos/view/macos_view_accessibility.mm
-        src/surface/macos/view/macos_view_diagnostics.mm
-        src/surface/macos/accessibility/macos_accessibility_element.mm
-        src/surface/macos/accessibility/macos_accessibility_text.mm
-        src/surface/macos/application/application_menu.mm
-        src/surface/macos/services/appkit_host_services.mm
-        src/surface/macos/services/appkit_clipboard_image.mm
-        src/surface/macos/services/appkit_printing.mm
-        src/surface/macos/services/appkit_status_items.mm
-        src/surface/macos/compositor/macos_compositor.mm
-        src/host/macos/locale/icu_date_pattern.cpp
+        ${GUI_FORMS_MACOS_HOST_SOURCES}
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>
     )
-    # The user's locale (CoreFoundation), which a high-integrity build does
-    # not read (cmake/HighIntegrity.cmake).
-    if(NOT GUI_FORMS_HIGH_INTEGRITY)
-        target_sources(gui_forms_host_macos PRIVATE src/surface/macos/locale/macos_locale.cpp)
-        target_sources(gui_forms_host_macos PRIVATE src/surface/macos/services/appkit_desktop_notifications.mm)
-    endif()
     target_include_directories(gui_forms_host_macos PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/host/macos
     )
@@ -2504,6 +2473,13 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
             src/host/linux/settings/desktop_bus_parse.cpp
             src/surface/linux/services/linux_desktop_bus.cpp
             src/surface/linux/settings/desktop_bus_watch.cpp)
+        # A guest's file-open chooser: the XDG desktop portal's
+        # (cmake/Guest.cmake).
+        if(GUI_FORMS_GUEST)
+            target_sources(gui_forms_host_linux PRIVATE
+                src/host/linux/services/portal_file_chooser_parse.cpp
+                src/surface/linux/services/linux_portal_file_chooser.cpp)
+        endif()
         target_link_libraries(gui_forms_host_linux PRIVATE stxlib::dbus)
         target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_DBUS=1)
     endif()
@@ -2738,6 +2714,10 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
         src/host/windows/input/windows_manipulation_rules.cpp
         src/host/touch/touch_contact_rules.cpp
     )
+    # The guest's X11 host (cmake/Guest.cmake).
+    if(GUI_FORMS_GUEST)
+        target_sources(gui_forms_host_linux PRIVATE src/surface/linux/application/linux_guest.cpp)
+    endif()
     target_include_directories(gui_forms_windows_host_objects PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/host/windows)
     target_compile_definitions(gui_forms_windows_host_objects PRIVATE ${GUI_FORMS_WINDOWS_DEFINITIONS})
     target_link_libraries(gui_forms_windows_host_objects PRIVATE gui_forms_core gui_forms_skia gui_forms_text_engine)
@@ -4009,6 +3989,39 @@ foreach(_gf_target IN LISTS _gf_targets)
         gui_forms_use_library_allocator(${_gf_target})
     endif()
 endforeach()
+
+# GUIForms::Guest (cmake/Guest.cmake, docs/user/guest-ui.md): GUI.Forms as a
+# guest UI, a static library an embedder links into its own module with
+# gui_forms_guest_module. It holds GuestSurface and the module's guest
+# bookkeeping, and links the engine and the one desktop host of the platform,
+# whose guest half is compiled in a guest build only.
+if(GUI_FORMS_GUEST)
+    # The host: Windows' and X11's are linked from their libraries; macOS'
+    # is compiled into each module (gui_forms_guest_module), with the
+    # module's own Objective-C class prefix.
+    set(_gf_guest_host "")
+    foreach(_gf_candidate IN ITEMS gui_forms_host_windows gui_forms_host_linux)
+        if(TARGET ${_gf_candidate})
+            set(_gf_guest_host ${_gf_candidate})
+        endif()
+    endforeach()
+    if(_gf_guest_host STREQUAL "" AND NOT TARGET gui_forms_host_macos)
+        message(FATAL_ERROR "GUI_FORMS_GUEST needs a desktop host (Windows, macOS or X11)")
+    endif()
+    add_library(gui_forms_guest STATIC
+        src/host/guest/guest_surface.cpp
+        src/host/guest/guest_module.cpp)
+    add_library(GUIForms::Guest ALIAS gui_forms_guest)
+    set_target_properties(gui_forms_guest PROPERTIES EXPORT_NAME Guest OUTPUT_NAME gui_forms_guest)
+    target_include_directories(gui_forms_guest PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_compile_features(gui_forms_guest PUBLIC cxx_std_20)
+    target_compile_definitions(gui_forms_guest PUBLIC GUI_FORMS_GUEST_BUILD=1)
+    target_link_libraries(gui_forms_guest
+        PUBLIC ${_gf_guest_host} gui_forms_controls gui_forms_skia gui_forms_core GUIForms::Threading
+               stxlib::state)
+endif()
 
 # The demonstrators: every program that runs its window through a desktop host
 # library directly (host::run_macos, run_windows, run_linux). tools/ci_build.py

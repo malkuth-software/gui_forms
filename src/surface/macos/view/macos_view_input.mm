@@ -33,6 +33,26 @@ static Modifier modifiers_for(NSEventModifierFlags flags) {
     return result;
 }
 
+// Whether a key types text for the input method (a guest's other keys go
+// back to the embedder): no Command or Control held, and a first
+// character that is printable, not a control character (Tab, Return,
+// Escape, Backspace) and not one of AppKit's function-key characters
+// (U+F700 to U+F8FF: arrows, Home, F1 and the rest).
+static bool key_types_text(NSEvent* event) {
+    const NSEventModifierFlags chord = NSEventModifierFlagCommand | NSEventModifierFlagControl;
+    if ((event.modifierFlags & chord) != 0) {
+        return false;
+    }
+    NSString* const characters = event.characters;
+    if (characters == nil || characters.length == 0) {
+        return false;
+    }
+    const unichar first = [characters characterAtIndex:0];
+    const bool control = first < 0x20 || first == 0x7f;
+    const bool function_key = first >= 0xf700 && first <= 0xf8ff;
+    return !control && !function_key;
+}
+
 static PointerButton button_for(NSInteger button_number) {
     if (button_number == 0) {
         return PointerButton::primary;
@@ -675,7 +695,15 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
     const bool handled = [self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_event_nanoseconds(event)].handled;
     if (!handled) {
-        [self interpretKeyEvents:@[event]];
+        // A guest's key that types no text (Tab, Escape, Return, a function
+        // or navigation key, a Command or Control chord) goes back to the
+        // embedder through the responder chain; text still reaches the
+        // input method.
+        if (_guest == YES && !key_types_text(event)) {
+            [self.nextResponder keyDown:event];
+        } else {
+            [self interpretKeyEvents:@[event]];
+        }
     }
     [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
@@ -686,8 +714,11 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
     input.physical_key = physical_key_for(event.keyCode);
     input.scan_code = event.keyCode;
     input.modifiers = modifiers_for(event.modifierFlags);
-    static_cast<void>([self dispatchHostPayload:std::move(input)
-                               timestampNanoseconds:host_event_nanoseconds(event)]);
+    const bool handled = [self dispatchHostPayload:std::move(input)
+                               timestampNanoseconds:host_event_nanoseconds(event)].handled;
+    if (!handled && _guest == YES && !key_types_text(event)) {
+        [self.nextResponder keyUp:event];
+    }
     [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
@@ -900,6 +931,12 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
 - (void)takeTouchFocus {
     NSWindow* const window = self.window;
     if (window == nil) {
+        return;
+    }
+    // A guest changes neither the application nor the embedder's window
+    // order: it takes the keyboard inside its window only.
+    if (_guest == YES) {
+        [window makeFirstResponder:self];
         return;
     }
     if (!NSApp.active) {

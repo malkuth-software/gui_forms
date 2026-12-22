@@ -1,4 +1,5 @@
 #include "windows_drag_drop.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
 #include <shellapi.h>
@@ -504,7 +505,7 @@ private:
 // GUI_FORMS_TRACE_DROP set: each call OLE makes on a window's drop target,
 // and what the window answered, as one line on standard error. Read once.
 bool drop_traced() noexcept {
-    static const bool traced = std::getenv("GUI_FORMS_TRACE_DROP") != nullptr;
+    static const bool traced = gui_forms::detail::environment_value("GUI_FORMS_TRACE_DROP") != nullptr;
     return traced;
 }
 

@@ -5,6 +5,7 @@
 // reports are kept at their place.
 
 #include "../../collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -61,7 +62,7 @@ bool retained_presenting_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return true;
 #else
-    const bool immediate = std::getenv("GUI_FORMS_IMMEDIATE_PRESENTING") != nullptr;
+    const bool immediate = gui_forms::detail::environment_value("GUI_FORMS_IMMEDIATE_PRESENTING") != nullptr;
     return !immediate;
 #endif
 }

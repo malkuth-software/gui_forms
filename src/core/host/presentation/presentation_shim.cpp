@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "presentation_shim.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -168,7 +169,7 @@ std::string_view present_policy_value() noexcept {
     // presents on the copy path.
     return {};
 #else
-    const char* const value = std::getenv("GUI_FORMS_PRESENT");
+    const char* const value = gui_forms::detail::environment_value("GUI_FORMS_PRESENT");
     if (value == nullptr) {
         return {};
     }

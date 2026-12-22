@@ -1,6 +1,7 @@
 #include "../../core/collections/array.hpp"
 #include "gui_forms/components/open_file_dialog/open_file_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "../file_dialog/file_dialog_support.hpp"
 #include "gui_forms/window.hpp"
@@ -98,6 +99,55 @@ HostOpenFileDialogRequest OpenFileDialog::request() const {
     return built;
 }
 
+// One show's or begin's context: the dialog and its presence, the window
+// and its lifetime (the host's loop, the file_ok handlers and the time a
+// begun dialog runs may dispose or destroy either; an expired one ends the
+// call without touching it). A begun dialog's receiver too: the services
+// hold it weakly and the dialog holds it (receiver_) while it runs.
+class OpenFileDialog::Receiver final : public HostDialogReceiver {
+public:
+    Receiver(OpenFileDialog& dialog, Window& owner)
+        : dialog_(&dialog), presence_(dialog.presence_), owner_(&owner),
+          window_(detail::SurfaceLifetimeAccess::observe(owner)) {}
+
+    void dialog_ended(const HostDialogResult& result) noexcept override {
+        detail::call_failing_fast("open_file_dialog.dialog_ended", &Receiver::answer, *this, result);
+    }
+
+    // The begun dialog's end: taken as show_dialog takes it, then raised.
+    void answer(const HostDialogResult& result) {
+        if (presence_.expired()) {
+            return;
+        }
+        OpenFileDialog& dialog = *dialog_;
+        dialog.showing_ = false;
+        // The services' caller holds this receiver through the call.
+        dialog.receiver_.reset();
+        bool again = false;
+        DialogResult ended = dialog.take_answer(result, *this, again);
+        if (presence_.expired()) {
+            return;
+        }
+        if (again) {
+            if (dialog.begin_on(*owner_)) {
+                return;
+            }
+            if (presence_.expired()) {
+                return;
+            }
+            ended = DialogResult::none;
+        }
+        const FileDialogEnded raised{ended};
+        // The tail: nothing of the dialog is used after its handlers.
+        detail::call_out_last(dialog.dialog_ended_, raised);
+    }
+
+    OpenFileDialog* dialog_;
+    std::weak_ptr<Presence> presence_;
+    Window* owner_;
+    std::weak_ptr<detail::WindowLifetime> window_;
+};
+
 DialogResult OpenFileDialog::show_dialog(Window& owner) {
     if (!is_alive()) {
         throw std::logic_error("GUI.Forms cannot show a disposed OpenFileDialog");
@@ -106,12 +156,8 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
     if (showing_) {
         throw std::logic_error("GUI.Forms cannot show an OpenFileDialog that is already showing");
     }
-    // The host's modal loop and the file_ok handlers may dispose or destroy
-    // this dialog and its window; both are observed, and an absent one ends
-    // the call without touching it.
-    const std::weak_ptr<Presence> presence = presence_;
-    const std::weak_ptr<detail::WindowLifetime> window_lifetime = detail::SurfaceLifetimeAccess::observe(owner);
-    const detail::ShowingScope showing(showing_, presence);
+    const Receiver context(*this, owner);
+    const detail::ShowingScope showing(showing_, context.presence_);
     std::string owner_id{};
     const Control::Ptr root = owner.root();
     if (root) {
@@ -129,49 +175,105 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
         host_request.owner_id = owner_id;
         host_request.payload = payload;
         const HostDialogResult answer = (*services).show_dialog(host_request);
-        if (presence.expired()) {
+        if (context.presence_.expired()) {
             return DialogResult::cancel;
         }
-        status_ = answer.status;
-        if (!answer.status.accepted()) {
-            return DialogResult::none;
-        }
-        // HostServices has checked that an accepted answer to an open request
-        // carries paths, one unless several were allowed.
-        const HostPathDialogResult* const paths = std::get_if<HostPathDialogResult>(&answer.payload);
-        if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) {
-            return DialogResult::cancel;
-        }
-        if (!is_alive() || !detail::window_alive(window_lifetime)) {
-            return DialogResult::cancel;
-        }
-        // The raise owns the payload's view of the answer's paths.
-        const detail::BorrowScope raise;
-        const std::span<const std::string> chosen((*paths).paths.data(), (*paths).paths.size());
-        FileDialogOk ok{raise.lend_view(chosen), false};
-        if (!detail::call_out(detail::CallOutCaller::of(*this), file_ok_, ok) || presence.expired() || !is_alive()) {
-            return DialogResult::cancel;
-        }
-        if (!ok.cancel) {
-            file_names_ = (*paths).paths;
-            const std::size_t* const chosen_filter = (*paths).chosen_filter.value();
-            if (chosen_filter != nullptr) {
-                filter_index = *chosen_filter;
-            }
-            return DialogResult::ok;
-        }
-        // A cancelled file_ok shows the dialog again, while its window lives.
-        if (!detail::window_alive(window_lifetime)) {
-            return DialogResult::cancel;
+        bool again = false;
+        const DialogResult result = take_answer(answer, context, again);
+        if (!again) {
+            return result;
         }
     }
+}
+
+bool OpenFileDialog::begin_dialog(Window& owner) {
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot show a disposed OpenFileDialog");
+    }
+    owner.verify_access("OpenFileDialog::begin_dialog");
+    if (showing_) {
+        throw std::logic_error("GUI.Forms cannot show an OpenFileDialog that is already showing");
+    }
+    const bool begun = begin_on(owner);
+    return begun;
+}
+
+bool OpenFileDialog::begin_on(Window& owner) {
+    HostServices* const services = owner.host_services();
+    if (services == nullptr) {
+        status_ = {HostServiceError::unsupported};
+        return false;
+    }
+    std::string owner_id{};
+    const Control::Ptr root = owner.root();
+    if (root) {
+        owner_id.assign((*root).stable_id().value());
+    }
+    HostDialogRequest host_request;
+    host_request.request_id = detail::take_dialog_request_id();
+    host_request.owner_id = owner_id;
+    host_request.payload = request();
+    const std::shared_ptr<Receiver> receiver = gui_forms::detail::make_library_shared<Receiver>(*this, owner);
+    const std::weak_ptr<Presence> presence = presence_;
+    receiver_ = receiver;
+    showing_ = true;
+    // It may end before begin_dialog returns (outside a guest; Windows), and
+    // its handlers may destroy this dialog.
+    const HostServiceStatus begun = (*services).begin_dialog(host_request, receiver);
+    if (presence.expired()) {
+        return begun.accepted();
+    }
+    if (!begun.accepted()) {
+        status_ = begun;
+        showing_ = false;
+        receiver_.reset();
+        return false;
+    }
+    return true;
+}
+
+DialogResult OpenFileDialog::take_answer(const HostDialogResult& answer, const Receiver& context, bool& again) {
+    again = false;
+    status_ = answer.status;
+    if (!answer.status.accepted()) {
+        return DialogResult::none;
+    }
+    // HostServices has checked that an accepted answer to an open request
+    // carries paths, one unless several were allowed.
+    const HostPathDialogResult* const paths = std::get_if<HostPathDialogResult>(&answer.payload);
+    if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) {
+        return DialogResult::cancel;
+    }
+    if (!is_alive() || !detail::window_alive(context.window_)) {
+        return DialogResult::cancel;
+    }
+    // The raise owns the payload's view of the answer's paths.
+    const detail::BorrowScope raise;
+    const std::span<const std::string> chosen((*paths).paths.data(), (*paths).paths.size());
+    FileDialogOk ok{raise.lend_view(chosen), false};
+    if (!detail::call_out(detail::CallOutCaller::of(*this), file_ok_, ok) || context.presence_.expired() ||
+        !is_alive()) {
+        return DialogResult::cancel;
+    }
+    if (!ok.cancel) {
+        file_names_ = (*paths).paths;
+        const std::size_t* const chosen_filter = (*paths).chosen_filter.value();
+        if (chosen_filter != nullptr) {
+            filter_index = *chosen_filter;
+        }
+        return DialogResult::ok;
+    }
+    // A cancelled file_ok shows the dialog again, while its window lives.
+    again = detail::window_alive(context.window_);
+    return DialogResult::cancel;
 }
 
 namespace {
 
 // The events OpenFileDialog adds to those of Component, in declaration order.
-constexpr stx::Array<InteractionDeclaration, 1> open_file_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> open_file_dialog_interactions{{
     {.name = "file_ok", .payload = "FileDialogOk", .mutable_payload = true},
+    {.name = "dialog_ended", .payload = "FileDialogEnded", .mutable_payload = false},
 }};
 
 } // namespace

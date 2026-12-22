@@ -1,6 +1,7 @@
 // The framebuffer host (framebuffer_host.hpp): STXlib's display surface as
 // the window manager's surface.
 #include "framebuffer_host.hpp"
+#include "gui_forms/detail/environment.hpp"
 
 #include "../../core/collections/array.hpp"
 #include "../../core/failure/fail_fast.hpp"
@@ -60,7 +61,7 @@ std::string_view environment_text(const char* const name) {
     static_cast<void>(name);
     return std::string_view{};
 #else
-    const char* const value = std::getenv(name);
+    const char* const value = gui_forms::detail::environment_value(name);
     if (value == nullptr) {
         return std::string_view{};
     }
