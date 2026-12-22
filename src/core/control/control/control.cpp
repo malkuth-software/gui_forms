@@ -73,6 +73,7 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "../../diagnostics/stack_text/stack_text.hpp"
 #include <stxlib/threads.hpp>
+#include <stxlib/tracing_marks.hpp>
 
 namespace gui_forms {
 
@@ -2413,7 +2414,7 @@ double Control::snap_text_baseline(double logical_baseline) const noexcept {
     return gui_forms::snap_text_baseline(logical_baseline, surface_scale());
 }
 
-const Theme& Control::effective_theme() const noexcept {
+STXLIB_UNTRACED const Theme& Control::effective_theme() const noexcept {
     const Theme& chosen = chosen_theme();
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     if (facts == nullptr || chosen.supports((*facts).presentation.colour_scheme)) {
@@ -2428,7 +2429,7 @@ const Theme& Control::effective_theme() const noexcept {
 // window's theme override (SurfaceRoot::set_theme_override: the window's
 // theme alone), else its application theme, read now, as the topmost
 // ancestor shares this control's surface root.
-const Theme& Control::chosen_theme() const noexcept {
+STXLIB_UNTRACED const Theme& Control::chosen_theme() const noexcept {
     const Theme* const nearest = inherited_values().theme_override;
     if (nearest != nullptr) {
         return *nearest;
@@ -5643,7 +5644,7 @@ CursorKind Control::effective_cursor() const noexcept {
 }
 
 // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
-const Control::InheritedValues& Control::inherited_values() const noexcept {
+STXLIB_UNTRACED const Control::InheritedValues& Control::inherited_values() const noexcept {
     InheritedValues& kept = detail::tracker::granted_by_tree(*this).values;
     const std::uint64_t now = current_inherited_generation();
     // The kept values are a copy, so they are used only while current and
@@ -5705,7 +5706,7 @@ bool Control::effectively_enabled() const noexcept {
     return usable;
 }
 
-bool Control::eligible_for_input() const noexcept {
+STXLIB_UNTRACED bool Control::eligible_for_input() const noexcept {
     return attached_root() != nullptr && !initialization_blocked() &&
            effectively_visible() && effectively_enabled();
 }

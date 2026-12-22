@@ -1,6 +1,8 @@
 #include "pixel_kernel.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
+#include <stxlib/tracing_marks.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -168,7 +170,7 @@ std::uint8_t to_byte(double value) noexcept {
     return byte;
 }
 
-void store(const PartRasterView& destination, std::size_t offset, const Unit& unit) noexcept {
+STXLIB_UNTRACED void store(const PartRasterView& destination, std::size_t offset, const Unit& unit) noexcept {
     destination.pixels[offset] = to_byte(unit.blue);
     destination.pixels[offset + 1U] = to_byte(unit.green);
     destination.pixels[offset + 2U] = to_byte(unit.red);

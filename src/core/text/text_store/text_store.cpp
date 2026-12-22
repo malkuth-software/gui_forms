@@ -6,6 +6,7 @@
 #include "../unicode/unicode_grapheme_data.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/tracing_marks.hpp>
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -692,7 +693,7 @@ Utf8Offset TextStore::previous_grapheme_boundary(Utf8Offset position) const {
   return Utf8Offset(grapheme_boundaries_[index.value() - 1U]);
 }
 
-Utf8Range TextStore::grapheme_range(GraphemeIndex grapheme) const {
+STXLIB_UNTRACED Utf8Range TextStore::grapheme_range(GraphemeIndex grapheme) const {
   if (grapheme >= grapheme_count()) {
     ++rejected_position_query_count_;
     throw std::out_of_range("GUI.Forms grapheme index has no cluster");

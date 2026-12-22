@@ -85,6 +85,21 @@ else()
 endif()
 add_subdirectory("${GUI_FORMS_STX_SOURCE_DIR}/stx_skia" stx_skia)
 
+# Left out of the trace: files whose functions each handle a few bytes or one
+# row and are called millions of times a run (counted over the Gallery's
+# pages). Their time is their caller's.
+if(GUI_FORMS_COMPILER_TRACES)
+    set_property(SOURCE "${GUI_FORMS_STX_SOURCE_DIR}/stx_zlib/src/inflate.cpp"
+        "${GUI_FORMS_STX_SOURCE_DIR}/stx_zlib/src/checksum.cpp"
+        TARGET_DIRECTORY stx_zlib APPEND PROPERTY COMPILE_OPTIONS -fno-stx-trace)
+    if(TARGET stx_skia)
+        set(_stx_skia_rows SkBlitter SkBlitter_ARGB32 SkBlitRow_D32 SkScan_AAAPath)
+        list(TRANSFORM _stx_skia_rows PREPEND "${GUI_FORMS_STX_SOURCE_DIR}/stx_skia/skia/src/core/")
+        list(TRANSFORM _stx_skia_rows APPEND .cpp)
+        set_property(SOURCE ${_stx_skia_rows} TARGET_DIRECTORY stx_skia APPEND PROPERTY COMPILE_OPTIONS -fno-stx-trace)
+    endif()
+endif()
+
 # The stx source's data the GUI.Forms build and its packages read: the
 # markdown corpus, and every licence file packaging/licenses.json names under
 # $STX, at its path in the stx source (gui_forms_devkit's package_programs.py and tools/package_notices.py read them there

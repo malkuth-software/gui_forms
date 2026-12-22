@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <stxlib/tracing_marks.hpp>
 #include <cstdint>
 
 // The texture generators' noise (part_generator.hpp; owner, 2026-11-30:
@@ -62,7 +63,7 @@ struct CellSpan final {
 // pixel's own hash scaled by the cell's side, the deviation the pixel's
 // average of 1 / cell² cells has. A non-positive or non-finite cell reads
 // as one pixel.
-[[nodiscard]] inline double lattice_grain(std::uint32_t x, std::uint32_t y, double cell, std::uint32_t seed) noexcept {
+STXLIB_UNTRACED [[nodiscard]] inline double lattice_grain(std::uint32_t x, std::uint32_t y, double cell, std::uint32_t seed) noexcept {
     const double side = std::isfinite(cell) && cell > 0.0 ? cell : 1.0;
     if (!(side > 1.0)) {
         const double fine = (unit_noise(x, y, seed) - 0.5) * side;

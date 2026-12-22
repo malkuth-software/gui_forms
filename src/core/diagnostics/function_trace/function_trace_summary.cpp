@@ -42,6 +42,10 @@ void tally_thread(const stxlib::trace::TraceEvent* const events, const std::size
     std::uint64_t wait_began{0U};
     for (std::size_t index = 0U; index < count; ++index) {
         const stxlib::trace::TraceEvent& event = events[index];
+        // Until the wait ends, what runs is the wait itself.
+        if (wait_began != 0U && event.kind != stxlib::trace::TraceEventKind::resumed) {
+            continue;
+        }
         if (event.kind == stxlib::trace::TraceEventKind::entered) {
             open.push_back(OpenCall{event.function, event.ticks, 0U, 0U});
             continue;

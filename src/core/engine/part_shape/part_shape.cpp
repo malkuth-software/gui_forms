@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <span>
 #include <stxlib/optional.hpp>
+#include <stxlib/tracing_marks.hpp>
 
 // The same inputs give the same distances and coverage on every host: no
 // fused multiply-add (T2 plan, "Numerics"); sqrt is exact in IEEE 754.
@@ -65,7 +66,7 @@ PartCornerRadii part_corner_radii(PartShape shape, Rect box) noexcept {
     return square;
 }
 
-double shape_signed_distance(PartShape shape, Rect box, Point point) noexcept {
+STXLIB_UNTRACED double shape_signed_distance(PartShape shape, Rect box, Point point) noexcept {
     const double centre_x = box.x + box.width * 0.5;
     const double centre_y = box.y + box.height * 0.5;
     const double dx = point.x - centre_x;

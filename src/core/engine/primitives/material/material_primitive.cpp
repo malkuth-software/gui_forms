@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
+#include <stxlib/tracing_marks.hpp>
 #include <algorithm>
 #include <limits>
 #include <array>
@@ -1761,7 +1762,7 @@ double ramp_level_between(std::uint32_t from, std::uint32_t to, std::uint64_t ke
 // interpolate_gradient gives, or kept between bytes for the dither
 // (StopEncoding). The ends and equal colours are the stops' bytes exactly; a
 // zero alpha sum is transparent black.
-Unit ramp_colour(const MaterialRamp& ramp, double t, double coverage, StopEncoding encoding) noexcept {
+STXLIB_UNTRACED Unit ramp_colour(const MaterialRamp& ramp, double t, double coverage, StopEncoding encoding) noexcept {
     std::size_t next = 1U;
     while (next + 1U < ramp.count && t > ramp.stops[next].offset) {
         next = next + 1U;
@@ -1839,7 +1840,7 @@ double stucco_position(std::span<const GradientStop> stops, double t, std::size_
     return result;
 }
 
-Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::size_t x, std::size_t y,
+STXLIB_UNTRACED Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::size_t x, std::size_t y,
                  double centre_x, double centre_y, double coverage) noexcept {
     switch (fill.kind) {
     case MaterialFillKind::solid: {
@@ -2083,7 +2084,7 @@ double box_coverage(const MaterialLook& look, std::int64_t x, std::int64_t y, do
     return coverage;
 }
 
-Unit material_pixel(const MaterialLook& look, const MaterialImages& images, const OuterIntegrals& integrals,
+STXLIB_UNTRACED Unit material_pixel(const MaterialLook& look, const MaterialImages& images, const OuterIntegrals& integrals,
                     std::int64_t x, std::int64_t y) noexcept {
     Unit result{};
     const double centre_x = static_cast<double>(x) + 0.5;
