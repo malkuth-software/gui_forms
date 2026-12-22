@@ -2698,6 +2698,10 @@ Related types
 
       Overrides ``SubSurfaceContent::apply_update``: Called on the sub-surface's thread with the update a configuration carried, after the configuration is applied and before its input, posted work and flush: the frame published at that content epoch shows the update. An exception stops the sub-surface as failed. The base ignores updates.
 
+   .. cpp:function:: ContentExecution execution() const override
+
+      With a provider, the program's code runs here: a ManagedThread. Without one only GUI.Forms' own drawing does: a GUI.Forms thread (content_execution.hpp).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: DataGridViewCellsLineRange final
@@ -2843,7 +2847,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   The sub-surface half of virtual mode on a cell region (threaded sub-surfaces decision 3(a): a model the sub-surface's thread owns): the application's model of the rows' text, moved to the region's thread with its content (DataGridView::set_cells_text_provider) and called only there, once per snapshot that has provided cells. The UI thread then neither asks DataGridViewCellValueProvider::cell_value nor raises cell_formatting for those cells; it still does for the cells semantics, the editor and the application read through the grid. The provider is released on the region's thread when its sub-surface stops.
+   The sub-surface half of virtual mode on a cell region (threaded sub-surfaces decision 3(a): a model the sub-surface's thread owns): the application's model of the rows' text, moved to the region's thread with its content (DataGridView::set_cells_text_provider) and called only there, once per snapshot that has provided cells. It is the program's code, so a region with a provider runs on a ManagedThread (DataGridViewCellsContent::execution): a provider that hangs or faults kills the region, never the application. The UI thread then neither asks DataGridViewCellValueProvider::cell_value nor raises cell_formatting for those cells; it still does for the cells semantics, the editor and the application read through the grid. The provider is released on the region's thread when its sub-surface stops.
 
 
    .. rubric:: Extension points

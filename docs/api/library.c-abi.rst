@@ -143,7 +143,7 @@ Types
    * - :cpp:class:`gf_callback <gf_callback>`
      - A callback the caller lends the library: invoke is called with context and the event; release, which may be null, is called with context once the library will not call invoke again (see Callbacks above).
    * - :cpp:class:`gf_callback_failure <gf_callback_failure>`
-     - A failure a client's callback reports (since 1.11, dispatch.callback_failed).
+     - A failure a client's callback reports (since 1.13, dispatch.callback_failed).
    * - :cpp:class:`gf_card_class <gf_card_class>`
      - A class table for Card (GF_CLASS_CARD): header.segment_count is 1.
    * - :cpp:class:`gf_check_box_class <gf_check_box_class>`
@@ -270,16 +270,18 @@ Types
      - A class table for GaugeBase (GF_CLASS_GAUGE_BASE): header.segment_count is 2.
    * - :cpp:class:`gf_group_box_class <gf_group_box_class>`
      - A class table for GroupBox (GF_CLASS_GROUP_BOX): header.segment_count is 1.
+   * - :cpp:class:`gf_guest_automation_callbacks <gf_guest_automation_callbacks>`
+     -  
+   * - :cpp:class:`gf_guest_call_result <gf_guest_call_result>`
+     - What begin and step report.
+   * - :cpp:class:`gf_guest_operations <gf_guest_operations>`
+     -  
    * - :cpp:class:`gf_help_table <gf_help_table>`
      - GF_TABLE_HELP (since 1.2; roadmap row 3.7): a help book system's viewer, popup, F1 resolution and What's This mode.
    * - :cpp:class:`gf_host_capabilities <gf_host_capabilities>`
      - The host's report.
    * - :cpp:class:`gf_host_table <gf_host_table>`
      - GF_TABLE_HOST: the platform host's services.
-   * - :cpp:class:`gf_hosted_input_report <gf_hosted_input_report>`
-     - The input channel to a surface's hosted program, an output record (the caller sets struct_size): connected is 1 while the process runs and is connected; dropped counts the forwarded events it could not take.
-   * - :cpp:class:`gf_hosted_options <gf_hosted_options>`
-     - A hosted program (start_hosted), an input record: struct_size at least its 1.4 size, opaque 0 or 1.
    * - :cpp:class:`gf_label_class <gf_label_class>`
      - A class table for Label (GF_CLASS_LABEL): header.segment_count is 1.
    * - :cpp:class:`gf_layout_transaction <gf_layout_transaction>`
@@ -306,6 +308,8 @@ Types
      - A rectangle in logical units: its top-left corner and its size.
    * - :cpp:class:`gf_logical_size <gf_logical_size>`
      - A size in logical units.
+   * - :cpp:class:`gf_managed_diagnostics <gf_managed_diagnostics>`
+     - What the supervisor recorded about a ManagedThread's run (C++ stxlib::ManagedThreadDiagnostics), an output record (the caller sets struct_size; the library writes no more than it); since 1.12.
    * - :cpp:class:`gf_masked_text_box_hooks <gf_masked_text_box_hooks>`
      - MaskedTextBox's raisers (GF_CLASS_MASKED_TEXT_BOX).
    * - :cpp:class:`gf_material_panel_class <gf_material_panel_class>`
@@ -897,7 +901,7 @@ Types
 
    .. cpp:function:: bool carries_failures() const noexcept
 
-      Whether the library carries failures (C ABI 1.11).
+      Whether the library carries failures (C ABI 1.13).
 
 
    .. rubric:: Methods
@@ -981,6 +985,18 @@ Types
 
       The negotiated :cpp:class:`gf_content_table <gf_content_table>` the methods call.
 
+   .. cpp:function:: gf_status retired_start_hosted() const noexcept
+
+      Slot 3 is retired: it was start_hosted (hosted content, removed before the 1.0.9 promise). It takes nothing and always returns GF_STATUS_REMOVED; the slot number is never reused. Calls ``gf_content_table.retired_start_hosted``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status retired_hosted_input() const noexcept
+
+      Slots 14 and 15 are retired: they were hosted_input and hosted_support (hosted content, removed before the 1.0.9 promise). Each takes nothing and always returns GF_STATUS_REMOVED; the slot numbers are never reused. Calls ``gf_content_table.retired_hosted_input``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status retired_hosted_support() const noexcept
+
+      Calls ``gf_content_table.retired_hosted_support``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
 
    .. rubric:: Methods
 
@@ -994,7 +1010,7 @@ Types
 
    .. cpp:function:: gf_status open_content(gf_object surface, uint32_t opaque, gf_content_sink* sink) const noexcept
 
-      Opens a new channel on surface and gives its sink, revoking any earlier channel (and stopping a running program, bounded). opaque is 0 or 1. The status becomes waiting. A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND. Calls ``gf_content_table.open_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Opens a new channel on surface and gives its sink, revoking any earlier channel (and stopping a running program, bounded). opaque is 0 or 1. The status becomes waiting. A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND. A raw frame channel: the library runs none of the caller's code for it, so no ManagedThread is involved; a frozen producer leaves the surface stale. Calls ``gf_content_table.open_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status close_content(gf_object surface) const noexcept
 
@@ -1003,10 +1019,6 @@ Types
    .. cpp:function:: gf_status start_program(gf_object surface, const gf_content_program* program) const noexcept
 
       Opens a new channel and runs program on a thread of its own. The library takes program->run only when this returns GF_STATUS_OK. Calls ``gf_content_table.start_program``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status start_hosted(gf_object surface, const gf_hosted_options* options) const noexcept
-
-      Starts a hosted program and forwards the surface's input to it (the section above). GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit. Calls ``gf_content_table.start_hosted``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status terminate(gf_object surface) const noexcept
 
@@ -1031,14 +1043,6 @@ Types
    .. cpp:function:: gf_status program_running(gf_object surface, uint32_t* running) const noexcept
 
       1 while a program the surface started has not been reaped. Calls ``gf_content_table.program_running``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status hosted_input(gf_object surface, gf_hosted_input_report* report) const noexcept
-
-      The surface's hosted input channel; not connected and zero dropped without hosted content. Calls ``gf_content_table.hosted_input``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
-
-   .. cpp:function:: gf_status hosted_support(gf_hosted_support* support) const noexcept
-
-      Whether hosted content exists here. Any thread. Calls ``gf_content_table.hosted_support``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status sink_publish(gf_content_sink sink, const gf_content_frame* frame, gf_content_publish_result* result) const noexcept
 
@@ -1102,7 +1106,7 @@ Types
 
    .. cpp:function:: gf_status editor_open_frames(gf_object editor, uint32_t opaque, gf_content_sink* sink) const noexcept
 
-      Opens the channel the editor's frames are published through and gives its sink, revoking any earlier one. opaque is 0 or 1. Calls ``gf_content_table.editor_open_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Opens the channel the editor's frames are published through and gives its sink, revoking any earlier one. opaque is 0 or 1. A raw frame channel, as open_content's. Calls ``gf_content_table.editor_open_frames``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status editor_caret_rectangle(gf_object editor, uint32_t* present, gf_logical_rect* rectangle) const noexcept
 
@@ -1155,6 +1159,10 @@ Types
    .. cpp:function:: gf_status editor_composition_quads(gf_object editor, gf_content_quad* buffer, uint64_t capacity, uint64_t* required) const noexcept
 
       Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged. Calls ``gf_content_table.editor_composition_quads``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status program_diagnostics(gf_object surface, gf_managed_diagnostics* diagnostics) const noexcept
+
+      (since 1.12) The ManagedThread diagnostics of the surface's program, or of the last one reaped while there is none (state GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the caller's, at least its 1.12 size. UI thread. Calls ``gf_content_table.program_diagnostics``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status set_termination_grace(gf_object surface, uint64_t milliseconds) const noexcept
 
@@ -1641,19 +1649,19 @@ Types
 
    .. cpp:function:: gf_status callback_failed(gf_callback_failure* failure) const noexcept
 
-      Reports that the running callback failed (since 1.11). Called inside the callback, on its thread, after the client caught its exception; the callback then returns at once. With GF_STATUS_OK the library has taken failure and set its report; with any other status it has not, and the client lets its exception go on, which ends the process with a report. The function changes no error detail. Calls ``gf_dispatch_table.callback_failed``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Reports that the running callback failed (since 1.13). Called inside the callback, on its thread, after the client caught its exception; the callback then returns at once. With GF_STATUS_OK the library has taken failure and set its report; with any other status it has not, and the client lets its exception go on, which ends the process with a report. The function changes no error detail. Calls ``gf_dispatch_table.callback_failed``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status take_callback_failure(const void* owner, void** exception, uint64_t* report) const noexcept
 
-      Gives back the failure of the library call that returned last on this thread (since 1.11): exception becomes the caller's, and report, which may be null, the report's number. The next library call on the thread drops a failure not taken. The function changes no error detail. Calls ``gf_dispatch_table.take_callback_failure``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Gives back the failure of the library call that returned last on this thread (since 1.13): exception becomes the caller's, and report, which may be null, the report's number. The next library call on the thread drops a failure not taken. The function changes no error detail. Calls ``gf_dispatch_table.take_callback_failure``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status write_failure_report(uint64_t report) const noexcept
 
-      Writes report to standard error (since 1.11): the exception's type and message, the control and event of the callback that failed, the call it went to and the stack at callback_failed. For a client's terminate handler. The library keeps the last reports only. Calls ``gf_dispatch_table.write_failure_report``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Writes report to standard error (since 1.13): the exception's type and message, the control and event of the callback that failed, the call it went to and the stack at callback_failed. For a client's terminate handler. The library keeps the last reports only. Calls ``gf_dispatch_table.write_failure_report``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status failure_route(gf_failure_route* route) const noexcept
 
-      Where a failure of the running callback would go (since 1.11), so a client can offer it to a handler of its own before an event loop ends. Calls ``gf_dispatch_table.failure_route``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Where a failure of the running callback would go (since 1.13), so a client can offer it to a handler of its own before an event loop ends. Calls ``gf_dispatch_table.failure_route``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -4049,7 +4057,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   A failure a client's callback reports (since 1.11, dispatch.callback_failed). The library keeps exception and never looks at it. It gives exception back through take_callback_failure to a caller that names the same owner, or calls drop with it once, on the thread that lets it go; drop must not fail and must not call callback_failed. type and message are for the report; either may be empty, and both are copied.
+   A failure a client's callback reports (since 1.13, dispatch.callback_failed). The library keeps exception and never looks at it. It gives exception back through take_callback_failure to a caller that names the same owner, or calls drop with it once, on the thread that lets it go; drop must not fail and must not call callback_failed. type and message are for the report; either may be empty, and both are copied.
 
 
    .. rubric:: Methods
@@ -4404,7 +4412,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   A content program (start_program), an input record: struct_size at least its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first frame), run as the section above describes.
+   A content program (start_program), an input record: struct_size at least its 1.4 size, opaque 0 or 1 (the placeholder's promise until the first frame), run as the section above describes. Its thread is a ManagedThread (since 1.12): killed (GF_CONTENT_STATUS_KILLED) at a termination past its grace or once its budget runs out, crashed (GF_CONTENT_STATUS_CRASHED) on a fault. deadline_ms and heartbeat_ms (since 1.12; a record of the 1.4 size, 40 bytes, has none) are the budget, zero for none: killed once deadline_ms passed since the start, or heartbeat_ms passed without a frame or heartbeat published.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -4417,6 +4425,14 @@ Types
    .. cpp:member:: gf_callback run
 
       runs the program on a thread of its own
+
+   .. cpp:member:: uint64_t deadline_ms
+
+      (since 1.12) the run's deadline; zero none
+
+   .. cpp:member:: uint64_t heartbeat_ms
+
+      (since 1.12) the longest between frames or heartbeats; zero none
 
 .. cpp:namespace:: 0
 
@@ -4567,7 +4583,7 @@ Types
 
    .. cpp:member:: gf_status (*open_content)(gf_object surface, uint32_t opaque, gf_content_sink* sink)
 
-      Opens a new channel on surface and gives its sink, revoking any earlier channel (and stopping a running program, bounded). opaque is 0 or 1. The status becomes waiting. A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND.
+      Opens a new channel on surface and gives its sink, revoking any earlier channel (and stopping a running program, bounded). opaque is 0 or 1. The status becomes waiting. A surface that is not a content_surface gives GF_STATUS_WRONG_HANDLE_KIND. A raw frame channel: the library runs none of the caller's code for it, so no ManagedThread is involved; a frozen producer leaves the surface stale.
 
    .. cpp:member:: gf_status (*close_content)(gf_object surface)
 
@@ -4577,9 +4593,9 @@ Types
 
       Opens a new channel and runs program on a thread of its own. The library takes program->run only when this returns GF_STATUS_OK.
 
-   .. cpp:member:: gf_status (*start_hosted)(gf_object surface, const gf_hosted_options* options)
+   .. cpp:member:: gf_status (*retired_start_hosted)(void)
 
-      Starts a hosted program and forwards the surface's input to it (the section above). GF_STATUS_INVALID_ARGUMENT for an executable that is not an absolute path or a slot size over the limit.
+      Slot 3 is retired: it was start_hosted (hosted content, removed before the 1.0.9 promise). It takes nothing and always returns GF_STATUS_REMOVED; the slot number is never reused.
 
    .. cpp:member:: gf_status (*terminate)(gf_object surface)
 
@@ -4621,13 +4637,11 @@ Types
 
       1 while a program the surface started has not been reaped.
 
-   .. cpp:member:: gf_status (*hosted_input)(gf_object surface, gf_hosted_input_report* report)
+   .. cpp:member:: gf_status (*retired_hosted_input)(void)
 
-      The surface's hosted input channel; not connected and zero dropped without hosted content.
+      Slots 14 and 15 are retired: they were hosted_input and hosted_support (hosted content, removed before the 1.0.9 promise). Each takes nothing and always returns GF_STATUS_REMOVED; the slot numbers are never reused.
 
-   .. cpp:member:: gf_status (*hosted_support)(gf_hosted_support* support)
-
-      Whether hosted content exists here. Any thread.
+   .. cpp:member:: gf_status (*retired_hosted_support)(void)
 
    .. cpp:member:: gf_status (*sink_publish)(gf_content_sink sink, const gf_content_frame* frame, gf_content_publish_result* result)
 
@@ -4691,7 +4705,7 @@ Types
 
    .. cpp:member:: gf_status (*editor_open_frames)(gf_object editor, uint32_t opaque, gf_content_sink* sink)
 
-      Opens the channel the editor's frames are published through and gives its sink, revoking any earlier one. opaque is 0 or 1.
+      Opens the channel the editor's frames are published through and gives its sink, revoking any earlier one. opaque is 0 or 1. A raw frame channel, as open_content's.
 
    .. cpp:member:: gf_status (*editor_caret_rectangle)(gf_object editor, uint32_t* present, gf_logical_rect* rectangle)
 
@@ -4744,6 +4758,10 @@ Types
    .. cpp:member:: gf_status (*editor_composition_quads)(gf_object editor, gf_content_quad* buffer, uint64_t capacity, uint64_t* required)
 
       Requires not_null(required) and (not_null(buffer) or capacity == 0), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails buffer_too_small (code: the buffer holds fewer quads than there are), unchanged.
+
+   .. cpp:member:: gf_status (*program_diagnostics)(gf_object surface, gf_managed_diagnostics* diagnostics)
+
+      (since 1.12) The ManagedThread diagnostics of the surface's program, or of the last one reaped while there is none (state GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the caller's, at least its 1.12 size. UI thread.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -6015,7 +6033,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   GF_TABLE_DISPATCH: work for the UI thread. Posted callbacks run in the order they were posted, while a window runs or at run_pending. Since 1.11 the table also carries a callback's failure back to the client. A failure belongs to the innermost library call the thread is inside: an ordinary call finishes its work and returns GF_STATUS_CALLBACK_FAILED, and windows.run and windows.show_modal end first. A call that fails for a reason of its own keeps its own status, and the failure can still be taken. A sub-surface, a content program, an audio stream or a model tool whose callback fails on a thread with no call under way ends or refuses alone; the next call about that object returns the failure. A call keeps its first failure and drops later ones.
+   GF_TABLE_DISPATCH: work for the UI thread. Posted callbacks run in the order they were posted, while a window runs or at run_pending. Since 1.13 the table also carries a callback's failure back to the client. A failure belongs to the innermost library call the thread is inside: an ordinary call finishes its work and returns GF_STATUS_CALLBACK_FAILED, and windows.run and windows.show_modal end first. A call that fails for a reason of its own keeps its own status, and the failure can still be taken. A sub-surface, a content program, an audio stream or a model tool whose callback fails on a thread with no call under way ends or refuses alone; the next call about that object returns the failure. A call keeps its first failure and drops later ones.
 
 
    .. rubric:: Methods
@@ -6030,19 +6048,19 @@ Types
 
    .. cpp:member:: gf_status (*callback_failed)(gf_callback_failure* failure)
 
-      Reports that the running callback failed (since 1.11). Called inside the callback, on its thread, after the client caught its exception; the callback then returns at once. With GF_STATUS_OK the library has taken failure and set its report; with any other status it has not, and the client lets its exception go on, which ends the process with a report. The function changes no error detail.
+      Reports that the running callback failed (since 1.13). Called inside the callback, on its thread, after the client caught its exception; the callback then returns at once. With GF_STATUS_OK the library has taken failure and set its report; with any other status it has not, and the client lets its exception go on, which ends the process with a report. The function changes no error detail.
 
    .. cpp:member:: gf_status (*take_callback_failure)(const void* owner, void** exception, uint64_t* report)
 
-      Gives back the failure of the library call that returned last on this thread (since 1.11): exception becomes the caller's, and report, which may be null, the report's number. The next library call on the thread drops a failure not taken. The function changes no error detail.
+      Gives back the failure of the library call that returned last on this thread (since 1.13): exception becomes the caller's, and report, which may be null, the report's number. The next library call on the thread drops a failure not taken. The function changes no error detail.
 
    .. cpp:member:: gf_status (*write_failure_report)(uint64_t report)
 
-      Writes report to standard error (since 1.11): the exception's type and message, the control and event of the callback that failed, the call it went to and the stack at callback_failed. For a client's terminate handler. The library keeps the last reports only.
+      Writes report to standard error (since 1.13): the exception's type and message, the control and event of the callback that failed, the call it went to and the stack at callback_failed. For a client's terminate handler. The library keeps the last reports only.
 
    .. cpp:member:: gf_status (*failure_route)(gf_failure_route* route)
 
-      Where a failure of the running callback would go (since 1.11), so a client can offer it to a handler of its own before an event loop ends.
+      Where a failure of the running callback would go (since 1.13), so a client can offer it to a handler of its own before an event loop ends.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -6841,6 +6859,105 @@ Types
 
 .. cpp:namespace:: 0
 
+.. cpp:struct:: gf_guest_automation_callbacks
+
+   ``#include <gui_forms/c/gf_abi_guest.h>`` (:src:`source <include/gui_forms/c/gf_abi_guest.h>`)
+
+
+   .. rubric:: Methods
+
+   .. cpp:member:: gf_status (*bind_instance)(void* context, uint64_t instance_id)
+
+      The host's numeric ID for this guest, given once when the host registers it; GF_STATUS_INVALID_STATE for a second, different ID, GF_STATUS_INVALID_ARGUMENT for 0.
+
+   .. cpp:member:: gf_status (*revision)(void* context, uint64_t* revision)
+
+      The catalog's revision: changes whenever the catalog does.
+
+   .. cpp:member:: gf_status (*catalog)(void* context, char* buffer, uint64_t capacity, uint64_t* required)
+
+      The catalog, one JSON object: {"instance", "revision", "attached", "tools": [{"name", "title", "description", "input_schema", "access": "read_only"\|"acting", "destructive", "settles"}]}.
+
+   .. cpp:member:: gf_status (*inspect)(void* context, gf_utf8_view arguments_json, const gf_guest_operations* operations, uint64_t now_ns, char* buffer, uint64_t capacity, uint64_t* required)
+
+      The built-in inspect tool, answered at once (it never waits): the reply as begin's. now_ns as begin's.
+
+   .. cpp:member:: gf_status (*begin)(void* context, uint64_t request, gf_utf8_view tool, gf_utf8_view arguments_json, const gf_guest_operations* operations, uint64_t now_ns, gf_guest_call_result* result, char* buffer, uint64_t capacity)
+
+      Starts the call request of tool with arguments_json (one object, or empty for none) under operations. A finished call's reply is written into buffer: {"instance", "generation", "request", "ok", then "text", "structured" and "images" ([{"mime_type", "base64"}]) when ok, or "error", "message", "hint", "detail" and "text" when not}. GF_STATUS_INVALID_STATE for a request in flight, GF_STATUS_REMOVED when no root is attached. now_ns is the embedder's clock, in nanoseconds from any fixed origin and never going back: the guest keeps the call's time (its waits, its settling, resume_after_ns) by it alone and reads no clock of its own.
+
+   .. cpp:member:: gf_status (*step)(void* context, uint64_t request, uint64_t now_ns, gf_guest_call_result* result, char* buffer, uint64_t capacity)
+
+      Steps the call request at now_ns (as begin's); a finished one is delivered as begin's. GF_STATUS_NOT_FOUND for a request not in flight, GF_STATUS_REMOVED for one a detach revoked (said once, then not found).
+
+   .. cpp:member:: gf_status (*cancel)(void* context, uint64_t request)
+
+      Ends the call request; nothing for one not in flight.
+
+   .. cpp:member:: gf_status (*drained)(void* context, uint32_t* drained)
+
+      1 into drained when no call is in flight or awaiting delivery.
+
+   .. cpp:member:: uint32_t struct_size
+
+      the bytes the guest filled; the embedder calls no slot past them
+
+   .. cpp:member:: uint32_t abi_major
+
+      the guest's GF_ABI_MAJOR; another major than the embedder's is refused
+
+   .. cpp:member:: uint32_t abi_minor
+
+      the guest's GF_ABI_MINOR
+
+   .. cpp:member:: uint32_t reserved
+
+      zero
+
+   .. cpp:member:: void* context
+
+      the guest's own, passed to every slot
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_guest_call_result
+
+   ``#include <gui_forms/c/gf_abi_guest.h>`` (:src:`source <include/gui_forms/c/gf_abi_guest.h>`)
+
+   What begin and step report. required is the reply's bytes (0 while pending); resume_after_ns is how long until the call wants its next step (pending only).
+
+   .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the guest writes no more
+
+   .. cpp:member:: gf_guest_call_state state
+
+      PENDING or FINISHED
+
+   .. cpp:member:: uint64_t resume_after_ns
+
+      pending: when to step again, from now
+
+   .. cpp:member:: uint64_t required
+
+      finished: the reply's bytes
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_guest_operations
+
+   ``#include <gui_forms/c/gf_abi_guest.h>`` (:src:`source <include/gui_forms/c/gf_abi_guest.h>`)
+
+   .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the guest reads no more
+
+   .. cpp:member:: gf_guest_operation_flags flags
+
+      READ, ACT, DESTRUCTIVE, IMAGES, HOST_WIDE
+
+.. cpp:namespace:: 0
+
 .. cpp:struct:: gf_help_table
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
@@ -7000,66 +7117,6 @@ Types
    .. cpp:member:: uint32_t abi_minor
 
       the library's minor, set by gf_abi_get_table
-
-.. cpp:namespace:: 0
-
-.. cpp:struct:: gf_hosted_input_report
-
-   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
-
-   The input channel to a surface's hosted program, an output record (the caller sets struct_size): connected is 1 while the process runs and is connected; dropped counts the forwarded events it could not take.
-
-   .. cpp:member:: uint32_t struct_size
-
-      the caller's sizeof this record; the library reads or writes no more
-
-   .. cpp:member:: uint32_t connected
-
-      1 while the process runs and is connected
-
-   .. cpp:member:: uint64_t dropped
-
-      forwarded events it could not take
-
-.. cpp:namespace:: 0
-
-.. cpp:struct:: gf_hosted_options
-
-   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
-
-   A hosted program (start_hosted), an input record: struct_size at least its 1.4 size, opaque 0 or 1. executable is the program's absolute path (UTF-8; it is not looked up on PATH), arguments its argument_count arguments after its name (at most GF_HOSTED_MAXIMUM_ARGUMENTS). slot_bytes is each frame slot's size (zero: 32 MiB; at most GF_CONTENT_MAXIMUM_FRAME_BYTES); start_timeout_ms how long the program may take to connect (zero: 5000); stop_grace_ms how long a stopped program may take to exit before it is killed (zero: 100; keep it below the surface's termination grace). Both times at most GF_CONTENT_MAXIMUM_WAIT_MS.
-
-   .. cpp:member:: uint32_t struct_size
-
-      the caller's sizeof this record; the library reads or writes no more
-
-   .. cpp:member:: uint32_t opaque
-
-      0 or 1: whether the program's frames are opaque
-
-   .. cpp:member:: gf_utf8_view executable
-
-      the program's absolute path, UTF-8; PATH is not searched
-
-   .. cpp:member:: const gf_utf8_view* arguments
-
-      its arguments after its name
-
-   .. cpp:member:: uint64_t argument_count
-
-      at most GF_HOSTED_MAXIMUM_ARGUMENTS
-
-   .. cpp:member:: uint64_t slot_bytes
-
-      each frame slot's size; zero takes 32 MiB
-
-   .. cpp:member:: uint64_t start_timeout_ms
-
-      how long the program may take to connect; zero takes 5000
-
-   .. cpp:member:: uint64_t stop_grace_ms
-
-      how long a stopped program may take to exit; zero takes 100
 
 .. cpp:namespace:: 0
 
@@ -7419,6 +7476,98 @@ Types
    .. cpp:member:: double height
 
       the vertical extent
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_managed_diagnostics
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+   What the supervisor recorded about a ManagedThread's run (C++ stxlib::ManagedThreadDiagnostics), an output record (the caller sets struct_size; the library writes no more than it); since 1.12. Times are nanoseconds; the lifetime is to the end, or to now while running.
+
+   .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; the library reads or writes no more
+
+   .. cpp:member:: gf_managed_state state
+
+      where the run is
+
+   .. cpp:member:: gf_managed_reason reason
+
+      why it left running
+
+   .. cpp:member:: uint32_t preempt_attempts
+
+      preempts sent before the run was taken back
+
+   .. cpp:member:: uint64_t lifetime_ns
+
+      from the start to the end, or to now
+
+   .. cpp:member:: uint64_t since_heartbeat_ns
+
+      from the last heartbeat to the end, or to now
+
+   .. cpp:member:: uint64_t cpu_time_ns
+
+      CPU time the thread used, as the host last reported it
+
+   .. cpp:member:: uint64_t arena_bytes_in_use
+
+      bytes its arena handed out and holds now
+
+   .. cpp:member:: uint64_t arena_bytes_peak
+
+      the most its arena ever held
+
+   .. cpp:member:: uint64_t arena_bytes_committed
+
+      pages its arena committed
+
+   .. cpp:member:: uint64_t late_releases_dropped
+
+      releases into its arena after the reclaim
+
+   .. cpp:member:: uint32_t handles_held
+
+      handles it has open now
+
+   .. cpp:member:: uint32_t handles_refused
+
+      opens refused: the ledger was full
+
+   .. cpp:member:: uint32_t handles_closed_at_kill
+
+      handles the kill closed
+
+   .. cpp:member:: uint32_t locks_broken
+
+      locks the kill or crash broke
+
+   .. cpp:member:: int64_t crash_code
+
+      the host's code: a signal number or an NTSTATUS
+
+   .. cpp:member:: uint64_t crash_address
+
+      the faulting address
+
+   .. cpp:member:: uint64_t preempt_pc
+
+      the program counter at the preempt or the crash
+
+   .. cpp:member:: uint32_t overrun_count
+
+      blocking calls past their budget
+
+   .. cpp:member:: uint32_t stack_sample_count
+
+      entries of stack_sample written
+
+   .. cpp:member:: uint64_t stack_sample[16]
+
+      GF_MANAGED_STACK_SAMPLE_CAPACITY return addresses at the preempt or crash
 
 .. cpp:namespace:: 0
 
@@ -9607,7 +9756,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   A sub-surface's content. The caller sets struct_size to sizeof(gf_subsurface_content). build is invoked once, on the sub-surface's thread, with sender zero and the name "build"; it creates the content's root control there and hands it over with subsurfaces.set_root before it returns. Its release runs on the sub-surface's thread after that invoke, or on the UI thread when the content never started (replaced first, or its host destroyed first). opaque is 1 when the content covers its whole region with opaque pixels (the window then copies its frames instead of blending them), else 0.
+   A sub-surface's content. The caller sets struct_size to sizeof(gf_subsurface_content). build is invoked once, on the sub-surface's thread, with sender zero and the name "build"; it creates the content's root control there and hands it over with subsurfaces.set_root before it returns. Its release runs on the sub-surface's thread after that invoke, or on the UI thread when the content never started (replaced first, or its host destroyed first). opaque is 1 when the content covers its whole region with opaque pixels (the window then copies its frames instead of blending them), else 0. The sub-surface's thread is a ManagedThread (since 1.12): content that does not honor a stop within the termination grace, that faults, or that outlives its budget is killed and its thread reclaimed (GF_SUBSURFACE_STATE_KILLED, GF_SUBSURFACE_STATE_CRASHED). deadline_ms and heartbeat_ms (since 1.12; a record of the 1.1 size, 40 bytes, has none) are its budget, zero for none: killed once deadline_ms passed since the start, or heartbeat_ms passed without a turn of the sub-surface's loop.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -9620,6 +9769,14 @@ Types
    .. cpp:member:: gf_callback build
 
       invoked once on the sub-surface's thread to create the root
+
+   .. cpp:member:: uint64_t deadline_ms
+
+      (since 1.12) the run's deadline; zero none
+
+   .. cpp:member:: uint64_t heartbeat_ms
+
+      (since 1.12) the longest a loop turn may take; zero none
 
 .. cpp:namespace:: 0
 
@@ -9651,6 +9808,14 @@ Types
    .. cpp:member:: gf_status (*failure)(gf_object host, char* buffer, uint64_t capacity, uint64_t* required)
 
       Why the sub-surface failed (GF_SUBSURFACE_STATE_FAILED), as text; empty in every other state. UI thread.
+
+   .. cpp:member:: gf_status (*set_termination_grace)(gf_object host, uint64_t milliseconds)
+
+      (since 1.11) How long a stop of the host's sub-surface (a null or new content, leaving the window, disposal) waits for its thread before abandoning it (default 250), at most GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS; longer ones are lowered. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread.
+
+   .. cpp:member:: gf_status (*managed_diagnostics)(gf_object host, gf_managed_diagnostics* diagnostics)
+
+      (since 1.12) The ManagedThread diagnostics of the host's sub-surface, or of the last one stopped while there is none (state GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the caller's, at least its 1.12 size. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread.
 
    .. cpp:member:: uint32_t struct_size
 
@@ -10042,7 +10207,7 @@ Types
 
 .. cpp:struct:: gf_utf8_view
 
-   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+   ``#include <gui_forms/c/gf_abi_basic.h>`` (:src:`source <include/gui_forms/c/gf_abi_basic.h>`)
 
    gf_utf8_view (C ABI 1) borrows size bytes of UTF-8 text, not terminated; the callee copies what it keeps.
 
@@ -10436,7 +10601,7 @@ Types
 
    .. cpp:member:: gf_status (*run)(gf_object window_or_root, const gf_run_options* options)
 
-      Runs window, a window from create that has not run, or root, a control with no parent that the run makes a window for, and runs the event loop until the window closes. The callbacks' sender is the object given. options.width and height, when not zero, resize the window. GF_STATUS_INVALID_STATE while another run is under way. GF_STATUS_INVALID_ARGUMENT for a window the run refuses, with a message naming the reason (for a client size below the minimum, both sizes). Once admitted, a run ends a window from create whatever its result: after a refusal by the run (INVALID_ARGUMENT, UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a new one to try again. Only the INVALID_STATE refusal leaves it. GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback of the run reported a failure: the window then closed, "closing" could not keep it open, and "closed" was called.
+      Runs window, a window from create that has not run, or root, a control with no parent that the run makes a window for, and runs the event loop until the window closes. The callbacks' sender is the object given. options.width and height, when not zero, resize the window. GF_STATUS_INVALID_STATE while another run is under way. GF_STATUS_INVALID_ARGUMENT for a window the run refuses, with a message naming the reason (for a client size below the minimum, both sizes). Once admitted, a run ends a window from create whatever its result: after a refusal by the run (INVALID_ARGUMENT, UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a new one to try again. Only the INVALID_STATE refusal leaves it. GF_STATUS_CALLBACK_FAILED (since 1.13) after a callback of the run reported a failure: the window then closed, "closing" could not keep it open, and "closed" was called.
 
    .. cpp:member:: gf_status (*request_close)(gf_object window_or_root)
 
@@ -10464,7 +10629,7 @@ Types
 
    .. cpp:member:: gf_status (*show_modal)(gf_object root, const gf_owned_window_options* options, gf_dialog_result_code* result)
 
-      Opens a window over root, a control with no parent and not in a window, owned by options.owner, and runs a nested event loop until it closes (since 1.2): the run's other windows refuse the user's input meanwhile, while posted work, events of other sources, timers and repaint continue in every window. A dialog result other than none set on the window (a button's dialog_result, the window's own) asks it to close; its closing callback may cancel. Returns once the window has closed and its closed callback has run, with result its dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one). When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run. GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback the loop ran reported a failure: this window alone then closed, and the run goes on. A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop; GF_STATUS_INVALID_STATE when root has a parent or a window or its stable id is taken; result may be null. Nothing is opened on a refusal.
+      Opens a window over root, a control with no parent and not in a window, owned by options.owner, and runs a nested event loop until it closes (since 1.2): the run's other windows refuse the user's input meanwhile, while posted work, events of other sources, timers and repaint continue in every window. A dialog result other than none set on the window (a button's dialog_result, the window's own) asks it to close; its closing callback may cancel. Returns once the window has closed and its closed callback has run, with result its dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one). When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run. GF_STATUS_CALLBACK_FAILED (since 1.13) after a callback the loop ran reported a failure: this window alone then closed, and the run goes on. A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop; GF_STATUS_INVALID_STATE when root has a parent or a window or its stable id is taken; result may be null. Nothing is opened on a refusal.
 
    .. cpp:member:: gf_status (*show_owned)(gf_object root, const gf_owned_window_options* options)
 
@@ -11675,6 +11840,10 @@ Types
 
       Why the sub-surface failed (GF_SUBSURFACE_STATE_FAILED), as text; empty in every other state. UI thread. Calls ``gf_subsurfaces_table.failure``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
+   .. cpp:function:: gf_status managed_diagnostics(gf_object host, gf_managed_diagnostics* diagnostics) const noexcept
+
+      (since 1.12) The ManagedThread diagnostics of the host's sub-surface, or of the last one stopped while there is none (state GF_MANAGED_STATE_IDLE before any). diagnostics->struct_size is the caller's, at least its 1.12 size. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread. Calls ``gf_subsurfaces_table.managed_diagnostics``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
    .. cpp:function:: gf_status set_content(gf_object host, const gf_subsurface_content* content) const noexcept
 
       Gives host content to show; a null content stops the sub-surface and leaves the region empty. A running sub-surface is stopped and its thread joined first. The library takes content->build only when this returns GF_STATUS_OK. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread. Calls ``gf_subsurfaces_table.set_content``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
@@ -11682,6 +11851,10 @@ Types
    .. cpp:function:: gf_status set_root(gf_object root) const noexcept
 
       Hands root, a control created on the calling thread, to the sub-surface whose build callback is running there; the sub-surface holds it from then on, and the caller keeps its own reference. Only inside a build callback, elsewhere GF_STATUS_INVALID_STATE; a second call replaces the first. Calls ``gf_subsurfaces_table.set_root``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status set_termination_grace(gf_object host, uint64_t milliseconds) const noexcept
+
+      (since 1.11) How long a stop of the host's sub-surface (a null or new content, leaving the window, disposal) waits for its thread before abandoning it (default 250), at most GF_SUBSURFACE_MAXIMUM_TERMINATION_GRACE_MS; longer ones are lowered. A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND. UI thread. Calls ``gf_subsurfaces_table.set_termination_grace``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -11977,7 +12150,7 @@ Types
 
    .. cpp:function:: gf_status run(gf_object window_or_root, const gf_run_options* options) const noexcept
 
-      Runs window, a window from create that has not run, or root, a control with no parent that the run makes a window for, and runs the event loop until the window closes. The callbacks' sender is the object given. options.width and height, when not zero, resize the window. GF_STATUS_INVALID_STATE while another run is under way. GF_STATUS_INVALID_ARGUMENT for a window the run refuses, with a message naming the reason (for a client size below the minimum, both sizes). Once admitted, a run ends a window from create whatever its result: after a refusal by the run (INVALID_ARGUMENT, UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a new one to try again. Only the INVALID_STATE refusal leaves it. GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback of the run reported a failure: the window then closed, "closing" could not keep it open, and "closed" was called. Calls ``gf_windows_table.run``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Runs window, a window from create that has not run, or root, a control with no parent that the run makes a window for, and runs the event loop until the window closes. The callbacks' sender is the object given. options.width and height, when not zero, resize the window. GF_STATUS_INVALID_STATE while another run is under way. GF_STATUS_INVALID_ARGUMENT for a window the run refuses, with a message naming the reason (for a client size below the minimum, both sizes). Once admitted, a run ends a window from create whatever its result: after a refusal by the run (INVALID_ARGUMENT, UNSUPPORTED_CAPABILITY) the window is disposed, so a caller makes a new one to try again. Only the INVALID_STATE refusal leaves it. GF_STATUS_CALLBACK_FAILED (since 1.13) after a callback of the run reported a failure: the window then closed, "closing" could not keep it open, and "closed" was called. Calls ``gf_windows_table.run``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status request_close(gf_object window_or_root) const noexcept
 
@@ -12005,7 +12178,7 @@ Types
 
    .. cpp:function:: gf_status show_modal(gf_object root, const gf_owned_window_options* options, gf_dialog_result_code* result) const noexcept
 
-      Opens a window over root, a control with no parent and not in a window, owned by options.owner, and runs a nested event loop until it closes (since 1.2): the run's other windows refuse the user's input meanwhile, while posted work, events of other sources, timers and repaint continue in every window. A dialog result other than none set on the window (a button's dialog_result, the window's own) asks it to close; its closing callback may cancel. Returns once the window has closed and its closed callback has run, with result its dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one). When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run. GF_STATUS_CALLBACK_FAILED (since 1.11) after a callback the loop ran reported a failure: this window alone then closed, and the run goes on. A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop; GF_STATUS_INVALID_STATE when root has a parent or a window or its stable id is taken; result may be null. Nothing is opened on a refusal. Calls ``gf_windows_table.show_modal``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+      Opens a window over root, a control with no parent and not in a window, owned by options.owner, and runs a nested event loop until it closes (since 1.2): the run's other windows refuse the user's input meanwhile, while posted work, events of other sources, timers and repaint continue in every window. A dialog result other than none set on the window (a button's dialog_result, the window's own) asks it to close; its closing callback may cancel. Returns once the window has closed and its closed callback has run, with result its dialog result (GF_DIALOG_RESULT_CANCEL when it closed without one). When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run. GF_STATUS_CALLBACK_FAILED (since 1.13) after a callback the loop ran reported a failure: this window alone then closed, and the run goes on. A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop; GF_STATUS_INVALID_STATE when root has a parent or a window or its stable id is taken; result may be null. Nothing is opened on a refusal. Calls ``gf_windows_table.show_modal``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
    .. cpp:function:: gf_status show_owned(gf_object root, const gf_owned_window_options* options) const noexcept
 

@@ -58,12 +58,18 @@ Types
      - The tracker's counters (AGENTS.md: structured instrumentation).
    * - :cpp:class:`DragValue <gui_forms::DragValue>`
      - A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
-   * - :cpp:class:`FrameRoute <gui_forms::automation::FrameRoute>`
-     -  
    * - :cpp:class:`GestureEvent <gui_forms::GestureEvent>`
      - One gesture event as the host reports it and the window routes it.
    * - :cpp:class:`GestureEventArgs <gui_forms::GestureEventArgs>`
      - One gesture event as a control's on_gesture and its gesture subscribers see it: the GestureEvent's fields, the focal point in the control's own coordinates (location) and the window's (window_position).
+   * - :cpp:class:`GuestAutomation <gui_forms::automation::GuestAutomation>`
+     -  
+   * - :cpp:class:`GuestCallStep <gui_forms::automation::GuestCallStep>`
+     -  
+   * - :cpp:class:`GuestOperations <gui_forms::automation::GuestOperations>`
+     - What a call may do (G4).
+   * - :cpp:class:`GuestProviderAdded <gui_forms::automation::GuestProviderAdded>`
+     -  
    * - :cpp:class:`KeyBinding <gui_forms::KeyBinding>`
      - The chords that invoke one command: at most two (Ctrl+F6 and its macOS equivalent, say).
    * - :cpp:class:`KeyBindings <gui_forms::KeyBindings>`
@@ -106,8 +112,6 @@ Types
      - A tool's declaration.
    * - :cpp:class:`MouseEventArgs <gui_forms::MouseEventArgs>`
      - One mouse event as WinForms' MouseEventArgs gives it, with the routed pointer event's own fields.
-   * - :cpp:class:`PathMatch <gui_forms::automation::PathMatch>`
-     - The name of ``names`` that is the longest dot-boundary prefix of ``path`` (the whole path, or the path up to a '.'), or no_path_match; ``ambiguous`` when two entries of that length match (a repeated name).
    * - :cpp:class:`PhysicalKey <gui_forms::PhysicalKey>`
      - PhysicalKey preserves host-independent scan position, extended-key state, and location for shortcut and compatibility logic.
    * - :cpp:class:`PointerEvent <gui_forms::PointerEvent>`
@@ -746,32 +750,6 @@ Types
 
       Default: ``{1.0}``.
 
-.. cpp:namespace:: gui_forms::automation
-
-.. cpp:struct:: FrameRoute final
-
-   ``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
-
-   .. cpp:member:: FrameRouteKind kind
-
-      Default: ``{FrameRouteKind::frame}``.
-
-   .. cpp:member:: std::size_t document
-
-      Default: ``{no_path_match}``.
-
-   .. cpp:member:: std::size_t window
-
-      Default: ``{no_path_match}``.
-
-   .. cpp:member:: std::string rest
-
-      The path below what resolved, without its leading '.'.
-
-   .. cpp:member:: std::string local
-
-      The path without the frame segment when it was given, else the path: what the frame's own tools read.
-
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: GestureEvent final
@@ -849,6 +827,143 @@ Types
    .. cpp:member:: bool handled
 
    .. cpp:member:: std::uint64_t timestamp_nanoseconds
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:class:: GuestAutomation final : public LibraryAllocated
+
+   ``#include <gui_forms/automation/guests/guest_automation.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_automation.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit GuestAutomation(GuestOperations policy = GuestOperations{})
+
+      ``policy`` bounds every call's operations, whatever the embedder allows; the default allows reads only, so a guest opts in to being driven.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool attached() const noexcept
+
+   .. cpp:function:: std::uint64_t generation() const noexcept
+
+   .. cpp:function:: std::uint64_t instance_id() const noexcept
+
+   .. cpp:function:: std::uint64_t revision() const
+
+      Changes whenever the catalog does.
+
+   .. cpp:function:: bool drained() const noexcept
+
+      Whether no call is in flight and no revocation waits to be said.
+
+   .. cpp:function:: const gf_guest_automation_callbacks& c_record() const noexcept
+
+      This guest's C record, valid while the guest lives.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool attach(Window& root, std::string_view root_id = {})
+
+      Attaches ``root`` under ``root_id`` (1 to 64 bytes of ASCII letters, digits, '_', '-' and '.'; empty: "root"), detaching any root first. The path the model sees is "g<instance>.<root_id>" once the host gave an instance ID. A new attachment generation begins. False, attaching nothing (and leaving any earlier root detached), for an invalid ID or in a build without the automation.
+
+   .. cpp:function:: void detach() noexcept
+
+      Detaches the root: the generation moves, every call in flight ends and is reported revoked to its next step, and new calls are refused until a root is attached. Nothing when none is.
+
+   .. cpp:function:: bool bind_instance(std::uint64_t instance_id) noexcept
+
+      The host's instance ID (once; 0 or a second, different ID is refused).
+
+   .. cpp:function:: ModelToolRegistration register_tool(const ModelToolSpec& spec, ModelToolHandler handler, void* context)
+
+   .. cpp:function:: bool unregister_tool(const char* name)
+
+   .. cpp:function:: bool add_command(Command& command)
+
+      Offers ``command`` (it needs a stable ID) as this guest's tool, and withdraws it from the module's list. remove_command gives it back.
+
+   .. cpp:function:: void remove_command(const Command& command) noexcept
+
+   .. cpp:function:: bool require_user_step(const char* stable_id, const char* what_user_must_do)
+
+   .. cpp:function:: void complete_user_step(const char* stable_id) noexcept
+
+   .. cpp:function:: void catalog(std::string& json) const
+
+      The catalog: {"instance", "revision", "attached", "tools": [...]}, replacing ``json``.
+
+   .. cpp:function:: GuestCallStep begin(std::uint64_t request, std::string_view tool, std::string_view arguments_json, const GuestOperations& operations, FrameTime now)
+
+      Starts the call ``request`` (the embedder's number) of ``tool``. ``now`` is the embedder's clock, the time the guest window is turned at; the record's slots pass the embedder's now_ns here, and nothing in the guest reads a clock of its own.
+
+   .. cpp:function:: GuestCallStep step(std::uint64_t request, FrameTime now)
+
+   .. cpp:function:: void cancel(std::uint64_t request) noexcept
+
+      Ends the call ``request``; nothing for one not in flight.
+
+   .. cpp:function:: bool set_action_destructive(const char* stable_id, SemanticAction action, bool destructive)
+
+   .. cpp:function:: bool set_command_hidden(const char* stable_id, bool hidden)
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:struct:: GuestCallStep final
+
+   ``#include <gui_forms/automation/guests/guest_automation.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_automation.hpp>`)
+
+   .. cpp:member:: GuestCallState state
+
+      Default: ``{GuestCallState::refused}``.
+
+   .. cpp:member:: GuestRefusal refusal
+
+      Default: ``{GuestRefusal::none}``.
+
+   .. cpp:member:: std::chrono::nanoseconds resume_after
+
+   .. cpp:member:: std::string reply_json
+
+      One JSON object: {"instance", "generation", "request", "ok", then "text", "structured" and "images" when ok, or "error", "message", "hint", "detail" and "text" when not}.
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:struct:: GuestOperations final
+
+   ``#include <gui_forms/automation/guests/guest_automation.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_automation.hpp>`)
+
+   What a call may do (G4). The defaults are what an embedder that says nothing allows: reads only.
+
+   .. cpp:member:: bool read
+
+      Default: ``{true}``.
+
+   .. cpp:member:: bool act
+
+   .. cpp:member:: bool destructive
+
+   .. cpp:member:: bool images
+
+   .. cpp:member:: bool host_wide
+
+      Closing the root, ending the guest's session, giving control back.
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:struct:: GuestProviderAdded final
+
+   ``#include <gui_forms/automation/guests/guest_providers.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_providers.hpp>`)
+
+   .. cpp:member:: std::uint64_t instance_id
+
+      The instance ID dispensed, or 0 when refused.
+
+   .. cpp:member:: GuestProviderRefusal refusal
+
+      Default: ``{GuestProviderRefusal::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1365,22 +1480,6 @@ Types
       Default: ``{WheelPhase::none}``.
 
    .. cpp:member:: std::uint64_t timestamp_nanoseconds
-
-.. cpp:namespace:: gui_forms::automation
-
-.. cpp:struct:: PathMatch final
-
-   ``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
-
-   The name of ``names`` that is the longest dot-boundary prefix of ``path`` (the whole path, or the path up to a '.'), or no_path_match; ``ambiguous`` when two entries of that length match (a repeated name).
-
-   .. cpp:member:: std::size_t index
-
-      Default: ``{no_path_match}``.
-
-   .. cpp:member:: std::size_t length
-
-   .. cpp:member:: bool ambiguous
 
 .. cpp:namespace:: gui_forms
 
@@ -2209,10 +2308,6 @@ Types
 
    .. cpp:member:: std::vector<SemanticAction> actions
 
-   .. cpp:member:: std::size_t omitted_descendants
-
-      How many descendants this snapshot leaves out below the node, which then has no children here: a frame's document whose program nests deeper than the virtual depth bound (HostedDocument). They are in the document's own snapshot, which a path through the document reaches. 0 for none.
-
    .. cpp:member:: std::vector<SemanticNode> children
 
 .. cpp:namespace:: gui_forms
@@ -2684,20 +2779,6 @@ Enumerations
 
    .. cpp:enumerator:: bubble
 
-.. cpp:namespace:: gui_forms::automation
-
-.. cpp:enum-class:: FrameRouteKind
-
-   ``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
-
-   .. cpp:enumerator:: frame
-
-   .. cpp:enumerator:: frame_window
-
-   .. cpp:enumerator:: document
-
-   .. cpp:enumerator:: ambiguous
-
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: GestureKind
@@ -2729,6 +2810,54 @@ Enumerations
    .. cpp:enumerator:: momentum
 
    .. cpp:enumerator:: momentum_ended
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:enum-class:: GuestCallState
+
+   ``#include <gui_forms/automation/guests/guest_automation.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_automation.hpp>`)
+
+   .. cpp:enumerator:: pending
+
+   .. cpp:enumerator:: finished
+
+   .. cpp:enumerator:: refused
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:enum-class:: GuestProviderRefusal
+
+   ``#include <gui_forms/automation/guests/guest_providers.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_providers.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: invalid_record
+
+   .. cpp:enumerator:: other_major
+
+   .. cpp:enumerator:: invalid_name
+
+   .. cpp:enumerator:: full
+
+   .. cpp:enumerator:: bind_refused
+
+   .. cpp:enumerator:: not_in_this_build
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:enum-class:: GuestRefusal
+
+   ``#include <gui_forms/automation/guests/guest_automation.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_automation.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: not_attached
+
+   .. cpp:enumerator:: request_in_flight
+
+   .. cpp:enumerator:: unknown_request
+
+   .. cpp:enumerator:: revoked
 
 .. cpp:namespace:: gui_forms
 
@@ -3313,6 +3442,36 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms::automation
 
+``#include <gui_forms/automation/guests/guest_automation.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_automation.hpp>`)
+
+.. cpp:function:: GuestOperations narrow_guest_operations(const GuestOperations& embedder, const GuestOperations& policy) noexcept
+
+   Each of ``embedder``'s operations that ``policy`` also allows.
+
+.. cpp:var:: constexpr std::size_t maximum_guest_reply_bytes
+
+   The bound of one reply's JSON; a larger reply is replaced by a failure that says so. Value: ``8U * 1024U * 1024U``.
+
+.. cpp:namespace:: gui_forms::automation
+
+``#include <gui_forms/automation/guests/guest_providers.hpp>`` (:src:`source <include/gui_forms/automation/guests/guest_providers.hpp>`)
+
+.. cpp:function:: GuestProviderAdded add_guest_automation_provider(const gf_guest_automation_callbacks& record, const char* instance_name)
+
+   Registers the guest ``record`` under ``instance_name`` (shown to the model beside each tool). The record is copied, so only the guest's instance and slots must stay valid until remove_guest_automation_provider.
+
+.. cpp:function:: bool remove_guest_automation_provider(std::uint64_t instance_id) noexcept
+
+   Withdraws the provider ``instance_id``: its calls in flight are cancelled at the guest and answer cancelled, its tools leave the list. False for an ID not registered.
+
+.. cpp:function:: std::size_t guest_automation_provider_count() noexcept
+
+.. cpp:var:: constexpr std::size_t maximum_guest_providers
+
+   Value: ``64U``.
+
+.. cpp:namespace:: gui_forms::automation
+
 ``#include <gui_forms/automation/marks/automation_marks.hpp>`` (:src:`source <include/gui_forms/automation/marks/automation_marks.hpp>`)
 
 .. cpp:function:: bool mcp_capability_built() noexcept
@@ -3402,24 +3561,6 @@ Functions, constants and aliases
 .. cpp:function:: void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept
 
    Removes the automation's launch arguments from a program's argv before the program reads it (study 4.2): --mcp (the MCP help), --mcp-shared, --mcp-fcfs, --mcp-appearance-review, --mcp-socket, --mcp-diagnostics, --mcp-help [topic], --mcp-script <file> and --mcp-files <folder>. program_arguments (gui_forms/application/user_themes) removes the same options, and the user-theme ones, from a list of arguments. argv's pointers move down and argc shrinks; argv[argc] stays null. The library reads the process's own arguments, so a program that never calls this still gets MCP; one that parses argv calls it first so the arguments do not reach its parser.
-
-.. cpp:namespace:: gui_forms::automation
-
-``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
-
-.. cpp:function:: PathMatch longest_path_prefix(std::string_view path, std::span<const std::string> names) noexcept
-
-.. cpp:function:: FrameRoute resolve_frame_route(std::string_view path, std::string_view frame, std::span<const std::string> documents, std::span<const std::string> windows)
-
-   Resolves ``path`` among the frame's ``documents`` and ``windows``, with the frame named ``frame`` (empty: no frame segment is recognised).
-
-.. cpp:function:: bool split_window_path(std::string_view path, std::span<const std::string> windows, std::string& window, std::string& node)
-
-   Splits a child's path into its window (the longest prefix naming one of ``windows``) and the node below it; false when no window matches or two do, leaving ``window`` and ``node`` empty.
-
-.. cpp:var:: constexpr std::size_t no_path_match
-
-   Value: ``static_cast<std::size_t>(-1)``.
 
 .. cpp:namespace:: gui_forms::automation
 

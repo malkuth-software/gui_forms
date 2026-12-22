@@ -130,6 +130,8 @@ gui_forms::HostServices
         - Copies an image to the native clipboard before returning.
       * - :cpp:func:`show_dialog <gui_forms::HostServices::show_dialog>`
         - Shows a message, open-file, save-file, folder or color dialog and returns when it closes (capability ``dialogs``).
+      * - :cpp:func:`begin_dialog <gui_forms::HostServices::begin_dialog>`
+        - Begins ``request`` without waiting for it: accepted when the dialog was begun, after which its result reaches ``receiver`` (dialog_ended), once.
       * - :cpp:func:`print_sheets <gui_forms::HostServices::print_sheets>`
         - Prints ``request.source``'s sheets through the host's print facility (capability printing) and returns when the job is handed to it or the user cancelled the host's dialog (completed false).
       * - :cpp:func:`show_page_setup <gui_forms::HostServices::show_page_setup>`
@@ -386,6 +388,10 @@ gui_forms::HostServices
       name) is reported as ``backend_failure``. While a GUI.Forms MCP call is
       running, the dialog is not shown: a message dialog takes the call's
       answer, and a file, folder or color dialog returns an empty result.
+
+   .. cpp:function:: HostServiceStatus begin_dialog(const HostDialogRequest& request, std::shared_ptr<HostDialogReceiver> receiver)
+
+      Begins ``request`` without waiting for it: accepted when the dialog was begun, after which its result reaches ``receiver`` (dialog_ended), once. A refusal is the status here and is never delivered. One begun dialog at a time: another meanwhile is modal_limit; a null receiver is invalid_argument. - In a guest build (gui_forms/guest/guest_surface.hpp) this is the one way to a dialog, for an open-file request only (any other is unsupported), and show_dialog refuses every request as unsupported, since a guest runs no loop of its own. The adapter begins the platform's chooser and returns: a sheet on the parent's window (macOS), the XDG desktop portal's FileChooser (X11), the shell's dialog owned by the root window (Windows, which still runs the shell's own modal loop before begin_dialog returns). - Elsewhere the dialog runs as show_dialog runs it, and the receiver hears its result before begin_dialog returns.
 
    .. cpp:function:: HostPrintResult print_sheets(const HostPrintRequest& request)
 
@@ -668,6 +674,18 @@ gui_forms::HostServices
 
       Adapter, required: runs one validated dialog request in a native modal
       loop.
+
+   .. cpp:function:: virtual HostServiceStatus begin_dialog_impl(const HostDialogRequest& request)
+
+      *Protected.*
+
+      A guest build's begin (begin_dialog), with a validated open-file request: begins the platform's chooser and reports its end through end_dialog, later or before it returns; a refusal is its status, and then nothing is reported. The default shows the dialog through show_dialog_impl and reports at once.
+
+   .. cpp:function:: void end_dialog(HostDialogResult result) noexcept
+
+      *Protected.*
+
+      The begun dialog whose identity ``result`` carries ended: checked against its request, counted, and delivered to its receiver. Dropped for any other identity (ended already, or never begun). UI thread.
 
    .. cpp:function:: virtual HostPrintResult print_sheets_impl(const HostPrintRequest& request)
 

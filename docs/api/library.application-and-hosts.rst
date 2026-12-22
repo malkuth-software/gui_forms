@@ -5,7 +5,7 @@
 Application and hosts
 =====================
 
-Running windows on a native host, host options per platform, and the portable host protocol: capabilities, services, cursors, dialogs and lifecycle records.
+Running windows on a native host, host options per platform, and the portable host protocol: capabilities, services, cursors, dialogs and lifecycle records; and a form shown as a guest inside a view another program owns.
 
 .. list-table::
    :class: autosummary longtable
@@ -94,6 +94,22 @@ Related types
      - The gate's counters, for the host's diagnostics.
    * - :cpp:class:`FirstFrameShowStep <gui_forms::FirstFrameShowStep>`
      - What the host does after a gate call: perform the native show when ``show`` is true.
+   * - :cpp:class:`GuestLoop <gui_forms::GuestLoop>`
+     - The embedder's event loop, as an X11 guest uses it (VST3's IRunLoop has this shape; its adapter translates).
+   * - :cpp:class:`GuestLoopCall <gui_forms::GuestLoopCall>`
+     - One call the embedder's loop makes into the guest: a plain function and its context, so that the loop holds nothing that allocates or throws.
+   * - :cpp:class:`GuestMacParent <gui_forms::GuestMacParent>`
+     - macOS: the parent view, a pointer to the embedder's native view object.
+   * - :cpp:class:`GuestOptions <gui_forms::GuestOptions>`
+     -  
+   * - :cpp:class:`GuestPump <gui_forms::GuestPump>`
+     - pump's answer: how long the embedder may wait before the next turn, or none when nothing is scheduled (the guest's descriptor still wakes it).
+   * - :cpp:class:`GuestSurface <gui_forms::GuestSurface>`
+     -  
+   * - :cpp:class:`GuestWindowsParent <gui_forms::GuestWindowsParent>`
+     - Windows: the parent window (an HWND).
+   * - :cpp:class:`GuestX11Parent <gui_forms::GuestX11Parent>`
+     - X11: the parent window (an X11 Window id) and the embedder's connection (a Display\*), which names the display the guest connects to.
    * - :cpp:class:`HostActivationEvent <gui_forms::HostActivationEvent>`
      - HostActivationEvent carries portable top-level activation state.
    * - :cpp:class:`HostAttachEvent <gui_forms::HostAttachEvent>`
@@ -132,6 +148,8 @@ Related types
      - What ``HostServices::show_desktop_notification`` returns: the request's ``status`` and, when accepted, the identity of the shown notification, which later events carry.
    * - :cpp:class:`HostDialogHelpEvent <gui_forms::HostDialogHelpEvent>`
      - The user asked for help in an open message dialog: its Help button, or F1.
+   * - :cpp:class:`HostDialogReceiver <gui_forms::HostDialogReceiver>`
+     - Where a dialog begun with HostServices::begin_dialog reports: a named listener, which the services hold weakly while the dialog runs, so that a receiver gone by then hears nothing.
    * - :cpp:class:`HostDialogRequest <gui_forms::HostDialogRequest>`
      - HostDialogRequest binds a unique request ID and portable owner stable ID to one typed dialog variant.
    * - :cpp:class:`HostDialogResult <gui_forms::HostDialogResult>`
@@ -926,6 +944,164 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: GuestLoop
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   The embedder's event loop, as an X11 guest uses it (VST3's IRunLoop has this shape; its adapter translates). Implemented by the embedder, which keeps it alive while the guest is attached. Every call is made on the UI thread, and every GuestLoopCall must be made there too.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual bool watch(int descriptor, GuestLoopCall call) = 0
+
+      Makes ``call`` whenever ``descriptor`` is readable, until unwatch. False when the loop cannot watch it (attach then refuses).
+
+   .. cpp:function:: virtual void unwatch(int descriptor) noexcept = 0
+
+   .. cpp:function:: virtual bool start_timer(std::chrono::milliseconds period, GuestLoopCall call) = 0
+
+      Makes ``call`` every ``period`` until stop_timer; a later start replaces the period. The guest's one timer; it asks for the period its next deadline needs, and stops it when it has none. False when the loop cannot run it.
+
+   .. cpp:function:: virtual void stop_timer() noexcept = 0
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GuestLoopCall final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   One call the embedder's loop makes into the guest: a plain function and its context, so that the loop holds nothing that allocates or throws.
+
+   .. cpp:member:: void (*function)(void* context) noexcept
+
+   .. cpp:member:: void* context
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GuestMacParent final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   macOS: the parent view, a pointer to the embedder's native view object. The guest's view is a subview of it.
+
+   .. cpp:member:: void* view
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GuestOptions final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   .. cpp:member:: GuestLoop* loop
+
+      X11: the embedder's loop. Ignored on Windows and macOS, where the guest rides the native loop.
+
+   .. cpp:member:: bool pumped
+
+      X11: the embedder calls pump() itself, once per idle turn (LV2's idle interface), instead of supplying a loop.
+
+   .. cpp:member:: std::shared_ptr<const Theme> theme
+
+      The theme, chosen by the embedder; null keeps the form's own (its resources' theme). Never read from the environment.
+
+   .. cpp:member:: std::function<bool(Size)> size_request
+
+      The guest asks for a size (request_size): true when the embedder accepts, after which it calls set_size; false refuses. Unset: every request is refused.
+
+   .. cpp:member:: std::chrono::milliseconds first_frame_show_ceiling
+
+      How long the native child may stay hidden waiting for its first frame (ApplicationWindowOptions::first_frame_show_ceiling). Default: ``{gui_forms::first_frame_show_ceiling}``.
+
+   .. cpp:member:: GuestLoopCall parent_lost
+
+      Made once each time the parent goes while the guest is attached: the embedder destroyed the parent window (Windows, X11), or the parent view left its window or the window closed (macOS), before detach. The guest has detached itself by then and keeps its state; attach places it in a new parent. Made from the platform's teardown (Windows: the parent's WM_DESTROY; macOS: the main queue's next turn; X11: the guest's next turn), so it records the loss and attaches later, never inside the call.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GuestPump final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   pump's answer: how long the embedder may wait before the next turn, or none when nothing is scheduled (the guest's descriptor still wakes it).
+
+   .. cpp:member:: bool ran
+
+   .. cpp:member:: stxlib::Optional<std::chrono::milliseconds> next_turn
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: GuestSurface final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: GuestSurface(std::unique_ptr<Window> form, Size size)
+
+      A form (a Window or a generated form class) at ``size``, logical units. Null is std::invalid_argument.
+
+   .. cpp:function:: GuestSurface(std::shared_ptr<Control> root, Size size)
+
+      A root control, placed in a window of the guest's own.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool attached() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: GuestAttachStatus attach(GuestParent parent, GuestOptions options = {})
+
+      Places the guest in ``parent`` and shows it once its first frame is painted. The options are read at the first attach; later ones keep them.
+
+   .. cpp:function:: void detach() noexcept
+
+      Takes the guest out of its parent, hidden; it keeps its state and can be attached again. Nothing when not attached.
+
+   .. cpp:function:: HostServiceStatus request_size(Size size)
+
+      Asks the embedder for ``size`` (GuestOptions::size_request): accepted when it said yes, unsupported when it said no or gave no answerer.
+
+   .. cpp:function:: GuestPump pump()
+
+      X11 with GuestOptions::pumped: one non-blocking turn (its events, its timers, layout and paint). Elsewhere, or when not attached, nothing.
+
+   .. cpp:function:: Window& window() noexcept
+
+      The guest's window: its content, theme and every control in it. Valid as long as the guest.
+
+   .. cpp:function:: void set_size(Size size)
+
+      The embedder's size for the guest, logical units at the parent's scale. Laid out once, at the next settle.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GuestWindowsParent final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   Windows: the parent window (an HWND). The guest's window is a WS_CHILD of it.
+
+   .. cpp:member:: void* window
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GuestX11Parent final
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   X11: the parent window (an X11 Window id) and the embedder's connection (a Display\*), which names the display the guest connects to. The guest opens its own connection to that display, so that its events never enter the embedder's queue; its window is a child of the parent.
+
+   .. cpp:member:: std::uint64_t window
+
+   .. cpp:member:: void* display
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HostActivationEvent final
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
@@ -1266,6 +1442,26 @@ Related types
    .. cpp:member:: std::uint64_t request_id
 
    .. cpp:member:: bool keyboard_initiated
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: HostDialogReceiver
+
+   ``#include <gui_forms/host/services/host_services.hpp>`` (:src:`source <include/gui_forms/host/services/host_services.hpp>`)
+
+   Where a dialog begun with HostServices::begin_dialog reports: a named listener, which the services hold weakly while the dialog runs, so that a receiver gone by then hears nothing.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: HostDialogReceiver() noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual void dialog_ended(const HostDialogResult& result) noexcept = 0
+
+      The begun dialog's result, once, on the UI thread: accepted with the user's answer, or failed (backend_failure, after_shutdown, or unsupported when the platform's chooser never answered: on X11, no desktop portal).
 
 .. cpp:namespace:: gui_forms
 
@@ -3836,6 +4032,26 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: GuestAttachStatus
+
+   ``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+   .. cpp:enumerator:: attached
+
+   .. cpp:enumerator:: already_attached
+
+   .. cpp:enumerator:: wrong_parent
+
+   .. cpp:enumerator:: no_loop
+
+   .. cpp:enumerator:: host_refused
+
+   .. cpp:enumerator:: surface_lost
+
+   .. cpp:enumerator:: wrong_thread
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: HostAutoCompleteSource
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
@@ -3933,8 +4149,6 @@ Enumerations
    .. cpp:enumerator:: window_state_reports
 
    .. cpp:enumerator:: locale
-
-   .. cpp:enumerator:: hosted_content
 
    .. cpp:enumerator:: relative_pointer
 
@@ -4609,6 +4823,12 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/guest/guest_surface.hpp>`` (:src:`source <include/gui_forms/guest/guest_surface.hpp>`)
+
+.. cpp:type:: GuestParent = std::variant<GuestWindowsParent, GuestMacParent, GuestX11Parent>
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/host/compositor/window_backdrop.hpp>`` (:src:`source <include/gui_forms/host/compositor/window_backdrop.hpp>`)
 
 .. cpp:function:: const char* window_backdrop_name(WindowBackdrop backdrop) noexcept
@@ -4688,6 +4908,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr HostCapability high_integrity_compiled_out_capabilities
 
    The host services a high-integrity build does not compile (cmake/HighIntegrity.cmake): opening addresses, clipboard images and clipboard file references, frame capture to a file, drag and drop with other programs, desktop notifications, printing, and clipboard text unless the build keeps its allowance. Every host removes them from its report and HostServices from its own, so their requests are refused as unsupported. Value: ``HostCapability::open_url | HostCapability::clipboard_images | HostCapability::frame_capture | HostCapability::typed_drag_source | HostCapability::typed_drag_destination | HostCapability::desktop_notifications | HostCapability::printing | HostCapability::print_dialog``.
+
+.. cpp:var:: constexpr HostCapability guest_withheld_capabilities
+
+   What a guest never offers (GUIForms::Guest, docs/user/guest-ui.md): it lives inside a native view another program owns and makes nothing outside that view's rectangle (owner ruling C, 2026-12-21: in-surface overlays only, the native file-open chooser excepted). No other native window (runtime windows, popups, splashes, native menus), no frame, ordering, backdrop or corner of a top-level window, no notification-area icon, desktop notification or print dialog, no frame capture to a file. Every host removes them from its report and HostServices from its own, so a request is refused as unsupported and the model draws popups and menus inside the surface, as on the browser host. Value: ``HostCapability::notification_area | HostCapability::notification_area_messages | HostCapability::notification_area_menus | HostCapability::runtime_windows | HostCapability::window_frames | HostCapability::window_ordering | HostCapability::transient_surfaces | HostCapability::opaque_transient_surfaces | HostCapability::window_backdrops | HostCapability::window_corners | HostCapability::menus | HostCapability::desktop_notifications | HostCapability::printing | HostCapability::print_dialog | HostCapability::frame_capture``.
 
 .. cpp:namespace:: gui_forms
 

@@ -65,12 +65,17 @@ gui_forms::SubSurfaceHost
       **state** : ``SubSurfaceState``, read-only
          The thread's state (:cpp:enum:`SubSurfaceState <gui_forms::SubSurfaceState>`); stopped while there is none.
 
+      **termination_grace** : ``std::chrono::milliseconds``
+
       **failure** : ``std::string``, read-only
          What the content threw, or why it built no root, while the state is
          failed; empty otherwise.
 
       **statistics** : ``SubSurfaceStatistics``, read-only
          The sub-surface's counters (:cpp:class:`SubSurfaceStatistics <gui_forms::SubSurfaceStatistics>`).
+
+      **managed_diagnostics** : ``stxlib::ManagedThreadDiagnostics``, read-only
+         The thread's ManagedThread diagnostics (SubSurfaceThread:: managed_diagnostics); while there is none, the last stopped thread's (state idle before any, and for a GUI.Forms thread).
 
       **dispatcher** : ``WindowDispatcher``, read-only
          A :cpp:class:`WindowDispatcher <gui_forms::WindowDispatcher>` that posts work to the sub-surface's thread; empty
@@ -218,6 +223,12 @@ gui_forms::SubSurfaceHost
 
       The thread's state (:cpp:enum:`SubSurfaceState <gui_forms::SubSurfaceState>`); stopped while there is none.
 
+   .. cpp:function:: std::chrono::milliseconds termination_grace() const noexcept
+
+   .. cpp:function:: void set_termination_grace(std::chrono::milliseconds grace)
+
+      How long a stop waits for the sub-surface's thread before abandoning it (SubSurfaceThread::stop; default_sub_surface_termination_grace, capped at maximum_sub_surface_termination_grace). Replacing the content, leaving the window (closing it, shutting the application down) and destroying the host all stop the thread this way and never wait longer. An abandoned thread's last frame stays, dimmed, while the host has no new content.
+
    .. cpp:function:: std::string failure() const
 
       What the content threw, or why it built no root, while the state is
@@ -226,6 +237,10 @@ gui_forms::SubSurfaceHost
    .. cpp:function:: SubSurfaceStatistics statistics() const
 
       The sub-surface's counters (:cpp:class:`SubSurfaceStatistics <gui_forms::SubSurfaceStatistics>`).
+
+   .. cpp:function:: stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept
+
+      The thread's ManagedThread diagnostics (SubSurfaceThread:: managed_diagnostics); while there is none, the last stopped thread's (state idle before any, and for a GUI.Forms thread).
 
    .. cpp:function:: WindowDispatcher dispatcher() const
 
@@ -457,7 +472,7 @@ gui_forms::SubSurfaceHost
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 15 supported, 0 deferred, 0 excluded, 1 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 17 supported, 0 deferred, 0 excluded, 1 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -486,6 +501,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 15 s
      - supported
    * - property
      - GUI.Forms-only
+     - ``managed_diagnostics``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``opaque``
      - supported
    * - property
@@ -511,6 +530,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 15 s
    * - property
      - GUI.Forms-only
      - ``statistics``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``termination_grace``
      - supported
    * - event
      - GUI.Forms-only

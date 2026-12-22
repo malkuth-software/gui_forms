@@ -11,15 +11,12 @@ The renderer-neutral drawing vocabulary: bitmaps, brushes, paths, painters, fram
    :class: autosummary longtable
    :widths: 35 65
 
-   * - :cpp:class:`HostedClient <gui_forms::HostedClient>`
-     - The child program's end of GUI.Forms hosted content: it receives frame slots and input from the parent window and publishes frames back.
    * - :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>`
      - An offscreen drawing target made by the window's renderer, with its own painter and pixels.
 
 .. toctree::
    :hidden:
 
-   generated/gui_forms.HostedClient
    generated/gui_forms.PaintFramebuffer
 
 Related types
@@ -53,10 +50,14 @@ Related types
      - ColorBlend owns equal-length color and monotonic position vectors validated by consuming brushes.
    * - :cpp:class:`ConicGradientBrush <gui_drawing::ConicGradientBrush>`
      - A conic (sweep) gradient (piece C9, a hue wheel): the color at a point is the blend's color at its angle about ``center``, measured clockwise (y down) from ``start_angle`` degrees (0 along +x), one full turn from position 0 to position 1.
+   * - :cpp:class:`ContentBudget <gui_forms::ContentBudget>`
+     - A ManagedThread's budgets; zero is none.
    * - :cpp:class:`ContentCaretStop <gui_forms::ContentCaretStop>`
      - An explicit caret position, for a consumer whose carets do not stand at cluster edges (split carets, vertical text): the caret at ``offset`` is the rectangle ``caret`` (a bar, usually one unit wide), in local coordinates.
    * - :cpp:class:`ContentContext <gui_forms::ContentContext>`
      - What a content program sees on its own thread: the sink it publishes through and the stop it should honor.
+   * - :cpp:class:`ContentExecution <gui_forms::ContentExecution>`
+     -  
    * - :cpp:class:`ContentFrame <gui_forms::ContentFrame>`
      - One finished frame, described by the consumer for one publish call (ContentFrameSink::publish).
    * - :cpp:class:`ContentFrameSink <gui_forms::ContentFrameSink>`
@@ -163,76 +164,6 @@ Related types
      - A world-aligned grid for GraphicsRecorder::fill_grid_pattern: lines ``spacing`` apart through ``origin`` (the recorder's coordinates), every ``major_every``-th line from the origin in ``major``, the rest in ``minor``, each ``line_width`` wide.
    * - :cpp:class:`HatchBrush <gui_drawing::HatchBrush>`
      - HatchBrush retains one validated hatch vocabulary value plus foreground/background colors.
-   * - :cpp:class:`HostedAnswerRecord <gui_forms::HostedAnswerRecord>`
-     - The frame's answer to a request: the chosen paths (accepted file and folder dialogs), the chosen colour's RGBA in ``value``.
-   * - :cpp:class:`HostedAutomationCallRecord <gui_forms::HostedAutomationCallRecord>`
-     - A model's tool call routed by the frame: ``call`` the frame's number for it (nonzero, unique in the session; its reply names it), ``tool`` the tool, ``path`` the dotted path below the document (``main.canvas``; empty for the program's default window), the arguments as a JSON object with the path's members taken out, and ``model_cause`` whether the call is a model's (always, today: the frame forwards only model calls; the program runs it under the model's cause, so the dialogs it opens are the model's).
-   * - :cpp:class:`HostedAutomationReplied <gui_forms::HostedAutomationReplied>`
-     - The reply to a routed call arrived (take it with take_automation_reply).
-   * - :cpp:class:`HostedAutomationReplyRecord <gui_forms::HostedAutomationReplyRecord>`
-     - The program's reply: success with its text, structured JSON and images, or a failure with its error's value (ModelToolError), message, hint, detail and text.
-   * - :cpp:class:`HostedClientInput <gui_forms::HostedClientInput>`
-     - One input event the parent forwarded.
-   * - :cpp:class:`HostedCloseAnswered <gui_forms::HostedCloseAnswered>`
-     -  
-   * - :cpp:class:`HostedConfigureRecord <gui_forms::HostedConfigureRecord>`
-     - The parent's request, as the child receives it.
-   * - :cpp:class:`HostedContent <gui_forms::HostedContent>`
-     - What make_hosted_content makes: the program to start on a ContentSurface, and the input channel to its process.
-   * - :cpp:class:`HostedContentOptions <gui_forms::HostedContentOptions>`
-     - What ``make_hosted_content`` starts: the ``executable`` by absolute path (never looked up on ``PATH``) and its ``arguments``; ``slot_bytes``, each shared frame slot's size (frames larger than a slot are refused); ``start_timeout``, how long the program may take to send its hello before it is ended as failed (5000 ms by default); and ``stop_grace``, how long a stopped program may take to exit before it is killed (100 ms by default; keep it below the surface's termination grace).
-   * - :cpp:class:`HostedEnvironmentRecord <gui_forms::HostedEnvironmentRecord>`
-     - What the frame tells each document.
-   * - :cpp:class:`HostedFrameRecord <gui_forms::HostedFrameRecord>`
-     - A frame in a slot: its shape (as ContentFrame) and damage, in the slot's pixels from the slot's first byte.
-   * - :cpp:class:`HostedFrameView <gui_forms::HostedFrameView>`
-     - The frame a record describes, over ``region`` (the whole mapped region of slot_count slots of slot_bytes each), validated before any pixel is read: the slot index, then validate_content_frame over exactly the slot's bytes.
-   * - :cpp:class:`HostedInput <gui_forms::HostedInput>`
-     - The application's end of the input channel: forwards input to the program, from the UI thread or any other.
-   * - :cpp:class:`HostedKeyRecord <gui_forms::HostedKeyRecord>`
-     - A key, as KeyEvent's numeric fields: action (u32), physical key (u32), modifiers (u32), repeat (u32, 0 or 1).
-   * - :cpp:class:`HostedKeyReturned <gui_forms::HostedKeyReturned>`
-     - A key the frame sent that the program left unhandled.
-   * - :cpp:class:`HostedLayerClosed <gui_forms::HostedLayerClosed>`
-     -  
-   * - :cpp:class:`HostedLayerPainted <gui_forms::HostedLayerPainted>`
-     - A layer's frame arrived (its surface holds it); the frame repaints the layer's view.
-   * - :cpp:class:`HostedLayerPlaced <gui_forms::HostedLayerPlaced>`
-     - A layer opened (``opened``), or its place, kind or title changed.
-   * - :cpp:class:`HostedLayerRecord <gui_forms::HostedLayerRecord>`
-     - One window of the program as a layer.
-   * - :cpp:class:`HostedLayerView <gui_forms::HostedLayerView>`
-     - One layer as the frame shows it.
-   * - :cpp:class:`HostedMenuArrived <gui_forms::HostedMenuArrived>`
-     -  
-   * - :cpp:class:`HostedMenuItemRecord <gui_forms::HostedMenuItemRecord>`
-     - One item of the program's main menu, flattened: ``parent`` is the item it lies in (an earlier item's id; empty for a top-level menu).
-   * - :cpp:class:`HostedMenuRecord <gui_forms::HostedMenuRecord>`
-     - The whole main menu, replacing the last one: item count (u32), the items.
-   * - :cpp:class:`HostedMessage <gui_forms::HostedMessage>`
-     - One message read from the channel.
-   * - :cpp:class:`HostedMessageReader <gui_forms::HostedMessageReader>`
-     - Splits a byte stream into messages, checking each header before its payload is buffered.
-   * - :cpp:class:`HostedPointerRecord <gui_forms::HostedPointerRecord>`
-     - A pointer event in the region's device pixels from its top left: action, button, modifiers, click count (u32 each), then x, y, wheel x, wheel y (f64 bits, u64 each).
-   * - :cpp:class:`HostedProgramLink <gui_forms::HostedProgramLink>`
-     -  
-   * - :cpp:class:`HostedPublishedRecord <gui_forms::HostedPublishedRecord>`
-     - What the frame shows for the program, at the end of the program's turn: the cursor over its layers (CursorKind's value), the input method's caret in the document layer's logical units and whether a text control has the keyboard there, and whether the document has unsaved changes (the frame's tab mark and ``documents``).
-   * - :cpp:class:`HostedReplyImage <gui_forms::HostedReplyImage>`
-     - An image of a reply.
-   * - :cpp:class:`HostedRequestRaised <gui_forms::HostedRequestRaised>`
-     - The program asked the frame for something (a dialog's request stays outstanding until send_answer or revoke_requests).
-   * - :cpp:class:`HostedRequestRecord <gui_forms::HostedRequestRecord>`
-     - One request.
-   * - :cpp:class:`HostedRequestsRevoked <gui_forms::HostedRequestsRevoked>`
-     - Outstanding requests ended without an answer from the frame: the program ended (its requests went with it).
-   * - :cpp:class:`HostedSemanticActionRecord <gui_forms::HostedSemanticActionRecord>`
-     - A semantic action on a node the frame stitched (accessibility, or a model's act on a stitched node): ``control`` the runtime ID of the node's control in the program, ``virtual_child`` the virtual child's stable ID (empty for the control's own node).
-   * - :cpp:class:`HostedSemanticsArrived <gui_forms::HostedSemanticsArrived>`
-     - A layer's semantic tree arrived (HostedLayerView::semantics holds it).
-   * - :cpp:class:`HostedStatePublished <gui_forms::HostedStatePublished>`
-     -  
    * - :cpp:class:`ImageAttributes <gui_drawing::ImageAttributes>`
      - ImageAttributes retains an optional finite 5x5 color matrix and bounded unique remap table under DrawingObject lifetime rules.
    * - :cpp:class:`ImageAttributesSnapshot <gui_drawing::ImageAttributesSnapshot>`
@@ -784,6 +715,22 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: ContentBudget final
+
+   ``#include <gui_forms/content/execution/content_execution.hpp>`` (:src:`source <include/gui_forms/content/execution/content_execution.hpp>`)
+
+   A ManagedThread's budgets; zero is none. The run is killed once ``deadline`` has passed since it started, or once ``heartbeat`` has passed since its last heartbeat (each turn of a sub-surface's loop, each frame or heartbeat a content program publishes, or stxlib::ManagedThread::heartbeat).
+
+   .. cpp:member:: std::chrono::milliseconds deadline
+
+      Default: ``{0}``.
+
+   .. cpp:member:: std::chrono::milliseconds heartbeat
+
+      Default: ``{0}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: ContentCaretStop final
 
    ``#include <gui_forms/content/editing/content_text_layout.hpp>`` (:src:`source <include/gui_forms/content/editing/content_text_layout.hpp>`)
@@ -832,6 +779,28 @@ Related types
    .. cpp:function:: ContentRequest wait_for_request(std::uint64_t seen_generation, std::chrono::milliseconds timeout) const
 
       ContentFrameSink::wait_for_request: also returns at once when a stop is requested.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: ContentExecution final
+
+   ``#include <gui_forms/content/execution/content_execution.hpp>`` (:src:`source <include/gui_forms/content/execution/content_execution.hpp>`)
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: ContentThread thread() const noexcept
+
+   .. cpp:function:: ContentBudget budget() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static ContentExecution managed_thread(ContentBudget budget = ContentBudget{}) noexcept
+
+   .. cpp:function:: static ContentExecution gui_forms_thread(const detail::LibraryThreadKey& key) noexcept
+
+      For GUI.Forms' own content (DataGridViewCellsContent without a text provider, the plot's live content).
 
 .. cpp:namespace:: gui_forms
 
@@ -1016,6 +985,10 @@ Related types
    .. cpp:function:: virtual void run(ContentContext& context) = 0
 
       The content operation, run on the thread a :cpp:class:`ContentWorker <gui_forms::ContentWorker>` starts for it. Returns when the content is done or a stop is requested (``ContentContext::stop_requested``); an exception it throws ends the operation as failed, with the exception's text. The program object is destroyed on the same thread after ``run`` returns.
+
+   .. cpp:function:: virtual ContentExecution execution() const
+
+      The thread the program runs on (content_execution.hpp), read once when the worker starts. The base: a ManagedThread without budgets. Only GUI.Forms' own programs run on a GUI.Forms thread: a GUI.Forms-thread value returned here by any other program is not honored (library_thread_key below).
 
 .. cpp:namespace:: gui_forms
 
@@ -1218,7 +1191,7 @@ Related types
 
    .. cpp:function:: ContentWorker(std::unique_ptr<ContentProgram> program, ContentFrameSink sink)
 
-      Starts the thread. Null program or an empty sink is std::invalid_argument; a thread the system refuses is std::system_error, and the program is released then.
+      Starts the thread. Null program or an empty sink is std::invalid_argument; a thread the system refuses is std::system_error (as is no free ManagedThread slot), and the program is released then. The program's execution() chooses the thread.
 
 
    .. rubric:: Properties
@@ -1233,7 +1206,11 @@ Related types
 
    .. cpp:function:: std::string failure() const
 
-      What run threw, for state failed; empty otherwise.
+      What run threw, for state failed, or the fault, for crashed; empty otherwise.
+
+   .. cpp:function:: stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept
+
+      The ManagedThread's diagnostics; state idle on a GUI.Forms thread.
 
 
    .. rubric:: Methods
@@ -1248,11 +1225,11 @@ Related types
 
    .. cpp:function:: void abandon() noexcept
 
-      Abandons at once, without waiting: revokes the channel and detaches the thread. Nothing for a thread already done (it is joined instead).
+      Abandons at once, without waiting: revokes the channel and detaches the thread. Nothing for a thread already done (it is joined instead). A ManagedThread is killed instead (state killed).
 
    .. cpp:function:: ContentWorkerState stop(std::chrono::milliseconds grace) noexcept
 
-      request_stop, then waits at most ``grace`` (capped at maximum_content_termination_grace) for the thread to end: joins it and reports finished or failed, or abandons it and reports abandoned. The only blocking member, and its wait is bounded. Idempotent: a later call reports the same state.
+      request_stop, then waits at most ``grace`` (capped at maximum_content_termination_grace) for the thread to end: joins it and reports finished or failed, or abandons it and reports abandoned (a ManagedThread: kills it and reports killed, or crashed). The only blocking member, and its wait is bounded. Idempotent: a later call reports the same state.
 
 .. cpp:namespace:: gui_drawing
 
@@ -2661,755 +2638,6 @@ Related types
    .. cpp:function:: BrushSnapshot snapshot() const override
 
       Requires liveness and projects a hatch BrushSnapshot.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedAnswerRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   The frame's answer to a request: the chosen paths (accepted file and folder dialogs), the chosen colour's RGBA in ``value``. On the wire: request (u64), outcome, value (u32 each), the paths (u32 count, texts).
-
-   .. cpp:member:: std::uint64_t request
-
-   .. cpp:member:: HostedAnswerOutcome outcome
-
-      Default: ``{HostedAnswerOutcome::cancelled}``.
-
-   .. cpp:member:: std::uint32_t value
-
-   .. cpp:member:: std::vector<std::string> paths
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedAutomationCallRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   A model's tool call routed by the frame: ``call`` the frame's number for it (nonzero, unique in the session; its reply names it), ``tool`` the tool, ``path`` the dotted path below the document (``main.canvas``; empty for the program's default window), the arguments as a JSON object with the path's members taken out, and ``model_cause`` whether the call is a model's (always, today: the frame forwards only model calls; the program runs it under the model's cause, so the dialogs it opens are the model's). On the wire: call (u64), model_cause (u32), tool, path, arguments (texts).
-
-   .. cpp:member:: std::uint64_t call
-
-   .. cpp:member:: bool model_cause
-
-      Default: ``{true}``.
-
-   .. cpp:member:: std::string tool
-
-   .. cpp:member:: std::string path
-
-   .. cpp:member:: std::string arguments_json
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedAutomationReplied final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   The reply to a routed call arrived (take it with take_automation_reply).
-
-   .. cpp:member:: std::uint64_t call
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedAutomationReplyRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   The program's reply: success with its text, structured JSON and images, or a failure with its error's value (ModelToolError), message, hint, detail and text. On the wire: call (u64), succeeded, error (u32 each), text, structured, message, hint, detail (texts), image count (u32), each image's mime type (text) and bytes (u32 length, bytes).
-
-   .. cpp:member:: std::uint64_t call
-
-   .. cpp:member:: bool succeeded
-
-   .. cpp:member:: std::uint32_t error
-
-   .. cpp:member:: std::string text
-
-   .. cpp:member:: std::string structured_json
-
-   .. cpp:member:: std::string message
-
-   .. cpp:member:: std::string hint
-
-   .. cpp:member:: std::string detail_json
-
-   .. cpp:member:: std::vector<HostedReplyImage> images
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedClientInput final
-
-   ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
-
-   One input event the parent forwarded. ``kind`` is key, text, pointer or focus and says which fields are set. They arrive in the order the surface received them (ContentSurface::start_hosted_content). A ping (no fields) is the frame asking whether the child is alive after half its stale interval of silence. By default HostedClient answers it itself, from pump, and never queues it; a child with an interface thread whose health the answer should stand for turns that off (set_answers_pings) and answers with pong from that thread (a hosted host does so from its host work). A hosted program (role() is HostedRole::program) receives the program kinds as well: layer_key (``sequence``, ``key``), layer_text (``text``, ``composing``), layer_pointer (``layer``, ``pointer``), layer_focus (``layer``, ``focused``), layer_dismiss (``layer``), environment (``environment``) and close_query (``query``); answer, semantic_action and automation_call arrive as their payload (``payload``), for the hosted host to decode.
-
-   .. cpp:member:: HostedMessageKind kind
-
-      Default: ``{HostedMessageKind::key}``.
-
-   .. cpp:member:: HostedKeyRecord key
-
-   .. cpp:member:: HostedPointerRecord pointer
-
-   .. cpp:member:: std::string text
-
-   .. cpp:member:: bool composing
-
-   .. cpp:member:: bool focused
-
-   .. cpp:member:: std::uint32_t layer
-
-   .. cpp:member:: std::uint64_t sequence
-
-   .. cpp:member:: std::uint64_t query
-
-   .. cpp:member:: HostedEnvironmentRecord environment
-
-   .. cpp:member:: std::vector<std::byte> payload
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedCloseAnswered final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   .. cpp:member:: std::uint64_t query
-
-   .. cpp:member:: bool allowed
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedConfigureRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   The parent's request, as the child receives it.
-
-   .. cpp:member:: std::uint32_t width
-
-   .. cpp:member:: std::uint32_t height
-
-   .. cpp:member:: double scale
-
-      Default: ``{1.0}``.
-
-   .. cpp:member:: std::uint64_t generation
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedContent final
-
-   ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
-
-   What make_hosted_content makes: the program to start on a ContentSurface, and the input channel to its process.
-
-   .. cpp:member:: std::unique_ptr<ContentProgram> program
-
-   .. cpp:member:: HostedInput input
-
-   .. cpp:member:: HostedProgramLink link
-
-      A program's link (HostedRole::program); empty for hosted content.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedContentOptions final
-
-   ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
-
-   What ``make_hosted_content`` starts: the ``executable`` by absolute path (never looked up on ``PATH``) and its ``arguments``; ``slot_bytes``, each shared frame slot's size (frames larger than a slot are refused); ``start_timeout``, how long the program may take to send its hello before it is ended as failed (5000 ms by default); and ``stop_grace``, how long a stopped program may take to exit before it is killed (100 ms by default; keep it below the surface's termination grace).
-
-   .. cpp:member:: FilePath executable
-
-      The program to run, by absolute path; it is not looked up on PATH.
-
-   .. cpp:member:: std::vector<std::string> arguments
-
-      Its arguments after the program name.
-
-   .. cpp:member:: std::uint64_t slot_bytes
-
-      Each frame slot's size in bytes (hosted_protocol.hpp); frames larger than a slot are refused. At most maximum_hosted_slot_bytes. Default: ``{default_hosted_slot_bytes}``.
-
-   .. cpp:member:: std::chrono::milliseconds start_timeout
-
-      How long the program may take to send hello; it is ended as failed after that. Default: ``{default_hosted_start_timeout}``.
-
-   .. cpp:member:: std::chrono::milliseconds stop_grace
-
-      How long a stopped program may take to exit before it is killed. Keep it below the surface's termination grace, so the process is ended before the surface stops waiting. Default: ``{default_hosted_stop_grace}``.
-
-   .. cpp:member:: HostedRole role
-
-      Hosted content, or a GUI.Forms program that runs as a document of a frame program (hosted_program.hpp). A program's role is named to it in its environment; its link is made beside it. Default: ``{HostedRole::content}``.
-
-   .. cpp:member:: FilePath output_path
-
-      Where the program's standard output and error go, appended to the file (created when absent); empty keeps the application's own, or the null device where it has none.
-
-   .. cpp:member:: std::vector<std::byte> greeting
-
-      One whole message (append_hosted_message) queued for the program at its hello, before its configure: a frame's environment, so a document's first window has its name, theme and recovery path without waiting. Empty for none.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedEnvironmentRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   What the frame tells each document. The theme is named, never sent compiled: the child builds the same theme with its own GUI.Forms (``default``, or a familiar theme's id; an id the child does not know leaves its theme as it is). On the wire: generation (u64), theme, document (texts), the file roots (u32 count, then texts), recovery_path (text).
-
-   .. cpp:member:: std::uint64_t generation
-
-   .. cpp:member:: std::string theme
-
-   .. cpp:member:: std::string document
-
-      The document's name in the frame's paths (``doc2``).
-
-   .. cpp:member:: std::vector<std::string> file_roots
-
-      The folders a model's paths may lie in (--mcp-files and the frame's own document roots), applied by the child to its file dialogs.
-
-   .. cpp:member:: std::string recovery_path
-
-      Where the child writes its recovery copy; empty for none.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedFrameRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   A frame in a slot: its shape (as ContentFrame) and damage, in the slot's pixels from the slot's first byte. 40 bytes on the wire: slot, width, height, opaque (u32 each), row_bytes (u64), damage x, y, width, height (u32 each).
-
-   .. cpp:member:: std::uint32_t slot
-
-   .. cpp:member:: std::uint32_t width
-
-   .. cpp:member:: std::uint32_t height
-
-   .. cpp:member:: bool opaque
-
-   .. cpp:member:: std::uint64_t row_bytes
-
-   .. cpp:member:: ContentPixelRect damage
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedFrameView final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   The frame a record describes, over ``region`` (the whole mapped region of slot_count slots of slot_bytes each), validated before any pixel is read: the slot index, then validate_content_frame over exactly the slot's bytes. The view borrows ``region``, which must outlive it. On ``accepted``, ``frame`` views the frame's bytes in the slot; on ``refused_frame``, the whole slot (publishing it refuses it again, counted).
-
-   .. cpp:member:: HostedFrameCheck check
-
-      Default: ``{HostedFrameCheck::refused_slot}``.
-
-   .. cpp:member:: ContentPublishResult frame_result
-
-      Default: ``{ContentPublishResult::refused_empty}``.
-
-   .. cpp:member:: ContentFrame frame
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: HostedInput final
-
-   ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
-
-   The application's end of the input channel: forwards input to the program, from the UI thread or any other. A send never waits: when the channel is full or the program is not running, the event is dropped and counted. Copies share one channel.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: HostedInput() noexcept = default
-
-   .. cpp:function:: explicit HostedInput(std::shared_ptr<detail::HostedInputState> state) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::uint64_t dropped() const noexcept
-
-      Events dropped because the channel was full or closed.
-
-   .. cpp:function:: bool connected() const noexcept
-
-      Whether the program's process is running and connected.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: bool send_key(const KeyEvent& event)
-
-      A key, as the window delivered it.
-
-   .. cpp:function:: bool send_text(std::string_view text, bool composing)
-
-      Text input, an input method's composition included.
-
-   .. cpp:function:: bool send_pointer(const PointerEvent& event, Point device_position)
-
-      A pointer event; ``device_position`` is in the region's device pixels from its top left (the local position times the window's scale).
-
-   .. cpp:function:: bool send_focus(bool focused)
-
-      The surface gained (true) or lost the keyboard focus.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedKeyRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   A key, as KeyEvent's numeric fields: action (u32), physical key (u32), modifiers (u32), repeat (u32, 0 or 1). 16 bytes.
-
-   .. cpp:member:: std::uint32_t action
-
-   .. cpp:member:: std::uint32_t physical_key
-
-   .. cpp:member:: std::uint32_t modifiers
-
-   .. cpp:member:: bool repeat
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedKeyReturned final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   A key the frame sent that the program left unhandled.
-
-   .. cpp:member:: std::uint64_t sequence
-
-   .. cpp:member:: KeyEvent key
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedLayerClosed final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   .. cpp:member:: std::uint32_t layer
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedLayerPainted final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   A layer's frame arrived (its surface holds it); the frame repaints the layer's view.
-
-   .. cpp:member:: std::uint32_t layer
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedLayerPlaced final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   A layer opened (``opened``), or its place, kind or title changed.
-
-   .. cpp:member:: HostedLayerView view
-
-   .. cpp:member:: bool opened
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedLayerRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   One window of the program as a layer. The bounds are logical units, the layer's top left relative to the document layer's top left (a popup may lie outside it; the frame shows it there). ``owner`` is the layer it belongs to, 0 for none; a layer never owns itself. On the wire: layer, owner, kind, modality (u32 each), x, y, width, height, scale (f64 each), then the title (u32 length, UTF-8).
-
-   .. cpp:member:: std::uint32_t layer
-
-   .. cpp:member:: std::uint32_t owner
-
-   .. cpp:member:: HostedLayerKind kind
-
-      Default: ``{HostedLayerKind::document}``.
-
-   .. cpp:member:: HostedLayerModality modality
-
-      Default: ``{HostedLayerModality::none}``.
-
-   .. cpp:member:: double x
-
-   .. cpp:member:: double y
-
-   .. cpp:member:: double width
-
-   .. cpp:member:: double height
-
-   .. cpp:member:: double scale
-
-      Default: ``{1.0}``.
-
-   .. cpp:member:: std::string title
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedLayerView final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   One layer as the frame shows it. ``bounds`` is in logical units, relative to the document layer's top left. ``surface`` holds the layer's newest frame (empty until the first), shared with the link: it stays valid after the layer closes, so a popup being taken down can still be drawn.
-
-   .. cpp:member:: std::uint32_t layer
-
-   .. cpp:member:: std::uint32_t owner
-
-   .. cpp:member:: HostedLayerKind kind
-
-      Default: ``{HostedLayerKind::document}``.
-
-   .. cpp:member:: HostedLayerModality modality
-
-      Default: ``{HostedLayerModality::none}``.
-
-   .. cpp:member:: Rect bounds
-
-   .. cpp:member:: double scale
-
-      Default: ``{1.0}``.
-
-   .. cpp:member:: std::string title
-
-   .. cpp:member:: std::shared_ptr<LiveSurface> surface
-
-   .. cpp:member:: std::shared_ptr<const SemanticSnapshot> semantics
-
-      The layer's newest semantic tree, in the layer's own coordinates; null until the program sends one.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedMenuArrived final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   .. cpp:member:: HostedMenuRecord menu
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedMenuItemRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   One item of the program's main menu, flattened: ``parent`` is the item it lies in (an earlier item's id; empty for a top-level menu). The kinds are MenuItemKind's values. On the wire: kind, enabled, checked (u32 each), then id, parent, text, shortcut (texts).
-
-   .. cpp:member:: std::string id
-
-   .. cpp:member:: std::string parent
-
-   .. cpp:member:: std::uint32_t kind
-
-   .. cpp:member:: std::string text
-
-   .. cpp:member:: std::string shortcut
-
-   .. cpp:member:: bool enabled
-
-      Default: ``{true}``.
-
-   .. cpp:member:: bool checked
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedMenuRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   The whole main menu, replacing the last one: item count (u32), the items.
-
-   .. cpp:member:: std::vector<HostedMenuItemRecord> items
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedMessage final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   One message read from the channel. ``payload`` is owned.
-
-   .. cpp:member:: HostedMessageKind kind
-
-      Default: ``{HostedMessageKind::heartbeat}``.
-
-   .. cpp:member:: std::vector<std::byte> payload
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: HostedMessageReader final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   Splits a byte stream into messages, checking each header before its payload is buffered. One reader per direction and thread. Its buffer grows to at most one header and one largest payload of an admitted kind beyond what was fed and not yet read.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit HostedMessageReader(bool from_child, HostedRole role = HostedRole::content) noexcept
-
-      ``from_child``: the reader accepts the kinds a child sends (the parent's reader) or the kinds a parent sends (the child's), of ``role`` (hosted_message_kind_valid), each up to its payload limit (hosted_payload_limit).
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::size_t pending_bytes() const noexcept
-
-      Bytes fed and not yet taken.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void feed(std::span<const std::byte> bytes)
-
-      Appends received bytes.
-
-   .. cpp:function:: HostedReadResult next(HostedMessage& out)
-
-      Takes the next whole message into ``out``. After a refusal every later call repeats it.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedPointerRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   A pointer event in the region's device pixels from its top left: action, button, modifiers, click count (u32 each), then x, y, wheel x, wheel y (f64 bits, u64 each). 48 bytes.
-
-   .. cpp:member:: std::uint32_t action
-
-   .. cpp:member:: std::uint32_t button
-
-   .. cpp:member:: std::uint32_t modifiers
-
-   .. cpp:member:: std::uint32_t click_count
-
-   .. cpp:member:: double x
-
-   .. cpp:member:: double y
-
-   .. cpp:member:: double wheel_x
-
-   .. cpp:member:: double wheel_y
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: HostedProgramLink final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: HostedProgramLink() noexcept = default
-
-   .. cpp:function:: explicit HostedProgramLink(std::shared_ptr<detail::HostedProgramState> state) noexcept
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: std::vector<HostedLayerView> layers() const
-
-      The layers open now, in opening order.
-
-   .. cpp:function:: std::vector<std::uint64_t> outstanding_requests() const
-
-      The requests raised and not yet answered or revoked, oldest first.
-
-   .. cpp:function:: bool connected() const noexcept
-
-      Whether the program's process is running and connected.
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void clear_wake() noexcept
-
-      Removes the doorbell, as set_wake with null does; never rings it.
-
-   .. cpp:function:: void take_events(std::vector<HostedProgramEvent>& out)
-
-      Moves every queued event to ``out`` (appended), in arrival order, and rearms the doorbell. UI thread.
-
-   .. cpp:function:: std::uint64_t next_key_sequence() noexcept
-
-      The next key sequence number (1, 2, ...), unique for the link.
-
-   .. cpp:function:: HostedSendResult send_key(std::uint64_t sequence, const KeyEvent& event)
-
-      A key for the program's active window.
-
-   .. cpp:function:: HostedSendResult send_text(std::string_view text, bool composing)
-
-      Text for the program's active window (composing: an input method's composition).
-
-   .. cpp:function:: HostedSendResult send_pointer(std::uint32_t layer, const PointerEvent& event, Point device_position)
-
-      A pointer event on ``layer``, at ``device_position`` in the layer's device pixels from its top left.
-
-   .. cpp:function:: HostedSendResult send_focus(std::uint32_t layer, bool focused)
-
-   .. cpp:function:: HostedSendResult send_dismiss(std::uint32_t layer)
-
-      The frame closed ``layer`` (a click outside a popup, a sheet's close).
-
-   .. cpp:function:: HostedSendResult send_environment(const HostedEnvironmentRecord& record)
-
-   .. cpp:function:: std::uint64_t send_close_query()
-
-      Asks whether the document may close; the answer arrives as HostedCloseAnswered with ``query``. Returns the query, 0 when not sent.
-
-   .. cpp:function:: HostedSendResult send_answer(const HostedAnswerRecord& answer)
-
-      Answers an outstanding request (refused when it is not outstanding: answered, revoked, or never raised). The outcome ``revoked`` is revoke_requests'.
-
-   .. cpp:function:: std::vector<std::uint64_t> revoke_requests()
-
-      Revokes every outstanding request (the document lost the focus, or the frame stops it): each is answered ``revoked`` to the program and returned, so the frame takes down what it showed for it.
-
-   .. cpp:function:: HostedSendResult send_semantic_action(const HostedSemanticActionRecord& action)
-
-   .. cpp:function:: std::uint64_t send_automation_call(HostedAutomationCallRecord call)
-
-      A model's call routed to the program (the frame's router): sent with the next call number, which is returned (0 when not sent: not connected, or a record over the limits). Its reply is taken with take_automation_reply; a program that ends first never replies.
-
-   .. cpp:function:: bool take_automation_reply(std::uint64_t call, HostedAutomationReplyRecord& reply)
-
-      The reply to call ``call`` when it has arrived (taken: a second take finds none). Any thread.
-
-   .. cpp:function:: void forget_automation_call(std::uint64_t call) noexcept
-
-      Forgets call ``call`` (the model cancelled it): a reply that arrives later is discarded.
-
-   .. cpp:function:: void set_wake(std::function<void()> wake)
-
-      The frame's doorbell: called once whenever events arrive after the last take_events, on the worker's thread. It may only post (a WindowDispatcher::begin_invoke); null removes it.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedPublishedRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   What the frame shows for the program, at the end of the program's turn: the cursor over its layers (CursorKind's value), the input method's caret in the document layer's logical units and whether a text control has the keyboard there, and whether the document has unsaved changes (the frame's tab mark and ``documents``). On the wire: cursor (u32), caret x, y, width, height (f64 each), editing, unsaved (u32 each, 0 or 1).
-
-   .. cpp:member:: std::uint32_t cursor
-
-   .. cpp:member:: double caret_x
-
-   .. cpp:member:: double caret_y
-
-   .. cpp:member:: double caret_width
-
-   .. cpp:member:: double caret_height
-
-   .. cpp:member:: bool editing
-
-   .. cpp:member:: bool unsaved
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedReplyImage final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   An image of a reply.
-
-   .. cpp:member:: std::string mime_type
-
-   .. cpp:member:: std::vector<std::byte> bytes
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedRequestRaised final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   The program asked the frame for something (a dialog's request stays outstanding until send_answer or revoke_requests).
-
-   .. cpp:member:: HostedRequestRecord request
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedRequestRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   One request. ``request`` is nonzero and unique in the session; ``layer`` the layer it belongs to (nonzero). ``value`` is the colour's RGBA for a colour dialog, the allow-multiple flag (0 or 1) for an open dialog, 0 otherwise. ``text`` is the clipboard's text, the alert's message, or a dialog's initial folder; ``name`` a save dialog's suggested name; each filter is its label, a tab, and its extensions separated by ';'. On the wire: request (u64), layer, kind, value (u32 each), then title, text, name (texts), then the filters (u32 count, texts).
-
-   .. cpp:member:: std::uint64_t request
-
-   .. cpp:member:: std::uint32_t layer
-
-   .. cpp:member:: HostedRequestKind kind
-
-      Default: ``{HostedRequestKind::alert}``.
-
-   .. cpp:member:: std::uint32_t value
-
-   .. cpp:member:: std::string title
-
-   .. cpp:member:: std::string text
-
-   .. cpp:member:: std::string name
-
-   .. cpp:member:: std::vector<std::string> filters
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedRequestsRevoked final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   Outstanding requests ended without an answer from the frame: the program ended (its requests went with it). The frame takes down whatever it showed for them.
-
-   .. cpp:member:: std::vector<std::uint64_t> requests
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedSemanticActionRecord final
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   A semantic action on a node the frame stitched (accessibility, or a model's act on a stitched node): ``control`` the runtime ID of the node's control in the program, ``virtual_child`` the virtual child's stable ID (empty for the control's own node). Layer 0 names a menu command of the program's main menu instead (HostedMenuRecord), by ``virtual_child``, its item's ID. On the wire: layer (u32), control (u64), action (u32), then virtual_child and value (texts).
-
-   .. cpp:member:: std::uint32_t layer
-
-   .. cpp:member:: std::uint64_t control
-
-   .. cpp:member:: std::string virtual_child
-
-   .. cpp:member:: SemanticAction action
-
-      Default: ``{SemanticAction::press}``.
-
-   .. cpp:member:: std::string value
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedSemanticsArrived final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   A layer's semantic tree arrived (HostedLayerView::semantics holds it).
-
-   .. cpp:member:: std::uint32_t layer
-
-   .. cpp:member:: std::shared_ptr<const SemanticSnapshot> semantics
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedStatePublished final
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   .. cpp:member:: HostedPublishedRecord state
 
 .. cpp:namespace:: gui_drawing
 
@@ -5123,6 +4351,20 @@ Enumerations
 
    .. cpp:enumerator:: failed
 
+   .. cpp:enumerator:: killed
+
+   .. cpp:enumerator:: crashed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: ContentThread
+
+   ``#include <gui_forms/content/execution/content_execution.hpp>`` (:src:`source <include/gui_forms/content/execution/content_execution.hpp>`)
+
+   .. cpp:enumerator:: gui_forms_thread
+
+   .. cpp:enumerator:: managed_thread
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: ContentWatchdogVerdict
@@ -5148,6 +4390,10 @@ Enumerations
    .. cpp:enumerator:: failed
 
    .. cpp:enumerator:: abandoned
+
+   .. cpp:enumerator:: killed
+
+   .. cpp:enumerator:: crashed
 
 .. cpp:namespace:: gui_drawing
 
@@ -5356,202 +4602,6 @@ Enumerations
    .. cpp:enumerator:: cross
 
    .. cpp:enumerator:: diagonal_cross
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedAnswerOutcome
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   .. cpp:enumerator:: cancelled
-
-   .. cpp:enumerator:: accepted
-
-   .. cpp:enumerator:: failed
-
-   .. cpp:enumerator:: revoked
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedContentSupport
-
-   ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
-
-   .. cpp:enumerator:: available
-
-   .. cpp:enumerator:: not_reported
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedFrameCheck
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   .. cpp:enumerator:: accepted
-
-   .. cpp:enumerator:: refused_slot
-
-   .. cpp:enumerator:: refused_frame
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedLayerKind
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   .. cpp:enumerator:: document
-
-   .. cpp:enumerator:: window
-
-   .. cpp:enumerator:: popup
-
-   .. cpp:enumerator:: menu
-
-   .. cpp:enumerator:: tooltip
-
-   .. cpp:enumerator:: dialog
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedLayerModality
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   .. cpp:enumerator:: none
-
-   .. cpp:enumerator:: document
-
-   .. cpp:enumerator:: application
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedMessageKind
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   .. cpp:enumerator:: hello
-
-   .. cpp:enumerator:: frame
-
-   .. cpp:enumerator:: heartbeat
-
-   .. cpp:enumerator:: semantics
-
-   .. cpp:enumerator:: goodbye
-
-   .. cpp:enumerator:: layer
-
-   .. cpp:enumerator:: layer_closed
-
-   .. cpp:enumerator:: layer_frame
-
-   .. cpp:enumerator:: key_unhandled
-
-   .. cpp:enumerator:: request
-
-   .. cpp:enumerator:: published
-
-   .. cpp:enumerator:: semantic_tree
-
-   .. cpp:enumerator:: commands
-
-   .. cpp:enumerator:: close_answer
-
-   .. cpp:enumerator:: automation_reply
-
-   .. cpp:enumerator:: configure
-
-   .. cpp:enumerator:: release
-
-   .. cpp:enumerator:: key
-
-   .. cpp:enumerator:: text
-
-   .. cpp:enumerator:: pointer
-
-   .. cpp:enumerator:: stop
-
-   .. cpp:enumerator:: focus
-
-   .. cpp:enumerator:: environment
-
-   .. cpp:enumerator:: layer_key
-
-   .. cpp:enumerator:: layer_text
-
-   .. cpp:enumerator:: layer_pointer
-
-   .. cpp:enumerator:: layer_focus
-
-   .. cpp:enumerator:: layer_dismiss
-
-   .. cpp:enumerator:: answer
-
-   .. cpp:enumerator:: semantic_action
-
-   .. cpp:enumerator:: close_query
-
-   .. cpp:enumerator:: automation_call
-
-   .. cpp:enumerator:: ping
-
-   .. cpp:enumerator:: pong
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedReadResult
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   .. cpp:enumerator:: message
-
-   .. cpp:enumerator:: need_more
-
-   .. cpp:enumerator:: refused_magic
-
-   .. cpp:enumerator:: refused_kind
-
-   .. cpp:enumerator:: refused_size
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedRequestKind
-
-   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-   .. cpp:enumerator:: clipboard_write
-
-   .. cpp:enumerator:: alert
-
-   .. cpp:enumerator:: open_file
-
-   .. cpp:enumerator:: save_file
-
-   .. cpp:enumerator:: folder
-
-   .. cpp:enumerator:: color
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedRole
-
-   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-   .. cpp:enumerator:: content
-
-   .. cpp:enumerator:: program
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HostedSendResult
-
-   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-   .. cpp:enumerator:: sent
-
-   .. cpp:enumerator:: not_connected
-
-   .. cpp:enumerator:: refused
 
 .. cpp:namespace:: gui_drawing
 
@@ -5876,402 +4926,6 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
-
-.. cpp:function:: HostedContentSupport hosted_content_support() noexcept
-
-.. cpp:function:: HostedContent make_hosted_content(HostedContentOptions options)
-
-   Checks ``options`` and makes the program; nothing starts until the surface runs it. Throws std::invalid_argument for an executable that is not an absolute path, a slot size of zero or over the limit, or a negative timeout; on Windows also for an argument that is not UTF-8 or holds a NUL, and for a command line over 32,767 characters. Throws std::runtime_error where hosted content is not supported.
-
-.. cpp:var:: constexpr std::chrono::milliseconds default_hosted_start_timeout
-
-   Value: ``{5000}``.
-
-.. cpp:var:: constexpr std::chrono::milliseconds default_hosted_stop_grace
-
-   Value: ``{100}``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/content/hosted/hosted_document_state.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_document_state.hpp>`)
-
-.. cpp:function:: bool running_as_hosted_document() noexcept
-
-   Whether this process runs as a frame program's document (its windows are layers of the frame; hosted_program.hpp).
-
-.. cpp:function:: void set_hosted_document_unsaved(bool unsaved) noexcept
-
-   Whether the document has changes not yet saved: the frame marks its tab, lists it in ``documents``, and asks before closing the frame. Sent at the end of the turn that changed it.
-
-.. cpp:function:: bool hosted_document_unsaved() noexcept
-
-.. cpp:function:: std::string hosted_document_name()
-
-   The document's name in the frame's paths (``doc2``), and where the program writes its recovery copy (empty for none), as the frame's environment last gave them. Empty when not hosted.
-
-.. cpp:function:: std::string hosted_document_recovery_path()
-
-.. cpp:function:: void set_hosted_recovery_writer(HostedRecoveryWriter writer, void* context) noexcept
-
-   Sets the writer (null for none: no copy is written). The context is the writer's; it must outlive the writer's setting.
-
-.. cpp:function:: void note_hosted_document_change() noexcept
-
-   The document changed (and is unsaved): a copy is due at the next settle.
-
-.. cpp:function:: bool read_hosted_recovery(std::string& contents)
-
-   The copy the frame offered, read whole; false when there is none.
-
-.. cpp:function:: void discard_hosted_recovery() noexcept
-
-   Deletes the copy.
-
-.. cpp:type:: HostedRecoveryWriter = void (*)(void* context, std::string& contents)
-
-   Recovery (docs/user/frame-programs.md): while the document has unsaved changes, GUI.Forms asks the program for its recovery copy at the first settle after a change (note_hosted_document_change), at most once per hosted_recovery_interval, and once more when the frame is lost, and writes it to the recovery path (whole, replacing the last one). What the copy holds is the program's: the writer fills ``contents``. When the document is saved (the unsaved mark cleared) the copy is deleted. The frame offers a copy found at the next start; the program reads it with read_hosted_recovery once its first window is up, and discards it when it has taken it in (or the user declined).
-
-.. cpp:var:: constexpr std::chrono::milliseconds hosted_recovery_interval
-
-   Value: ``{2000}``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
-
-.. cpp:type:: HostedProgramEvent = std::variant<HostedLayerPlaced, HostedLayerClosed, HostedLayerPainted, HostedKeyReturned, HostedCloseAnswered, HostedRequestRaised, HostedRequestsRevoked, HostedStatePublished, HostedSemanticsArrived, HostedMenuArrived, HostedAutomationReplied>
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
-
-.. cpp:function:: bool hosted_request_answered(HostedRequestKind kind) noexcept
-
-   Whether the frame answers requests of ``kind``.
-
-.. cpp:function:: void encode_hosted_request(std::vector<std::byte>& payload, const HostedRequestRecord& record)
-
-.. cpp:function:: void encode_hosted_answer(std::vector<std::byte>& payload, const HostedAnswerRecord& record)
-
-.. cpp:function:: bool decode_hosted_request(std::span<const std::byte> payload, HostedRequestRecord& out)
-
-   A nonzero request and layer, a kind in range, UTF-8 texts within their limits (the text up to maximum_hosted_request_text_bytes, the others up to maximum_hosted_request_line_bytes), at most maximum_hosted_request_filters filters.
-
-.. cpp:function:: bool decode_hosted_answer(std::span<const std::byte> payload, HostedAnswerRecord& out)
-
-.. cpp:function:: void encode_hosted_published(std::vector<std::byte>& payload, const HostedPublishedRecord& record)
-
-.. cpp:function:: bool decode_hosted_published(std::span<const std::byte> payload, HostedPublishedRecord& out)
-
-.. cpp:function:: void encode_hosted_semantic_tree(std::vector<std::byte>& payload, std::uint32_t layer, const SemanticSnapshot& snapshot)
-
-   The layer's snapshot (SurfaceRoot::semantic_snapshot), every node field carried, in document order: layer (u32), generation (u64), node count (u32), then each node with its child count first, depth first. Throws std::length_error for a tree over the limits or the bulk payload.
-
-.. cpp:function:: bool decode_hosted_semantic_tree(std::span<const std::byte> payload, std::uint32_t& layer, SemanticSnapshot& out)
-
-   A nonzero layer; at most maximum_hosted_semantic_nodes nodes and maximum_hosted_semantic_depth levels; every enumeration in range; finite bounds and scales; UTF-8 texts; child counts that account for every node exactly. Built without recursion.
-
-.. cpp:function:: void encode_hosted_semantic_action(std::vector<std::byte>& payload, const HostedSemanticActionRecord& record)
-
-.. cpp:function:: bool decode_hosted_semantic_action(std::span<const std::byte> payload, HostedSemanticActionRecord& out)
-
-.. cpp:function:: void encode_hosted_menu(std::vector<std::byte>& payload, const HostedMenuRecord& record)
-
-   Throws std::length_error for too many items or a text over its limit and std::invalid_argument for a menu the decoder would refuse.
-
-.. cpp:function:: bool decode_hosted_menu(std::span<const std::byte> payload, HostedMenuRecord& out)
-
-   At most maximum_hosted_menu_items items with distinct nonempty ids, each parent an earlier item's id (so no cycle), at most maximum_hosted_menu_depth levels, kinds in range.
-
-.. cpp:function:: void encode_hosted_automation_call(std::vector<std::byte>& payload, const HostedAutomationCallRecord& record)
-
-.. cpp:function:: void encode_hosted_automation_reply(std::vector<std::byte>& payload, const HostedAutomationReplyRecord& record)
-
-.. cpp:function:: bool decode_hosted_automation_call(std::span<const std::byte> payload, HostedAutomationCallRecord& out)
-
-.. cpp:function:: bool decode_hosted_automation_reply(std::span<const std::byte> payload, HostedAutomationReplyRecord& out)
-
-   Texts UTF-8 (the images' bytes are not), at most maximum_hosted_reply_images images, the error within ModelToolError.
-
-.. cpp:var:: constexpr std::uint32_t hosted_request_kind_count
-
-   Value: ``6U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_request_text_bytes
-
-   Value: ``1024U * 1024U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_request_line_bytes
-
-   Value: ``4096U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_request_filters
-
-   Value: ``64U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_answer_paths
-
-   Value: ``1024U``.
-
-.. cpp:var:: constexpr std::uint32_t hosted_answer_outcome_count
-
-   Value: ``4U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_semantic_nodes
-
-   The most nodes and levels of one layer's tree: a control tree's levels (maximum_control_tree_depth, 64) and its virtual children's (maximum_virtual_semantic_depth, 16). Value: ``65536U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_semantic_depth
-
-   Value: ``80U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_semantic_text_bytes
-
-   Value: ``1024U * 1024U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_semantic_actions
-
-   Value: ``64U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_menu_items
-
-   Value: ``1024U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_menu_text_bytes
-
-   Value: ``1024U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_menu_depth
-
-   The deepest submenu chain a hosted menu may declare: ContextMenu's maximum_menu_depth (hosted_document.cpp checks the two agree; the wire names no control). Value: ``8U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_tool_name_bytes
-
-   Value: ``64U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_call_path_bytes
-
-   Value: ``4096U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_reply_images
-
-   Value: ``16U``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
-
-.. cpp:function:: std::string_view hosted_message_kind_name(HostedMessageKind kind) noexcept
-
-.. cpp:function:: bool hosted_message_kind_valid(std::uint32_t value, bool from_child) noexcept
-
-   Whether ``value`` names a message kind the child may send (``from_child``) or the parent may send.
-
-.. cpp:function:: bool hosted_message_kind_valid(std::uint32_t value, bool from_child, HostedRole role) noexcept
-
-   The same for a session of ``role``: a program's session admits the program kinds as well.
-
-.. cpp:function:: std::size_t hosted_payload_limit(HostedMessageKind kind) noexcept
-
-   The largest payload a message of ``kind`` may carry.
-
-.. cpp:function:: void append_hosted_message(std::vector<std::byte>& out, HostedMessageKind kind, std::span<const std::byte> payload)
-
-   Appends one whole message (header and payload) to ``out``. Throws std::length_error for a payload over hosted_maximum_payload_bytes.
-
-.. cpp:function:: void encode_hosted_hello(std::vector<std::byte>& payload)
-
-   Payload encoders: each fills ``payload``, replacing its contents.
-
-.. cpp:function:: void encode_hosted_frame(std::vector<std::byte>& payload, const HostedFrameRecord& record)
-
-.. cpp:function:: void encode_hosted_slot(std::vector<std::byte>& payload, std::uint32_t slot)
-
-.. cpp:function:: void encode_hosted_key(std::vector<std::byte>& payload, const HostedKeyRecord& record)
-
-.. cpp:function:: void encode_hosted_text(std::vector<std::byte>& payload, std::string_view text, bool composing)
-
-.. cpp:function:: void encode_hosted_pointer(std::vector<std::byte>& payload, const HostedPointerRecord& record)
-
-.. cpp:function:: void encode_hosted_configure(std::vector<std::byte>& payload, const HostedConfigureRecord& record)
-
-.. cpp:function:: void encode_hosted_focus(std::vector<std::byte>& payload, bool focused)
-
-.. cpp:function:: void encode_hosted_semantics(std::vector<std::byte>& payload, const ContentSemantics& semantics)
-
-   Throws std::length_error when the three strings exceed the payload limit.
-
-.. cpp:function:: void encode_hosted_layer(std::vector<std::byte>& payload, const HostedLayerRecord& record)
-
-   A program's records. Throws std::length_error for text over its limit, and std::invalid_argument for a record the decoder would refuse (so a sender finds its own mistake).
-
-.. cpp:function:: void encode_hosted_layer_id(std::vector<std::byte>& payload, std::uint32_t layer)
-
-.. cpp:function:: void encode_hosted_layer_frame(std::vector<std::byte>& payload, std::uint32_t layer, const HostedFrameRecord& record)
-
-.. cpp:function:: void encode_hosted_sequenced_key(std::vector<std::byte>& payload, std::uint64_t sequence, const HostedKeyRecord& record)
-
-.. cpp:function:: void encode_hosted_layer_pointer(std::vector<std::byte>& payload, std::uint32_t layer, const HostedPointerRecord& record)
-
-.. cpp:function:: void encode_hosted_layer_focus(std::vector<std::byte>& payload, std::uint32_t layer, bool focused)
-
-.. cpp:function:: void encode_hosted_query(std::vector<std::byte>& payload, std::uint64_t query)
-
-.. cpp:function:: void encode_hosted_close_answer(std::vector<std::byte>& payload, std::uint64_t query, bool allowed)
-
-.. cpp:function:: void encode_hosted_environment(std::vector<std::byte>& payload, const HostedEnvironmentRecord& record)
-
-.. cpp:function:: bool decode_hosted_hello(std::span<const std::byte> payload, std::uint32_t& version)
-
-   Payload decoders: each returns false, leaving ``out`` unspecified, for a payload of the wrong size or contents (an unknown version, a slot index or flag out of range, a string running past the payload, text that is not UTF-8).
-
-.. cpp:function:: bool decode_hosted_frame(std::span<const std::byte> payload, HostedFrameRecord& out)
-
-.. cpp:function:: bool decode_hosted_slot(std::span<const std::byte> payload, std::uint32_t& slot)
-
-.. cpp:function:: bool decode_hosted_key(std::span<const std::byte> payload, HostedKeyRecord& out)
-
-.. cpp:function:: bool decode_hosted_text(std::span<const std::byte> payload, std::string& text, bool& composing)
-
-.. cpp:function:: bool decode_hosted_pointer(std::span<const std::byte> payload, HostedPointerRecord& out)
-
-.. cpp:function:: bool decode_hosted_configure(std::span<const std::byte> payload, HostedConfigureRecord& out)
-
-.. cpp:function:: bool decode_hosted_semantics(std::span<const std::byte> payload, ContentSemantics& out)
-
-.. cpp:function:: bool decode_hosted_focus(std::span<const std::byte> payload, bool& focused)
-
-.. cpp:function:: bool decode_hosted_layer(std::span<const std::byte> payload, HostedLayerRecord& out)
-
-   A program's records. A layer record: a nonzero layer, an owner other than itself, a kind and modality in range, finite bounds whose size is not negative and at most maximum_content_frame_extent, a finite positive scale, and a UTF-8 title of at most maximum_hosted_layer_title_bytes.
-
-.. cpp:function:: bool decode_hosted_layer_id(std::span<const std::byte> payload, std::uint32_t& layer)
-
-   A nonzero layer.
-
-.. cpp:function:: bool decode_hosted_layer_frame(std::span<const std::byte> payload, std::uint32_t& layer, HostedFrameRecord& out)
-
-.. cpp:function:: bool decode_hosted_sequenced_key(std::span<const std::byte> payload, std::uint64_t& sequence, HostedKeyRecord& out)
-
-.. cpp:function:: bool decode_hosted_layer_pointer(std::span<const std::byte> payload, std::uint32_t& layer, HostedPointerRecord& out)
-
-.. cpp:function:: bool decode_hosted_layer_focus(std::span<const std::byte> payload, std::uint32_t& layer, bool& focused)
-
-.. cpp:function:: bool decode_hosted_query(std::span<const std::byte> payload, std::uint64_t& query)
-
-.. cpp:function:: bool decode_hosted_close_answer(std::span<const std::byte> payload, std::uint64_t& query, bool& allowed)
-
-.. cpp:function:: bool decode_hosted_environment(std::span<const std::byte> payload, HostedEnvironmentRecord& out)
-
-   An environment: UTF-8 texts of at most maximum_hosted_environment_text_bytes, at most maximum_hosted_file_roots roots.
-
-.. cpp:function:: HostedFrameView view_hosted_frame(const HostedFrameRecord& record, std::span<const std::byte> region, std::uint32_t slot_count, std::uint64_t slot_bytes) noexcept
-
-.. cpp:function:: std::string_view hosted_read_result_name(HostedReadResult result) noexcept
-
-.. cpp:var:: constexpr std::uint32_t hosted_protocol_magic
-
-   "GFHC" read as a little-endian u32. Value: ``0x43484647U``.
-
-.. cpp:var:: constexpr std::uint32_t hosted_protocol_version
-
-   Value: ``2U``.
-
-.. cpp:var:: constexpr std::size_t hosted_message_header_bytes
-
-   Value: ``16U``.
-
-.. cpp:var:: constexpr std::size_t hosted_maximum_payload_bytes
-
-   The largest payload either end accepts: semantic text up to its limit, three strings' length fields and slack. Value: ``maximum_content_semantic_text_bytes + 64U``.
-
-.. cpp:var:: constexpr std::size_t hosted_bulk_maximum_payload_bytes
-
-   The largest payload of a program bulk kind (environment, request, semantic_tree, commands, automation_reply, answer, automation_call): a semantic tree of a large window, a clipboard's text, or a tool reply with an image. Every other kind keeps hosted_maximum_payload_bytes. Value: ``8U * 1024U * 1024U``.
-
-.. cpp:var:: constexpr std::uint32_t hosted_slot_count
-
-   The frame slots: two, so the child draws one while the parent copies the other. Value: ``2U``.
-
-.. cpp:var:: constexpr std::uint64_t default_hosted_slot_bytes
-
-   The default and largest slot: a frame of up to 32 MiB (a 4096 by 2048 frame) by default; at most the content frame limit. Value: ``32ULL * 1024ULL * 1024ULL``.
-
-.. cpp:var:: constexpr std::uint64_t maximum_hosted_slot_bytes
-
-   Value: ``maximum_content_frame_bytes``.
-
-.. cpp:var:: constexpr std::int32_t hosted_channel_descriptor
-
-   The descriptors and environment the parent gives the child. The channel and the frame region are inherited at these descriptor numbers on POSIX; the environment names them as well, with the slot shape. On Windows the two are inherited handles, and the channel and frames variables hold their values in decimal. Value: ``3``.
-
-.. cpp:var:: constexpr std::int32_t hosted_frames_descriptor
-
-   Value: ``4``.
-
-.. cpp:var:: constexpr std::string_view hosted_environment_channel
-
-   Value: ``"GUI_FORMS_HOSTED_CHANNEL"``.
-
-.. cpp:var:: constexpr std::string_view hosted_environment_frames
-
-   Value: ``"GUI_FORMS_HOSTED_FRAMES"``.
-
-.. cpp:var:: constexpr std::string_view hosted_environment_slot_bytes
-
-   Value: ``"GUI_FORMS_HOSTED_SLOT_BYTES"``.
-
-.. cpp:var:: constexpr std::string_view hosted_environment_slot_count
-
-   Value: ``"GUI_FORMS_HOSTED_SLOT_COUNT"``.
-
-.. cpp:var:: constexpr std::string_view hosted_environment_role
-
-   The child's role: "program" for a hosted program; absent for hosted content. Value: ``"GUI_FORMS_HOSTED_ROLE"``.
-
-.. cpp:var:: constexpr std::string_view hosted_role_program_value
-
-   Value: ``"program"``.
-
-.. cpp:var:: constexpr std::size_t hosted_frame_record_bytes
-
-   Value: ``40U``.
-
-.. cpp:var:: constexpr std::size_t hosted_key_record_bytes
-
-   Value: ``16U``.
-
-.. cpp:var:: constexpr std::size_t hosted_pointer_record_bytes
-
-   Value: ``48U``.
-
-.. cpp:var:: constexpr std::size_t hosted_configure_record_bytes
-
-   Value: ``24U``.
-
-.. cpp:var:: constexpr std::uint32_t hosted_layer_kind_count
-
-   Value: ``6U``.
-
-.. cpp:var:: constexpr std::uint32_t hosted_layer_modality_count
-
-   Value: ``3U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_layer_title_bytes
-
-   The longest layer title the frame takes. Value: ``1024U``.
-
-.. cpp:var:: constexpr std::size_t maximum_hosted_environment_text_bytes
-
-   The longest strings and counts of an environment. Value: ``4096U``.
-
-.. cpp:var:: constexpr std::uint32_t maximum_hosted_file_roots
-
-   Value: ``64U``.
-
-.. cpp:namespace:: gui_forms
-
 ``#include <gui_forms/content/operation/content_operation.hpp>`` (:src:`source <include/gui_forms/content/operation/content_operation.hpp>`)
 
 .. cpp:function:: std::string_view content_worker_state_name(ContentWorkerState state) noexcept
@@ -6298,7 +4952,7 @@ Functions, constants and aliases
 
 .. cpp:function:: ContentPublishResult validate_content_frame(const ContentFrame& frame) noexcept
 
-   Checks a frame against the limits without reading its pixels: shape, format, row stride, the extent ``pixels`` must cover (all products checked for overflow first) and the damage. ``published`` when the frame may be copied. The sink, the hosted-mode reader and the editing mode all call it before they touch a byte.
+   Checks a frame against the limits without reading its pixels: shape, format, row stride, the extent ``pixels`` must cover (all products checked for overflow first) and the damage. ``published`` when the frame may be copied. The sink and the editing mode both call it before they touch a byte.
 
 .. cpp:function:: std::uint64_t content_frame_extent_bytes(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes) noexcept
 

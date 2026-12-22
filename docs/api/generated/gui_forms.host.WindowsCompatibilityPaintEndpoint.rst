@@ -77,7 +77,7 @@ gui_forms::host::WindowsCompatibilityPaintEndpoint
          A surface whose frames a producer publishes and a window presents.
 
       :cpp:class:`ContentSurface <gui_forms::ContentSurface>`
-         The control that shows in-process or hosted content.
+         The control that shows content a program renders itself.
 
    .. rubric:: Notes
 

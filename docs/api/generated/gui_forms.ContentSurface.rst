@@ -41,16 +41,16 @@ gui_forms::ContentSurface
    :Properties:
 
       **content_open** : ``bool``, read-only
-         Whether the surface holds a channel: from :cpp:func:`open_content <gui_forms::ContentSurface::open_content>`,
-         :cpp:func:`start_program <gui_forms::ContentSurface::start_program>` or :cpp:func:`start_hosted_content <gui_forms::ContentSurface::start_hosted_content>` until :cpp:func:`close_content <gui_forms::ContentSurface::close_content>`. A
+         Whether the surface holds a channel: from :cpp:func:`open_content <gui_forms::ContentSurface::open_content>` or
+         :cpp:func:`start_program <gui_forms::ContentSurface::start_program>` until :cpp:func:`close_content <gui_forms::ContentSurface::close_content>`. A
          channel that :cpp:func:`terminate <gui_forms::ContentSurface::terminate>` or a finished program revoked still counts, so
          the last good frame stays on screen; its sink refuses everything.
 
-      **hosted_input** : ``HostedInput``, read-only
-         The input channel the surface forwards to; an empty one (every send dropped) without hosted content.
-
       **program_running** : ``bool``, read-only
          Whether a program the surface started has not yet been reaped.
+
+      **managed_diagnostics** : ``stxlib::ManagedThreadDiagnostics``, read-only
+         The program's ManagedThread diagnostics (ContentWorker:: managed_diagnostics); once it was reaped, the last program's (state idle before any, and for a GUI.Forms thread).
 
       **termination_grace** : ``std::chrono::milliseconds``
          The bounded wait of a termination, close, replacement or departure from
@@ -123,8 +123,6 @@ gui_forms::ContentSurface
         - Revokes the channel and clears the region, stopping a running program first with the bounded wait.
       * - :cpp:func:`start_program <gui_forms::ContentSurface::start_program>`
         - ``start_program(program, opaque)`` opens a channel and runs a :cpp:class:`ContentProgram <gui_forms::ContentProgram>` on a thread of its own (:cpp:class:`ContentWorker <gui_forms::ContentWorker>`).
-      * - :cpp:func:`start_hosted_content <gui_forms::ContentSurface::start_hosted_content>`
-        - Makes a hosted program (make_hosted_content), starts it as start_program does, and forwards the surface's input to its process (the class comment).
       * - :cpp:func:`terminate <gui_forms::ContentSurface::terminate>`
         - Asks the content to stop through its sink's stop token and returns at once.
       * - :cpp:func:`check_watchdog <gui_forms::ContentSurface::check_watchdog>`
@@ -190,18 +188,18 @@ gui_forms::ContentSurface
 
    .. cpp:function:: bool content_open() const noexcept
 
-      Whether the surface holds a channel: from :cpp:func:`open_content <gui_forms::ContentSurface::open_content>`,
-      :cpp:func:`start_program <gui_forms::ContentSurface::start_program>` or :cpp:func:`start_hosted_content <gui_forms::ContentSurface::start_hosted_content>` until :cpp:func:`close_content <gui_forms::ContentSurface::close_content>`. A
+      Whether the surface holds a channel: from :cpp:func:`open_content <gui_forms::ContentSurface::open_content>` or
+      :cpp:func:`start_program <gui_forms::ContentSurface::start_program>` until :cpp:func:`close_content <gui_forms::ContentSurface::close_content>`. A
       channel that :cpp:func:`terminate <gui_forms::ContentSurface::terminate>` or a finished program revoked still counts, so
       the last good frame stays on screen; its sink refuses everything.
-
-   .. cpp:function:: const HostedInput& hosted_input() const& noexcept
-
-      The input channel the surface forwards to; an empty one (every send dropped) without hosted content.
 
    .. cpp:function:: bool program_running() const noexcept
 
       Whether a program the surface started has not yet been reaped.
+
+   .. cpp:function:: stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept
+
+      The program's ManagedThread diagnostics (ContentWorker:: managed_diagnostics); once it was reaped, the last program's (state idle before any, and for a GUI.Forms thread).
 
    .. cpp:function:: std::chrono::milliseconds termination_grace() const noexcept
 
@@ -300,10 +298,6 @@ gui_forms::ContentSurface
       ``start_program(program, opaque)`` opens a channel and runs a
       :cpp:class:`ContentProgram <gui_forms::ContentProgram>` on a thread of its own (:cpp:class:`ContentWorker <gui_forms::ContentWorker>`).
 
-   .. cpp:function:: HostedInput start_hosted_content(HostedContentOptions options, bool opaque)
-
-      Makes a hosted program (make_hosted_content), starts it as start_program does, and forwards the surface's input to its process (the class comment). Returns the input channel, which the surface also keeps. Throws what make_hosted_content and start_program throw.
-
    .. cpp:function:: void terminate()
 
       Asks the content to stop through its sink's stop token and returns at
@@ -343,10 +337,6 @@ gui_forms::ContentSurface
 
       Paints the newest frame as the content part (an image part carrying the surface, PartPaint::live_surface: drawn as given in every presentation), and while the status asks for them the veil (a scrim part) and the caption (a caption part), both in the interrupted state so that the theme styles them (the default and familiar sheets darken the frame and write the caption in white; high contrast covers it in its plate and text colors).
 
-   .. cpp:function:: void on_text_input(TextInputEvent& event) override
-
-      Forwards text (an input method's composition included) to hosted content when nothing handled it (the class comment).
-
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
@@ -379,73 +369,9 @@ gui_forms::ContentSurface
 
       Overrides ``Control::on_detaching_from_window``: Last noexcept callback while the former Window is still available. Controls use it to retire window-owned resources before detachment.
 
-   .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
-
-      *Protected.*
-
-      Input forwarding to hosted content (the class comment): each calls the base, then forwards what nothing handled.
-
-   .. cpp:function:: void on_key_up(KeyEventArgs& arguments) override
-
-      *Protected.*
-
-      Overrides ``Control::on_key_up``: Windows Forms' ``OnKeyUp``. The base raises ``key_up`` and turns
-      ``suppress_key_press`` into ``handled``; a control's own handling runs after
-      the base call while ``handled`` is clear, and skips a key released by
-      deactivation.
-
-   .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
-
-      *Protected.*
-
-      Overrides ``Control::on_mouse_down``: Override to handle a press when this control is the pointer event's
-      target; ``on_mouse_up``, ``on_mouse_move`` and ``on_mouse_wheel`` take the
-      release, a move and a wheel turn the same way. Do the control's own
-      handling, then call the base, which raises the event to its
-      subscribers. Set ``handled`` in the arguments to stop the event bubbling.
-      ``on_pointer_preview`` runs before it from the root down, and
-      ``on_pointer_bubble`` after it from the parent up.
-
-   .. cpp:function:: void on_mouse_up(MouseEventArgs& arguments) override
-
-      *Protected.*
-
-      Overrides ``Control::on_mouse_up``: Windows Forms' ``OnMouseUp``: the target phase of a release. The window's
-      ``MouseUp`` rules run in the base, then the base raises ``mouse_up``. Set
-      ``suppress_click`` to cancel the clicks and the activation that would
-      follow; ``handled`` only ends the route.
-
-   .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
-
-      *Protected.*
-
-      Overrides ``Control::on_mouse_move``: Windows Forms' ``OnMouseMove``: the target phase of a move. The base raises
-      ``mouse_move``.
-
-   .. cpp:function:: void on_mouse_wheel(MouseEventArgs& arguments) override
-
-      *Protected.*
-
-      Overrides ``Control::on_mouse_wheel``: Windows Forms' ``OnMouseWheel``: the target phase of a wheel turn. The base
-      raises ``mouse_wheel``; set ``handled`` to keep the wheel from the ancestors.
-
-   .. cpp:function:: void on_got_focus() override
-
-      *Protected.*
-
-      Overrides ``Control::on_got_focus``: Windows Forms' ``OnGotFocus``, after ``on_enter`` and ``on_focus_changed(true)``.
-      The base raises ``focus_observed(true)``.
-
-   .. cpp:function:: void on_lost_focus() override
-
-      *Protected.*
-
-      Overrides ``Control::on_lost_focus``: Windows Forms' ``OnLostFocus``, after ``on_focus_changed(false)`` and before
-      ``on_leave``. The base raises ``focus_observed(false)``.
-
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 2 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 17 supported, 0 deferred, 0 excluded, 2 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -470,11 +396,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 18 s
      - supported
    * - property
      - GUI.Forms-only
-     - ``hosted_input``
+     - ``live_surface``
      - supported
    * - property
      - GUI.Forms-only
-     - ``live_surface``
+     - ``managed_diagnostics``
      - supported
    * - property
      - GUI.Forms-only
@@ -520,10 +446,6 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 18 s
      - GUI.Forms-only
      - ``set_status_caption``
      - unclassified (untested)
-   * - method
-     - GUI.Forms-only
-     - ``start_hosted_content``
-     - supported
    * - method
      - GUI.Forms-only
      - ``start_program``

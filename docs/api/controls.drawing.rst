@@ -23,8 +23,6 @@ Owner-drawn, live and raster surfaces.
      - A region of a window drawn by a sub-surface: content with its own control tree on its own thread, composed into the window frame by frame.
    * - :cpp:class:`ContentSurface <gui_forms::ContentSurface>`
      - A region whose pixels a consumer renders itself, on its own thread, with its own engine and fonts.
-   * - :cpp:class:`HostedDocument <gui_forms::HostedDocument>`
-     - Document of a frame program that is another GUI.Forms program in its own process: shows its primary window as content and its popups, menus and modal windows as the frame's overlays and sheets; forwards keys in order with unhandled ones returned, answers its requests, stitches its semantic trees and menu, and ends only that program on a crash, hang or breach.
    * - :cpp:class:`ContentTextEditor <gui_forms::ContentTextEditor>`
      - Editable text a consumer lays out and renders itself, edited by GUI.Forms.
    * - :cpp:class:`NodeGraph <gui_forms::NodeGraph>`
@@ -39,7 +37,6 @@ Owner-drawn, live and raster surfaces.
    generated/gui_forms.LiveSurface
    generated/gui_forms.SubSurfaceHost
    generated/gui_forms.ContentSurface
-   generated/gui_forms.HostedDocument
    generated/gui_forms.ContentTextEditor
    generated/gui_forms.NodeGraph
 
@@ -78,16 +75,6 @@ Related types
      - An operation's result: the status and, for add_node and connect, the new record's identity (zero otherwise).
    * - :cpp:class:`GraphSaveResult <gui_forms::GraphSaveResult>`
      - save's result: the status, the bytes written (zero unless ok) and the document's size in bytes (always set, so save with empty storage measures).
-   * - :cpp:class:`HostedCloseSequence <gui_forms::HostedCloseSequence>`
-     - Closing a frame with documents: each document's own save question in turn, each asked when the one before agreed; a refusal stops the sequence (the frame stays open).
-   * - :cpp:class:`HostedDocumentOptions <gui_forms::HostedDocumentOptions>`
-     -  
-   * - :cpp:class:`HostedDocumentRequest <gui_forms::HostedDocumentRequest>`
-     - A request of the program, before the frame's own handling: a handler that shows the request itself sets ``handled`` and answers later with HostedDocument::answer_request.
-   * - :cpp:class:`HostedDocumentStatistics <gui_forms::HostedDocumentStatistics>`
-     - What the control counted: every key sent comes back at most once, and a returned key either continues in the frame or is discarded because the focus moved on meanwhile.
-   * - :cpp:class:`HostedRecoveryOffer <gui_forms::HostedRecoveryOffer>`
-     - A recovery copy found when the program starts (start, Reopen): left in place for the program to read (read_hosted_recovery) unless a handler clears ``recover``, which deletes it.
    * - :cpp:class:`LinkFlow <gui_forms::LinkFlow>`
      - The flow: one dashed stroke per link, its dash pattern moved along the link by the phase.
    * - :cpp:class:`LinkId <gui_forms::LinkId>`
@@ -209,7 +196,7 @@ Related types
    * - :cpp:class:`SubSurfaceStatistics <gui_forms::SubSurfaceStatistics>`
      - Counters of one sub-surface, written by its thread and read by its parent under the channel's lock.
    * - :cpp:class:`SubSurfaceStopped <gui_forms::SubSurfaceStopped>`
-     - How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw.
+     - How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw, abandoned when the stop's termination grace passed with a GUI.Forms thread's code still running, killed when it passed with a ManagedThread's (or its budget ran out), crashed when a ManagedThread's content faulted (SubSurfaceThread::stop).
    * - :cpp:class:`SubSurfaceThread <gui_forms::SubSurfaceThread>`
      - The parent's side of one sub-surface: owns its thread (owner decision 9, the library's thread) and the channel the two sides share.
    * - :cpp:class:`UndoLimits <gui_forms::UndoLimits>`
@@ -225,7 +212,7 @@ Related types
 
    ``#include <gui_forms/controls/content_surface.hpp>`` (:src:`source <include/gui_forms/controls/content_surface.hpp>`)
 
-   The parts it publishes, as dot members. ``content`` is the composed frame, present while there is a surface; ``veil`` covers the region and ``caption`` holds the status caption while the status is stale, abandoned or failed, which is the ``interrupted`` state.
+   The parts it publishes, as dot members. ``content`` is the composed frame, present while there is a surface; ``veil`` covers the region and ``caption`` holds the status caption while the status is stale, abandoned, failed, killed or crashed, which is the ``interrupted`` state.
 
    .. cpp:member:: PartGeometry region
 
@@ -528,138 +515,6 @@ Related types
    .. cpp:member:: std::size_t written
 
    .. cpp:member:: std::size_t required
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:class:: HostedCloseSequence final : public Component
-
-   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
-
-   Closing a frame with documents: each document's own save question in turn, each asked when the one before agreed; a refusal stops the sequence (the frame stays open). finished(true) when every document agreed (or had stopped), finished(false) at the first refusal. The frame cancels its own close, runs the sequence, and closes when it finished with true. UI thread.
-
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit HostedCloseSequence(std::vector<std::shared_ptr<HostedDocument>> documents)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool running() const noexcept
-
-
-   .. rubric:: Events
-
-   .. cpp:function:: Event<bool>& finished() noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: void begin()
-
-      Asks the first document; a sequence with none to ask finishes at once.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedDocumentOptions final
-
-   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
-
-   .. cpp:member:: FilePath executable
-
-      The program, by absolute path, and its arguments.
-
-   .. cpp:member:: std::vector<std::string> arguments
-
-   .. cpp:member:: std::string name
-
-      The document's name in the frame's paths (``doc2``): a dotted-path segment, so no '.'; empty takes the last segment of the control's stable ID.
-
-   .. cpp:member:: std::string kind
-
-      What kind of document it is (the program's own word: ``editor``, ``viewer``); the frame's tools for the kind are registered once per kind (docs/user/frame-programs.md).
-
-   .. cpp:member:: std::vector<std::string> file_roots
-
-      The folders a model's paths may lie in, handed to the program.
-
-   .. cpp:member:: std::string recovery_path
-
-      Where the program writes its recovery copy; empty for none. A frame gives each document its own, in the user's application data for the frame, kept across the frame's runs.
-
-   .. cpp:member:: std::string log_path
-
-      The document's log: its lifecycle lines and the program's standard output and error are appended to this file; empty for none.
-
-   .. cpp:member:: std::uint64_t slot_bytes
-
-      Default: ``{default_hosted_slot_bytes}``.
-
-   .. cpp:member:: std::chrono::milliseconds start_timeout
-
-      Default: ``{default_hosted_start_timeout}``.
-
-   .. cpp:member:: std::chrono::milliseconds stop_grace
-
-      Default: ``{default_hosted_stop_grace}``.
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedDocumentRequest final
-
-   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
-
-   A request of the program, before the frame's own handling: a handler that shows the request itself sets ``handled`` and answers later with HostedDocument::answer_request.
-
-   .. cpp:member:: HostedRequestRecord request
-
-   .. cpp:member:: bool handled
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedDocumentStatistics final
-
-   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
-
-   What the control counted: every key sent comes back at most once, and a returned key either continues in the frame or is discarded because the focus moved on meanwhile.
-
-   .. cpp:member:: std::uint64_t keys_sent
-
-   .. cpp:member:: std::uint64_t keys_returned
-
-   .. cpp:member:: std::uint64_t returned_keys_resumed
-
-   .. cpp:member:: std::uint64_t returned_keys_discarded
-
-   .. cpp:member:: std::uint64_t layers_opened
-
-   .. cpp:member:: std::uint64_t layers_closed
-
-   .. cpp:member:: std::uint64_t requests_raised
-
-   .. cpp:member:: std::uint64_t requests_answered
-
-   .. cpp:member:: std::uint64_t requests_revoked
-
-   .. cpp:member:: std::uint64_t semantic_trees
-
-   .. cpp:member:: std::uint64_t generation
-
-      How many times the program was started (start, Reopen).
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: HostedRecoveryOffer final
-
-   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
-
-   A recovery copy found when the program starts (start, Reopen): left in place for the program to read (read_hosted_recovery) unless a handler clears ``recover``, which deletes it.
-
-   .. cpp:member:: std::string path
-
-   .. cpp:member:: bool recover
-
-      Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1835,6 +1690,14 @@ Related types
 
       Called on the sub-surface's thread at the end of every turn of its loop, after the turn's frame. An exception stops the sub-surface as failed: how a content ends its own sub-surface. The base does nothing.
 
+   .. cpp:function:: virtual ContentExecution execution() const
+
+      The thread the content runs on (content_execution.hpp), read once by SubSurfaceThread before the content moves to it. The base: a ManagedThread without budgets. Content that wants budgets returns ContentExecution::managed_thread with them; only GUI.Forms' own content runs on a GUI.Forms thread: a GUI.Forms-thread value returned here by any other content is not honored (library_thread_key below).
+
+   .. cpp:function:: virtual void abandoned() noexcept
+
+      Called once instead of the destructor when the content's ManagedThread run was killed or crashed: the content is never destroyed (what its run made went with the run's arena). It lets go of what it holds outside the run without touching what the run made. On the run's thread, never the supervisor's; it must not block, and what it allocates is the process heap's. The base does nothing.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: SubSurfaceContentUpdate
@@ -2181,7 +2044,7 @@ Related types
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`)
 
-   How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw. Only those two: a thread that ended is never starting or running, and only a failure names one (state-machine audit E4).
+   How a host's sub-surface thread ended (SubSurfaceHost::stopped): stopped when the host stopped it (new content, leaving the window), failed when the content threw or built no root, with what it threw, abandoned when the stop's termination grace passed with a GUI.Forms thread's code still running, killed when it passed with a ManagedThread's (or its budget ran out), crashed when a ManagedThread's content faulted (SubSurfaceThread::stop). Only those five: a thread that ended is never starting or running, and only a failure or a crash names one (state-machine audit E4).
 
 
    .. rubric:: Construction
@@ -2197,7 +2060,7 @@ Related types
 
    .. cpp:function:: const std::string& failure() const& noexcept
 
-      Empty unless the state is failed.
+      Empty unless the state is failed or crashed.
 
 
    .. rubric:: Methods
@@ -2205,6 +2068,18 @@ Related types
    .. cpp:function:: static SubSurfaceStopped failed(std::string failure)
 
       Failed, with what the content threw (or why it built no root).
+
+   .. cpp:function:: static SubSurfaceStopped abandoned() noexcept
+
+      Abandoned by the host's stop: the thread is detached, still running.
+
+   .. cpp:function:: static SubSurfaceStopped killed() noexcept
+
+      Killed by the host's stop or its budget: the ManagedThread's content was preempted and its thread reclaimed.
+
+   .. cpp:function:: static SubSurfaceStopped crashed(std::string failure)
+
+      Crashed, with what the fault was.
 
 .. cpp:namespace:: gui_forms
 
@@ -2219,10 +2094,16 @@ Related types
 
    .. cpp:function:: SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content, std::shared_ptr<LiveSurface> surface, std::shared_ptr<const Theme> theme, std::unique_ptr<PaintFramebuffer> text_measure, std::shared_ptr<const Theme> layered_user_theme = {})
 
-      Starts the thread. It makes ApplicationResources of its own showing ``theme``, calls content.build_root(), makes a SubSurface of the root, and waits for the first configuration: it produces nothing before the first agreed size (resize rule 5). It publishes into ``surface``, reconfiguring it whenever the device size changes. ``text_measure``, if not null, is a framebuffer made by the parent whose painter measures the sub-surface's text for its whole life (any size; one pixel will do); without one, text is measured by the estimate. ``layered_user_theme``, if not null, is the parent's user theme under the layered policy (ApplicationResources::user_theme_ptr), selected in the sub-surface's resources before its root exists, so its rules reach every part there as they do in the parent; a user theme replacing the program's arrives as ``theme`` itself. Null content, surface or theme, or a ``layered_user_theme`` not compiled as a user theme, is std::invalid_argument; a thread the system refuses is std::system_error.
+      Starts the thread: a ManagedThread or a GUI.Forms thread, as the content's execution() says. It makes ApplicationResources of its own showing ``theme``, calls content.build_root(), makes a SubSurface of the root, and waits for the first configuration: it produces nothing before the first agreed size (resize rule 5). It publishes into ``surface``, reconfiguring it whenever the device size changes. ``text_measure``, if not null, is a framebuffer made by the parent whose painter measures the sub-surface's text for its whole life (any size; one pixel will do); without one, text is measured by the estimate. ``layered_user_theme``, if not null, is the parent's user theme under the layered policy (ApplicationResources::user_theme_ptr), selected in the sub-surface's resources before its root exists, so its rules reach every part there as they do in the parent; a user theme replacing the program's arrives as ``theme`` itself. Null content, surface or theme, or a ``layered_user_theme`` not compiled as a user theme, is std::invalid_argument; a thread the system refuses (or no free ManagedThread slot) is std::system_error.
 
 
    .. rubric:: Properties
+
+   .. cpp:function:: std::chrono::milliseconds termination_grace() const noexcept
+
+   .. cpp:function:: void set_termination_grace(std::chrono::milliseconds grace) noexcept
+
+      The bounded wait of stop() (default_sub_surface_termination_grace; capped at maximum_sub_surface_termination_grace, negative is zero).
 
    .. cpp:function:: WindowDispatcher dispatcher() const
 
@@ -2243,6 +2124,14 @@ Related types
    .. cpp:function:: stxlib::Optional<Rect> text_input_caret() const
 
       The sub-surface's text input caret (SurfaceRoot::text_input_caret) in its own coordinates, as its thread last published it at the end of a turn; none while nothing there has focus (design note section 4: the input method follows it without a synchronous call).
+
+   .. cpp:function:: ContentThread execution() const noexcept
+
+      The thread the content runs on (SubSurfaceContent::execution).
+
+   .. cpp:function:: stxlib::ManagedThreadDiagnostics managed_diagnostics() const noexcept
+
+      A ManagedThread's diagnostics (state, reason, heartbeat, CPU time, program counter and stack sample, arena use, handles, crash code, overruns); state idle for a GUI.Forms thread.
 
 
    .. rubric:: Methods
@@ -2265,7 +2154,7 @@ Related types
 
    .. cpp:function:: void stop() noexcept
 
-      Revokes the sub-surface (it publishes no frame from now on), asks its loop to stop, and joins the thread: the loop finishes its current flush, releases its tree on its own thread and exits (design note section 9). Idempotent.
+      Revokes the sub-surface (it publishes no frame from now on), asks its loop to stop, and waits at most the termination grace for the thread: the loop finishes its current flush, releases its tree on its own thread and exits (design note section 9), and the thread is joined. A synchronous invoke the user code made, or makes, onto any window is cancelled by the stop (WindowDispatcher::invoke reports window_gone, Window::invoke throws DispatchCancelledError), so it cannot hold the wait. User code that is still running when the grace passes (a call that hangs) is abandoned: the thread is detached and keeps its tree and channel alive by shared ownership, and the state becomes abandoned. On a ManagedThread the code still running when the grace passes is killed instead (state killed): its frames are skipped, not unwound, and the thread's memory, handles and locks are reclaimed (content_execution.hpp). Never waits longer. Idempotent. On a ManagedThread whose run already reached an end (crashed, killed, failed, stopped, or let go by STXlib) it changes nothing: no state, no post, no second kill.
 
    .. cpp:function:: void set_key_return(WindowDispatcher parent, std::weak_ptr<SubSurfaceKeyReturn> target)
 
@@ -2447,6 +2336,98 @@ Enumerations
    .. cpp:enumerator:: orthogonal
 
    .. cpp:enumerator:: soft
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: NodeCanvas::StatisticsRecord::Cache
+
+   ``#include <gui_forms/controls/node_canvas.hpp>`` (:src:`source <include/gui_forms/controls/node_canvas.hpp>`)
+
+   .. cpp:enumerator:: node_index_built
+
+   .. cpp:enumerator:: link_index_built
+
+   .. cpp:enumerator:: moved_in_place
+
+   .. cpp:enumerator:: move_refused
+
+   .. cpp:enumerator:: routed
+
+   .. cpp:enumerator:: lamp_repainted
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: NodeCanvas::StatisticsRecord::Edit
+
+   ``#include <gui_forms/controls/node_canvas.hpp>`` (:src:`source <include/gui_forms/controls/node_canvas.hpp>`)
+
+   .. cpp:enumerator:: knife_cuts
+
+   .. cpp:enumerator:: connection_made
+
+   .. cpp:enumerator:: connection_refused
+
+   .. cpp:enumerator:: magnet_candidates
+
+   .. cpp:enumerator:: edit_requested
+
+   .. cpp:enumerator:: edit_committed
+
+   .. cpp:enumerator:: edit_cancelled
+
+   .. cpp:enumerator:: palette_requested
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: NodeCanvas::StatisticsRecord::Input
+
+   ``#include <gui_forms/controls/node_canvas.hpp>`` (:src:`source <include/gui_forms/controls/node_canvas.hpp>`)
+
+   .. cpp:enumerator:: gesture_started
+
+   .. cpp:enumerator:: gesture_committed
+
+   .. cpp:enumerator:: gesture_cancelled
+
+   .. cpp:enumerator:: link_detached
+
+   .. cpp:enumerator:: link_dragged
+
+   .. cpp:enumerator:: magnet_captured
+
+   .. cpp:enumerator:: marquee_selected
+
+   .. cpp:enumerator:: click_suppressed
+
+   .. cpp:enumerator:: key_press_suppressed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: NodeCanvas::StatisticsRecord::Paint
+
+   ``#include <gui_forms/controls/node_canvas.hpp>`` (:src:`source <include/gui_forms/controls/node_canvas.hpp>`)
+
+   .. cpp:enumerator:: frame
+
+   .. cpp:enumerator:: nodes
+
+   .. cpp:enumerator:: link_points
+
+   .. cpp:enumerator:: caption
+
+   .. cpp:enumerator:: text_skipped_small
+
+   .. cpp:enumerator:: port
+
+   .. cpp:enumerator:: lamp
+
+   .. cpp:enumerator:: focus_ring
+
+   .. cpp:enumerator:: item_look
+
+   .. cpp:enumerator:: flow_links
+
+   .. cpp:enumerator:: flow_frame
 
 .. cpp:namespace:: gui_forms
 
@@ -2662,6 +2643,12 @@ Enumerations
 
    .. cpp:enumerator:: failed
 
+   .. cpp:enumerator:: abandoned
+
+   .. cpp:enumerator:: killed
+
+   .. cpp:enumerator:: crashed
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: SubSurfaceToolTipOrigin
@@ -2852,3 +2839,19 @@ Functions, constants and aliases
 .. cpp:function:: inline WorldRect world_rect_inflated(const WorldRect& rect, double margin) noexcept
 
    ``rect`` grown by ``margin`` on every side (a negative margin shrinks it, never below an empty rectangle at its center).
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_root/sub_surface/sub_surface.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface.hpp>`)
+
+.. cpp:function:: std::uint64_t abandoned_sub_surface_threads() noexcept
+
+   The sub-surface threads abandoned in this process that have not yet returned: a diagnostic for shutdown reports, the sibling of abandoned_content_workers(). Any thread may read it.
+
+.. cpp:var:: constexpr std::chrono::milliseconds default_sub_surface_termination_grace
+
+   The default bounded wait of a sub-surface's stop: 250 milliseconds, as a content surface's (default_content_termination_grace). Value: ``{250}``.
+
+.. cpp:var:: constexpr std::chrono::milliseconds maximum_sub_surface_termination_grace
+
+   The longest bounded wait accepted: 10 seconds (longer ones are lowered). Value: ``{10000}``.

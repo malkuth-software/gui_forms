@@ -195,6 +195,10 @@ Related types
      - The screen area one presentation copied: device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
    * - :cpp:class:`PressTrace <gui_forms::PressTrace>`
      - The last primary press: where it landed and how the route treated it.
+   * - :cpp:class:`ProcessAllocator <gui_forms::ProcessAllocator>`
+     - Not final: libstdc++'s containers derive from their allocator.
+   * - :cpp:class:`ProcessAllocator::rebind <gui_forms::ProcessAllocator::rebind>`
+     -  
    * - :cpp:class:`PublicationGate <gui_forms::PublicationGate>`
      -  
    * - :cpp:class:`PublicationTicket <gui_forms::PublicationTicket>`
@@ -2483,6 +2487,46 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: template <typename Value> ProcessAllocator
+
+   ``#include <gui_forms/allocation/library_memory/library_memory.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_memory.hpp>`)
+
+   Not final: libstdc++'s containers derive from their allocator.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: ProcessAllocator() noexcept
+
+   .. cpp:function:: template <typename Other> ProcessAllocator(const ProcessAllocator<Other>&) noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: Value* allocate(std::size_t count)
+
+   .. cpp:function:: void deallocate(Value* values, std::size_t) noexcept
+
+   .. cpp:type:: value_type = Value
+
+   .. cpp:type:: size_type = std::size_t
+
+   .. cpp:type:: difference_type = std::ptrdiff_t
+
+   .. cpp:type:: is_always_equal = std::true_type
+
+   .. cpp:type:: propagate_on_container_move_assignment = std::true_type
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Other> ProcessAllocator::rebind
+
+   ``#include <gui_forms/allocation/library_memory/library_memory.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_memory.hpp>`)
+
+   .. cpp:type:: other = ProcessAllocator<Other>
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: PublicationGate final
 
    ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
@@ -4429,6 +4473,8 @@ Functions, constants and aliases
 .. cpp:type:: LibraryU32String = std::basic_string<char32_t, std::char_traits<char32_t>, LibraryAllocator<char32_t>>
 
 .. cpp:type:: LibraryWString = std::basic_string<wchar_t, std::char_traits<wchar_t>, LibraryAllocator<wchar_t>>
+
+.. cpp:type:: ProcessString = std::basic_string<char, std::char_traits<char>, ProcessAllocator<char>>
 
 .. cpp:namespace:: gui_forms
 

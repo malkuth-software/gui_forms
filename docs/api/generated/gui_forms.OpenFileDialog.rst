@@ -102,6 +102,9 @@ gui_forms::OpenFileDialog
          Setting ``cancel`` keeps the old paths and shows the dialog again with
          the same settings, where Windows Forms keeps its dialog open.
 
+      **dialog_ended** : ``Event<const FileDialogEnded&>``
+         Raised when a dialog begun with begin_dialog ends.
+
    :Inherited:
 
       It also has every member of :cpp:class:`Component <gui_forms::Component>`: geometry, layout, visibility, focus, input routing, painting and disposal.
@@ -114,6 +117,8 @@ gui_forms::OpenFileDialog
 
       * - :cpp:func:`show_dialog <gui_forms::OpenFileDialog::show_dialog>`
         - Shows the dialog over ``owner`` and returns when it closes: ``ok`` when the user accepted and no :cpp:func:`file_ok <gui_forms::OpenFileDialog::file_ok>` handler canceled, ``cancel`` when the user canceled, ``none`` when the dialog could not be shown.
+      * - :cpp:func:`begin_dialog <gui_forms::OpenFileDialog::begin_dialog>`
+        - Begins the dialog over ``owner`` and returns: its end is raised later as dialog_ended, on the UI thread, while the dialog lives (ok, cancel, or none with status() saying why), and ok changes file_names as show_dialog's does.
       * - :cpp:func:`reset <gui_forms::OpenFileDialog::reset>`
         - Restores every setting to its default and forgets the chosen paths.
 
@@ -252,6 +257,10 @@ gui_forms::OpenFileDialog
       Setting ``cancel`` keeps the old paths and shows the dialog again with
       the same settings, where Windows Forms keeps its dialog open.
 
+   .. cpp:function:: Event<const FileDialogEnded&>& dialog_ended() noexcept
+
+      Raised when a dialog begun with begin_dialog ends.
+
 
    .. rubric:: Methods
 
@@ -262,6 +271,10 @@ gui_forms::OpenFileDialog
       user canceled, ``none`` when the dialog could not be shown. Throws
       ``std::logic_error`` for a disposed dialog, for one already showing, and
       off the window's UI thread.
+
+   .. cpp:function:: bool begin_dialog(Window& owner)
+
+      Begins the dialog over ``owner`` and returns: its end is raised later as dialog_ended, on the UI thread, while the dialog lives (ok, cancel, or none with status() saying why), and ok changes file_names as show_dialog's does. A file_ok handler that cancels begins it again. A guest's way to the platform's chooser, which runs no loop of its own (HostServices::begin_dialog; show_dialog is unsupported there); elsewhere the dialog runs as show_dialog runs it and ends before this returns. False when it was not begun, with status() saying why, and then nothing is raised. Throws as show_dialog.
 
    .. cpp:function:: void reset()
 
@@ -278,7 +291,7 @@ gui_forms::OpenFileDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 12 supported, 3 deferred, 2 excluded, 0 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 12 supported, 3 deferred, 2 excluded, 2 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -338,6 +351,10 @@ Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 1
      - ``status``
      - supported
    * - event
+     - GUI.Forms-only
+     - ``dialog_ended``
+     - unclassified (untested)
+   * - event
      - ``FileDialog.FileOk``
      - ``file_ok``
      - supported
@@ -345,6 +362,10 @@ Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 1
      - GUI.Forms-only
      - ``assign``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``begin_dialog``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``read``
