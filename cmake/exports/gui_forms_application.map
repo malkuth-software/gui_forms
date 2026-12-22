@@ -878,7 +878,9 @@
     _ZGVZN9gui_forms16ParagraphMetrics*;
     _ZGVZN9gui_forms16ParagraphStorage*;
     _ZGVZN9gui_forms16PartItemIdentity*;
+    _ZGVZN9gui_forms16PartRasterPixels*;
     _ZGVZN9gui_forms16PartRasterResult*;
+    _ZGVZN9gui_forms16PartRasterSlices*;
     _ZGVZN9gui_forms16PartRecordHandle*;
     _ZGVZN9gui_forms16PlotCustomExtent*;
     _ZGVZN9gui_forms16PlotCustomSeries*;
@@ -1292,6 +1294,7 @@
     _ZGVZN9gui_forms19PaintTransformGroup*;
     _ZGVZN9gui_forms19ParameterValidation*;
     _ZGVZN9gui_forms19PartGeneratorInputs*;
+    _ZGVZN9gui_forms19PartRasterSliceAxis*;
     _ZGVZN9gui_forms19PlotHistogramSeries*;
     _ZGVZN9gui_forms19PngValidationResult*;
     _ZGVZN9gui_forms19PreparedTextMetrics*;
@@ -2935,7 +2938,9 @@
     _ZGVZNK9gui_forms16ParagraphMetrics*;
     _ZGVZNK9gui_forms16ParagraphStorage*;
     _ZGVZNK9gui_forms16PartItemIdentity*;
+    _ZGVZNK9gui_forms16PartRasterPixels*;
     _ZGVZNK9gui_forms16PartRasterResult*;
+    _ZGVZNK9gui_forms16PartRasterSlices*;
     _ZGVZNK9gui_forms16PartRecordHandle*;
     _ZGVZNK9gui_forms16PlotCustomExtent*;
     _ZGVZNK9gui_forms16PlotCustomSeries*;
@@ -3349,6 +3354,7 @@
     _ZGVZNK9gui_forms19PaintTransformGroup*;
     _ZGVZNK9gui_forms19ParameterValidation*;
     _ZGVZNK9gui_forms19PartGeneratorInputs*;
+    _ZGVZNK9gui_forms19PartRasterSliceAxis*;
     _ZGVZNK9gui_forms19PlotHistogramSeries*;
     _ZGVZNK9gui_forms19PngValidationResult*;
     _ZGVZNK9gui_forms19PreparedTextMetrics*;
@@ -5430,7 +5436,9 @@
     _ZN9gui_forms16ParagraphMetrics*;
     _ZN9gui_forms16ParagraphStorage*;
     _ZN9gui_forms16PartItemIdentity*;
+    _ZN9gui_forms16PartRasterPixels*;
     _ZN9gui_forms16PartRasterResult*;
+    _ZN9gui_forms16PartRasterSlices*;
     _ZN9gui_forms16PartRecordHandle*;
     _ZN9gui_forms16PlotCustomExtent*;
     _ZN9gui_forms16PlotCustomSeries*;
@@ -6202,6 +6210,7 @@
     _ZN9gui_forms19PaintTransformGroup*;
     _ZN9gui_forms19ParameterValidation*;
     _ZN9gui_forms19PartGeneratorInputs*;
+    _ZN9gui_forms19PartRasterSliceAxis*;
     _ZN9gui_forms19PlotHistogramSeries*;
     _ZN9gui_forms19PngValidationResult*;
     _ZN9gui_forms19PreparedTextMetrics*;
@@ -9489,7 +9498,9 @@
     _ZNK[RO]9gui_forms16ParagraphMetrics*;
     _ZNK[RO]9gui_forms16ParagraphStorage*;
     _ZNK[RO]9gui_forms16PartItemIdentity*;
+    _ZNK[RO]9gui_forms16PartRasterPixels*;
     _ZNK[RO]9gui_forms16PartRasterResult*;
+    _ZNK[RO]9gui_forms16PartRasterSlices*;
     _ZNK[RO]9gui_forms16PartRecordHandle*;
     _ZNK[RO]9gui_forms16PlotCustomExtent*;
     _ZNK[RO]9gui_forms16PlotCustomSeries*;
@@ -9903,6 +9914,7 @@
     _ZNK[RO]9gui_forms19PaintTransformGroup*;
     _ZNK[RO]9gui_forms19ParameterValidation*;
     _ZNK[RO]9gui_forms19PartGeneratorInputs*;
+    _ZNK[RO]9gui_forms19PartRasterSliceAxis*;
     _ZNK[RO]9gui_forms19PlotHistogramSeries*;
     _ZNK[RO]9gui_forms19PngValidationResult*;
     _ZNK[RO]9gui_forms19PreparedTextMetrics*;
@@ -11546,7 +11558,9 @@
     _ZN[KRO]9gui_forms16ParagraphMetrics*;
     _ZN[KRO]9gui_forms16ParagraphStorage*;
     _ZN[KRO]9gui_forms16PartItemIdentity*;
+    _ZN[KRO]9gui_forms16PartRasterPixels*;
     _ZN[KRO]9gui_forms16PartRasterResult*;
+    _ZN[KRO]9gui_forms16PartRasterSlices*;
     _ZN[KRO]9gui_forms16PartRecordHandle*;
     _ZN[KRO]9gui_forms16PlotCustomExtent*;
     _ZN[KRO]9gui_forms16PlotCustomSeries*;
@@ -11960,6 +11974,7 @@
     _ZN[KRO]9gui_forms19PaintTransformGroup*;
     _ZN[KRO]9gui_forms19ParameterValidation*;
     _ZN[KRO]9gui_forms19PartGeneratorInputs*;
+    _ZN[KRO]9gui_forms19PartRasterSliceAxis*;
     _ZN[KRO]9gui_forms19PlotHistogramSeries*;
     _ZN[KRO]9gui_forms19PngValidationResult*;
     _ZN[KRO]9gui_forms19PreparedTextMetrics*;
@@ -13603,7 +13618,9 @@
     _ZT[VIST]N9gui_forms16ParagraphMetrics*E;
     _ZT[VIST]N9gui_forms16ParagraphStorage*E;
     _ZT[VIST]N9gui_forms16PartItemIdentity*E;
+    _ZT[VIST]N9gui_forms16PartRasterPixels*E;
     _ZT[VIST]N9gui_forms16PartRasterResult*E;
+    _ZT[VIST]N9gui_forms16PartRasterSlices*E;
     _ZT[VIST]N9gui_forms16PartRecordHandle*E;
     _ZT[VIST]N9gui_forms16PlotCustomExtent*E;
     _ZT[VIST]N9gui_forms16PlotCustomSeries*E;
@@ -14017,6 +14034,7 @@
     _ZT[VIST]N9gui_forms19PaintTransformGroup*E;
     _ZT[VIST]N9gui_forms19ParameterValidation*E;
     _ZT[VIST]N9gui_forms19PartGeneratorInputs*E;
+    _ZT[VIST]N9gui_forms19PartRasterSliceAxis*E;
     _ZT[VIST]N9gui_forms19PlotHistogramSeries*E;
     _ZT[VIST]N9gui_forms19PngValidationResult*E;
     _ZT[VIST]N9gui_forms19PreparedTextMetrics*E;
@@ -15660,7 +15678,9 @@
     _ZT[hvc]*9gui_forms16ParagraphMetrics*;
     _ZT[hvc]*9gui_forms16ParagraphStorage*;
     _ZT[hvc]*9gui_forms16PartItemIdentity*;
+    _ZT[hvc]*9gui_forms16PartRasterPixels*;
     _ZT[hvc]*9gui_forms16PartRasterResult*;
+    _ZT[hvc]*9gui_forms16PartRasterSlices*;
     _ZT[hvc]*9gui_forms16PartRecordHandle*;
     _ZT[hvc]*9gui_forms16PlotCustomExtent*;
     _ZT[hvc]*9gui_forms16PlotCustomSeries*;
@@ -16074,6 +16094,7 @@
     _ZT[hvc]*9gui_forms19PaintTransformGroup*;
     _ZT[hvc]*9gui_forms19ParameterValidation*;
     _ZT[hvc]*9gui_forms19PartGeneratorInputs*;
+    _ZT[hvc]*9gui_forms19PartRasterSliceAxis*;
     _ZT[hvc]*9gui_forms19PlotHistogramSeries*;
     _ZT[hvc]*9gui_forms19PngValidationResult*;
     _ZT[hvc]*9gui_forms19PreparedTextMetrics*;
@@ -17717,7 +17738,9 @@
     _ZZN9gui_forms16ParagraphMetrics*;
     _ZZN9gui_forms16ParagraphStorage*;
     _ZZN9gui_forms16PartItemIdentity*;
+    _ZZN9gui_forms16PartRasterPixels*;
     _ZZN9gui_forms16PartRasterResult*;
+    _ZZN9gui_forms16PartRasterSlices*;
     _ZZN9gui_forms16PartRecordHandle*;
     _ZZN9gui_forms16PlotCustomExtent*;
     _ZZN9gui_forms16PlotCustomSeries*;
@@ -18131,6 +18154,7 @@
     _ZZN9gui_forms19PaintTransformGroup*;
     _ZZN9gui_forms19ParameterValidation*;
     _ZZN9gui_forms19PartGeneratorInputs*;
+    _ZZN9gui_forms19PartRasterSliceAxis*;
     _ZZN9gui_forms19PlotHistogramSeries*;
     _ZZN9gui_forms19PngValidationResult*;
     _ZZN9gui_forms19PreparedTextMetrics*;
@@ -19774,7 +19798,9 @@
     _ZZNK9gui_forms16ParagraphMetrics*;
     _ZZNK9gui_forms16ParagraphStorage*;
     _ZZNK9gui_forms16PartItemIdentity*;
+    _ZZNK9gui_forms16PartRasterPixels*;
     _ZZNK9gui_forms16PartRasterResult*;
+    _ZZNK9gui_forms16PartRasterSlices*;
     _ZZNK9gui_forms16PartRecordHandle*;
     _ZZNK9gui_forms16PlotCustomExtent*;
     _ZZNK9gui_forms16PlotCustomSeries*;
@@ -20188,6 +20214,7 @@
     _ZZNK9gui_forms19PaintTransformGroup*;
     _ZZNK9gui_forms19ParameterValidation*;
     _ZZNK9gui_forms19PartGeneratorInputs*;
+    _ZZNK9gui_forms19PartRasterSliceAxis*;
     _ZZNK9gui_forms19PlotHistogramSeries*;
     _ZZNK9gui_forms19PngValidationResult*;
     _ZZNK9gui_forms19PreparedTextMetrics*;
