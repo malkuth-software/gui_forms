@@ -110,6 +110,7 @@
 # converts clips with.
 # e90adf0 is 4410262 with STXlib e6479bc, the checkpoint's own CI fixes (state layout 17).
 # 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
+# 65ade65 is 535cbdc with STXlib 5002b62: the Windows exception_ptr functions write only the first word.
 [stx]
 repository = "malkuth-software/stx"
-commit = "535cbdc509adbccf2b0aa3996a9ccd02f9550d8c"
+commit = "65ade657d33fce81657b2e2290295821971190c0"
