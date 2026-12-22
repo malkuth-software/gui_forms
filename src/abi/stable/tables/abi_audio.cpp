@@ -27,8 +27,8 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/audio/audio.hpp"
-#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -135,19 +135,20 @@ public:
 private:
     // The program's functions behind the fail-fast gate: a C function does
     // not throw, and an exception a C++ program lets out is reported and
-    // stops the process, on the device's thread too.
+    // stops the process, on the device's thread too. The stream holds this
+    // object across both calls.
     gf_audio_block_answer call_process(const gf_audio_block& record, const float* const in,
                                        float* const out) noexcept {
         const StreamCallbackScope running(place_.process_thread);
         const gf_audio_block* const block = &record;
-        const gf_audio_block_answer answer = gui_forms::detail::call_object_failing_fast(
+        const gf_audio_block_answer answer = gui_forms::detail::call_out_held_gated(
             "audio.process", callbacks_.process, callbacks_.context, block, in, out);
         return answer;
     }
     void call_changed(const gf_audio_notice& record) noexcept {
         const StreamCallbackScope running(place_.notice_thread);
         const gf_audio_notice* const notice = &record;
-        gui_forms::detail::call_object_failing_fast("audio.changed", callbacks_.changed, callbacks_.context, notice);
+        gui_forms::detail::call_out_held_gated("audio.changed", callbacks_.changed, callbacks_.context, notice);
     }
 
     gf_audio_stream_callbacks callbacks_;

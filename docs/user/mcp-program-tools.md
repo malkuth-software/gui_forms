@@ -135,7 +135,9 @@ flags, a `call` callback and an optional `release`), the `reply_text`,
 `register_inspect_section` with `inspect_append`, and the marks for dialogs, destructive
 acts, hidden commands, user steps, the clipboard and the identity. In C#,
 `GuiForms.Interop.ModelTools.register` and `register_inspect_section` wrap the tool and
-section slots.
+section slots; an exception out of either is raised through `ModelTools.failed`, and
+the model is told only that the tool failed
+([GUI.Forms client exceptions](client-exceptions.md)).
 
 ## Where it lives
 

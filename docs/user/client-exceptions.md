@@ -108,9 +108,34 @@ sets `handled`, `CallbackFailure.unhandled_policy` decides:
 | `fail_fast` | the process ends at once |
 | `continue_running` | the failure is dropped and the loop goes on |
 
-A binding provider's exception is a refusal that the grid shows, kept in
-`last_failure`, and a model tool's exception is its error reply. Neither ends
-a run.
+### A bound list's exceptions
+
+`BindingListProvider.data_error` is Windows Forms' `DataGridView.DataError` for
+a list bound in place. It carries the exception, the operation, the row and
+the property, and is raised on the UI thread:
+
+| What threw | With a handler | Without one |
+|---|---|---|
+| an edit: a setter, an insert, a removal | refused | refused |
+| a read, a sort, a filter | goes no further | a callback failure, as above |
+| a bug, in either | a callback failure; no `data_error` | the same |
+
+- A refused write shows the exception's message in the cell. No dialog opens.
+- A handler that sets `throw_exception` sends the exception on as a callback
+  failure.
+- A bug is what Windows Forms does not pass to `DataError` either:
+  `NullReferenceException`, `IndexOutOfRangeException`, `OutOfMemoryException`,
+  `AccessViolationException`, `StackOverflowException` and
+  `ThreadAbortException`.
+- `last_failure` keeps the last exception of either kind.
+
+### A model tool's exceptions
+
+An exception out of a `ModelTools` tool or inspect section never ends the
+program. `ModelTools.failed` gets it, on the thread the handler ran on;
+without a handler it is written to standard error. The model is told only
+that the tool failed, since an exception's text can hold a path or a
+credential. A tool that has something to tell the model calls `reply.fail`.
 
 When a call throws a `CallbackFailure`, the library has taken what the call
 gave it; `Abi.accepted(status)` says so for code that owns something until

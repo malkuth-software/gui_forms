@@ -14,7 +14,11 @@
 // Lifetime: register hands the library a GCHandle to the registration; the
 // library calls release once, after unregister and the tool's last call,
 // and release frees the handle. Failures: an exception in a handler never
-// crosses into the library: the call fails as internal with its message.
+// crosses into the library and never ends the program: the call fails as
+// internal, without the exception's text (it may hold a path or a
+// credential, and the reader is another program), and the exception is
+// raised through failed, or written to standard error when nobody listens.
+// A handler that wants to tell the model something calls reply.fail.
 using System;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -164,8 +168,63 @@ public delegate void ModelToolHandler(ModelToolCall call, ModelToolReply reply);
 /// <summary>An inspect section: returns its text.</summary>
 public delegate string ModelInspectHandler(ModelInspectRequest request);
 
+/// <summary>An exception a model tool or an inspect section threw.</summary>
+public sealed class ModelToolFailureEventArgs : EventArgs
+{
+    public Exception exception { get; }
+    /// <summary>The tool's or the section's name.</summary>
+    public string name { get; }
+    /// <summary>Whether it was an inspect section, not a tool.</summary>
+    public bool inspect_section { get; }
+
+    internal ModelToolFailureEventArgs(Exception exception, string name, bool inspect_section)
+    {
+        this.exception = exception;
+        this.name = name;
+        this.inspect_section = inspect_section;
+    }
+}
+
+// [DebuggerNonUserCode]: with Just My Code, Visual Studio then stops where the
+// program's own code threw, not here where the exception is caught.
+[DebuggerNonUserCode]
 public static unsafe class ModelTools
 {
+    /// <summary>
+    /// Raised when a tool's or an inspect section's handler throws, on the
+    /// thread the handler ran on (not the UI thread for an any-thread tool).
+    /// The model gets an error reply that names the tool and nothing of the
+    /// exception. Without a handler the exception is written to standard error.
+    /// </summary>
+    public static event EventHandler<ModelToolFailureEventArgs>? failed;
+
+    // Runs inside a thunk's catch: nothing may escape.
+    private static void report(Exception exception, string name, bool inspect_section)
+    {
+        EventHandler<ModelToolFailureEventArgs>? handlers = failed;
+        try
+        {
+            if (handlers != null)
+            {
+                handlers(null, new ModelToolFailureEventArgs(exception, name, inspect_section));
+                return;
+            }
+        }
+        catch (Exception raised)
+        {
+            exception = new AggregateException("a ModelTools.failed handler threw", raised, exception);
+        }
+        try
+        {
+            Console.Error.WriteLine((inspect_section ? "GUI.Forms: the inspect section " : "GUI.Forms: the model tool ") +
+                                    name + " threw: " + exception);
+        }
+        catch (Exception)
+        {
+            // Standard error is closed; there is nowhere left to write.
+        }
+    }
+
     private static readonly object negotiation_lock = new object();
     private static volatile AutomationTable? negotiated;
 
@@ -207,22 +266,26 @@ public static unsafe class ModelTools
     // The library's handle to one registration, freed by release.
     private sealed class ToolRegistration
     {
+        public readonly string name;
         public readonly ModelToolHandler handler;
         public GCHandle self;
 
-        public ToolRegistration(ModelToolHandler handler)
+        public ToolRegistration(string name, ModelToolHandler handler)
         {
+            this.name = name;
             this.handler = handler;
         }
     }
 
     private sealed class SectionRegistration
     {
+        public readonly string name;
         public readonly ModelInspectHandler handler;
         public GCHandle self;
 
-        public SectionRegistration(ModelInspectHandler handler)
+        public SectionRegistration(string name, ModelInspectHandler handler)
         {
+            this.name = name;
             this.handler = handler;
         }
     }
@@ -243,7 +306,7 @@ public static unsafe class ModelTools
     {
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(handler);
-        ToolRegistration registration = new ToolRegistration(handler);
+        ToolRegistration registration = new ToolRegistration(spec.name, handler);
         registration.self = GCHandle.Alloc(registration);
         byte[] name = Encoding.UTF8.GetBytes(spec.name);
         byte[] title = Encoding.UTF8.GetBytes(spec.title);
@@ -299,7 +362,7 @@ public static unsafe class ModelTools
     public static void register_inspect_section(string name, string description, ModelInspectHandler handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        SectionRegistration registration = new SectionRegistration(handler);
+        SectionRegistration registration = new SectionRegistration(name, handler);
         registration.self = GCHandle.Alloc(registration);
         byte[] name_bytes = Encoding.UTF8.GetBytes(name);
         byte[] description_bytes = Encoding.UTF8.GetBytes(description);
@@ -351,16 +414,17 @@ public static unsafe class ModelTools
     private static void call_thunk(void* context, gf_automation_tool_call* call)
     {
         ModelToolReply reply = new ModelToolReply((*call).reply);
+        ToolRegistration registration = (ToolRegistration)GCHandle.FromIntPtr((IntPtr)context).Target!;
         try
         {
-            ToolRegistration registration = (ToolRegistration)GCHandle.FromIntPtr((IntPtr)context).Target!;
             ModelToolCall read = new ModelToolCall(text_of((*call).arguments_json), text_of((*call).client_name),
                                                    text_of((*call).model_name), text_of((*call).window_id));
             registration.handler(read, reply);
         }
         catch (Exception exception)
         {
-            byte[] message = Encoding.UTF8.GetBytes(exception.GetType().Name + ": " + exception.Message);
+            report(exception, registration.name, false);
+            byte[] message = Encoding.UTF8.GetBytes("the tool " + registration.name + " failed");
             fixed (byte* data = message)
             {
                 gf_utf8_view none = default;
@@ -380,15 +444,16 @@ public static unsafe class ModelTools
     private static void inspect_thunk(void* context, gf_automation_inspect_call* call)
     {
         string text;
+        SectionRegistration registration = (SectionRegistration)GCHandle.FromIntPtr((IntPtr)context).Target!;
         try
         {
-            SectionRegistration registration = (SectionRegistration)GCHandle.FromIntPtr((IntPtr)context).Target!;
             text = registration.handler(new ModelInspectRequest(text_of((*call).window_id), text_of((*call).node_id),
                                                                 text_of((*call).arguments_json)));
         }
         catch (Exception exception)
         {
-            text = "(the section failed: " + exception.Message + ")\n";
+            report(exception, registration.name, true);
+            text = "(the section " + registration.name + " failed)\n";
         }
         byte[] bytes = Encoding.UTF8.GetBytes(text);
         fixed (byte* data = bytes)

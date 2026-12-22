@@ -258,6 +258,9 @@ public sealed unsafe class CallbackFailure : Exception
     }
 }
 
+// [DebuggerNonUserCode]: with Just My Code, Visual Studio then stops where the
+// program's own code threw, not here where the exception is caught.
+[DebuggerNonUserCode]
 public static unsafe class Callbacks
 {
     /// <summary>A gf_callback that runs handler; the library owns its context from here.</summary>

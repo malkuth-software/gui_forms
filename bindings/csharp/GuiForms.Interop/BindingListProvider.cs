@@ -19,22 +19,69 @@
 // release frees both and unsubscribes from ListChanged. Until then the
 // provider and the list stay reachable through the handle.
 //
-// Failures: the provider is untrusted data to the source, so an exception
-// in a read or write never crosses into the library and is not raised to a
-// caller either: the thunk returns a refusal and the source shows a cell
-// error (last_failure keeps the exception for diagnostics). Callbacks run on
-// the source's UI thread only.
+// Failures, as Windows Forms' grid has them: an exception of the list is
+// raised through data_error. An edit (a write, an insert, a removal) whose
+// exception it is stays refused, with the exception's message, whether or
+// not anybody listens; reading, sorting and filtering have nobody to refuse,
+// so without a listener their exception goes the way of every callback's
+// (CallbackFailure). An exception that means a bug in the program
+// (NullReferenceException, IndexOutOfRangeException and the others of
+// is_critical) goes that way always and raises no data_error. Callbacks run
+// on the source's UI thread only.
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
 namespace GuiForms.Interop;
 
+/// <summary>What a BindingListProvider was doing when its list threw.</summary>
+public enum BindingListOperation
+{
+    count_rows,
+    read_value,
+    read_stable_id,
+    write_value,
+    insert_row,
+    remove_rows,
+    sort,
+    filter,
+}
+
+/// <summary>An exception a bound list threw (Windows Forms' DataGridViewDataErrorEventArgs).</summary>
+public sealed class BindingListErrorEventArgs : EventArgs
+{
+    /// <summary>What the list or its item threw, as thrown.</summary>
+    public Exception exception { get; }
+    public BindingListOperation operation { get; }
+    /// <summary>The list's row, or -1 where the operation has none.</summary>
+    public int row { get; }
+    /// <summary>The item's property, or empty where the operation has none.</summary>
+    public string property { get; }
+    /// <summary>
+    /// Set to send the exception on as an unhandled callback's
+    /// (CallbackFailure). False leaves an edit refused and a failed read a
+    /// cell error.
+    /// </summary>
+    public bool throw_exception { get; set; }
+
+    internal BindingListErrorEventArgs(Exception exception, BindingListOperation operation, int row, string property)
+    {
+        this.exception = exception;
+        this.operation = operation;
+        this.row = row;
+        this.property = property;
+    }
+}
+
+// [DebuggerNonUserCode]: with Just My Code, Visual Studio then stops where the
+// program's own code threw, not here where the exception is caught.
+[DebuggerNonUserCode]
 public sealed unsafe class BindingListProvider
 {
     private readonly IList list;
@@ -56,8 +103,17 @@ public sealed unsafe class BindingListProvider
     private ulong provider_id;
     private bool released;
 
-    /// <summary>The last exception a read or write of the list threw, for diagnostics.</summary>
+    /// <summary>The last exception the list or an item threw, for diagnostics.</summary>
     public Exception? last_failure { get; private set; }
+
+    /// <summary>
+    /// Raised on the UI thread when the list or an item throws, except for an
+    /// exception that means a bug in the program. With a handler, a failed
+    /// read, sort or filter goes no further unless it sets throw_exception;
+    /// without one it is an unhandled callback failure (CallbackFailure). An
+    /// edit is refused with the exception's message either way.
+    /// </summary>
+    public event EventHandler<BindingListErrorEventArgs>? data_error;
 
     /// <summary>The id bindings.notify reaches this provider by; zero once released.</summary>
     public ulong id => released ? 0u : provider_id;
@@ -451,8 +507,11 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            last_failure = exception;
-            *reason = lend(exception.Message);
+            if (!contain(exception, BindingListOperation.write_value, row, column))
+            {
+                return Constants.GF_STATUS_INVALID_STATE;
+            }
+            *reason = lend(thrown_by(exception).Message);
             return Constants.GF_STATUS_OK;
         }
         *accepted = 1u;
@@ -738,6 +797,59 @@ public sealed unsafe class BindingListProvider
     // ---------------------------------------------------------------------
     // Thunks: the library's entry points. No exception crosses back.
 
+    // Windows Forms' list (its ExceptionExtensions.IsCriticalException): not
+    // an answer about the data but a bug, which its DataError never sees.
+    private static bool is_critical(Exception exception) =>
+        exception is NullReferenceException or StackOverflowException or OutOfMemoryException
+            or System.Threading.ThreadAbortException or IndexOutOfRangeException or AccessViolationException;
+
+    // A property descriptor wraps what a getter threw.
+    private static Exception thrown_by(Exception exception) =>
+        exception is TargetInvocationException { InnerException: Exception inner } ? inner : exception;
+
+    private static bool is_edit(BindingListOperation operation) =>
+        operation is BindingListOperation.write_value or BindingListOperation.insert_row or BindingListOperation.remove_rows;
+
+    // The list threw. True when the exception ends here, as a refusal or a
+    // cell error; false when it has gone on as a callback's failure.
+    private bool contain(Exception exception, BindingListOperation operation, ulong row, ulong column)
+    {
+        Exception thrown = thrown_by(exception);
+        last_failure = thrown;
+        // A CallbackFailure is on its way through already.
+        if (is_critical(thrown) || thrown is CallbackFailure)
+        {
+            CallbackFailure.record(thrown);
+            return false;
+        }
+        EventHandler<BindingListErrorEventArgs>? handlers = data_error;
+        bool goes_on = handlers == null && !is_edit(operation);
+        if (handlers != null)
+        {
+            BindingListErrorEventArgs arguments = new BindingListErrorEventArgs(
+                thrown, operation, row <= int.MaxValue ? (int)row : -1,
+                column < (ulong)properties.Length ? properties[(int)column].Name : string.Empty);
+            try
+            {
+                handlers(this, arguments);
+                goes_on = arguments.throw_exception;
+            }
+            catch (Exception raised)
+            {
+                // The handler's own exception is the one to report now.
+                CallbackFailure.record(raised);
+                return false;
+            }
+        }
+        if (goes_on)
+        {
+            CallbackFailure.record(thrown);
+        }
+        return !goes_on;
+    }
+
+    private const ulong none = ulong.MaxValue;
+
     private static BindingListProvider from(void* context) =>
         (BindingListProvider)GCHandle.FromIntPtr((IntPtr)context).Target!;
 
@@ -753,7 +865,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.count_rows, none, none);
             return Constants.GF_STATUS_INVALID_STATE;
         }
     }
@@ -769,7 +881,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.read_value, row, column);
             return Constants.GF_STATUS_INVALID_STATE;
         }
     }
@@ -790,7 +902,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.read_stable_id, row, none);
             return Constants.GF_STATUS_INVALID_STATE;
         }
     }
@@ -807,7 +919,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.write_value, row, column);
             *accepted = 0u;
             return Constants.GF_STATUS_INVALID_STATE;
         }
@@ -824,7 +936,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.sort, none, none);
             return Constants.GF_STATUS_INVALID_STATE;
         }
     }
@@ -840,7 +952,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.filter, none, none);
             return Constants.GF_STATUS_INVALID_STATE;
         }
     }
@@ -857,7 +969,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.insert_row, row, none);
             *accepted = 0u;
             return Constants.GF_STATUS_INVALID_STATE;
         }
@@ -874,7 +986,7 @@ public sealed unsafe class BindingListProvider
         }
         catch (Exception exception)
         {
-            provider.last_failure = exception;
+            _ = provider.contain(exception, BindingListOperation.remove_rows, row, none);
             *accepted = 0u;
             return Constants.GF_STATUS_INVALID_STATE;
         }
