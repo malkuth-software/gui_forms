@@ -34,7 +34,7 @@
 //   root's path, every reply and the catalog carry it; the guest's own IDs
 //   are unique only within the guest.
 // - Across copies (G3): c_record() is the gf_guest_automation_callbacks record
-//   (gui_forms/c/gf_abi.h) a host of any GUI.Forms version drives with JSON
+//   (gui_forms/c/gf_abi_guest.h) a host of any GUI.Forms version drives with JSON
 //   text, so no C++ object crosses between the copies.
 //
 // A build without the automation (GUI_FORMS_MCP off, or high integrity)

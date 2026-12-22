@@ -1,5 +1,5 @@
-#ifndef GUI_FORMS_CORE_THREADING_MANAGED_RUN_HPP
-#define GUI_FORMS_CORE_THREADING_MANAGED_RUN_HPP
+#ifndef GUI_FORMS_CORE_CONTENT_EXECUTION_MANAGED_RUN_HPP
+#define GUI_FORMS_CORE_CONTENT_EXECUTION_MANAGED_RUN_HPP
 
 // Starting content on a ManagedThread (content_execution.hpp), as
 // start_library_thread starts a GUI.Forms thread and fails the same way:

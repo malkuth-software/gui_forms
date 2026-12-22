@@ -1,5 +1,5 @@
 #include "plot_view_live.hpp"
-#include "../../../core/threading/library_thread_key.hpp"
+#include "../../../core/content/execution/library_thread_key.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"

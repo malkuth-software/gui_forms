@@ -6,9 +6,13 @@
 # Level B: the nine core areas, lowest first, ranked against each other
 # inside core. The other core areas are not ranked against each other (owner
 # decision D5, 2026-11-30): their mutual references are reported, never failed.
+#
+# export, the lowest layer, holds what every layer may stand on because it
+# stands on nothing of ours: the export marks, the C consumer-macro shield,
+# and the plain C declarations the C ABI shares with the code below it.
 format = 1
 
-layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "a661", "gallery", "host",
+layers = ["export", "threading", "core", "audio", "drawing", "render", "plots", "controls", "a661", "gallery", "host",
           "automation", "surface", "runtime", "abi"]
 
 # The core order (final, structure refactor stage C):
@@ -79,6 +83,14 @@ forbidden = [
 # src/surface (every platform call does) but is compiled into the ABI.
 "src/surface/windows/win32_compat_shim.cpp" = "abi"
 "src/surface/windows/drawing/drawing_platform_windows.cpp" = "abi"
+# Macros only; no include of ours.
+"include/gui_forms/export/" = "export"
+"include/gui_forms/c/gf_c_shield_begin.h" = "export"
+"include/gui_forms/c/gf_c_shield_end.h" = "export"
+# C types of the ABI that code below the ABI implements: plain declarations
+# over <stdint.h> and the shield.
+"include/gui_forms/c/gf_abi_basic.h" = "export"
+"include/gui_forms/c/gf_abi_guest.h" = "export"
 "include/gui_forms/threading/" = "threading"
 "include/gui_forms/threading.hpp" = "threading"
 # The worker pool and higher layers share this standard-only lifetime holder.

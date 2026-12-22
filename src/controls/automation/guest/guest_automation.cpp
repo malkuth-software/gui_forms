@@ -5,7 +5,7 @@
 
 #include "../control/automation_control.hpp"
 #include "../core/automation_core.hpp"
-#include "gui_forms/c/gf_abi.h"
+#include "gui_forms/c/gf_abi_guest.h"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
@@ -177,9 +177,9 @@ struct GuestAutomation::State final : public LibraryAllocated {
     }
 
     [[nodiscard]] bool take_revoked(std::uint64_t request) noexcept {
-        for (std::size_t index = 0U; index < revoked.size(); ++index) {
-            if (revoked[index] == request) {
-                revoked.erase(revoked.begin() + static_cast<std::ptrdiff_t>(index));
+        for (std::vector<std::uint64_t>::iterator held = revoked.begin(); held != revoked.end(); ++held) {
+            if (*held == request) {
+                revoked.erase(held);
                 return true;
             }
         }
@@ -272,14 +272,14 @@ GuestCallStep GuestAutomation::State::step(std::uint64_t request, FrameTime now)
     if (take_revoked(request)) {
         return refused(GuestRefusal::revoked);
     }
-    for (std::size_t index = 0U; index < undelivered.size(); ++index) {
-        if (undelivered[index].request != request) {
+    for (std::vector<Undelivered>::iterator kept = undelivered.begin(); kept != undelivered.end(); ++kept) {
+        if ((*kept).request != request) {
             continue;
         }
         GuestCallStep step{};
         step.state = GuestCallState::finished;
-        step.reply_json = std::move(undelivered[index].json);
-        undelivered.erase(undelivered.begin() + static_cast<std::ptrdiff_t>(index));
+        step.reply_json = std::move((*kept).json);
+        undelivered.erase(kept);
         return step;
     }
     std::size_t found = requests.size();
@@ -309,9 +309,9 @@ GuestCallStep GuestAutomation::State::step(std::uint64_t request, FrameTime now)
         return refused(GuestRefusal::revoked);
     }
     if (outcome.done()) {
-        for (std::size_t index = 0U; index < requests.size(); ++index) {
-            if (requests[index].request == request) {
-                requests.erase(requests.begin() + static_cast<std::ptrdiff_t>(index));
+        for (std::vector<Request>::iterator held = requests.begin(); held != requests.end(); ++held) {
+            if ((*held).request == request) {
+                requests.erase(held);
                 break;
             }
         }
@@ -322,18 +322,18 @@ GuestCallStep GuestAutomation::State::step(std::uint64_t request, FrameTime now)
 
 void GuestAutomation::State::cancel(std::uint64_t request) noexcept {
     static_cast<void>(take_revoked(request));
-    for (std::size_t index = 0U; index < undelivered.size(); ++index) {
-        if (undelivered[index].request == request) {
-            undelivered.erase(undelivered.begin() + static_cast<std::ptrdiff_t>(index));
+    for (std::vector<Undelivered>::iterator kept = undelivered.begin(); kept != undelivered.end(); ++kept) {
+        if ((*kept).request == request) {
+            undelivered.erase(kept);
             return;
         }
     }
-    for (std::size_t index = 0U; index < requests.size(); ++index) {
-        if (requests[index].request != request) {
+    for (std::vector<Request>::iterator held = requests.begin(); held != requests.end(); ++held) {
+        if ((*held).request != request) {
             continue;
         }
-        const CallId call = requests[index].call;
-        requests.erase(requests.begin() + static_cast<std::ptrdiff_t>(index));
+        const CallId call = (*held).call;
+        requests.erase(held);
         if (core) {
             (*core).core.cancel(call);
         }
@@ -347,11 +347,6 @@ namespace {
 
 GuestAutomation::State& state_of(void* instance) noexcept {
     return *static_cast<GuestAutomation::State*>(instance);
-}
-
-gf_status failure_status(const std::exception& failure) noexcept {
-    const bool memory = dynamic_cast<const std::bad_alloc*>(&failure) != nullptr;
-    return memory ? GF_STATUS_OUT_OF_MEMORY : GF_STATUS_INTERNAL;
 }
 
 // The operations a record call names; none (not even reads) for a record
@@ -453,8 +448,10 @@ gf_status GF_CALL record_bind_instance(void* instance, std::uint64_t instance_id
             state.scope.set_root_id(state.root_path());
         }
         return GF_STATUS_OK;
-    } catch (const std::exception& failure) {
-        return failure_status(failure);
+    } catch (const std::bad_alloc&) {
+        return GF_STATUS_OUT_OF_MEMORY;
+    } catch (const std::exception&) {
+        return GF_STATUS_INTERNAL;
     }
 }
 
@@ -467,8 +464,10 @@ gf_status GF_CALL record_revision(void* instance, std::uint64_t* revision) {
         const std::uint64_t tools = state.core ? (*state.core).core.tool_generation() : 0U;
         *revision = (state.generation << 32U) + tools + state.instance_id;
         return GF_STATUS_OK;
-    } catch (const std::exception& failure) {
-        return failure_status(failure);
+    } catch (const std::bad_alloc&) {
+        return GF_STATUS_OUT_OF_MEMORY;
+    } catch (const std::exception&) {
+        return GF_STATUS_INTERNAL;
     }
 }
 
@@ -488,8 +487,10 @@ gf_status GF_CALL record_catalog(void* instance, char* buffer, std::uint64_t cap
         detail::write_guest_catalog(specs, state.instance_id, revision, state.core != nullptr, state.root_path(),
                                     json);
         return write_text(json, buffer, capacity, required);
-    } catch (const std::exception& failure) {
-        return failure_status(failure);
+    } catch (const std::bad_alloc&) {
+        return GF_STATUS_OUT_OF_MEMORY;
+    } catch (const std::exception&) {
+        return GF_STATUS_INTERNAL;
     }
 }
 
@@ -522,8 +523,10 @@ gf_status GF_CALL record_inspect(void* instance, gf_utf8_view arguments_json, co
             return step.refusal == GuestRefusal::request_in_flight ? GF_STATUS_INVALID_STATE : GF_STATUS_REMOVED;
         }
         return write_text(step.reply_json, buffer, capacity, required);
-    } catch (const std::exception& failure) {
-        return failure_status(failure);
+    } catch (const std::bad_alloc&) {
+        return GF_STATUS_OUT_OF_MEMORY;
+    } catch (const std::exception&) {
+        return GF_STATUS_INTERNAL;
     }
 }
 
@@ -539,8 +542,10 @@ gf_status GF_CALL record_begin(void* instance, std::uint64_t request, gf_utf8_vi
         GuestCallStep step = state.begin(request, text_of(tool), text_of(arguments_json), operations_from(operations),
                                          embedder_time(now_ns));
         return report(state, request, step, *result, buffer, capacity);
-    } catch (const std::exception& failure) {
-        return failure_status(failure);
+    } catch (const std::bad_alloc&) {
+        return GF_STATUS_OUT_OF_MEMORY;
+    } catch (const std::exception&) {
+        return GF_STATUS_INTERNAL;
     }
 }
 
@@ -553,8 +558,10 @@ gf_status GF_CALL record_step(void* instance, std::uint64_t request, std::uint64
         GuestAutomation::State& state = state_of(instance);
         GuestCallStep step = state.step(request, embedder_time(now_ns));
         return report(state, request, step, *result, buffer, capacity);
-    } catch (const std::exception& failure) {
-        return failure_status(failure);
+    } catch (const std::bad_alloc&) {
+        return GF_STATUS_OUT_OF_MEMORY;
+    } catch (const std::exception&) {
+        return GF_STATUS_INTERNAL;
     }
 }
 

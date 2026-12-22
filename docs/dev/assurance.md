@@ -26,7 +26,7 @@ The implementation is written in STXC, a dialect of C++20 whose rules exclude un
 
 A language restriction governs what a function may do. An architectural restriction governs which parts of the system that function may depend on. GUI.Forms applies both forms of restriction within the implementation of a single library.
 
-The [layer manifest][layers] establishes an order for fourteen library layers. Within the core library it establishes a second order for nine areas of the implementation. Presentation values and theme data precede display recording, dispatch and tracking. The control tree, its surface root and its window follow. The style resolver comes last.
+The [layer manifest][layers] establishes an order for fifteen library layers. Within the core library it establishes a second order for nine areas of the implementation. Presentation values and theme data precede display recording, dispatch and tracking. The control tree, its surface root and its window follow. The style resolver comes last.
 
 The effect of this ordering is visible in a **design structure matrix**. The same areas appear on both axes in the same order. A row identifies the area being examined. A column identifies an area whose types it uses. Read the first nine rows and columns as a square.
 

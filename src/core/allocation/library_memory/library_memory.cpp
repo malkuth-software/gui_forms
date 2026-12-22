@@ -160,18 +160,6 @@ void* library_allocate(const std::size_t size, const std::size_t alignment, cons
     return block;
 }
 
-static_assert(sizeof(stxlib::ProcessHeapScope) <= 8U && alignof(stxlib::ProcessHeapScope) <= 8U,
-              "ProcessMemoryScope's storage holds STXlib's scope");
-
-ProcessMemoryScope::ProcessMemoryScope() noexcept {
-    static_cast<void>(::new (static_cast<void*>(storage_)) stxlib::ProcessHeapScope());
-}
-
-ProcessMemoryScope::~ProcessMemoryScope() {
-    stxlib::ProcessHeapScope& held = *std::launder(reinterpret_cast<stxlib::ProcessHeapScope*>(storage_));
-    held.~ProcessHeapScope();
-}
-
 void library_release(void* const block) noexcept {
     if (block == nullptr) {
         return;

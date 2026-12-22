@@ -408,7 +408,8 @@ endif()
 # library's export list keeps them local.
 add_library(gui_forms_memory STATIC
     src/core/allocation/library_memory/library_memory.cpp
-    src/core/allocation/allocation_sites/allocation_sites.cpp)
+    src/core/allocation/allocation_sites/allocation_sites.cpp
+    src/core/threading/process_memory_scope.cpp)
 add_library(GUIForms::Memory ALIAS gui_forms_memory)
 # The post-start-up allocation measurement (STXC G2; include/gui_forms/
 # allocation/allocation_sites/allocation_sites.hpp): a diagnostic build that
@@ -978,8 +979,8 @@ add_library(gui_forms_core STATIC
     src/core/content/channel/content_channel.cpp
     src/core/content/frame_sink/content_frame_sink.cpp
     src/core/content/editing/content_text_layout.cpp
+    src/core/content/execution/content_execution.cpp
     src/core/content/operation/content_worker.cpp
-    src/core/threading/content_execution.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
     src/core/semantics/contracts/semantic_contracts.cpp

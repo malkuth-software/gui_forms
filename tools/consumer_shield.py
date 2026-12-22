@@ -9,7 +9,7 @@ one (pop_macro). There are two:
 
 - the C shield, gui_forms/c/gf_c_shield_begin.h and gf_c_shield_end.h,
   checked in: the open names of the C ABI headers (gf_abi.h,
-  gf_abi_classes.h, drawing_c_api.h) and of the C++ binding over them
+  gf_abi_basic.h, gf_abi_guest.h, gf_abi_classes.h, drawing_c_api.h) and of the C++ binding over them
   (gf_abi.hpp), which carry it themselves;
 - the full shield, gui_forms/gf_shield_begin.h and gf_shield_end.h, the open
   names of every header under include/gui_forms, generated at build time
@@ -86,7 +86,8 @@ END_LINE: str = f'#include "{C_SHIELD.end}"'
 # of the C shield's names. The generated ones (gf_abi_classes.h, gf_abi.hpp)
 # get it from their generators.
 HANDSHAKE_HEADERS: tuple[str, ...] = (
-    'gui_forms/c/gf_abi.h', 'gui_forms/c/gf_abi_classes.h', 'gui_forms/c/gf_abi.hpp',
+    'gui_forms/c/gf_abi.h', 'gui_forms/c/gf_abi_basic.h', 'gui_forms/c/gf_abi_guest.h',
+    'gui_forms/c/gf_abi_classes.h', 'gui_forms/c/gf_abi.hpp',
     'gui_forms/c/gf_callback_guard.hpp', 'gui_forms/drawing_c_api.h')
 
 PRAGMA_ONCE = re.compile(r'^[ \t]*#[ \t]*pragma[ \t]+once\b[^\n]*\n?', re.MULTILINE)

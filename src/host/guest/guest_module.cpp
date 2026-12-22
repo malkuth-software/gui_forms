@@ -19,6 +19,7 @@
 
 #include "guest_host.hpp"
 
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/threading.hpp"
 #include "../../render/skia/raster/skia_raster.hpp"
 
@@ -26,6 +27,8 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
+#include <type_traits>
 
 namespace gui_forms::detail {
 
@@ -33,18 +36,26 @@ namespace {
 
 constexpr std::size_t release_capacity = 8;
 
+// The registered releases, oldest first.
+struct ModuleReleases final {
+    GuestModuleRelease entries[release_capacity]{};
+    std::size_t count{0};
+};
+
 // UI thread only, as every guest is; the count is atomic so that a check
 // from another thread (diagnostics) reads it whole.
 constinit std::atomic<std::uint32_t> guest_count{0};
-constinit GuestModuleRelease releases[release_capacity]{};
-constinit std::size_t release_count{0};
+using HeldReleases = ProcessStatic<ModuleReleases>;
+static_assert(std::is_trivially_destructible_v<HeldReleases>);
+constinit HeldReleases module_releases{};
 
 void release_module_shares() noexcept {
+    ModuleReleases& releases = module_releases.get();
     // Let go of each before it runs (rule 1), newest first.
-    while (release_count > 0) {
-        release_count = release_count - 1;
-        const GuestModuleRelease release = releases[release_count];
-        releases[release_count] = nullptr;
+    while (releases.count > 0) {
+        releases.count = releases.count - 1;
+        const GuestModuleRelease release = releases.entries[releases.count];
+        releases.entries[releases.count] = nullptr;
         if (release != nullptr) {
             release();
         }
@@ -59,16 +70,17 @@ void release_module_shares() noexcept {
 GuestHost::~GuestHost() {}
 
 void guest_module_on_release(const GuestModuleRelease release) noexcept {
-    for (std::size_t index = 0; index < release_count; ++index) {
-        if (releases[index] == release) {
+    ModuleReleases& releases = module_releases.get();
+    for (std::size_t index = 0; index < releases.count; ++index) {
+        if (releases.entries[index] == release) {
             return;
         }
     }
-    if (release_count == release_capacity) {
+    if (releases.count == release_capacity) {
         return;
     }
-    releases[release_count] = release;
-    release_count = release_count + 1;
+    releases.entries[releases.count] = release;
+    releases.count = releases.count + 1;
 }
 
 GuestModuleUse::GuestModuleUse() noexcept {

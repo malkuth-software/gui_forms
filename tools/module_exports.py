@@ -60,7 +60,7 @@ INTERNAL_AREAS: tuple[str, ...] = (
     'gui_forms/detail/', 'gui_forms/diagnostics/', 'gui_forms/engine/', 'gui_forms/export/',
     'gui_forms/host/', 'gui_forms/inspection/', 'gui_forms/integrity/', 'gui_forms/metrics/',
     'gui_forms/prepared_text/', 'gui_forms/scheduler/', 'gui_forms/schema/', 'gui_forms/surface_material/',
-    'gui_forms/surface_root/', 'gui_forms/text_mask/', 'gui_forms/text_shaping/',
+    'gui_forms/surface_root/', 'gui_forms/text_mask/', 'gui_forms/text_shaping/', 'gui_forms/threading/',
     'gui_forms/visual_inspection/', 'gui_forms/xml/')
 # Public folders inside an internal area, exported as before: the window's
 # interaction, tool-tip and update-scope headers, which R1 of the restructure

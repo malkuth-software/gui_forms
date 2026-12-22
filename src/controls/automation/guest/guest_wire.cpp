@@ -5,6 +5,7 @@
 
 #include <array>
 #include <optional>
+#include <span>
 
 namespace gui_forms::automation::detail {
 namespace {
@@ -82,24 +83,24 @@ std::string text_or_empty(const JsonValue& object, std::string_view name) {
 } // namespace
 
 void append_base64(const std::vector<std::byte>& bytes, std::string& text) {
-    std::size_t index = 0U;
-    while (index + 3U <= bytes.size()) {
-        const std::uint32_t triple = (std::to_integer<std::uint32_t>(bytes[index]) << 16U) |
-                                     (std::to_integer<std::uint32_t>(bytes[index + 1U]) << 8U) |
-                                     std::to_integer<std::uint32_t>(bytes[index + 2U]);
+    std::span<const std::byte> rest(bytes);
+    while (rest.size() >= 3U) {
+        const std::uint32_t triple = (std::to_integer<std::uint32_t>(rest[0U]) << 16U) |
+                                     (std::to_integer<std::uint32_t>(rest[1U]) << 8U) |
+                                     std::to_integer<std::uint32_t>(rest[2U]);
         text += base64_alphabet[(triple >> 18U) & 63U];
         text += base64_alphabet[(triple >> 12U) & 63U];
         text += base64_alphabet[(triple >> 6U) & 63U];
         text += base64_alphabet[triple & 63U];
-        index += 3U;
+        rest = rest.subspan(3U);
     }
-    const std::size_t left = bytes.size() - index;
+    const std::size_t left = rest.size();
     if (left == 0U) {
         return;
     }
-    std::uint32_t triple = std::to_integer<std::uint32_t>(bytes[index]) << 16U;
+    std::uint32_t triple = std::to_integer<std::uint32_t>(rest[0U]) << 16U;
     if (left == 2U) {
-        triple |= std::to_integer<std::uint32_t>(bytes[index + 1U]) << 8U;
+        triple |= std::to_integer<std::uint32_t>(rest[1U]) << 8U;
     }
     text += base64_alphabet[(triple >> 18U) & 63U];
     text += base64_alphabet[(triple >> 12U) & 63U];
@@ -113,12 +114,15 @@ bool read_base64(std::string_view text, std::vector<std::byte>& bytes) {
         return false;
     }
     bytes.reserve(text.size() / 4U * 3U);
-    for (std::size_t index = 0U; index < text.size(); index += 4U) {
-        const bool last = index + 4U == text.size();
+    std::string_view rest = text;
+    while (!rest.empty()) {
+        const std::string_view group = rest.substr(0U, 4U);
+        rest.remove_prefix(4U);
+        const bool last = rest.empty();
         std::array<std::uint32_t, 4U> values{};
         std::size_t padding = 0U;
         for (std::size_t offset = 0U; offset < 4U; ++offset) {
-            const char character = text[index + offset];
+            const char character = group[offset];
             // Padding only ends the text: one or two '=' after two or
             // three characters.
             if (character == '=' && last && offset >= 2U) {

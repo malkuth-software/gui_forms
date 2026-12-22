@@ -1,6 +1,7 @@
 #include "gui_forms/binding/form_document_export/form_document_export.hpp"
 
 #include "process_form_exports.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #if defined(GUI_FORMS_MCP)

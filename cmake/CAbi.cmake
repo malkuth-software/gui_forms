@@ -44,7 +44,8 @@ if(EMSCRIPTEN)
     return()
 endif()
 
-set(_gf_abi_header "${CMAKE_CURRENT_SOURCE_DIR}/include/gui_forms/c/gf_abi.h")
+# gf_abi.h takes the version from gf_abi_basic.h, which it includes.
+set(_gf_abi_header "${CMAKE_CURRENT_SOURCE_DIR}/include/gui_forms/c/gf_abi_basic.h")
 set(_gf_abi_allowlist "${CMAKE_CURRENT_SOURCE_DIR}/manifests/abi/gf_abi_exports.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_gf_abi_header}" "${_gf_abi_allowlist}")
 
@@ -54,7 +55,7 @@ file(STRINGS "${_gf_abi_header}" _gf_abi_minor_line REGEX "^#define GF_ABI_MINOR
 string(REGEX REPLACE "^#define GF_ABI_MAJOR ([0-9]+)u$" "\\1" GUI_FORMS_ABI_MAJOR "${_gf_abi_major_line}")
 string(REGEX REPLACE "^#define GF_ABI_MINOR ([0-9]+)u$" "\\1" GUI_FORMS_ABI_MINOR "${_gf_abi_minor_line}")
 if(NOT GUI_FORMS_ABI_MAJOR MATCHES "^[0-9]+$" OR NOT GUI_FORMS_ABI_MINOR MATCHES "^[0-9]+$")
-    message(FATAL_ERROR "gf_abi.h must define GF_ABI_MAJOR and GF_ABI_MINOR as plain literals")
+    message(FATAL_ERROR "gf_abi_basic.h must define GF_ABI_MAJOR and GF_ABI_MINOR as plain literals")
 endif()
 
 # The allowlist: one symbol per line, # starts a comment.

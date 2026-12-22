@@ -24,6 +24,7 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/window.hpp"

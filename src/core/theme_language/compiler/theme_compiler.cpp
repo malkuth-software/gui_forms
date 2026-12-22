@@ -1589,26 +1589,27 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
     // one run of the list, walked once.
     const std::vector<MediaVariant>& variants = name.variants;
     std::size_t run_first = 0U;
-    for (std::size_t index = 0U; index < variants.size(); ++index) {
-        const std::uint32_t ordinal = variants[index].ordinal;
-        if (index == 0U || variants[index - 1U].ordinal != ordinal) {
-            run_first = index;
-        }
+    while (run_first < variants.size()) {
+        const std::uint32_t ordinal = variants[run_first].ordinal;
         // One candidate per definition, at its last variant.
-        if (index + 1U < variants.size() && variants[index + 1U].ordinal == ordinal) {
-            continue;
+        std::size_t last = run_first;
+        std::size_t run_end = run_first;
+        while (run_end < variants.size() && variants[run_end].ordinal == ordinal) {
+            last = run_end;
+            run_end += 1U;
         }
-        const std::size_t queries = index - run_first + 1U;
+        const std::size_t queries = run_end - run_first;
         VariableCandidate candidate{};
         candidate.ordinal = ordinal;
         candidate.unscoped = true;
         append_variable_names(input_.source, tokens_.tokens, group[ordinal].value, custom_properties_,
                               candidate.reads);
-        if (queries == 1U && !media_condition_unconditional(variants[index].media)) {
-            candidate.needs = variants[index].media;
+        if (queries == 1U && !media_condition_unconditional(variants[last].media)) {
+            candidate.needs = variants[last].media;
         }
-        candidate.replaced_from = static_cast<std::uint32_t>(index + 1U);
+        candidate.replaced_from = static_cast<std::uint32_t>(run_end);
         name.candidates.push_back(std::move(candidate));
+        run_first = run_end;
     }
     // The scoped definitions, but for one a later declaration in its rule
     // at its importance always replaces.

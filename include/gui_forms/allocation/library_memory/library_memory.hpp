@@ -71,6 +71,7 @@
 // - program_allocator.hpp: what the whole-program allocator reported.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -105,25 +106,6 @@ enum class MemoryScope : std::uint8_t {
 
 // library_allocate in `scope`.
 [[nodiscard]] GUI_FORMS_API void* library_allocate(std::size_t size, std::size_t alignment, MemoryScope scope) noexcept;
-
-// While one is open on a ManagedThread, every allocation of that thread
-// (the library's, the standard library's, a program's) is the process
-// heap's; nothing on any other thread. Opens and closes on one thread;
-// nests. The scope of a whole construction: make_process_shared, a
-// ProcessStatic's build, a process lock's held span.
-class GUI_FORMS_API ProcessMemoryScope final {
-public:
-    ProcessMemoryScope() noexcept;
-    ~ProcessMemoryScope();
-    ProcessMemoryScope(const ProcessMemoryScope&) = delete;
-    ProcessMemoryScope& operator=(const ProcessMemoryScope&) = delete;
-    ProcessMemoryScope(ProcessMemoryScope&&) = delete;
-    ProcessMemoryScope& operator=(ProcessMemoryScope&&) = delete;
-
-private:
-    // STXlib's scope (stxlib::ProcessHeapScope), built in place.
-    alignas(8) unsigned char storage_[8]{};
-};
 
 // Releases a block from library_allocate; null and a block of the teardown
 // reserve are no-ops. A block from anywhere else ends the process

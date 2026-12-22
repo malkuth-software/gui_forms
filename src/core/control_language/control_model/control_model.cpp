@@ -2802,25 +2802,31 @@ void ModelBuilder::check_cycles(const ControlModel& scratch) {
     names.erase(std::unique(names.begin(), names.end()), names.end());
     const std::size_t count = names.size();
     // The edges by their source: node n's targets are targets[first[n] ..
-    // first[n + 1]).
+    // past[n]).
     std::vector<std::uint32_t> sources(edge_count);
     std::vector<std::uint32_t> ends(edge_count);
-    std::vector<std::uint32_t> first(count + 1U, 0U);
+    std::vector<std::uint32_t> first(count, 0U);
+    std::vector<std::uint32_t> past(count, 0U);
     std::size_t numbered = 0U;
     for (const Edge& edge : listed) {
         sources[numbered] = sorted_name_index(names, edge.from);
         ends[numbered] = sorted_name_index(names, edge.to);
-        first[sources[numbered] + 1U] += 1U;
+        past[sources[numbered]] += 1U;
         numbered += 1U;
     }
+    // The counts become the starts; placing each target moves its node's
+    // past to its end.
+    std::uint32_t before = 0U;
     for (std::size_t node = 0U; node < count; ++node) {
-        first[node + 1U] += first[node];
+        const std::uint32_t held = past[node];
+        first[node] = before;
+        past[node] = before;
+        before += held;
     }
     std::vector<std::uint32_t> targets(edge_count);
-    std::vector<std::uint32_t> placed(first.begin(), first.end() - 1);
     for (std::size_t at = 0U; at < edge_count; ++at) {
-        targets[placed[sources[at]]] = ends[at];
-        placed[sources[at]] += 1U;
+        targets[past[sources[at]]] = ends[at];
+        past[sources[at]] += 1U;
     }
     constexpr std::uint32_t unvisited = 0xFFFF'FFFFU;
     std::vector<std::uint32_t> order(count, unvisited);
@@ -2848,7 +2854,7 @@ void ModelBuilder::check_cycles(const ControlModel& scratch) {
         while (!calls.empty()) {
             const std::uint32_t node = calls.back().node;
             const std::uint32_t next = calls.back().next;
-            if (next < first[node + 1U]) {
+            if (next < past[node]) {
                 calls.back().next = next + 1U;
                 const std::uint32_t target = targets[next];
                 if (order[target] == unvisited) {

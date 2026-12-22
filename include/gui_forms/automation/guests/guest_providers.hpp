@@ -4,7 +4,7 @@
 // PLAN.md, section 8): a GUI.Forms application that embeds guests (a DAW
 // hosting GUI.Forms plug-ins) offers each guest's automation through its
 // own MCP. The embedder registers a guest's gf_guest_automation_callbacks record
-// (gui_forms/c/gf_abi.h; the guest's GuestAutomation::c_record) with a
+// (gui_forms/c/gf_abi_guest.h; the guest's GuestAutomation::c_record) with a
 // name for people; the application's MCP then lists the guest's tools
 // under the instance ID it dispensed ("g<id>__<tool>"), routes their calls
 // through the guest's begin and step, asks its own user (the host's

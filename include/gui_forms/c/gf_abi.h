@@ -61,104 +61,11 @@ extern "C" {
 #else
 #define GF_ABI_EXPORT
 #endif
-/* Every supported target has one C calling convention, so GF_CALL is empty;
- * it marks each function so that a port to a target with several can name one. */
-#define GF_CALL
 /* gf:platform-end */
 
-/* The ABI version this header describes. 1.1 is the seal (checkpoint
- * cp24); 1.2 (owner decision D9, cp28) adds the window, focus, decoration,
- * anchored overlay, data grid, docking and fonts surfaces and the slots
- * marked since 1.2, additions only; 1.3 adds the class tables
- * (gf_abi_classes.h, GF_TABLE_CLASSES), additions only; 1.4 adds the
- * content boundary (GF_TABLE_CONTENT),
- * additions only; 1.5 adds the window outer band and shaping, the
- * window's pointer location, the list view table (GF_TABLE_LIST_VIEW), the
- * failure detail (gf_failure_detail, diagnostics.failure_detail), the
- * gate frame kind, fixed-size array event fields and the composite controls
- * (gf_composite_spec and the custom controls table's load_composite,
- * create_composite, perform_composite and composite_child), the business card
- * and the diagnostic overlay (owner decision 4a, 2026-11-15:
- * gf_program_identity, application.set_program_identity,
- * windows.show_business_card, diagnostics.set_diagnostic_overlay and
- * toggle_diagnostic_overlay), relative pointer mode (the gf_controls_table
- * slots marked since 1.5 and the host capabilities RELATIVE_POINTER to
- * POINTER_WARP), application font families (gf_app_font_face and the
- * fonts table's load_family and unload_family) and the presentation shim's
- * host capabilities (DIRECT_BUFFERS, HOST_SCROLL and
- * REFERENCE_PRESENTATION), additions only; 1.6 (checkpoint cp35) adds the
- * procedural pattern CARBON_FIBRE and the multiple document interface: the
- * docking table's frames presentation
- * (gf_dock_document_presentation, gf_dock_frame_state,
- * gf_dock_frame_arrangement, gf_dock_frame_memory, the edit kinds SET_DOCUMENT_PRESENTATION to
- * SET_FRAME_ICON_SLOT with gf_dock_edit's 1.6 fields, and the docking slots
- * marked since 1.6), the window's MDI slots (gf_mdi_layout and the windows
- * table's slots marked since 1.6) and the window's mdi_child_activate
- * interaction, additions only; 1.7 adds the touchpad gestures (the
- * control's gesture interaction, GestureEventArgs fields by name, and
- * gf_control_hooks.on_gesture, appended), the host capability
- * DESKTOP_NOTIFICATIONS and the docking table's tool strip and ribbon
- * merging (the docking slots marked since 1.7) and the visible-area
- * guarantee (stage VA: gf_overflow_answer, gf_overflow_cause,
- * gf_content_alignment, gf_viewport_fit, gf_overflow_record, the windows
- * table's overflow_records, unanswered_overflow_count and safe_insets and
- * the controls table's set_viewport_fit and viewport_fit), additions
- * only; and a public state query per stateful handle kind that had
- * none (IC study decision 7): windows.lifecycle (gf_window_lifecycle) and
- * runtime.splashscreen_state (gf_splashscreen_state), additions only;
- * and the automation table's reply_cancelled, appended; 1.8 adds the
- * settings store (GF_TABLE_SETTINGS and its records), additions only; 1.9
- * adds preview availability to the custom controls table
- * (open_publication to close_publication and gf_publication_spec),
- * appended; 1.10 adds device audio (GF_TABLE_AUDIO and its records),
- * additions only; 1.11 adds the subsurfaces table's
- * set_termination_grace and GF_SUBSURFACE_STATE_ABANDONED, appended; 1.12
- * runs C content on a ManagedThread (budgets appended to
- * gf_subsurface_content and gf_content_program, the KILLED and CRASHED
- * states and statuses, gf_managed_diagnostics, and the subsurfaces table's
- * managed_diagnostics and the content table's program_diagnostics),
- * additions only; 1.13 adds client failures (GF_STATUS_CALLBACK_FAILED,
- * gf_callback_failure, gf_failure_route and the dispatch table's
- * callback_failed to failure_route), appended;
- * 1.14 adds gf_guest_automation_callbacks, a guest's automation callbacks and
- * their records, additions only. The
- * behavioral constraints of every table are declared beside this header
- * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
-#define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 14u
-
-/* gf_status: the result of every call. Zero is success; failures are
- * positive and the list only grows. */
-typedef int32_t gf_status;
-#define GF_STATUS_OK 0
-#define GF_STATUS_INVALID_ARGUMENT 1
-#define GF_STATUS_STALE_HANDLE 2
-#define GF_STATUS_WRONG_HANDLE_KIND 3
-#define GF_STATUS_WRONG_THREAD 4
-#define GF_STATUS_DISPOSED 5
-#define GF_STATUS_BUFFER_TOO_SMALL 6
-#define GF_STATUS_UNSUPPORTED_VERSION 7
-#define GF_STATUS_INTERNAL 8
-#define GF_STATUS_OUT_OF_MEMORY 9
-#define GF_STATUS_UNSUPPORTED_CAPABILITY 10
-#define GF_STATUS_NOT_FOUND 11
-#define GF_STATUS_INVALID_STATE 12
-#define GF_STATUS_LIMIT_EXCEEDED 13
-#define GF_STATUS_CANCELLED 14
-#define GF_STATUS_REMOVED 15
-/* Since 1.2. An exception inside the library reached the function's
- * boundary while exception reflection is on (gf_diagnostics_table
- * set_exception_reflection): the function did nothing more, and the
- * calling thread's failure snapshot holds the failure and the shadow frames
- * it was thrown under. With reflection off the same failure is
- * GF_STATUS_INTERNAL, also with a snapshot. */
-#define GF_STATUS_NATIVE_EXCEPTION 16
-/* Since 1.13. A callback the call ran reported a failure
- * (gf_dispatch_table callback_failed). The call's own work is done, its
- * outputs are written and it has taken what a success takes; the caller
- * reads the failure with take_callback_failure. Only a client that calls
- * callback_failed ever receives this status. */
-#define GF_STATUS_CALLBACK_FAILED 17
+/* GF_CALL, the ABI version, gf_status and gf_utf8_view: in a header of their
+ * own, which gf_abi_guest.h also stands on; read as part of this header. */
+#include "gui_forms/c/gf_abi_basic.h"
 
 /* gf_table_id: names one function table for gf_abi_get_table. */
 typedef uint32_t gf_table_id;
@@ -212,13 +119,6 @@ typedef uint32_t gf_table_id;
  * GF_STATUS_STALE_HANDLE, never dereferenced.
  */
 typedef uint64_t gf_object;
-
-/* Borrowed UTF-8 text: size bytes at data, not terminated. data may be null
- * only when size is zero. The callee copies what it keeps. */
-typedef struct gf_utf8_view {
-    const char* data; /* the first byte; may be null only when size is zero */
-    uint64_t size; /* the length in bytes */
-} gf_utf8_view;
 
 /*
  * The library and ABI versions. An output record: the caller sets
@@ -7281,118 +7181,10 @@ typedef struct gf_automation_table {
     gf_status (GF_CALL* reply_cancelled)(void* reply, uint32_t* cancelled);
 } gf_automation_table;
 
-/*
- * gf_guest_automation_callbacks (since 1.14; the
- * integrator sets the minor, the next free one after the guest surface): an
- * extensible callbacks record, not a table (the guest fills it; no
- * gf_abi_get_table hands it out, so it has no GF_TABLE_ id and no ic
- * declaration, as gf_custom_control_callbacks): the automation of
- * one guest, a GUI.Forms copy inside another program's window (a plug-in's
- * editor in a DAW), offered to whatever embeds it (notes: work/embedded/
- * PLAN.md, section 8). The guest's own GUI.Forms fills the record
- * (C++ gui_forms/automation/guests/guest_automation.hpp) and owns it and
- * every slot's state; the embedder only calls the slots. Host and guest
- * may be different GUI.Forms copies at different versions, each with its
- * own private state, so nothing but this record, JSON text and plain
- * numbers crosses: no object, handle or callback of either side.
- *
- * - Inert until the embedder calls it: the guest opens no endpoint, reads
- *   no stream, no switch and no environment, and installs no hook.
- * - Every slot runs on the guest's UI thread, the thread its embedder
- *   drives it on, and never blocks: a call that waits says when to step
- *   it again (resume_after_ns) and the embedder steps it from its own loop.
- * - request is the embedder's own number for a call, unique among its
- *   calls in flight; the guest keys the call by it.
- * - instance_id is dispensed by the host when it registers the guest
- *   (bind_instance): monotonic, never reused in the host's run. Every
- *   path, tool name and result the guest gives carries it; the guest's own
- *   IDs are unique only within the guest.
- * - A detach of the guest's root (or its replacement) revokes every call
- *   in flight: their steps give GF_STATUS_REMOVED and report nothing of
- *   the new root. The record stays callable until the guest withdraws it;
- *   the embedder removes the guest before the guest's module unloads.
- * - Text outputs follow the ABI's buffer rule: *required receives the
- *   size, and a buffer too small gives GF_STATUS_BUFFER_TOO_SMALL, writing
- *   nothing; a finished call's reply is kept until it is delivered whole,
- *   so the embedder steps it again with a larger buffer. Replies are at
- *   most 8 MiB; images come only when the operations allow them.
- */
-
-/* gf_guest_operations' flags: what the embedder lets this call do. The
- * guest's own policy may narrow them; it never widens them. HOST_WIDE
- * (closing the root, ending the session, giving control back) is off
- * unless set. */
-typedef uint32_t gf_guest_operation_flags;
-#define GF_GUEST_OPERATION_READ 0x1u
-#define GF_GUEST_OPERATION_ACT 0x2u
-#define GF_GUEST_OPERATION_DESTRUCTIVE 0x4u
-#define GF_GUEST_OPERATION_IMAGES 0x8u
-#define GF_GUEST_OPERATION_HOST_WIDE 0x10u
-
-typedef struct gf_guest_operations {
-    uint32_t struct_size; /* the caller's sizeof this record; the guest reads no more */
-    gf_guest_operation_flags flags; /* READ, ACT, DESTRUCTIVE, IMAGES, HOST_WIDE */
-} gf_guest_operations;
-
-/* gf_guest_call_state: where a call stands after begin or step. */
-typedef uint32_t gf_guest_call_state;
-#define GF_GUEST_CALL_PENDING 0u
-#define GF_GUEST_CALL_FINISHED 1u
-
-/* What begin and step report. required is the reply's bytes (0 while
- * pending); resume_after_ns is how long until the call wants its next
- * step (pending only). */
-typedef struct gf_guest_call_result {
-    uint32_t struct_size; /* the caller's sizeof this record; the guest writes no more */
-    gf_guest_call_state state; /* PENDING or FINISHED */
-    uint64_t resume_after_ns; /* pending: when to step again, from now */
-    uint64_t required; /* finished: the reply's bytes */
-} gf_guest_call_result;
-
-typedef struct gf_guest_automation_callbacks {
-    uint32_t struct_size; /* the bytes the guest filled; the embedder calls no slot past them */
-    uint32_t abi_major; /* the guest's GF_ABI_MAJOR; another major than the embedder's is refused */
-    uint32_t abi_minor; /* the guest's GF_ABI_MINOR */
-    uint32_t reserved; /* zero */
-    void* context; /* the guest's own, passed to every slot */
-    /* The host's numeric ID for this guest, given once when the host
-     * registers it; GF_STATUS_INVALID_STATE for a second, different ID,
-     * GF_STATUS_INVALID_ARGUMENT for 0. */
-    gf_status (GF_CALL* bind_instance)(void* context, uint64_t instance_id);
-    /* The catalog's revision: changes whenever the catalog does. */
-    gf_status (GF_CALL* revision)(void* context, uint64_t* revision);
-    /* The catalog, one JSON object: {"instance", "revision", "attached",
-     * "tools": [{"name", "title", "description", "input_schema",
-     * "access": "read_only"|"acting", "destructive", "settles"}]}. */
-    gf_status (GF_CALL* catalog)(void* context, char* buffer, uint64_t capacity, uint64_t* required);
-    /* The built-in inspect tool, answered at once (it never waits): the
-     * reply as begin's. now_ns as begin's. */
-    gf_status (GF_CALL* inspect)(void* context, gf_utf8_view arguments_json, const gf_guest_operations* operations,
-                                 uint64_t now_ns, char* buffer, uint64_t capacity, uint64_t* required);
-    /* Starts the call request of tool with arguments_json (one object, or
-     * empty for none) under operations. A finished call's reply is
-     * written into buffer: {"instance", "generation", "request", "ok",
-     * then "text", "structured" and "images" ([{"mime_type",
-     * "base64"}]) when ok, or "error", "message", "hint", "detail" and
-     * "text" when not}. GF_STATUS_INVALID_STATE for a request in flight,
-     * GF_STATUS_REMOVED when no root is attached. now_ns is the
-     * embedder's clock, in nanoseconds from any fixed origin and never
-     * going back: the guest keeps the call's time (its waits, its
-     * settling, resume_after_ns) by it alone and reads no clock of its own. */
-    gf_status (GF_CALL* begin)(void* context, uint64_t request, gf_utf8_view tool, gf_utf8_view arguments_json,
-                               const gf_guest_operations* operations, uint64_t now_ns, gf_guest_call_result* result,
-                               char* buffer, uint64_t capacity);
-    /* Steps the call request at now_ns (as begin's); a finished one is
-     * delivered as begin's. GF_STATUS_NOT_FOUND for a request not in
-     * flight, GF_STATUS_REMOVED for one a detach revoked (said once, then
-     * not found). */
-    gf_status (GF_CALL* step)(void* context, uint64_t request, uint64_t now_ns, gf_guest_call_result* result,
-                              char* buffer, uint64_t capacity);
-    /* Ends the call request; nothing for one not in flight. */
-    gf_status (GF_CALL* cancel)(void* context, uint64_t request);
-    /* 1 into drained when no call is in flight or awaiting delivery. */
-    gf_status (GF_CALL* drained)(void* context, uint32_t* drained);
-} gf_guest_automation_callbacks;
+/* gf_guest_automation_callbacks and its records (since 1.14): in a header of
+ * their own, which the library's own guest automation includes alone; read as
+ * part of this header. */
+#include "gui_forms/c/gf_abi_guest.h"
 
 /*
  * GF_TABLE_SETTINGS (since 1.8): a program's settings between runs, over the
