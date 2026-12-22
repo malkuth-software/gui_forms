@@ -501,7 +501,12 @@ void HelpBookViewer::initialize_control_tree() {
     find_field_ = make_control<TextBox>(StableId(prefix + ".find-field"));
     find_previous_button_ = make_control<Button>(StableId(prefix + ".find-previous"));
     find_next_button_ = make_control<Button>(StableId(prefix + ".find-next"));
+    // The count and the status have the size the page column gives them,
+    // whatever they say: a requested size tells the label its text is no
+    // input of layout, so a hovered link or a find step repaints them and
+    // lays nothing out.
     find_count_ = make_control<Label>(StableId(prefix + ".find-count"));
+    (*find_count_).set_requested_bounds(Rect{0.0, 0.0, find_count_width, field_height});
     find_close_button_ = make_control<Button>(StableId(prefix + ".find-close"));
     (*find_close_button_).text = "\xC3\x97";
     (*find_field_).visible = false;
@@ -512,6 +517,7 @@ void HelpBookViewer::initialize_control_tree() {
     book_ = make_control<HelpBook>(StableId(prefix + ".book"));
     (*book_).set_close_visible(false);
     status_label_ = make_control<detail::HelpStatusStrip>(StableId(prefix + ".status"));
+    (*status_label_).set_requested_bounds(Rect{0.0, 0.0, page_minimum_width, status_height});
 
     std::shared_ptr<detail::HelpNavigationColumn> contents_column =
         make_control<detail::HelpNavigationColumn>(StableId(prefix + ".contents-column"));
