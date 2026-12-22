@@ -117,4 +117,4 @@
 # 30e0e89 is c60a74c with STXlib eef373d: the fold with its proofs complete.
 [stx]
 repository = "malkuth-software/stx"
-commit = "30e0e894c193fddf9334893e53985bf194164d5e"
+commit = "fa53f17e9319d51a0d561ca7f5a04274c1baee1e"
