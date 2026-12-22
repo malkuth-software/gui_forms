@@ -1,6 +1,7 @@
 #include "gui_forms/content/operation/content_operation.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../allocation/process_scope/content_run.hpp"
 #include "../channel/content_channel.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../threading/library_thread_key.hpp"
@@ -50,6 +51,9 @@ struct ContentWorkerShared final {
     // On a ManagedThread: the owner's stop or abandon condemned the run
     // (its end is the owner's to report, never noticed).
     bool condemned_by_owner{};
+    // On a ManagedThread, from the run's start (begin_content_run): marked
+    // let go by whatever ends the run but its own return.
+    std::shared_ptr<ContentRun> run{};
 };
 
 // What a worker's thread starts from and owns: the worker's shared state.
@@ -188,6 +192,40 @@ bool post_content_notice(detail::ContentChannel& channel) noexcept {
     }
 }
 
+// The managed run's record, begun on the run's thread before the program
+// runs. A run its owner killed first is let go from the start.
+void begin_content_run(detail::ContentWorkerShared& shared) {
+    const std::shared_ptr<detail::ContentRun> run = detail::ContentRun::begin();
+    const stxlib::ScopedLock lock(shared.mutex);
+    shared.run = run;
+    if (shared.state != ContentWorkerState::running) {
+        (*run).let_go();
+    }
+}
+
+// The run was killed, crashed or let go: what it made is gone or may go at
+// any time. The caller holds the worker's mutex. Nothing before the run
+// began, or on a GUI.Forms thread, whose memory is the process heap's.
+void let_go_content_run_locked(const detail::ContentWorkerShared& shared) noexcept {
+    if (shared.run) {
+        (*shared.run).let_go();
+    }
+}
+
+// The program returned and is destroyed: the record ends on the run's
+// thread. The worker keeps it, for a kill that finds the run before its
+// thread has returned (content_worker_reclaimed).
+void end_content_run(detail::ContentWorkerShared& shared) noexcept {
+    std::shared_ptr<detail::ContentRun> run;
+    {
+        const stxlib::ScopedLock lock(shared.mutex);
+        run = shared.run;
+    }
+    if (run) {
+        (*run).end();
+    }
+}
+
 // The worker thread's body: runs the program, destroys it on this thread,
 // then records the outcome and signals. An abandoned worker's outcome is not
 // recorded (its owner already reported abandoned); it only leaves the count.
@@ -202,6 +240,9 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
     // Exceptions end at this boundary: they never cross into the owner's
     // thread, and a thread's entry would terminate the process on one.
     try {
+        if ((*start).managed) {
+            begin_content_run(shared);
+        }
         ContentContext context(shared.sink);
         (*shared.program).run(context);
     } catch (const std::exception& error) {
@@ -213,6 +254,7 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
     }
     // The program's destructor runs here, inside the bounded wait.
     shared.program.reset();
+    end_content_run(shared);
     // The outcome reaches the owner: the process heap's on a ManagedThread
     // (content_execution.hpp).
     const stxlib::ProcessHeapScope process_heap;
@@ -273,6 +315,11 @@ void content_worker_reclaimed(void* const context, const stxlib::ManagedThreadSt
     bool notice = false;
     {
         const stxlib::ScopedLock lock(shared.mutex);
+        // Any end but the entry's return takes the arena with it, one that
+        // found the thread between done and its return included.
+        if (state != stxlib::ManagedThreadState::ended) {
+            let_go_content_run_locked(shared);
+        }
         if (!shared.done) {
             static_cast<void>(shared.program.release());
             shared.done = true;
@@ -461,6 +508,7 @@ void ContentWorker::kill() noexcept {
         }
         (*shared_).condemned_by_owner = true;
         (*shared_).state = ContentWorkerState::killed;
+        let_go_content_run_locked(*shared_);
     }
     // Nothing the run does from now on reaches what the interface reads,
     // whether the preempt lands at once or the run is out of reach a while.
@@ -561,6 +609,7 @@ ContentWorkerState ContentWorker::state() const noexcept {
             } else {
                 (*shared_).state = ContentWorkerState::killed;
             }
+            let_go_content_run_locked(*shared_);
             revoke = true;
         }
         result = (*shared_).state;
