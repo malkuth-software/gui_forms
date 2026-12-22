@@ -221,6 +221,11 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     # choose the headers, so clang reported -stdlib unused on every compile
     # (1325 warnings a Linux build); the link flags keep it.
     set(_gf_cxx "-nostdinc++ -isystem \"${_gf_runtime}/include/c++/v1\"")
+    # STXlib's exception runtime stops an exception that reaches a function
+    # without an unwind record, and clang leaves them out of code that cannot
+    # throw on Apple (elsewhere they are the default).
+    set(CMAKE_C_FLAGS_INIT "-funwind-tables")
+    string(APPEND _gf_cxx " -funwind-tables")
     set(CMAKE_CXX_FLAGS_INIT "${_gf_cxx}")
     # Clang decides which Objective-C message stubs to emit from the linker's
     # version, which it probes from the system ld (Xcode's ld-prime) because a
@@ -230,7 +235,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     # undefined at the link. The Objective-C languages turn them off; the
     # selector stubs (objc_msgSend$<selector>), which lld synthesizes, stay.
     # Not on C or C++ compiles, where clang reports the option unused.
-    set(CMAKE_OBJC_FLAGS_INIT "-fno-objc-msgsend-class-selector-stubs")
+    set(CMAKE_OBJC_FLAGS_INIT "-funwind-tables -fno-objc-msgsend-class-selector-stubs")
     set(CMAKE_OBJCXX_FLAGS_INIT "${_gf_cxx} -fno-objc-msgsend-class-selector-stubs")
     # A program is one module (owner decision, 2026-11-15): it links the
     # runtime's libc++, libc++abi and libunwind archives statically, as on

@@ -120,8 +120,22 @@ def default_arch() -> str:
     return 'x64'
 
 
+def windows_target(arch: str) -> str:
+    """The triple to build for: GUI_FORMS_WINDOWS_TARGET, which the toolchain file reads too
+    (cmake/llvm-windows-msvc.cmake), naming a compiler's stx target, else ARCHES' own."""
+    target: str = ARCHES[arch][0]
+    given: str = os.environ.get('GUI_FORMS_WINDOWS_TARGET', '').strip()
+    if given in ('', target):
+        return target
+    if given != target.replace('-pc-', '-stx-'):
+        raise SystemExit(f'GUI_FORMS_WINDOWS_TARGET is {given}, which is not a target for {arch}')
+    return given
+
+
 def stamp_of(stxlib_commit: str, arch: str = 'x64') -> dict[str, str]:
     stamp: dict[str, str] = {'stxlib': stxlib_commit, 'llvm': LLVM_SOURCE_SHA256, 'arch': arch}
+    if windows_target(arch) != ARCHES[arch][0]:
+        stamp['target'] = windows_target(arch)
     name: str
     for name in STAMP_INPUTS:
         stamp[name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
@@ -293,7 +307,7 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: st
     # TARGET: the triple STXlib's build_libcxx.sh passes to its toolchain file.
     environment: dict[str, str] = dict(os.environ, LLVM_SRC=llvm_source.as_posix(),
                                        BUILD_DIR=(out / 'libcxx-tree').as_posix(), PREFIX=prefix.as_posix(),
-                                       JOBS=str(jobs), TARGET=ARCHES[arch][0])
+                                       JOBS=str(jobs), TARGET=windows_target(arch))
     run('sh', script, environment=environment)
     # The licence every image that embeds libc++ ships (CMakeLists.txt
     # installs it as libc++-LICENSE.txt).

@@ -115,6 +115,13 @@ set(CMAKE_RC_FLAGS_INIT "-I \"${_gf_own_api_include}\" -I \"${_gf_own_crt_includ
 # --dependent-lib directive for Microsoft's msvcrt (Platform/Windows-Clang).
 set(CMAKE_MSVC_RUNTIME_LIBRARY "" CACHE STRING "No Microsoft runtime library (own runtime)" FORCE)
 
+# On the stx target a function without an unwind record stops an exception
+# that reaches it, and clang leaves the record out of some that cannot throw.
+if(GUI_FORMS_WINDOWS_TARGET MATCHES "-stx-")
+    string(APPEND CMAKE_C_FLAGS_INIT " -fasynchronous-unwind-tables")
+    string(APPEND CMAKE_CXX_FLAGS_INIT " -fasynchronous-unwind-tables")
+endif()
+
 # --- link ---------------------------------------------------------------------
 # The empty directory both detected roots are pointed at (see above).
 set(_gf_no_microsoft_root "${CMAKE_BINARY_DIR}/gui_forms_no_microsoft_root")

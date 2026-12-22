@@ -156,6 +156,19 @@ find_program(_gf_llvm_rc NAMES llvm-rc HINTS "${_gf_llvm_bin}" NO_DEFAULT_PATH R
 find_program(_gf_llvm_mt NAMES llvm-mt HINTS "${_gf_llvm_bin}" NO_DEFAULT_PATH)
 set(CMAKE_C_COMPILER "${_gf_clang}" CACHE FILEPATH "LLVM C driver")
 set(CMAKE_CXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM C++ driver")
+# The compiler that has our stx target (STXlib's own exceptions, STXlib
+# src/hosted/exceptions) is named with its target: GUI_FORMS_WINDOWS_TARGET in
+# the environment, <arch>-stx-windows-msvc. When that compiler is the pinned
+# one, the two triples above become stx and this goes.
+if(DEFINED ENV{GUI_FORMS_WINDOWS_TARGET} AND NOT "$ENV{GUI_FORMS_WINDOWS_TARGET}" STREQUAL "")
+    string(REPLACE "-pc-" "-stx-" _gf_stx_target "${GUI_FORMS_WINDOWS_TARGET}")
+    if(NOT "$ENV{GUI_FORMS_WINDOWS_TARGET}" STREQUAL "${GUI_FORMS_WINDOWS_TARGET}"
+       AND NOT "$ENV{GUI_FORMS_WINDOWS_TARGET}" STREQUAL "${_gf_stx_target}")
+        message(FATAL_ERROR "GUI_FORMS_WINDOWS_TARGET is $ENV{GUI_FORMS_WINDOWS_TARGET}; for ${_gf_windows_arch} it is "
+                            "${GUI_FORMS_WINDOWS_TARGET} or ${_gf_stx_target}")
+    endif()
+    set(GUI_FORMS_WINDOWS_TARGET "$ENV{GUI_FORMS_WINDOWS_TARGET}")
+endif()
 set(CMAKE_C_COMPILER_TARGET "${GUI_FORMS_WINDOWS_TARGET}")
 set(CMAKE_CXX_COMPILER_TARGET "${GUI_FORMS_WINDOWS_TARGET}")
 set(CMAKE_LINKER "${_gf_lld_link}" CACHE FILEPATH "LLVM COFF linker")
