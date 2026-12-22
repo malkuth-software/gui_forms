@@ -5,6 +5,7 @@
 // read-only tools and the conditions of wait and expect).
 
 #include "automation_internal.hpp"
+#include "../guest/guest_providers.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../../core/host/session/model_dialogs.hpp"
 #include "gui_forms/detail/lifetime_attributes.hpp"
@@ -38,6 +39,10 @@ enum class CallPhase : std::uint8_t {
     // reset waits for the dialogs it cancelled to close (round 3: a modal
     // window closes after its nested loop ends, not at the key).
     resetting,
+    // A call routed to a guest's provider (G6) waits for the user's answer
+    // to the destructive-act question, then for the guest's steps.
+    routed_consent,
+    routed,
 };
 
 enum class ActKind : std::uint8_t {
@@ -143,8 +148,12 @@ struct PreparedAct final {
     FocusOrigin focus_origin{FocusOrigin::unstated};
     // presentation: the window's overrides to set.
     PresentationOverrides presentation{};
-    // command: the command's stable ID, found again when performed.
+    // command: the command's stable ID, and the command with the serial
+    // the directory noted it with, found live again when performed (a
+    // guest's command is not in the module's list).
     std::string command_id{};
+    Command* command{};
+    std::uint64_t command_serial{};
     // input: the events, delivered in order through the window's session;
     // first, focus the target (keyboard with a target).
     std::vector<HostEventPayload> events{};
@@ -286,6 +295,16 @@ struct AutomationCore::RunningCall final : public LibraryAllocated {
     // unless discard_unsaved answers them.
     bool disconnect_hard{};
     bool discard_unsaved{};
+    // A call routed to a guest's provider (G6): the instance, the guest's
+    // own tool name and arguments, whether every call of it is destructive
+    // and whether it acts, and the request begun there, which the guard
+    // cancels when the call ends before the guest finished it.
+    std::uint64_t routed_instance{};
+    std::string routed_tool{};
+    std::string routed_arguments{};
+    bool routed_destructive{};
+    bool routed_acting{};
+    detail::GuestRouteGuard routed_request{};
 };
 
 namespace detail {

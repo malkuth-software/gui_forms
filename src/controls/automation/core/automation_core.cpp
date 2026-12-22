@@ -7,6 +7,8 @@
 #include "../../../core/surface_root/access/surface_automation_access.hpp"
 #include "../../../core/dispatcher/state/dispatcher_state.hpp"
 #include "../../commands/command_directory/command_directory.hpp"
+#include "../guest/automation_scope.hpp"
+#include "../guest/guest_providers.hpp"
 #include "../marks/automation_marks_internal.hpp"
 #include "../model_extensions/model_inspect_sections.hpp"
 
@@ -443,11 +445,70 @@ std::string command_tool_name(std::string_view stable_id) {
     return name;
 }
 
+// The commands `core` offers: its scope's, else the module's live ones. A
+// borrow for the current call (command_directory.hpp).
+void fill_core_commands(const AutomationCore& core, std::vector<Command*>& commands) {
+    if (const AutomationScope* const scope = core.scope()) {
+        (*scope).fill_commands(commands);
+        return;
+    }
+    gui_forms::detail::fill_live_commands(commands);
+}
+
+// The marks `core` reads: the module's, and a scoped core's scope's too (a
+// scope adds marks, never removes one).
+bool scoped_destructive(const AutomationCore& core, std::string_view stable_id, SemanticAction action) {
+    const AutomationScope* const scope = core.scope();
+    const bool marked = detail::action_destructive_mark(stable_id, action) ||
+                        (scope != nullptr && (*scope).action_destructive(stable_id, action));
+    return marked;
+}
+
+bool scoped_hidden(const AutomationCore& core, std::string_view stable_id) {
+    const AutomationScope* const scope = core.scope();
+    const bool hidden = detail::command_hidden_mark(stable_id) ||
+                        (scope != nullptr && (*scope).command_hidden(stable_id));
+    return hidden;
+}
+
+bool scoped_user_step(const AutomationCore& core, std::string_view stable_id, std::string& what) {
+    if (detail::pending_user_step(stable_id, what)) {
+        return true;
+    }
+    const AutomationScope* const scope = core.scope();
+    const bool pending = scope != nullptr && (*scope).pending_user_step(stable_id, what);
+    return pending;
+}
+
+bool scoped_user_step_known(const AutomationCore& core, std::string_view stable_id) {
+    const AutomationScope* const scope = core.scope();
+    const bool known = detail::user_step_known(stable_id) ||
+                       (scope != nullptr && (*scope).user_step_known(stable_id));
+    return known;
+}
+
+bool scoped_user_step_pending(const AutomationCore& core, const std::string& stable_id) {
+    std::string what{};
+    const bool pending = user_step_pending(stable_id.c_str()) || scoped_user_step(core, stable_id, what);
+    return pending;
+}
+
+// A guest's refusal of a destructive act its embedder did not allow, as
+// its failure's detail: what a GUI.Forms host asks its user about.
+constexpr std::string_view destructive_consent_detail = "{\"needs\":\"destructive_consent\"}";
+
+// The built-in tools a guest's core neither lists nor runs unless its
+// operations allow host-wide work (G4): each reaches past the guest.
+bool host_wide_tool(std::string_view name) noexcept {
+    const bool host_wide = name == "disconnect" || name == "close" || name == "release_control";
+    return host_wide;
+}
+
 // The live command named by `stable_id`, or null. A borrow for the current
 // call (command_directory.hpp).
-Command* find_command(std::string_view stable_id) {
+Command* find_command(const AutomationCore& core, std::string_view stable_id) {
     std::vector<Command*> commands{};
-    gui_forms::detail::fill_live_commands(commands);
+    fill_core_commands(core, commands);
     for (Command* const command : commands) {
         if ((*command).is_disposed()) {
             continue;
@@ -460,9 +521,9 @@ Command* find_command(std::string_view stable_id) {
 }
 
 // The command whose tool name is `tool`, or null.
-Command* find_command_tool(std::string_view tool) {
+Command* find_command_tool(const AutomationCore& core, std::string_view tool) {
     std::vector<Command*> commands{};
-    gui_forms::detail::fill_live_commands(commands);
+    fill_core_commands(core, commands);
     for (Command* const command : commands) {
         if ((*command).is_disposed()) {
             continue;
@@ -505,7 +566,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
     // newest first: the model's to answer (the MCP dialogs design, M3). It
     // holds every window, as the native panel would.
     std::vector<gui_forms::detail::VirtualDialogView> virtual_dialogs{};
-    gui_forms::detail::fill_virtual_dialogs(virtual_dialogs);
+    gui_forms::detail::fill_virtual_dialogs(virtual_dialogs, core.question_owner());
     for (const gui_forms::detail::VirtualDialogView& view : virtual_dialogs) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -841,7 +902,8 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         return performed;
     }
     case ActKind::command: {
-        Command* const command = find_command(act.command_id);
+        Command* const command =
+            gui_forms::detail::command_live(act.command, act.command_serial) ? act.command : nullptr;
         if (command == nullptr) {
             outcome.detail = "the command is gone";
             return false;
@@ -1056,6 +1118,10 @@ struct PostedAct final {
     std::shared_ptr<ActOutcome> outcome{};
     // The call the act is: the model's causal path while it runs (M6).
     std::uint64_t cause{};
+    // A guest's act: the attachment it was posted under and its
+    // generation then (G2); null for an application's act.
+    std::shared_ptr<const AttachmentStamp> attachment{};
+    std::uint64_t attachment_generation{};
 
     void operator()() const {
         // The act's own code and what it posts are the model's path: a
@@ -1065,6 +1131,13 @@ struct PostedAct final {
         // the act's modal loop still runs.
         const std::shared_ptr<ActOutcome> held = outcome;
         (*held).ran = true;
+        if (attachment != nullptr && (*attachment).generation != attachment_generation) {
+            // The guest's root was detached since the act was posted:
+            // nothing acts after a detach, on the old root either.
+            (*held).detail = "the guest's root was detached; the act did not run";
+            (*held).returned = true;
+            return;
+        }
         Window* const target = window.get();
         if (target == nullptr) {
             (*held).detail = "the window closed";
@@ -1151,8 +1224,8 @@ std::string window_list_line(AutomationCore& core) {
 // out of memory for the section's name, is a defect).
 void forget_events_section(const AutomationCore* core) {
     InspectSectionEntry events{};
-    if (AutomationCore::tools().find_inspect_section("events", events) && events.context == core) {
-        static_cast<void>(AutomationCore::tools().remove_inspect_section("events"));
+    if (AutomationCore::module_tools().find_inspect_section("events", events) && events.context == core) {
+        static_cast<void>(AutomationCore::module_tools().remove_inspect_section("events"));
     }
 }
 
@@ -1296,12 +1369,30 @@ AutomationCore::AutomationCore(AutomationControl& control, AutomationSettings se
     gui_forms::detail::install_route_observer(&observe_route, this);
 }
 
+AutomationCore::AutomationCore(AutomationControl& control, AutomationScope& scope, AutomationSettings settings)
+    : control_(control), settings_(settings), scope_(&scope),
+      question_owner_(gui_forms::detail::next_model_question_owner()) {
+    // Its calls' questions and virtual dialogs are its own (G1): keyed by
+    // its owner, read and ended by it alone.
+    control_.set_question_owner(question_owner_);
+    // A guest's core installs nothing module-wide (G5): its sections go in
+    // the scope's registry, no route observer is installed (so its events
+    // section is not offered), and the module's diagnostics opt-in is the
+    // application's. A section registered by an earlier core of the scope
+    // stays, and its second registration is refused unseen.
+    detail::register_core_inspect_sections(tools());
+    static_cast<void>(register_model_inspect_sections(tools()));
+    static_cast<void>(register_diagnostic_sections(tools()));
+}
+
 AutomationCore::~AutomationCore() {
-    gui_forms::detail::install_route_observer(nullptr, nullptr);
-    // The events section reads this core; the built-in sections read none
-    // and stay registered for the next core.
-    const AutomationCore* const core = this;
-    gui_forms::detail::call_failing_fast("automation.forget_events_section", &forget_events_section, core);
+    if (scope_ == nullptr) {
+        gui_forms::detail::install_route_observer(nullptr, nullptr);
+        // The events section reads this core; the built-in sections read
+        // none and stay registered for the next core.
+        const AutomationCore* const core = this;
+        gui_forms::detail::call_failing_fast("automation.forget_events_section", &forget_events_section, core);
+    }
     if (AutomationPresenter* const presenter = control_.presenter()) {
         for (AutomationWindow& entry : windows_) {
             if (Window* const window = entry.window.get()) {
@@ -1375,9 +1466,28 @@ void AutomationCore::fill_windows(std::vector<Window*>& windows) {
     }
 }
 
+ToolRegistry& AutomationCore::tools() const noexcept {
+    if (scope_ != nullptr) {
+        return (*scope_).tools();
+    }
+    return model_tool_registry();
+}
+
 Window* AutomationCore::find_window(std::string_view name) {
     prune_windows();
     if (windows_.empty()) {
+        return nullptr;
+    }
+    if (scope_ != nullptr) {
+        // A guest's lookup (G1): the name, or for none the guest's own
+        // root, among the guest's windows only; never the active, the
+        // first or another guest's window.
+        const std::string_view wanted = name.empty() ? std::string_view((*scope_).root_id()) : name;
+        for (const AutomationWindow& entry : windows_) {
+            if (!wanted.empty() && entry.stable_id == wanted) {
+                return entry.window.get();
+            }
+        }
         return nullptr;
     }
     if (name.empty()) {
@@ -1483,9 +1593,10 @@ void AutomationCore::drop_model_work() noexcept {
             (*(*call).current).questions.forget();
         }
     }
-    std::vector<gui_forms::detail::ModelQuestion> asked{};
-    gui_forms::detail::end_model_questions(0U, asked);
-    // Every scope ended above, the held ones' too (their dialogs cancelled).
+    // Every scope of this core's owner ends (a guest's core ends its own
+    // only, an application's leaves its guests'), the held ones' too
+    // (their dialogs cancelled).
+    gui_forms::detail::end_owner_model_questions(question_owner_);
     for (gui_forms::detail::ModelQuestionScope& scope : held_scopes_) {
         scope.forget();
     }
@@ -1523,7 +1634,7 @@ void AutomationCore::note_virtual_dialogs() noexcept {
 
 void AutomationCore::tell_virtual_dialogs(AutomationPresenter& presenter) {
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, question_owner_);
     // Closed since the presenter was told.
     std::size_t index = 0U;
     while (index < presented_dialogs_.size()) {
@@ -1648,7 +1759,14 @@ void AutomationCore::flatten_window(Window& window, std::vector<FlatNode>& nodes
 }
 
 std::uint64_t AutomationCore::tool_generation() const {
-    const std::uint64_t generation = tools().generation() + gui_forms::detail::command_directory_generation();
+    // The command directory's generation moves for a guest's commands too
+    // (a scoped one leaves the module's list), so both cores read it.
+    std::uint64_t generation = tools().generation() + gui_forms::detail::command_directory_generation();
+    if (scope_ != nullptr) {
+        generation += (*scope_).generation();
+    } else {
+        generation += detail::guest_provider_generation();
+    }
     return generation;
 }
 
@@ -1657,18 +1775,31 @@ void AutomationCore::fill_tool_specs(std::vector<ToolSpec>& specs) {
     std::vector<InspectSectionEntry> sections{};
     tools().fill_inspect_sections(sections);
     append_built_in_specs(specs, sections);
+    if (scope_ != nullptr) {
+        std::size_t kept = 0U;
+        for (std::size_t index = 0U; index < specs.size(); ++index) {
+            if (host_wide_tool(specs[index].name)) {
+                continue;
+            }
+            if (kept != index) {
+                specs[kept] = std::move(specs[index]);
+            }
+            ++kept;
+        }
+        specs.resize(kept);
+    }
     std::vector<ToolSpec> registered{};
     tools().fill_specs(registered);
     for (ToolSpec& spec : registered) {
         specs.push_back(std::move(spec));
     }
     std::vector<Command*> commands{};
-    gui_forms::detail::fill_live_commands(commands);
+    fill_core_commands(*this, commands);
     for (Command* const command : commands) {
         if ((*command).is_disposed() || (*command).stable_id().empty()) {
             continue;
         }
-        if (detail::command_hidden_mark((*command).stable_id())) {
+        if (scoped_hidden(*this, (*command).stable_id())) {
             continue;
         }
         // The spec depends only on what does not change as the program runs
@@ -1710,14 +1841,18 @@ void AutomationCore::fill_tool_specs(std::vector<ToolSpec>& specs) {
 
         specs.push_back(std::move(spec));
     }
+    if (scope_ == nullptr) {
+        detail::append_guest_provider_specs(specs);
+    }
 }
 
-// The input schema of the tool named `tool`, into `schema`: a built-in
-// tool's, a program tool's or a command's; false for no such tool.
-bool tool_schema(std::string_view tool, std::string& schema) {
+// The input schema of the tool named `tool` as `core` serves it, into
+// `schema`: a built-in tool's, a program tool's, a command's or a guest
+// provider's; false for no such tool.
+bool tool_schema(const AutomationCore& core, std::string_view tool, std::string& schema) {
     if (built_in_name(tool)) {
         std::vector<InspectSectionEntry> sections{};
-        AutomationCore::tools().fill_inspect_sections(sections);
+        core.tools().fill_inspect_sections(sections);
         std::vector<ToolSpec> specs{};
         append_built_in_specs(specs, sections);
         for (const ToolSpec& spec : specs) {
@@ -1729,12 +1864,18 @@ bool tool_schema(std::string_view tool, std::string& schema) {
         }
         return false;
     }
-    if (tool.compare(0U, command_tool_prefix.size(), command_tool_prefix) == 0 && find_command_tool(tool) != nullptr) {
+    if (tool.compare(0U, command_tool_prefix.size(), command_tool_prefix) == 0 &&
+        find_command_tool(core, tool) != nullptr) {
         schema = object_schema(std::string(on_unsaved_property) + "," + std::string(on_dialog_property));
         return true;
     }
+    detail::GuestProviderTool routed{};
+    if (core.scope() == nullptr && detail::find_guest_provider_tool(tool, routed)) {
+        schema = routed.spec.input_schema;
+        return true;
+    }
     ToolEntry entry{};
-    if (!AutomationCore::tools().find(tool, entry)) {
+    if (!core.tools().find(tool, entry)) {
         return false;
     }
     schema = entry.spec.input_schema;
@@ -1860,6 +2001,14 @@ struct CoreAccess final {
     bool settle_on_virtual_dialog(RunningCall& call, FrameTime now, StepOutcome& outcome);
     StepOutcome registry_tool(RunningCall& call, const ToolEntry& entry, std::string_view arguments_json,
                               FrameTime now);
+    // A guest's call meets its scope's operations (G4); false with
+    // `refusal` set when they do not allow it.
+    bool scope_permits(const RunningCall& call, ToolReply& refusal);
+    // A call routed to a guest's provider (G6): the host's consent, the
+    // guest's begin, its steps, and what each reported.
+    StepOutcome routed_consent(RunningCall& call, FrameTime now);
+    StepOutcome routed_step(RunningCall& call, FrameTime now);
+    StepOutcome routed_outcome(RunningCall& call, detail::GuestRoute route, FrameTime now);
 
     // Resolves a target for an act; checks the dialog rule, user steps,
     // disabled and hidden. On a refusal fills `reply`.
@@ -1928,7 +2077,7 @@ StepOutcome CoreAccess::windows_tool() {
     text += "\n";
     // A dialog waiting on the model, so it is found without a snapshot.
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -1963,7 +2112,7 @@ void CoreAccess::note_dialog_opened(RunningCall& call, Window& window, std::span
     }
     if (dialog.virtual_dialog != 0U) {
         gui_forms::detail::VirtualDialogView view{};
-        if (gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, view)) {
+        if (gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, core.question_owner(), view)) {
             text += "a dialog opened: " + detail::host_dialog_summary(view.request) + " [" + dialog.id +
                     "]; it is yours and not shown: read it with dialogs and answer it with dialog_answer (or close "
                     "it as Cancel)\n";
@@ -1976,7 +2125,7 @@ void CoreAccess::note_dialog_opened(RunningCall& call, Window& window, std::span
     }
     // Opened during the call but off its path (a timer's tick, a worker's
     // post, other program work): the program's, so the user's (M6).
-    if (dialog.cause != call.id.value) {
+    if (dialog.cause != core.question_key(call.id)) {
         if (dialog.drivable) {
             text += "a dialog opened: [" + dialog.id + "]; the program opened it on its own, and lets a model "
                     "answer it: dialog_answer\n";
@@ -2196,7 +2345,7 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
     // The model's host dialogs are cancelled first, as the user's Escape on
     // the native panel: each scope that holds one ends.
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     std::vector<gui_forms::detail::ModelQuestionScope> ending = std::move(core.held_scopes_);
     core.held_scopes_.clear();
     for (gui_forms::detail::ModelQuestionScope& scope : ending) {
@@ -2460,7 +2609,7 @@ bool CoreAccess::resolve_for_act(RunningCall& call, Window& window, std::vector<
     index = resolved.index;
     const FlatNode& node = nodes[index];
     std::string what{};
-    if (!node.stable_id.empty() && detail::pending_user_step(node.stable_id, what)) {
+    if (!node.stable_id.empty() && scoped_user_step(core, node.stable_id, what)) {
         if (AutomationPresenter* const presenter = core.control().presenter()) {
             // The presenter shows the step on the node it names.
             SemanticNode shown{};
@@ -2520,8 +2669,8 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
     }
     if (*action_name == "invoke_command") {
         const std::optional<std::string> target = detail::text_member(call.arguments, "target");
-        Command* const command = target.has_value() ? find_command(*target) : nullptr;
-        if (command == nullptr || detail::command_hidden_mark(*target)) {
+        Command* const command = target.has_value() ? find_command(core, *target) : nullptr;
+        if (command == nullptr || scoped_hidden(core, *target)) {
             return StepOutcome::finished(ToolReply::failure(ToolError::not_found,
                                                             "no command [" + (target.has_value() ? *target : "") + "]",
                                                             "the tool list names the program's commands"));
@@ -2546,7 +2695,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         }
         gui_forms::detail::VirtualDialogView view{};
         if (target.has_value() && dialog.virtual_dialog != 0U && *target == dialog.id &&
-            gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, view)) {
+            gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, core.question_owner(), view)) {
             // Cancel, as the user's Escape on the native panel.
             gui_forms::detail::ModelDialogAnswer cancel{};
             cancel.cancel = true;
@@ -2643,7 +2792,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         act.virtual_child = row;
         act.action = *action;
         act.focus_origin = origin;
-        act.destructive = window_destructive(window) || detail::action_destructive_mark(row, *action);
+        act.destructive = window_destructive(window) || scoped_destructive(core, row, *action);
         act.summary = *action_name + " [" + row + "] (a row " + detail::node_reference(node) + " does not show)";
         call.before = std::move(nodes);
         return consent_then_post(call, now);
@@ -2671,7 +2820,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         act.value = *value;
     }
     act.protected_target = node.protected_content();
-    act.destructive = window_destructive(window) || detail::action_destructive_mark(node.stable_id, *action);
+    act.destructive = window_destructive(window) || scoped_destructive(core, node.stable_id, *action);
     // The accept button of a dialog a destructive act opened asks the
     // launch's one question (M1 (b)).
     if (*action == SemanticAction::press && node.default_button) {
@@ -2713,6 +2862,8 @@ StepOutcome CoreAccess::prepare_command(RunningCall& call, Window& window, Comma
     PreparedAct& act = call.act;
     act.kind = ActKind::command;
     act.command_id = command.stable_id();
+    act.command = &command;
+    act.command_serial = gui_forms::detail::command_serial(command);
     act.destructive = state.destructive || window_destructive(window);
     act.summary = "invoke_command [" + std::string(command.stable_id()) + "]";
     call.before = std::move(nodes);
@@ -2846,7 +2997,7 @@ StepOutcome CoreAccess::prepare_pointer(RunningCall& call, Window& window, Frame
         act.protected_target = node.protected_content();
         const bool presses = *action != "move" && *action != "hover" && *action != "wheel";
         act.destructive = window_destructive(window) ||
-                          (presses && detail::action_destructive_mark(node.stable_id, SemanticAction::press));
+                          (presses && scoped_destructive(core, node.stable_id, SemanticAction::press));
         act.summary = *action + " " + detail::node_reference(node) + " (pointer)";
     } else {
         act.destructive = window_destructive(window);
@@ -2998,6 +3149,17 @@ StepOutcome CoreAccess::consent_then_post(RunningCall& call, FrameTime now) {
     case ConsentState::allowed:
         return post_act(call, now);
     case ConsentState::declined:
+        if (core.scope() != nullptr) {
+            // A guest's consent is its embedder's (G4): the call's
+            // operations did not allow destructive acts. The detail tells a
+            // GUI.Forms host to ask its user and begin the call again (the
+            // act did not run).
+            ToolReply refusal = ToolReply::failure(
+                ToolError::declined, "the embedder did not allow destructive acts for this call",
+                "non-destructive acts still work; the host asks its user for destructive ones");
+            (*refusal.failure_value()).detail_json = std::string(destructive_consent_detail);
+            return StepOutcome::finished(std::move(refusal));
+        }
         return StepOutcome::finished(ToolReply::failure(
             ToolError::declined, "the user did not allow destructive acts for this launch",
             "non-destructive acts still work"));
@@ -3039,11 +3201,20 @@ StepOutcome CoreAccess::post_act(RunningCall& call, FrameTime now) {
     // a close's prompt included, which comes after the act returns.
     // dialog_answer's press after its fields keeps the scope it opened.
     if (!call.questions.held()) {
-        call.questions.open(call.id.value, call.question_options);
+        call.questions.open(core.question_key(call.id), call.question_options);
     }
     // So are the effects the program reports (report_model_effect).
     detail::begin_model_effects();
-    PostedAct work{call.window, call.act, core.control().client(), call.outcome, call.id.value};
+    PostedAct work{};
+    work.window = call.window;
+    work.act = call.act;
+    work.client = core.control().client();
+    work.outcome = call.outcome;
+    work.cause = core.question_key(call.id);
+    if (const AutomationScope* const scope = core.scope()) {
+        work.attachment = (*scope).attachment_stamp();
+        work.attachment_generation = (*(*scope).attachment_stamp()).generation;
+    }
     static_cast<void>((*window).begin_invoke(std::move(work)));
     if (AutomationPresenter* const presenter = core.control().presenter()) {
         (*presenter).activity(*window, AutomationActivity::acting);
@@ -3262,7 +3433,7 @@ StepOutcome CoreAccess::prepare_wait(RunningCall& call, Window& window, FrameTim
         }
         // A step the program never required would pass at once (round 2):
         // refused.
-        if (!detail::user_step_known(*step)) {
+        if (!scoped_user_step_known(core, *step)) {
             return StepOutcome::finished(ToolReply::failure(
                 ToolError::not_found, "no user step " + *step + ": the program never asked the user for it",
                 "a step is named by the stable ID an act's needs_user reply gave"));
@@ -3310,7 +3481,7 @@ bool CoreAccess::wait_reached(Window& window, const WaitSpec& wait, FrameTime no
     }
     case WaitUntil::user_step:
         busy = "the user has not completed [" + wait.user_step + "]";
-        return !user_step_pending(wait.user_step.c_str());
+        return !scoped_user_step_pending(core, wait.user_step);
     }
     return false;
 }
@@ -3444,6 +3615,10 @@ bool CoreAccess::needs_control(const RunningCall& call) {
     }
     if (built_in_name(tool)) {
         return false;
+    }
+    detail::GuestProviderTool routed{};
+    if (core.scope() == nullptr && detail::find_guest_provider_tool(tool, routed)) {
+        return routed.spec.access == ToolAccess::acting;
     }
     ToolEntry entry{};
     const bool acting = core.tools().find(tool, entry) && entry.spec.access == ToolAccess::acting;
@@ -3581,7 +3756,7 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     detail::object_without(call.arguments, std::string_view{}, arguments_json);
     // Unknown members are refused, not ignored (MCP round 1).
     std::string schema{};
-    if (tool_schema(tool, schema)) {
+    if (tool_schema(core, tool, schema)) {
         std::string known{};
         const std::string unknown = detail::unknown_members(call.arguments, schema, known);
         if (!unknown.empty()) {
@@ -3623,6 +3798,12 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     // dialog_answer (M3 (c)), except under a close or disconnect, whose
     // questions stop the close (the program stays as it was).
     call.question_options.virtual_dialogs = tool != "close" && tool != "disconnect";
+    if (core.scope() != nullptr) {
+        ToolReply refusal{};
+        if (!scope_permits(call, refusal)) {
+            return StepOutcome::finished(std::move(refusal));
+        }
+    }
     if (tool == "windows") {
         return windows_tool();
     }
@@ -3708,8 +3889,8 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
         }
     }
     if (tool.compare(0U, command_tool_prefix.size(), command_tool_prefix) == 0) {
-        Command* const command = find_command_tool(tool);
-        if (command != nullptr && !detail::command_hidden_mark((*command).stable_id())) {
+        Command* const command = find_command_tool(core, tool);
+        if (command != nullptr && !scoped_hidden(core, (*command).stable_id())) {
             ToolReply refusal{};
             Window* const window = call_window(call, refusal);
             if (window == nullptr) {
@@ -3722,8 +3903,108 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     if (core.tools().find(tool, entry)) {
         return registry_tool(call, entry, arguments_json, now);
     }
+    detail::GuestProviderTool routed{};
+    if (core.scope() == nullptr && detail::find_guest_provider_tool(tool, routed)) {
+        call.routed_instance = routed.instance;
+        call.routed_tool = routed.guest_tool;
+        call.routed_arguments = arguments_json;
+        call.routed_destructive = routed.spec.destructive;
+        call.routed_acting = routed.spec.access == ToolAccess::acting;
+        return routed_consent(call, now);
+    }
     return StepOutcome::finished(
         ToolReply::failure(ToolError::unknown_tool, "no tool " + tool, "list the tools to see what this program has"));
+}
+
+bool CoreAccess::scope_permits(const RunningCall& call, ToolReply& refusal) {
+    const GuestOperations& operations = (*core.scope()).operations();
+    if (host_wide_tool(call.tool) && !operations.host_wide) {
+        refusal = ToolReply::failure(ToolError::declined, call.tool + " reaches past the guest: the embedder keeps it",
+                                     "the guest's own tools and acts still work");
+        return false;
+    }
+    if (!operations.read) {
+        refusal = ToolReply::failure(ToolError::declined, "the embedder allows no calls into this guest now");
+        return false;
+    }
+    if (needs_control(call) && !operations.act) {
+        refusal = ToolReply::failure(ToolError::declined, "the embedder allows reads only in this guest now",
+                                     "snapshot, find, text and inspect still work");
+        return false;
+    }
+    return true;
+}
+
+StepOutcome CoreAccess::routed_consent(RunningCall& call, FrameTime now) {
+    // Consent stays with the host's presenter (G6): a destructive guest
+    // tool asks the host's one question of the launch, as act does.
+    if (call.routed_destructive) {
+        AutomationControl& control = core.control();
+        if (control.consent() == ConsentState::unasked) {
+            control.request_consent();
+            call.deadline = now + core.settings().consent_timeout;
+        }
+        switch (control.consent()) {
+        case ConsentState::allowed:
+            break;
+        case ConsentState::declined:
+            return StepOutcome::finished(ToolReply::failure(
+                ToolError::declined, "the user did not allow destructive acts for this launch",
+                "non-destructive acts still work"));
+        case ConsentState::asking:
+            if (now >= call.deadline) {
+                return StepOutcome::finished(ToolReply::failure(
+                    ToolError::timeout, "the user has not answered the destructive-act question",
+                    "ask the user to answer it in the program"));
+            }
+            call.phase = CallPhase::routed_consent;
+            return StepOutcome::resume_at(now + core.settings().poll_interval);
+        case ConsentState::unasked:
+            return consent_not_shown(control);
+        }
+    }
+    detail::GuestRouteOperations operations{};
+    operations.act = call.routed_acting;
+    // A call that is not destructive by its tool may still reach a
+    // destructive act in the guest: the host's answer to its question
+    // covers it, and without one the guest refuses it.
+    operations.destructive = core.control().consent() == ConsentState::allowed;
+    operations.images = true;
+    detail::GuestRoute route = detail::begin_guest_call(call.routed_instance, call.routed_tool,
+                                                        call.routed_arguments, operations, now, call.routed_request);
+    return routed_outcome(call, std::move(route), now);
+}
+
+StepOutcome CoreAccess::routed_step(RunningCall& call, FrameTime now) {
+    detail::GuestRoute route = detail::step_guest_call(call.routed_request, now);
+    return routed_outcome(call, std::move(route), now);
+}
+
+StepOutcome CoreAccess::routed_outcome(RunningCall& call, detail::GuestRoute route, FrameTime now) {
+    switch (route.state) {
+    case detail::GuestRouteState::pending:
+        call.phase = CallPhase::routed;
+        return StepOutcome::resume_at(now + route.resume_after);
+    case detail::GuestRouteState::finished: {
+        const ToolFailure* const failure = route.reply.failure_value();
+        const bool needs_consent = failure != nullptr && (*failure).error == ToolError::declined &&
+                                   (*failure).detail_json.find("destructive_consent") != std::string::npos;
+        if (needs_consent && !call.routed_destructive) {
+            // The guest reached a destructive act its tool did not
+            // declare, and refused it unrun: the host's user is asked, and
+            // the call begins again with the answer.
+            call.routed_destructive = true;
+            return routed_consent(call, now);
+        }
+        return StepOutcome::finished(std::move(route.reply));
+    }
+    case detail::GuestRouteState::revoked:
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::cancelled, "guest instance " + std::to_string(call.routed_instance) + " revoked the call",
+            route.why.empty() ? std::string("the guest was removed or its root detached; list the tools again")
+                              : route.why));
+    }
+    return StepOutcome::finished(ToolReply::failure(ToolError::internal, "the routed call reached an unknown state"));
 }
 
 // ---- dialogs (the MCP dialogs design, M1 to M6) ---------------------------------------------
@@ -3731,7 +4012,7 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
 void CoreAccess::list_dialogs(std::vector<ListedDialog>& dialogs) {
     dialogs.clear();
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
             continue;
@@ -3932,7 +4213,7 @@ StepOutcome CoreAccess::dialog_answer_tool(RunningCall& call, FrameTime now) {
                                                         "set the fields it waits for first"));
     }
     std::string what{};
-    if (!target.stable_id.empty() && detail::pending_user_step(target.stable_id, what)) {
+    if (!target.stable_id.empty() && scoped_user_step(core, target.stable_id, what)) {
         // A user step stays the user's inside a model's dialog (M1 (b)).
         return StepOutcome::finished(ToolReply::failure(
             ToolError::needs_user, detail::node_reference(target) + " needs the user: " + what,
@@ -3954,7 +4235,7 @@ StepOutcome CoreAccess::dialog_answer_tool(RunningCall& call, FrameTime now) {
     // destructive, ask the launch's one question (M1 (b)).
     const bool cancelling = target.cancel_button;
     press.destructive = !cancelling && (dialog.destructive || window_destructive(*window) ||
-                                        detail::action_destructive_mark(target.stable_id, SemanticAction::press));
+                                        scoped_destructive(core, target.stable_id, SemanticAction::press));
     press.summary = "answered [" + dialog.id + "]: pressed " + detail::node_reference(target) + " \"" + target.name +
                     "\"";
     if (!writes.empty()) {
@@ -4012,7 +4293,7 @@ StepOutcome CoreAccess::press_after_fill(RunningCall& call, Window& window, Fram
 
 StepOutcome CoreAccess::answer_virtual(RunningCall& call, std::uint64_t dialog, FrameTime now) {
     gui_forms::detail::VirtualDialogView view{};
-    if (!gui_forms::detail::find_virtual_dialog(dialog, view) ||
+    if (!gui_forms::detail::find_virtual_dialog(dialog, core.question_owner(), view) ||
         view.state != gui_forms::detail::VirtualDialogState::open) {
         return StepOutcome::finished(
             ToolReply::failure(ToolError::not_found, "the dialog [" + virtual_dialog_id(dialog) + "] is not open"));
@@ -4075,7 +4356,7 @@ bool CoreAccess::settle_on_virtual_dialog(RunningCall& call, FrameTime now, Step
         return false;
     }
     std::vector<gui_forms::detail::VirtualDialogView> views{};
-    gui_forms::detail::fill_virtual_dialogs(views);
+    gui_forms::detail::fill_virtual_dialogs(views, core.question_owner());
     const gui_forms::detail::VirtualDialogView* raised = nullptr;
     for (const gui_forms::detail::VirtualDialogView& view : views) {
         if (view.state != gui_forms::detail::VirtualDialogState::open) {
@@ -4605,6 +4886,10 @@ StepOutcome AutomationCore::step_call(RunningCall& call, FrameTime now) {
         return access.batch_step(call, now);
     case CallPhase::resetting:
         return access.reset_wait(call, now);
+    case CallPhase::routed_consent:
+        return access.routed_consent(call, now);
+    case CallPhase::routed:
+        return access.routed_step(call, now);
     }
     return StepOutcome::finished(ToolReply::failure(ToolError::internal, "the call reached an unknown phase"));
 }

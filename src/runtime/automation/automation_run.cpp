@@ -1,5 +1,6 @@
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
+#include "../../controls/automation/guest/guest_providers.hpp"
 #include "../../controls/automation/skills/model_skills.hpp"
 
 #include "../../core/application/application_state.hpp"
@@ -402,6 +403,7 @@ AutomationRun::AutomationRun(AutomationLaunch launch)
 AutomationRun::~AutomationRun() {
     ended_.store(true);
     gui_forms::detail::install_window_ready_hook(nullptr, nullptr);
+    detail::clear_guest_provider_hook(this);
     // A call whose window closed under it answers at its next step slice;
     // up to a second for it, then a moment for the transport to write it.
     const FrameTime deadline = FrameClock::now() + std::chrono::seconds(1);
@@ -448,6 +450,9 @@ AutomationRun::~AutomationRun() {
 
 void AutomationRun::start() {
     gui_forms::detail::install_window_ready_hook(&AutomationRun::window_ready, this);
+    // A guest provider added or removed (G6) binds the tools again, so the
+    // client sees tools/list_changed at once.
+    detail::install_guest_provider_hook(&AutomationRun::guest_providers_changed, this);
     // AI-led: the model holds control from the start.
     control_.begin_ai_led(FrameClock::now());
     const char* const refusal = automation_launch_refusal(launch_, test_controls_built());
@@ -612,6 +617,21 @@ void AutomationRun::join_pending() {
             static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation could not join window %s: %s\n",
                                            entry.stable_id.c_str(), failure.what()));
         }
+    }
+}
+
+void AutomationRun::guest_providers_changed(void* context) noexcept {
+    AutomationRun& run = *static_cast<AutomationRun*>(context);
+    WindowDispatcher dispatcher = run.home_dispatcher();
+    if (!dispatcher.window_alive()) {
+        // No window yet: the first one's join binds the tools.
+        return;
+    }
+    try {
+        static_cast<void>(dispatcher.begin_invoke(SyncWork{&run}));
+    } catch (...) {
+        // Not posted (no memory): the tools are bound again after the next
+        // call.
     }
 }
 

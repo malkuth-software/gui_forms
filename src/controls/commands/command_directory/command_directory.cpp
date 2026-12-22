@@ -9,10 +9,21 @@
 namespace gui_forms::detail {
 namespace {
 
+// A live command, the serial it was noted with (never reused in the
+// process, so a later command at the same address is not taken for it),
+// and whether a guest's automation scope holds it (scoped commands are no
+// module-wide tools).
+struct CommandEntry final {
+    Command* command{};
+    std::uint64_t serial{};
+    bool scoped{};
+};
+
 struct CommandDirectory final {
     stxlib::Mutex mutex{};
-    std::vector<Command*> commands{};
+    std::vector<CommandEntry> commands{};
     std::uint64_t generation{1U};
+    std::uint64_t next_serial{1U};
 };
 
 CommandDirectory& directory() noexcept {
@@ -27,7 +38,8 @@ CommandDirectory& directory() noexcept {
 void note_command(Command& command) {
     CommandDirectory& table = directory();
     const gui_forms::detail::ProcessLock lock(table.mutex);
-    table.commands.push_back(&command);
+    table.commands.push_back(CommandEntry{&command, table.next_serial, false});
+    ++table.next_serial;
     ++table.generation;
 }
 
@@ -35,7 +47,7 @@ void forget_command(const Command& command) noexcept {
     CommandDirectory& table = directory();
     const gui_forms::detail::ProcessLock lock(table.mutex);
     for (std::size_t index = 0U; index < table.commands.size(); ++index) {
-        if (table.commands[index] != &command) {
+        if (table.commands[index].command != &command) {
             continue;
         }
         // Order is kept: the tool list follows the order commands were made.
@@ -48,7 +60,50 @@ void forget_command(const Command& command) noexcept {
 void fill_live_commands(std::vector<Command*>& commands) {
     CommandDirectory& table = directory();
     const gui_forms::detail::ProcessLock lock(table.mutex);
-    commands = table.commands;
+    commands.clear();
+    for (const CommandEntry& entry : table.commands) {
+        if (!entry.scoped) {
+            commands.push_back(entry.command);
+        }
+    }
+}
+
+std::uint64_t command_serial(const Command& command) noexcept {
+    CommandDirectory& table = directory();
+    const gui_forms::detail::ProcessLock lock(table.mutex);
+    for (const CommandEntry& entry : table.commands) {
+        if (entry.command == &command) {
+            return entry.serial;
+        }
+    }
+    return 0U;
+}
+
+bool set_command_scoped(const Command& command, const bool scoped) noexcept {
+    CommandDirectory& table = directory();
+    const gui_forms::detail::ProcessLock lock(table.mutex);
+    for (CommandEntry& entry : table.commands) {
+        if (entry.command != &command) {
+            continue;
+        }
+        if (entry.scoped != scoped) {
+            entry.scoped = scoped;
+            ++table.generation;
+        }
+        return true;
+    }
+    return false;
+}
+
+bool command_live(const Command* const command, const std::uint64_t serial) noexcept {
+    CommandDirectory& table = directory();
+    const gui_forms::detail::ProcessLock lock(table.mutex);
+    for (const CommandEntry& entry : table.commands) {
+        if (entry.command == command && entry.serial == serial) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void note_command_declared() noexcept {

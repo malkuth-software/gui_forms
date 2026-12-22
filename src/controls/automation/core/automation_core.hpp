@@ -233,19 +233,41 @@ struct AutomationWindow final {
     ApplicationWindowHandle handle{};
 };
 
+class AutomationScope;
+
 class AutomationCore final {
 public:
     // Borrows `control` (it must outlive the core) and registers the
     // built-in inspect sections.
     explicit AutomationCore(AutomationControl& control, AutomationSettings settings = {});
+    // A guest's core (guest automation, G1; guest/automation_scope.hpp):
+    // borrows `scope` too, which must outlive it. Its tools, commands and
+    // marks are the scope's, its windows only those attached to it, and an
+    // empty window name means the scope's root, never a fallback. It
+    // installs nothing module-wide (no route observer, no diagnostics
+    // opt-in, no section in the module's registry), and every call meets
+    // the scope's operations first.
+    AutomationCore(AutomationControl& control, AutomationScope& scope, AutomationSettings settings = {});
     ~AutomationCore();
     AutomationCore(const AutomationCore&) = delete;
     AutomationCore& operator=(const AutomationCore&) = delete;
 
     // Tools and inspect sections beyond the built-in ones: the process-wide
     // registry behind gui_forms/automation/tools/model_tools.hpp, the seam
-    // for programs and GUI.Forms' later stages.
-    [[nodiscard]] static ToolRegistry& tools() noexcept { return model_tool_registry(); }
+    // for programs and GUI.Forms' later stages; a scoped core's are its
+    // scope's.
+    [[nodiscard]] ToolRegistry& tools() const noexcept;
+    // The process-wide registry, whatever the core.
+    [[nodiscard]] static ToolRegistry& module_tools() noexcept { return model_tool_registry(); }
+    // The guest's scope, or null for an application's core.
+    [[nodiscard]] AutomationScope* scope() const noexcept { return scope_; }
+    // The owner of this core's question scopes and virtual dialogs
+    // (model_dialogs.hpp): 0 for an application's core, a guest's own
+    // otherwise; and the key of a call's scope and model cause under it.
+    [[nodiscard]] std::uint64_t question_owner() const noexcept { return question_owner_; }
+    [[nodiscard]] std::uint64_t question_key(CallId id) const noexcept {
+        return gui_forms::detail::model_question_key(question_owner_, id.value);
+    }
     [[nodiscard]] AutomationControl& control() noexcept { return control_; }
     [[nodiscard]] const AutomationSettings& settings() const noexcept { return settings_; }
 
@@ -312,7 +334,11 @@ public:
     [[nodiscard]] ToolReply run(std::string_view tool, std::string arguments_json, AutomationPump& pump);
 
     // Every tool a model may call now: the built-in ones, the registry's,
-    // and the program's commands (study 7.2). Replaces `specs`.
+    // and the program's commands (study 7.2), then for an application's
+    // core each guest provider's tools under its instance ("g<id>__<tool>",
+    // guest/guest_providers.hpp). A scoped core lists its scope's tools and
+    // commands, without the host-wide built-ins (disconnect, close,
+    // release_control). Replaces `specs`.
     void fill_tool_specs(std::vector<ToolSpec>& specs);
     // Changes when the tool list changes (registry or commands).
     [[nodiscard]] std::uint64_t tool_generation() const;
@@ -367,6 +393,9 @@ private:
 
     AutomationControl& control_;
     AutomationSettings settings_;
+    // A guest's scope (borrowed), or null.
+    AutomationScope* scope_{};
+    std::uint64_t question_owner_{};
     std::vector<AutomationWindow> windows_{};
     // A disconnect ended the session: every later call is refused.
     bool ended_{};
