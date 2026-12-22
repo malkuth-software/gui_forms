@@ -251,31 +251,31 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 3.27s"
+          "last_line": "Total wall-clock time: 0.64s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.38s"
+          "last_line": "Total wall-clock time: 0.37s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.64s"
+          "last_line": "Total wall-clock time: 0.60s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.07s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_IGNORE_LEASE proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.04s"
+          "last_line": "Total wall-clock time: 0.03s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_NO_FENCE proofs/genmc/gui_forms_live_surface_slots.c",
