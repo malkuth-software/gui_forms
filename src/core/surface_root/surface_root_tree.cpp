@@ -220,29 +220,27 @@ bool window_destroyed(const detail::WindowLifetime& lifetime, const Window* pres
     return destroyed;
 }
 
-// Marks a key press's route (SurfaceRoot::routing_key_press_) and ends the
-// mark, however the route ends, while the window is still there.
-class KeyPressRoute final {
+// Marks a key being routed (SurfaceRoot::routing_key_). However the route
+// ends, while the window is still there, the mark is as it was before, unless
+// a pointer press inside the route ended it.
+class KeyRoute final {
 public:
-    KeyPressRoute(const bool key_down, bool& mark, const detail::WindowLifetime& lifetime,
-                  const Window* const presenting) noexcept
-        : key_down_(key_down), mark_(mark), lifetime_(lifetime), presenting_(presenting) {
-        if (key_down_) {
-            mark_ = true;
-        }
+    KeyRoute(bool& mark, const detail::WindowLifetime& lifetime, const Window* const presenting) noexcept
+        : before_(mark), mark_(mark), lifetime_(lifetime), presenting_(presenting) {
+        mark_ = true;
     }
-    KeyPressRoute(const KeyPressRoute&) = delete;
-    KeyPressRoute& operator=(const KeyPressRoute&) = delete;
-    KeyPressRoute(KeyPressRoute&&) = delete;
-    KeyPressRoute& operator=(KeyPressRoute&&) = delete;
-    ~KeyPressRoute() {
-        if (key_down_ && !window_destroyed(lifetime_, presenting_)) {
-            mark_ = false;
+    KeyRoute(const KeyRoute&) = delete;
+    KeyRoute& operator=(const KeyRoute&) = delete;
+    KeyRoute(KeyRoute&&) = delete;
+    KeyRoute& operator=(KeyRoute&&) = delete;
+    ~KeyRoute() {
+        if (!window_destroyed(lifetime_, presenting_)) {
+            mark_ = mark_ && before_;
         }
     }
 
 private:
-    const bool key_down_;
+    const bool before_;
     bool& mark_;
     const detail::WindowLifetime& lifetime_;
     const Window* const presenting_;
@@ -1638,11 +1636,16 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
     // Focus a key moves is keyboard navigation: the cue shows before the
     // controls hear of the move, so what they set up at focus follows it.
     // The cue's handlers may close and destroy this window.
-    if (control && routing_key_press_) {
+    if (control && routing_key_) {
         const detail::CallOutCaller cue_caller = call_out_caller();
         set_focus_cue_visible(true);
         if (!cue_caller.survived()) {
             return false;
+        }
+        // They may have moved the focus too.
+        previous = focused_.lock();
+        if (previous == control) {
+            return true;
         }
     }
     if (previous && (!control || (*control).causes_validation.read())) {
@@ -2872,7 +2875,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     // A press in a loop a key's handler runs (a menu, a modal dialog) is the
     // pointer's: focus it moves is not the key's.
     if (event.action == PointerAction::down) {
-        routing_key_press_ = false;
+        routing_key_ = false;
     }
     if (event.action == PointerAction::down &&
         event.button == PointerButton::primary) {
@@ -3550,6 +3553,9 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
     // the key counts as taken.
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
+    // From here to the key's end, its raw state change included: a menu bar
+    // takes the keyboard from there, on F10 and as Alt comes up.
+    const KeyRoute routing(routing_key_, *lifetime, presenting);
     // The input state sees the key before any control does; a change of a
     // key's held state is raised raw (key_state_changed) before any route
     // can consume the key.
@@ -3591,13 +3597,7 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
     if (window_destroyed(*lifetime, presenting)) {
         return true;
     }
-    bool handled = false;
-    bool key_moves_focus = false;
-    {
-        const KeyPressRoute routing(key_down, routing_key_press_, *lifetime, presenting);
-        handled = route_key(std::move(event));
-        key_moves_focus = watches_item && !window_destroyed(*lifetime, presenting) && routing_key_press_;
-    }
+    const bool handled = route_key(std::move(event));
     if (detail::route_observed() && !window_destroyed(*lifetime, presenting)) {
         const Control::Ptr focused = focused_.lock();
         report_route(false, key_action, key_code, Point{}, focused.get(), handled);
@@ -3609,7 +3609,7 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
     }
     // Focus the key moved to another control has shown the cue already
     // (request_focus), and Tab and F6 have (finish_unhandled_key).
-    if (key_moves_focus && !focus_cue_visible_ && control_before && focused_.lock() == control_before) {
+    if (watches_item && routing_key_ && !focus_cue_visible_ && control_before && focused_.lock() == control_before) {
         const std::string item_now = focused_item_id();
         if (window_destroyed(*lifetime, presenting)) {
             return handled;
@@ -3913,7 +3913,7 @@ bool SurfaceRoot::resume_unhandled_key(const Control::Ptr& from, KeyEvent event)
         return false;
     }
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
-    const KeyPressRoute routing(event.action == KeyAction::down, routing_key_press_, *lifetime, (*lifetime).window);
+    const KeyRoute routing(routing_key_, *lifetime, (*lifetime).window);
     const std::vector<Control::Ptr> route = route_to(from);
     event.phase = EventPhase::bubble;
     event.handled = false;

@@ -5057,9 +5057,10 @@ private:
     // The layer of the window's toast that shows, or null.
     [[nodiscard]] Control::Ptr window_toast_region() const noexcept;
     bool focus_cue_visible_{};
-    // A key press is being routed: focus it moves shows the cue as it moves
-    // (request_focus). A pointer press in a nested loop ends it.
-    bool routing_key_press_{};
+    // A key, pressed or released, is being routed: focus it moves shows the
+    // cue as it moves (request_focus). A pointer press in a nested loop ends
+    // it.
+    bool routing_key_{};
     Control::WeakPtr accept_button_;
     Control::WeakPtr cancel_button_;
     std::uint64_t mnemonic_attempts_{};
