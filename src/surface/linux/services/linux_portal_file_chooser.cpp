@@ -164,7 +164,7 @@ void PortalFileChooser::answer_response(const dbus::Incoming& signal) {
     if (!ours) {
         // Before the reply named it: the path the portal makes from our
         // unique name and the token.
-        const TextView unique = (*bus_).session().unique_name();
+        const TextView unique = (*bus_).session().connection().unique_name();
         const std::string predicted = portal_request_path(std::string_view(unique.data(), unique.count()), token_);
         ours = same_text(path, predicted);
     }

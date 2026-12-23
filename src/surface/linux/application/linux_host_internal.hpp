@@ -283,6 +283,10 @@ public:
   // (FrameClock nanoseconds): one HostRelativeMotionEvent while the mode
   // is in force; nothing otherwise.
   void relative_raw_motion(Point raw, Point accelerated, std::uint64_t timestamp);
+#if defined(GUI_FORMS_GUEST_BUILD)
+  // The end of the guest's file-open chooser, reported by the window.
+  void portal_dialog_ended(const HostDialogResult &result) noexcept;
+#endif
 
 protected:
   HostMonitorResult query_monitors_impl() override;
@@ -339,10 +343,8 @@ protected:
 #endif
   HostDialogResult show_dialog_impl(const HostDialogRequest &request) override;
 #if defined(GUI_FORMS_GUEST_BUILD)
-  // A guest's file-open chooser, begun (NativeWindow::begin_portal_dialog)
-  // and ended through portal_dialog_ended.
+  // A guest's file-open chooser, begun (NativeWindow::begin_portal_dialog).
   HostServiceStatus begin_dialog_impl(const HostDialogRequest &request) override;
-  void portal_dialog_ended(const HostDialogResult &result) noexcept;
 #endif
   // A model's virtual dialog: the run's loop turns nested, as the retained
   // dialogs' loops do (linux_dialogs.cpp), until it settles or the window
