@@ -4,6 +4,7 @@
 #include <limits>
 #include <new>
 #include <stxlib/threads.hpp>
+#include "gui_forms/threading/process_memory_scope.hpp"
 
 namespace gui_forms::detail {
 struct PreparedWindowBatchAccess final {
@@ -110,8 +111,11 @@ PreparedTextStatus admit_prepared_window(const PreparedWindowKey& expected,
         return reserved;
     }
     try {
+        // The session's worker fills the batch, and its adopter keeps it.
+        const ProcessMemoryScope process;
         std::unique_ptr<PreparedWindowBatchStorage> next = std::make_unique<PreparedWindowBatchStorage>();
-        std::unique_ptr<PreparedWindowRowStorage[]> rows = std::make_unique<PreparedWindowRowStorage[]>(data.paragraph_count);
+        LibraryArray<PreparedWindowRowStorage> rows =
+            make_process_array<PreparedWindowRowStorage>(data.paragraph_count);
         for (std::size_t index = 0; index < data.paragraph_count; ++index) {
             rows[index].paragraph_index = index;
         }

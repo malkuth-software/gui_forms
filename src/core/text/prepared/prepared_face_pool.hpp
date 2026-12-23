@@ -13,6 +13,9 @@
 // typefaces. Prepared rasterization and text masks (whose banks are their
 // own) both lease from it. Any thread: the idle sets are kept under the
 // pool's mutex, and a leased set is used by its one rasterization only.
+// A set is filled on one thread and drawn with later on another, so the pool,
+// its sets and all they grow are process scope: a lease holds that scope open
+// on its thread.
 
 #include "gui_forms/prepared_text.hpp"
 #include "../../resources/fonts/program_typefaces.hpp"
@@ -22,8 +25,8 @@
 #include <memory>
 #include <stxlib/threads.hpp>
 #include <utility>
-#include <vector>
-#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 
 namespace gui_forms::detail {
 
@@ -32,7 +35,7 @@ namespace gui_forms::detail {
 // and STXlib's mask of one run.
 struct PreparedRasterFaces final : public LibraryAllocated {
     std::array<ExecutorFace, PreparedTextLimits::font_faces> faces{};
-    std::vector<stxlib::glyphs::RunGlyph> placed{};
+    ProcessVector<stxlib::glyphs::RunGlyph> placed{};
     stxlib::glyphs::RunCoverage coverage{};
 };
 
@@ -46,7 +49,8 @@ public:
     PreparedFacePool& operator=(const PreparedFacePool&) = delete;
 
     // An idle set, or a new one with no face open. std::bad_alloc when a new
-    // one cannot be made.
+    // one cannot be made. A caller on a ManagedThread holds a
+    // ProcessMemoryScope (PreparedFaceLease does).
     [[nodiscard]] std::unique_ptr<PreparedRasterFaces> lease();
 
     // Takes back a set lease gave: kept while fewer than kept_sets are idle,
@@ -60,12 +64,15 @@ public:
 private:
     mutable stxlib::Mutex mutex_{};
     // Capacity kept_sets from the first lease, so restore never allocates.
-    std::vector<std::unique_ptr<PreparedRasterFaces>> idle_{};
+    ProcessVector<std::unique_ptr<PreparedRasterFaces>> idle_{};
 };
 
 // One rasterization's lease of a set of a pool's faces, returned to the pool
 // when the lease goes, on every path. The pool must outlive the lease: hold
-// what holds the bank for longer.
+// what holds the bank for longer. It opens and closes on one thread, and
+// while it lives that thread's allocations are the process heap's: what the
+// faces fit, STXlib's mask of a run and the typefaces' glyph stores all
+// outlive the lease.
 class PreparedFaceLease final {
 public:
     // std::bad_alloc when no set can be made.
@@ -77,6 +84,8 @@ public:
     [[nodiscard]] PreparedRasterFaces& set() noexcept { return *set_; }
 
 private:
+    // First, so the set is made and given back inside it.
+    ProcessMemoryScope scope_{};
     PreparedFacePool& pool_;
     std::unique_ptr<PreparedRasterFaces> set_;
 };

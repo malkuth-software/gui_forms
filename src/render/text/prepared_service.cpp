@@ -1,5 +1,7 @@
 #include "../../core/text/prepared/prepared_storage.hpp"
+#include "../../core/allocation/library_memory/library_arrays.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 #include "shaping/text_shape_engine.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "../../core/threading/start_thread.hpp"
@@ -55,8 +57,9 @@ bool matching_primary(const detail::PreparedFontBank& bank, const FontSpec font)
 } // namespace
 
 PreparedTextService::PreparedTextService() {
-    std::shared_ptr<detail::PreparedServiceState> candidate = gui_forms::detail::make_library_shared<detail::PreparedServiceState>();
-    (*candidate).ledger = gui_forms::detail::make_library_shared<detail::PreparedLedger>();
+    std::shared_ptr<detail::PreparedServiceState> candidate =
+        gui_forms::detail::make_process_shared<detail::PreparedServiceState>();
+    (*candidate).ledger = gui_forms::detail::make_process_shared<detail::PreparedLedger>();
     (*candidate).executor = stxlib::current_thread();
     (*candidate).instance = acquire_service_instance();
     state_ = std::move(candidate);
@@ -104,7 +107,8 @@ PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const P
         return admitted;
     }
     try {
-        std::shared_ptr<detail::PreparedFontBank> candidate = gui_forms::detail::make_library_shared<detail::PreparedFontBank>();
+        std::shared_ptr<detail::PreparedFontBank> candidate =
+            gui_forms::detail::make_process_shared<detail::PreparedFontBank>();
         detail::PreparedFontBank& bank = *candidate;
         bank.reservation = std::move(reservation);
         bank.ledger = (*state_).ledger;
@@ -123,7 +127,7 @@ PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const P
             const PreparedFontSource& source = sources[index];
             detail::PreparedFontFace& face = bank.faces[index];
             face.size = source.encoded.size();
-            face.bytes = std::make_unique<std::byte[]>(face.size);
+            face.bytes = detail::make_process_array<std::byte>(face.size);
             std::memcpy(face.bytes.get(), source.encoded.data(), face.size);
             face.role = source.role;
             face.weight = source.weight;
@@ -162,6 +166,8 @@ PreparedTextStatus PreparedTextService::create_input(const PreparedTextKey& key,
         return admitted;
     }
     try {
+        // The session's worker reads the input on its own thread.
+        const detail::ProcessMemoryScope process;
         std::unique_ptr<detail::PreparedInputStorage> candidate = std::make_unique<detail::PreparedInputStorage>();
         detail::PreparedInputStorage& input = *candidate;
         input.reservation = std::move(reservation);
@@ -171,16 +177,16 @@ PreparedTextStatus PreparedTextService::create_input(const PreparedTextKey& key,
         input.requested_bytes = bytes;
         input.text_bytes = text.size();
         if (!text.empty()) {
-            input.text = std::make_unique<char[]>(text.size());
+            input.text = detail::make_process_array<char>(text.size());
             std::memcpy(input.text.get(), text.data(), text.size());
         }
         input.mapping_count = mapping.size();
         if (!mapping.empty()) {
-            input.mapping = std::make_unique<DocumentMapSpan[]>(mapping.size());
+            input.mapping = detail::make_process_array<DocumentMapSpan>(mapping.size());
             std::copy(mapping.begin(), mapping.end(), input.mapping.get());
         }
         input.endpoint_count = endpoints.size();
-        input.endpoints = std::make_unique<PreparedSourceEndpoint[]>(endpoints.size());
+        input.endpoints = detail::make_process_array<PreparedSourceEndpoint>(endpoints.size());
         std::copy(endpoints.begin(), endpoints.end(), input.endpoints.get());
         detail::PreparedTextAccess::input(output) = std::move(candidate);
         return PreparedTextStatus::success;
@@ -218,14 +224,18 @@ PreparedTextStatus PreparedTextService::open_session(const EncodedFontLease& fon
         return identified;
     }
     try {
-        std::shared_ptr<detail::PreparedSessionState> state = gui_forms::detail::make_library_shared<detail::PreparedSessionState>();
+        // The worker uses the state until it is joined.
+        const detail::ProcessMemoryScope process;
+        std::shared_ptr<detail::PreparedSessionState> state =
+            gui_forms::detail::make_library_shared<detail::PreparedSessionState>();
         const PreparedTextStatus claimed = (*state).claim.acquire((*state_).ledger);
         if (claimed != PreparedTextStatus::success) {
             return claimed;
         }
         (*state).service = state_;
         (*state).fonts = bank;
-        (*state).authority = gui_forms::detail::make_library_shared<detail::PreparedAuthorityState>();
+        (*state).authority =
+            gui_forms::detail::make_library_shared<detail::PreparedAuthorityState>();
         (*(*state).authority).current.session = session_id;
         (*(*state).authority).executor = (*state_).executor;
         (*state).executor = (*state_).executor;
@@ -322,6 +332,8 @@ PreparedTextStatus PreparedTextSession::submit(const LayoutAuthority authority, 
         return admitted;
     }
     try {
+        // The worker fills the job, and the layout outlives the session.
+        const detail::ProcessMemoryScope process;
         std::unique_ptr<detail::PreparedTextStorage> job = std::make_unique<detail::PreparedTextStorage>();
         (*job).reservation = std::move(reservation);
         (*job).ledger = (*(*state_).service).ledger;
@@ -459,6 +471,8 @@ bool PreparedSessionState::job_or_closing(const void* const context) noexcept {
     return state.snapshot.closing || state.snapshot.slot == PreparedTextSlot::queued;
 }
 
+// The worker is an ordinary thread, no ManagedThread run: what it makes in
+// run scope (the engine, the shaped geometry) is the process heap's.
 void PreparedSessionState::run() noexcept {
     std::unique_ptr<render::text::TextShapeEngine> engine{};
     PreparedTextStatus initialization = PreparedTextStatus::success;
@@ -535,7 +549,8 @@ void PreparedSessionState::run() noexcept {
                     storage.metrics.ascent_dip = shaped.ascent / key.scale;
                     storage.metrics.descent_dip = shaped.descent / key.scale;
                     storage.workspace_peak_bytes = engine_bytes + shaped.controlled_workspace_peak;
-                    result = std::move(active);
+                    // A refused control block leaves the job, and its charge, active's.
+                    result = adopt_process_shared(active);
                 }
             }
         } catch (const std::length_error&) { completion = PreparedTextStatus::budget_exceeded; }

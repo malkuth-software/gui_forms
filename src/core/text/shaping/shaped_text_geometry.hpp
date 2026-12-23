@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../allocation/library_memory/library_arrays.hpp"
 #include "gui_forms/text_shaping.hpp"
 
 #include <cstddef>
@@ -33,9 +34,11 @@ struct BoundedFontRun final {
     bool right_to_left{};
 };
 
+// Made by the shaper in run scope. A holder that outlives a ManagedThread run
+// shapes on an ordinary thread (prepared text's workers).
 struct BoundedShapedText final : public LibraryAllocated {
-    std::unique_ptr<BoundedFontRun[]> runs{};
-    std::unique_ptr<ShapedGlyph[]> glyphs{};
+    gui_forms::detail::LibraryArray<BoundedFontRun> runs{};
+    gui_forms::detail::LibraryArray<ShapedGlyph> glyphs{};
     std::size_t run_count{};
     std::size_t glyph_count{};
     std::size_t run_capacity{};

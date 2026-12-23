@@ -282,9 +282,9 @@ GraphemeStorageStatus GraphemeWorkspace::prepare(const std::size_t scalar_capaci
     GraphemeWorkspace candidate{};
   try {
     if (scalar_capacity != 0U) {
-            candidate.scalars_ = std::make_unique<Scalar[]>(scalar_capacity);
+            candidate.scalars_ = make_library_array<Scalar>(scalar_capacity);
         }
-        candidate.boundaries_ = std::make_unique<std::size_t[]>(requirement.boundary_capacity);
+        candidate.boundaries_ = make_library_array<std::size_t>(requirement.boundary_capacity);
   } catch (const std::bad_alloc&) {
     return GraphemeStorageStatus::resource_failure;
   }
@@ -352,11 +352,11 @@ GraphemeStorageStatus bounded_grapheme_boundaries(std::string_view utf8,
   }
   GraphemeBoundaryBuffer candidate{};
   try {
-    std::unique_ptr<Scalar[]> scalars{};
+    LibraryArray<Scalar> scalars{};
     if (requirement.scalar_count != 0U) {
-            scalars = std::make_unique<Scalar[]>(requirement.scalar_count);
+            scalars = make_library_array<Scalar>(requirement.scalar_count);
         }
-        candidate.values_ = std::make_unique<std::size_t[]>(requirement.boundary_capacity);
+        candidate.values_ = make_library_array<std::size_t>(requirement.boundary_capacity);
     candidate.capacity_ = requirement.boundary_capacity;
     const std::span<Scalar> scalar_storage(scalars.get(), requirement.scalar_count);
     const std::span<std::size_t> boundary_storage(candidate.values_.get(), candidate.capacity_);

@@ -551,13 +551,17 @@ void clear_bank_typefaces(PreparedFontBank& bank) noexcept {
 bool open_bank_typefaces(PreparedFontBank& bank) {
     TypefaceByteLimits limits{};
     limits.recent_glyph_bytes = PreparedTextLimits::glyph_store_bytes;
+    // The typefaces and their glyph stores are STXlib's allocations, which
+    // take the calling thread's scope.
+    const ProcessMemoryScope process;
     try {
         for (std::size_t index = 0; index < bank.face_count; ++index) {
             const PreparedFontFace& source = bank.faces[index];
             const std::span<const std::byte> bytes(source.bytes.get(), source.size);
             // The bank's own: it owns the bytes, and every other holder of
             // the typeface holds the bank (prepared storage, a mask key).
-            std::shared_ptr<const ProgramTypeface> typeface = open_program_typeface(bytes, source.index, limits);
+            std::unique_ptr<ProgramTypeface> opened = open_program_typeface(bytes, source.index, limits);
+            std::shared_ptr<const ProgramTypeface> typeface = adopt_process_shared(opened);
             const stxlib::glyphs::Font* const font = typeface ? (*(*typeface).typeface()).font() : nullptr;
             if (font == nullptr || !drawable_bank_font(*font)) {
                 clear_bank_typefaces(bank);

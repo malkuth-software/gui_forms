@@ -1624,8 +1624,8 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
 
     std::unique_ptr<BoundedShapedText> owner = std::make_unique<BoundedShapedText>();
     BoundedShapedText& output = *owner;
-    output.runs = std::make_unique<BoundedFontRun[]>(limits.runs);
-    output.glyphs = std::make_unique<ShapedGlyph[]>(limits.glyphs);
+    output.runs = gui_forms::detail::make_library_array<BoundedFontRun>(limits.runs);
+    output.glyphs = gui_forms::detail::make_library_array<ShapedGlyph>(limits.glyphs);
     output.run_capacity = limits.runs;
     output.glyph_capacity = limits.glyphs;
     output.controlled_output_bytes = output_bytes;
@@ -1648,10 +1648,14 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
     if (segmented != gui_forms::detail::GraphemeStorageStatus::success) {
         throw std::length_error("Bounded grapheme preparation failed");
     }
-    std::unique_ptr<char32_t[]> scalars = std::make_unique<char32_t[]>(scalar_capacity);
-    std::unique_ptr<Segment[]> segments = std::make_unique<Segment[]>(scalar_capacity);
-    std::unique_ptr<DirectionRun[]> directions = std::make_unique<DirectionRun[]>(scalar_capacity);
-    std::unique_ptr<VisualSegment[]> visual = std::make_unique<VisualSegment[]>(visual_capacity);
+    gui_forms::detail::LibraryArray<char32_t> scalars =
+        gui_forms::detail::make_library_array<char32_t>(scalar_capacity);
+    gui_forms::detail::LibraryArray<Segment> segments =
+        gui_forms::detail::make_library_array<Segment>(scalar_capacity);
+    gui_forms::detail::LibraryArray<DirectionRun> directions =
+        gui_forms::detail::make_library_array<DirectionRun>(scalar_capacity);
+    gui_forms::detail::LibraryArray<VisualSegment> visual =
+        gui_forms::detail::make_library_array<VisualSegment>(visual_capacity);
     const std::span<const std::size_t> edges = boundaries.boundaries();
     const std::span<char32_t> scalar_scratch(scalars.get(), scalar_capacity);
     const std::span<WorkspaceFontSegment> segment_scratch(segments.get(), scalar_capacity);

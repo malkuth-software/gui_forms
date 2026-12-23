@@ -12,8 +12,12 @@
 // host refuses the thread. A started thread's entry must not throw (it is
 // noexcept: an escaping exception ends the process, as it did from a
 // std::thread's function).
+//
+// STXlib's record of the thread is process scope: the thread reads it until it
+// ends, which a ManagedThread run that starts one does not wait for.
 
 #include "../failure/fail_fast.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
@@ -26,6 +30,7 @@ namespace gui_forms::detail {
 
 [[nodiscard]] inline stxlib::Thread start_library_thread(const stxlib::Thread::Entry entry, void* const context,
                                                          const char* const what) {
+    const ProcessMemoryScope process;
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(entry, context);
     if (started.failed()) {
         if ((*started.error()).kind() == stxlib::ErrorKind::out_of_memory) {
