@@ -36,7 +36,8 @@
 // slots, generations, free lists and field bytes, so undoing to the start
 // saves the loaded document byte for byte. The log is bounded (UndoLimits:
 // 10,000 steps and 64 MiB by default, oldest dropped; a group's step is
-// bounded when the group ends, so it may pass the bound by one while open).
+// bounded when the group ends, so it may pass the bound by one while open,
+// except that set_undo_limits applies its bound at once).
 // set_port_lamp is evaluation state, not document state: it is neither
 // recorded nor saved.
 //
@@ -421,6 +422,8 @@ public:
     // Discards the redo steps, applies the new bound by dropping the oldest
     // steps, and reserves the step table (at most 2 * maximum_steps + 1
     // entries: dropped steps are compacted away once they are half the table).
+    // It trims at once, also while a group is open: a rollback after it then
+    // gives back a shorter log than the group began with.
     void set_undo_limits(UndoLimits limits);
     [[nodiscard]] UndoLimits undo_limits() const noexcept { return undo_limits_; }
     [[nodiscard]] std::size_t undo_steps() const noexcept { return applied_steps_ - first_step_; }
