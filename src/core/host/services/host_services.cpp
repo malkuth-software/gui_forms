@@ -1134,6 +1134,7 @@ HostServiceStatus HostServices::write_clipboard_image_impl(HostImageView) {
 }
 #endif
 
+#if !defined(GUI_FORMS_GUEST_BUILD)
 namespace {
 
 // show_dialog's nested turns for a virtual dialog end once it is answered or
@@ -1145,6 +1146,7 @@ bool virtual_dialog_settled(const void* context) noexcept {
 }
 
 } // namespace
+#endif
 
 bool HostServices::run_nested_turns_impl(NestedTurnCondition, const void*) {
     return false;
@@ -1165,7 +1167,7 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     result.status.error = HostServiceError::unsupported;
     ++snapshot_.rejected_requests;
     return result;
-#endif
+#else
     if (!valid_dialog_request(request) ||
         std::find(modal_stack_.begin(), modal_stack_.end(), request.request_id) !=
             modal_stack_.end()) {
@@ -1267,6 +1269,7 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
         ++snapshot_.rejected_requests;
     }
     return result;
+#endif
 }
 
 HostDialogReceiver::~HostDialogReceiver() {}
