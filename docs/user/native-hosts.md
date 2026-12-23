@@ -87,7 +87,7 @@ adapter: a Wayland session runs the X11 host through XWayland.
   takes the raster's rows as they are, with no per-pixel conversion.
 - **Accessibility tests.** The tests repository's CI checks the publication from an
   AT-SPI client: `gui_forms_linux_accessibility_tests` drives a small fixture, and
-  `gui_forms_linux_accessibility_gallery_tests` compares every Gallery page with the
+  `gui_forms_linux_accessibility_gallery_tests` compares every page of GUI.Forms Controls with the
   semantic tree (role, name, states, actions, values, children) and performs one default
   action per control type.
 

@@ -18,7 +18,7 @@ The installed CMake package exposes six main components (`Threading`,
 (`CAbi`, with `CAbiConformance` for its conformance kit) in a build with a
 native host; and optional
 components a build must enable (`TextMasks`, `AudioLoopTransport`,
-`GalleryModel`, `Lab`, `DemoControls`, and `Module`, the C++20 named module
+`GalleryControls`, `GalleryGraphics`, `Lab`, `DemoControls`, and `Module`, the C++20 named module
 `import gui_forms;`, with `GUI_FORMS_BUILD_MODULE`). Their link-time use is
 in [Consume the SDK](../user/consume-the-sdk). The main ones stack like
 this:

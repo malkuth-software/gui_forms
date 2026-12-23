@@ -144,8 +144,8 @@ places instances; the theme decides their look. GUI.Forms reads no UIML.
 
 The devkit's Pocket Reference opens `.form` files through Mockup Factory. Its
 ARINC 661 specimen projects the panel and six controls of J661's 28-widget
-example and keeps all 28 source addresses in its record. The Gallery's
-`avionics-panel` and the other bridge pages hold one ARINC 661-style panel
+example and keeps all 28 source addresses in its record. Its avionics,
+naval, radio and engine-room mockups hold one ARINC 661-style panel
 each ([OpenBridge controls in GUI.Forms](openbridge-mapping.md)).
 Equivalence with a reference CDS is shown per widget by the same sequence of
 application updates and input actions on both, compared state and ordered

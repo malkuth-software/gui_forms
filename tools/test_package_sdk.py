@@ -257,7 +257,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("## SDK", notes)
         self.assertIn("`gui-forms-sdk-0.2.1-source.tar.gz`", notes)
         self.assertIn("tools/build_sdk.py --target", notes)
-        self.assertIn("GUIForms::GalleryModel", notes)
+        self.assertIn("GUIForms::GalleryControls", notes)
 
     def test_the_release_points_at_the_devkit_for_the_programs(self) -> None:
         notes: str = publish.release_notes(VERSION, "0" * 40, "malkuth-software/gui_forms", ["ctest-linux-x64.xml"])

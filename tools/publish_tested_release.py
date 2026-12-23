@@ -60,9 +60,9 @@ def release_notes(version: str, sha: str, repository: str, test_receipts: list[s
               "it builds from. Unpack it and run `python3 tools/build_sdk.py --target <platform> --prefix <dir>` "
               "to build and install GUI.Forms for your host; `SDK_MANIFEST.json` lists what it carries and what "
               "a build still downloads (docs/user/install.md). The installed SDK carries the Gallery model "
-              "(`GUIForms::GalleryModel`)."]
+              "(`GUIForms::GalleryControls` and `GUIForms::GalleryGraphics`)."]
     lines += ["", "## Programs", "",
-              "The Gallery, the demonstrators and Explore are released from "
+              "The two Gallery programs, the demonstrators and Explore are released from "
               "[gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit), built against this "
               "revision."]
     lines += ["", "`SHA256SUMS.txt` lists every download's digest."]

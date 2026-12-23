@@ -93,8 +93,8 @@ From Linux:
 - **macOS.** `tools/build_macos_from_linux.sh arm64`, with `STXLIB_SOURCE` (an STXlib
   checkout whose macOS declarations were generated on a Mac and committed),
   `DEVKIT_SOURCE` and `LLVM_SRC` (llvm-project 23.1.7 source) set. It builds the native host
-  tools, the runtimes, STXlib and GUI.Forms installed as an SDK, the devkit's Gallery app
-  bundle against that SDK, and the facts program a Mac runs ([macOS](#macos)).
+  tools, the runtimes, STXlib and GUI.Forms installed as an SDK, the devkit's
+  GUI.Forms Controls and GUI.Forms Graphics bundles against that SDK, and the facts program a Mac runs ([macOS](#macos)).
 - **FreeBSD.** On the build host, with the target's runtime from its toolchain volume:
 
   ```sh
@@ -160,7 +160,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 An application cross-builds against a GUI.Forms SDK installed for its target, with the same
 toolchain file: `-DCMAKE_TOOLCHAIN_FILE=<the target's file>`,
 `-DCMAKE_PREFIX_PATH=<target SDK>` and `-DGUI_FORMS_HOST_TOOLS_DIR=<native SDK>`.
-`tools/build_macos_from_linux.sh` builds the devkit's Gallery this way.
+`tools/build_macos_from_linux.sh` builds the devkit's GUI.Forms Controls and GUI.Forms Graphics this way.
 
 ### How a pair's output is checked
 
@@ -171,7 +171,7 @@ toolchain file: `-DCMAKE_TOOLCHAIN_FILE=<the target's file>`,
 | `check_unwind_unique.py` | no macOS image lists a function twice in `__unwind_info` | CI, every macOS link |
 | `facts_check` | STXlib's macOS declarations match the SDK: the facts program built both ways prints the same facts on a Mac | STXlib `tools/macos_api/facts_check.sh` |
 | The FreeBSD test hosts | a FreeBSD cross build's tests pass on FreeBSD | `freebsd-arm64-test`, `freebsd-x86_64` |
-| The Wine smoke scripts | a Windows build from a Mac opens the Gallery, takes six clicks by stable ID and closes through `WM_CLOSE` | `tools/run_windows_wine_smoke.sh` |
+| The Wine smoke scripts | a Windows build from a Mac opens GUI.Forms Controls, takes six clicks by stable ID and closes through `WM_CLOSE` | `tools/run_windows_wine_smoke.sh` |
 
 ### When a pair fails
 
@@ -346,7 +346,7 @@ The toolchain file is STXlib's `cmake/macos-from-linux.cmake` (macOS 14.0
 minimum), and the preset `macos-arm64-from-linux` uses it.
 `tools/build_macos_from_linux.sh arm64` runs the route: it builds the
 native host tools, then the runtimes, STXlib and GUI.Forms installed as an
-SDK, the devkit's Gallery app bundle against it, and the facts program.
+SDK, the devkit's GUI.Forms Controls and GUI.Forms Graphics bundles against it, and the facts program.
 It needs an STXlib checkout whose generated declarations have been
 written on a Mac and committed. The facts program, `facts_check.mm`, is
 built both ways and run on a Mac, where it must print the same facts as

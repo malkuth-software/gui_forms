@@ -214,11 +214,12 @@ tool); the planning files are authoritative where they differ.
 
 The Gallery model (`demo/`, `src/controls/gallery/`) began as the first
 proving slice; it is now one consumer among others and is held to the same
-public seams. The SDK installs it as the `GalleryModel` component.
+public seams. The SDK installs it as the `GalleryControls`
+and `GalleryGraphics` components, one per program, over the shell they share.
 
 The programs live in
 [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit): the
-Gallery executables and their host mains, the labs, the demonstrators
+two Gallery programs (GUI.Forms Controls and GUI.Forms Graphics) and their host mains, the labs, the demonstrators
 (process control, data workbench, touch start, code zoom), Correspondence,
 the File Manager demoboard (Explore) and their packaging. They build against
 the installed SDK, in lockstep with each green revision of this repository
@@ -331,7 +332,6 @@ The lower build must eventually support commands equivalent to:
 cmake -S gui_forms -B gui_forms/build
 cmake --build gui_forms/build
 ctest --test-dir gui_forms/build --output-on-failure
-gui_forms/build/.../gui_forms_gallery
 ```
 
 No benchmark result may be labelled fast or lightweight without recording the

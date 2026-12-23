@@ -162,7 +162,7 @@ Windows:
 ## Pocket Reference and the demonstrators
 
 The devkit builds its own programs the same way. One command sets up its
-workspace and builds Pocket Reference, the Gallery, Explore, Correspondence
+workspace and builds Pocket Reference, GUI.Forms Controls, GUI.Forms Graphics, Explore, Correspondence
 and the other demonstrators against the prebuilt SDK.
 
 macOS and Linux:

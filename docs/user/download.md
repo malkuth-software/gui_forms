@@ -13,13 +13,18 @@ The `build-<sha>` pre-releases on GUI.Forms' Releases page carry the
 prebuilt SDKs and compiler caches that CI and the devkit fetch. They are not
 application downloads.
 
-## The three programs
+## The programs
 
-GUI.Forms Gallery
+GUI.Forms Controls
 : A catalog of the stock controls on pages grouped by function, from
-  basic controls and value editors to collections, layout panels, dialogs,
-  live surfaces and typography. Each page uses only public controls, and a
-  status line reports what the last interaction did.
+  basic controls and value editors to collections, layout panels, dialogs
+  and typography. Each page uses only public controls, and a status line
+  reports what the last interaction did.
+
+GUI.Forms Graphics
+: The graphics engine on pages of its own: curves, paths, shaded spheres,
+  meshes and surfaces, chart marks, live surfaces, instruments, node graphs
+  and LCD panes, over the same window as GUI.Forms Controls.
 
 GUI.Forms Explore
 : A file-explorer interface built from the devkit's File Manager demoboard over
@@ -35,7 +40,7 @@ GUI.Forms Correspondence
   `CorrespondenceView`, `MenuStrip` and `CommandBar` into a three-pane
   layout. It is a demonstration, not a mail client.
 
-All three are built against the installed SDK using only the public headers
+All four are built against the installed SDK using only the public headers
 and the Gallery model the SDK installs, so anything they do is available to
 your application.
 
@@ -50,7 +55,7 @@ The devkit publishes each program for four platforms:
 | Linux x64, Linux arm64 | `.tar.gz` holding the program folder | `.deb` |
 
 File names follow `gui-forms-<program>-<version>-<platform>`, for example
-`gui-forms-gallery-<version>-windows-x64.zip`. Each release also carries
+`gui-forms-controls-<version>-windows-x64.zip`. Each release also carries
 `SHA256SUMS.txt` and the packaging and smoke receipts the pipeline produced.
 GUI.Forms' own release carries the source SDK,
 `gui-forms-sdk-<version>-source.tar.gz`, from which you build GUI.Forms for
@@ -63,7 +68,7 @@ macOS
   signed** (`codesign --sign -`) and **not notarized**. Gatekeeper refuses the
   first launch; open the program from the Finder context menu with "Open", or
   remove the quarantine attribute with
-  `xattr -dr com.apple.quarantine "GUI.Forms Gallery.app"`.
+  `xattr -dr com.apple.quarantine "GUI.Forms Controls.app"`.
 
 Windows
 : Windows 10 or newer, x64. Builds are **unsigned**. SmartScreen warns that
@@ -96,7 +101,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 On Windows:
 
 ```bat
-certutil -hashfile gui-forms-gallery-<version>-windows-x64.zip SHA256
+certutil -hashfile gui-forms-controls-<version>-windows-x64.zip SHA256
 ```
 
 ## Build it yourself instead
@@ -117,5 +122,5 @@ GUI.Forms itself is not compiled.
 - [Pocket Library](https://github.com/falseywinchnet/books): a reading
   room of 746 books, built on the same shell as PlaySuite.
 - [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit):
-  the Gallery, Explore, Correspondence and the demonstrators. The GUI.Forms
+  GUI.Forms Controls, GUI.Forms Graphics, Explore, Correspondence and the demonstrators. The GUI.Forms
   repository keeps the Gallery model ({src}`demo/`), which the SDK installs.

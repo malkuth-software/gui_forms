@@ -47,7 +47,7 @@ gf::show_business_card(window);            // in the hand, over the window
 - Holding D and pressing the secondary button on the vendor name turns the
   diagnostic overlay on or off ([The counters card](debugging.md#the-counters-card)).
 
-In the Gallery, click the blue check mark on the toolbar or choose
+In GUI.Forms Controls or GUI.Forms Graphics, click the blue check mark on the toolbar or choose
 **Diagnostics → Gallery help**. Both open the card in the hand. The
 [redraw shortcut](debugging.md#redraws-the-invalidation-overlay) on
 the check mark works even with the card and the diagnostics panel closed.
