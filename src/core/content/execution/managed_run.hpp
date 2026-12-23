@@ -8,6 +8,7 @@
 // goes on.
 
 #include "gui_forms/content/execution/content_execution.hpp"
+#include "../../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/error.hpp>
@@ -51,9 +52,10 @@ enum class ManagedLetGo : std::uint8_t {
 }
 
 // Starts `entry` on `thread`. Empty when it started; otherwise why not,
-// after `what`, in a plain sentence: every slot held (the number is the
-// build's slot count, the one GUI.Forms instantiates the range with), the
-// host refusing the memory, or the host refusing the thread.
+// after `what`, in a plain sentence naming the real cause: every slot held
+// (only then the number: the build's slot count, the one GUI.Forms
+// instantiates the range with), a guest module, or else what STXlib said
+// (the range, a slot's pages or the thread refused by the system).
 [[nodiscard]] inline std::string start_managed_run(stxlib::ManagedThread& thread,
                                                    const stxlib::ManagedThread::Entry entry, void* const context,
                                                    const ContentBudget budget, const char* const what) {
@@ -67,8 +69,12 @@ enum class ManagedLetGo : std::uint8_t {
             result += ": the program already runs as many ManagedThread runs as it can (";
             result += std::to_string(stxlib::default_managed_thread_configuration().slot_count);
             result += ")";
-        } else if (error.kind() == stxlib::ErrorKind::out_of_memory) {
-            result += ": the system refused the memory a ManagedThread run needs";
+        } else if (error.kind() == stxlib::ErrorKind::unsupported &&
+                   error.code() == static_cast<std::uint32_t>(stxlib::ManagedThreadFailure::refused_in_guest)) {
+            result += ": this module is a guest inside another program, and ManagedThread runs only in the program";
+        } else if (error.message().count() != 0U) {
+            result += ": ";
+            result += platform::standard_text(error.message());
         } else {
             result += ": the system refused a thread for the ManagedThread run";
         }

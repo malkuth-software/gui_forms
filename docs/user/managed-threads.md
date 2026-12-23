@@ -215,8 +215,9 @@ memory only once a run has used it. A start with every slot taken throws
 nothing: the sub-surface or content program fails at once, its `failure()`
 saying that the program already runs as many ManagedThread runs as it can
 (with the number), and its end is told as any failure's is; the window lays
-out and goes on. The system refusing a slot's memory or its thread fails it
-the same way.
+out and goes on. The system refusing the range, a slot's memory or the
+thread, or a guest module (where no ManagedThread runs), fails it the same
+way, its `failure()` naming that cause instead.
 
 ## Coming from Windows Forms
 
