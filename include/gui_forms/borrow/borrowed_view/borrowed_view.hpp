@@ -604,7 +604,10 @@ public:
     LendingVector() : storage_(), lender_() {}
     explicit LendingVector(size_type count) : storage_(count), lender_() {}
     LendingVector(size_type count, const Element& element) : storage_(count, element), lender_() {}
-    LendingVector(storage_type elements) : storage_(std::move(elements)), lender_() {}
+    // Explicit: taking a plain vector starts a lender for its elements, so the
+    // code that does it names the type. An assignment does not need to: the
+    // target, and its lender, are already there.
+    explicit LendingVector(storage_type elements) : storage_(std::move(elements)), lender_() {}
     LendingVector(std::initializer_list<Element> elements) : storage_(elements), lender_() {}
     LendingVector(const LendingVector& other) : storage_(other.storage_), lender_() {}
     // The moved storage keeps its address under this owner (house style
@@ -792,7 +795,9 @@ template <typename Target>
 class LendingPointer final {
 public:
     LendingPointer() noexcept : pointer_(nullptr), lender_() {}
-    LendingPointer(Target* pointer) noexcept : pointer_(pointer), lender_() {}
+    // Explicit, as LendingVector's: a plain pointer becomes one that lends only
+    // where the code names the type, or by assignment to one.
+    explicit LendingPointer(Target* pointer) noexcept : pointer_(pointer), lender_() {}
     LendingPointer(const LendingPointer& other) noexcept : pointer_(other.pointer_), lender_() {}
     LendingPointer& operator=(const LendingPointer& other) noexcept {
         pointer_ = other.pointer_;

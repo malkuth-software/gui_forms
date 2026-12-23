@@ -59,11 +59,13 @@ public:
     // The empty text; allocates nothing.
     String() noexcept = default;
 
-    // A copy of standard text (a null pointer is the empty string). Throws
-    // std::invalid_argument when the bytes are not well-formed UTF-8; an
-    // allocation refused ends the process through stxlib::fail_fast, as the
-    // copy does. Implicit, so a record field that was std::string still
-    // takes a literal, a view or a string.
+    // A copy of standard text (a null pointer is the empty string). Implicit:
+    // String stands for the standard text types at the membrane, and takes
+    // each of them as they take one another. The conversion does work: it
+    // validates the bytes, throws std::invalid_argument when they are not
+    // well-formed UTF-8, and copies them; an allocation refused ends the
+    // process through stxlib::fail_fast, as the copy does. copy_of reports
+    // both as a value instead.
     String(const char* text);
     String(std::string_view text);
     String(const std::string& text);
