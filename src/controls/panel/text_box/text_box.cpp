@@ -219,6 +219,7 @@ void TextBox::write_view(const decltype(read_only)&, bool incoming) {
     }
     end_auto_complete(false);
     (*editing_).set_read_only(incoming);
+    detail::ControlStorageAccess::set_type_focus_ring(*this, !multiline.read() || incoming);
     invalidate(Dirty::paint | Dirty::semantics);
     on_read_only_changed();
 }
@@ -237,6 +238,9 @@ void TextBox::prepare_write(const decltype(multiline)&, bool& incoming) {
 void TextBox::written(const decltype(multiline)&) {
     end_auto_complete(false);
     (*editing_).set_multiline(multiline.read());
+    // The caret of an editable text page shows the focus; the ring marks the
+    // others.
+    detail::ControlStorageAccess::set_type_focus_ring(*this, !multiline.read() || (*editing_).read_only());
     multiline_width_ = -1.0;
     horizontal_offset_ = 0.0;
     vertical_offset_ = 0.0;
@@ -1689,11 +1693,6 @@ void TextBox::on_focus_changed(bool focused) {
         end_auto_complete(false);
     }
     invalidate(Dirty::paint | Dirty::semantics);
-}
-
-bool TextBox::caret_is_focus_cue() const noexcept {
-    const bool edits_lines = multiline.read() && !(*editing_).read_only();
-    return edits_lines;
 }
 
 void TextBox::toggle_caret() {

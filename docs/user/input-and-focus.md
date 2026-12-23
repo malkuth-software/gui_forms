@@ -312,9 +312,20 @@ part, or its client rectangle when the control declares none.
   typed or a modifier pressed, leaves the cue as it is. A primary pointer press hides it.
 - **Only around Tab stops.** A control whose `tab_stop` is false gets no ring, however
   it took focus. Show me (`point_out`) rings any control.
-- **Not around a text page.** An editable text editor of several lines gets no ring: its
-  caret shows the focus (`Control::caret_is_focus_cue`). A read-only one keeps the ring,
-  and so does a single-line field.
+- **Unless the control says no.** `show_focus_ring` says whether the ring marks the
+  control. False takes away the ring and nothing else: the control keeps its focus, its
+  place in the Tab order, its keys, its focus notifications and states, and what
+  accessibility reports. Each type starts with its own value, true for most:
+
+  | Control | `show_focus_ring` until it is written |
+  | --- | --- |
+  | `RasterCanvas` | false |
+  | `RichTextBox`, and `TextBox` and `ContentTextEditor` of several lines | false while the text can be edited, where the caret shows the focus; true while read-only |
+  | A composite, such as a `ComboBox` | its edit part's value |
+  | Any other | true |
+
+  A value a program writes stands, whatever the type's, and
+  `reset_property("show_focus_ring")` gives the type's back.
 
 Window captures (`capture_window`) include the ring as the screen shows it. A control
 capture (`capture_control`, `snapshot_control`) is the control's own paint: it has the

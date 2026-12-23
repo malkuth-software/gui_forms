@@ -441,6 +441,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "runtime_id", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/application_native_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "semantic_dialog_button", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "semantic_facts", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/form_language/form_semantic_properties_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "show_focus_ring", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/focus_ring_raster_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "shown_content_effect", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/paint_group_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "specimen_states", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/offscreen_capture_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "stable_id", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/a661/a661_tests.cpp"},

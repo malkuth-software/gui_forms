@@ -7957,6 +7957,13 @@
         "assign": "Runs the write `(*control).padding = value`: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event."
       }
     },
+    "ShowFocusRingCapability": {
+      "declaration_header": "include/gui_forms/control/control_capabilities/control_capabilities.hpp",
+      "methods": {
+        "assign": "Runs the write `(*control).show_focus_ring = value`: the declaring control stores the value over its type's own, and a changed value places the window's focus ring again; the cell keeps no copy.",
+        "read": "Runs the read `(*control).show_focus_ring.read()` and returns the written value, or, until one is written, the edit part's for a composite and the type's own for any other control."
+      }
+    },
     "TabIndexCapability": {
       "declaration_header": "include/gui_forms/control/control_capabilities/control_capabilities.hpp",
       "methods": {

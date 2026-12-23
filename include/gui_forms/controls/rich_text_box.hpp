@@ -177,7 +177,6 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
-    [[nodiscard]] bool caret_is_focus_cue() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // The bar's buttons, as buttons (the heading button as a menu button).
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;

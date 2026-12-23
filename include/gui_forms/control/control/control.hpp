@@ -1235,7 +1235,7 @@ public:
     void adopt_property_link(std::unique_ptr<PropertyLink> link);
     // Control's own table (its capabilities' entries); a derived type joins
     // it first (join_property_tables) and returns the joined table.
-    static constexpr std::size_t control_property_count = 45U;
+    static constexpr std::size_t control_property_count = 46U;
     [[nodiscard]] static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
     // The properties below are the instance registry's
@@ -1730,12 +1730,6 @@ public:
     // The base returns none, and SurfaceRoot::text_input_caret then uses a
     // one-unit-wide box at the control's left edge.
     [[nodiscard]] virtual stxlib::Optional<Rect> text_input_caret() const;
-    // Whether this control's text caret is its focus cue: the window then
-    // draws no focus ring around it. True for a text editor of several lines
-    // whose text can be edited (TextBox, RichTextBox and ContentTextEditor
-    // answer so), whose caret shows where typing goes. The base answers
-    // false; a control that draws its own text page overrides it.
-    [[nodiscard]] virtual bool caret_is_focus_cue() const noexcept;
     // Window focus visibility is input-modality state, distinct from actual
     // focus. Controls with bounded focus-cue presentation may retarget here.
     virtual void on_focus_cue_changed(bool visible);
@@ -2473,6 +2467,14 @@ private:
     [[nodiscard]] std::any read_view(const decltype(tag)& cell) const;
     void prepare_write(const decltype(focusable)& cell, bool& value);
     void written(const decltype(focusable)& cell);
+    // show_focus_ring holds the program's value over the type's own. A
+    // changed value places the window's ring again and marks nothing else.
+    void write_view(const decltype(show_focus_ring)& cell, bool incoming);
+    [[nodiscard]] bool read_view(const decltype(show_focus_ring)& cell) const;
+    // Stores the program's value, or drops it (none).
+    void author_focus_ring(stxlib::Optional<bool> value);
+    void set_type_focus_ring(bool shown);
+    void focus_ring_value_changed();
     void write_view(const decltype(double_buffered)& cell, bool incoming);
     [[nodiscard]] bool read_view(const decltype(double_buffered)& cell) const;
     void prepare_write(const decltype(classes)& cell, std::vector<std::string>& value);
@@ -2691,6 +2693,10 @@ private:
     // Set by stop_inherited_colours: the parent's back_color and fore_color
     // are not inherited here.
     bool stops_inherited_colours_{};
+    // show_focus_ring: the program's value (none until it writes one), and
+    // the control type's own.
+    stxlib::Optional<bool> authored_focus_ring_{};
+    bool type_focus_ring_{true};
     [[nodiscard]] const InheritedValues& inherited_values() const noexcept;
     // property_descriptors' list, gathered (the public call adds the
     // corrupted-size check around it).
@@ -3031,6 +3037,7 @@ private:
         back_color,
         fore_color,
         focusable,
+        show_focus_ring,
         right_to_left,
         // The control border (active_border.hpp) as properties (the owner's
         // approval of 2026-11-13, roadmap row 3.1).
@@ -3071,6 +3078,10 @@ private:
     // it differs from the default border's.
     template <RegisteredProperty Property>
     [[nodiscard]] static bool active_border_serialized(const Component& owner);
+
+    // show_focus_ring serializes, and is local, once a program wrote it.
+    [[nodiscard]] static bool show_focus_ring_serialized(const Component& owner);
+    [[nodiscard]] static PropertyValueOrigin show_focus_ring_origin(const Component& owner);
 
     // Control's table operations over the adapters below (study section
     // 14): one entry per migrated property, built by
@@ -3155,6 +3166,8 @@ private:
                 return BindingValue{(*control).tab_stop.read()};
             } else if constexpr (Property == RegisteredProperty::focusable) {
                 return BindingValue{(*control).focusable.read()};
+            } else if constexpr (Property == RegisteredProperty::show_focus_ring) {
+                return BindingValue{(*control).show_focus_ring.read()};
             } else if constexpr (Property == RegisteredProperty::allow_drop) {
                 return BindingValue{(*control).allow_drop.read()};
             } else if constexpr (
@@ -3282,6 +3295,8 @@ private:
                 (*control).tab_stop = std::get<bool>(value);
             } else if constexpr (Property == RegisteredProperty::focusable) {
                 (*control).focusable = std::get<bool>(value);
+            } else if constexpr (Property == RegisteredProperty::show_focus_ring) {
+                (*control).show_focus_ring = std::get<bool>(value);
             } else if constexpr (Property == RegisteredProperty::allow_drop) {
                 (*control).allow_drop = std::get<bool>(value);
             } else if constexpr (

@@ -451,7 +451,7 @@ void SurfaceRoot::refresh_focus_ring() {
     next.shown = false;
     // Show me lends the ring to its control while it lives here; else the
     // ring is focus's, shown only with the focus cue, around a control Tab
-    // stops at whose own text caret is not its cue.
+    // stops at whose show_focus_ring is true.
     const Control::Ptr pointed = pointed_out_.lock();
     const SurfaceRoot* const pointed_root =
         pointed ? static_cast<const SurfaceRoot*>((*pointed).attached_surface_root()) : nullptr;
@@ -459,8 +459,8 @@ void SurfaceRoot::refresh_focus_ring() {
     const Control::Ptr active = pointing ? pointed : active_control();
     // A composite's focus lies in its edit part, which is the Tab stop.
     const Control::Ptr focused = focused_.lock();
-    const bool rings_focus = focus_cue_visible() && focused && (*focused).tab_stop.read() &&
-                             !(*focused).caret_is_focus_cue();
+    const bool rings_focus = focus_cue_visible() && focused && (*focused).tab_stop.read() && active &&
+                             (*active).show_focus_ring.read();
     const bool candidate = focus_ring_.enabled && (pointing || rings_focus) && theme_ != nullptr && active &&
                            (*active).is_alive() && (*active).effectively_visible();
     if (candidate) {

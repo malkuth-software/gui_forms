@@ -206,7 +206,6 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
-    [[nodiscard]] bool caret_is_focus_cue() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // The layout as painted: one line for a single-line box, the visual
     // (wrapped) lines for a multiline one; graphemes at their painted

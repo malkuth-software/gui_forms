@@ -36,6 +36,8 @@ RasterCanvas::RasterCanvas(StableId stable_id) : Control(std::move(stable_id)) {
     // it (TouchAction).
     set_touch_action(TouchAction::none);
     tab_stop = true;
+    // The picture shows the work; no ring marks the whole of it.
+    detail::ControlStorageAccess::set_type_focus_ring(*this, false);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::crosshair);
     // Media: contained with no floor (stage VA, section 8).
     viewport_fit = media_viewport_fit;

@@ -588,6 +588,23 @@ struct FocusableCapability {
     }
 };
 
+// Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, a composite reads its edit part's value and any other control its type's: false for a RasterCanvas and for an editable text editor of several lines, true for the rest.
+template <typename Declaring>
+struct ShowFocusRingCapability {
+    PropertyView<bool, ShowFocusRingCapability<Declaring>> show_focus_ring;
+
+    static void assign(ShowFocusRingCapability& capability, bool incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        detail::ControlStorageAccess::write_view(control, std::as_const(capability.show_focus_ring), std::move(incoming));
+    }
+
+    static bool read(const ShowFocusRingCapability& capability) {
+        const Declaring& control = static_cast<const Declaring&>(capability);
+        bool current = detail::ControlStorageAccess::read_view<bool>(control, capability.show_focus_ring);
+        return current;
+    }
+};
+
 // Windows Forms DoubleBuffered: a view over the double_buffer and optimized_double_buffer style bits, kept together; retained release is coherent either way.
 template <typename Declaring>
 struct DoubleBufferedCapability {
@@ -658,6 +675,7 @@ struct ControlCapabilities : public NameCapability<Declaring>,
                              public CeremonialCapability<Declaring>,
                              public TagCapability<Declaring>,
                              public FocusableCapability<Declaring>,
+                             public ShowFocusRingCapability<Declaring>,
                              public DoubleBufferedCapability<Declaring>,
                              public ClassesCapability<Declaring> {};
 

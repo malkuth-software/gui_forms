@@ -297,6 +297,7 @@ void ContentTextEditor::set_read_only(bool read_only) {
         return;
     }
     (*editing_).set_read_only(read_only);
+    detail::ControlStorageAccess::set_type_focus_ring(*this, !multiline_ || read_only);
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -312,6 +313,9 @@ void ContentTextEditor::set_multiline(bool multiline) {
     }
     multiline_ = multiline;
     (*editing_).set_multiline(multiline);
+    // The caret of an editable text page shows the focus; the ring marks the
+    // others.
+    detail::ControlStorageAccess::set_type_focus_ring(*this, !multiline || (*editing_).read_only());
     invalidate(Dirty::semantics);
 }
 
@@ -988,11 +992,6 @@ void ContentTextEditor::toggle_caret() {
 stxlib::Optional<Rect> ContentTextEditor::text_input_caret() const {
     const stxlib::Optional<Rect> caret = caret_rectangle();
     return caret;
-}
-
-bool ContentTextEditor::caret_is_focus_cue() const noexcept {
-    const bool edits_lines = multiline_ && !(*editing_).read_only();
-    return edits_lines;
 }
 
 void ContentTextEditor::register_presentation() {

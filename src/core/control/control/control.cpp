@@ -1265,6 +1265,19 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         focusable.serialization_visibility = PropertySerializationVisibility::hidden;
         return focusable;
     }
+    case RegisteredProperty::show_focus_ring: {
+        PropertyDescriptor show_focus_ring;
+        show_focus_ring.name = "show_focus_ring";
+        show_focus_ring.kind = BindingValueKind::boolean;
+        show_focus_ring.category = "Behavior";
+        show_focus_ring.description =
+            "Whether the window's focus ring marks this control while it shows focus. Focus itself is unchanged.";
+        // Each type has its own (a RasterCanvas shows none): no shared
+        // default. Reset gives the type's back.
+        show_focus_ring.invalidation_effects = Dirty::none;
+        show_focus_ring.bindable = false;
+        return show_focus_ring;
+    }
     case RegisteredProperty::allow_drop: {
         PropertyDescriptor allow_drop;
         allow_drop.name = "allow_drop";
@@ -1521,7 +1534,8 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
 template <Control::RegisteredProperty Property>
 const PropertyDescriptor& Control::describe_registered() {
     constexpr bool resettable = Property == RegisteredProperty::back_color ||
-                                Property == RegisteredProperty::fore_color;
+                                Property == RegisteredProperty::fore_color ||
+                                Property == RegisteredProperty::show_focus_ring;
     constexpr bool raises_change = Property == RegisteredProperty::name ||
                                    Property == RegisteredProperty::visible ||
                                    Property == RegisteredProperty::enabled ||
@@ -1571,6 +1585,8 @@ void Control::reset_registered(Component& owner) {
     Control& control = static_cast<Control&>(owner);
     if constexpr (Property == RegisteredProperty::back_color) {
         control.back_color = stxlib::Optional<Color>::none();
+    } else if constexpr (Property == RegisteredProperty::show_focus_ring) {
+        control.author_focus_ring(stxlib::Optional<bool>::none());
     } else {
         static_assert(Property == RegisteredProperty::fore_color);
         control.fore_color = stxlib::Optional<Color>::none();
@@ -1602,6 +1618,18 @@ PropertyValueOrigin name_origin(const Component& owner) {
 }
 
 } // namespace
+
+bool Control::show_focus_ring_serialized(const Component& owner) {
+    const Control& control = static_cast<const Control&>(owner);
+    const bool written = control.authored_focus_ring_.present();
+    return written;
+}
+
+PropertyValueOrigin Control::show_focus_ring_origin(const Component& owner) {
+    const PropertyValueOrigin origin =
+        show_focus_ring_serialized(owner) ? PropertyValueOrigin::local : PropertyValueOrigin::defaulted;
+    return origin;
+}
 
 template <Control::RegisteredProperty Property>
 bool Control::active_border_serialized(const Component& owner) {
@@ -1689,6 +1717,9 @@ const std::array<PropertyEntry, Control::control_property_count>& Control::contr
          &write_registered<RegisteredProperty::tab_stop>, nullptr, nullptr, nullptr, nullptr},
         {"focusable", &describe_registered<RegisteredProperty::focusable>, &read_registered<RegisteredProperty::focusable>,
          &write_registered<RegisteredProperty::focusable>, nullptr, nullptr, nullptr, nullptr},
+        {"show_focus_ring", &describe_registered<RegisteredProperty::show_focus_ring>, &read_registered<RegisteredProperty::show_focus_ring>,
+         &write_registered<RegisteredProperty::show_focus_ring>, &reset_registered<RegisteredProperty::show_focus_ring>,
+         &show_focus_ring_serialized, &show_focus_ring_origin, nullptr},
         {"allow_drop", &describe_registered<RegisteredProperty::allow_drop>, &read_registered<RegisteredProperty::allow_drop>,
          &write_registered<RegisteredProperty::allow_drop>, nullptr, nullptr, nullptr, nullptr},
         {"hit_test_transparent", &describe_registered<RegisteredProperty::hit_test_transparent>, &read_registered<RegisteredProperty::hit_test_transparent>,
@@ -3671,6 +3702,55 @@ void Control::set_style(ControlStyles style, bool enabled) {
         return;
     }
     styles_ = static_cast<ControlStyles>(updated);
+}
+
+void Control::write_view(const decltype(show_focus_ring)&, bool incoming) {
+    author_focus_ring(stxlib::Optional<bool>::of(incoming));
+}
+
+bool Control::read_view(const decltype(show_focus_ring)&) const {
+    // Focus given to a composite lies in its edit part, whose value it reads
+    // until it has its own.
+    const Control* holder = this;
+    Ptr part{};
+    for (std::size_t depth = 0U; depth < SurfaceRoot::focus_target_depth; ++depth) {
+        if ((*holder).authored_focus_ring_.present()) {
+            break;
+        }
+        Ptr inner = (*holder).focus_target();
+        if (!inner) {
+            break;
+        }
+        part = std::move(inner);
+        holder = part.get();
+    }
+    const bool shown = (*holder).authored_focus_ring_.present() ? *(*holder).authored_focus_ring_.value()
+                                                               : (*holder).type_focus_ring_;
+    return shown;
+}
+
+void Control::author_focus_ring(stxlib::Optional<bool> value) {
+    require_mutable();
+    if (authored_focus_ring_ == value) {
+        return;
+    }
+    authored_focus_ring_ = value;
+    focus_ring_value_changed();
+}
+
+void Control::set_type_focus_ring(bool shown) {
+    if (type_focus_ring_ == shown) {
+        return;
+    }
+    type_focus_ring_ = shown;
+    focus_ring_value_changed();
+}
+
+void Control::focus_ring_value_changed() {
+    SurfaceRoot* const root = attached_root();
+    if (root != nullptr) {
+        detail::SurfaceTreeAccess::refresh_focus_ring(*root);
+    }
 }
 
 void Control::write_view(const decltype(double_buffered)&, bool incoming) {
@@ -7407,7 +7487,6 @@ void Control::on_focus_changed(bool) {}
 bool Control::reveal_focused_descendant(const Control&) { return false; }
 Control::Ptr Control::focus_target() const { return nullptr; }
 stxlib::Optional<Rect> Control::text_input_caret() const { return stxlib::Optional<Rect>::none(); }
-bool Control::caret_is_focus_cue() const noexcept { return false; }
 void Control::on_focus_cue_changed(bool) {}
 void Control::on_activate() {}
 
