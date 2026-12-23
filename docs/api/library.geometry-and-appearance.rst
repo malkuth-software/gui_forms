@@ -3264,6 +3264,10 @@ Related types
 
       The part's assembled material, made the first time a material primitive draws the part with a material field a rule sets (EC1).
 
+   .. cpp:member:: std::uint64_t raster_hits
+
+      The paints of the part answered from its cached raster, over the record's life: its share of RasterCacheStatistics::hits.
+
    .. cpp:member:: std::uint64_t generation
 
       The record's current raster generation; invalidate_raster advances it. Default: ``{1U}``.
