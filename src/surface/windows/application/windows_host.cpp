@@ -3509,12 +3509,37 @@ public:
     }
 
     // The areas the outer band and the focus ring changed in since the last
-    // take (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04),
-    // presented once with no paint: from the painter's frame through a copy
-    // with the band and the ring composed (default), or from a new front
-    // with them composed into it (transactional). Then the overlay over them.
-    void present_band_presentation() {
+    // take (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04).
+    // With a paint owed (`alone` false) they join that paint's present
+    // (band_owed_), so content and ring reach the screen together, as on
+    // X11; with none they are presented now, alone (present_band_areas).
+    void present_band_presentation(const bool alone) {
         const DamageRegion band = (*model_).take_band_presentation();
+        if (alone) {
+            present_band_areas(band);
+            return;
+        }
+        for (const Rect rectangle : band.rectangles()) {
+            band_owed_.add(rectangle);
+        }
+    }
+
+    // The areas a paint was to present with it but could not (it presented
+    // nothing, or only what Windows exposed), presented alone now.
+    void present_band_owed() {
+        if (band_owed_.empty()) {
+            return;
+        }
+        const DamageRegion owed = std::move(band_owed_);
+        band_owed_.clear();
+        present_band_areas(owed);
+    }
+
+    // Presents `band` (logical areas) once with no paint: from the painter's
+    // frame through the presentation shim, with the band and the ring
+    // composed (default), or from a new front with them composed into it
+    // (transactional). Then the overlay over them.
+    void present_band_areas(const DamageRegion& band) {
         if (band.empty() || hwnd_ == nullptr) {
             return;
         }
@@ -3541,8 +3566,16 @@ public:
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         static_cast<void>(raster_.publish_band(dc, band_rects_));
 #else
-        for (const RECT& area : band_rects_) {
-            static_cast<void>(raster_.present(dc, area));
+        // Through the shim, so its record of what the window shows stays
+        // true for the next scroll it moves.
+        presentation::PresentationShim* const presenter = host_scroll_presenter();
+        if (presenter != nullptr) {
+            PresentedArea copied;
+            static_cast<void>(present_through_shim(*presenter, dc, band_rects_, copied));
+        } else {
+            for (const RECT& area : band_rects_) {
+                static_cast<void>(raster_.present(dc, area));
+            }
         }
 #endif
         ReleaseDC(hwnd_, dc);
@@ -4337,9 +4370,16 @@ private:
         accessibility_.notify(scale_);
         DamageRegion damage = (*model_).take_damage();
         take_scroll_copies();
-        // The outer band composed at present time (owner ruling,
-        // 2026-12-04): its changed strips are presented now, with no paint.
-        present_band_presentation();
+        // The outer band and the focus ring composed at present time (owner
+        // rulings, 2026-12-04 and 2026-12-15): what they changed in joins
+        // the paint owed, or is presented now when none is.
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        const bool paint_owed = !damage.empty() || !pending_damage_.empty() || !pending_copies_.empty();
+#else
+        const bool paint_owed = !damage.empty() || !pending_damage_.empty() || !pending_copies_.empty() ||
+                                !present_scrolls_.empty();
+#endif
+        present_band_presentation(!paint_owed);
         // Each rectangle is invalidated on its own (stage DP): Windows keeps
         // them as one update region, so distant changes do not repaint what
         // lies between them.
@@ -4807,6 +4847,12 @@ private:
                 screen.add(clip);
             }
         }
+        // The band's and the ring's changed areas owed to a paint present
+        // with this one.
+        const bool band_joins = !band_owed_.empty();
+        for (const Rect area : band_owed_.rectangles()) {
+            screen.add(area);
+        }
         std::uint64_t live_pixels = 0U;
         bool regions_taken = false;
         live_frames_.clear();
@@ -4940,6 +4986,9 @@ private:
         }
         if (presented) {
             applied_copy_clips_.clear();
+            if (band_joins) {
+                band_owed_.clear();
+            }
         } else {
             damage_unpresented_copies();
         }
@@ -5350,6 +5399,9 @@ private:
             recovery_expose_pending_ = false;
             const bool front_presented = raster_.present(dc, paint_state.rcPaint);
             EndPaint(hwnd_, &paint_state);
+            if (front_presented) {
+                present_band_owed();
+            }
             return front_presented;
         }
         const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
@@ -5432,6 +5484,11 @@ private:
         if (hwnd_ == nullptr) {
             return presented;
         }
+        // The band's and the ring's changed areas, from the front this
+        // paint committed, with it.
+        if (presented) {
+            present_band_owed();
+        }
         present_invalidation_overlay();
         collect_damage();
         return presented;
@@ -5449,6 +5506,7 @@ private:
             const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
             EndPaint(hwnd_, &copy_state);
             if (copied) {
+                present_band_owed();
                 return true;
             }
             // A copy that failed is painted: the whole client is owed.
@@ -5516,6 +5574,14 @@ private:
                 }
             }
         }
+        // The band's and the ring's changed areas join this present: copied
+        // from the finished raster and composed over, painted not again.
+        const bool band_joins = !band_owed_.empty();
+        if (!expose_whole) {
+            for (const Rect area : band_owed_.rectangles()) {
+                present_rectangles.push_back(device_rect(area));
+            }
+        }
         // With no damage pending there is nothing to paint, and an exposure
         // still copies the raster as it stands.
         bool presented = receipt.present() || (expose_whole && pending_damage_.empty());
@@ -5525,7 +5591,7 @@ private:
         // need not hold a copy's clip: a frame that applied copies presents
         // through the window's own device context.
         // The same holds for the strips a host scroll exposed.
-        const bool copied_clips = !applied_copy_clips_.empty();
+        const bool copied_clips = !applied_copy_clips_.empty() || band_joins;
         HDC present_dc = copied_clips ? GetDC(hwnd_) : dc;
         if (present_dc == nullptr) {
             presented = false;
@@ -5547,6 +5613,7 @@ private:
         }
         if (presented) {
             applied_copy_clips_.clear();
+            band_owed_.clear();
         } else {
             damage_unpresented_copies();
         }
@@ -6428,6 +6495,9 @@ private:
     // The device areas the outer band changed in, presented again
     // (present_band_presentation), reused.
     std::vector<RECT> band_rects_;
+    // The band's and the ring's changed areas (logical) waiting for the
+    // paint owed when they were taken (present_band_presentation).
+    DamageRegion band_owed_;
     std::vector<DevicePixelRect> overlay_regions_;
     std::vector<DevicePixelRect> overlay_drawn_;
     std::vector<DevicePixelRect> overlay_present_;

@@ -1133,6 +1133,8 @@ DamageRegion SurfaceRoot::take_band_presentation() {
         taken.add(area);
     }
     focus_ring_changed_.clear();
+    // A wake asked for a present alone is answered here.
+    present_wake_alone_ = false;
     note_draw_band(taken);
     // A wake asked only for the band is answered by this take.
     acknowledge_paint_wake_if_damage_drained();
