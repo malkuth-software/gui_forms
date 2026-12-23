@@ -1380,7 +1380,8 @@ void SubSurfaceThread::stop() noexcept {
         const SubSurfaceState seen = state();
         if (seen != SubSurfaceState::starting && seen != SubSurfaceState::running) {
             if (!managed_stopped_ && (seen == SubSurfaceState::stopped || seen == SubSurfaceState::failed)) {
-                detail::await_managed_return(managed_);
+                // The loop is over; the run has only to return (a join).
+                managed_.await_end();
             }
             managed_stopped_ = true;
             return;
@@ -1466,9 +1467,9 @@ void SubSurfaceThread::stop_managed() noexcept {
         managed_.condemn();
         return;
     }
-    // The loop said it is over; the run has only to return, as a joined
-    // thread has.
-    detail::await_managed_return(managed_);
+    // The loop said it is over; the run has only to return: waited for as a
+    // join, so letting the ManagedThread go condemns nothing.
+    managed_.await_end();
 }
 
 stxlib::ManagedThreadDiagnostics SubSurfaceThread::managed_diagnostics() const noexcept {
