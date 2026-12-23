@@ -2160,6 +2160,7 @@ using gui_forms::SheetReservedColour;
 using gui_forms::SheetSeed;
 using gui_forms::SheetStockIcon;
 using gui_forms::SheetStructure;
+using gui_forms::ShowFocusRingCapability;
 using gui_forms::ShowGroupsCapability;
 using gui_forms::ShowTodayCapability;
 using gui_forms::ShowTodayCircleCapability;
