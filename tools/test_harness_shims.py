@@ -115,6 +115,8 @@ class MissingHarnessTests(unittest.TestCase):
         # A source SDK archive carries tools/ but no template_harness.
         shutil.copy2(TOOLS / 'build_sdk.py', self.tools)
         shutil.copy2(TOOLS / 'toolkit_configure.py', self.tools)
+        shutil.copy2(TOOLS / 'sdk_cross.py', self.tools)
+        shutil.copy2(TOOLS / 'own_runtime.py', self.tools)
         completed: subprocess.CompletedProcess[str] = run_python([str(self.tools / 'build_sdk.py'), '--help'])
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn('usage:', completed.stdout)

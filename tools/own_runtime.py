@@ -74,6 +74,8 @@ LLVM_SOURCE_SHA256: str = 'dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35
 # portable core (its src/hosted/windows/libc).
 LLVM_SOURCE_PARTS: tuple[str, ...] = ('runtimes/', 'libcxx/', 'libcxxabi/', 'libc/', 'cmake/', 'llvm/cmake/',
                                       'llvm/utils/', 'third-party/')
+# A machine that keeps the release archive names it here, and nothing is downloaded.
+LLVM_SOURCE_VARIABLE: str = 'GUI_FORMS_LLVM_SOURCE_ARCHIVE'
 # Files whose content decides the result, beside the two pins.
 STAMP_INPUTS: tuple[str, ...] = ('cmake/llvm-windows-msvc.cmake', 'cmake/llvm-windows-msvc-own.cmake',
                                  'cmake/llvm-windows-msvc-rules.cmake', 'tools/own_runtime.py')
@@ -167,12 +169,26 @@ def fetch_stxlib(repository: str, commit: str, destination: Path) -> None:
     run('git', '-C', destination, 'checkout', '-q', '--force', commit)
 
 
-def fetch_llvm_source(work: Path) -> Path:
-    """The LLVM source root, downloaded and checked against its sha256 once."""
+def local_source_archive() -> Path | None:
+    """The LLVM source archive this machine keeps (LLVM_SOURCE_VARIABLE), or None when none is named."""
+    named: str = os.environ.get(LLVM_SOURCE_VARIABLE, '')
+    if not named:
+        return None
+    archive: Path = Path(named)
+    if not archive.is_file():
+        raise RuntimeError(f'{LLVM_SOURCE_VARIABLE}={named} is not a file')
+    return archive
+
+
+def fetch_llvm_source(work: Path, parts: tuple[str, ...] = LLVM_SOURCE_PARTS) -> Path:
+    """The LLVM source root under work, holding parts, extracted once from an
+    archive checked against its sha256: the one LLVM_SOURCE_VARIABLE names,
+    which is read and kept, else the release's, downloaded and removed."""
     source: Path = work / f'llvm-project-{LLVM_VERSION}.src'
     if (source / 'runtimes/CMakeLists.txt').is_file():
         return source
-    archive: Path = work / f'llvm-project-{LLVM_VERSION}.src.tar.xz'
+    kept: Path | None = local_source_archive()
+    archive: Path = work / f'llvm-project-{LLVM_VERSION}.src.tar.xz' if kept is None else kept
     if not archive.is_file():
         print(f'downloading {LLVM_SOURCE_URL}', flush=True)
         partial: Path = archive.with_suffix('.partial')
@@ -184,15 +200,17 @@ def fetch_llvm_source(work: Path) -> Path:
         for block in iter(lambda: data.read(1 << 20), b''):
             digest.update(block)
     if digest.hexdigest() != LLVM_SOURCE_SHA256:
-        archive.unlink()
+        if kept is None:
+            archive.unlink()
         raise RuntimeError(f'{archive.name}: sha256 {digest.hexdigest()}, expected {LLVM_SOURCE_SHA256}')
     top: str = source.name + '/'
     with tarfile.open(archive, 'r:xz') as tar:
         members: list[tarfile.TarInfo] = [member for member in tar.getmembers()
                                           if member.name.startswith(top)
-                                          and member.name[len(top):].startswith(LLVM_SOURCE_PARTS)]
+                                          and member.name[len(top):].startswith(parts)]
         tar.extractall(work, members=members, filter='data')
-    archive.unlink()
+    if kept is None:
+        archive.unlink()
     return source
 
 

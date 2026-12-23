@@ -54,7 +54,8 @@ The tools that configure and build GUI.Forms as CI does, pack its test caches, i
   checkout `stx.lock` names as `gui-forms-sdk-<version>-source.tar.gz`;
   `build_sdk.py` builds and installs GUI.Forms from that archive (or this
   tree) for one target, with `--features all` adding the optional
-  components.
+  components. A target other than the host's, or the host's with `--cross`,
+  is a [cross build](../building/compile-anywhere.md#an-sdk-for-another-target).
 
   ```sh
   python3 tools/build_sdk.py --target macos-arm64 --prefix /path/to/sdk
@@ -143,8 +144,8 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   Linux, one scenario per run, each in its own workspace under a scratch
   directory: the real bootstrap then the smoke build, a cold build, a build
   seeded from another workspace's cache (another path or a newer revision),
-  Pocket Reference compiling GUI.Forms in its tree, and Pocket Reference
-  linking the packed SDK. Prints one line per scenario (exit status, seconds,
+  Plan Paint compiling GUI.Forms in its tree, and Plan Paint linking the
+  packed SDK. Prints one line per scenario (exit status, seconds,
   cache hits and misses) and keeps the logs; the header lists a full batch.
 
   ```sh

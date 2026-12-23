@@ -189,7 +189,7 @@ def toolchain_options(source: Path) -> list[str]:
     return options
 
 
-def toolkit_options(source: Path, prefix: Path, tests: bool) -> list[str]:
+def toolkit_options(source: Path, prefix: Path, tests: bool, toolchain: list[str] | None = None) -> list[str]:
     """The configure options every toolkit build shares, ahead of host_options.
 
     One Release build with the pinned LLVM toolchain (toolchain_options), position-
@@ -217,9 +217,13 @@ def toolkit_options(source: Path, prefix: Path, tests: bool) -> list[str]:
     pixel-hash tests and the cross-host comparisons pin. A build without
     tests (the SDK, profiling) is a deployment build and leaves contraction
     on.
+
+    toolchain replaces this host's toolchain options: tools/build_sdk.py's
+    cross builds name their own toolchain file.
     """
+    selected: list[str] = toolchain_options(source) if toolchain is None else toolchain
     tests_option: str = 'ON' if tests else 'OFF'
-    return ['-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_LIBDIR=lib', *toolchain_options(source),
+    return ['-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_LIBDIR=lib', *selected,
             '-DCMAKE_POSITION_INDEPENDENT_CODE=ON', '-DGUI_FORMS_LTO=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=ON',
             '-DGUI_FORMS_INSTALL_GALLERY_MODEL=ON', '-DGUI_FORMS_INSTALL_LAB=ON',
             f'-DGUI_FORMS_TEST_CACHE={tests_option}', f'-DGUI_FORMS_REFERENCE_ARITHMETIC={tests_option}',

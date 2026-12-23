@@ -97,6 +97,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_package_sdk.py
           python3 -B -m unittest discover -s tools -p test_package_abi_library.py
           python3 -B -m unittest discover -s tools -p test_build_sdk.py
+          python3 -B -m unittest discover -s tools -p test_sdk_cross.py
           python3 -B -m unittest discover -s ../template_harness/harness -p test_prune_cache_releases.py
       - name: Select one tested publication version
         id: version

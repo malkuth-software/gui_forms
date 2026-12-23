@@ -4,7 +4,8 @@
 The build entry point of the source SDK (SDK_MANIFEST.json's "build"):
 
   python3 tools/build_sdk.py --target <platform> --prefix <dir> [--features default|all] [--revision <commit>]
-                             [--jobs N] [--work <dir>]
+                             [--jobs N] [--work <dir>] [--cross]
+  python3 tools/build_sdk.py --part tools --target <this host> --prefix <dir> [--jobs N] [--work <dir>]
 
 It runs the target's own preparation (on macOS and Linux, fetching and
 building the pinned CPU Skia; on Windows nothing more), configures the
@@ -24,8 +25,17 @@ template_harness's lockstep build uses it.
 In a source SDK archive the text sources are already in place
 (SDK_MANIFEST.json lists them) and are not fetched; in a Git checkout they
 are fetched as ci_build.py fetches them. --target names the platform to
-build for; only the host's platform is admitted until per-target toolchains
-exist.
+build for. The host's own is built with its native toolchain, unless --cross
+asks for the target's cross toolchain. Any other target is a cross build,
+through the toolchain file every host builds that target with (sdk_cross.py:
+its inputs, and why a host cannot build a target). Two hosts that both build
+a target with --cross can therefore be compared byte for byte.
+
+A cross build runs build-time tools it cannot build for itself (the form
+compilers, the theme check, the icon and font tools). --part tools builds
+those for this host and installs them into <prefix>/bin; --host-tools names
+that prefix to the target's build. The tools are made once per host and
+source, the SDK once per target.
 """
 from __future__ import annotations
 
@@ -39,7 +49,8 @@ from pathlib import Path
 ROOT: Path = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import toolkit_configure  # noqa: E402  (after the path insert above)
+import sdk_cross  # noqa: E402  (after the path insert above)
+import toolkit_configure  # noqa: E402
 
 TARGETS: tuple[str, ...] = ("macos-arm64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64")
 # The ci_build.py host name of each target.
@@ -78,16 +89,20 @@ def host_target() -> str:
     return result
 
 
-def check_target(target: str, host: str) -> None:
-    """Raise ValueError unless target can be built on host: the host's own platform, or on a Windows host
-    either Windows target (the LLVM 23 toolchain emits both; main names the one chosen)."""
+def check_target(target: str, host: str, cross: bool = False) -> bool:
+    """Whether building target on host is a cross build; raise ValueError, naming the reason, when host cannot
+    build it. The host's own platform is native unless cross asks otherwise, and on a Windows host both
+    Windows targets are (the LLVM 23 toolchain emits both; main names the one chosen)."""
     if target not in TARGETS:
         raise ValueError(f"unknown target {target}; the targets are {', '.join(TARGETS)}")
     if target.startswith("windows-") and host.startswith("windows-"):
-        return
-    if target != host:
-        raise ValueError(f"cannot build {target} on this {host} host: build_sdk.py builds only for the "
-                         "host's own platform until per-target cross-compile toolchains exist")
+        return False
+    if target == host and not cross:
+        return False
+    reason: str = sdk_cross.host_refusal(target, host)
+    if reason:
+        raise ValueError(f"cannot build {target} on this {host} host: {reason}")
+    return True
 
 
 def vendored_sources_present(source: Path) -> bool:
@@ -104,16 +119,18 @@ def vendored_sources_present(source: Path) -> bool:
 
 
 def configure_command(target: str, source: Path, toolkit: Path, prefix: Path,
-                      features: str = "default", stx_prefix: str = "", stx_package_dir: str = "") -> list[str]:
+                      features: str = "default", stx_prefix: str = "", stx_package_dir: str = "",
+                      toolchain: list[str] | None = None) -> list[str]:
     """The configure of target's SDK: ci_build.py's options with tests and programs off, plus features' options.
 
     stx_prefix links an stx package built elsewhere and compiles nothing of
     stx; stx_package_dir is where the package is built and reused
-    (toolkit_configure.stx_options).
+    (toolkit_configure.stx_options). toolchain is a cross build's toolchain
+    options (sdk_cross.prepare) in place of this host's.
     """
     host: str = TARGET_HOSTS[target]
     command: list[str] = ["cmake", "-S", str(source), "-B", str(toolkit), "-G", "Ninja",
-                          *toolkit_configure.toolkit_options(source, prefix, False),
+                          *toolkit_configure.toolkit_options(source, prefix, False, toolchain),
                           *toolkit_configure.host_options(host), *FEATURE_SETS[features],
                           *toolkit_configure.stx_options(stx_prefix, stx_package_dir)]
     # A source SDK carries stx at stx.lock's commit (package_sdk.py), so the
@@ -175,8 +192,14 @@ def sdk_only_options(target: str, source: Path, work: Path, revision: str) -> li
 
 
 def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "default",
-          stx_prefix: str = "", stx_package_dir: str = "", revision: str = "") -> None:
-    """Prepare, configure, build and install target's SDK with features into prefix, using work for the build trees."""
+          stx_prefix: str = "", stx_package_dir: str = "", revision: str = "",
+          cross: sdk_cross.Inputs | None = None) -> None:
+    """Prepare, configure, build and install target's SDK with features into prefix, using work for the build trees.
+
+    With cross, the target's cross toolchain is used, and work also receives
+    runtime/ (the C++ runtime made for a macOS or Windows target) and
+    generated.json (sdk_cross.write_generated).
+    """
     work.mkdir(parents=True, exist_ok=True)
     toolkit: Path = work / "gui-forms"
     toolkit_configure.prepare_host(ROOT, not vendored_sources_present(ROOT))
@@ -184,8 +207,18 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     if not commit:
         print("build_sdk.py: no source revision (not a checkout, no SDK_MANIFEST.json, no --revision): the SDK "
               "gets no docs/api/REVISION", file=sys.stderr, flush=True)
-    toolkit_configure.run(*configure_command(target, ROOT, toolkit, prefix, features, stx_prefix, stx_package_dir),
-                          *sdk_only_options(target, ROOT, work, commit))
+    toolchain: list[str] | None = None
+    only: list[str] = []
+    if cross is None:
+        only = sdk_only_options(target, ROOT, work, commit)
+    else:
+        # The path maps are in the environment's flags (sdk_cross.set_path_maps),
+        # which also reach the runtime this prepares.
+        toolchain = sdk_cross.prepare(target, ROOT, work, cross, jobs)
+        if commit:
+            only.append("-DGUI_FORMS_SOURCE_REVISION=" + commit)
+    toolkit_configure.run(*configure_command(target, ROOT, toolkit, prefix, features, stx_prefix, stx_package_dir,
+                                             toolchain), *only)
     toolkit_configure.run("cmake", "--build", toolkit, "--parallel", jobs)
     # Windows: the installed DLLs and programs drop their COFF symbol tables
     # (tools/ci_build.py, build_toolkit).
@@ -193,12 +226,16 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     if target.startswith("windows"):
         install_command.append("--strip")
     toolkit_configure.run(*install_command)
+    if cross is not None:
+        sdk_cross.write_generated(toolkit, work / sdk_cross.GENERATED_NAME)
     print(f"GUI.Forms SDK for {target} installed in {prefix}", flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--part", choices=("sdk", "tools"), default="sdk",
+                        help="sdk: the target's SDK; tools: this host's build-time tools, for cross builds")
     parser.add_argument("--target", required=True, help="the platform to build for: " + ", ".join(TARGETS))
     parser.add_argument("--prefix", type=Path, required=True, help="where to install the SDK")
     parser.add_argument("--features", choices=tuple(FEATURE_SETS), default="default",
@@ -216,20 +253,33 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     parser.add_argument("--work", type=Path, default=None,
                         help="the build directory (default: .build/sdk-<target> in this tree)")
+    parser.add_argument("--cross", action="store_true",
+                        help="use the target's cross toolchain for this host's own platform too (implied for any "
+                             "other target)")
+    sdk_cross.add_arguments(parser)
     args: argparse.Namespace = parser.parse_args(argv)
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    crossing: bool = False
     try:
-        check_target(args.target, host_target())
+        crossing = check_target(args.target, host_target(), args.cross)
+        if args.part == "tools" and args.target != host_target():
+            raise ValueError(f"--part tools builds what this host runs, so its target is {host_target()}")
+        inputs: sdk_cross.Inputs = sdk_cross.inputs_of(args)
+        if args.part == "sdk" and crossing:
+            sdk_cross.check_inputs(args.target, inputs)
     except ValueError as error:
         parser.error(str(error))
     if args.target.startswith("windows-"):
         # The toolchain file and toolkit_configure read the Windows target from here.
         os.environ["GUI_FORMS_WINDOWS_ARCH"] = args.target.split("-", 1)[1]
-    work: Path = args.work if args.work is not None else ROOT / ".build" / ("sdk-" + args.target)
+    work: Path = args.work if args.work is not None else ROOT / ".build" / (args.part + "-" + args.target)
     try:
+        if args.part == "tools":
+            sdk_cross.build_tools(args.target, ROOT, args.prefix.resolve(), work.resolve(), inputs, args.jobs)
+            return 0
         build(args.target, args.prefix.resolve(), args.jobs, work.resolve(), args.features,
-              args.stx_prefix, args.stx_package_dir, args.revision)
+              args.stx_prefix, args.stx_package_dir, args.revision, inputs if crossing else None)
     except subprocess.CalledProcessError as error:
         print(f"build_sdk.py: a step failed: {error}", file=sys.stderr)
         return 1

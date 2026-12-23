@@ -155,6 +155,34 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 
 `tools/build_macos_from_linux.sh` runs on Windows as on Linux.
 
+### An SDK for another target
+
+`tools/build_sdk.py` installs the SDK for any target of the table above except FreeBSD, Haiku
+and the web. A cross build runs build-time tools of the same commit, so the host's tools are
+built first, once:
+
+```sh
+python3 tools/build_sdk.py --part tools --target <this host> --prefix <tools> --stxlib <stxlib>
+python3 tools/build_sdk.py --target linux-arm64 --features all --prefix <sdk> --llvm-bin <llvm>/bin \
+    --host-tools <tools> --stxlib <stxlib> --sysroot <sysroot> --runtime <runtime>
+```
+
+| Target | Toolchain file | Also needs |
+|---|---|---|
+| Linux | `cmake/llvm-linux.cmake` | `--sysroot` (template_harness `harness/linux_sysroot.py`), `--runtime` (`harness/build_linux_runtimes.py`) |
+| macOS | STXlib's `cmake/macos-from-linux.cmake` | LLVM's source, for the runtime it builds |
+| Windows | `cmake/llvm-windows-msvc.cmake` | LLVM's source, for the runtime it builds |
+
+LLVM's source is the release archive: `GUI_FORMS_LLVM_SOURCE_ARCHIVE` names a kept copy, which is
+checked against the pinned SHA-256, and without it `own_runtime.py` downloads it. `--cross` uses
+these files for the host's own platform too, which makes the results of two hosts comparable. A
+Windows host builds every target but Linux. A Linux host without the desktop's development
+packages builds its tools from a sysroot: give `--part tools` the same `--sysroot`.
+
+A cross build leaves `runtime/` (macOS and Windows) and `generated.json` in `--work`. The second
+lists the SHA-256 of every header, icon and font pack the host's tools wrote, which must be the
+same on every host.
+
 ### An application
 
 An application cross-builds against a GUI.Forms SDK installed for its target, with the same
