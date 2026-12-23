@@ -124,6 +124,7 @@
 # 452540f takes STXlib 77723e4: the Windows API headers declare comctl32's subclassing calls.
 # e860598 adds SkGraphics::Restart, for a guest module used again after its last guest.
 # c0c38ba takes STXlib 189f8fb: a guest's writes leave the host program's SIGPIPE alone.
+# 7458fad takes STXlib 3947096: macOS declarations for the applications built on another host.
 [stx]
 repository = "malkuth-software/stx"
-commit = "c0c38ba79f70f4c0661fc7f49f2f42d72cffda8d"
+commit = "7458fadd6a659c198d5bdce0751c826de02b71da"
