@@ -55,6 +55,12 @@ redo_steps
 undo_bytes
     The log's size estimate in bytes: each record's fixed size plus the
     texts, ports and positions it keeps. `undo_limits` bounds it.
+formed_steps
+    The steps formed since the graph was made, less those a rollback took
+    back. The bound dropping old steps, `undo`, `redo`, `clear_undo` and
+    `load` leave it as it is, so a consumer that keeps a list of its own
+    beside the log reads from it how many steps a change formed, and from
+    `undo_steps` how many the bound dropped.
 
 Methods
 -------

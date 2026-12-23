@@ -302,6 +302,7 @@ void NodeGraph::commit_record(const UndoRecord& record, std::size_t bytes) noexc
         step.bytes = record_bytes;
         push_within_capacity(steps_, step, "node_graph.commit_record");
         ++applied_steps_;
+        ++formed_steps_;
         if (group_depth_ > 0U) {
             group_step_open_ = true;
         }
@@ -436,6 +437,7 @@ GraphResult NodeGraph::rollback_undo_group() noexcept {
         revert(records_[step.first_record + offset - 1U]);
     }
     --applied_steps_;
+    --formed_steps_;
     // The reverted step is now the only redo step; erasing it (and its
     // records and payloads) only shrinks the arrays, so nothing allocates.
     discard_redo_steps();
