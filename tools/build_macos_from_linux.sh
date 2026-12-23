@@ -103,7 +103,8 @@ for arch in $architectures; do
         -DCMAKE_PREFIX_PATH="$sdk" -DGUI_FORMS_DEVKIT_SDK="$sdk" -DGUI_FORMS_DEVKIT_ALLOW_FULL_BUILD=ON \
         -DGUI_FORMS_DEVKIT_BUILD_POCKET_REFERENCE=OFF -DGUI_FORMS_DEVKIT_BUILD_TESTS=OFF \
         -DGUI_FORMS_HOST_TOOLS_DIR="$GUI_FORMS_HOST_TOOLS_DIR"
-    step "$arch-gallery-build" cmake --build "$base/devkit" --parallel "$JOBS" --target gui_forms_controls gui_forms_graphics
+    step "$arch-gallery-build" cmake --build "$base/devkit" --parallel "$JOBS" \
+        --target gui_forms_controls_program gui_forms_graphics_program
 
     # 2d. The facts program, run on a Mac against that Mac's SDK's output.
     step "$arch-facts" "$STXLIB_SOURCE/tools/macos_api/facts_check.sh" cross "$arch" "$base/facts_check"

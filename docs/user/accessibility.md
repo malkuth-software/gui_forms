@@ -208,10 +208,11 @@ calls.
   of 18 units or 14 units bold. The raster is the same on every host, so the result is
   too. MCP section: `guidelines`.
 
-GUI.Forms Controls keeps both: `gui_forms_semantic_gallery_tests` audits the contracts on
-every page, the lints check target size and names, and
-`gui_forms_window_guideline_gallery_tests` checks text contrast on every page in the
-stock theme, light and dark.
+GUI.Forms Controls keeps both on every page, and GUI.Forms Graphics on each page that
+shows a stock control: `gui_forms_semantic_gallery_tests` audits the contracts, the lints
+check target size and names, and `gui_forms_window_guideline_gallery_tests` and
+`gui_forms_window_guideline_graphics_tests` check text contrast in the stock theme, light
+and dark.
 
 ## Program checklist
 
