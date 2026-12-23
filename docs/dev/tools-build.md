@@ -54,7 +54,8 @@ The tools that configure and build GUI.Forms as CI does, pack its test caches, i
   checkout `stx.lock` names as `gui-forms-sdk-<version>-source.tar.gz`;
   `build_sdk.py` builds and installs GUI.Forms from that archive (or this
   tree) for one target, with `--features all` adding the optional
-  components.
+  components. A target other than the host's, or the host's with `--cross`,
+  is a [cross build](../building/compile-anywhere.md#an-sdk-for-another-target).
 
   ```sh
   python3 tools/build_sdk.py --target macos-arm64 --prefix /path/to/sdk

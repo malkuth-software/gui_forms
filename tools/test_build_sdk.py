@@ -196,12 +196,9 @@ class SdkOnlyOptionTests(unittest.TestCase):
 
 
 class TargetTests(unittest.TestCase):
-    def test_only_the_host_target_is_admitted(self) -> None:
-        build_sdk.check_target("linux-x64", "linux-x64")
-        with self.assertRaisesRegex(ValueError, "cross-compile"):
-            build_sdk.check_target("windows-x64", "linux-x64")
-        with self.assertRaisesRegex(ValueError, "cross-compile"):
-            build_sdk.check_target("windows-arm64", "linux-arm64")
+    def test_the_host_target_is_native_and_another_is_a_cross_build(self) -> None:
+        self.assertFalse(build_sdk.check_target("linux-x64", "linux-x64"))
+        self.assertTrue(build_sdk.check_target("windows-x64", "linux-x64"))
         with self.assertRaisesRegex(ValueError, "unknown target"):
             build_sdk.check_target("windows-ia64", "windows-x64")
 
@@ -212,7 +209,7 @@ class TargetTests(unittest.TestCase):
         host: str
         for target in ("windows-x64", "windows-arm64"):
             for host in ("windows-x64", "windows-arm64"):
-                build_sdk.check_target(target, host)
+                self.assertFalse(build_sdk.check_target(target, host))
 
     def test_the_host_target_is_a_known_platform_here(self) -> None:
         self.assertIn(build_sdk.host_target(), build_sdk.TARGETS + ("macos-x64",))
