@@ -1534,8 +1534,10 @@ public:
     // The areas the band or the focus ring changed in since the last call
     // (window logical units), cleared by the call: the host presents them
     // again from its raster, composed while composes_at_present() (without
-    // it, once nothing is drawn there). Empty while both are painted into
-    // the raster. UI thread.
+    // it, once nothing is drawn there), with the present of the damage it
+    // took in the same collection, or alone when it took none. Answers a
+    // present wake (request_present_wake). Empty while both are painted
+    // into the raster. UI thread.
     [[nodiscard]] DamageRegion take_band_presentation();
     // The draw trace (draw_trace.hpp; the MCP inspect section "draw"):
     // turned on keeping the newest `frames` frames (at most
@@ -3961,14 +3963,15 @@ private:
     [[nodiscard]] bool keeps_pixels_on_resize(const Control& control) const noexcept;
     void request_paint_wake() noexcept;
     // Asks the host for a present with no frame (a focus ring that moved
-    // outside one): the paint wake, marked so that the take_damage that
-    // answers it opens no frame. Any other wake asked before that take
-    // clears the mark. Nothing when a wake is owed already: its collection
-    // takes the ring's pieces. Never throws.
+    // outside one): the paint wake, marked so that a take_damage before it
+    // is answered opens no frame. take_band_presentation, which answers it,
+    // clears the mark, and so does any other wake asked before. Nothing when
+    // a wake is owed already: its collection takes the ring's pieces. Never
+    // throws.
     void request_present_wake() noexcept;
-    // Whether the wake now being answered asked for a present alone, with
-    // nothing owed to a frame; clears the mark.
-    [[nodiscard]] bool take_present_wake_alone() noexcept;
+    // Whether the wake owed asked for a present alone, with nothing owed to
+    // a frame. Reads the mark only.
+    [[nodiscard]] bool present_wake_alone() const noexcept;
     // Calls the schedule wake handler (set_schedule_wake_handler) unless a
     // poll is running or a wake is already owed. Never throws.
     void request_schedule_wake() noexcept;

@@ -1317,9 +1317,10 @@ DamageRegion detail::FrameSequence::take_damage() {
     // and fix the frame from it: a new frame begins (what was owed to it is
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
     // E-3), so the region is exact and complete. A wake asked for a
-    // present alone (a focus ring that moved outside a frame) opens none:
-    // the host's take_band_presentation answers it.
-    if (Access::take_present_wake_alone(surface_)) {
+    // present alone (a focus ring that moved outside a frame) opens none,
+    // here or in any take before it is answered: the host's
+    // take_band_presentation answers it and clears the mark.
+    if (Access::present_wake_alone(surface_)) {
         return {};
     }
     Access::advance_frame_bits(surface_);
@@ -1356,7 +1357,7 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
     if (!is_valid_paint_plane(plane)) {
         throw std::invalid_argument("invalid paint plane");
     }
-    if (Access::take_present_wake_alone(surface_)) {
+    if (Access::present_wake_alone(surface_)) {
         return {};
     }
     Access::advance_frame_bits(surface_);

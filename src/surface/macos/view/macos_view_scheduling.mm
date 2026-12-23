@@ -181,9 +181,22 @@ void perform_forced_first_paint_on_main(void* context) {
     // The band's strips and the ring's pieces are their own layers (presentBandLayers:areas:):
     // a change sets their contents and asks AppKit to draw nothing, so it
     // never merges the four strips, or a strip and content, into one
-    // rectangle. Before the raster holds a frame the view draws them.
-    const DamageRegion band = (*_model).take_band_presentation();
-    if (!band.empty() && _rasterHasContent == YES) {
+    // rectangle. With damage taken they wait for the draw that presents
+    // it, so content and ring show together; with none they show now.
+    // Before the raster holds a frame the view draws them.
+    DamageRegion band = (*_model).take_band_presentation();
+    if (_pendingDamage.empty() && !_bandOwed.empty()) {
+        // A draw that was to present them presented nothing: they show now.
+        for (const GFRect rect : _bandOwed.rectangles()) {
+            band.add(rect);
+        }
+        _bandOwed.clear();
+    }
+    if (!band.empty() && _rasterHasContent == YES && !_pendingDamage.empty()) {
+        for (const GFRect rect : band.rectangles()) {
+            _bandOwed.add(rect);
+        }
+    } else if (!band.empty() && _rasterHasContent == YES) {
         [self presentBandLayers:NO areas:band.rectangles()];
     } else {
         for (GFRect rect : band.rectangles()) {

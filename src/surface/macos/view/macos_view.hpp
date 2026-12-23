@@ -266,6 +266,9 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
     BOOL _bandLayersShown;
     std::array<gui_forms::DevicePixelRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> _bandLayerDevices;
     gui_forms::DamageRegion _composedInView;
+    // The band's and the focus ring's changed areas taken with damage: they
+    // show with the draw that presents it (drawRetainedRect:), not before.
+    gui_forms::DamageRegion _bandOwed;
     std::vector<gui_forms::host::macos::MacBandStripBuffer*> _bandStripBuffers;
     // The device boxes of the rectangles a present draws, when it composes
     // in the scratch frame (the overlay, the heat map, the band), reused.

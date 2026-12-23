@@ -1698,9 +1698,12 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
     if (focus_cue_visible_ == visible) {
         return;
     }
-    // The focused control's state mark (below) repaints what reads the cue:
-    // the cue is part of its framework key (framework_key_of), so a kept
-    // specification written under the other cue is never presented.
+    // The focused control's state mark (below) repaints what it draws from
+    // the cue: the cue is part of its framework key (framework_key_of), so a
+    // kept specification written under the other cue is never presented. A
+    // composite whose edit part holds focus (TokenBox, ButtonTextBox,
+    // SearchField) draws its look from the cue too, with no cue bit in its
+    // key: it takes a paint mark.
     const Control::Ptr focused = focused_.lock();
     focus_cue_visible_ = visible;
     publish_surface_facts();
@@ -1720,6 +1723,11 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
         detail::ControlTreeAccess::surface_root(*focused) == this) {
         // A state mark, decided at the settle (stage C, 2.6).
         mark_states(*focused);
+        for (Control::Ptr above = (*focused).parent(); above; above = (*above).parent()) {
+            if (focus_target_of(above) == focused) {
+                (*above).invalidate(Dirty::paint);
+            }
+        }
     }
 }
 
@@ -6744,9 +6752,8 @@ void SurfaceRoot::request_present_wake() noexcept {
     present_wake_alone_ = paint_wake_.pending();
 }
 
-bool SurfaceRoot::take_present_wake_alone() noexcept {
+bool SurfaceRoot::present_wake_alone() const noexcept {
     const bool alone = present_wake_alone_ && !paint_pending();
-    present_wake_alone_ = false;
     return alone;
 }
 

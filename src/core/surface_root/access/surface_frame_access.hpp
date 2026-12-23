@@ -76,8 +76,8 @@ public:
         return root.band_strips_generation_;
     }
     static void release_focus_ring_splash(SurfaceRoot& root) noexcept { root.release_focus_ring_splash(); }
-    [[nodiscard]] static bool take_present_wake_alone(SurfaceRoot& root) noexcept {
-        return root.take_present_wake_alone();
+    [[nodiscard]] static bool present_wake_alone(const SurfaceRoot& root) noexcept {
+        return root.present_wake_alone();
     }
     [[nodiscard]] static bool& blend_frame_pending(SurfaceRoot& root) noexcept { return root.blend_frame_pending_; }
     [[nodiscard]] static std::uint64_t& blend_frames(SurfaceRoot& root) noexcept { return root.blend_frames_; }

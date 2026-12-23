@@ -263,6 +263,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
             areaCount = 1U;
         }
         [self presentBandLayers:NO areas:std::span<const GFRect>(drawnAreas.data(), areaCount)];
+        // What changed in them with the damage this draw presents.
+        if (!_bandOwed.empty()) {
+            const gui_forms::DamageRegion owed = std::move(_bandOwed);
+            _bandOwed.clear();
+            [self presentBandLayers:NO areas:owed.rectangles()];
+        }
     } else if (_bandLayersShown == YES && !(*_model).composes_at_present()) {
         [self hideBandLayers];
     }
