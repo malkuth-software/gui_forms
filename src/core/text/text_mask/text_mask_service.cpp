@@ -1,5 +1,5 @@
 #include "text_mask_state.hpp"
-#include "gui_forms/threading/process_memory_scope.hpp"
+#include "../../allocation/library_memory/library_arrays.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "../../threading/start_thread.hpp"
 #include <cstddef>
@@ -96,10 +96,10 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         return {TextMaskStatus::limit_exceeded, TextMaskLimit::font_banks};
     }
     try {
-        // Everything the bank owns, its copied bytes and typefaces included,
-        // is process scope: the session's worker reads them on its own
-        // thread, past a ManagedThread run that made the bank.
-        const detail::ProcessMemoryScope process;
+        // Everything the bank owns is process scope: the session's worker reads
+        // it on its own thread, past a ManagedThread run that made the bank.
+        // The mask allocator and the byte arrays name that scope, and
+        // open_bank_typefaces opens it.
         detail::MaskCharge count{};
         detail::MaskCharge payload{};
         count.reserve(state.ledger, detail::MaskResource::banks, 1);
@@ -118,7 +118,7 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
             const PreparedFontSource& source = sources[index];
             detail::PreparedFontFace& face = owner.bank.faces[index];
             face.size = source.encoded.size();
-            face.bytes = std::make_unique<std::byte[]>(face.size);
+            face.bytes = detail::make_process_array<std::byte>(face.size);
             std::memcpy(face.bytes.get(), source.encoded.data(), face.size);
             face.role = source.role;
             face.weight = source.weight;

@@ -27,8 +27,10 @@ struct PreparedWindowRowStorage final {
 // Glyph/run coordinates remain paragraph-relative device units. Source mapping
 // belongs to the retained paragraph descriptor, never to a glyph index.
 // Arrays become const at transfer; even a const unique_ptr alone would not
-// make mutable array elements immutable.
-struct PreparedWindowGeometryRow final {
+// make mutable array elements immutable. A row owns arrays, so the table of
+// rows is a new[] of its class, not a LibraryArray. The worker shapes the
+// table on an ordinary thread, so it is the process heap's.
+struct PreparedWindowGeometryRow final : public LibraryAllocated {
     std::size_t paragraph_index{};
     PreparedTextMetrics metrics{};
     // Candidate screen line boxes, all in device pixels relative to batch top.
@@ -36,8 +38,8 @@ struct PreparedWindowGeometryRow final {
     double top_device{};
     double baseline_device{};
     double height_device{};
-    std::unique_ptr<const render::text::BoundedFontRun[]> runs{};
-    std::unique_ptr<const render::text::ShapedGlyph[]> glyphs{};
+    LibraryArray<const render::text::BoundedFontRun> runs{};
+    LibraryArray<const render::text::ShapedGlyph> glyphs{};
     std::size_t run_count{};
     std::size_t glyph_count{};
 };
@@ -48,7 +50,7 @@ struct PreparedWindowBatchStorage final : public LibraryAllocated {
     std::shared_ptr<const PreparedFontBank> fonts{};
     PreparedWindowKey key{};
     std::unique_ptr<const PreparedWindowInputData> input{};
-    std::unique_ptr<const PreparedWindowRowStorage[]> rows{};
+    LibraryArray<const PreparedWindowRowStorage> rows{};
     std::size_t row_count{};
     std::size_t requested_bytes{};
     std::unique_ptr<const PreparedWindowGeometryRow[]> geometry{};

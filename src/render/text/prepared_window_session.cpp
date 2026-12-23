@@ -1,4 +1,5 @@
 #include "prepared_window_session.hpp"
+#include "../../core/allocation/library_memory/library_arrays.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "../../core/threading/start_thread.hpp"
 
@@ -250,10 +251,9 @@ PreparedTextStatus PreparedWindowSession::adopt(const detail::PreparedWindowKey&
         return current;
     }
     try {
-        // shared_ptr's unique_ptr constructor preserves the unique owner on
-        // control-block allocation failure. Arrays are never copied.
-        std::shared_ptr<const detail::PreparedWindowBatchStorage> adopted(std::move(batch_));
-        output = std::move(adopted);
+        // A refused control block leaves batch_ the owner. Arrays are never
+        // copied.
+        output = detail::adopt_process_shared(batch_);
     } catch (const std::bad_alloc&) { return PreparedTextStatus::resource_failure; }
     snapshot_.slot = PreparedTextSlot::empty;
     return PreparedTextStatus::success;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../allocation/library_memory/library_arrays.hpp"
+
 #include <cstddef>
 #include <memory>
 #include <span>
@@ -53,8 +55,8 @@ public:
     [[nodiscard]] std::span<const std::size_t> boundaries() const noexcept;
     [[nodiscard]] std::size_t capacity_bytes() const noexcept;
 private:
-    std::unique_ptr<GraphemeWorkspaceScalar[]> scalars_{};
-    std::unique_ptr<std::size_t[]> boundaries_{};
+    LibraryArray<GraphemeWorkspaceScalar> scalars_{};
+    LibraryArray<std::size_t> boundaries_{};
     std::size_t scalar_capacity_{};
     std::size_t count_{};
     std::size_t bytes_{};
@@ -78,7 +80,7 @@ public:
 private:
     friend GraphemeStorageStatus bounded_grapheme_boundaries(std::string_view,
         std::size_t, GraphemeBoundaryBuffer&);
-    std::unique_ptr<std::size_t[]> values_{};
+    LibraryArray<std::size_t> values_{};
     std::size_t count_{};
     std::size_t capacity_{};
 };
