@@ -990,6 +990,11 @@ stxlib::Optional<Rect> ContentTextEditor::text_input_caret() const {
     return caret;
 }
 
+bool ContentTextEditor::caret_is_focus_cue() const noexcept {
+    const bool edits_lines = multiline_ && !(*editing_).read_only();
+    return edits_lines;
+}
+
 void ContentTextEditor::register_presentation() {
     Window* const window = attached_window();
     if (window == nullptr) {

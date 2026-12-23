@@ -306,8 +306,15 @@ part, or its client rectangle when the control declares none.
   framebuffer, a sub-surface) paints the ring there too, still at full gold.
 - **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
   ring. Forced high contrast draws the palette's focus colour, solid and still.
-- **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
-  and semantic navigation show it; a primary-pointer focus does not.
+- **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`). Navigation
+  shows the cue: a key that moves focus to another control or to another item inside the
+  focused one, Tab and F6, and a semantic focus action. Any other key, such as a letter
+  typed or a modifier pressed, leaves the cue as it is. A primary pointer press hides it.
+- **Only around Tab stops.** A control whose `tab_stop` is false gets no ring, however
+  it took focus. Show me (`point_out`) rings any control.
+- **Not around a text page.** An editable text editor of several lines gets no ring: its
+  caret shows the focus (`Control::caret_is_focus_cue`). A read-only one keeps the ring,
+  and so does a single-line field.
 
 Window captures (`capture_window`) include the ring as the screen shows it. A control
 capture (`capture_control`, `snapshot_control`) is the control's own paint: it has the

@@ -1691,6 +1691,11 @@ void TextBox::on_focus_changed(bool focused) {
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
+bool TextBox::caret_is_focus_cue() const noexcept {
+    const bool edits_lines = multiline.read() && !(*editing_).read_only();
+    return edits_lines;
+}
+
 void TextBox::toggle_caret() {
     if (!focused_) {
         return;

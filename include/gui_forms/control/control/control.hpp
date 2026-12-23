@@ -1730,6 +1730,12 @@ public:
     // The base returns none, and SurfaceRoot::text_input_caret then uses a
     // one-unit-wide box at the control's left edge.
     [[nodiscard]] virtual stxlib::Optional<Rect> text_input_caret() const;
+    // Whether this control's text caret is its focus cue: the window then
+    // draws no focus ring around it. True for a text editor of several lines
+    // whose text can be edited (TextBox, RichTextBox and ContentTextEditor
+    // answer so), whose caret shows where typing goes. The base answers
+    // false; a control that draws its own text page overrides it.
+    [[nodiscard]] virtual bool caret_is_focus_cue() const noexcept;
     // Window focus visibility is input-modality state, distinct from actual
     // focus. Controls with bounded focus-cue presentation may retarget here.
     virtual void on_focus_cue_changed(bool visible);

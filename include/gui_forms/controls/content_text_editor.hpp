@@ -252,6 +252,7 @@ protected:
     [[nodiscard]] SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override;
     [[nodiscard]] SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override;
     [[nodiscard]] stxlib::Optional<Rect> text_input_caret() const override;
+    [[nodiscard]] bool caret_is_focus_cue() const noexcept override;
 
 private:
     // The table's reads and writes (BindingValue booleans, already

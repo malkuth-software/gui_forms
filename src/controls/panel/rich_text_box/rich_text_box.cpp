@@ -723,6 +723,11 @@ void RichTextBox::on_focus_changed(bool focused) {
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
+bool RichTextBox::caret_is_focus_cue() const noexcept {
+    const bool edits_lines = !(*editing_).read_only();
+    return edits_lines;
+}
+
 void RichTextBox::toggle_caret() {
     if (!focused_) {
         return;

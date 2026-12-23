@@ -220,6 +220,34 @@ bool window_destroyed(const detail::WindowLifetime& lifetime, const Window* pres
     return destroyed;
 }
 
+// Marks a key press's route (SurfaceRoot::routing_key_press_) and ends the
+// mark, however the route ends, while the window is still there.
+class KeyPressRoute final {
+public:
+    KeyPressRoute(const bool key_down, bool& mark, const detail::WindowLifetime& lifetime,
+                  const Window* const presenting) noexcept
+        : key_down_(key_down), mark_(mark), lifetime_(lifetime), presenting_(presenting) {
+        if (key_down_) {
+            mark_ = true;
+        }
+    }
+    KeyPressRoute(const KeyPressRoute&) = delete;
+    KeyPressRoute& operator=(const KeyPressRoute&) = delete;
+    KeyPressRoute(KeyPressRoute&&) = delete;
+    KeyPressRoute& operator=(KeyPressRoute&&) = delete;
+    ~KeyPressRoute() {
+        if (key_down_ && !window_destroyed(lifetime_, presenting_)) {
+            mark_ = false;
+        }
+    }
+
+private:
+    const bool key_down_;
+    bool& mark_;
+    const detail::WindowLifetime& lifetime_;
+    const Window* const presenting_;
+};
+
 // A drag route's result from its event alone, for a route whose window a
 // raiser destroyed.
 DragDispatchResult drag_result_of(const DragEvent& event) noexcept {
@@ -1607,6 +1635,16 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
         ++validation_reentrant_requests_rejected_;
         return false;
     }
+    // Focus a key moves is keyboard navigation: the cue shows before the
+    // controls hear of the move, so what they set up at focus follows it.
+    // The cue's handlers may close and destroy this window.
+    if (control && routing_key_press_) {
+        const detail::CallOutCaller cue_caller = call_out_caller();
+        set_focus_cue_visible(true);
+        if (!cue_caller.survived()) {
+            return false;
+        }
+    }
     if (previous && (!control || (*control).causes_validation.read())) {
         AutoValidate mode = AutoValidate::enable_prevent_focus_change;
         for (Control::Ptr current = previous; current; current = (*current).parent()) {
@@ -2831,6 +2869,11 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     const FrameTime input_time = input_now();
     const PointerSettings& pointer_settings = presentation_settings().pointer;
     note_engine_pointer(event);
+    // A press in a loop a key's handler runs (a menu, a modal dialog) is the
+    // pointer's: focus it moves is not the key's.
+    if (event.action == PointerAction::down) {
+        routing_key_press_ = false;
+    }
     if (event.action == PointerAction::down &&
         event.button == PointerButton::primary) {
         // The focus cue's handlers may close and destroy this window.
@@ -3539,7 +3582,22 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
     const bool escape = key_down && event.physical_key == PhysicalKey::escape;
     const std::uint8_t key_action = static_cast<std::uint8_t>(event.action);
     const std::uint32_t key_code = event.physical_key;
-    const bool handled = route_key(std::move(event));
+    // The focus cue follows navigation (set_focus_cue_visible): the item
+    // focused inside the control before the key is compared after it. Read
+    // only while the cue is hidden.
+    const bool watches_item = key_down && !focus_cue_visible_;
+    const Control::Ptr control_before = watches_item ? focused_.lock() : Control::Ptr{};
+    const std::string item_before = watches_item ? focused_item_id() : std::string{};
+    if (window_destroyed(*lifetime, presenting)) {
+        return true;
+    }
+    bool handled = false;
+    bool key_moves_focus = false;
+    {
+        const KeyPressRoute routing(key_down, routing_key_press_, *lifetime, presenting);
+        handled = route_key(std::move(event));
+        key_moves_focus = watches_item && !window_destroyed(*lifetime, presenting) && routing_key_press_;
+    }
     if (detail::route_observed() && !window_destroyed(*lifetime, presenting)) {
         const Control::Ptr focused = focused_.lock();
         report_route(false, key_action, key_code, Point{}, focused.get(), handled);
@@ -3548,6 +3606,20 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
     // the window leaves tool_tips_ freed (hostile_handlers, destroy_window).
     if (window_destroyed(*lifetime, presenting)) {
         return handled;
+    }
+    // Focus the key moved to another control has shown the cue already
+    // (request_focus), and Tab and F6 have (finish_unhandled_key).
+    if (key_moves_focus && !focus_cue_visible_ && control_before && focused_.lock() == control_before) {
+        const std::string item_now = focused_item_id();
+        if (window_destroyed(*lifetime, presenting)) {
+            return handled;
+        }
+        if (!item_now.empty() && item_now != item_before) {
+            set_focus_cue_visible(true);
+            if (window_destroyed(*lifetime, presenting)) {
+                return handled;
+            }
+        }
     }
     // Escape dismisses a bubble. Any other key may have moved the keyboard
     // within the focused control, or shown the focus cue: the presenter
@@ -3560,18 +3632,39 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
     return handled;
 }
 
+std::string SurfaceRoot::focused_item_id() const {
+    const Control::Ptr focused = focused_.lock();
+    if (!focused || !(*focused).is_alive()) {
+        return {};
+    }
+    const std::vector<SemanticNode> items = (*focused).semantic_virtual_children();
+    stx::Vector<const SemanticNode*> pending{};
+    for (const SemanticNode& item : items) {
+        pending.append_or_throw(&item);
+    }
+    // The deepest focused item, as assistive technology reads it.
+    const SemanticNode* found = nullptr;
+    while (!pending.empty()) {
+        const SemanticNode* const node = pending.take_last();
+        if (has_semantic_state((*node).states, SemanticState::focused)) {
+            found = node;
+        }
+        for (const SemanticNode& child : (*node).children) {
+            pending.append_or_throw(&child);
+        }
+    }
+    if (found == nullptr) {
+        return {};
+    }
+    std::string id = (*found).stable_id;
+    return id;
+}
+
 bool SurfaceRoot::route_key(KeyEvent event) {
     metrics_.record_input();
-    // Held before the first raiser: the focus cue's handlers
-    // (on_focus_cue_changed, on_change_ui_cues) may close and destroy this
-    // window, and a closed window routes the key no further.
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
     if (event.action == KeyAction::down) {
-        set_focus_cue_visible(true);
-        if (window_destroyed(*lifetime, presenting)) {
-            return false;
-        }
         // A new key's text is its own: an earlier suppression has lapsed.
         suppress_key_text_ = false;
     }
@@ -3800,13 +3893,17 @@ bool SurfaceRoot::finish_unhandled_key(const KeyEvent& event, bool input_key) {
     if (dispatch_dialog_key(event)) {
         return true;
     }
-    if (traversal_key) {
-        return move_focus(forward);
+    if (!traversal_key && !region_key) {
+        return false;
     }
-    if (region_key) {
-        return move_focus_region(forward);
+    // Traversal shows the focus cue even where focus has nowhere else to go.
+    // The cue's handlers may close and destroy this window.
+    set_focus_cue_visible(true);
+    if (window_destroyed(*lifetime, presenting)) {
+        return true;
     }
-    return false;
+    const bool moved = traversal_key ? move_focus(forward) : move_focus_region(forward);
+    return moved;
 }
 
 bool SurfaceRoot::resume_unhandled_key(const Control::Ptr& from, KeyEvent event) {
@@ -3815,6 +3912,8 @@ bool SurfaceRoot::resume_unhandled_key(const Control::Ptr& from, KeyEvent event)
     if (!from || !eligible(from)) {
         return false;
     }
+    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
+    const KeyPressRoute routing(event.action == KeyAction::down, routing_key_press_, *lifetime, (*lifetime).window);
     const std::vector<Control::Ptr> route = route_to(from);
     event.phase = EventPhase::bubble;
     event.handled = false;

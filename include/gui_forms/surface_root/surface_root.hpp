@@ -2165,8 +2165,11 @@ public:
     // the box has closed; the C ABI's request_help returns it as a status);
     // any other exception ends the process.
     bool request_help(bool keyboard_initiated = false);
-    // Browser-style focus-visible modality: keyboard and semantic navigation
-    // expose a cue; primary-pointer focus suppresses it without losing focus.
+    // Whether focus shows (the focus ring, and a control's cue on its
+    // focused item). Navigation shows it: a key that moves focus to another
+    // control or to another item of the focused one, Tab and F6, and a
+    // semantic focus action. Any other key leaves it as it is. A primary
+    // pointer press hides it, and focus stays.
     [[nodiscard]] bool focus_cue_visible() const noexcept {
         return focus_cue_visible_;
     }
@@ -4763,6 +4766,9 @@ private:
     // null. Reads only; a Label names it as the control it labels.
     [[nodiscard]] Control::Ptr focus_target_after(const Control& origin) const;
     void set_focus_cue_visible(bool visible);
+    // The stable identity of the focused control's focused virtual child
+    // (semantic_virtual_children), or empty when none is.
+    [[nodiscard]] std::string focused_item_id() const;
     [[nodiscard]] bool validate_command_activation(
         const Control::Ptr& destination);
     [[nodiscard]] bool dispatch_mnemonic(char32_t character);
@@ -5051,6 +5057,9 @@ private:
     // The layer of the window's toast that shows, or null.
     [[nodiscard]] Control::Ptr window_toast_region() const noexcept;
     bool focus_cue_visible_{};
+    // A key press is being routed: focus it moves shows the cue as it moves
+    // (request_focus). A pointer press in a nested loop ends it.
+    bool routing_key_press_{};
     Control::WeakPtr accept_button_;
     Control::WeakPtr cancel_button_;
     std::uint64_t mnemonic_attempts_{};

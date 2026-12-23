@@ -7407,6 +7407,7 @@ void Control::on_focus_changed(bool) {}
 bool Control::reveal_focused_descendant(const Control&) { return false; }
 Control::Ptr Control::focus_target() const { return nullptr; }
 stxlib::Optional<Rect> Control::text_input_caret() const { return stxlib::Optional<Rect>::none(); }
+bool Control::caret_is_focus_cue() const noexcept { return false; }
 void Control::on_focus_cue_changed(bool) {}
 void Control::on_activate() {}
 
