@@ -1179,8 +1179,20 @@ SubSurfaceThread::SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
     (*managed).loop = loop.get();
     (*managed).channel = channel_;
     managed_.set_reclaimed(&detail::SubSurfaceLoop::managed_reclaimed);
-    detail::start_managed_run(managed_, &detail::SubSurfaceLoop::managed_main, managed.get(), execution.budget(),
-                              "GUI.Forms sub-surface could not start its ManagedThread");
+    const std::string refused =
+        detail::start_managed_run(managed_, &detail::SubSurfaceLoop::managed_main, managed.get(),
+                                  execution.budget(), "GUI.Forms sub-surface could not start its ManagedThread");
+    if (!refused.empty()) {
+        // Nothing ran: the sub-surface ends failed at once, as content that
+        // failed does, and the loop and its record go here, after the lock.
+        // No listener is set yet, so the host posts the end notice
+        // (SubSurfaceHost::configure_region).
+        const stxlib::ScopedLock lock((*channel_).mutex);
+        (*channel_).state = SubSurfaceState::failed;
+        (*channel_).failure.assign(refused.data(), refused.size());
+        (*channel_).thread_ended = true;
+        return;
+    }
     // The run owns the loop, and its root's hook the record, from here.
     static_cast<void>(loop.release());
     static_cast<void>(managed.release());
@@ -1379,8 +1391,14 @@ void SubSurfaceThread::stop() noexcept {
     if (execution_ == ContentThread::managed_thread) {
         const SubSurfaceState seen = state();
         if (seen != SubSurfaceState::starting && seen != SubSurfaceState::running) {
+            bool returning = false;
             if (!managed_stopped_ && (seen == SubSurfaceState::stopped || seen == SubSurfaceState::failed)) {
-                detail::await_managed_return(managed_);
+                const stxlib::ScopedLock lock((*channel_).mutex);
+                returning = (*channel_).thread_ended;
+            }
+            if (returning) {
+                // The loop is over; the run has only to return (a join).
+                managed_.await_end();
             }
             managed_stopped_ = true;
             return;
@@ -1447,11 +1465,13 @@ void SubSurfaceThread::stop_managed() noexcept {
     }
     managed_stopped_ = true;
     bool ended = false;
+    bool returning = false;
     {
         stxlib::ScopedLock lock((*channel_).mutex);
         static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
                                                      stxlib::Duration::milliseconds(termination_grace_.count())));
         ended = (*channel_).thread_ended;
+        returning = ended;
         // Only a live run is killed here: one that reached an end meanwhile
         // (a crash, a let-go) keeps it.
         const bool live =
@@ -1466,9 +1486,13 @@ void SubSurfaceThread::stop_managed() noexcept {
         managed_.condemn();
         return;
     }
-    // The loop said it is over; the run has only to return, as a joined
-    // thread has.
-    detail::await_managed_return(managed_);
+    // The loop said it is over; the run has only to return: waited for as a
+    // join, so letting the ManagedThread go condemns nothing. A run that
+    // ended otherwise (let go by state(): abandoned or crashed) is never
+    // waited for: it may never reach its root.
+    if (returning) {
+        managed_.await_end();
+    }
 }
 
 stxlib::ManagedThreadDiagnostics SubSurfaceThread::managed_diagnostics() const noexcept {

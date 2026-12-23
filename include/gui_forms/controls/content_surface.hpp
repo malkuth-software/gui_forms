@@ -89,8 +89,10 @@ public:
 
     // Opens a new channel (open_content) and runs `program` on a thread of
     // its own (ContentWorker) with its sink. A running program is stopped
-    // first. Null program is std::invalid_argument; a thread the system
-    // refuses is std::system_error (the channel is closed again).
+    // first. Null program is std::invalid_argument; a GUI.Forms thread the
+    // system refuses is std::system_error (the channel is closed again). A
+    // refused ManagedThread start throws nothing: the program fails at once
+    // and the surface shows it failed, as for any program that failed.
     void start_program(std::unique_ptr<ContentProgram> program, bool opaque);
     // Whether a program the surface started has not yet been reaped
     // (finished, failed, abandoned, killed or crashed).
