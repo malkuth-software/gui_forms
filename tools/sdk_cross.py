@@ -218,7 +218,7 @@ def build_tools(target: str, source: Path, prefix: Path, work: Path, inputs: Inp
                           '-DGUI_FORMS_EFFECT_VERIFY=OFF']
     if inputs.stxlib is not None:
         options.append('-DFETCHCONTENT_SOURCE_DIR_STXLIB=' + inputs.stxlib.as_posix())
-    toolkit_configure.run('cmake', '-S', source, '-B', toolkit, '-G', 'Ninja', *options)
+    toolkit_configure.configure_kept(toolkit, 'cmake', '-S', source, '-B', toolkit, '-G', 'Ninja', *options)
     toolkit_configure.run('cmake', '--build', toolkit, '--parallel', jobs, '--target', *TOOL_TARGETS)
     suffix: str = '.exe' if host == 'windows' else ''
     programs: dict[str, Path] = recorded_tools(toolkit)

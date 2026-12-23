@@ -268,6 +268,16 @@ ${_gui_stx_stamp}"
         _gui_stx_fetch_source()
         file(REMOVE "${_gui_stx_package}/${_gui_stx_stamp_name}")
         message(STATUS "stx: building the package from ${GUI_FORMS_STX_SOURCE_DIR} into ${_gui_stx_package}")
+        # The package's tree is kept: before its configure the cache and the
+        # detected compiler and system go, so it reads its options as a fresh
+        # tree does; after it, Ninja removes what the new graph no longer makes
+        # (tools/toolkit_configure.py, configure_kept).
+        file(REMOVE "${_gui_stx_build}/CMakeCache.txt")
+        file(GLOB _gui_stx_detected "${_gui_stx_build}/CMakeFiles/*/CMakeSystem.cmake")
+        foreach(_gui_stx_system IN LISTS _gui_stx_detected)
+            get_filename_component(_gui_stx_system_dir "${_gui_stx_system}" DIRECTORY)
+            file(REMOVE_RECURSE "${_gui_stx_system_dir}")
+        endforeach()
         execute_process(
             COMMAND "${CMAKE_COMMAND}" -S "${_gui_stx_recipe}" -B "${_gui_stx_build}" -G "${CMAKE_GENERATOR}"
                     "-DGUI_FORMS_STX_SOURCE_DIR=${GUI_FORMS_STX_SOURCE_DIR}" ${_gui_stx_arguments} ${_gui_stx_launchers}
@@ -276,6 +286,14 @@ ${_gui_stx_stamp}"
         if(NOT _gui_stx_result EQUAL 0)
             _gui_stx_log_tail("${CMAKE_BINARY_DIR}/stx-configure.log" _gui_stx_tail)
             message(FATAL_ERROR "stx: package configure failed (${CMAKE_BINARY_DIR}/stx-configure.log); its last lines:\n${_gui_stx_tail}")
+        endif()
+        if(CMAKE_GENERATOR STREQUAL "Ninja")
+            execute_process(
+                COMMAND "${CMAKE_MAKE_PROGRAM}" -C "${_gui_stx_build}" -t cleandead
+                RESULT_VARIABLE _gui_stx_result OUTPUT_QUIET ERROR_FILE "${CMAKE_BINARY_DIR}/stx-configure.log")
+            if(NOT _gui_stx_result EQUAL 0)
+                message(FATAL_ERROR "stx: ninja -t cleandead failed in ${_gui_stx_build} (${CMAKE_BINARY_DIR}/stx-configure.log)")
+            endif()
         endif()
         execute_process(
             COMMAND "${CMAKE_COMMAND}" --build "${_gui_stx_build}"

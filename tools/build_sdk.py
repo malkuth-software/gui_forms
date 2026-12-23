@@ -217,8 +217,9 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
         toolchain = sdk_cross.prepare(target, ROOT, work, cross, jobs)
         if commit:
             only.append("-DGUI_FORMS_SOURCE_REVISION=" + commit)
-    toolkit_configure.run(*configure_command(target, ROOT, toolkit, prefix, features, stx_prefix, stx_package_dir,
-                                             toolchain), *only)
+    # work is kept between builds (template_harness's tapeout.py builds each commit in one folder).
+    toolkit_configure.configure_kept(toolkit, *configure_command(target, ROOT, toolkit, prefix, features, stx_prefix,
+                                                                 stx_package_dir, toolchain), *only)
     toolkit_configure.run("cmake", "--build", toolkit, "--parallel", jobs)
     # Windows: the installed DLLs and programs drop their COFF symbol tables
     # (tools/ci_build.py, build_toolkit).
