@@ -347,6 +347,21 @@ public:
         static_cast<void>(program_icons_.apply(owner_, dpi));
     }
 
+#if defined(GUI_FORMS_GUEST_BUILD)
+    // The owner is going (the guest's parent was destroyed): the chooser
+    // is closed now; its cancelled result arrives by the chooser's post in
+    // a later turn of the embedder's loop, as any result does.
+    void close_guest_chooser() noexcept { guest_chooser_.close(); }
+
+    // guest_chooser_message: the chooser's result ends the begun dialog.
+    void guest_chooser_answered() {
+        std::optional<HostDialogResult> result = guest_chooser_.take();
+        if (result) {
+            end_dialog(std::move(*result));
+        }
+    }
+#endif
+
 protected:
 
     HostServiceStatus set_pointer_capture_impl(bool captured,
@@ -554,19 +569,6 @@ protected:
     HostServiceStatus begin_dialog_impl(const HostDialogRequest& request) override {
         const HostServiceStatus begun = guest_chooser_.begin(owner_, request);
         return begun;
-    }
-
-    // The owner is going (the guest's parent was destroyed): the chooser
-    // is closed now; its cancelled result arrives by the chooser's post in
-    // a later turn of the embedder's loop, as any result does.
-    void close_guest_chooser() noexcept { guest_chooser_.close(); }
-
-    // guest_chooser_message: the chooser's result ends the begun dialog.
-    void guest_chooser_answered() {
-        std::optional<HostDialogResult> result = guest_chooser_.take();
-        if (result) {
-            end_dialog(std::move(*result));
-        }
     }
 #endif
 
