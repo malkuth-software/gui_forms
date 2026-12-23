@@ -33,6 +33,8 @@ class SharedBatch;
 // The owner's threadpool_atomic_fast algorithm: synchronous batches, reusable
 // task storage, STXlib's AtomicPool workers. Small batches may run on the caller.
 // Methods belong to one owner thread; entries borrow contexts until run returns.
+// ic: gui_forms::AtomicThreadPool: generated from include/gui_forms/threading.ic.toml by tools/ic_declarations.py; edit
+// ic: the declaration, not these lines. Thread: any, unless a call says otherwise.
 class GUI_FORMS_THREADING_API AtomicThreadPool final {
 public:
     explicit AtomicThreadPool(std::uint32_t threads);

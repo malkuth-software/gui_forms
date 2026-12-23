@@ -2602,6 +2602,18 @@
       "declaration": "include/gui_forms/c/gf_abi_windows_paint_endpoint.ic.toml"
     },
     {
+      "type": "gui_forms::AtomicThreadPool",
+      "member": "reopen_shared",
+      "constraints": "No declared constraint.",
+      "declaration": "include/gui_forms/threading.ic.toml"
+    },
+    {
+      "type": "gui_forms::AtomicThreadPool",
+      "member": "shutdown_shared",
+      "constraints": "No declared constraint.",
+      "declaration": "include/gui_forms/threading.ic.toml"
+    },
+    {
       "type": "gui_forms::BackstageView",
       "member": "column_width",
       "constraints": "Requires finite(incoming) and incoming >= 48 and incoming <= 480, else failure invalid_argument, unchanged.",

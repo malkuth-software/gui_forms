@@ -356,7 +356,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.64s"
+          "last_line": "Total wall-clock time: 0.39s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
@@ -368,7 +368,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.60s"
+          "last_line": "Total wall-clock time: 0.61s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
