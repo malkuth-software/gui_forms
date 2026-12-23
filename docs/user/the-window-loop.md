@@ -89,10 +89,14 @@ does work on its calling thread.
 Windows collects damage in `collect_damage`, AppKit in
 `collectDamageForTurn:` and X11 in `service_windows`.
 
-On Windows and AppKit, ordinary input and repaint wakes run steps 2
-through 6. A scheduler wake or display tick also runs steps 1 and 7.
-Lifecycle changes such as revealing a window can make a deadline
-eligible again, so the host polls and rearms then too.
+What is already due runs before damage is taken, on every host. A
+scheduler wake or display tick runs all the steps. Input and repaint wakes
+run steps 1 and 7 only when a request's deadline has passed; otherwise they
+leave the schedule and the armed clock alone, so a stream of input never
+runs a timer faster than its interval. Lifecycle changes such as revealing
+a window can make a deadline eligible again, so the host polls and rearms
+then too. On Linux every turn of the loop polls, which fires only what is
+due, and reads its wait again.
 
 If the host cannot deliver an independent wake, it polls and rearms
 while handling events. Windows also does this during a native move or

@@ -347,8 +347,8 @@ idle: `Window::next_wake` is empty in a resting window.
 ### Schedule wakes
 
 A host arms its clock for `next_wake` after each poll of the frame schedule.
-On Windows and AppKit, input and repaint can collect damage without
-moving that deadline. The [window loop](the-window-loop.md#damage-collection)
+On Windows and AppKit, input and repaint collect damage without
+moving that deadline, unless it has already passed. The [window loop](the-window-loop.md#damage-collection)
 describes when the host polls.
 A frame request made anywhere else would wait for unrelated activity: a
 Timer started or restarted from posted work or from another window's

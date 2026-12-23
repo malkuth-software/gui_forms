@@ -2662,7 +2662,9 @@ void NativeWindow::update() {
   if (!nominal_rate_read) {
         report_nominal_rate();
     }
-    static_cast<void>(
+    // Every turn is a schedule turn here (frame_turn.hpp): what is due runs
+  // before the damage is taken, and the wait is read again after.
+  static_cast<void>(
       (*entry.model).poll_frame_schedule(std::chrono::steady_clock::now()));
   // A timer's handler may close the window.
   if (closed) {

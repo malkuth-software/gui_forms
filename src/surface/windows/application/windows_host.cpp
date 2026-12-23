@@ -4368,11 +4368,13 @@ private:
         sync_manipulation();
         // Native move and size loops cannot wait on the scheduler handle.
         // Keep their timer bridge and recover if both wake routes failed.
+        const FrameTime poll_time = FrameClock::now();
+        const bool request_due = gui_forms::detail::frame_request_due((*model_).next_wake(), poll_time);
         const bool poll = gui_forms::detail::advances_frame_schedule(
-            turn, !foreign_loop() && !schedule_wake_failed_);
+            turn, !foreign_loop() && !schedule_wake_failed_, request_due);
         if (poll) {
             schedule_wake_failed_ = false;
-            static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+            static_cast<void>((*model_).poll_frame_schedule(poll_time));
         }
         accessibility_.notify(scale_);
         DamageRegion damage = (*model_).take_damage();

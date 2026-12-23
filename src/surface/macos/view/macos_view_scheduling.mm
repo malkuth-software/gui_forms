@@ -118,9 +118,10 @@ void perform_forced_first_paint_on_main(void* context) {
     if (!_model) {
         return;
     }
-    const bool poll = gui_forms::detail::advances_frame_schedule(turn, _wakeSource != nil);
+    const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
+    const bool requestDue = gui_forms::detail::frame_request_due((*_model).next_wake(), pollTime);
+    const bool poll = gui_forms::detail::advances_frame_schedule(turn, _wakeSource != nil, requestDue);
     if (poll) {
-        const gui_forms::FrameTime pollTime = std::chrono::steady_clock::now();
         // The first-frame show's deadline rides on this view's wake
         // (armWakeTimer). Past it, one complete frame is forced; that paint and
         // the show are posted, never performed here.
