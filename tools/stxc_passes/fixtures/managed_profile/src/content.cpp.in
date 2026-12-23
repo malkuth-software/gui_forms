@@ -1,5 +1,7 @@
 // The managed-profile check's main unit (README.md), compiled as
-// stxlib_managed_profile compiles content.
+// stxlib_managed_profile compiles content. A ".in" file, as checker
+// fixtures are that must hold what the house style forbids (here a lambda):
+// the test copies it as content.cpp.
 #include "managed_thread.hpp"
 #include "project.hpp"
 #include "../host/host.hpp"
@@ -48,6 +50,9 @@ void entry(const stxlib::StopSignal& stop, void* context) noexcept {
     static_cast<void>(stop);
     int* values = static_cast<int*>(context);
     values[0] = doubled(values[0]);
+    apply_all([values](int index) {
+        unprofiled_helper(values[index]); // expect: managed-uncovered-callee
+    });
     apply_all(HelpOne{values});
     transaction(values[1]);
     host_visit(visit_one); // expect: managed-foreign-callback

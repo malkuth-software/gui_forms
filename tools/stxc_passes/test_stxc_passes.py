@@ -1605,6 +1605,10 @@ class ManagedProfileFixtureTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root: Path = Path(directory).resolve()
             shutil.copytree(MANAGED_PROFILE_FIXTURES, root, dirs_exist_ok=True)
+            # A unit kept as `.in` (it holds a lambda) is compiled under its own name.
+            template: Path
+            for template in sorted((root / 'src').glob('*.in')):
+                template.rename(template.with_suffix(''))
             expected: set[tuple[str, int, str]] = set()
             unit_name: str
             for unit_name in ('content.cpp', 'exceptions.cpp', 'plain.cpp'):
