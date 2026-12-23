@@ -297,7 +297,7 @@ void ContentTextEditor::set_read_only(bool read_only) {
         return;
     }
     (*editing_).set_read_only(read_only);
-    detail::ControlStorageAccess::set_type_focus_ring(*this, !multiline_ || read_only);
+    set_type_focus_ring(!multiline_ || read_only);
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -315,7 +315,7 @@ void ContentTextEditor::set_multiline(bool multiline) {
     (*editing_).set_multiline(multiline);
     // The caret of an editable text page shows the focus; the ring marks the
     // others.
-    detail::ControlStorageAccess::set_type_focus_ring(*this, !multiline || (*editing_).read_only());
+    set_type_focus_ring(!multiline || (*editing_).read_only());
     invalidate(Dirty::semantics);
 }
 

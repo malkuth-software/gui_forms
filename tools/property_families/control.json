@@ -726,7 +726,7 @@
       "capability": "ShowFocusRing",
       "value": "bool",
       "initial": null,
-      "comment": "Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, a composite reads its edit part's value and any other control its type's: false for a RasterCanvas and for an editable text editor of several lines, true for the rest.",
+      "comment": "Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, the type's value: false for a RasterCanvas and for an editable text editor of several lines, true for the rest. A composite is ringed only if it and its edit part both say yes.",
       "getter": null,
       "setter": null,
       "clear": null,
@@ -739,7 +739,7 @@
       "sample": "false",
       "storage": "view",
       "hand": [
-        "a view: the program's value, when written, stands over the type's (ControlStorageAccess::set_type_focus_ring); reset_property gives the type's back"
+        "a view: the program's value, when written, stands over the type's (Control::set_type_focus_ring); reset_property gives the type's back"
       ]
     },
     {

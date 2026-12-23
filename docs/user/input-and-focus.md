@@ -306,26 +306,23 @@ part, or its client rectangle when the control declares none.
   framebuffer, a sub-surface) paints the ring there too, still at full gold.
 - **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
   ring. Forced high contrast draws the palette's focus colour, solid and still.
-- **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`). Navigation
-  shows the cue: a key that moves focus to another control or to another item inside the
-  focused one, Tab and F6, and a semantic focus action. Any other key, such as a letter
-  typed or a modifier pressed, leaves the cue as it is. A primary pointer press hides it.
-- **Only around Tab stops.** A control whose `tab_stop` is false gets no ring, however
-  it took focus. Show me (`point_out`) rings any control.
-- **Unless the control says no.** `show_focus_ring` says whether the ring marks the
-  control. False takes away the ring and nothing else: the control keeps its focus, its
-  place in the Tab order, its keys, its focus notifications and states, and what
+- **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
+  and semantic navigation show it; a primary-pointer focus does not.
+- **Unless the control says no.** `show_focus_ring` alone says whether the ring marks
+  the control. False takes away the ring and nothing else: the control keeps its focus,
+  its place in the Tab order, its keys, its focus notifications and states, and what
   accessibility reports. Each type starts with its own value, true for most:
 
   | Control | `show_focus_ring` until it is written |
   | --- | --- |
   | `RasterCanvas` | false |
   | `RichTextBox`, and `TextBox` and `ContentTextEditor` of several lines | false while the text can be edited, where the caret shows the focus; true while read-only |
-  | A composite, such as a `ComboBox` | its edit part's value |
   | Any other | true |
 
-  A value a program writes stands, whatever the type's, and
-  `reset_property("show_focus_ring")` gives the type's back.
+  A composite, such as a `ComboBox`, is ringed only if it and its edit part both say
+  yes. A value a program writes stands, whatever the type's, and
+  `reset_property("show_focus_ring")` gives the type's back. Show me (`point_out`)
+  rings any control.
 
 Window captures (`capture_window`) include the ring as the screen shows it. A control
 capture (`capture_control`, `snapshot_control`) is the control's own paint: it has the

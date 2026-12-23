@@ -151,9 +151,9 @@ show_focus_ring : default ``true``
     It changes the ring only: focus, Tab order, keys, `on_focus_cue_changed`,
     focus states and accessibility stay the same. A `RasterCanvas` starts
     with false, and so does a text editor of several lines while its text can
-    be edited; a composite reads its edit part's value. A written value
-    stands over these until `reset_property` drops it. A control with
-    `tab_stop` false gets no ring either way.
+    be edited. A composite is ringed only if it and its edit part both say
+    yes. A written value stands over these until `reset_property` drops it.
+    It alone decides the ring: `tab_stop` plays no part.
 tab_index : default ``0``
     The order of Tab traversal among siblings. Ties keep child order; the
     traversal visits a control before its children.

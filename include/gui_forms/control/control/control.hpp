@@ -1810,6 +1810,10 @@ public:
         std::size_t item) const;
 
 protected:
+    // The value show_focus_ring has until a program writes one: true unless
+    // the type says otherwise (RasterCanvas, an editable text editor of
+    // several lines). A written value stands over it.
+    void set_type_focus_ring(bool shown);
     // The surface's facts as the segment that indexes this control holds
     // them (its header, tracker::SurfaceFacts): the same answers in a window
     // and in a sub-surface, where window() is null. While no segment
@@ -2473,7 +2477,6 @@ private:
     [[nodiscard]] bool read_view(const decltype(show_focus_ring)& cell) const;
     // Stores the program's value, or drops it (none).
     void author_focus_ring(stxlib::Optional<bool> value);
-    void set_type_focus_ring(bool shown);
     void focus_ring_value_changed();
     void write_view(const decltype(double_buffered)& cell, bool incoming);
     [[nodiscard]] bool read_view(const decltype(double_buffered)& cell) const;

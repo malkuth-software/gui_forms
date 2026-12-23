@@ -32,10 +32,6 @@ A key travels through eight steps, from `key_state_changed` to dialog keys and T
 traversal. The sequence and the arguments each step sees are in
 [GUI.Forms input and focus: key events](input-and-focus.md#key-events).
 
-The keyboard focus cue shows when the key navigates: before focus moves to another
-control, before Tab or F6 traversal, or after the route when another item inside the
-focused control is focused. A key that does none of these leaves the cue as it is.
-
 ## One primary press and release
 
 A press arrives as `route_pointer` with `PointerAction::down`:

@@ -144,7 +144,7 @@ RichTextBox::RichTextBox(StableId stable_id, std::string_view markdown)
     Panel::auto_scroll = true;
     // The caret of an editable text page shows the focus; the ring marks a
     // read-only one.
-    detail::ControlStorageAccess::set_type_focus_ring(*this, false);
+    set_type_focus_ring(false);
     reparse();
     heading_menu_ = std::make_unique<ContextMenu>(std::string((*this).stable_id().value()) + ".heading-menu");
     heading_invoked_ = (*heading_menu_).item_invoked().subscribe(
@@ -267,7 +267,7 @@ void RichTextBox::write_view(const decltype(read_only)&, bool incoming) {
         return;
     }
     (*editing_).set_read_only(incoming);
-    detail::ControlStorageAccess::set_type_focus_ring(*this, incoming);
+    set_type_focus_ring(incoming);
     invalidate(Dirty::paint | Dirty::semantics);
     on_read_only_changed();
 }

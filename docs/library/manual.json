@@ -7961,7 +7961,7 @@
       "declaration_header": "include/gui_forms/control/control_capabilities/control_capabilities.hpp",
       "methods": {
         "assign": "Runs the write `(*control).show_focus_ring = value`: the declaring control stores the value over its type's own, and a changed value places the window's focus ring again; the cell keeps no copy.",
-        "read": "Runs the read `(*control).show_focus_ring.read()` and returns the written value, or, until one is written, the edit part's for a composite and the type's own for any other control."
+        "read": "Runs the read `(*control).show_focus_ring.read()` and returns the written value, or, until one is written, the type's own."
       }
     },
     "TabIndexCapability": {

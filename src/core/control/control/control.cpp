@@ -3709,23 +3709,7 @@ void Control::write_view(const decltype(show_focus_ring)&, bool incoming) {
 }
 
 bool Control::read_view(const decltype(show_focus_ring)&) const {
-    // Focus given to a composite lies in its edit part, whose value it reads
-    // until it has its own.
-    const Control* holder = this;
-    Ptr part{};
-    for (std::size_t depth = 0U; depth < SurfaceRoot::focus_target_depth; ++depth) {
-        if ((*holder).authored_focus_ring_.present()) {
-            break;
-        }
-        Ptr inner = (*holder).focus_target();
-        if (!inner) {
-            break;
-        }
-        part = std::move(inner);
-        holder = part.get();
-    }
-    const bool shown = (*holder).authored_focus_ring_.present() ? *(*holder).authored_focus_ring_.value()
-                                                               : (*holder).type_focus_ring_;
+    const bool shown = authored_focus_ring_.present() ? *authored_focus_ring_.value() : type_focus_ring_;
     return shown;
 }
 

@@ -588,7 +588,7 @@ struct FocusableCapability {
     }
 };
 
-// Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, a composite reads its edit part's value and any other control its type's: false for a RasterCanvas and for an editable text editor of several lines, true for the rest.
+// Whether the window's focus ring marks the control while it shows focus. It changes the ring only: focus, Tab order, keys, focus states and accessibility stay the same. Until a program writes it, the type's value: false for a RasterCanvas and for an editable text editor of several lines, true for the rest. A composite is ringed only if it and its edit part both say yes.
 template <typename Declaring>
 struct ShowFocusRingCapability {
     PropertyView<bool, ShowFocusRingCapability<Declaring>> show_focus_ring;
