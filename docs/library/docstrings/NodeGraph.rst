@@ -46,7 +46,8 @@ undo_limits
     default. When a new step passes either limit the oldest steps are
     dropped, except the newest, which always stays. `maximum_steps` 0 turns
     recording off and empties the log. `set_undo_limits` discards the redo
-    steps, applies the new bound and reserves the step table.
+    steps, applies the new bound at once, also while a group is open, and
+    reserves the step table.
 undo_steps
     The number of steps `undo` can revert.
 redo_steps
