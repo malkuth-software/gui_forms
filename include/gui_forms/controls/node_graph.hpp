@@ -422,6 +422,13 @@ public:
     [[nodiscard]] std::size_t undo_steps() const noexcept { return applied_steps_ - first_step_; }
     [[nodiscard]] std::size_t redo_steps() const noexcept { return steps_.size() - applied_steps_; }
     [[nodiscard]] std::size_t undo_bytes() const noexcept { return undo_bytes_; }
+    // The steps formed since the graph was made, less those a rollback took
+    // back: one more each time an operation, or the first operation of a
+    // group, forms a step undo can reach. The bound dropping old steps,
+    // undo, redo, clear_undo and load leave it as it is. A consumer that
+    // keeps a list of its own beside the log reads from it how many steps a
+    // change formed, and from undo_steps how many the bound dropped.
+    [[nodiscard]] std::uint64_t formed_steps() const noexcept { return formed_steps_; }
 
     // -- documents ----------------------------------------------------------------
     // The document, version 1, as save writes it (the canonical form): ASCII
@@ -628,6 +635,7 @@ private:
     std::size_t live_nodes_{};
     std::size_t live_links_{};
     std::uint64_t revision_{1U};
+    std::uint64_t formed_steps_{};
     std::uint64_t lamp_revision_{1U};
 
     // The undo log. Steps [first_step_, applied_steps_) can be undone and
