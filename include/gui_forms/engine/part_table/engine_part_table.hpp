@@ -364,6 +364,9 @@ struct GUI_FORMS_API EnginePartRecord final {
     // The part's assembled material, made the first time a material
     // primitive draws the part with a material field a rule sets (EC1).
     std::unique_ptr<AssembledPartMaterial> assembled_material{};
+    // The paints of the part answered from its cached raster, over the
+    // record's life: its share of RasterCacheStatistics::hits.
+    std::uint64_t raster_hits{};
     // The record's current raster generation; invalidate_raster advances it.
     std::uint64_t generation{1U};
 };

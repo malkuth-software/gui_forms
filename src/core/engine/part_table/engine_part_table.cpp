@@ -1612,6 +1612,7 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
             part.generator_memo.reset();
         }
         statistics_.hits = statistics_.hits + 1U;
+        part.raster_hits = part.raster_hits + 1U;
         return PartRasterResult{(*part.cached).raster, PartRasterStatus::cached};
     }
     // The cache record is made once per part, before anything is drawn, so
