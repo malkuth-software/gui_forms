@@ -3992,23 +3992,6 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 endif()
 
-# The test cache's description, after the last target (cmake/TestCache.cmake).
-gui_forms_describe_test_cache()
-
-# GUI.Forms' own demo and demonstrator programs (every executable that runs
-# its window through a desktop host library, the Gallery included) put their
-# C++ allocations on STXlib's allocator (owner, 2026-11-24). Under a
-# sanitizer the replacement leaves itself out, so the toolchain's operator new
-# stays (program_allocator_replacement.cpp).
-get_property(_gf_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
-foreach(_gf_target IN LISTS _gf_targets)
-    get_target_property(_gf_type ${_gf_target} TYPE)
-    get_target_property(_gf_links ${_gf_target} LINK_LIBRARIES)
-    if(_gf_type STREQUAL "EXECUTABLE" AND _gf_links MATCHES "(^|;)gui_forms_host_(macos|linux|windows)(;|$)")
-        gui_forms_use_library_allocator(${_gf_target})
-    endif()
-endforeach()
-
 # GUIForms::Guest (cmake/Guest.cmake, docs/user/guest-ui.md): GUI.Forms as a
 # guest UI, a static library an embedder links into its own module with
 # gui_forms_guest_module. It holds GuestSurface and the module's guest
@@ -4041,6 +4024,23 @@ if(GUI_FORMS_GUEST)
         PUBLIC ${_gf_guest_host} gui_forms_controls gui_forms_skia gui_forms_core GUIForms::Threading
                stxlib::state)
 endif()
+
+# The test cache's description, after the last target (cmake/TestCache.cmake).
+gui_forms_describe_test_cache()
+
+# GUI.Forms' own demo and demonstrator programs (every executable that runs
+# its window through a desktop host library, the Gallery included) put their
+# C++ allocations on STXlib's allocator (owner, 2026-11-24). Under a
+# sanitizer the replacement leaves itself out, so the toolchain's operator new
+# stays (program_allocator_replacement.cpp).
+get_property(_gf_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(_gf_target IN LISTS _gf_targets)
+    get_target_property(_gf_type ${_gf_target} TYPE)
+    get_target_property(_gf_links ${_gf_target} LINK_LIBRARIES)
+    if(_gf_type STREQUAL "EXECUTABLE" AND _gf_links MATCHES "(^|;)gui_forms_host_(macos|linux|windows)(;|$)")
+        gui_forms_use_library_allocator(${_gf_target})
+    endif()
+endforeach()
 
 # The demonstrators: every program that runs its window through a desktop host
 # library directly (host::run_macos, run_windows, run_linux). tools/ci_build.py
