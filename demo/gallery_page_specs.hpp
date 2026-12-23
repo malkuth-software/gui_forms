@@ -1,7 +1,9 @@
 #pragma once
 
-// The GUI.Forms Gallery's page list. Every page has a stable kebab-case id:
-// its navigation row is "gallery.page.<id>" and its retained surface is
+// The Gallery's page tables, one for each program that shows it: GUI.Forms
+// Controls and GUI.Forms Graphics (gallery.hpp, GalleryProgram). A page is in
+// one table. Every page has a stable kebab-case id, unique across both: its
+// navigation row is "gallery.page.<id>" and its retained surface is
 // "gallery.surface.<id>", so tests and the automation probe can address pages
 // without knowing their position. Navigation groups are derived from the
 // control registry (gallery_catalog.hpp): a page sits under the catalog
@@ -34,19 +36,11 @@ inline constexpr std::string_view navigation_id_prefix = "gallery.page.";
 inline constexpr std::string_view surface_id_prefix = "gallery.surface.";
 inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
-// Whether the four bridge panels are in the Gallery: the build sets it with
-// GUIForms::A661 (GUI_FORMS_BUILD_A661), whose importer the panels' ARINC
-// 661 halves need; without it the other pages are unchanged.
-#ifndef GUI_FORMS_GALLERY_BRIDGE_PANELS
-#define GUI_FORMS_GALLERY_BRIDGE_PANELS 1
-#endif
-inline constexpr bool gallery_has_bridge_panels = GUI_FORMS_GALLERY_BRIDGE_PANELS != 0;
-inline constexpr std::array<std::string_view, 4> gallery_bridge_panel_pages{
-    "avionics-panel", "naval-panel", "radio-panel", "engine-room-panel"};
-
-// Form-document pages first (their content is declared in gallery.form), then the
-// pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 68U> gallery_pages {{
+// The Controls program's pages: the control set. The accessibility walks and
+// the Gallery-wide statistics run over this table, so what they state is
+// true of every control it shows. The form-document pages come first (their
+// content is declared in demo/gallery_form_pages.form).
+inline constexpr std::array<GalleryPageSpec, 39U> gallery_controls_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -56,32 +50,8 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"retained-rows", "Retained rows",
      "Form-document ListBox subclass with exclusive selection over stable row IDs and a typed copy drop target (an application type) that adds a row for each dropped file, text or data item.",
      false, "Selection from a list"},
-    {"instrument", "Custom instrument",
-     "Form-document custom control (a UserControl application type) on a paint-gated 30 fps animation timer.",
-     false, "Drawing"},
     {"control-spectrum", "Control spectrum",
      "Stock button family: default, disabled, visual styles, image list, check and radio indicators.",
-     false, "Commands"},
-    {"snapshot-studio", "Snapshot studio",
-     "Browse an in-memory version history, compare previews and restore a copy with the ribbon.",
-     false, "Commands"},
-    {"playback-desk", "Playback desk",
-     "Select an input and adjust its gain and balance. The meters show the mix without opening an audio device.",
-     false, "Commands"},
-    {"print-workshop", "Print workshop",
-     "Preview a booklet, change page ranges and count sheets. Print jobs stay in memory.",
-     false, "Commands"},
-    {"open-file", "Open file",
-     "Browse a sample library, filter by name or kind and open a document without reading the disk.",
-     false, "Commands"},
-    {"mail-desk", "Mail desk",
-     "Search the inbox, move messages between folders and keep a reply with each conversation. Everything stays in memory.",
-     false, "Commands"},
-    {"picture-properties", "Picture properties",
-     "Inspect a picture, resize a proof and edit its catalog entry. Each picture keeps its own settings.",
-     false, "Commands"},
-    {"editor-preferences", "Editor preferences",
-     "Try editing options on a live document. Apply keeps them for this session and Revert recalls the last settings.",
      false, "Commands"},
     {"ranges-and-progress", "Ranges and progress",
      "Sliders, progress bars and scroll bars sharing one retained value.",
@@ -89,9 +59,6 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"containers-and-focus", "Containers and focus",
      "Container controls, split containers, focus scopes and a docked workspace.",
      false, "Grouping"},
-    {"animation-laboratory", "Animation laboratory",
-     "Easing preview and animated progress under the motion policy.",
-     true, "Diagnostics"},
     {"states-and-diagnostics", "States and diagnostics",
      "Enabled, visible and busy states beside the live MetricsView and UI dispatcher.",
      true, "Diagnostics"},
@@ -137,7 +104,6 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"docking-panels", "Docking panels",
      "Every docking operation driven on one DockWorkspace: docking to each side, tabbed groups, floating, auto-hide flyouts, side restrictions, splitters, closing and reopening, saved layouts, keys and MCP reachability.",
      false, "Layout"},
-    // Pages added for the registry records the migrated Showcase did not demonstrate.
     {"commands-and-menus", "Commands and menus",
      "CommandBar, DropDownButton, MenuStrip and ContextMenu driven by shared Commands.",
      false, "Menus and commands"},
@@ -156,9 +122,6 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"anchored-overlays", "Anchored overlays",
      "AnchoredOverlayLayer placement, flipping and dismissal.",
      false, "Dialogs and overlays"},
-    {"live-surfaces", "Live surfaces",
-     "LiveSurface publication, damage-limited presentation and reconfigure.",
-     false, "Drawing"},
     {"typography-and-inspection", "Typography and inspection",
      "TypographySpecimen and the VisualInspectorView overlay.",
      true, "Diagnostics"},
@@ -180,14 +143,41 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"spinners-and-rings", "Spinners and rings",
      "Spinner at three sizes and ProgressRing determinate and indeterminate, on the motion clock and still under reduced motion.",
      false, "Information display"},
-    {"instruments", "Instruments",
-     "SevenSegmentDisplay readouts, LinearGauge and RadialGauge with scale marks and alarms, and a Dial driving a readout and a gauge.",
-     false, "Information display"},
     {"guided-tasks", "Guided tasks",
      "A Wizard with a gated page and a StepIndicator, a multi-column LookupComboBox, a Callout, an in-window ModalLayer and an AboutDialog.",
      false, "Dialogs and overlays"},
     {"help-book", "Help book",
      "Help on the program's own records: the viewer, docked beside its contents, index and search, Show me and a paper popup.",
+     false, "Information display"},
+    {"composite-controls", "Composite controls",
+     "TogglePill and CardWithAction written as .control documents, generated at build time and placed by a form that fills the card's slot.",
+     false, "Components"},
+    {"controls-inspection", "Controls inspection",
+     "Every stock control at rest in a fixed labeled grid of states, drawn by the window's theme alone.",
+     true, "Diagnostics"},
+    // The parts that take presses outside what they draw, and those small
+    // for a finger, in a mail window (owner, 2026-12-15).
+    {"hit-areas", "Hit areas",
+     "A mail window's seams, column dividers, expanders, check box and small buttons, tried with and without "
+     "their hit slop, with their hit areas and touch padding outlined.",
+     true, "Diagnostics"},
+}};
+
+// The Graphics program's pages: the graphics engine, the live surfaces and
+// the instruments, meters and marks drawn with them. Their page tests and the
+// engine's own cover them; no Gallery-wide statistic counts them.
+inline constexpr std::array<GalleryPageSpec, 15U> gallery_graphics_pages {{
+    {"instrument", "Custom instrument",
+     "Form-document custom control (a UserControl application type) on a paint-gated 30 fps animation timer.",
+     false, "Drawing"},
+    {"animation-laboratory", "Animation laboratory",
+     "Easing preview and animated progress under the motion policy.",
+     true, "Diagnostics"},
+    {"live-surfaces", "Live surfaces",
+     "LiveSurface publication, damage-limited presentation and reconfigure.",
+     false, "Drawing"},
+    {"instruments", "Instruments",
+     "SevenSegmentDisplay readouts, LinearGauge and RadialGauge with scale marks and alarms, and a Dial driving a readout and a gauge.",
      false, "Information display"},
     {"industrial-surfaces", "Industrial surfaces",
      "Paint and metal finishes per device pixel, lamps lit from baked light planes, and the industrial theme over GOST paints.",
@@ -195,56 +185,9 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"node-graphs", "Node graphs",
      "A NodeCanvas over a small fixed graph: nodes, ports, a lamp and links on the theme's canvas look, with selection, moves, links and undo.",
      false, "Drawing"},
-    {"composite-controls", "Composite controls",
-     "TogglePill and CardWithAction written as .control documents, generated at build time and placed by a form that fills the card's slot.",
-     false, "Components"},
-    // The four bridge panels: OpenBridge-style composites (demo/bridge/
-    // controls) and ARINC 661 widgets imported from definition files on one
-    // page each, under the Lodestar theme (demo/themes/lodestar).
-#if GUI_FORMS_GALLERY_BRIDGE_PANELS
-    {"avionics-panel", "Avionics panel",
-     "A flight deck panel in the OpenBridge and ARINC 661 styles: heading, attitude, air data, an engine gauge, mode keys and an alert.",
-     false, "Information display"},
-    {"naval-panel", "Naval panel",
-     "A ship's conning panel in the OpenBridge and ARINC 661 styles: heading, rudder, rate of turn, propeller levers, brilliance and an alert.",
-     false, "Information display"},
-    {"radio-panel", "Radio panel",
-     "A radio management panel in the OpenBridge and ARINC 661 styles: channels with active and standby frequencies, receive keys and an alert.",
-     false, "Information display"},
-    {"engine-room-panel", "Engine room panel",
-     "An engine control room panel in the OpenBridge and ARINC 661 styles: the engine lever, gauges, pumps and valves, tanks and alerts.",
-     false, "Information display"},
-#endif
-    {"controls-inspection", "Controls inspection",
-     "Every stock control at rest in a fixed labeled grid of states, drawn by the window's theme alone.",
-     true, "Diagnostics"},
-    // The DevExpress "demo only" takes (notes: planning/audits/
-    // DEVEXPRESS_OVERKILL_SURVEY_2026-11-22.md), composed from stock parts.
-    {"lookups-and-pickers", "Lookups and pickers",
-     "A zoom slider, a duration box, a date range, grid and tree lookups in popups, and a star rating, composed from stock controls.",
-     false, "Value setting"},
-    {"media-and-motion", "Media and motion",
-     "An image slider, a thumbnail gallery, scene transitions and a carousel on DrawingSurface, moved by Timers and still under reduced motion.",
-     false, "Drawing"},
-    {"navigation-patterns", "Navigation patterns",
-     "An accordion, a drawer, a guided tour, a floating mini toolbar, command search and a radial menu, composed from stock controls.",
-     false, "Menus and commands"},
-    {"dashboard-pieces", "Dashboard pieces",
-     "A widget view, a treemap, a bar gauge and a card view whose cards come from an editable markup template.",
-     false, "Information display"},
     {"lcd-panes", "LCD panes",
      "A reflective dot-matrix pane and a needle gauge on one pearly film, in GUI.Theme: the lamp off and on, each lamp mode, and the gauge at several values.",
      false, "Information display"},
-    {"authoring-pieces", "Authoring pieces",
-     "A vector field scrubbed as one, a checkbox sweep, a pie menu, a color ramp, a curve editor and other authoring controls, composed from stock parts.",
-     false, "Value setting"},
-    {"workspaces-and-themes", "Workspaces and themes",
-     "Named docking workspaces, a live-preview theme gallery and a streaming chat panel that points to the chat stress demonstrator.",
-     false, "Layout"},
-    {"ui-templates", "UI templates",
-     "Sign-in, settings, record and dashboard screens written as form documents, ready to copy into an application.",
-     false, "Components"},
-    // The graphics engine's exhibits and the chart marks.
     {"graphics-polygons", "Moving polygons",
      "Polygons orbiting and turning on a LiveSurface: each frame sets transforms, the engine repairs old and new bounds in a recycled buffer.",
      false, "Drawing"},
@@ -269,17 +212,17 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     {"chart-marks", "Candlestick, radar, Sankey",
      "Three chart marks as PlotView series, with the plot's axes, pan, zoom, fit and theme.",
      false, "Drawing"},
-    // The parts that take presses outside what they draw, and those small
-    // for a finger, in a mail window (owner, 2026-12-15).
-    {"hit-areas", "Hit areas",
-     "A mail window's seams, column dividers, expanders, check box and small buttons, tried with and without "
-     "their hit slop, with their hit areas and touch padding outlined.",
-     true, "Diagnostics"},
 }};
 
+// The page of either table with this id, or null.
 [[nodiscard]] constexpr const GalleryPageSpec* find_gallery_page(std::string_view id) noexcept
 {
-    for (const GalleryPageSpec& page : gallery_pages) {
+    for (const GalleryPageSpec& page : gallery_controls_pages) {
+        if (page.id == id) {
+            return &page;
+        }
+    }
+    for (const GalleryPageSpec& page : gallery_graphics_pages) {
         if (page.id == id) {
             return &page;
         }
@@ -325,17 +268,14 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     return best;
 }
 
-[[nodiscard]] consteval bool gallery_page_ids_are_unique()
+// Whether every page of `pages` is complete and is the one its id finds: a
+// repeated id, in one table or across the two, finds the first.
+template <std::size_t Count>
+[[nodiscard]] consteval bool page_ids_are_unique(const std::array<GalleryPageSpec, Count>& pages)
 {
-    for (std::size_t left = 0; left < gallery_pages.size(); ++left) {
-        if (gallery_pages[left].id.empty() || gallery_pages[left].title.empty() ||
-            gallery_pages[left].summary.empty()) {
+    for (const GalleryPageSpec& page : pages) {
+        if (page.id.empty() || page.title.empty() || page.summary.empty() || find_gallery_page(page.id) != &page) {
             return false;
-        }
-        for (std::size_t right = left + 1; right < gallery_pages.size(); ++right) {
-            if (gallery_pages[left].id == gallery_pages[right].id) {
-                return false;
-            }
         }
     }
     return true;
@@ -351,9 +291,10 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     return true;
 }
 
-[[nodiscard]] consteval bool fallback_categories_resolve()
+template <std::size_t Count>
+[[nodiscard]] consteval bool fallback_categories_resolve(const std::array<GalleryPageSpec, Count>& pages)
 {
-    for (const GalleryPageSpec& page : gallery_pages) {
+    for (const GalleryPageSpec& page : pages) {
         bool found = false;
         for (const std::string_view category : catalog_categories) {
             found = found || category == page.fallback_category;
@@ -365,8 +306,10 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 72U : 6
     return true;
 }
 
-static_assert(gallery_page_ids_are_unique());
+static_assert(page_ids_are_unique(gallery_controls_pages));
+static_assert(page_ids_are_unique(gallery_graphics_pages));
 static_assert(catalog_pages_resolve());
-static_assert(fallback_categories_resolve());
+static_assert(fallback_categories_resolve(gallery_controls_pages));
+static_assert(fallback_categories_resolve(gallery_graphics_pages));
 
 }  // namespace gui_forms::gallery

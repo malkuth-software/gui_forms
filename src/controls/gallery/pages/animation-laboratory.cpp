@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms_demo/easing_preview.hpp"
 
 #include "animation-laboratory_form.hpp"
 
@@ -10,7 +11,8 @@ namespace gui_forms::gallery::pages {
 // the motion-policy group), the board's tracks, the pause Command its button
 // binds, and the reduced-motion Value its check box binds. Both feed the
 // shell-wide MotionPolicy retained in PageContext, which the status strip's
-// "Live animation" gate also drives.
+// "Live animation" gate also drives; the board and the button follow it
+// (motion_policy_changed).
 class AnimationPage final : public gui_forms::Component {
 public:
     AnimationPage(const std::shared_ptr<Surface>& body,
@@ -20,6 +22,7 @@ private:
     void mount_document(const std::shared_ptr<Surface>& body);
     void on_pause();
     void on_reduced_changed(bool reduced);
+    void on_motion_policy(MotionPolicy policy);
 
     // Owns the document's controls; the shell's page body holds them too once
     // mount_document() has moved them there.
@@ -35,7 +38,7 @@ AnimationPage::AnimationPage(const std::shared_ptr<Surface>& body,
     document_.initialize_component(*this);
     mount_document(body);
 
-    EasingBoard& easing = *document_.gallery_animation_easing;
+    EasingPreview& easing = *document_.gallery_animation_easing;
     easing.set_tracks({
         {EasingCurve::linear, "Linear", accent},
         {EasingCurve::ease_in, "Ease in", accent},
@@ -46,16 +49,17 @@ AnimationPage::AnimationPage(const std::shared_ptr<Surface>& body,
         {EasingCurve::bounce_out, "Bounce", orange},
         {EasingCurve::elastic_out, "Elastic", orange},
     });
-    (*context).easing = document_.gallery_animation_easing;
 
     pause_.set_text("Pause motion");
     pause_.set_description("Pause or resume the retained animation surfaces");
     (*document_.gallery_animation_pause).bind(pause_);
-    (*context).motion_pause = document_.gallery_animation_pause;
     on(pause_.invoked(), *this, &AnimationPage::on_pause);
 
     (*document_.gallery_animation_reduced).bind(reduced_);
     on(reduced_.changed(), *this, &AnimationPage::on_reduced_changed);
+
+    on_motion_policy((*context).motion_policy());
+    on((*context).motion_policy_changed, *this, &AnimationPage::on_motion_policy);
 }
 
 void AnimationPage::mount_document(const std::shared_ptr<Surface>& body) {
@@ -83,6 +87,17 @@ void AnimationPage::on_reduced_changed(const bool reduced) {
     }
     (*context).reduced_motion = reduced;
     (*context).apply_motion_policy();
+}
+
+void AnimationPage::on_motion_policy(const MotionPolicy policy) {
+    (*document_.gallery_animation_easing).motion_policy = policy;
+    Button& pause = *document_.gallery_animation_pause;
+    pause.enabled = policy.enabled;
+    if (!policy.enabled) {
+        pause.text = "Motion disabled";
+    } else {
+        pause.text = policy.paused ? "Resume motion" : "Pause motion";
+    }
 }
 
 void add_animation(const std::shared_ptr<Surface>& page,

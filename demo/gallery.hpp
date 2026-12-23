@@ -16,7 +16,40 @@ namespace gui_forms::gallery {
 // `--size`/`capture_size`.
 inline constexpr Size gallery_default_size {1280.0, 820.0};
 inline constexpr Size gallery_minimum_size {980.0, 680.0};
-inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
+
+// What a program shows: its name, its page table, its page builders and
+// what it adds to the shell (src/controls/gallery/program_pages.hpp).
+struct GalleryProgramPages;
+
+// One of the two programs the Gallery's shell serves. GUI.Forms Controls
+// shows the control set, page by page; GUI.Forms Graphics shows the graphics
+// engine, the live surfaces and the instruments drawn with them. Each
+// program is a named constant that its own library defines, so a program
+// links the pages of the one it names and no others:
+//   GalleryProgram::controls  in GUIForms::GalleryControls
+//   GalleryProgram::graphics  in GUIForms::GalleryGraphics
+// A value names its program for the life of the process. It is a run-time
+// value: neither a constant expression nor a switch label.
+class GalleryProgram final {
+public:
+    static const GalleryProgram controls;
+    static const GalleryProgram graphics;
+
+    // `pages` is static data of the program's library.
+    explicit constexpr GalleryProgram(const GalleryProgramPages& pages GUI_FORMS_LIFETIMEBOUND) noexcept
+        : pages_(&pages) {}
+
+    // lifetimebound: none, the pages are static
+    [[nodiscard]] constexpr const GalleryProgramPages& pages() const noexcept { return *pages_; }
+
+private:
+    const GalleryProgramPages* pages_;
+};
+
+// The program's name, as its window title gives it: "GUI.Forms Controls" or
+// "GUI.Forms Graphics".
+// lifetimebound: none, the names are static
+[[nodiscard]] std::string_view gallery_program_name(GalleryProgram program) noexcept;
 
 // Compile the Gallery's feature classes over the selected treatment.
 // A failure returns diagnostics and leaves the installed theme alone.
@@ -29,14 +62,14 @@ inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
 // compatibility bases by name. Unknown ids have no value.
 [[nodiscard]] std::optional<ThemeBase> gallery_theme_base(std::string_view id) noexcept;
 
-// Builds the control gallery: the window generated from demo/gallery.form
+// Builds `program`'s window: the one generated from demo/gallery.form
 // (GalleryWindow, bound to its GalleryModel), its shell completed from the
-// page list (navigation derived from manifests/controls.json; the form's own
-// pages and the page builders), and the diagnostics overlay. The window
+// program's page table (navigation derived from manifests/controls.json, one
+// page from each builder), and the diagnostics overlay. The window
 // owns the model and the program state through its root, so callers own
 // only the Window. It joins the current application
 // (create_gallery_application) and takes its theme, or the process default.
-[[nodiscard]] std::unique_ptr<Window> make_gallery();
+[[nodiscard]] std::unique_ptr<Window> make_gallery(GalleryProgram program);
 
 // Hands the Gallery the run's handle to its window when the program runs
 // it as an application (Application::run): call it from the window's
@@ -52,8 +85,9 @@ inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
 // window was attached already. UI thread.
 bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle, std::string_view stable_id);
 
-// Selects a page by its stable id (see demo/gallery_pages.hpp), exactly as the
-// navigation row "gallery.page.<id>" does. Returns false for an unknown id.
+// Selects a page by its stable id (see demo/gallery_page_specs.hpp), exactly as the
+// navigation row "gallery.page.<id>" does. Returns false for an id that is not
+// one of the window's program.
 bool select_gallery_page(Window& window, std::string_view page_id);
 
 // The id of the page currently shown, or empty when `window` is not a Gallery.

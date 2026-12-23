@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../programs/controls_program.hpp"
 #include "gui_forms/background_worker/background_worker.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "gui_forms/controls/scaled_panel.hpp"
@@ -19,9 +20,10 @@ namespace gui_forms::gallery::pages {
 // Owns the timing page: the controls demo/pages/timing-and-tooltips.form
 // describes, the start/stop Commands its buttons bind, the
 // interval Value its TrackBar binds, and the retained progress/motion targets
-// the shell's UI Timer tick animates. The Timer, ToolTip, ErrorProvider and
-// HelpProvider need a Window, so the Gallery shell creates them in
-// initialize_gallery_runtime and reaches these controls through PageContext.
+// the program's UI Timer tick animates. The Timer, ToolTip, ErrorProvider and
+// HelpProvider need a Window, so the program creates them once the pages are
+// in one (ControlsProgram::start) and reaches these controls through its
+// TimingParts.
 class TimingPage final : public gui_forms::Component {
 public:
     TimingPage(const std::shared_ptr<Surface>& body,
@@ -29,8 +31,8 @@ public:
 
 private:
     void mount_document(const std::shared_ptr<Surface>& body);
-    void build_timer(PageContext& context);
-    void build_tooltips(PageContext& context);
+    void build_timer(TimingParts& timing);
+    void build_tooltips(TimingParts& timing);
     void build_worker();
     void on_run_work();
     void on_cancel_work();
@@ -66,8 +68,9 @@ TimingPage::TimingPage(const std::shared_ptr<Surface>& body,
     : context_(context) {
     document_.initialize_component(*this);
     mount_document(body);
-    build_timer(*context);
-    build_tooltips(*context);
+    TimingParts& timing = controls_program(*context).timing;
+    build_timer(timing);
+    build_tooltips(timing);
     build_worker();
     on(start_.invoked(), *this, &TimingPage::on_start);
     on(stop_.invoked(), *this, &TimingPage::on_stop);
@@ -86,9 +89,9 @@ void TimingPage::mount_document(const std::shared_ptr<Surface>& body) {
     work_status_ = document_.gallery_timing_worker_status;
 }
 
-// The shell's UI Timer animates these controls; PageContext hands them over.
-void TimingPage::build_timer(PageContext& context) {
-    context.timer_status = status_;
+// The program's UI Timer animates these controls.
+void TimingPage::build_timer(TimingParts& timing) {
+    timing.status = status_;
 
     start_.set_text("Start timer");
     start_.set_description("Arm the UI Timer deadline on the window queue");
@@ -98,30 +101,25 @@ void TimingPage::build_timer(PageContext& context) {
     const std::shared_ptr<Button>& stop = document_.gallery_timing_stop;
     (*start).bind(start_);
     (*stop).bind(stop_);
-    context.timer_start = start;
-    context.timer_stop = stop;
 
     const std::shared_ptr<TrackBar>& interval = document_.gallery_timing_interval;
     (*interval).set_range(80.0, 600.0);
     (*interval).bind(interval_);
-    context.timer_interval = interval;
 
     const std::shared_ptr<ProgressBar>& progress = document_.gallery_timing_progress;
     (*progress).set_range(0.0, 100.0);
     (*progress).value = 0.0;
-    context.timer_progress = progress;
+    timing.progress = progress;
 
-    const std::shared_ptr<ScaledPanel>& motion = document_.gallery_timing_motion;
-    const std::shared_ptr<Button>& motion_target = document_.gallery_timing_motion_target;
-    context.timer_motion = motion;
-    context.timer_motion_target = motion_target;
+    timing.motion = document_.gallery_timing_motion;
+    timing.motion_target = document_.gallery_timing_motion_target;
 }
 
-void TimingPage::build_tooltips(PageContext& context) {
-    context.tooltip_disabled_target = document_.gallery_timing_tooltip_disabled;
-    context.tooltip_show_disabled = document_.gallery_timing_tooltip_show_disabled;
-    context.provider_error_target = document_.gallery_timing_provider_field;
-    context.provider_error_toggle = document_.gallery_timing_provider_toggle;
+void TimingPage::build_tooltips(TimingParts& timing) {
+    timing.disabled_target = document_.gallery_timing_tooltip_disabled;
+    timing.show_disabled = document_.gallery_timing_tooltip_show_disabled;
+    timing.error_target = document_.gallery_timing_provider_field;
+    timing.error_toggle = document_.gallery_timing_provider_toggle;
 }
 
 // A BackgroundWorker counting to 100 on a worker thread, its progress and
@@ -199,7 +197,7 @@ std::shared_ptr<Timer> TimingPage::timer() const {
     if (!context) {
         return nullptr;
     }
-    return (*context).ui_timer;
+    return controls_program(*context).timing.ui_timer;
 }
 
 void TimingPage::on_start() {

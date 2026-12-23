@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The Gallery's own pages (basics, values, retained rows, instrument).
+<!-- The Gallery's model pages (basics, values, retained rows).
    gui_forms_add_form compiles this document into the class template
    GalleryFormPagesDocument<GalleryModel>: its bindings read the model's
    Values (FD-6), so the model outlives the controls or is disposed first.
-   gallery.form-pages is a declared boundary only: the shell
-   (src/controls/gallery_pages.cpp) takes each group from it into its page
-   body before the window shows it, so each control is attached once. The
-   form names no program code (FD-6 R6): the program arms window rules on
-   the controls (GalleryContext::attach).
+   gallery.form-pages is a declared boundary only: each page's builder
+   (src/controls/gallery/programs/controls_program.cpp) takes its group from
+   it into its page body before the window shows it, so each control is
+   attached once. The form names no program code (FD-6 R6): the program arms
+   window rules on the controls (ControlsProgram::attach).
 
-   Application types (gallery_parts.hpp, gallery_instrument.hpp):
-   gallery-lifecycle-card (user-control), gallery-collection (list-box) and
-   gallery-instrument (user-control). -->
+   Application types (gallery_parts.hpp): gallery-lifecycle-card
+   (user-control) and gallery-collection (list-box). -->
 <panel xmlns="urn:gui-forms:form:1" id="gallery.form-pages">
 
   <material-panel id="gallery.backplane"
@@ -98,11 +97,5 @@
     <gallery-collection id="gallery.collection"
         items="'Alpha channel' 'Beta channel' 'Gamma channel' 'Delta channel'"
         bounds="10 22 640 112"/>
-  </group-box>
-
-  <group-box id="gallery.instrument-group"
-      text="Custom instrument"
-      bounds="0 0 660 150">
-    <gallery-instrument id="gallery.instrument" bounds="10 22 640 118"/>
   </group-box>
 </panel>
