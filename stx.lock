@@ -126,6 +126,6 @@
 # c0c38ba takes STXlib 189f8fb: a guest's writes leave the host program's SIGPIPE alone.
 # 7458fad takes STXlib 3947096: macOS declarations for the applications built on another host.
 # 0c9c39e takes STXlib 335ff9e: the fix-5-6 ManagedThread and STXlib work.
-[stx]
+# ee1e782 takes the STXC check fixes, and STXlib 8307244: those checks and hand_out linked.
 repository = "malkuth-software/stx"
-commit = "0c9c39e14cf01532699f0d65ca3afa49d748ceb2"
+commit = "ee1e782e3082bf96fecb1b5a6406701f27ae3829"
