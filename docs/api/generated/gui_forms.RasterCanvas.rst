@@ -156,6 +156,7 @@ gui_forms::RasterCanvas
    itself is never modified.
 
    The canvas takes keyboard focus, is a tab stop and shows a crosshair cursor.
+   The window's focus ring does not mark it (``show_focus_ring`` starts false).
    It has no tools of its own: pointer input reaches the mouse raisers
    (``on_mouse_down``, ``on_mouse_move``, ``on_mouse_up``, ``on_mouse_wheel``) in a
    derived class and observers of ``pointer_observed``. Pointer positions are in window
