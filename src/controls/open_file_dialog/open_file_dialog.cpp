@@ -142,6 +142,11 @@ public:
         detail::call_out_last(dialog.dialog_ended_, raised);
     }
 
+    // The window's lifetime and the dialog's presence, for take_answer.
+    [[nodiscard]] const std::weak_ptr<detail::WindowLifetime>& window() const noexcept { return window_; }
+    [[nodiscard]] const std::weak_ptr<Presence>& presence() const noexcept { return presence_; }
+
+private:
     OpenFileDialog* dialog_;
     std::weak_ptr<Presence> presence_;
     Window* owner_;
@@ -157,7 +162,7 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
         throw std::logic_error("GUI.Forms cannot show an OpenFileDialog that is already showing");
     }
     const Receiver context(*this, owner);
-    const detail::ShowingScope showing(showing_, context.presence_);
+    const detail::ShowingScope showing(showing_, context.presence());
     std::string owner_id{};
     const Control::Ptr root = owner.root();
     if (root) {
@@ -175,7 +180,7 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
         host_request.owner_id = owner_id;
         host_request.payload = payload;
         const HostDialogResult answer = (*services).show_dialog(host_request);
-        if (context.presence_.expired()) {
+        if (context.presence().expired()) {
             return DialogResult::cancel;
         }
         bool again = false;
@@ -244,14 +249,14 @@ DialogResult OpenFileDialog::take_answer(const HostDialogResult& answer, const R
     if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) {
         return DialogResult::cancel;
     }
-    if (!is_alive() || !detail::window_alive(context.window_)) {
+    if (!is_alive() || !detail::window_alive(context.window())) {
         return DialogResult::cancel;
     }
     // The raise owns the payload's view of the answer's paths.
     const detail::BorrowScope raise;
     const std::span<const std::string> chosen((*paths).paths.data(), (*paths).paths.size());
     FileDialogOk ok{raise.lend_view(chosen), false};
-    if (!detail::call_out(detail::CallOutCaller::of(*this), file_ok_, ok) || context.presence_.expired() ||
+    if (!detail::call_out(detail::CallOutCaller::of(*this), file_ok_, ok) || context.presence().expired() ||
         !is_alive()) {
         return DialogResult::cancel;
     }
@@ -264,7 +269,7 @@ DialogResult OpenFileDialog::take_answer(const HostDialogResult& answer, const R
         return DialogResult::ok;
     }
     // A cancelled file_ok shows the dialog again, while its window lives.
-    again = detail::window_alive(context.window_);
+    again = detail::window_alive(context.window());
     return DialogResult::cancel;
 }
 

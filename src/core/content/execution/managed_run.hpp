@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace gui_forms::detail {
 
@@ -58,12 +59,12 @@ enum class ManagedLetGo : std::uint8_t {
 // (the range, a slot's pages or the thread refused by the system).
 [[nodiscard]] inline std::string start_managed_run(stxlib::ManagedThread& thread,
                                                    const stxlib::ManagedThread::Entry entry, void* const context,
-                                                   const ContentBudget budget, const char* const what) {
+                                                   const ContentBudget budget, const std::string_view what) {
     std::string result;
     const stxlib::OperationStatus started = thread.start(entry, context, managed_budget(budget));
     if (started.failed()) {
         const stxlib::ErrorRecord& error = *started.error();
-        result = what;
+        result.assign(what);
         if (error.kind() == stxlib::ErrorKind::limit_exceeded &&
             error.code() == static_cast<std::uint32_t>(stxlib::ManagedThreadFailure::no_free_slot)) {
             result += ": the program already runs as many ManagedThread runs as it can (";

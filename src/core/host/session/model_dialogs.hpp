@@ -125,7 +125,7 @@ struct ModelQuestion final {
 // that guest's alone, never the embedder's automation's or another
 // guest's. A question still goes to the scope of the call whose path asks
 // it, whoever owns it.
-inline constexpr unsigned model_question_owner_shift = 40U;
+inline constexpr std::uint32_t model_question_owner_shift = 40U;
 [[nodiscard]] constexpr std::uint64_t model_question_owner(std::uint64_t key) noexcept {
     return key >> model_question_owner_shift;
 }

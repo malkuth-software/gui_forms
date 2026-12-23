@@ -14,11 +14,11 @@ static_assert(sizeof(stxlib::ProcessHeapScope) <= 8U && alignof(stxlib::ProcessH
               "ProcessMemoryScope's storage holds STXlib's scope");
 
 ProcessMemoryScope::ProcessMemoryScope() noexcept {
-    static_cast<void>(::new (static_cast<void*>(storage_)) stxlib::ProcessHeapScope());
+    static_cast<void>(::new (static_cast<void*>(storage_.data())) stxlib::ProcessHeapScope());
 }
 
 ProcessMemoryScope::~ProcessMemoryScope() {
-    stxlib::ProcessHeapScope& held = *stxlib::storage_as<stxlib::ProcessHeapScope, 8U>(storage_);
+    stxlib::ProcessHeapScope& held = *stxlib::storage_as<stxlib::ProcessHeapScope, 8U>(storage_.data());
     held.~ProcessHeapScope();
 }
 

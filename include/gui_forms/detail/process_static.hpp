@@ -62,16 +62,13 @@ template <typename T>
 class ProcessStatic final {
 public:
     // T, value-initialized.
-    ProcessStatic() noexcept(std::is_nothrow_default_constructible_v<T>)
-        : object_((static_cast<void>(ProcessMemoryScope{}), ::new (static_cast<void*>(storage_.data())) T())) {}
+    ProcessStatic() noexcept(std::is_nothrow_default_constructible_v<T>) : object_(build(storage_)) {}
 
     // make(arguments...), built in place.
     template <typename Make, typename... Arguments>
     explicit ProcessStatic(Make&& make, Arguments&&... arguments) noexcept(
         noexcept(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)))
-        : object_((static_cast<void>(ProcessMemoryScope{}),
-                   ::new (static_cast<void*>(storage_.data()))
-                       T(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)))) {
+        : object_(build_from(storage_, std::forward<Make>(make), std::forward<Arguments>(arguments)...)) {
         static_assert(std::is_same_v<std::remove_cv_t<std::invoke_result_t<Make, Arguments...>>, std::remove_cv_t<T>>,
                       "the build returns the held type itself, so it is built in place");
     }
@@ -85,7 +82,23 @@ public:
     [[nodiscard]] T& get() const noexcept { return *object_; }
 
 private:
-    alignas(T) std::array<std::byte, sizeof(T)> storage_{};
+    using Storage = std::array<std::byte, sizeof(T)>;
+
+    // The scope covers the whole construction: what T's build takes is the process's, not a run's.
+    [[nodiscard]] static T* build(Storage& storage) noexcept(std::is_nothrow_default_constructible_v<T>) {
+        const ProcessMemoryScope scope{};
+        return ::new (static_cast<void*>(storage.data())) T();
+    }
+
+    // The scope covers the whole construction, make's call included.
+    template <typename Make, typename... Arguments>
+    [[nodiscard]] static T* build_from(Storage& storage, Make&& make, Arguments&&... arguments) noexcept(
+        noexcept(std::forward<Make>(make)(std::forward<Arguments>(arguments)...))) {
+        const ProcessMemoryScope scope{};
+        return ::new (static_cast<void*>(storage.data())) T(std::forward<Make>(make)(std::forward<Arguments>(arguments)...));
+    }
+
+    alignas(T) Storage storage_{};
     T* const object_;
 };
 

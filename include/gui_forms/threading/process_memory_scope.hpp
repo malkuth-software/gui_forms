@@ -7,6 +7,8 @@
 
 #include "gui_forms/export/application_export.hpp"
 
+#include <array>
+
 namespace gui_forms::detail {
 
 // While one is open on a ManagedThread, every allocation of that thread
@@ -25,7 +27,7 @@ public:
 
 private:
     // STXlib's scope (stxlib::ProcessHeapScope), built in place.
-    alignas(8) unsigned char storage_[8]{};
+    alignas(8) std::array<unsigned char, 8> storage_{};
 };
 
 } // namespace gui_forms::detail

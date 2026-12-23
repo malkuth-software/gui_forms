@@ -19,6 +19,8 @@
 #include <gui_forms/controls/text_box.hpp>
 #include <gui_forms/window.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -32,8 +34,8 @@ namespace gf = gui_forms;
 // A flat colour with its name beside it: the channel-order check.
 class Swatch final : public gf::Control {
 public:
-    Swatch(gf::StableId id, const gf::Color colour, std::string name)
-        : Control(std::move(id)), colour_(colour), name_(std::move(name)) {
+    Swatch(gf::StableId id, const gf::Color colour, std::string label)
+        : Control(std::move(id)), colour_(colour), name_(std::move(label)) {
         accessible_name = name_;
     }
     void on_paint(gf::Painter& painter, gf::Rect local_damage) override {
@@ -85,7 +87,7 @@ void add_sized(gf::FlexPanel& parent, const std::shared_ptr<gf::Control>& child,
 // The taps counted, shown in the status label.
 struct Counter final {
     std::shared_ptr<gf::Label> status;
-    int taps{};
+    std::uint32_t taps{};
 };
 
 struct CountTap final {
@@ -121,7 +123,7 @@ Panel make_panel() {
     const gf::Color colours[3] = {gf::Color::rgba(220, 30, 30), gf::Color::rgba(30, 170, 60),
                                   gf::Color::rgba(30, 70, 220)};
     const char* const names[3] = {"red", "green", "blue"};
-    for (int index = 0; index < 3; ++index) {
+    for (std::size_t index = 0; index < 3; ++index) {
         const std::string id = std::string("panel.swatch.") + names[index];
         add_sized(*swatches, gf::make_control<Swatch>(gf::StableId(id), colours[index], names[index]), 96.0, 64.0);
         const std::shared_ptr<gf::Label> name = gf::make_control<gf::Label>(gf::StableId(id + ".name"), names[index]);
@@ -138,7 +140,7 @@ Panel make_panel() {
     const char* const labels[3] = {"One", "Two", "Three"};
     // Stable IDs are lowercase segments (StableId's rule); the labels are not.
     const char* const ids[3] = {"one", "two", "three"};
-    for (int index = 0; index < 3; ++index) {
+    for (std::size_t index = 0; index < 3; ++index) {
         const std::shared_ptr<gf::Button> button =
             gf::make_control<gf::Button>(gf::StableId(std::string("panel.button.") + ids[index]), labels[index]);
         add_sized(*buttons, button, 160.0, 64.0);
