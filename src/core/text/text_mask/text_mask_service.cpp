@@ -1,5 +1,6 @@
 #include "text_mask_state.hpp"
 #include "../../allocation/library_memory/library_arrays.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "../../threading/start_thread.hpp"
 #include <cstddef>
@@ -172,6 +173,8 @@ TextMaskResult TextMaskService::open_session(PreparedTextWakeTarget* const wake,
         }
     }
     try {
+        // The session and its worker's state are used past the run that opens them.
+        const detail::ProcessMemoryScope process;
         const detail::MaskAllocator<detail::TextMaskSessionState> allocator(state.ledger);
         std::shared_ptr<detail::TextMaskSessionState> candidate = std::allocate_shared<detail::TextMaskSessionState>(allocator);
         detail::TextMaskSessionState& session = *candidate;
