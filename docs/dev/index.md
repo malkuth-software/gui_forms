@@ -10,6 +10,7 @@ gui_forms_tests. [Contributing](contributing.md) is the page to read first;
 |---|---|
 | [Contributing](contributing.md) | the boundaries the build enforces, the house style, the checks to run before a push, tests and evidence |
 | [Repository tools](tools.md) | every script under `tools/`, by task, with its command |
+| [Chesterton's fences](chestertons_fences.md) | why the checks exist |
 | [GUI.Forms library layers](architecture.md) | the components, the one-module rule and the boundary checks |
 | [GUI.Forms frame internals](frame-internals.md) | the parts of a frame, who owns each piece of state, which code runs when |
 | [Code map](code-map.md), [Code map statistics](code-map-statistics.md) | every C, C++ and Objective-C++ file of GUI.Forms, stx and STXlib, by size and include graph |
@@ -36,6 +37,7 @@ The engineering rules:
 
 contributing
 tools
+chestertons_fences
 architecture
 frame-internals
 code-map

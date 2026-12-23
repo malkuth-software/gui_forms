@@ -15,13 +15,17 @@ platform assumption crosses a boundary below.
   The rest of `src/host/` is platform-neutral host logic.
 - No .NET, Java, browser engine or Godot dependency in the native runtime.
 - No GPU: nothing compiles, links, probes or exposes Ganesh, Graphite, GL,
-  Vulkan, Metal, Direct3D, Dawn or WebGPU.
+  Vulkan, Metal, Direct3D, Dawn or WebGPU. The one exception is the browser
+  host (`src/surface/web/`), which puts the finished CPU-drawn picture on the
+  page with WebGL2 and renders nothing with it.
 - Skia only through the private CPU adapter in `src/render/skia/`; no Skia
   type in a public header, control API, DML, C ABI or renderer-neutral test.
 - PNG (`stx_png`) is the only image codec, behind `src/core/image/`. There are no
   third-party text dependencies: font reading, shaping, hinting, bidi, line
   breaking, script runs and Markdown are STXlib's.
 - The core is retained. No immediate-mode control API, no perpetual redraw.
+- Instrumentation can be queried as structured counters and snapshots, not
+  only read as log text.
 - The portable core and host protocol encode no AppKit, Win32, Wayland or X11
   assumption. Platform differences are reported as host capabilities.
 - Interface text draws only the bundled fonts, so it is identical on every
@@ -56,8 +60,9 @@ In practice:
 
 The `house-style` CI job in `.github/workflows/native.yml` runs the
 repository's checkers over every first-party directory and fails on any
-finding; the standard-surface census reports and never fails. Run at least
-these before you push:
+finding; the standard-surface census reports and never fails. Before you
+commit, `python3 tools/preflight.py` runs the ones that apply to the files you
+touched. Before you push, `python3 tools/preflight.py --all` runs these:
 
 ```sh
 python3 -B tools/check_house_style.py include src lab demo examples tools fuzz
