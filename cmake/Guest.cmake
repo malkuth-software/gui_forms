@@ -68,7 +68,11 @@ if(GUI_FORMS_GUEST AND NOT GUI_FORMS_GUEST_FUNCTIONS_ONLY)
     if(APPLE)
         add_compile_options(
             "$<$<COMPILE_LANGUAGE:OBJCXX>:SHELL:-include ${CMAKE_CURRENT_LIST_DIR}/../src/surface/macos/macos_objc_names.h>")
-        add_compile_definitions("$<$<COMPILE_LANGUAGE:OBJCXX>:GUI_FORMS_OBJC_PREFIX=${GUI_FORMS_OBJC_PREFIX}>")
+        # The tree's own targets. A guest module compiles the host again under
+        # its own prefix (gui_forms_guest_module), so it takes this one not at all.
+        string(CONCAT _gf_guest_tree_objcxx "$<AND:$<COMPILE_LANGUAGE:OBJCXX>,"
+                      "$<NOT:$<BOOL:$<TARGET_PROPERTY:GUI_FORMS_GUEST_MODULE>>>>")
+        add_compile_definitions("$<${_gf_guest_tree_objcxx}:GUI_FORMS_OBJC_PREFIX=${GUI_FORMS_OBJC_PREFIX}>")
     endif()
 endif()
 
@@ -101,6 +105,7 @@ function(gui_forms_guest_module target)
     # its targets (the gui_forms_tests cache).
     target_link_libraries(${target} PRIVATE gui_forms_guest)
     set_target_properties(${target} PROPERTIES
+        GUI_FORMS_GUEST_MODULE ON
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden
         OBJCXX_VISIBILITY_PRESET hidden
