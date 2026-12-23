@@ -3071,6 +3071,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     add_library(gui_forms_gallery_controls STATIC
         src/controls/gallery/programs/controls_program.cpp
         src/controls/gallery/programs/controls_fixtures.cpp
+        src/controls/gallery/raster_reuse.cpp
         ${gui_forms_gallery_controls_page_sources}
         demo/gallery_parts.cpp
     )
