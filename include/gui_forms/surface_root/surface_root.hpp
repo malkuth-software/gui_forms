@@ -114,21 +114,6 @@ GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 // finished product is written as an item, and the window's keeper.
 struct DirectPaintTarget;
 class PaintKeeper;
-// The focus ring composed at present time (SurfaceRoot::compose_focus_ring):
-// one piece of its outline (frame device pixels): the whole ring, or one
-// of its four runs.
-struct FocusRingPiece final {
-    DevicePixelRect device{};
-};
-inline constexpr std::size_t maximum_focus_ring_pieces = 4U;
-using FocusRingPieces = stxlib::InlineVector<FocusRingPiece, maximum_focus_ring_pieces>;
-// A piece's rendered pixels, where they lie and the ring's generation they
-// were rendered at.
-struct FocusRingSplashPiece final {
-    std::unique_ptr<PaintFramebuffer> pixels{};
-    DevicePixelRect device{};
-    std::uint64_t generation{};
-};
 // What an entry of the kept draw order is (DrawEntry).
 enum class DrawEntryKind : std::uint8_t {
     control,
@@ -4842,6 +4827,20 @@ private:
         WindowCornerReport corners{};
     };
     BandRecord band_{};
+    // The focus ring composed at present time (compose_focus_ring): one
+    // piece of its outline (frame device pixels), the whole ring or one of
+    // its four runs; and a piece's rendered pixels, where they lie and the
+    // ring's generation they were rendered at.
+    struct FocusRingPiece final {
+        DevicePixelRect device{};
+    };
+    static constexpr std::size_t maximum_focus_ring_pieces = 4U;
+    using FocusRingPieces = stxlib::InlineVector<FocusRingPiece, maximum_focus_ring_pieces>;
+    struct FocusRingSplashPiece final {
+        std::unique_ptr<PaintFramebuffer> pixels{};
+        DevicePixelRect device{};
+        std::uint64_t generation{};
+    };
     // The focus ring (gui-study item 26): the MCP band's sweep made small,
     // blue with gold, drawn around the focused control over everything
     // the window shows. Set only by refresh_focus_ring and
@@ -4939,7 +4938,7 @@ private:
     // The focus ring composed at present time (compose_focus_ring): its
     // outline's pieces as rendered, and the ring's generation, raised when
     // it moves or changes colour.
-    std::array<detail::FocusRingSplashPiece, detail::maximum_focus_ring_pieces> focus_ring_splash_pieces_{};
+    std::array<FocusRingSplashPiece, maximum_focus_ring_pieces> focus_ring_splash_pieces_{};
     std::uint64_t focus_ring_generation_{1};
     // Whether pieces are kept, and the scale and painter they were rendered
     // with. Released when the painter changes or the band leaves present
@@ -5912,12 +5911,12 @@ private:
     // The device rectangles that cover the shown ring's stroke in `frame`
     // at `scale`, apart from one another: the whole reach for a small ring,
     // else its four runs. Empty while no ring is composed at present time.
-    [[nodiscard]] detail::FocusRingPieces focus_ring_pieces(DevicePixelRect frame, double scale) const noexcept;
+    [[nodiscard]] FocusRingPieces focus_ring_pieces(DevicePixelRect frame, double scale) const noexcept;
     // Adds the ring's pieces to `areas`, in window logical units.
     void add_focus_ring_areas(DamageRegion& areas) const;
     // Renders `piece` into `kept` unless it is current; false when the
     // painter gives no framebuffer.
-    bool render_focus_ring_piece(detail::FocusRingSplashPiece& kept, const detail::FocusRingPiece& piece, double scale);
+    bool render_focus_ring_piece(FocusRingSplashPiece& kept, const FocusRingPiece& piece, double scale);
     void release_focus_ring_splash() noexcept;
     // Whether `position` (client coordinates) lies in the reserved band.
     [[nodiscard]] bool band_contains(Point position) const noexcept;

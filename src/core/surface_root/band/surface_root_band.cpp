@@ -1080,8 +1080,8 @@ SurfaceRoot::PresentAreas SurfaceRoot::present_areas(const double scale, const s
     }
     const DevicePixelRect frame{0, 0, static_cast<std::int32_t>(std::min<std::uint32_t>(width, 1U << 20U)),
                                 static_cast<std::int32_t>(std::min<std::uint32_t>(height, 1U << 20U))};
-    const detail::FocusRingPieces pieces = focus_ring_pieces(frame, scale);
-    for (const detail::FocusRingPiece& piece : pieces) {
+    const FocusRingPieces pieces = focus_ring_pieces(frame, scale);
+    for (const FocusRingPiece& piece : pieces) {
         static_cast<void>(areas.push(piece.device));
     }
     return areas;
@@ -1293,9 +1293,9 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
 // else. Its outline is cut into four runs that cover the stroke and little
 // of the control inside it.
 
-detail::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect frame,
+SurfaceRoot::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect frame,
                                                        const double scale) const noexcept {
-    detail::FocusRingPieces pieces{};
+    FocusRingPieces pieces{};
     if (!focus_ring_.shown || !band_composed_at_present() || !(scale > 0.0) || !std::isfinite(scale)) {
         return pieces;
     }
@@ -1306,7 +1306,7 @@ detail::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect fra
     }
     const std::int64_t pixels = static_cast<std::int64_t>(shown.right - shown.left) * (shown.bottom - shown.top);
     if (pixels <= whole_focus_ring_pixels) {
-        static_cast<void>(pieces.push(detail::FocusRingPiece{shown}));
+        static_cast<void>(pieces.push(FocusRingPiece{shown}));
         return pieces;
     }
     // How far in from the reach's edge the stroke comes along a straight
@@ -1328,7 +1328,7 @@ detail::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect fra
     for (const DevicePixelRect& run : runs) {
         const DevicePixelRect seen = device_intersection(run, frame);
         if (!device_empty(seen)) {
-            static_cast<void>(pieces.push(detail::FocusRingPiece{seen}));
+            static_cast<void>(pieces.push(FocusRingPiece{seen}));
         }
     }
     return pieces;
@@ -1338,8 +1338,8 @@ void SurfaceRoot::add_focus_ring_areas(DamageRegion& areas) const {
     constexpr std::int32_t unbounded = 1 << 20;
     const DevicePixelRect frame{0, 0, device_extent(client_extent_.width(), scale_, unbounded),
                                 device_extent(client_extent_.height(), scale_, unbounded)};
-    const detail::FocusRingPieces pieces = focus_ring_pieces(frame, scale_);
-    for (const detail::FocusRingPiece& piece : pieces) {
+    const FocusRingPieces pieces = focus_ring_pieces(frame, scale_);
+    for (const FocusRingPiece& piece : pieces) {
         // A quarter pixel inside each edge: grown outward to whole pixels,
         // the area is the piece again and never its neighbour.
         const double width = static_cast<double>(piece.device.right - piece.device.left);
@@ -1351,13 +1351,13 @@ void SurfaceRoot::add_focus_ring_areas(DamageRegion& areas) const {
 }
 
 void SurfaceRoot::release_focus_ring_splash() noexcept {
-    for (detail::FocusRingSplashPiece& piece : focus_ring_splash_pieces_) {
-        piece = detail::FocusRingSplashPiece{};
+    for (FocusRingSplashPiece& piece : focus_ring_splash_pieces_) {
+        piece = FocusRingSplashPiece{};
     }
     focus_ring_splash_ = false;
 }
 
-bool SurfaceRoot::render_focus_ring_piece(detail::FocusRingSplashPiece& kept, const detail::FocusRingPiece& piece,
+bool SurfaceRoot::render_focus_ring_piece(FocusRingSplashPiece& kept, const FocusRingPiece& piece,
                                           const double scale) {
     if (kept.pixels && kept.device == piece.device && kept.generation == focus_ring_generation_) {
         return true;
@@ -1403,7 +1403,7 @@ bool SurfaceRoot::render_focus_ring_piece(detail::FocusRingSplashPiece& kept, co
 void SurfaceRoot::compose_focus_ring(const InvalidationOverlayTarget& target, const std::int32_t origin_x,
                                      const std::int32_t origin_y, const DevicePixelRect frame, const double scale,
                                      const DevicePixelRect clip) {
-    const detail::FocusRingPieces pieces = focus_ring_pieces(frame, scale);
+    const FocusRingPieces pieces = focus_ring_pieces(frame, scale);
     if (pieces.empty() || framebuffer_painter_ == nullptr) {
         return;
     }
@@ -1417,8 +1417,8 @@ void SurfaceRoot::compose_focus_ring(const InvalidationOverlayTarget& target, co
     }
     // The pieces never overlap one another: no pixel is composed twice.
     std::size_t index = 0U;
-    for (const detail::FocusRingPiece& piece : pieces) {
-        detail::FocusRingSplashPiece& kept = focus_ring_splash_pieces_[index];
+    for (const FocusRingPiece& piece : pieces) {
+        FocusRingSplashPiece& kept = focus_ring_splash_pieces_[index];
         ++index;
         const DevicePixelRect area = device_intersection(piece.device, clip);
         if (!device_empty(area) && render_focus_ring_piece(kept, piece, scale)) {

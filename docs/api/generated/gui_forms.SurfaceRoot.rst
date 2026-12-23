@@ -129,11 +129,14 @@ gui_forms::SurfaceRoot
       **band_presented_requested** : ``bool``, read-only
          Whether the window asked, with :cpp:func:`set_band_presented <gui_forms::SurfaceRoot::set_band_presented>`, for its outer band
          to be composed by the host at present time instead of painted into the
-         raster. :cpp:func:`band_presented <gui_forms::SurfaceRoot::band_presented>` tells whether that is in force: it needs a
+         raster. The focus ring is composed there with it. :cpp:func:`band_presented <gui_forms::SurfaceRoot::band_presented>` tells whether that is in force: it needs a
          framebuffer painter.
 
       **band_presented** : ``bool``
-         Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+         Whether the band is composed at present time now and draws anything. UI thread.
+
+      **composes_at_present** : ``bool``, read-only
+         Whether a present composes anything over the raster now: the band (band_presented) or the focus ring, which is composed wherever the band would be. The host then composes (compose_band) every present that reaches present_areas. UI thread.
 
       **draw_trace_limit** : ``std::size_t``, read-only
          The frames the trace keeps; 0 while it is off.
@@ -667,7 +670,7 @@ gui_forms::SurfaceRoot
       * - :cpp:func:`note_overlay_redraw <gui_forms::SurfaceRoot::note_overlay_redraw>`
         - Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on.
       * - :cpp:func:`take_band_presentation <gui_forms::SurfaceRoot::take_band_presentation>`
-        - The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing).
+        - The areas the band or the focus ring changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, composed while composes_at_present() (without it, once nothing is drawn there), with the present of the damage it took in the same collection, or alone when it took none.
       * - :cpp:func:`read_draw_trace <gui_forms::SurfaceRoot::read_draw_trace>`
         - Copies the kept frames into ``frames`` (cleared first), oldest first; nothing while the trace is off.
       * - :cpp:func:`declare_draw_trace_host <gui_forms::SurfaceRoot::declare_draw_trace_host>`
@@ -678,8 +681,10 @@ gui_forms::SurfaceRoot
         - One draw of the platform or the host (DrawTraceDraw), joining the newest frame.
       * - :cpp:func:`band_device_strips <gui_forms::SurfaceRoot::band_device_strips>`
         - The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in.
+      * - :cpp:func:`present_areas <gui_forms::SurfaceRoot::present_areas>`
+        -  
       * - :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`
-        - Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only.
+        - Composes the band and then the focus ring source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only.
       * - :cpp:func:`compose_band_region <gui_forms::SurfaceRoot::compose_band_region>`
         - As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left.
       * - :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`
@@ -757,7 +762,7 @@ gui_forms::SurfaceRoot
       * - :cpp:func:`find <gui_forms::SurfaceRoot::find>`
         - The attached control with the given stable ID, or null.
       * - :cpp:func:`point_out <gui_forms::SurfaceRoot::point_out>`
-        - Show me (help plan 2.4): lends the focus ring to :cpp:func:`control <gui_forms::SurfaceRoot::control>` (a control of this window) until the next pointer press or key down here, or until ``duration`` has passed: the ring is drawn around it whatever has focus and whether or not the focus cue shows, with the ring's own pulse.
+        - Show me (help plan 2.4): lends the focus ring to :cpp:func:`control <gui_forms::SurfaceRoot::control>` (a control of this window) until the next pointer press or key down here, or until ``duration`` has passed: the ring is drawn around it whatever has focus and whether or not the focus cue shows.
       * - :cpp:func:`clear_pointed_out <gui_forms::SurfaceRoot::clear_pointed_out>`
         -  
       * - :cpp:func:`hit_test <gui_forms::SurfaceRoot::hit_test>`
@@ -1080,16 +1085,20 @@ gui_forms::SurfaceRoot
 
       Whether the window asked, with :cpp:func:`set_band_presented <gui_forms::SurfaceRoot::set_band_presented>`, for its outer band
       to be composed by the host at present time instead of painted into the
-      raster. :cpp:func:`band_presented <gui_forms::SurfaceRoot::band_presented>` tells whether that is in force: it needs a
+      raster. The focus ring is composed there with it. :cpp:func:`band_presented <gui_forms::SurfaceRoot::band_presented>` tells whether that is in force: it needs a
       framebuffer painter.
 
    .. cpp:function:: bool band_presented() const noexcept
 
-      Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+      Whether the band is composed at present time now and draws anything. UI thread.
 
    .. cpp:function:: void set_band_presented(bool presented)
 
       The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new color) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
+
+   .. cpp:function:: bool composes_at_present() const noexcept
+
+      Whether a present composes anything over the raster now: the band (band_presented) or the focus ring, which is composed wherever the band would be. The host then composes (compose_band) every present that reaches present_areas. UI thread.
 
    .. cpp:function:: std::size_t draw_trace_limit() const noexcept
 
@@ -1859,7 +1868,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: DamageRegion take_band_presentation()
 
-      The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. UI thread.
+      The areas the band or the focus ring changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, composed while composes_at_present() (without it, once nothing is drawn there), with the present of the damage it took in the same collection, or alone when it took none. Answers a present wake (request_present_wake). Empty while both are painted into the raster. UI thread.
 
    .. cpp:function:: void read_draw_trace(std::vector<DrawTraceFrame>& frames) const
 
@@ -1881,13 +1890,15 @@ gui_forms::SurfaceRoot
 
       The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in. All empty while band_presented() is false. UI thread.
 
+   .. cpp:function:: PresentAreas present_areas(double scale, std::uint32_t width, std::uint32_t height) const noexcept
+
    .. cpp:function:: void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip)
 
-      Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips are rendered through the framebuffer painter once a change and kept. Nothing while band_presented() is false. UI thread.
+      Composes the band and then the focus ring source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips and the ring's pieces are rendered through the framebuffer painter once a change and kept. Nothing while composes_at_present() is false. UI thread.
 
    .. cpp:function:: void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed, std::uint32_t frame_width, std::uint32_t frame_height, double scale)
 
-      As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left. The strips are those of the whole frame; only their part inside ``placed`` is composed. A host presents its interior straight from its raster and sends only the band's strips through a strip-sized scratch (Windows start-up, no full-frame copy). Nothing when ``region`` is smaller than ``placed``. UI thread.
+      As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left. The areas are those of the whole frame; only their part inside ``placed`` is composed. A host presents its interior straight from its raster and sends only present_areas through a scratch of their size (Windows start-up, no full-frame copy). Nothing when ``region`` is smaller than ``placed``. UI thread.
 
    .. cpp:function:: void reset_blend_study() noexcept
 
@@ -2100,7 +2111,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void point_out(const Control::Ptr& control, FrameInterval duration, std::string_view virtual_item = {})
 
-      Show me (help plan 2.4): lends the focus ring to :cpp:func:`control <gui_forms::SurfaceRoot::control>` (a control of this window) until the next pointer press or key down here, or until ``duration`` has passed: the ring is drawn around it whatever has focus and whether or not the focus cue shows, with the ring's own pulse. Nothing is focused, invoked or invalidated; the ring is the overlay plane's, as focus's is. ``virtual_item``, when not empty, is the stable ID of one of the control's virtual semantic children (a ribbon command) to ring instead of the whole: its bounds are read at each settle, from the layout just committed, so a tab selected to reveal it has laid out first. Null, a dead control or another window's clears it (clear_pointed_out). Root thread.
+      Show me (help plan 2.4): lends the focus ring to :cpp:func:`control <gui_forms::SurfaceRoot::control>` (a control of this window) until the next pointer press or key down here, or until ``duration`` has passed: the ring is drawn around it whatever has focus and whether or not the focus cue shows. Nothing is focused, invoked or invalidated; the ring is the overlay plane's, as focus's is. ``virtual_item``, when not empty, is the stable ID of one of the control's virtual semantic children (a ribbon command) to ring instead of the whole: its bounds are read at each settle, from the layout just committed, so a tab selected to reveal it has laid out first. Null, a dead control or another window's clears it (clear_pointed_out). Root thread.
 
    .. cpp:function:: void clear_pointed_out()
 
@@ -2635,7 +2646,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The focus ring at the settle (gui-study item 26): the part of the focused control its ancestors show now (none when they show none), read from committed geometry after the layout, whether the cue shows and its colours. A ring that moved damages its old and new rectangles in the overlay plane only: no control is invalidated. Arms the pulse wake while a ring shows and motion runs, and disconnects it otherwise. Root thread.
+      The focus ring at the settle (gui-study item 26): the part of the focused control its ancestors show now (none when they show none), read from committed geometry after the layout, whether the cue shows and its colours. A ring that moved owes its old and new pieces to the next present (focus_ring_changed\_); painted into the raster, it damages its old and new rectangles in the overlay plane. No control is invalidated either way. Root thread.
 
    .. cpp:function:: void point_out_due(FrameTime now)
 
@@ -2643,23 +2654,17 @@ gui_forms::SurfaceRoot
 
       Show me's deadline (point_out): the ring goes back to focus.
 
-   .. cpp:function:: void focus_ring_due(FrameTime now)
-
-      *Protected.*
-
-      The pulse wake: the gold breathes one step, the ring's rectangle is damaged in the overlay plane, and the next wake is armed.
-
    .. cpp:function:: void paint_focus_ring(Painter& candidate, std::span<const Rect> painted, Rect within)
 
       *Protected.*
 
       Draws the ring, clipped only to each painted rectangle within ``within`` (client coordinates): no control's clip or scroll viewport cuts it.
 
-   .. cpp:function:: void damage_focus_ring_rect(Rect ring)
+   .. cpp:function:: void note_focus_ring_changed()
 
       *Protected.*
 
-      Damages ``ring``'s rectangle (its outline grown by its width) in the overlay plane, marks the ring's splash stale and asks for a paint; nothing for an empty one.
+      The shown ring's pixels, as the record holds it now, are to be shown again: called with the old ring and with the new one when it moves. Marks the kept pieces stale and asks the host to collect. Nothing while no ring shows.
 
    .. cpp:function:: Rect focus_ring_reach() const noexcept
 
@@ -3152,6 +3157,10 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       The list of open overlays the root holds, for the derived roots.
+
+   .. cpp:type:: PresentAreas = stxlib::InlineVector<DevicePixelRect, 16>
+
+      Every area a present composes in, in the same device pixels: the band's strips, then the pieces of the shown focus ring's outline, which may lie over a strip. Empty while composes_at_present() is false. UI thread.
 
    .. cpp:member:: constexpr std::size_t maximum_invalidation_trace_lines
 
