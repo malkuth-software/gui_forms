@@ -149,6 +149,14 @@ class LexicalCheckTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertNotIn('FINDING', out)
         self.assertIn('STALE catch-all src/gone.cpp Gone::away', out)
+
+    def test_a_baseline_line_for_a_file_that_was_not_read_is_not_stale(self) -> None:
+        self.write('src/control.cpp', 'void Control::close() { try { end(); } catch (...) { } }\n')
+        baseline = self.root / 'tools' / 'catch_all_baseline.txt'
+        baseline.write_text('src/control.cpp Control::close 1\nsrc/other.cpp Other::run 1\n')
+        status, out = self.run_check('catch-all', 'src/control.cpp')
+        self.assertEqual(status, 0, out)
+        self.assertNotIn('STALE', out)
         status, out = self.run_check('catch-all', '--write-baseline', 'src')
         self.assertEqual(status, 0)
         self.assertEqual(baseline.read_text().split('\n')[-2], 'src/control.cpp Control::close 1')

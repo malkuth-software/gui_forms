@@ -113,7 +113,7 @@ To work on GUI.Forms itself, see
 [contributor's guide](https://gui-forms.readthedocs.io/dev/index.html). CI must pass on every
 platform. C++ follows the
 [house style](https://github.com/malkuth-software/notes/blob/main/HOUSE_STYLE.md);
-run the checks that [`AGENTS.md`](AGENTS.md) lists before you push.
+run `python3 tools/preflight.py --all` before you push.
 
 ## Licence
 

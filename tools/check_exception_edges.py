@@ -209,6 +209,16 @@ def write_baseline(path: Path, check: str, found: Counter[tuple[str, str]], kept
     path.write_text('\n'.join(lines) + '\n')
 
 
+def within(targets: list[str], baseline: Counter[tuple[str, str]]) -> Counter[tuple[str, str]]:
+    """The baseline's lines for files under the targets: the others were not read, so they are not stale."""
+    kept: Counter[tuple[str, str]] = Counter()
+    for key, count in baseline.items():
+        if any(target in ('', '.') or key[0] == target or key[0].startswith(target.rstrip('/') + '/')
+               for target in targets):
+            kept[key] = count
+    return kept
+
+
 def judge(check: str, findings: list[tuple[str, str, str]], baseline: Counter[tuple[str, str]],
           baseline_path: Path, rewrite: bool, initial: bool) -> int:
     found: Counter[tuple[str, str]] = Counter((path, name) for path, name, _ in findings)
@@ -581,6 +591,7 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(arguments.root).resolve()
     config = load_config(root / arguments.edges)
     baseline_path = root / (arguments.baseline or DEFAULT_BASELINES[arguments.check])
+    baseline = read_baseline(baseline_path)
     if arguments.check == 'graph':
         if not arguments.facts:
             parser.error('graph needs --facts')
@@ -594,7 +605,9 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f'{arguments.check} needs at least one path')
         collect = catch_all_findings if arguments.check == 'catch-all' else handler_findings
         findings = collect(root, arguments.paths, config)
-    return judge(arguments.check, findings, read_baseline(baseline_path), baseline_path,
+        if not arguments.write_baseline:
+            baseline = within(arguments.paths, baseline)
+    return judge(arguments.check, findings, baseline, baseline_path,
                  arguments.write_baseline, arguments.initial_baseline)
 
 
