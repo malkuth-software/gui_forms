@@ -129,6 +129,7 @@
 # ee1e782 takes the STXC check fixes, and STXlib 8307244: those checks and hand_out linked.
 # a7081c8 takes the reviewed STXC checks, with STXlib's hand_out linked.
 # 490c17e takes STXlib 685febd1: await_end returns once the run's thread is gone (state layout 21).
+# 6531f57 is stx main (stx#37): STXlib 0cfb7dcc, main after stxlib#40 (the reservation fix, the web audio rings fix, their IC records); layout 21.
 [stx]
 repository = "malkuth-software/stx"
-commit = "490c17e95248c31dcaf47187546bcd9a47067a44"
+commit = "6531f57a12766d1580e889469b73f6dbf87c0b6a"
