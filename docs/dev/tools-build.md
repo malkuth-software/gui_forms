@@ -207,11 +207,11 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   It needs a window server (`xvfb-run` on Linux CI).
 
   ```sh
-  python3 tools/check_mcp_launch.py "<build>/GUI.Forms Gallery.app/Contents/MacOS/GUI.Forms Gallery"
+  python3 tools/check_mcp_launch.py "<build>/GUI.Forms Controls.app/Contents/MacOS/GUI.Forms Controls"
   ```
 
 `tools/run_windows_wine_smoke.sh`, `tools/run_windows_gallery_text_smoke.sh`, `tools/run_windows_gallery_services_smoke.sh`
-: Run a Windows build of the gallery under Wine with an automation script and assert
+: Run Windows builds of GUI.Forms Controls and GUI.Forms Graphics under Wine with an automation script and assert
   on the structured log; see [Windows builds from a Mac and under Wine](../building/windows-builds.md#from-a-mac-and-under-wine).
   They need `wine` (`WINE_BINARY`, default `/opt/homebrew/bin/wine`) and
   `rg`. The plain and text smokes accept `GUI_FORMS_EVIDENCE_DIR` to redirect

@@ -604,7 +604,8 @@ DEFAULT_EXCLUDES = [r'/localizable_plugin/']
 # demonstration consumer), the demo controls and the ABI conformance kit (a
 # test kit) are skipped, and so are fetched or packaged dependencies. It keeps
 # the CI step inside its one-minute budget (README.md, "CI").
-LIBRARY_EXCLUDE_TARGETS = ['gui_forms_gallery_model', 'gui_forms_demo_controls', 'gui_forms_abi_conformance_kit',
+LIBRARY_EXCLUDE_TARGETS = ['gui_forms_gallery_shell', 'gui_forms_gallery_controls', 'gui_forms_gallery_graphics',
+                           'gui_forms_demo_controls', 'gui_forms_abi_conformance_kit',
                            'gui_forms_lab', 'gui_forms_form_compiler', 'gui_forms_stock_icon_generator',
                            'gui_forms_lamp_keys', 'gui_forms_theme_check', 'gui_forms_preview_capture',
                            'gui_forms_attach']

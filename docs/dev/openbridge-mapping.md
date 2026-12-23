@@ -6,21 +6,22 @@ backlog entry with its reason. No OpenBridge code, markup, styles or colours
 are used: the composites are `.control` documents built from stock controls,
 and their look is the Lodestar theme's, a palette of GUI.Forms' own.
 
-The Gallery shows the composites on four panel pages, each holding one panel
-in the OpenBridge style beside the same panel in the ARINC 661 style:
+The devkit's Pocket Reference shows the composites on four mockup panels, each
+holding one panel in the OpenBridge style beside the same panel in the ARINC
+661 style:
 
-| Page | Panel |
+| Mockup | Panel |
 |---|---|
-| `avionics-panel` | A flight deck: heading, attitude, air data, an engine gauge, mode keys, an alert. |
-| `naval-panel` | A conning position: heading, rudder, rate of turn, propeller levers, brilliance, an alert. |
-| `radio-panel` | Radio management: channels with active and standby frequencies, receive keys, an alert. |
-| `engine-room-panel` | An engine control room: the engine lever, gauges, pumps and valves, tanks, alerts. |
+| Avionics | A flight deck: heading, attitude, air data, an engine gauge, mode keys, an alert. |
+| Naval | A conning position: heading, rudder, rate of turn, propeller levers, brilliance, an alert. |
+| Radio | Radio management: channels with active and standby frequencies, receive keys, an alert. |
+| Engine room | An engine control room: the engine lever, gauges, pumps and valves, tanks, alerts. |
 
 ## The composites
 
-The documents are in `demo/bridge/controls`, each with its lock file. The
-Gallery generates each as a class in `gui_forms::gallery::bridge` with
-`gui_forms_add_control`; a program loads one at run time with
+The documents are in `demo/bridge/controls`, each with its lock file. A
+program generates each as a class with `gui_forms_add_control`, or loads one at
+run time with
 `load_composite_definition`. Each composite's content root is one FlexPanel
 docked fill, so a composite placed in a CSS container without bounds takes
 the natural size and first baseline of its content (GUI.Forms
@@ -60,8 +61,8 @@ role, so the palette is the only place a colour is written. Both styles
 follow the window's colour scheme: dark ink on a light ground by day, light
 ink on a near-black ground by night. The ARINC 661 widgets are told apart by
 monospace type and their ink code: cyan selectable, green active, magenta
-setpoint, amber caution, red warning. A page sets the sheet on its panel
-with `Control::set_theme_sheet`; the rest of the Gallery keeps its theme.
+setpoint, amber caution, red warning. A program sets the sheet on its panel
+with `Control::set_theme_sheet`; the rest of its window keeps its theme.
 
 ## The ARINC 661 style
 

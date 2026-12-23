@@ -273,7 +273,7 @@ as in [Verify the installation](#verify-the-installation).
 : The default set, plus every optional component a product may link:
   `TextMasks` (`GUI_FORMS_BUILD_TEXT_MASKS`), `AudioLoopTransport`
   (`GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT`). The default set already carries
-  `GalleryModel` with `Lab` and `DemoControls`. One such install serves every
+  `GalleryControls` and `GalleryGraphics` with `Lab` and `DemoControls`. One such install serves every
   product.
 
 The prepared-text service (`GUI_FORMS_BUILD_PREPARED_TEXT`) is in neither

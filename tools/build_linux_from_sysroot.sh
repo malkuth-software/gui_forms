@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds STXlib, GUI.Forms with its X11 surface and the devkit's Gallery for
-# glibc Linux from a sysroot, on a Mac or a Linux machine: the counterpart of
+# Builds STXlib, GUI.Forms with its X11 surface and the devkit's two Gallery
+# programs, GUI.Forms Controls and GUI.Forms Graphics, for glibc Linux from a sysroot, on a Mac or a Linux machine: the counterpart of
 # build_macos_from_linux.sh. Nothing is read from the machine it runs on, so
 # two machines with the same inputs can be compared byte for byte.
 #
@@ -67,5 +67,5 @@ step devkit-configure cmake -S "$DEVKIT_SOURCE" -B "$base/devkit" -G Ninja \
     -DCMAKE_PREFIX_PATH="$sdk" -DGUI_FORMS_DEVKIT_SDK="$sdk" -DGUI_FORMS_DEVKIT_ALLOW_FULL_BUILD=ON \
     -DGUI_FORMS_DEVKIT_BUILD_POCKET_REFERENCE=OFF -DGUI_FORMS_DEVKIT_BUILD_TESTS=OFF \
     -DGUI_FORMS_HOST_TOOLS_DIR="$GUI_FORMS_HOST_TOOLS_DIR"
-step gallery-build cmake --build "$base/devkit" --parallel "$JOBS" --target gui_forms_gallery_linux
-find "$base/devkit" -maxdepth 3 -name "*allery*" -type f -perm -100
+step gallery-build cmake --build "$base/devkit" --parallel "$JOBS" --target gui_forms_controls_linux gui_forms_graphics_linux
+find "$base/devkit" -maxdepth 3 \( -name "gui-forms-controls" -o -name "gui-forms-graphics" \) -type f -perm -100

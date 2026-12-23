@@ -19,8 +19,8 @@ never `xcrun --show-sdk-version`, which names the selected Xcode's newest). asse
 joins the records of every platform into the manifest and refuses a missing
 platform or a record of another revision.
 
-The installed SDK it describes carries the GalleryModel, Lab and DemoControls
-components (GUI_FORMS_INSTALL_GALLERY_MODEL and GUI_FORMS_INSTALL_LAB, on in
+The installed SDK it describes carries the GalleryControls,
+GalleryGraphics, Lab and DemoControls components (GUI_FORMS_INSTALL_GALLERY_MODEL and GUI_FORMS_INSTALL_LAB, on in
 every native build through tools/toolkit_configure.py), which the devkit's
 programs link.
 """
@@ -44,7 +44,7 @@ MANIFEST_NAME: str = 'gui-forms-sdk-manifest.json'
 # compares a consumer's against these.
 ENVIRONMENT_NAMES: tuple[str, ...] = ('CCACHE_COMPILERCHECK', 'CCACHE_SLOPPINESS', 'LANG', 'LC_ALL', 'LC_CTYPE',
                                       'LC_MESSAGES')
-COMPONENTS: tuple[str, ...] = ('GalleryModel', 'Lab', 'DemoControls')
+COMPONENTS: tuple[str, ...] = ('GalleryControls', 'GalleryGraphics', 'Lab', 'DemoControls')
 
 
 class ManifestError(Exception):

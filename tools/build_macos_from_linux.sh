@@ -1,9 +1,10 @@
 #!/bin/sh
-# Builds STXlib, GUI.Forms with its macOS surface and the devkit's Gallery for
+# Builds STXlib, GUI.Forms with its macOS surface and the devkit's two
+# Gallery programs, GUI.Forms Controls and GUI.Forms Graphics, for
 # macOS 14.0, arm64 and x86_64, on Linux (the NUC), Windows or a Mac, with LLVM's
 # tools and no Apple SDK: STXlib's generated macOS declarations and link by
 # name (STXlib cmake/macos-from-linux.cmake, tools/macos_api,
-# docs/building/compile-anywhere.md). The result is one Gallery app bundle
+# docs/building/compile-anywhere.md). The result is the two app bundles
 # per architecture, and the facts programs a Mac runs to compare the
 # generated declarations with its SDK (STXlib tools/macos_api/facts_check.sh).
 #
@@ -25,7 +26,7 @@
 #   1. the native host tools (form compilers, stock icons, font packs, theme check);
 #   2. per architecture: the runtimes (STXlib tools/macos_runtimes), GUI.Forms
 #      (with the stx package and STXlib) built and installed, the devkit's
-#      Gallery against that install, and the facts program.
+#      two Gallery programs against that install, and the facts program.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
@@ -95,19 +96,21 @@ for arch in $architectures; do
     step "$arch-gui-forms-build" cmake --build "$base/gui_forms" --parallel "$JOBS"
     step "$arch-gui-forms-install" cmake --install "$base/gui_forms"
 
-    # 2c. The devkit's Gallery against that SDK.
+    # 2c. The devkit's two Gallery programs against that SDK.
     step "$arch-devkit-configure" cmake -S "$DEVKIT_SOURCE" -B "$base/devkit" -G Ninja \
         -DCMAKE_TOOLCHAIN_FILE="$STXLIB_SOURCE/cmake/macos-from-linux.cmake" -DCMAKE_BUILD_TYPE=Release \
         -DSTXMAC_ARCH="$arch" -DSTXMAC_RUNTIMES_PREFIX="$runtimes" -DSTXMAC_FIND_ROOTS="$sdk" \
         -DCMAKE_PREFIX_PATH="$sdk" -DGUI_FORMS_DEVKIT_SDK="$sdk" -DGUI_FORMS_DEVKIT_ALLOW_FULL_BUILD=ON \
         -DGUI_FORMS_DEVKIT_BUILD_POCKET_REFERENCE=OFF -DGUI_FORMS_DEVKIT_BUILD_TESTS=OFF \
         -DGUI_FORMS_HOST_TOOLS_DIR="$GUI_FORMS_HOST_TOOLS_DIR"
-    step "$arch-gallery-build" cmake --build "$base/devkit" --parallel "$JOBS" --target gui_forms_gallery
+    step "$arch-gallery-build" cmake --build "$base/devkit" --parallel "$JOBS" --target gui_forms_controls gui_forms_graphics
 
     # 2d. The facts program, run on a Mac against that Mac's SDK's output.
     step "$arch-facts" "$STXLIB_SOURCE/tools/macos_api/facts_check.sh" cross "$arch" "$base/facts_check"
 
-    bundle=$(find "$base/devkit" -maxdepth 3 -name "GUI.Forms Gallery.app" -type d | head -1)
-    echo "$arch: $bundle"
+    for program in "GUI.Forms Controls" "GUI.Forms Graphics"; do
+        bundle=$(find "$base/devkit" -maxdepth 3 -name "$program.app" -type d | head -1)
+        echo "$arch: $bundle"
+    done
     echo "$arch: $base/facts_check"
 done

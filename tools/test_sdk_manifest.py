@@ -34,7 +34,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(record['environment'], {'CCACHE_COMPILERCHECK': 'content',
                                                  'CCACHE_SLOPPINESS': 'pch_defines,time_macros', 'LANG': 'C.UTF-8',
                                                  'LC_ALL': '', 'LC_CTYPE': '', 'LC_MESSAGES': ''})
-        self.assertEqual(record['components'], ['GalleryModel', 'Lab', 'DemoControls'])
+        self.assertEqual(record['components'], ['GalleryControls', 'GalleryGraphics', 'Lab', 'DemoControls'])
         self.assertNotIn('sdk_version', record)
 
     def test_macos_records_its_sdk_version(self) -> None:
