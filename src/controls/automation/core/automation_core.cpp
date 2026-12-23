@@ -626,7 +626,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
     }
     // An in-window dialog's cause is its focus scope's: the scope it holds
     // the window with began on the model's path or off it.
-    const Control::Ptr scope_root = window.active_focus_scope_root();
+    const Control::Ptr scope_root = gui_forms::detail::SurfaceAutomationAccess::semantic_scope_root(window);
     const std::uint64_t scope_cause =
         scope_root != nullptr ? gui_forms::detail::focus_scope_cause(*scope_root) : 0U;
     for (const FlatNode& node : nodes) {
@@ -644,8 +644,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
     // snapshot is rooted at the scope's root, below the dialog node (and
     // may name no control at all, an empty dialog panel): the dialog is
     // found among the scope root and its ancestors.
-    for (Control::Ptr ancestor = window.active_focus_scope_root(); ancestor != nullptr;
-         ancestor = (*ancestor).parent()) {
+    for (Control::Ptr ancestor = scope_root; ancestor != nullptr; ancestor = (*ancestor).parent()) {
         const SemanticDescriptor descriptor = (*ancestor).semantic_descriptor();
         if (descriptor.role != SemanticRole::dialog || !descriptor.modal || !descriptor.exposed) {
             continue;
@@ -884,20 +883,33 @@ void ready_for_cancel_keys(Window& window) {
     }
 }
 
+// Why an act on a Popup's node did not run.
+constexpr std::string_view popup_closed_detail = "the menu or drop-down that showed the target closed";
+
 // Performs a prepared act on the UI thread, at its own dispatcher turn.
 // Returns whether the window took it; `detail` says why not.
 bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& client, ActOutcome& outcome) {
     switch (act.kind) {
     case ActKind::semantic: {
-        const bool performed = window.perform_semantic_action(RuntimeId{act.control_runtime_id}, act.virtual_child,
-                                                              act.action, act.value);
+        Window* const holder = detail::window_of_slot(window, act.popup_slot);
+        if (holder == nullptr) {
+            outcome.detail = std::string(popup_closed_detail);
+            return false;
+        }
+        const WindowRef acting = (*holder).window_ref();
+        const bool performed = (*holder).perform_semantic_action(RuntimeId{act.control_runtime_id}, act.virtual_child,
+                                                                 act.action, act.value);
         if (!performed) {
-            outcome.detail = "the window refused the action (outside the focus scope, or stale)";
+            outcome.detail = "the window refused the action: the target is outside the focus scope (behind an open "
+                             "menu or drop-down, which Escape closes), or stale";
         } else if (act.focus_origin != FocusOrigin::unstated) {
             // The focus takes the modality the model named, as the user's
             // Tab or primary click gives it (route_key, route_pointer).
-            gui_forms::detail::SurfaceAutomationAccess::set_focus_modality(window,
-                                                                           act.focus_origin == FocusOrigin::keyboard);
+            // Focus handlers may have closed the window that took it.
+            if (Window* const live = acting.get()) {
+                gui_forms::detail::SurfaceAutomationAccess::set_focus_modality(
+                    *live, act.focus_origin == FocusOrigin::keyboard);
+            }
         }
         return performed;
     }
@@ -918,11 +930,19 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         // The focus action and every event run the program's handlers,
         // which may close the window: it is found again through its ref
         // after each, and never used once it closed.
-        const WindowRef held = window.window_ref();
-        const std::uint64_t dropped_before = gui_forms::detail::model_events_dropped(window);
+        // An act on a menu's row or a drop-down's list goes to the Popup
+        // window that shows it.
+        Window* const holder = detail::window_of_slot(window, act.popup_slot);
+        if (holder == nullptr) {
+            outcome.detail = std::string(popup_closed_detail);
+            return false;
+        }
+        const WindowRef owner = window.window_ref();
+        const WindowRef held = (*holder).window_ref();
+        const std::uint64_t dropped_before = gui_forms::detail::model_events_dropped(*holder);
         if (act.focus_first &&
-            !window.perform_semantic_action(RuntimeId{act.control_runtime_id}, act.virtual_child,
-                                            SemanticAction::focus)) {
+            !(*holder).perform_semantic_action(RuntimeId{act.control_runtime_id}, act.virtual_child,
+                                               SemanticAction::focus)) {
             outcome.detail = held.get() == nullptr ? "the window closed" : "the target could not take focus";
             return false;
         }
@@ -931,6 +951,14 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
             if (live == nullptr) {
                 outcome.detail = "the window closed during the act";
                 return false;
+            }
+            if (act.popup_slot != no_popup_slot) {
+                // The act closed the popup (a row chosen by the first click
+                // of two): the rest has nothing to reach.
+                Window* const under = owner.get();
+                if (under == nullptr || detail::window_of_slot(*under, act.popup_slot) != live) {
+                    break;
+                }
             }
             std::uint64_t timestamp = 0U;
             if (const PointerEvent* const pointer = std::get_if<PointerEvent>(&event)) {
@@ -959,8 +987,13 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         return true;
     }
     case ActKind::selection: {
+        Window* const holder = detail::window_of_slot(window, act.popup_slot);
+        if (holder == nullptr) {
+            outcome.detail = std::string(popup_closed_detail);
+            return false;
+        }
         const SemanticTextResult result =
-            window.set_semantic_text_selection(RuntimeId{act.control_runtime_id}, act.selection);
+            (*holder).set_semantic_text_selection(RuntimeId{act.control_runtime_id}, act.selection);
         if (result != SemanticTextResult::done) {
             outcome.detail = std::string("the selection was refused: ") + semantic_text_result_name(result);
             return false;
@@ -992,7 +1025,8 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         return asked_all;
     }
     case ActKind::reveal: {
-        const Control::Ptr target = window.find(act.command_id);
+        Window* const holder = detail::window_of_slot(window, act.popup_slot);
+        const Control::Ptr target = holder == nullptr ? Control::Ptr{} : (*holder).find(act.command_id);
         if (!target) {
             outcome.detail = "the control is gone";
             return false;
@@ -1101,7 +1135,9 @@ bool write_fields(const WindowRef& window, const std::vector<FieldWrite>& planne
             outcome.detail = "the window closed while its fields were written";
             return false;
         }
-        const bool written = (*target).perform_semantic_action(RuntimeId{write.control_runtime_id},
+        Window* const holder = detail::window_of_slot(*target, write.popup_slot);
+        const bool written = holder != nullptr &&
+                             (*holder).perform_semantic_action(RuntimeId{write.control_runtime_id},
                                                                write.virtual_child, write.action, write.value);
         if (!written) {
             outcome.detail = "the field " + write.field + " refused the value";
@@ -1750,12 +1786,25 @@ void AutomationCore::set_client(const ClientIdentity& client) {
 }
 
 void AutomationCore::flatten_window(Window& window, std::vector<FlatNode>& nodes) {
-    const SemanticSnapshot snapshot = window.semantic_snapshot();
-    const InteractionSnapshot interaction = window.interaction_snapshot();
-    // A node's dialog button comes with it (SemanticNode::dialog_button,
-    // M9): the window's accept and cancel buttons, a default button, a
-    // button whose result is cancel.
-    detail::flatten_snapshot(snapshot, interaction, nodes);
+    std::vector<detail::WindowTree> trees{};
+    detail::read_window_trees(window, trees);
+    nodes.clear();
+    std::vector<FlatNode> shown{};
+    for (const detail::WindowTree& tree : trees) {
+        // A node's dialog button comes with it (SemanticNode::dialog_button,
+        // M9): the window's accept and cancel buttons, a default button, a
+        // button whose result is cancel.
+        detail::flatten_snapshot(tree.snapshot, tree.interaction, shown);
+        const std::size_t base = nodes.size();
+        nodes.reserve(base + shown.size());
+        for (FlatNode& node : shown) {
+            if (node.parent != no_parent) {
+                node.parent += base;
+            }
+            node.popup_slot = tree.popup_slot;
+            nodes.push_back(std::move(node));
+        }
+    }
 }
 
 std::uint64_t AutomationCore::tool_generation() const {
@@ -2423,7 +2472,9 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
             if (std::find(node.actions.begin(), node.actions.end(), SemanticAction::collapse) == node.actions.end()) {
                 continue;
             }
-            const bool performed = (*window).perform_semantic_action(
+            // A popup an earlier collapse closed takes its nodes with it.
+            Window* const holder = detail::window_of_slot(*window, node.popup_slot);
+            const bool performed = holder != nullptr && (*holder).perform_semantic_action(
                 RuntimeId{node.control_runtime_id}, node.is_virtual ? node.stable_id : std::string{},
                 SemanticAction::collapse);
             if (performed) {
@@ -2740,13 +2791,16 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
             return StepOutcome::finished(std::move(refusal));
         }
         const FlatNode& node = nodes[index];
-        if (call.offscreen || node.is_virtual || node.stable_id.empty() || !window.find(node.stable_id)) {
+        Window* const holder = detail::window_of_slot(window, node.popup_slot);
+        if (call.offscreen || node.is_virtual || node.stable_id.empty() || holder == nullptr ||
+            !(*holder).find(node.stable_id)) {
             return StepOutcome::finished(ToolReply::failure(
                 ToolError::unsupported_action, detail::node_reference(node) + " is not a control with a stable ID",
                 "a row comes into view when it is selected or focused by its ID"));
         }
         PreparedAct& act = call.act;
         act.kind = ActKind::reveal;
+        act.popup_slot = node.popup_slot;
         act.command_id = node.stable_id;
         act.summary = "scroll_into_view " + detail::node_reference(node);
         call.before = std::move(nodes);
@@ -2788,6 +2842,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         const std::string row = *detail::text_member(call.arguments, "target");
         PreparedAct& act = call.act;
         act.kind = ActKind::semantic;
+        act.popup_slot = node.popup_slot;
         act.control_runtime_id = node.control_runtime_id;
         act.virtual_child = row;
         act.action = *action;
@@ -2811,6 +2866,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
     }
     PreparedAct& act = call.act;
     act.kind = ActKind::semantic;
+    act.popup_slot = node.popup_slot;
     act.control_runtime_id = node.control_runtime_id;
     act.virtual_child = node.is_virtual ? node.stable_id : std::string{};
     act.action = *action;
@@ -2909,8 +2965,30 @@ StepOutcome CoreAccess::prepare_pointer(RunningCall& call, Window& window, Frame
         return StepOutcome::finished(
             ToolReply::failure(ToolError::invalid_arguments, "pointer names a target or a position {x, y}"));
     }
-    if (!placed) {
-        point = window.interaction_snapshot().pointer_position;
+    // The window that takes the events: the target's, else the one a button
+    // is held in (a drag goes on past its edge), else the Popup that takes
+    // input at the point, else this window.
+    Point popup_origin{};
+    std::size_t popup_slot = no_popup_slot;
+    if (index != no_parent) {
+        popup_slot = nodes[index].popup_slot;
+        if (popup_slot != no_popup_slot) {
+            const Rect shown = window.shown_popup_window(popup_slot).bounds;
+            popup_origin = Point{shown.x, shown.y};
+        }
+    } else {
+        popup_slot = detail::popup_slot_pressed(window, popup_origin);
+        const InteractionSnapshot own = window.interaction_snapshot();
+        const bool held_here = own.primary_down || own.secondary_down || own.middle_down;
+        if (placed && popup_slot == no_popup_slot && !held_here) {
+            popup_slot = detail::popup_slot_at(window, point, popup_origin);
+        }
+        if (!placed) {
+            Window* const pressed = detail::window_of_slot(window, popup_slot);
+            const Point last =
+                pressed != nullptr ? (*pressed).interaction_snapshot().pointer_position : own.pointer_position;
+            point = Point{last.x + popup_origin.x, last.y + popup_origin.y};
+        }
     }
     Modifier modifiers = Modifier::none;
     std::string error{};
@@ -2989,8 +3067,16 @@ StepOutcome CoreAccess::prepare_pointer(RunningCall& call, Window& window, Frame
     } else if (*action != "move" && *action != "hover") {
         return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, "no pointer action " + *action));
     }
+    // Written in the owner's coordinates above; the Popup reads its own.
+    for (HostEventPayload& event : events) {
+        if (PointerEvent* const pointer = std::get_if<PointerEvent>(&event)) {
+            (*pointer).position.x -= popup_origin.x;
+            (*pointer).position.y -= popup_origin.y;
+        }
+    }
     PreparedAct& act = call.act;
     act.kind = ActKind::input;
+    act.popup_slot = popup_slot;
     act.focus_first = false;
     if (index != no_parent) {
         const FlatNode& node = nodes[index];
@@ -3076,6 +3162,7 @@ StepOutcome CoreAccess::prepare_keyboard(RunningCall& call, Window& window, Fram
     if (index != no_parent) {
         const FlatNode& node = nodes[index];
         act.focus_first = true;
+        act.popup_slot = node.popup_slot;
         act.control_runtime_id = node.control_runtime_id;
         act.virtual_child = node.is_virtual ? node.stable_id : std::string{};
         act.protected_target = node.protected_content();
@@ -3122,6 +3209,7 @@ StepOutcome CoreAccess::prepare_selection(RunningCall& call, Window& window, Fra
     }
     PreparedAct& act = call.act;
     act.kind = ActKind::selection;
+    act.popup_slot = node.popup_slot;
     act.control_runtime_id = node.runtime_id;
     act.selection = SemanticTextSelection{Utf8Offset(static_cast<std::size_t>(*anchor)),
                                           Utf8Offset(static_cast<std::size_t>(*caret))};
@@ -4228,6 +4316,7 @@ StepOutcome CoreAccess::dialog_answer_tool(RunningCall& call, FrameTime now) {
     }
     PreparedAct press{};
     press.kind = ActKind::semantic;
+    press.popup_slot = target.popup_slot;
     press.control_runtime_id = target.control_runtime_id;
     press.virtual_child = target.is_virtual ? target.stable_id : std::string{};
     press.action = SemanticAction::press;

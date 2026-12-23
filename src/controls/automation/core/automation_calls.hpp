@@ -71,6 +71,8 @@ enum class ActKind : std::uint8_t {
 // child, and the action that sets it.
 struct FieldWrite final {
     std::string field{};
+    // FlatNode::popup_slot of the node.
+    std::size_t popup_slot{no_popup_slot};
     std::uint64_t control_runtime_id{};
     std::string virtual_child{};
     SemanticAction action{SemanticAction::set_value};
@@ -138,6 +140,11 @@ struct PreparedAct final {
     ActKind kind{ActKind::semantic};
     // The reply's first line after "ok: ".
     std::string summary{};
+    // semantic, input, selection, reveal: the Popup slot whose window takes
+    // the act (FlatNode::popup_slot), or no_popup_slot for the window's own.
+    // The pointer events of an act on a slot are in that window's
+    // coordinates.
+    std::size_t popup_slot{no_popup_slot};
     // semantic: the node, by its control and virtual child (empty for the
     // control's own node).
     std::uint64_t control_runtime_id{};
@@ -309,7 +316,8 @@ struct AutomationCore::RunningCall final : public LibraryAllocated {
 
 namespace detail {
 
-// Whether `window` is idle at `now` (study 14): no posted work, no frame
+// Whether `window` is idle at `now` (study 14), and with it every Popup
+// slot it shows (a menu still revealing its rows): no posted work, no frame
 // wanted, no timer due within `horizon`. `busy`, when idle is false, says
 // what was still busy.
 [[nodiscard]] bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizon, std::string& busy);

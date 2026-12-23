@@ -418,7 +418,7 @@ void schema_section(void* context, const InspectRequest& request, std::string& t
 // line each, over the whole window whatever the target.
 void contracts_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
-    const SemanticSnapshot snapshot = (*request.window).semantic_snapshot();
+    const SemanticSnapshot snapshot = whole_window_snapshot(*request.window);
     std::vector<SemanticContractFinding> findings{};
     audit_semantic_contracts(snapshot, findings);
     if (findings.empty()) {
@@ -438,7 +438,21 @@ void contracts_section(void* context, const InspectRequest& request, std::string
 void guidelines_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     std::vector<WindowGuidelineFinding> findings{};
-    const bool rendered = audit_window_guidelines(*request.window, findings);
+    bool rendered = audit_window_guidelines(*request.window, findings);
+    // What its Popup slots show is part of it, in its own coordinates.
+    for (std::size_t slot = 0U; slot < Window::maximum_popup_windows; ++slot) {
+        const ShownPopupWindow shown = (*request.window).shown_popup_window(slot);
+        if (shown.model == nullptr) {
+            continue;
+        }
+        std::vector<WindowGuidelineFinding> inside{};
+        rendered = audit_window_guidelines(*shown.model, inside) && rendered;
+        for (WindowGuidelineFinding& finding : inside) {
+            finding.bounds.x += shown.bounds.x;
+            finding.bounds.y += shown.bounds.y;
+            findings.push_back(std::move(finding));
+        }
+    }
     if (!rendered) {
         text += "no capture of the window: text contrast not read\n";
     }
@@ -477,10 +491,11 @@ void clipboard_section(void* context, const InspectRequest& request, std::string
 // Paints protected nodes' bounds out of a capture (study 9.1): opaque grey
 // over each, in the capture's pixels. `origin` is the capture's top left in
 // window coordinates.
-void paint_out_protected(std::span<const FlatNode> nodes, Point origin, WindowCapture& capture) {
+void paint_out_protected(std::span<const FlatNode> nodes, std::size_t popup_slot, Point origin,
+                         WindowCapture& capture) {
     const double scale = capture.scale > 0.0 ? capture.scale : 1.0;
     for (const FlatNode& node : nodes) {
-        if (!node.protected_content()) {
+        if (!node.protected_content() || node.popup_slot != popup_slot) {
             continue;
         }
         const double left = std::floor((node.bounds.x - origin.x) * scale);
@@ -594,7 +609,7 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
         }
         std::vector<FlatNode> nodes{};
         core.flatten_window(*model, nodes);
-        paint_out_protected(nodes, Point{}, *popup);
+        paint_out_protected(nodes, no_popup_slot, Point{}, *popup);
         PopupLayer layer{};
         layer.capture = std::move(*popup);
         layer.origin = Point{(*placed).x, (*placed).y};
@@ -667,7 +682,10 @@ const SemanticNode* find_semantic_node(const SemanticSnapshot& snapshot, std::ui
 
 } // namespace
 
-bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizon, std::string& busy) {
+namespace {
+
+// Whether `window` alone is idle (window_idle), its Popup slots apart.
+bool window_itself_idle(Window& window, FrameTime now, std::chrono::milliseconds horizon, std::string& busy) {
     const DispatcherSnapshot dispatcher = window.dispatcher_snapshot();
     if (dispatcher.pending != 0U) {
         busy = std::to_string(dispatcher.pending) + " posted callbacks waiting";
@@ -686,6 +704,21 @@ bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizo
                 std::chrono::duration_cast<std::chrono::milliseconds>(*due - now).count();
             const std::int64_t shown = milliseconds < 0 ? 0 : milliseconds;
             busy = "a timer is due in " + std::to_string(shown) + " ms";
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizon, std::string& busy) {
+    if (!window_itself_idle(window, now, horizon, busy)) {
+        return false;
+    }
+    for (std::size_t slot = 0U; slot < Window::maximum_popup_windows; ++slot) {
+        Window* const popup = window.popup_window_model(slot);
+        if (popup != nullptr && !window_itself_idle(*popup, now, horizon, busy)) {
             return false;
         }
     }
@@ -769,16 +802,22 @@ ToolReply text_read_tool(AutomationCore& core, Window& window, const JsonValue& 
         return ToolReply::failure(ToolError::protected_content, node_reference(node) + " is a password field",
                                   "its value is never read; type into it with keyboard if told to fill it");
     }
+    Window* const holder = window_of_slot(window, node.popup_slot);
+    if (holder == nullptr) {
+        return ToolReply::failure(ToolError::stale_identity, node_reference(node) + " is gone", "take a new snapshot");
+    }
+    Window& shown_in = *holder;
     SemanticTextLayout layout{};
-    const SemanticTextResult result = node.is_virtual ? SemanticTextResult::no_text
-                                                      : window.semantic_text_layout(RuntimeId{node.runtime_id}, layout);
+    const SemanticTextResult result =
+        node.is_virtual ? SemanticTextResult::no_text
+                        : shown_in.semantic_text_layout(RuntimeId{node.runtime_id}, layout);
     if (result == SemanticTextResult::stale_identity) {
         return ToolReply::failure(ToolError::stale_identity, node_reference(node) + " is gone", "take a new snapshot");
     }
     if (result != SemanticTextResult::done) {
         // Not editable text: the node's whole name, value and description
         // (MCP round 1: a label cut in the outline, static text).
-        const SemanticSnapshot snapshot = window.semantic_snapshot();
+        const SemanticSnapshot snapshot = shown_in.semantic_snapshot();
         const SemanticNode* const source = find_semantic_node(snapshot, node.runtime_id);
         std::string text = node_reference(node) + " " + semantic_role_name(node.role) + "\nname ";
         append_json_string(node.name, text);
@@ -795,7 +834,7 @@ ToolReply text_read_tool(AutomationCore& core, Window& window, const JsonValue& 
     append_json_string(node.value, text);
     text += '\n';
     // The selection is published on the snapshot's node.
-    const SemanticSnapshot snapshot = window.semantic_snapshot();
+    const SemanticSnapshot snapshot = shown_in.semantic_snapshot();
     const SemanticNode* const source = find_semantic_node(snapshot, node.runtime_id);
     if (source != nullptr) {
         if (const SemanticTextSelection* const selection = (*source).text_selection.value()) {
@@ -907,6 +946,7 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     const bool sign = with_sign.has_value() && *with_sign;
     std::optional<WindowCapture> capture{};
     Point origin{};
+    std::size_t captured_slot = no_popup_slot;
     std::string what{};
     if (index == no_parent) {
         WindowCaptureOptions options{};
@@ -927,10 +967,12 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     } else {
         // A virtual child is captured through the control that publishes it.
         const FlatNode& node = nodes[index];
+        captured_slot = node.popup_slot;
+        Window* const holder = window_of_slot(window, captured_slot);
         Control::Ptr control{};
         for (const FlatNode& candidate : nodes) {
             if (candidate.runtime_id == node.control_runtime_id && !candidate.stable_id.empty()) {
-                control = window.find(candidate.stable_id);
+                control = holder == nullptr ? Control::Ptr{} : (*holder).find(candidate.stable_id);
                 break;
             }
         }
@@ -949,7 +991,8 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         if (margin.has_value() && *margin >= 0.0 && *margin <= 64.0) {
             options.margin = *margin;
         }
-        const double drawn_scale = options.scale > 0.0 ? options.scale : window.scale();
+        Window& shown_in = *holder;
+        const double drawn_scale = options.scale > 0.0 ? options.scale : shown_in.scale();
         const Size drawn{node.bounds.width + 2.0 * options.margin, node.bounds.height + 2.0 * options.margin};
         if (!capture_area_admitted(drawn, drawn_scale)) {
             return ToolReply::failure(ToolError::invalid_arguments,
@@ -957,17 +1000,24 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
                                           number_text(drawn_scale),
                                       "capture at a smaller scale");
         }
-        capture = window.capture_control(control, options);
+        capture = shown_in.capture_control(control, options);
+        // The capture starts inside the window that shows the control, whose
+        // top left is a Popup's place in the owner's client area.
+        Point corner{};
+        if (captured_slot != no_popup_slot) {
+            const Rect shown = window.shown_popup_window(captured_slot).bounds;
+            corner = Point{shown.x, shown.y};
+        }
         origin = Point{node.bounds.x - options.margin, node.bounds.y - options.margin};
-        origin.x = std::max(origin.x, 0.0);
-        origin.y = std::max(origin.y, 0.0);
+        origin.x = std::max(origin.x, corner.x);
+        origin.y = std::max(origin.y, corner.y);
         what = node_reference(node);
     }
     if (!capture.has_value()) {
         return ToolReply::failure(ToolError::unsupported_action, "the window could not be captured now",
                                   "wait until idle and try again");
     }
-    paint_out_protected(nodes, origin, *capture);
+    paint_out_protected(nodes, captured_slot, origin, *capture);
     // The owner alone would miss what the user sees in its Popup windows
     // (menus, drop-downs): a window capture composites them over it.
     std::string popups{};
@@ -1082,23 +1132,42 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
             sections = {"state", "layout", "schema"};
         }
     }
-    const SemanticSnapshot snapshot = window.semantic_snapshot();
+    // A node a Popup shows is inspected in its own window; the node itself
+    // keeps the bounds the snapshot gives, in this window's coordinates.
+    std::vector<WindowTree> trees{};
+    read_window_trees(window, trees);
+    const std::size_t slot = index == no_parent ? no_popup_slot : nodes[index].popup_slot;
+    Window* const holder = window_of_slot(window, slot);
+    if (holder == nullptr) {
+        return ToolReply::failure(ToolError::stale_identity, node_reference(nodes[index]) + " is gone",
+                                  "take a new snapshot");
+    }
     InspectRequest request{};
-    request.window = &window;
+    request.window = holder;
     request.arguments_json = arguments_json.data();
     request.arguments_bytes = arguments_json.size();
     Control::Ptr control{};
     if (index != no_parent) {
-        request.node = find_semantic_node(snapshot, nodes[index].runtime_id);
+        for (const WindowTree& tree : trees) {
+            if (tree.popup_slot == slot) {
+                request.node = find_semantic_node(tree.snapshot, nodes[index].runtime_id);
+            }
+        }
         for (const FlatNode& candidate : nodes) {
             if (candidate.runtime_id == nodes[index].control_runtime_id && !candidate.stable_id.empty()) {
-                control = window.find(candidate.stable_id);
+                control = (*holder).find(candidate.stable_id);
                 break;
             }
         }
         request.control = control.get();
     }
     std::string text{};
+    if (slot != no_popup_slot) {
+        const Rect shown = window.shown_popup_window(slot).bounds;
+        text += "in popup window " + std::to_string(slot) + ", at " + number_text(shown.x) + "," +
+                number_text(shown.y) + " of [" + core.window_stable_id(window) +
+                "]; the sections' coordinates are the popup's own\n";
+    }
     for (const std::string& name : sections) {
         InspectSectionEntry entry{};
         if (!core.tools().find_inspect_section(name, entry)) {

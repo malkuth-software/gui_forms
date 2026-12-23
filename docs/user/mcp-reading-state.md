@@ -56,6 +56,12 @@ A line is `role "name" [ID]`, then:
 | `press=opens_dialog`, `press=opens_popup` | What its press opens; a dialog it opens is read with `dialogs` and answered with `dialog_answer` |
 | `rows=first..last/total` | A virtualized list shows a window of its rows; a row it does not show is still reached by its ID |
 
+What the window shows in its popup windows is part of its tree: an open menu, each of its
+submenus, a drop-down or a picker follows the window's own nodes, its bounds in the
+window's coordinates, and `act`, `pointer` and `keyboard` reach its rows by ID. The nodes
+behind an open menu stay listed; an act on one is refused until the menu closes, except
+`collapse` on the control that opened it. A tooltip is never in the tree.
+
 Roles are the semantic roles (`button`, `text_box`, `list_item`, `menu_item`, `tree_item`,
 `dialog` ...); `find` with an unknown role answers with the whole list. At most 400 nodes
 are shown by default (`limit`, up to 5000); a last line counts what was left out, and

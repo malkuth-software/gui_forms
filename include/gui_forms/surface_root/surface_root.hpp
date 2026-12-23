@@ -3962,6 +3962,18 @@ private:
     // lies in an overlay whose owner does (the reach of the stable-identity
     // overload's virtual-child search).
     [[nodiscard]] bool semantic_scope_reaches(const Control::Ptr& control) const;
+    // The control the semantic tree is restricted to: the root of the
+    // innermost active scope that contains focus and does not lie in a
+    // transient overlay (OverlayOptions::transient), or empty for the whole
+    // tree. A dialog hides what is behind it; a menu, drop-down or picker is
+    // not modal, so the window (or the dialog) it opened over stays in the
+    // tree beside it. Actions keep to the active scope all the same
+    // (semantic_scope_reaches), as the user's keys do.
+    [[nodiscard]] Control::Ptr semantic_scope_root() const;
+    // Whether `action` collapses `control`, the owner of the overlay that
+    // holds the active scope: the one action a control outside the scope
+    // takes, since it closes the menu or drop-down it opened.
+    [[nodiscard]] bool collapses_active_overlay(const Control::Ptr& control, SemanticAction action) const;
     // Appends the drag engine's live region to a snapshot.
     void append_drag_announcements(SemanticSnapshot& snapshot) const;
     using DeferredInput = std::variant<
