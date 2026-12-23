@@ -123,6 +123,7 @@
 # dbd09df is 042ded0 with harness.lock at template_harness b2c2c01, its STXlib's too.
 # 452540f takes STXlib 77723e4: the Windows API headers declare comctl32's subclassing calls.
 # e860598 adds SkGraphics::Restart, for a guest module used again after its last guest.
+# c0c38ba takes STXlib 189f8fb: a guest's writes leave the host program's SIGPIPE alone.
 [stx]
 repository = "malkuth-software/stx"
-commit = "e8605980fdb2c9a7790655f79e0630616ef5da2e"
+commit = "c0c38ba79f70f4c0661fc7f49f2f42d72cffda8d"
