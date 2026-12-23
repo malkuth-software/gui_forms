@@ -20,7 +20,7 @@
 #   sh gui_forms/tools/web_ci.sh stxlib <emsdk-dir> <work-dir>
 #       STXlib's Emscripten family at the commit this checkout links (stx.lock
 #       names stx, whose stxlib.lock names STXlib): build, then every test
-#       under Node, less the known wasm32 failures listed below.
+#       under Node.
 #   sh gui_forms/tools/web_ci.sh paint <emsdk-dir> <host-tools-dir> <plan-paint-dir> <build-dir>
 #       Plan Paint's web site (paint-web-site) against this checkout.
 #
@@ -155,14 +155,7 @@ stxlib)
     cmake -S "$stxlib_source" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="$stxlib_source/cmake/emscripten.cmake" -DSTXLIB_EMSDK="$EMSDK"
     cmake --build "$work/build"
-    # Known wasm32 failures at the checkpoint (the same under emsdk 6.0.13;
-    # the integration queue's "wasm plan paint" entry): math_header's
-    # two-ulp constants, batch_queue's refused submission, path_data's
-    # no-move offset, sequence_tree's release of a foreign block, and the
-    # two IC deduction checks (proofs/ic/deductions.json is stale; not
-    # platform specific). Any other failure fails the job.
-    known='stxlib_math_header_tests|stxlib_batch_queue_tests|stxlib_path_data_tests|stxlib_sequence_tree_tests|stxlib_ic_declarations_tool|stxlib_ic_deductions'
-    ctest --test-dir "$work/build" -j "$jobs" --timeout 300 --output-on-failure -E "^($known)\$"
+    ctest --test-dir "$work/build" -j "$jobs" --timeout 300 --output-on-failure
     ;;
 paint)
     use_emsdk "${2:?emsdk directory}"
