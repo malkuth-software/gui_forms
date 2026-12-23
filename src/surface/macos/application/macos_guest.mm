@@ -57,6 +57,10 @@ NSSize guest_points(const Size size) noexcept {
     return points;
 }
 
+// Every call the embedder makes into the guest has an autorelease pool of its
+// own: the embedder may call from code that has none, and a view left in the
+// embedder's pool would outlive the guest that closed (and Skia's shutdown
+// with the last one).
 class MacGuestHost final : public gui_forms::detail::GuestHost {
 public:
     MacGuestHost(GUIFormsView* view, NSView* content, const GuestOptions& options) noexcept
@@ -64,12 +68,14 @@ public:
     ~MacGuestHost() override {
         // The session ends first (its timers, display link and observers),
         // then the content leaves the embedder's view.
-        [view_ setGuestLossCall:nullptr context:nullptr];
-        [view_ prepareForShutdown];
-        [view_ noteGuestDetaching:YES];
-        [content_ removeFromSuperview];
-        content_ = nil;
-        view_ = nil;
+        @autoreleasepool {
+            [view_ setGuestLossCall:nullptr context:nullptr];
+            [view_ prepareForShutdown];
+            [view_ noteGuestDetaching:YES];
+            [content_ removeFromSuperview];
+            content_ = nil;
+            view_ = nil;
+        }
     }
     MacGuestHost(const MacGuestHost&) = delete;
     MacGuestHost& operator=(const MacGuestHost&) = delete;
@@ -96,27 +102,33 @@ public:
     }
 
     GuestAttachStatus reattach(const GuestParent& parent) override {
-        NSView* const parent_view = guest_parent_view(parent);
-        if (parent_view == nil) {
-            return GuestAttachStatus::wrong_parent;
+        @autoreleasepool {
+            NSView* const parent_view = guest_parent_view(parent);
+            if (parent_view == nil) {
+                return GuestAttachStatus::wrong_parent;
+            }
+            [parent_view addSubview:content_];
+            show();
         }
-        [parent_view addSubview:content_];
-        show();
         return GuestAttachStatus::attached;
     }
 
     void detach() noexcept override {
-        [view_ cancelFirstShow];
-        [view_ noteGuestDetaching:YES];
-        [content_ removeFromSuperview];
-        [view_ noteGuestDetaching:NO];
-        [view_ noteGuestVisible:NO];
+        @autoreleasepool {
+            [view_ cancelFirstShow];
+            [view_ noteGuestDetaching:YES];
+            [content_ removeFromSuperview];
+            [view_ noteGuestDetaching:NO];
+            [view_ noteGuestVisible:NO];
+        }
     }
 
     void set_size(const Size size) override {
         // The view reports the new size (answerSetFrameSize:), laid out at
         // the next settle.
-        [content_ setFrameSize:guest_points(size)];
+        @autoreleasepool {
+            [content_ setFrameSize:guest_points(size)];
+        }
     }
 
     GuestPump pump() override {
@@ -157,24 +169,26 @@ GuestHostMade make_guest_host(std::unique_ptr<Window>& model, const GuestParent&
         made.status = GuestAttachStatus::wrong_thread;
         return made;
     }
-    NSView* const parent_view = host::guest_parent_view(parent);
-    if (parent_view == nil || !model) {
-        made.status = GuestAttachStatus::wrong_parent;
-        return made;
+    @autoreleasepool {
+        NSView* const parent_view = host::guest_parent_view(parent);
+        if (parent_view == nil || !model) {
+            made.status = GuestAttachStatus::wrong_parent;
+            return made;
+        }
+        GUIFormsView* const view = [[GUIFormsView alloc] initWithModel:std::move(model)
+                                            transparentFullSizeContent:NO
+                                                   windowDragRegionIds:std::vector<std::string>{}];
+        if (view == nil) {
+            made.status = GuestAttachStatus::host_refused;
+            return made;
+        }
+        NSView* const content = [view hostContentView];
+        std::unique_ptr<host::MacGuestHost> host = std::make_unique<host::MacGuestHost>(view, content, options);
+        made.status = (*host).create(parent_view, size) ? GuestAttachStatus::attached : GuestAttachStatus::host_refused;
+        // Refused after the view took the model: the host keeps both (the guest
+        // is lost, GuestSurface::window still valid).
+        made.host = std::move(host);
     }
-    GUIFormsView* const view = [[GUIFormsView alloc] initWithModel:std::move(model)
-                                        transparentFullSizeContent:NO
-                                               windowDragRegionIds:std::vector<std::string>{}];
-    if (view == nil) {
-        made.status = GuestAttachStatus::host_refused;
-        return made;
-    }
-    NSView* const content = [view hostContentView];
-    std::unique_ptr<host::MacGuestHost> host = std::make_unique<host::MacGuestHost>(view, content, options);
-    made.status = (*host).create(parent_view, size) ? GuestAttachStatus::attached : GuestAttachStatus::host_refused;
-    // Refused after the view took the model: the host keeps both (the guest
-    // is lost, GuestSurface::window still valid).
-    made.host = std::move(host);
     return made;
 }
 
