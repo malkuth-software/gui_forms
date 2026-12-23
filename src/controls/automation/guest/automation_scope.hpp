@@ -105,7 +105,8 @@ public:
     // (the guest's own root, never a fallback); empty while none is
     // attached.
     void set_root_id(std::string root_id) { root_id_ = std::move(root_id); }
-    [[nodiscard]] const std::string& root_id() const noexcept { return root_id_; }
+    [[nodiscard]] const std::string& root_id() const& noexcept { return root_id_; }
+    const std::string& root_id() const&& = delete;
 
     // The stamp posted acts carry, and its move at a detach: every act
     // posted before it drops unrun.

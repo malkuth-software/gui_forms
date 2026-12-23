@@ -26,6 +26,13 @@ STXLIB_MANAGED_BOUNDARY void transaction(int value) {
     asm volatile("" ::: "memory");
 }
 
+struct HelpOne {
+    int* values;
+    void operator()(int index) const {
+        unprofiled_helper(values[index]); // expect: managed-uncovered-callee
+    }
+};
+
 } // namespace
 
 void never_started(int value) {
@@ -41,9 +48,7 @@ void entry(const stxlib::StopSignal& stop, void* context) noexcept {
     static_cast<void>(stop);
     int* values = static_cast<int*>(context);
     values[0] = doubled(values[0]);
-    apply_all([values](int index) {
-        unprofiled_helper(values[index]); // expect: managed-uncovered-callee
-    });
+    apply_all(HelpOne{values});
     transaction(values[1]);
     host_visit(visit_one); // expect: managed-foreign-callback
     int (*pointer)(int) = &twice; // expect: managed-inline-target

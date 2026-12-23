@@ -35,6 +35,18 @@ struct Tally final {
 };
 
 using Tallies = std::unordered_map<std::uintptr_t, Tally>;
+using CallCounts = std::unordered_map<std::uintptr_t, std::uint64_t>;
+
+// The most own time first, then by address.
+bool more_own_time(const TracedFunction& left, const TracedFunction& right) noexcept {
+    return left.own_microseconds != right.own_microseconds ? left.own_microseconds > right.own_microseconds
+                                                           : left.address < right.address;
+}
+
+// The most calls first, then by address.
+bool more_calls(const CountedFunction& left, const CountedFunction& right) noexcept {
+    return left.calls != right.calls ? left.calls > right.calls : left.address < right.address;
+}
 
 // One thread's events, oldest first. The first may end calls whose entries
 // are no longer kept, and the last may leave calls open: neither is timed.
@@ -87,8 +99,9 @@ void tally_thread(const stxlib::trace::TraceEvent* const events, const std::size
 std::string function_name(const std::uintptr_t address) {
     std::array<char, 512U> image{};
     std::array<char, 1024U> symbol{};
-    const auto described = stxlib::describe_address(address, stxlib::MutableView<char>(image.data(), image.size()),
-                                                    stxlib::MutableView<char>(symbol.data(), symbol.size()));
+    const stxlib::OperationResult<stxlib::AddressDescription> described =
+        stxlib::describe_address(address, stxlib::MutableView<char>(image.data(), image.size()),
+                                 stxlib::MutableView<char>(symbol.data(), symbol.size()));
     std::array<char, 32U> offset{};
     if (described.failed()) {
         static_cast<void>(std::snprintf(offset.data(), offset.size(), "0x%" PRIxPTR, address));
@@ -125,7 +138,7 @@ FunctionTraceSummary summarize_function_trace() {
     Tallies tallies{};
     const std::unique_ptr<stxlib::trace::TraceCount[]> counts =
         std::make_unique<stxlib::trace::TraceCount[]>(stxlib::trace::trace_count_capacity);
-    std::unordered_map<std::uintptr_t, std::uint64_t> calls{};
+    CallCounts calls{};
     std::uint64_t oldest = clock.now_ticks;
     std::uint64_t newest = clock.begin_ticks;
     for (std::size_t place = 0U; place < stxlib::trace::trace_thread_capacity; ++place) {
@@ -155,24 +168,20 @@ FunctionTraceSummary summarize_function_trace() {
         summary.span_microseconds = static_cast<double>(newest - oldest) * microseconds_per_tick;
     }
     summary.functions.reserve(tallies.size());
-    for (const auto& [address, tally] : tallies) {
-        summary.functions.push_back(TracedFunction{address, tally.calls,
+    for (const Tallies::value_type& entry : tallies) {
+        const Tally& tally = entry.second;
+        summary.functions.push_back(TracedFunction{entry.first, tally.calls,
                                                    static_cast<double>(tally.total) * microseconds_per_tick,
                                                    static_cast<double>(tally.own) * microseconds_per_tick,
                                                    static_cast<double>(tally.waited) * microseconds_per_tick,
                                                    static_cast<double>(tally.longest) * microseconds_per_tick, tally.muted});
     }
-    std::sort(summary.functions.begin(), summary.functions.end(), [](const TracedFunction& left, const TracedFunction& right) {
-        return left.own_microseconds != right.own_microseconds ? left.own_microseconds > right.own_microseconds
-                                                               : left.address < right.address;
-    });
+    std::sort(summary.functions.begin(), summary.functions.end(), &more_own_time);
     summary.counted.reserve(calls.size());
-    for (const auto& [address, count] : calls) {
-        summary.counted.push_back(CountedFunction{address, count});
+    for (const CallCounts::value_type& entry : calls) {
+        summary.counted.push_back(CountedFunction{entry.first, entry.second});
     }
-    std::sort(summary.counted.begin(), summary.counted.end(), [](const CountedFunction& left, const CountedFunction& right) {
-        return left.calls != right.calls ? left.calls > right.calls : left.address < right.address;
-    });
+    std::sort(summary.counted.begin(), summary.counted.end(), &more_calls);
     return summary;
 }
 

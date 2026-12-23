@@ -157,7 +157,8 @@ void write_guest_reply(const ToolReply& reply, std::uint64_t instance, std::uint
         json += ",\"ok\":true";
         std::string text = (*success).text;
         if (!images && !(*success).images.empty()) {
-            text += "\n(" + std::to_string((*success).images.size()) +
+            const std::size_t left_out = (*success).images.size();
+            text += "\n(" + std::to_string(left_out) +
                     " image(s) left out: the embedder did not allow images)";
         }
         append_member("text", json);

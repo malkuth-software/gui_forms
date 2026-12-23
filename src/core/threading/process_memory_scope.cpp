@@ -5,6 +5,7 @@
 #include "gui_forms/threading/process_memory_scope.hpp"
 
 #include <new>
+#include <stxlib/casts.hpp>
 #include <stxlib/managed_thread.hpp>
 
 namespace gui_forms::detail {
@@ -17,7 +18,7 @@ ProcessMemoryScope::ProcessMemoryScope() noexcept {
 }
 
 ProcessMemoryScope::~ProcessMemoryScope() {
-    stxlib::ProcessHeapScope& held = *std::launder(reinterpret_cast<stxlib::ProcessHeapScope*>(storage_));
+    stxlib::ProcessHeapScope& held = *stxlib::storage_as<stxlib::ProcessHeapScope, 8U>(storage_);
     held.~ProcessHeapScope();
 }
 

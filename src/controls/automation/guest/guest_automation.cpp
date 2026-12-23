@@ -366,7 +366,7 @@ GuestOperations operations_from(const gf_guest_operations* operations) noexcept 
     return read;
 }
 
-std::string_view text_of(const gf_utf8_view& view) noexcept {
+std::string_view text_of(const gf_utf8_view& view GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (view.data == nullptr) {
         return std::string_view{};
     }
