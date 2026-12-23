@@ -2460,6 +2460,10 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         $<$<NOT:$<BOOL:${GUI_FORMS_HIGH_INTEGRITY}>>:src/surface/linux/services/linux_desktop_notifications.cpp>
         src/surface/linux/services/linux_dialogs.cpp
         src/surface/linux/compositor/x11_compositor.cpp)
+    # The guest's X11 host (cmake/Guest.cmake).
+    if(GUI_FORMS_GUEST)
+        target_sources(gui_forms_host_linux PRIVATE src/surface/linux/application/linux_guest.cpp)
+    endif()
     # The environment's POSIX locale (LC_ALL, LC_TIME, LANG), which a
     # high-integrity build does not read (cmake/HighIntegrity.cmake).
     if(NOT GUI_FORMS_HIGH_INTEGRITY)
@@ -2724,10 +2728,6 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
         src/host/windows/input/windows_manipulation_rules.cpp
         src/host/touch/touch_contact_rules.cpp
     )
-    # The guest's X11 host (cmake/Guest.cmake).
-    if(GUI_FORMS_GUEST)
-        target_sources(gui_forms_host_linux PRIVATE src/surface/linux/application/linux_guest.cpp)
-    endif()
     target_include_directories(gui_forms_windows_host_objects PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/host/windows)
     target_compile_definitions(gui_forms_windows_host_objects PRIVATE ${GUI_FORMS_WINDOWS_DEFINITIONS})
     target_link_libraries(gui_forms_windows_host_objects PRIVATE gui_forms_core gui_forms_skia gui_forms_text_engine)
