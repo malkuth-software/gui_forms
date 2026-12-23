@@ -347,8 +347,8 @@ idle: `Window::next_wake` is empty in a resting window.
 ### Schedule wakes
 
 A host arms its clock for `next_wake` after each poll of the frame schedule.
-On Windows and AppKit, input and repaint can collect damage without
-moving that deadline. The [window loop](the-window-loop.md#damage-collection)
+On Windows and AppKit, input and repaint collect damage without
+moving that deadline, unless it has already passed. The [window loop](the-window-loop.md#damage-collection)
 describes when the host polls.
 A frame request made anywhere else would wait for unrelated activity: a
 Timer started or restarted from posted work or from another window's
@@ -454,7 +454,7 @@ frames' settles (dirt, resolve, layout and the focus ring) and
 (describe, present and the plan). `overlay_damage_area` and
 `content_damage_area` split the declared damage frames took between the
 overlay plane and the backplane and control planes: a window whose only
-change is its focus ring's pulse shows overlay damage and no content damage.
+change is its focus ring's pulse shows neither.
 A host that presents its rectangles separately shows
 `retained_rectangles_presented` above `frames_presented`; one that copies a
 bounding box shows them equal. Both Windows profiles copy each damage

@@ -271,10 +271,12 @@ them and they do not follow the accent colour. The ring sits above every plane a
 overlay. It follows the control's `focus`
 part, or its client rectangle when the control declares none.
 
-- **Never invalidates.** The ring is computed at the settle from committed layout. A move
-  damages its old and new rectangles in the overlay plane only, and the controls beneath
-  are presented again from their retained chunks. Focus moves the ring in one frame,
-  with nothing animated between. It replaces each control's own outer focus ring,
+- **Never invalidates.** The ring is computed at the settle from committed layout. The
+  macOS, Windows and Linux hosts compose it as they present, after the window's band
+  ([composed at present time](window-band.md#composed-at-present-time)), so the window's
+  raster never holds it and nothing beneath it is painted for it. A present that touches
+  pixels under the ring composes the ring over them in that same present. Focus moves the
+  ring in one frame, with nothing animated between. It replaces each control's own outer focus ring,
   whether its recipe is the theme's or one the program set
   (`ButtonBase::set_visual_recipes`). A program that wants another look styles the
   window ring through the theme. Inner cues still draw: a row's `row_focus`, a cell's
@@ -295,9 +297,13 @@ part, or its client rectangle when the control declares none.
   the theme may set: a floor sheet's `@structure` writes `focus-ring: <width> <offset>`
   (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`, a width above 0 and
   an offset from 0, each up to 16px). No text scale or text class factor reaches them.
-- **Soft pulse.** The gold breathes once every two seconds, stepped at 24 frames a second
-  by an ambient wake that damages only the ring. Reduced motion, ambient motion off and
-  an occluded window hold it still at full gold.
+- **Soft pulse.** The gold breathes once every two seconds, in 24 steps a second. The
+  pulse has a clock of its own, outside the window's schedule: a step presents the gold's
+  pieces again from the raster and causes no poll, no damage, no layout and no frame of
+  the window. A step that falls due while the window owes a frame waits for it, and that
+  frame's present composes the ring. Reduced motion, ambient motion off and an occluded
+  window hold the ring still. A host that paints the band into its raster (web, headless,
+  framebuffer, a sub-surface) paints the ring there too, still at full gold.
 - **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
   ring. Forced high contrast draws the palette's focus colour, solid and still.
 - **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard

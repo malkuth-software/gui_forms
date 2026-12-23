@@ -250,19 +250,22 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
     // The copy path's compact box (copyFramePixels:): a drawn box's rows,
     // packed, when they are narrow against the raster's stride.
     std::vector<std::byte> _presentCompact;
-    // The outer band's own layers (presentBandLayers:areas:): one per
-    // strip, above the view's drawing, each holding its strip's pixels
+    // The outer band's and the focus ring's own layers
+    // (presentBandLayers:areas:): one per strip and one per piece of the
+    // ring's outline (SurfaceRoot::present_areas), above the view's drawing, each holding its area's pixels
     // (the raster beneath with the band and the focus ring composed over
-    // it), opaque in an opaque window. A band change sets their contents
+    // it), opaque in an opaque window. A change of either sets their contents
     // and draws nothing in the view, so AppKit never merges the strips
-    // into one rectangle with each other or with content. Made when the
-    // band is first composed at present time; hidden while it is not.
+    // into one rectangle with each other or with content. Made when
+    // either is first composed at present time; hidden while neither is.
     NSArray<CALayer*>* _Nullable _bandLayers;
-    // Whether the layers show the band now; the strips' device rectangles
-    // they were composed for; the strip buffers, each lent to one layer's
-    // image until Core Animation releases it.
+    // Whether the layers show now; the device rectangles they were composed
+    // for; the strip buffers, each lent to one layer's image until Core
+    // Animation releases it; and the areas (logical) the view's own draw
+    // composed before the layers showed.
     BOOL _bandLayersShown;
-    std::array<gui_forms::DevicePixelRect, 4> _bandLayerDevices;
+    std::array<gui_forms::DevicePixelRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> _bandLayerDevices;
+    gui_forms::DamageRegion _composedInView;
     std::vector<gui_forms::host::macos::MacBandStripBuffer*> _bandStripBuffers;
     // The device boxes of the rectangles a present draws, when it composes
     // in the scratch frame (the overlay, the heat map, the band), reused.
@@ -274,6 +277,10 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
     // overlay again and paints nothing (overlay_fade_draw).
     std::vector<GFRect> _overlayFadeAreas;
     NSTimer* _Nullable _overlayTimer;
+    // The focus ring's timer (armFocusRingTimer) and the step it is dated
+    // for; nil while the ring is still or hidden.
+    NSTimer* _Nullable _focusRingTimer;
+    gui_forms::FrameTime _focusRingTimerDue;
     // Whether a draw ran since the last fade tick asked for its areas.
     // Until one does those areas stay owed and the ticks go on: an outline
     // that expired while no draw came (a window not yet shown, paint first)
@@ -493,10 +500,10 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
 // capture (macos_view_drawing.mm).
 @interface GUIFormsView (Drawing)
 - (void)installFrameCapturePath:(std::string)path;
-// The band's layers (_bandLayers): composes again each strip that meets
-// one of `areas` (logical; `all` for every strip) from the raster, and
-// sets it as its layer's contents. Hides them while the band is not
-// composed at present time or the raster holds nothing.
+// The band's and the focus ring's layers (_bandLayers): composes again each
+// area that moved or meets one of `areas` (logical; `all` for every area)
+// from the raster, and sets it as its layer's contents. Hides them while
+// nothing is composed at present time or the raster holds nothing.
 - (void)presentBandLayers:(BOOL)all areas:(std::span<const GFRect>)areas;
 - (void)hideBandLayers;
 // A strip buffer of at least `size` bytes, free of any image, lent (its
@@ -532,6 +539,11 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
 - (gui_forms::host::presentation::PresentationShim&)presenter;
 - (void)armInvalidationOverlayTimer;
 - (void)stopInvalidationOverlayTimer;
+- (void)armFocusRingTimer;
+- (void)stopFocusRingTimer;
+// The timer's tick: takes the pulse's step and shows the areas it returns
+// through the ring's layers.
+- (void)stepFocusRing;
 - (void)answerInvalidationOverlayTick;
 @end
 

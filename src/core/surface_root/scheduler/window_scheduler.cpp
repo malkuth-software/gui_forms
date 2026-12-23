@@ -335,8 +335,8 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     result.presentation_time = presented;
     // The latest a due timer or motion frame was polled after its deadline.
     FrameInterval worst_lateness = FrameInterval::zero();
-    // The window's ambient motion (the focus ring's pulse, the band's
-    // sweep, flash or cycle: request_ambient_wake) runs on one clock: a
+    // The window's ambient motion (the band's sweep, flash or cycle:
+    // request_ambient_wake) runs on one clock: a
     // poll steps every ambient wake due before the next display refresh,
     // so motions whose steps fall in the same refresh share one frame and
     // the window never presents faster than the display. Each runs at its
@@ -580,7 +580,9 @@ void SurfaceRoot::apply_occlusion() {
         // Ambient effects stopped while hidden resume with their parts'
         // next paint (E7).
         resume_engine_ambient();
-        if (paint_pending()) {
+        // A focus ring may have moved unseen, and its clock runs again from
+        // the host's next collection.
+        if (paint_pending() || focus_ring_.shown || !focus_ring_changed_.empty()) {
             request_paint_wake();
         }
     }

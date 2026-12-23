@@ -510,7 +510,7 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   target.height = height;
   target.row_bytes = row_bytes;
   // The outer band beneath the outlines, as every present shows it.
-  if ((*window.entry.model).band_presented()) {
+  if ((*window.entry.model).composes_at_present()) {
         (*window.entry.model).compose_band(target, window.scale(), box);
     }
     if (overlay != nullptr) {
@@ -520,20 +520,20 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   return composed;
 }
 
-// The outer band composed at present time (owner ruling, 2026-12-04): when
-// a requested rectangle (device pixels) reaches one of the band's strips,
-// copies each requested rectangle from the raster's `source` pixels into
-// the window's scratch frame and composes the band there. Returns the
-// scratch pixels, or null when no rectangle reaches the band (the raster is
-// presented as it is). The raster is never drawn on. UI thread.
+// The outer band and the focus ring composed at present time (owner
+// rulings, 2026-12-04 and 2026-12-15): when a requested rectangle (device
+// pixels) reaches one of their areas, copies each requested rectangle from
+// the raster's `source` pixels into the window's scratch frame and composes
+// them there. Returns the scratch pixels, or null when no rectangle reaches
+// one (the raster is presented as it is). The raster is never drawn on. UI thread.
 const unsigned char* compose_presented_band(NativeWindow& window, const std::span<const Rect> requested,
                                             const unsigned char* source, std::uint32_t width,
                                             std::uint32_t height, std::size_t row_bytes) {
   Window& model = *window.entry.model;
-  if (!model.band_presented() || requested.empty()) {
+  if (!model.composes_at_present() || requested.empty()) {
         return nullptr;
     }
-    const std::array<DevicePixelRect, 4> strips = model.band_device_strips(window.scale(), width, height);
+    const SurfaceRoot::PresentAreas strips = model.present_areas(window.scale(), width, height);
   const std::int32_t frame_width = static_cast<std::int32_t>(width);
   const std::int32_t frame_height = static_cast<std::int32_t>(height);
   window.band_boxes.clear();
@@ -615,7 +615,15 @@ bool X11CopyPath::scroll(const presentation::PresentScrollPlan& plan) {
   if (!scrolls() || !plan.moves()) {
         return false;
     }
-    const presentation::PresentRect from = plan.source;
+    // The band and the focus ring lie on the window, not in the raster:
+  // where they are now, and where the last present left them.
+  const SurfaceRoot::PresentAreas composed = (*window_.entry.model).present_areas(
+      window_.scale(), window_.raster.pixel_width(), window_.raster.pixel_height());
+  if (presentation::scroll_meets_composed(plan, {composed.begin(), composed.count()}) ||
+      presentation::scroll_meets_composed(plan, {window_.shown_composed.begin(), window_.shown_composed.count()})) {
+    return false;
+  }
+  const presentation::PresentRect from = plan.source;
   const presentation::PresentRect to = plan.destination;
   XCopyArea(window_.runtime.display, window_.xid, window_.xid, window_.gc, from.left, from.top,
             static_cast<unsigned>(from.right - from.left), static_cast<unsigned>(from.bottom - from.top), to.left,
@@ -850,6 +858,9 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
     copied.rectangles += report.rects;
   }
   const bool presented = report.outcome == presentation::PresentOutcome::presented;
+  if (presented) {
+    window.shown_composed = (*window.entry.model).present_areas(scale, width, height);
+  }
   // The window's draw trace (MCP inspect "draw"): X11 draws nothing on its
   // own, so a draw is this present, of the rectangles it sent.
   if (presented && (*window.entry.model).draw_traced()) {
@@ -2651,7 +2662,9 @@ void NativeWindow::update() {
   if (!nominal_rate_read) {
         report_nominal_rate();
     }
-    static_cast<void>(
+    // Every turn is a schedule turn here (frame_turn.hpp): what is due runs
+  // before the damage is taken, and the wait is read again after.
+  static_cast<void>(
       (*entry.model).poll_frame_schedule(std::chrono::steady_clock::now()));
   // A timer's handler may close the window.
   if (closed) {
@@ -2662,8 +2675,8 @@ void NativeWindow::update() {
   // overlay's share (#69), and that damage is taken with the rest.
   const bool regions_taken = gather_live_frames();
   const DamageRegion fresh = (*entry.model).take_damage();
-  // The outer band composed at present time (owner ruling, 2026-12-04):
-  // the strips it changed in are presented again from the raster, with no
+  // The outer band and the focus ring composed at present time (owner
+  // rulings, 2026-12-04 and 2026-12-15): the areas they changed in are presented again from the raster, with no
   // paint; they wait here until a present shows them.
   const DamageRegion band_changed = (*entry.model).take_band_presentation();
   for (const Rect rectangle : band_changed.rectangles()) {
@@ -2737,8 +2750,8 @@ void NativeWindow::update() {
   const bool band_presentable = visible && !first_show.waiting() && raster_holds_frame;
 #endif
   if (screen.empty() && !band_owed.empty() && band_presentable) {
-    // Nothing owed but the band's strips: they are presented again from the
-    // raster with the band composed (the overlay too, while it shows), with
+    // Nothing owed but the band's strips and the ring's pieces: they are
+    // presented again from the raster, composed (the overlay too, while it shows), with
     // no paint and no report.
     live_frames.clear();
     PresentedArea band_copied;
@@ -3106,7 +3119,7 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   // While the outer band is composed at present time (owner ruling,
   // 2026-12-04), it is composed over a copy, as the present showed it.
   std::vector<std::byte> encoded;
-  if ((*entry.model).band_presented() && raster.pixels() != nullptr) {
+  if ((*entry.model).composes_at_present() && raster.pixels() != nullptr) {
     gui_forms::image::PngEncodeInput png_input{};
     png_input.width = raster.pixel_width();
     png_input.height = raster.pixel_height();
@@ -3454,8 +3467,104 @@ RunWait Runtime::service_windows(int maximum_wait) {
     }
     return result;
 }
-void Runtime::wait_for_work(int milliseconds) {
-  accessibility_wait(ConnectionNumber(display), wake_pipe[0], milliseconds);
+bool Runtime::wait_for_work(int milliseconds) {
+  const bool woken = accessibility_wait(ConnectionNumber(display), wake_pipe[0], milliseconds);
+  return woken;
+}
+int Runtime::focus_ring_wait() const {
+  int wait = -1;
+  const FrameTime now = FrameClock::now();
+  for (std::size_t i = 0; i < windows.size(); ++i) {
+    const NativeWindow &window = *windows[i];
+    if (window.closed || !window.visible) {
+      continue;
+    }
+    const stxlib::Optional<FrameTime> due = (*window.entry.model).next_focus_ring_step();
+    if (due.absent()) {
+      continue;
+    }
+    const std::chrono::milliseconds remaining = std::chrono::ceil<std::chrono::milliseconds>(*due.value() - now);
+    const int milliseconds = static_cast<int>(std::clamp<std::int64_t>(remaining.count(), 0, 1'000));
+    wait = wait < 0 ? milliseconds : std::min(wait, milliseconds);
+  }
+  return wait;
+}
+void Runtime::step_focus_rings() {
+  const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+  for (std::size_t i = 0; i < snapshot.size(); ++i) {
+    NativeWindow &window = *snapshot[i];
+    if (window.closed || !window.visible) {
+      continue;
+    }
+    const DamageRegion areas = (*window.entry.model).step_focus_ring(FrameClock::now());
+    // A frame the window still holds, and a raster with no frame, come
+    // first: the present that follows composes the ring.
+#if defined(GUI_FORMS_PREPARED_TEXT)
+    const bool frame_held = window.first_show.waiting() || !window.damage.empty() || !window.pending_copies.empty();
+#else
+    const bool frame_held = window.first_show.waiting() || !window.raster_holds_frame || !window.damage.empty() ||
+                            !window.pending_copies.empty();
+#endif
+    if (areas.empty() || frame_held) {
+      continue;
+    }
+    PresentedArea copied;
+    static_cast<void>(present_raster_rectangles(window, areas.rectangles(), copied));
+  }
+  XFlush(display);
+}
+void Runtime::wait_between_turns(int milliseconds) {
+  const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+  while (true) {
+    int remaining = milliseconds;
+    if (milliseconds >= 0) {
+      const std::chrono::milliseconds waited = std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now() - started);
+      remaining = static_cast<int>(std::max<std::int64_t>(milliseconds - waited.count(), 0));
+    }
+    const int ring = focus_ring_wait();
+    if (ring < 0 || (remaining >= 0 && remaining <= ring)) {
+      static_cast<void>(wait_for_work(remaining));
+      return;
+    }
+    // The program's work first: the ring steps only when nothing arrived.
+    if (wait_for_work(ring)) {
+      return;
+    }
+    gui_forms::detail::call_failing_fast("linux.step_focus_rings", &Runtime::step_focus_rings, *this);
+  }
+}
+bool Runtime::guest_ring_turn(RunWait &wait) {
+  if (!guest_serviced || focus_ring_wait() != 0 || XPending(display) > 0) {
+    return false;
+  }
+  const FrameTime now = FrameClock::now();
+  if (guest_service_due.present() && *guest_service_due.value() <= now) {
+    return false;
+  }
+  pollfd woken{wake_pipe[0], POLLIN, 0};
+  if (::poll(&woken, 1, 0) != 0) {
+    return false;
+  }
+#if defined(GUI_FORMS_LINUX_DBUS)
+  // A file chooser's replies are read in a full turn.
+  for (std::size_t i = 0; i < windows.size(); ++i) {
+    const std::shared_ptr<PortalFileChooser> &chooser = (*windows[i]).portal_chooser;
+    if (chooser && (*chooser).running()) {
+      return false;
+    }
+  }
+#endif
+  gui_forms::detail::call_failing_fast("linux.step_focus_rings", &Runtime::step_focus_rings, *this);
+  wait.milliseconds = focus_ring_wait();
+  if (guest_service_due.present()) {
+    const std::chrono::milliseconds remaining =
+        std::chrono::ceil<std::chrono::milliseconds>(*guest_service_due.value() - now);
+    const int due = static_cast<int>(std::clamp<std::int64_t>(remaining.count(), 0, std::numeric_limits<int>::max()));
+    wait.milliseconds = wait.milliseconds < 0 ? due : std::min(wait.milliseconds, due);
+  }
+  wait.active = true;
+  return true;
 }
 void Runtime::step(int maximum_wait) {
   if ((terminate_installed || hangup_installed) && session_end_signalled != 0) {
@@ -3501,9 +3610,14 @@ void Runtime::step(int maximum_wait) {
   if (dispatched || XPending(display) > 0 || serviced.milliseconds == 0) {
         return;
     }
-    wait_for_work(serviced.milliseconds);
+    wait_between_turns(serviced.milliseconds);
 }
 RunWait Runtime::guest_step() {
+  // Turned only for the focus ring's pulse: its step, and no service.
+  RunWait ring_turn{};
+  if (guest_ring_turn(ring_turn)) {
+    return ring_turn;
+  }
   // step's turn without its wait (the embedder's loop waits) and without
   // the session-end signal (a guest installs no handler). Bounded as step:
   // events left over make the next turn due at once.
@@ -3552,6 +3666,16 @@ RunWait Runtime::guest_step() {
     serviced.milliseconds = chooser_turn_milliseconds;
   }
 #endif
+  guest_serviced = serviced.active;
+  guest_service_due = stxlib::Optional<FrameTime>::none();
+  if (serviced.milliseconds >= 0) {
+    guest_service_due.set(FrameClock::now() + std::chrono::milliseconds{serviced.milliseconds});
+  }
+  // The ring's step is one more turn for the embedder, taken alone.
+  const int ring = focus_ring_wait();
+  if (ring >= 0) {
+    serviced.milliseconds = serviced.milliseconds < 0 ? ring : std::min(serviced.milliseconds, ring);
+  }
   return serviced;
 }
 bool NativeWindow::rebuild_guest_window(::Window parent) {

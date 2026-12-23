@@ -159,9 +159,9 @@ frame 41 +0 ms, presented
 | Line | Meaning |
 |---|---|
 | `overlay`, `content` | The damage `take_damage` handed the host. `overlay` is the overlay plane; `content` is the backplane and control planes. |
-| `band` | The strips `take_band_presentation` handed the host. |
+| `band` | The band's strips and the focus ring's pieces `take_band_presentation` handed the host. |
 | `invalidated` | What the host asked the platform to invalidate, after aligning to device pixels. |
-| `drawn` | Each draw: `platform paint` (macOS `drawRect:` with `getRectsBeingDrawn:count:`, Windows `WM_PAINT` with its update region), `host present` (an X11 image put, a Windows band blit, the macOS band's layers) or `platform expose` (an X11 `Expose`), with its bounds, its rectangles and its duration. |
+| `drawn` | Each draw: `platform paint` (macOS `drawRect:` with `getRectsBeingDrawn:count:`, Windows `WM_PAINT` with its update region), `host present` (an X11 image put, a Windows band blit, the macOS band's and focus ring's layers) or `platform expose` (an X11 `Expose`), with its bounds, its rectangles and its duration. |
 
 A frame starts with the first damage handed out after the previous frame
 was drawn or presented. It reads `presented` once its paint was presented

@@ -129,6 +129,10 @@ constexpr UINT_PTR modal_live_surface_timer = 2;
 // without a paint; the timer stops with the last outline.
 constexpr UINT_PTR invalidation_overlay_timer = 3;
 constexpr UINT invalidation_overlay_period_milliseconds = 33;
+// The focus ring's pulse (SurfaceRoot::next_focus_ring_step): armed for the
+// next step only, apart from the scheduler, so it polls, collects and
+// paints nothing.
+constexpr UINT_PTR focus_ring_timer = 4;
 
 // Copies `area` (device pixels, inside the frame) of a top-down 32-bit BGRA
 // frame to `target`; false when GDI refuses. The frame is borrowed.
@@ -1793,6 +1797,8 @@ public:
         return exposed;
     }
 #else
+    // The areas a present composes the band and the focus ring in.
+    [[nodiscard]] SurfaceRoot::PresentAreas composed_areas() const noexcept { return band_strips(); }
     // Ends the open frame; its pixels reach the window through present.
     void end_frame() {
         if (!frame_open_) {
@@ -2039,7 +2045,7 @@ private:
                 copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
             }
         }
-        const std::array<DevicePixelRect, 4> band =
+        const SurfaceRoot::PresentAreas band =
             compose_band_into_candidate(candidate, source, source_row_bytes, opaque);
         const detail::DibFrameStatus status = frames_.commit(target, damage, key);
         frames_.abort();
@@ -2071,7 +2077,7 @@ public:
             return false;
         }
         const detail::DibSurfaceView candidate = frames_.candidate();
-        const std::array<DevicePixelRect, 4> band =
+        const SurfaceRoot::PresentAreas band =
             compose_band_into_candidate(candidate, source, canvas_.row_bytes(), !frame_alpha_);
         const detail::DibFrameStatus status = frames_.commit(target, damage, frames_.front_key());
         frames_.abort();
@@ -2085,15 +2091,15 @@ public:
 private:
 #endif
 
-    // The band's strips in device pixels while band_window_ composes its
-    // band at present time; all empty otherwise.
-    [[nodiscard]] std::array<DevicePixelRect, 4> band_strips() const noexcept {
-        std::array<DevicePixelRect, 4> strips{};
-        if (band_window_ == nullptr || !(*band_window_).band_presented() || width() <= 0 || height() <= 0) {
-            return strips;
+    // The areas band_window_ composes at present time, in device pixels: its
+    // band's strips and its focus ring's pieces; empty when it composes
+    // nothing.
+    [[nodiscard]] SurfaceRoot::PresentAreas band_strips() const noexcept {
+        if (band_window_ == nullptr || !(*band_window_).composes_at_present() || width() <= 0 || height() <= 0) {
+            return {};
         }
-        strips = (*band_window_).band_device_strips(scale(), static_cast<std::uint32_t>(width()),
-                                                     static_cast<std::uint32_t>(height()));
+        const SurfaceRoot::PresentAreas strips = (*band_window_).present_areas(
+            scale(), static_cast<std::uint32_t>(width()), static_cast<std::uint32_t>(height()));
         return strips;
     }
 
@@ -2108,15 +2114,16 @@ private:
         std::vector<DeviceArea> remaining;
     };
 
-    // Splits `area` (not empty) at the band's strips into band_pieces_. The
-    // strips never overlap one another, so subtracting each from what is
-    // left of the area leaves the interior; each subtraction cuts a piece
+    // Splits `area` (not empty) at the composed areas (band_strips) into
+    // band_pieces_. Subtracting each from what is left of the area leaves
+    // the interior, and gives a pixel two areas share to the first of them
+    // (either way the whole composition is drawn there). Each subtraction cuts a piece
     // into at most four (above, below, left and right of the strip).
     void split_at_band(const DeviceArea area) {
         band_pieces_.interior.clear();
         band_pieces_.strips.clear();
         band_pieces_.interior.push_back(area);
-        const std::array<DevicePixelRect, 4> strips = band_strips();
+        const SurfaceRoot::PresentAreas strips = band_strips();
         for (const DevicePixelRect& strip : strips) {
             if (strip.right <= strip.left || strip.bottom <= strip.top) {
                 continue;
@@ -2151,7 +2158,7 @@ private:
 
     // Presents `piece` (inside one band strip) of the painter's frame
     // `source` through band_scratch_: the piece's rows copied there, the
-    // band composed over them (compose_band_region), and the scratch
+    // band and the ring composed over them (compose_band_region), and the scratch
     // presented at the piece's place. The painter's frame is never drawn
     // on. The scratch grows to the largest piece and is kept.
     [[nodiscard]] bool present_band_strip(HDC target, const std::byte* source, std::size_t row_bytes,
@@ -2191,33 +2198,30 @@ private:
     }
 #else
     // Into a DIB candidate (a copy of the front): the painter's pixels again
-    // where the band was in the front and where it is now, then the band
-    // composed over them, so the band never compounds and the front, which
+    // where the band and the ring were in the front and where they are now,
+    // then both composed over them, so the band never compounds and the front, which
     // every expose copies from, holds it. The strips it was composed in are
     // returned, for front_band_strips_ once the candidate is committed.
-    std::array<DevicePixelRect, 4> compose_band_into_candidate(const detail::DibSurfaceView& candidate,
-                                                               const std::byte* source,
-                                                               std::size_t source_row_bytes, bool opaque) {
-        const std::array<DevicePixelRect, 4> strips = band_strips();
+    SurfaceRoot::PresentAreas compose_band_into_candidate(const detail::DibSurfaceView& candidate,
+                                                          const std::byte* source, std::size_t source_row_bytes,
+                                                          bool opaque) {
+        const SurfaceRoot::PresentAreas strips = band_strips();
         for (const DevicePixelRect& strip : front_band_strips_) {
             const DeviceArea area{strip.left, strip.top, strip.right, strip.bottom};
             copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
         }
-        bool shows = false;
+        InvalidationOverlayTarget target{};
+        target.pixels = std::as_writable_bytes(candidate.pixels);
+        target.width = static_cast<std::uint32_t>(width());
+        target.height = static_cast<std::uint32_t>(height());
+        target.row_bytes = static_cast<std::size_t>(width()) * 4U;
         for (const DevicePixelRect& strip : strips) {
+            // Copied and composed area by area: where the ring lies over the
+            // band the second area starts from the raster again, so nothing
+            // is composed twice.
             const DeviceArea area{strip.left, strip.top, strip.right, strip.bottom};
             copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
-            shows = shows || (strip.right > strip.left && strip.bottom > strip.top);
-        }
-        if (shows) {
-            InvalidationOverlayTarget target{};
-            target.pixels = std::as_writable_bytes(candidate.pixels);
-            target.width = static_cast<std::uint32_t>(width());
-            target.height = static_cast<std::uint32_t>(height());
-            target.row_bytes = static_cast<std::size_t>(width()) * 4U;
-            for (const DevicePixelRect& strip : strips) {
-                (*band_window_).compose_band(target, scale(), strip);
-            }
+            (*band_window_).compose_band(target, scale(), strip);
         }
         return strips;
     }
@@ -2233,7 +2237,7 @@ private:
     std::vector<std::byte> band_scratch_;
     BandPieces band_pieces_;
 #else
-    std::array<DevicePixelRect, 4> front_band_strips_{};
+    SurfaceRoot::PresentAreas front_band_strips_{};
 #endif
     // The frame's damage, as admitted, for the copy into the DIB.
     DamageRegion frame_damage_;
@@ -2315,6 +2319,13 @@ public:
         if (GetWindow(window, GW_CHILD) != nullptr) {
             return false;
         }
+        // The band and the focus ring lie on the window, not in the raster:
+        // where they are now, and where the last present left them.
+        const SurfaceRoot::PresentAreas composed = raster_.composed_areas();
+        if (presentation::scroll_meets_composed(plan, {composed.begin(), composed.count()}) ||
+            presentation::scroll_meets_composed(plan, {shown_composed_.begin(), shown_composed_.count()})) {
+            return false;
+        }
         const bool moved = detail::scroll_window_pixels(window, plan);
         return moved;
     }
@@ -2344,6 +2355,7 @@ public:
                 ++(*copied).rectangles;
             }
         }
+        shown_composed_ = raster_.composed_areas();
         const presentation::PresentOutcome outcome =
             presented ? presentation::PresentOutcome::presented : presentation::PresentOutcome::failed;
         return outcome;
@@ -2356,6 +2368,7 @@ public:
 
 private:
     WindowsRaster& raster_;
+    SurfaceRoot::PresentAreas shown_composed_{};
 };
 #endif
 
@@ -3267,6 +3280,10 @@ public:
                 present_invalidation_overlay();
                 return 0;
             }
+            if (wparam == focus_ring_timer) {
+                step_focus_ring();
+                return 0;
+            }
             if (wparam == manipulation_timer) {
                 manipulation_.pump();
                 return 0;
@@ -3508,13 +3525,48 @@ public:
                "}}";
     }
 
-    // The strips the outer band changed in since the last take
-    // (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04),
-    // presented once with no paint: from the painter's frame through a copy
-    // with the band composed (default), or from a new front with the band
-    // composed into it (transactional). Then the overlay over them.
+    // The areas the outer band and the focus ring changed in since the last
+    // take (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04).
     void present_band_presentation() {
-        const DamageRegion band = (*model_).take_band_presentation();
+        present_composed_areas((*model_).take_band_presentation());
+    }
+
+    // The focus ring's timer: takes the pulse's step, presents the areas it
+    // returns and arms the next step.
+    void step_focus_ring() {
+        present_composed_areas((*model_).step_focus_ring(FrameClock::now()));
+        arm_focus_ring_timer();
+    }
+
+    // Arms the timer for the pulse's next step, or stops it when there is
+    // none.
+    void arm_focus_ring_timer() {
+        if (hwnd_ == nullptr) {
+            return;
+        }
+        const stxlib::Optional<FrameTime> due = (*model_).next_focus_ring_step();
+        if (due.absent()) {
+            if (focus_ring_timer_armed_) {
+                KillTimer(hwnd_, focus_ring_timer);
+                focus_ring_timer_armed_ = false;
+            }
+            return;
+        }
+        if (focus_ring_timer_armed_ && focus_ring_timer_due_ == *due.value()) {
+            return;
+        }
+        focus_ring_timer_due_ = *due.value();
+        const std::chrono::milliseconds remaining =
+            std::chrono::ceil<std::chrono::milliseconds>(focus_ring_timer_due_ - FrameClock::now());
+        const UINT wait = static_cast<UINT>(std::clamp<std::int64_t>(remaining.count(), 1, 1'000));
+        focus_ring_timer_armed_ = SetTimer(hwnd_, focus_ring_timer, wait, nullptr) != 0U;
+    }
+
+    // Presents `band` (logical areas) once with no paint: from the painter's
+    // frame through a copy with the band and the ring composed (default), or
+    // from a new front with them composed into it (transactional). Then the
+    // overlay over them.
+    void present_composed_areas(const DamageRegion& band) {
         if (band.empty() || hwnd_ == nullptr) {
             return;
         }
@@ -3668,7 +3720,7 @@ public:
         // The outer band beneath the outlines, as every present shows it:
         // the painter's frame lacks it; the transactional front holds it.
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        if ((*model_).band_presented()) {
+        if ((*model_).composes_at_present()) {
             (*model_).compose_band(target, scale_, box);
         }
 #endif
@@ -4032,7 +4084,7 @@ private:
         // The committed front holds the band already.
         const bool composes_band = false;
 #else
-        const bool composes_band = (*model_).band_presented();
+        const bool composes_band = (*model_).composes_at_present();
 #endif
         if (composes_band) {
             // The outer band composed over a copy, as the present showed it
@@ -4316,11 +4368,13 @@ private:
         sync_manipulation();
         // Native move and size loops cannot wait on the scheduler handle.
         // Keep their timer bridge and recover if both wake routes failed.
+        const FrameTime poll_time = FrameClock::now();
+        const bool request_due = gui_forms::detail::frame_request_due((*model_).next_wake(), poll_time);
         const bool poll = gui_forms::detail::advances_frame_schedule(
-            turn, !foreign_loop() && !schedule_wake_failed_);
+            turn, !foreign_loop() && !schedule_wake_failed_, request_due);
         if (poll) {
             schedule_wake_failed_ = false;
-            static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+            static_cast<void>((*model_).poll_frame_schedule(poll_time));
         }
         accessibility_.notify(scale_);
         DamageRegion damage = (*model_).take_damage();
@@ -4345,6 +4399,7 @@ private:
                 }
             }
         }
+        arm_focus_ring_timer();
         if (poll) {
             arm_scheduled_wake();
         }
@@ -6420,6 +6475,9 @@ private:
     std::vector<DevicePixelRect> overlay_drawn_;
     std::vector<DevicePixelRect> overlay_present_;
     bool overlay_timer_armed_{};
+    bool focus_ring_timer_armed_{};
+    // The step the focus ring's timer is armed for.
+    FrameTime focus_ring_timer_due_{};
     // The last compositor state report's generation; 0 before the first.
     CompositorGeneration compositor_generation_{};
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)

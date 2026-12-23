@@ -468,7 +468,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     // it is the window's, so a window capture has it and a control capture
     // (capture_control) does not.
     const stx::Array<Rect, 1> ring_bounds{window_bounds};
-    Access::emit_focus_ring(surface_, nullptr, ring_bounds, false);
+    Access::emit_focus_ring(surface_, nullptr, ring_bounds);
     // Rebuilt chunks consumed their paint dirt without reaching the screen.
     // They are what the next paint would record (a capture at another scale
     // records transiently and consumes none), so the screen owes only their
@@ -1120,17 +1120,16 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
         // 2026-11-08): what lies beneath it in the band shows only where
         // its colour lets it. Composed at present time instead (owner
         // ruling, 2026-12-04), the host draws it over its raster's copy.
-        if (!Access::band_composed_at_present(surface_)) {
-            Access::emit_band(surface_, direct, painted);
-        }
         // The focus ring (gui-study item 26) is a splash on top of the
         // window (owner ruling, 2026-12-15): over every plane, overlay and
-        // the band, clipped only by the window. Where the band is composed
-        // at present time, the part of the ring over the band is composed
-        // there too, after the band (SurfaceRoot::compose_band), and the
-        // raster holds the rest. Its damage is the overlay plane's, so no
-        // control under it, and not the band, repaints.
-        Access::emit_focus_ring(surface_, direct, painted, true);
+        // the band, clipped only by the window. It is drawn where the band
+        // is: the host composes it after the band (SurfaceRoot::
+        // compose_band), and the raster holds it only where it holds the
+        // band.
+        if (!Access::band_composed_at_present(surface_)) {
+            Access::emit_band(surface_, direct, painted);
+            Access::emit_focus_ring(surface_, direct, painted);
+        }
         if (transaction_frame) {
             // What the batch still holds, into the recording.
             Access::flush_frame_batch(surface_, *candidate);
@@ -1332,6 +1331,17 @@ DamageRegion detail::FrameSequence::take_damage() {
         }
         plane = {};
     }
+    // A focus ring that moved with this frame shows with it: its old and
+    // new pieces join the frame's damage, so the content and the ring reach
+    // the screen in one present. With no damage they stay for
+    // take_band_presentation, and nothing is painted for them.
+    DamageRegion& ring = Access::focus_ring_changed(surface_);
+    if (!result.empty() && !ring.empty()) {
+        for (const Rect& area : ring.rectangles()) {
+            result.add(area);
+        }
+        ring.clear();
+    }
     Access::acknowledge_paint_wake_if_damage_drained(surface_);
     // Nothing to paint: the frame ends here, and the fills its routines
     // deferred are written (their marks are the next frame's). Damage taken
@@ -1397,7 +1407,8 @@ void detail::FrameSequence::prepare_frame() {
         return;
     }
     // The focus ring follows focus at the settle, from the layout just
-    // committed (gui-study item 26): its damage is the overlay plane's.
+    // committed (gui-study item 26). Composed at present time, a ring that
+    // moved damages nothing (SurfaceRoot::focus_ring_changed_).
     Access::refresh_focus_ring(surface_);
     const FrameTime settled = FrameClock::now();
     // With retained presenting off the walks record as they paint (the

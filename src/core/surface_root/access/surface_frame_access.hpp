@@ -75,8 +75,11 @@ public:
     [[nodiscard]] static std::uint64_t& band_strips_generation(SurfaceRoot& root) noexcept {
         return root.band_strips_generation_;
     }
-    [[nodiscard]] static std::unique_ptr<PaintFramebuffer>& focus_ring_splash(SurfaceRoot& root) noexcept {
-        return root.focus_ring_splash_;
+    static void release_focus_ring_splash(SurfaceRoot& root) noexcept { root.release_focus_ring_splash(); }
+    // The areas a moved focus ring owes the next present
+    // (SurfaceRoot::focus_ring_changed_).
+    [[nodiscard]] static DamageRegion& focus_ring_changed(SurfaceRoot& root) noexcept {
+        return root.focus_ring_changed_;
     }
     [[nodiscard]] static bool& blend_frame_pending(SurfaceRoot& root) noexcept { return root.blend_frame_pending_; }
     [[nodiscard]] static std::uint64_t& blend_frames(SurfaceRoot& root) noexcept { return root.blend_frames_; }
@@ -230,9 +233,8 @@ public:
         return root.settle_presentation_effects();
     }
     static void refresh_focus_ring(SurfaceRoot& root) { root.refresh_focus_ring(); }
-    static void emit_focus_ring(SurfaceRoot& root, Painter* direct, std::span<const Rect> painted,
-                                const bool window_raster) {
-        root.emit_focus_ring(direct, painted, window_raster);
+    static void emit_focus_ring(SurfaceRoot& root, Painter* direct, std::span<const Rect> painted) {
+        root.emit_focus_ring(direct, painted);
     }
     [[nodiscard]] static bool find_paint_cover(SurfaceRoot& root, const Control::Ptr& control,
                                                const ScaleFrame& parent_frame, Rect damage, PaintPlane plane,

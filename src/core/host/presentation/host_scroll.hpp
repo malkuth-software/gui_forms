@@ -11,6 +11,7 @@
 
 #include "presentation_geometry.hpp"
 
+#include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
 
 #include <cstdint>
@@ -50,5 +51,12 @@ enum class HostScrollMove : std::uint8_t {
 };
 [[nodiscard]] HostScrollMove classify_host_scroll_move(const PresentScrollPlan& plan,
                                                        std::span<const PresentRect> uncovered) noexcept;
+
+// Whether the plan's area meets one of the `composed` areas (device
+// pixels), whose pixels in the window hold more than the raster (the outer
+// band, the focus ring): a move would carry them along, so the host copies
+// the area from the raster instead.
+[[nodiscard]] bool scroll_meets_composed(const PresentScrollPlan& plan,
+                                         std::span<const DevicePixelRect> composed) noexcept;
 
 } // namespace gui_forms::host::presentation
