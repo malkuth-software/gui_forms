@@ -308,7 +308,11 @@ void NodeGraph::commit_record(const UndoRecord& record, std::size_t bytes) noexc
         }
     }
     undo_bytes_ += record_bytes;
-    trim_steps();
+    // A group's step is bounded when the group ends, so that a rollback gives
+    // back the log as it was, its oldest step included.
+    if (group_depth_ == 0U) {
+        trim_steps();
+    }
 }
 
 void NodeGraph::discard_redo_steps() noexcept {
@@ -410,7 +414,11 @@ GraphResult NodeGraph::end_undo_group() noexcept {
     }
     --group_depth_;
     if (group_depth_ == 0U) {
+        const bool made_step = group_step_open_;
         group_step_open_ = false;
+        if (made_step) {
+            trim_steps();
+        }
     }
     return result;
 }
@@ -431,7 +439,7 @@ GraphResult NodeGraph::rollback_undo_group() noexcept {
         return result;
     }
     // The group's step is the newest: its first record discarded the redo
-    // steps, and trim_steps never drops the newest step while recording.
+    // steps, and nothing was trimmed while the group was open.
     const UndoStep& step = steps_[applied_steps_ - 1U];
     for (std::size_t offset = step.record_count; offset > 0U; --offset) {
         revert(records_[step.first_record + offset - 1U]);

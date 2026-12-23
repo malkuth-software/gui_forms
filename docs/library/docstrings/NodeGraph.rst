@@ -132,11 +132,13 @@ begin_undo_group
     group forms none.
 end_undo_group
     Closes one level of the open group; closing the outermost level ends
-    the step. `GraphStatus::no_group` when no group is open.
+    the step, and only then does the log's bound drop its oldest steps.
+    `GraphStatus::no_group` when no group is open.
 rollback_undo_group
     Cancels the open group, as Escape during a drag does: reverts every
     operation recorded since the outermost begin, newest first and exactly
-    as undo does, removes the group's step, and closes every level. Lamp
+    as undo does, removes the group's step, and closes every level. The
+    oldest steps are as they were before the group began. Lamp
     writes inside the group stay. `no_group` without an open group;
     `nothing_to_undo` when recording is off, the group then closed with its
     operations kept. Never allocates.
