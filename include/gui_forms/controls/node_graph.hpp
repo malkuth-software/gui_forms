@@ -35,8 +35,10 @@
 // leaving no step. undo and redo restore exact state: the same
 // slots, generations, free lists and field bytes, so undoing to the start
 // saves the loaded document byte for byte. The log is bounded (UndoLimits:
-// 10,000 steps and 64 MiB by default, oldest dropped). set_port_lamp is
-// evaluation state, not document state: it is neither recorded nor saved.
+// 10,000 steps and 64 MiB by default, oldest dropped; a group's step is
+// bounded when the group ends, so it may pass the bound by one while open).
+// set_port_lamp is evaluation state, not document state: it is neither
+// recorded nor saved.
 //
 // Documents (save and load): the versioned text format described above
 // NodeGraph::save, with stable text keys for nodes and stable text IDs for
@@ -407,7 +409,9 @@ public:
     // level, inner ones included (a later end_undo_group returns no_group).
     // Advances the revision once when it reverted anything. The redo steps
     // that existed before the group were discarded by its first operation,
-    // as by any new operation, and stay discarded. Lamps are not recorded,
+    // as by any new operation, and stay discarded; the oldest steps are as
+    // they were, since the bound is applied only when a group ends. Lamps
+    // are not recorded,
     // so lamp writes inside the group stay. no_group when no group is open;
     // nothing_to_undo when recording is off (maximum_steps 0): the group is
     // closed and its operations stay. Never allocates.
