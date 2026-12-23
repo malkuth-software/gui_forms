@@ -1431,13 +1431,11 @@ void SubSurfaceThread::stop() noexcept {
     // At most the termination grace (the content surface's path,
     // ContentWorker::stop): user code that hangs never holds the frame.
     bool ended = false;
-    bool returning = false;
     {
         stxlib::ScopedLock lock((*channel_).mutex);
         static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
                                                      stxlib::Duration::milliseconds(termination_grace_.count())));
         ended = (*channel_).thread_ended;
-        returning = ended;
         if (!ended) {
             // Decided under the mutex: the thread reads `abandoned` under it
             // when it ends, so exactly one side counts it out.
