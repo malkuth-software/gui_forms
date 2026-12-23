@@ -1,4 +1,5 @@
 #include "text_mask_state.hpp"
+#include "gui_forms/threading/process_memory_scope.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "../../threading/start_thread.hpp"
 #include <cstddef>
@@ -95,6 +96,10 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
         return {TextMaskStatus::limit_exceeded, TextMaskLimit::font_banks};
     }
     try {
+        // Everything the bank owns, its copied bytes and typefaces included,
+        // is process scope: the session's worker reads them on its own
+        // thread, past a ManagedThread run that made the bank.
+        const detail::ProcessMemoryScope process;
         detail::MaskCharge count{};
         detail::MaskCharge payload{};
         count.reserve(state.ledger, detail::MaskResource::banks, 1);
