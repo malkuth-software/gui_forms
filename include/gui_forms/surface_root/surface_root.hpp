@@ -64,6 +64,7 @@
 #include <vector>
 
 #include <stxlib/detail/batch_list.hpp>
+#include <stxlib/inline_vector.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/thread_safety.hpp>
 #include <stxlib/unique.hpp>
@@ -113,6 +114,23 @@ GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 // finished product is written as an item, and the window's keeper.
 struct DirectPaintTarget;
 class PaintKeeper;
+// The focus ring composed at present time (SurfaceRoot::compose_focus_ring):
+// one piece of its outline (frame device pixels), and whether a gold glint
+// reaches it. Four sides of at most three pieces.
+struct FocusRingPiece final {
+    DevicePixelRect device{};
+    bool glint{};
+};
+inline constexpr std::size_t maximum_focus_ring_pieces = 12U;
+using FocusRingPieces = stxlib::InlineVector<FocusRingPiece, maximum_focus_ring_pieces>;
+// A piece's rendered pixels, where they lie and the ring's generations they
+// were rendered at (`gold_generation` is 0 for a piece no glint reaches).
+struct FocusRingSplashPiece final {
+    std::unique_ptr<PaintFramebuffer> pixels{};
+    DevicePixelRect device{};
+    std::uint64_t generation{};
+    std::uint64_t gold_generation{};
+};
 // What an entry of the kept draw order is (DrawEntry).
 enum class DrawEntryKind : std::uint8_t {
     control,
@@ -1507,15 +1525,19 @@ public:
     // UI thread.
     void set_band_presented(bool presented);
     [[nodiscard]] bool band_presented_requested() const noexcept { return band_presented_requested_; }
-    // Whether the band is composed at present time now and draws anything:
-    // the host composes it (compose_band) into every present that reaches
-    // band_device_strips. UI thread.
+    // Whether the band is composed at present time now and draws anything.
+    // UI thread.
     [[nodiscard]] bool band_presented() const noexcept;
-    // The areas the band changed in since the last call (window logical
-    // units), cleared by the call: the host presents them again from its
-    // raster, with the band composed while band_presented() (without it,
-    // once the band draws nothing). Empty while the band is painted into the
-    // raster. UI thread.
+    // Whether a present composes anything over the raster now: the band
+    // (band_presented) or the focus ring, which is composed wherever the
+    // band would be. The host then composes (compose_band) every present
+    // that reaches present_areas. UI thread.
+    [[nodiscard]] bool composes_at_present() const noexcept;
+    // The areas the band or the focus ring changed in since the last call
+    // (window logical units), cleared by the call: the host presents them
+    // again from its raster, composed while composes_at_present() (without
+    // it, once nothing is drawn there). Empty while both are painted into
+    // the raster. UI thread.
     [[nodiscard]] DamageRegion take_band_presentation();
     // The draw trace (draw_trace.hpp; the MCP inspect section "draw"):
     // turned on keeping the newest `frames` frames (at most
@@ -1549,17 +1571,37 @@ public:
     // thread.
     [[nodiscard]] std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width,
                                                                     std::uint32_t height) const noexcept;
-    // Composes the band source-over onto `target` (a copy of what the
-    // window presents, premultiplied BGRA) at `scale`, inside `clip` only.
-    // The strips are rendered through the framebuffer painter once a change
-    // and kept. Nothing while band_presented() is false. UI thread.
+    // Every area a present composes in, in the same device pixels: the
+    // band's strips, then the pieces of the shown focus ring's outline,
+    // which may lie over a strip. Empty while composes_at_present() is
+    // false. UI thread.
+    using PresentAreas = stxlib::InlineVector<DevicePixelRect, 16>;
+    [[nodiscard]] PresentAreas present_areas(double scale, std::uint32_t width, std::uint32_t height) const noexcept;
+    // The focus ring's pulse. It has a clock of its own, outside the
+    // window's schedule (next_wake and poll never see it): the time its next
+    // step is due, or none while the ring is still, hidden, unseen or
+    // painted into the raster. A host that composes at present time arms a
+    // timer for it after every collection and every step. UI thread.
+    [[nodiscard]] stxlib::Optional<FrameTime> next_focus_ring_step() const noexcept;
+    // Takes the pulse's step if it is due at `now`, and returns the areas
+    // (window logical units) the host presents again from its raster with
+    // compose_band_region, as it presents take_band_presentation's: the
+    // gold's pieces alone. Empty when no step is due, and when the window
+    // owes a frame, whose own present composes the ring. It paints nothing,
+    // damages nothing and asks for no frame. UI thread.
+    [[nodiscard]] DamageRegion step_focus_ring(FrameTime now);
+    // Composes the band and then the focus ring source-over onto `target`
+    // (a copy of what the window presents, premultiplied BGRA) at `scale`,
+    // inside `clip` only. The strips and the ring's pieces are rendered
+    // through the framebuffer painter once a change and kept. Nothing while
+    // composes_at_present() is false. UI thread.
     void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip);
     // As compose_band, onto `region`: a copy of only the pixels at `placed`
     // (device pixels) of a `frame_width` by `frame_height` frame, `region`'s
-    // first row and column being `placed`'s top left. The strips are those
+    // first row and column being `placed`'s top left. The areas are those
     // of the whole frame; only their part inside `placed` is composed. A
     // host presents its interior straight from its raster and sends only
-    // the band's strips through a strip-sized scratch (Windows start-up,
+    // present_areas through a scratch of their size (Windows start-up,
     // no full-frame copy). Nothing when `region` is smaller than `placed`.
     // UI thread.
     void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed,
@@ -2747,24 +2789,22 @@ protected:
     // The focus ring at the settle (gui-study item 26): the part of the
     // focused control its ancestors show now (none when they show none),
     // read from committed geometry after the layout, whether the cue shows
-    // and its colours. A ring that moved damages its
-    // old and new rectangles in the overlay plane only: no control is
-    // invalidated. Arms the pulse wake while a ring shows and motion runs,
-    // and disconnects it otherwise. Root thread.
+    // and its colours. A ring that moved owes its old and new pieces to the
+    // next present (focus_ring_changed_); painted into the raster, it
+    // damages its old and new rectangles in the overlay plane. No control
+    // is invalidated either way. Root thread.
     void refresh_focus_ring();
     // Show me's deadline (point_out): the ring goes back to focus.
     void point_out_due(FrameTime now);
-    // The pulse wake: the gold breathes one step, the ring's rectangle is
-    // damaged in the overlay plane, and the next wake is armed.
-    void focus_ring_due(FrameTime now);
     // Draws the ring, clipped only to each painted rectangle within
     // `within` (client coordinates): no control's clip or scroll viewport
     // cuts it.
     void paint_focus_ring(Painter& candidate, std::span<const Rect> painted, Rect within);
-    // Damages `ring`'s rectangle (its outline grown by its width) in the
-    // overlay plane, marks the ring's splash stale and asks for a paint;
-    // nothing for an empty one.
-    void damage_focus_ring_rect(Rect ring);
+    // The shown ring's pixels, as the record holds it now, are to be shown
+    // again: called with the old ring and with the new one when it moves.
+    // Marks the kept pieces stale and asks the host to collect. Nothing
+    // while no ring shows.
+    void note_focus_ring_changed();
     // The rectangle the shown ring's stroke covers (client coordinates).
     [[nodiscard]] Rect focus_ring_reach() const noexcept;
     // Damages the four strips of a band `widths` wide along the client
@@ -4079,10 +4119,10 @@ private:
     void emit_band(Painter* direct, std::span<const Rect> painted);
     // The focus ring over the overlay plane (gui-study item 26;
     // surface_root_focus_ring.cpp), recorded each frame it draws, as the
-    // veil is: nothing while no ring shows. `window_raster`: the window's
-    // own paint, which leaves the ring's part over a present-time band to
-    // compose_band (focus_ring_raster_area); a capture draws it whole.
-    void emit_focus_ring(Painter* direct, std::span<const Rect> painted, bool window_raster);
+    // veil is: nothing while no ring shows. For a capture, and for the
+    // paint of a window whose raster holds the band; every other window
+    // composes the ring as it presents (compose_focus_ring).
+    void emit_focus_ring(Painter* direct, std::span<const Rect> painted);
     // Drawing sub-plan 9: the window's pieces as chunks whose lists the
     // window writes itself, with no recorder, no painter call and no
     // recorded command (surface_root_direct_items.cpp). Null where a piece
@@ -4807,8 +4847,9 @@ private:
     };
     BandRecord band_{};
     // The focus ring (gui-study item 26): the MCP band's sweep made small,
-    // blue with gold, drawn around the focused control in the overlay
-    // plane. Set only by refresh_focus_ring and focus_ring_due.
+    // blue with gold, drawn around the focused control over everything
+    // the window shows. Set only by refresh_focus_ring, step_focus_ring and
+    // repaint_band_strips.
     struct FocusRingRecord final {
         // Whether the window draws focus rings at all: the controls' own
         // `focus` parts stand down while it does.
@@ -4829,17 +4870,20 @@ private:
         Color gold{};
         bool solid{};
         // The soft pulse: whether it runs (a ring shows and ambient motion
-        // is not suppressed), when it started, the gold's share now (1 at
-        // rest) and the frames it has damaged the ring for.
+        // is not suppressed), when it started, when its next step is due
+        // (next_focus_ring_step), the gold's share now (1 at rest) and the
+        // steps it has presented.
         bool pulsing{};
         FrameTime pulse_start{};
+        FrameTime next_step{};
         double gold_share{1.0};
         std::uint64_t pulse_frames{};
     };
     FocusRingRecord focus_ring_{};
-    // The pulse's next wake. Kept beside the record, which refresh_focus_ring
-    // copies to compare, because a request token moves and never copies.
-    FrameRequestToken focus_ring_pulse_wake_{};
+    // The pieces of a ring that moved, owed to the next present
+    // (note_focus_ring_changed): taken by take_damage with a frame's damage,
+    // else by take_band_presentation.
+    DamageRegion focus_ring_changed_{};
     // Show me (point_out): the control the ring is lent to, observed, and
     // the wake that gives the ring back to focus at its deadline.
     std::weak_ptr<Control> pointed_out_{};
@@ -4906,21 +4950,19 @@ private:
     std::array<DevicePixelRect, 4> band_strip_devices_{};
     std::uint64_t band_strips_generation_{};
     double band_strips_scale_{};
-    // The focus ring's splash over a band composed at present time
-    // (compose_focus_ring_over_band): the ring alone, rendered at its reach
-    // through the framebuffer painter, and the ring's generation (raised by
-    // every damage_focus_ring_rect), scale and device rectangle it was
-    // rendered at. Released with the band's strips.
-    std::unique_ptr<PaintFramebuffer> focus_ring_splash_{};
-    DevicePixelRect focus_ring_splash_device_{};
-    double focus_ring_splash_scale_{};
+    // The focus ring composed at present time (compose_focus_ring): its
+    // outline's pieces as rendered, and the ring's two generations: one
+    // raised when the ring moves or changes colour, one when the gold
+    // breathes.
+    std::array<detail::FocusRingSplashPiece, detail::maximum_focus_ring_pieces> focus_ring_splash_pieces_{};
     std::uint64_t focus_ring_generation_{1};
-    std::uint64_t focus_ring_splash_generation_{};
-    // Whether the window's last paint of the ring left its part over the
-    // band to compose_band (band_presented then): when the band starts or
-    // stops drawing, the ring's rectangle is painted again so that the
-    // raster and the splash between them draw it once.
-    bool focus_ring_raster_spares_band_{};
+    std::uint64_t focus_ring_gold_generation_{1};
+    // Whether pieces are kept, and the scale and painter they were rendered
+    // with. Released when the painter changes or the band leaves present
+    // time.
+    bool focus_ring_splash_{};
+    double focus_ring_splash_scale_{};
+    const Painter* focus_ring_splash_painter_{};
     // Automatic opaque covers (owner, 2026-12-01: do not paint what is
     // covered): a control's recording turns them on (RecordingPainter::
     // set_automatic_cover) unless its theme declares it clear. A cover is
@@ -5871,27 +5913,27 @@ private:
     // onto `target`, whose pixel (0, 0) is the frame's (`origin_x`,
     // `origin_y`), inside `clip` (frame device pixels, already within
     // `target`), with the strips of a `frame_width` by `frame_height` frame;
-    // then the focus ring's splash over the band, where the ring meets it.
+    // then the focus ring over both (compose_focus_ring).
     void compose_band_onto(const InvalidationOverlayTarget& target, std::int32_t origin_x, std::int32_t origin_y,
                            std::uint32_t frame_width, std::uint32_t frame_height, double scale,
                            DevicePixelRect clip);
-    // The focus ring over the band composed at present time (owner ruling,
-    // 2026-12-15: the ring is a splash on top, never under the band): the
-    // shown ring's part over `strips` (frame device pixels), inside `clip`,
-    // source-over onto `target` as compose_band_onto places it. Nothing
-    // while no ring shows or no splash can be rendered.
-    void compose_focus_ring_over_band(const InvalidationOverlayTarget& target, std::int32_t origin_x,
-                                      std::int32_t origin_y, DevicePixelRect frame, double scale, DevicePixelRect clip,
-                                      const std::array<DevicePixelRect, 4>& strips);
-    // Renders the ring alone into focus_ring_splash_ at its reach in `frame`
-    // (device pixels) and `scale`, unless it is current; false when no ring
-    // shows, its reach leaves the frame or the painter gives no framebuffer.
-    bool render_focus_ring_splash(DevicePixelRect frame, double scale);
-    // Where the raster holds the focus ring (client coordinates): the whole
-    // window, less the band's strips while the band is composed at present
-    // time and draws (band_presented), where compose_band draws that part
-    // of the ring over the band instead, so no ring pixel is drawn twice.
-    [[nodiscard]] Rect focus_ring_raster_area() const noexcept;
+    // The shown focus ring composed at present time, after the band (owner
+    // ruling, 2026-12-15: the ring is a splash on top, never under the
+    // band): its pieces inside `clip`, source-over onto `target` as
+    // compose_band_onto places it.
+    void compose_focus_ring(const InvalidationOverlayTarget& target, std::int32_t origin_x, std::int32_t origin_y,
+                            DevicePixelRect frame, double scale, DevicePixelRect clip);
+    // The device rectangles that cover the shown ring's stroke in `frame`
+    // at `scale`, apart from one another: the pieces the gold glints reach,
+    // and the still ones. Empty while no ring is composed at present time.
+    [[nodiscard]] detail::FocusRingPieces focus_ring_pieces(DevicePixelRect frame, double scale) const noexcept;
+    // Adds the ring's pieces (all, or those a glint reaches) to `areas`, in
+    // window logical units.
+    void add_focus_ring_areas(bool glints_only, DamageRegion& areas) const;
+    // Renders `piece` into `kept` unless it is current; false when the
+    // painter gives no framebuffer.
+    bool render_focus_ring_piece(detail::FocusRingSplashPiece& kept, const detail::FocusRingPiece& piece, double scale);
+    void release_focus_ring_splash() noexcept;
     // Whether `position` (client coordinates) lies in the reserved band.
     [[nodiscard]] bool band_contains(Point position) const noexcept;
     // Draws the band over every plane, clipped to each painted rectangle
@@ -5908,8 +5950,6 @@ private:
     void band_flash_due(FrameTime now);
     // The flash wake's target (window_band.cpp).
     struct BandFlashWake;
-    // The focus ring's pulse wake target (surface_root_focus_ring.cpp).
-    struct FocusRingWake;
     // Show me's deadline target (surface_root_focus_ring.cpp).
     struct PointOutWake;
     // Draws what the last gather found; gathers nothing (stage C, 2.3: the

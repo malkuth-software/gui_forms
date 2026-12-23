@@ -454,7 +454,7 @@ frames' settles (dirt, resolve, layout and the focus ring) and
 (describe, present and the plan). `overlay_damage_area` and
 `content_damage_area` split the declared damage frames took between the
 overlay plane and the backplane and control planes: a window whose only
-change is its focus ring's pulse shows overlay damage and no content damage.
+change is its focus ring's pulse shows neither.
 A host that presents its rectangles separately shows
 `retained_rectangles_presented` above `frames_presented`; one that copies a
 bounding box shows them equal. Both Windows profiles copy each damage

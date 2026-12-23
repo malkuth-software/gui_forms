@@ -65,6 +65,17 @@ PresentOffset present_scroll_offset(const PresentScrollPlan& plan) noexcept {
     return offset;
 }
 
+bool scroll_meets_composed(const PresentScrollPlan& plan, const std::span<const DevicePixelRect> composed) noexcept {
+    for (const DevicePixelRect& area : composed) {
+        const bool across = plan.area.left < area.right && area.left < plan.area.right;
+        const bool down = plan.area.top < area.bottom && area.top < plan.area.bottom;
+        if (across && down && area.left < area.right && area.top < area.bottom) {
+            return true;
+        }
+    }
+    return false;
+}
+
 HostScrollMove classify_host_scroll_move(const PresentScrollPlan& plan,
                                          std::span<const PresentRect> uncovered) noexcept {
     if (!plan.moves()) {

@@ -249,7 +249,6 @@ src/core/surface_material/colour_matrix/colour_matrix.cpp	27
 src/core/surface_material/presets/material_presets.cpp	1
 src/core/surface_root/backplane/backplane_composite.cpp	4
 src/core/surface_root/backplane/window_backplane.cpp	2
-src/core/surface_root/band/surface_root_band.cpp	2
 src/core/surface_root/engine_inputs/window_engine_inputs.cpp	1
 src/core/surface_root/model_sign/surface_root_model_veil.cpp	1
 src/core/surface_root/presentation/surface_root_presentation.cpp	2

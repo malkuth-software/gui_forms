@@ -18,17 +18,20 @@
 #include "../application/macos_values.hpp"
 
 // NSTimer retains its target: this proxy observes the view weakly, so the
-// invalidation overlay's fade timer cannot keep a closed window's view
-// alive, and a tick after the view is gone stops the timer.
+// invalidation overlay's fade timer and the focus ring's timer cannot keep a
+// closed window's view alive, and a tick after the view is gone stops the
+// timer.
 @interface GUIFormsOverlayTimerTarget : NSObject {
     __weak GUIFormsView* _view;
 }
 - (instancetype)initWithView:(GUIFormsView*)view;
 - (void)tick:(NSTimer*)sender;
+- (void)focusRingTick:(NSTimer*)sender;
 // The bodies of this class's native entries (the AppKit overrides and
 // targets below): each entry calls its answer through the fail-fast
 // boundary (call_failing_fast).
 - (void)answerTick:(NSTimer*)sender;
+- (void)answerFocusRingTick:(NSTimer*)sender;
 @end
 
 namespace {
@@ -38,13 +41,17 @@ void run_overlay_timer_tick(GUIFormsOverlayTimerTarget* object, NSTimer* sender)
     [object answerTick:sender];
 }
 
+void run_focus_ring_timer_tick(GUIFormsOverlayTimerTarget* object, NSTimer* sender) {
+    [object answerFocusRingTick:sender];
+}
+
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 // The front raster as a PNG (frame files and the frame capture): through the
-// raster's own encoder, or, while the window composes its outer band at
-// present time (owner ruling, 2026-12-04), with the band composed over a
-// copy, as presentFrame:... showed it.
+// raster's own encoder, or, while the window composes its outer band or its
+// focus ring at present time (owner ruling, 2026-12-04), with them composed
+// over a copy, as presentFrame:... showed it.
 std::vector<std::byte> encode_presented_raster(gui_forms::Window* model, const SkiaRaster& raster, double scale) {
-    if (model == nullptr || !(*model).band_presented() || raster.pixels() == nullptr || raster.pixel_width() == 0U ||
+    if (model == nullptr || !(*model).composes_at_present() || raster.pixels() == nullptr || raster.pixel_width() == 0U ||
         raster.pixel_height() == 0U) {
         return raster.encode_png();
     }
@@ -79,6 +86,19 @@ std::vector<std::byte> encode_presented_raster(gui_forms::Window* model, const S
         return;
     }
     [view invalidationOverlayTick];
+}
+
+- (void)focusRingTick:(NSTimer*)sender {
+    gui_forms::detail::call_failing_fast("macos.focus_ring_timer.tick:", &run_focus_ring_timer_tick, self, sender);
+}
+
+- (void)answerFocusRingTick:(NSTimer*)sender {
+    GUIFormsView* view = _view;
+    if (view == nil) {
+        [sender invalidate];
+        return;
+    }
+    [view stepFocusRing];
 }
 @end
 
@@ -240,10 +260,11 @@ void release_band_strip(void* info, const void*, std::size_t) {
                  presentation:presentation.presented ? YES : NO
                      duration:presentation.elapsed_nanoseconds];
     }
-    // The band's layers show the raster beneath the strips: a draw that
-    // reached a strip composes that strip's layer again. Every strip the
-    // first time and after a change of the strips' geometry.
-    if (presentation.presented && (*_model).band_presented()) {
+    // The band's and the focus ring's layers show the raster beneath them:
+    // a draw that reached one composes it again, so new content and the ring
+    // over it reach the screen together. All of them the first time, and one
+    // whose place changed.
+    if (presentation.presented && (*_model).composes_at_present()) {
         const NSRect* drawnRects = nullptr;
         NSInteger drawnCount = 0;
         [self getRectsBeingDrawn:&drawnRects count:&drawnCount];
@@ -262,7 +283,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
             areaCount = 1U;
         }
         [self presentBandLayers:NO areas:std::span<const GFRect>(drawnAreas.data(), areaCount)];
-    } else if (_bandLayersShown == YES && !(*_model).band_presented()) {
+    } else if (_bandLayersShown == YES && !(*_model).composes_at_present()) {
         [self hideBandLayers];
     }
     // The window's draw trace (MCP inspect "draw"): AppKit's dirty
@@ -817,12 +838,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const gui_forms::BlendHeatMapView heatMap = (*_model).blend_heat_map();
     const bool showsHeatMap = heatMap.mode == gui_forms::BlendStudyMode::overdraw_heat_map ||
                               heatMap.mode == gui_forms::BlendStudyMode::blend_heat_map;
-    // The outer band too (owner ruling, 2026-12-04): the paint leaves it out
-    // of the raster, and a draw that reaches its strips composes it, beneath
-    // the heat map and the outlines.
-    // While the band's own layers show it (presentBandLayers:areas:), they
-    // cover its strips: the view's draw composes no band beneath them.
-    const bool composesBand = (*_model).band_presented() && _bandLayersShown == NO;
+    // The outer band and the focus ring too (owner rulings, 2026-12-04 and
+    // 2026-12-15): the paint leaves them out of the raster, and a draw that
+    // reaches them composes them, beneath the heat map and the outlines.
+    // While their own layers show them (presentBandLayers:areas:), they
+    // cover these areas: the view's draw composes nothing beneath them.
+    const bool composesBand = (*_model).composes_at_present() && _bandLayersShown == NO;
     if ((overlay != nullptr || showsHeatMap || composesBand) && pixels != nullptr && _rasterHasContent == YES &&
         presentationSize.width > 0.0) {
         const std::size_t frameBytes = _raster.byte_size();
@@ -854,11 +875,11 @@ void release_band_strip(void* info, const void*, std::size_t) {
                 _presentBoxes.push_back(box);
             }
         }
-        // The band alone needs the scratch frame only where a box reaches a
-        // strip; elsewhere the raster is drawn as it is.
+        // The band and the ring need the scratch frame only where a box
+        // reaches one of their areas; elsewhere the raster is drawn as it is.
         bool needsScratch = overlay != nullptr || showsHeatMap;
         if (!needsScratch && composesBand) {
-            const std::array<gui_forms::DevicePixelRect, 4> strips = (*_model).band_device_strips(
+            const gui_forms::SurfaceRoot::PresentAreas strips = (*_model).present_areas(
                 frameScale, static_cast<std::uint32_t>(frameWidth), static_cast<std::uint32_t>(frameHeight));
             for (const gui_forms::DevicePixelRect& box : _presentBoxes) {
                 for (const gui_forms::DevicePixelRect& strip : strips) {
@@ -892,6 +913,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
                 }
                 if (composesBand) {
                     (*_model).compose_band(target, frameScale, box);
+                    // This draw's pixels hold the band and the ring until
+                    // the view draws there again (hideBandLayers).
+                    _composedInView.add(GFRect{static_cast<double>(box.left) / frameScale,
+                                               static_cast<double>(box.top) / frameScale,
+                                               static_cast<double>(box.right - box.left) / frameScale,
+                                               static_cast<double>(box.bottom - box.top) / frameScale});
                 }
                 if (showsHeatMap) {
                     gui_forms::compose_blend_heat_map(target, heatMap, box);
@@ -999,8 +1026,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     [CATransaction commit];
     _bandLayersShown = NO;
-    // The view's own draw composes the band again where it shows.
-    [self setNeedsDisplay:YES];
+    // What the view itself composed there, before the layers took over, is
+    // copied from the raster again. Elsewhere the view shows the raster.
+    for (const GFRect& area : _composedInView.rectangles()) {
+        [self setNeedsDisplayInRect:NSMakeRect(area.x, area.y, area.width, area.height)];
+    }
+    _composedInView.clear();
 }
 
 - (gui_forms::host::macos::MacBandStripBuffer*)lendBandStripBuffer:(std::size_t)size {
@@ -1013,8 +1044,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     if (free == nullptr) {
         // Every buffer is still shown or held: one more, kept for reuse
-        // (four strips, each held until its next contents commit, need a
-        // handful).
+        // (each area holds one until its next contents commit).
         free = new gui_forms::host::macos::MacBandStripBuffer();
         _bandStripBuffers.push_back(free);
     }
@@ -1040,7 +1070,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     const std::uint32_t frameWidth = _raster.pixel_width();
     const std::uint32_t frameHeight = _raster.pixel_height();
     const NSSize viewSize = self.bounds.size;
-    const bool composable = _model && (*_model).band_presented() && _rasterHasContent == YES && raster != nullptr &&
+    const bool composable = _model && (*_model).composes_at_present() && _rasterHasContent == YES && raster != nullptr &&
                             frameWidth != 0U && frameHeight != 0U && viewSize.width > 0.0 && viewSize.height > 0.0;
     if (!composable) {
         [self hideBandLayers];
@@ -1052,8 +1082,12 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     const double frameScale = static_cast<double>(frameWidth) / viewSize.width;
     const double pointsPerPixel = viewSize.width / static_cast<double>(frameWidth);
-    const std::array<gui_forms::DevicePixelRect, 4> devices =
-        (*_model).band_device_strips(frameScale, frameWidth, frameHeight);
+    // The band's strips, then the focus ring's pieces: a later layer lies
+    // over an earlier one. The slots past the count stay hidden.
+    std::array<gui_forms::DevicePixelRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> devices{};
+    const gui_forms::SurfaceRoot::PresentAreas presentAreas =
+        (*_model).present_areas(frameScale, frameWidth, frameHeight);
+    std::copy(presentAreas.begin(), presentAreas.end(), devices.begin());
     if (_bandLayers == nil) {
         NSMutableArray<CALayer*>* const made = [NSMutableArray arrayWithCapacity:devices.size()];
         // No implicit animation of what the band shows or where.
@@ -1072,15 +1106,8 @@ void release_band_strip(void* info, const void*, std::size_t) {
         _bandLayers = made;
         _bandLayersShown = NO;
     }
-    // Every strip when they are not showing yet or the strips moved.
-    bool whole = all == YES || _bandLayersShown == NO;
-    for (std::size_t index = 0U; index < devices.size(); ++index) {
-        const gui_forms::DevicePixelRect& device = devices[index];
-        const gui_forms::DevicePixelRect& before = _bandLayerDevices[index];
-        const bool same = device.left == before.left && device.top == before.top && device.right == before.right &&
-                          device.bottom == before.bottom;
-        whole = whole || !same;
-    }
+    // Every area when they are not showing yet.
+    const bool whole = all == YES || _bandLayersShown == NO;
     // An opaque window's layers are opaque, as the view's copy is (our
     // buffers go out opaque); alpha only with a granted backdrop (T5).
     const bool windowOpaque = self.window == nil || self.window.opaque == YES;
@@ -1094,7 +1121,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
     // flips back, so a strip's first row shows at its top.
     const BOOL hostFlipped = host.contentsAreFlipped;
     const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    std::array<GFRect, 4> composed{};
+    std::array<GFRect, gui_forms::SurfaceRoot::PresentAreas::capacity()> composed{};
     std::size_t composedCount = 0U;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -1110,7 +1137,8 @@ void release_band_strip(void* info, const void*, std::size_t) {
                              static_cast<double>(device.top) * pointsPerPixel,
                              static_cast<double>(device.right - device.left) * pointsPerPixel,
                              static_cast<double>(device.bottom - device.top) * pointsPerPixel};
-        bool meets = whole;
+        // One that moved is composed at its new place.
+        bool meets = whole || !(device == _bandLayerDevices[index]);
         for (const GFRect& area : areas) {
             meets = meets || !GFRect::intersection(area, logical).empty();
         }
@@ -1126,7 +1154,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
         gui_forms::host::macos::MacBandStripBuffer* const buffer = [self lendBandStripBuffer:stripBytes];
         std::byte* const pixels = (*buffer).bytes.data();
         for (std::size_t row = 0U; row < rows; ++row) {
-            // Row `row` of the strip: inside the raster (band_device_strips
+            // Row `row` of the strip: inside the raster (present_areas
             // clips to the frame) and inside the bytes sized above.
             // index: a strip row, within both buffers.
             std::memcpy(pixels + row * stripRow,
@@ -1660,6 +1688,57 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     [_overlayTimer invalidate];
     _overlayTimer = nil;
+}
+
+// The focus ring's pulse (SurfaceRoot::next_focus_ring_step): one timer,
+// dated for the next step, apart from the view's wake source and the display
+// link, so the pulse polls nothing, collects nothing and draws nothing in
+// the view. UI thread.
+- (void)armFocusRingTimer {
+    const stxlib::Optional<gui_forms::FrameTime> due =
+        _model && self.window != nil ? (*_model).next_focus_ring_step() : stxlib::Optional<gui_forms::FrameTime>::none();
+    if (due.absent()) {
+        [self stopFocusRingTimer];
+        return;
+    }
+    if (_focusRingTimer != nil && _focusRingTimerDue == *due.value()) {
+        return;
+    }
+    if (_focusRingTimer == nil) {
+        GUIFormsOverlayTimerTarget* proxy = [[GUIFormsOverlayTimerTarget alloc] initWithView:self];
+        // Repeating only so that it can be dated again; each step dates the
+        // next.
+        NSTimer* const timer = [NSTimer timerWithTimeInterval:3600.0
+                                                       target:proxy
+                                                     selector:@selector(focusRingTick:)
+                                                     userInfo:nil
+                                                      repeats:YES];
+        _focusRingTimer = timer;
+        [[NSRunLoop currentRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
+    }
+    _focusRingTimerDue = *due.value();
+    const std::chrono::duration<double> remaining = _focusRingTimerDue - gui_forms::FrameClock::now();
+    _focusRingTimer.fireDate = [NSDate dateWithTimeIntervalSinceNow:std::max(remaining.count(), 0.0)];
+}
+
+- (void)stopFocusRingTimer {
+    if (_focusRingTimer == nil) {
+        return;
+    }
+    [_focusRingTimer invalidate];
+    _focusRingTimer = nil;
+}
+
+- (void)stepFocusRing {
+    if (!_model) {
+        [self stopFocusRingTimer];
+        return;
+    }
+    const gui_forms::DamageRegion areas = (*_model).step_focus_ring(gui_forms::FrameClock::now());
+    if (!areas.empty() && _rasterHasContent == YES) {
+        [self presentBandLayers:NO areas:areas.rectangles()];
+    }
+    [self armFocusRingTimer];
 }
 
 - (void)answerInvalidationOverlayTick {

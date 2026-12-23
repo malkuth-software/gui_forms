@@ -68,7 +68,7 @@ execution there with its shadow frames; it never unwinds into system
 frames. The edges by host are: on macOS, one per native callback; on
 Windows, `windows.window_procedure`, `windows.present_pending_frame` and
 `windows.modal_live_clock`; on Linux, `linux.run_woken_work`,
-`linux.x11_event` and `linux.service_windows`. The table below lists the
+`linux.x11_event`, `linux.service_windows` and `linux.step_focus_rings`. The table below lists the
 macOS entries; the other hosts do the same work under the edges named above.
 
 | Entry | Raised by | What it does |
@@ -77,6 +77,7 @@ macOS entries; the other hosts do the same work under the edges named above.
 | dispatch wake | `begin_invoke` or `invoke`, from any thread | calls `drain_posted_work()`, then collects damage |
 | paint wake, schedule wake, live-surface idle wake | a mark that owes a frame; a schedule change; a live surface leaving rest | collects damage |
 | wake timer | one timer per window, armed at `next_wake()` | collects damage |
+| focus ring timer | one timer, armed at `next_focus_ring_step()` while a [focus ring](input-and-focus.md#the-focus-ring) breathes | presents the ring's gold again; collects nothing |
 | display tick | the display refresh, only while `wants_display_frames()` is true or live presentations exist | reports display timing, collects damage and places live frames |
 | draw request | the OS, for the rectangles that damage collection asked it to redraw | draws and presents |
 

@@ -12,8 +12,9 @@ void accessibility_dispatch();
 // One wait: wakes on the display connection, the host's wake descriptor
 // (-1 for none), the GLib context's descriptors and the bus loop's, for at
 // most `milliseconds` (negative: the context's own timeout, else until
-// something is ready), then dispatches what is ready.
-void accessibility_wait(int display_fd, int wake_fd, int milliseconds);
+// something is ready), then dispatches what is ready. True when something
+// arrived or was dispatched, false when the time passed.
+bool accessibility_wait(int display_fd, int wake_fd, int milliseconds);
 // Runs the requests the bridge took from clients during the bus dispatch
 // (actions, values, text selections, focus), outside it, so an action that
 // opens a modal loop never runs inside the bus's own dispatch. Defined by
