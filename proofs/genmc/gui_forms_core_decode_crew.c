@@ -33,6 +33,8 @@
 //     shared task), else wait for the phase to change and try again.
 //     SharedBatch::finish (the owner thread): waits for every task, then
 //     gives the pool back (idle, release).
+//     The phases of a shutdown and a reopen are
+//     gui_forms_shared_pool_phases.c's.
 //   ~CoreFontStart: cancellation requested, then finish.
 //
 // Waits. Each wait is one look at the awaited word, as in

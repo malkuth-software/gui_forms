@@ -1,0 +1,37 @@
+# The shared worker pool, the IC declaration of gui_forms::AtomicThreadPool
+# (include/gui_forms/threading.hpp; the format is template_harness
+# docs/ic_declarations.md; coordinator, 2026-12-22: a guest module's pool
+# opens again with its next first guest). Edit this file, then run
+#   python3 -B tools/ic_declarations.py generate --config tools/ic/project.toml
+#
+# No typestate: any thread claims the shared pool at any time. The phases
+# are a property of every weak-memory execution, GenMC's to decide.
+
+schema = 1
+component = "AtomicThreadPool"
+namespace = "gui_forms"
+header = "include/gui_forms/threading.hpp"
+anchor = "class GUI_FORMS_THREADING_API AtomicThreadPool final {"
+thread = "any"
+
+[[call]]
+name = "shutdown_shared"
+declarations = ["static void shutdown_shared() noexcept;"]
+kind = "member"
+
+# never at the same time as shutdown_shared
+[[call]]
+name = "reopen_shared"
+declarations = ["static void reopen_shared() noexcept;"]
+kind = "member"
+
+[[obligation]]
+id = "shared_phases_weak_memory"
+statement = "Under every execution RC11 and IMM allow, the shared pool's phases (a claim moves idle or unmade to busy and makes the pool when there is none; begin_shared moves busy to held; a release moves either to idle, or joins the pool and stores closed when a shutdown came; a shutdown moves a held pool to closing, or takes a free one, joins it and stores closed; a reopen moves closed to unmade and closing to held) never make a second pool, never use or join one that is not there, order every use of the pool object after the one before it, leave no caller in turn waiting, and leave the pool open after a reopen and closed with no pool after a shutdown."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_shared_pool_phases.c, a step-for-step model of claim_shared, release_shared, run_shared_in_turn, shut_down and reopen, with the pool object as plain memory, in three scenarios (a batch racing a shutdown and a reopen; an open batch and a caller in turn racing them; a guest module's start, closed and opened while callers claim), and three deliberately broken variants that must fail (reopening a held pool as unmade; leaving it closing; storing closed relaxed)."
+premises = [
+  "the model's steps are the code's (each names the function of worker.cpp it copies); the pool's own work is STXlib's (proofs/genmc/stxlib_pool_wake.c), and making it does not fail",
+  "shutdown_shared and reopen_shared are called by one thread, as a guest module's use count does (guest_module.cpp, UI thread)",
+  "a wait is one look: an execution whose stopped thread's condition holds at the end is not a finished one (GenMC's assume)",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
+]

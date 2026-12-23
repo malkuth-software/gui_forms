@@ -10,12 +10,19 @@
 // destroyed, so no window, timer or run-loop source of it remains):
 // 1. the native hosts' registered releases, newest first (Windows: the
 //    guest window class);
-// 2. the shared worker pool, joined (AtomicThreadPool::shutdown_shared:
-//    for the rest of the process; a later guest runs its batches on its
-//    own thread);
-// 3. the renderer's caches (render::shutdown_skia_library);
+// 2. the shared worker pool, joined (AtomicThreadPool::shutdown_shared);
+// 3. the renderer's caches (render::shutdown_skia_library), and the renderer
+//    begun again, empty (render::restart_skia_library);
 // 4. STXlib's release of the module's memory at its unload is permitted
 //    (stxlib::permit_module_release); a new guest withholds it again.
+//
+// The module may also stay loaded and be used again: a host that keeps it for
+// its next editor, or macOS, which never unmaps an image with Objective-C
+// classes. The renderer is begun at the release, not at the next guest: an
+// embedder builds its form before the GuestSurface, and a form may use the
+// renderer. The pool opens with the first guest (reopen_shared), so that no
+// thread can start while no guest exists and the host may unload the module;
+// batches before that run on their callers.
 
 #include "guest_host.hpp"
 
@@ -62,6 +69,7 @@ void release_module_shares() noexcept {
     }
     AtomicThreadPool::shutdown_shared();
     render::shutdown_skia_library();
+    render::restart_skia_library();
     stxlib::permit_module_release();
 }
 
@@ -86,6 +94,7 @@ void guest_module_on_release(const GuestModuleRelease release) noexcept {
 GuestModuleUse::GuestModuleUse() noexcept {
     if (guest_count.fetch_add(1, std::memory_order_acq_rel) == 0) {
         stxlib::hold_module_release();
+        AtomicThreadPool::reopen_shared();
     }
 }
 

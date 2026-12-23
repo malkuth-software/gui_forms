@@ -174,7 +174,7 @@ void AtomicThreadPool::run_on_workers(const std::span<const AtomicTask> tasks) {
 
 namespace {
 
-// The shared pool's phases (run_shared, shutdown_shared). One word, so that
+// The shared pool's phases (run_shared, shutdown_shared, reopen_shared). One word, so that
 // every change is one compare-exchange: a claim acquires what the last
 // batch's release published, and the pool object is touched only by the
 // thread whose exchange moved the phase out of `unmade` or `idle`.
@@ -183,9 +183,19 @@ enum SharedPhase : std::uint32_t {
     shared_idle = 1U,    // made, free to claim
     shared_busy = 2U,    // a caller is making it or running a batch on it
     shared_closing = 3U, // busy, and shut down: that caller joins it
-    shared_closed = 4U,  // shut down or never made: callers run inline
+    shared_closed = 4U,  // shut down, not opened yet or never made: callers run inline
     shared_held = 5U,    // busy with an open begin_shared batch: callers run inline
 };
+
+// The phase a module starts in. A guest module's pool opens with its first
+// guest (reopen_shared): with none alive no thread of it may run, as the
+// host may then unload it, so a form built before the first guest runs its
+// batches on its caller.
+#if defined(GUI_FORMS_GUEST_BUILD)
+constexpr std::uint32_t shared_first = shared_closed;
+#else
+constexpr std::uint32_t shared_first = shared_unmade;
+#endif
 
 // The pool lives in `bytes` from make_shared to its close (release_shared
 // or shut_down after a shutdown), built and ended by the one caller whose
@@ -193,7 +203,7 @@ enum SharedPhase : std::uint32_t {
 // Trivially destructible, so the constant-initialized static below runs no
 // code at exit and the workers are never joined there.
 struct SharedPool final {
-    std::atomic<std::uint32_t> phase{shared_unmade};
+    std::atomic<std::uint32_t> phase{shared_first};
     alignas(stxlib::AtomicPool) std::array<std::byte, sizeof(stxlib::AtomicPool)> bytes{};
     stxlib::AtomicPool* made{nullptr};
 
@@ -322,6 +332,22 @@ void shut_down(SharedPool& shared) noexcept {
         shared.phase.store(shared_closed, std::memory_order_release);
         shared.phase.notify_all();
         return;
+    }
+}
+
+// Opens a pool that was shut down: the next claim makes it again. A caller
+// still holding the old one (closing) keeps it and gives it back idle
+// instead of joining it: held is right for either hold, as a caller in turn
+// then runs its own batch and waits for no one. Nothing here waits.
+void reopen(SharedPool& shared) noexcept {
+    std::uint32_t seen = shared.phase.load(std::memory_order_acquire);
+    while (seen == shared_closed || seen == shared_closing) {
+        const std::uint32_t opened = seen == shared_closed ? shared_unmade : shared_held;
+        if (shared.phase.compare_exchange_weak(seen, opened, std::memory_order_acq_rel,
+                                               std::memory_order_acquire)) {
+            shared.phase.notify_all();
+            return;
+        }
     }
 }
 
@@ -562,6 +588,10 @@ void SharedBatch::finish() noexcept {
 
 void AtomicThreadPool::shutdown_shared() noexcept {
     shut_down(shared_pool());
+}
+
+void AtomicThreadPool::reopen_shared() noexcept {
+    reopen(shared_pool());
 }
 
 // One STXlib thread running the entry. The thread borrows this state until

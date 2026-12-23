@@ -86,12 +86,20 @@ public:
     // must be non-null; the contexts stay borrowed until the batch is
     // finished.
     [[nodiscard]] static SharedBatch begin_shared(std::span<const AtomicTask> tasks) noexcept;
-    // Shuts the shared pool down for the rest of the process: later
-    // run_shared calls run on their callers. Joins the workers now when the
+    // Shuts the shared pool down, for the rest of the process unless
+    // reopen_shared follows: later run_shared calls run on their callers. Joins the workers now when the
     // pool is idle; when a batch holds it, the caller that runs that batch
     // joins them once it finishes, so nothing here waits (the wait rule:
     // the work is ended before its join, with no timeout). Any thread.
     static void shutdown_shared() noexcept;
+    // Opens the shared pool after shutdown_shared: the next batch makes it
+    // again. For a module used again after its last user went (a guest
+    // module's first guest, whose pool also starts closed); a program that
+    // shuts down for good never calls it. A batch still running from before
+    // the shutdown keeps its workers and gives them back when it finishes.
+    // Nothing on an open pool; waits for nothing. Never at the same time as
+    // shutdown_shared.
+    static void reopen_shared() noexcept;
 private:
     struct State;
     std::unique_ptr<State> state_{};

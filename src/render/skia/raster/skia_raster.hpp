@@ -23,8 +23,14 @@ namespace gui_forms::render {
 // Ends stx_skia for the process (SkGraphics::Shutdown): frees its caches and
 // singletons. Application::shutdown calls it once, after every SkiaRaster and
 // every image or font registered through one is destroyed. Any later stx_skia
-// use stops the program.
+// use stops the program, unless restart_skia_library came between.
 void shutdown_skia_library();
+
+// Begins stx_skia again, directly after shutdown_skia_library
+// (SkGraphics::Restart; at any other time it stops the program). For a guest
+// module alone, which its host may use again without unloading it
+// (src/host/guest/guest_module.cpp); Application::shutdown never calls it.
+void restart_skia_library();
 
 class SkiaRaster final : public Painter {
 public:

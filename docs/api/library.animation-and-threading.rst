@@ -165,7 +165,7 @@ Related types
 
    .. cpp:function:: static void shutdown_shared() noexcept
 
-      Shuts the shared pool down for the rest of the process: later run_shared calls run on their callers. Joins the workers now when the pool is idle; when a batch holds it, the caller that runs that batch joins them once it finishes, so nothing here waits (the wait rule: the work is ended before its join, with no timeout). Any thread.
+      Shuts the shared pool down, for the rest of the process unless reopen_shared follows: later run_shared calls run on their callers. Joins the workers now when the pool is idle; when a batch holds it, the caller that runs that batch joins them once it finishes, so nothing here waits (the wait rule: the work is ended before its join, with no timeout). Any thread.
 
 .. cpp:namespace:: gui_forms
 

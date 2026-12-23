@@ -190,6 +190,12 @@ It then permits STXlib to release the module's memory when the module is unloade
 (`stxlib::permit_module_release`). A new guest withholds that release again. After the
 unload, nothing of the module remains registered, mapped or running.
 
+The module does not have to be unloaded. A host may keep it and open another guest later,
+as often as it likes: the renderer makes its caches again as they are used, and the worker
+pool opens with the first new guest. The form may be built before the last guest closes or
+after. While no guest exists, no thread of the module runs, and work a form does then runs
+on the calling thread.
+
 On macOS, the module stays mapped after `dlclose` because of an operating-system limit.
 dyld never unmaps an image that registered Objective-C classes, and the Objective-C
 runtime cannot unregister a class. GUI.Forms cannot change this. The module's memory is

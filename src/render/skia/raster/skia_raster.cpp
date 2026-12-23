@@ -6529,4 +6529,8 @@ void shutdown_skia_library() {
     SkGraphics::Shutdown();
 }
 
+void restart_skia_library() {
+    SkGraphics::Restart();
+}
+
 } // namespace gui_forms::render

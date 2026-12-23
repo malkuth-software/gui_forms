@@ -122,6 +122,7 @@
 # 042ded0 takes STXlib 8147d69: ManagedThread's slot fixes and the Windows C library's own data off a run's arena.
 # dbd09df is 042ded0 with harness.lock at template_harness b2c2c01, its STXlib's too.
 # 452540f takes STXlib 77723e4: the Windows API headers declare comctl32's subclassing calls.
+# e860598 adds SkGraphics::Restart, for a guest module used again after its last guest.
 [stx]
 repository = "malkuth-software/stx"
-commit = "452540f779f2d10b6e712bb581c0fc86da1380e4"
+commit = "e8605980fdb2c9a7790655f79e0630616ef5da2e"
