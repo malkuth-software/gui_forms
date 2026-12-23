@@ -18,20 +18,17 @@
 #include "../application/macos_values.hpp"
 
 // NSTimer retains its target: this proxy observes the view weakly, so the
-// invalidation overlay's fade timer and the focus ring's timer cannot keep a
-// closed window's view alive, and a tick after the view is gone stops the
-// timer.
+// invalidation overlay's fade timer cannot keep a closed window's view
+// alive, and a tick after the view is gone stops the timer.
 @interface GUIFormsOverlayTimerTarget : NSObject {
     __weak GUIFormsView* _view;
 }
 - (instancetype)initWithView:(GUIFormsView*)view;
 - (void)tick:(NSTimer*)sender;
-- (void)focusRingTick:(NSTimer*)sender;
 // The bodies of this class's native entries (the AppKit overrides and
 // targets below): each entry calls its answer through the fail-fast
 // boundary (call_failing_fast).
 - (void)answerTick:(NSTimer*)sender;
-- (void)answerFocusRingTick:(NSTimer*)sender;
 @end
 
 namespace {
@@ -39,10 +36,6 @@ namespace {
 // GUIFormsOverlayTimerTarget's native entries: each sends the entry's answer message.
 void run_overlay_timer_tick(GUIFormsOverlayTimerTarget* object, NSTimer* sender) {
     [object answerTick:sender];
-}
-
-void run_focus_ring_timer_tick(GUIFormsOverlayTimerTarget* object, NSTimer* sender) {
-    [object answerFocusRingTick:sender];
 }
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -86,19 +79,6 @@ std::vector<std::byte> encode_presented_raster(gui_forms::Window* model, const S
         return;
     }
     [view invalidationOverlayTick];
-}
-
-- (void)focusRingTick:(NSTimer*)sender {
-    gui_forms::detail::call_failing_fast("macos.focus_ring_timer.tick:", &run_focus_ring_timer_tick, self, sender);
-}
-
-- (void)answerFocusRingTick:(NSTimer*)sender {
-    GUIFormsView* view = _view;
-    if (view == nil) {
-        [sender invalidate];
-        return;
-    }
-    [view stepFocusRing];
 }
 @end
 
@@ -1006,7 +986,7 @@ void release_band_strip(void* info, const void*, std::size_t) {
 // (CGImageCreateCopyWithProtectedDataProvider), and CoreAnimation wraps
 // those bytes in a Metal buffer to upload them (copy_image_to_texture). An
 // image of the whole raster therefore cost a whole-window copy and upload
-// on every frame, even for a focus ring pulse of a few thousand pixels
+// on every frame, even for a change of a few thousand pixels
 // (RING_COST.md part 3).
 //
 // A box narrow against the raster's row stride is packed into
@@ -1688,57 +1668,6 @@ void release_band_strip(void* info, const void*, std::size_t) {
     }
     [_overlayTimer invalidate];
     _overlayTimer = nil;
-}
-
-// The focus ring's pulse (SurfaceRoot::next_focus_ring_step): one timer,
-// dated for the next step, apart from the view's wake source and the display
-// link, so the pulse polls nothing, collects nothing and draws nothing in
-// the view. UI thread.
-- (void)armFocusRingTimer {
-    const stxlib::Optional<gui_forms::FrameTime> due =
-        _model && self.window != nil ? (*_model).next_focus_ring_step() : stxlib::Optional<gui_forms::FrameTime>::none();
-    if (due.absent()) {
-        [self stopFocusRingTimer];
-        return;
-    }
-    if (_focusRingTimer != nil && _focusRingTimerDue == *due.value()) {
-        return;
-    }
-    if (_focusRingTimer == nil) {
-        GUIFormsOverlayTimerTarget* proxy = [[GUIFormsOverlayTimerTarget alloc] initWithView:self];
-        // Repeating only so that it can be dated again; each step dates the
-        // next.
-        NSTimer* const timer = [NSTimer timerWithTimeInterval:3600.0
-                                                       target:proxy
-                                                     selector:@selector(focusRingTick:)
-                                                     userInfo:nil
-                                                      repeats:YES];
-        _focusRingTimer = timer;
-        [[NSRunLoop currentRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
-    }
-    _focusRingTimerDue = *due.value();
-    const std::chrono::duration<double> remaining = _focusRingTimerDue - gui_forms::FrameClock::now();
-    _focusRingTimer.fireDate = [NSDate dateWithTimeIntervalSinceNow:std::max(remaining.count(), 0.0)];
-}
-
-- (void)stopFocusRingTimer {
-    if (_focusRingTimer == nil) {
-        return;
-    }
-    [_focusRingTimer invalidate];
-    _focusRingTimer = nil;
-}
-
-- (void)stepFocusRing {
-    if (!_model) {
-        [self stopFocusRingTimer];
-        return;
-    }
-    const gui_forms::DamageRegion areas = (*_model).step_focus_ring(gui_forms::FrameClock::now());
-    if (!areas.empty() && _rasterHasContent == YES) {
-        [self presentBandLayers:NO areas:areas.rectangles()];
-    }
-    [self armFocusRingTimer];
 }
 
 - (void)answerInvalidationOverlayTick {

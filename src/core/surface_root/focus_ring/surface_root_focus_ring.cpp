@@ -12,9 +12,8 @@
 // presenter's sign_appearance): a rest stroke along the outline with a
 // glint fading over three layers. The ring is that pattern on the focused
 // control's outline: a blue stroke with two gold glints, tapered both
-// ways over the same three layers, on opposite corners. Its motion is a
-// soft pulse of the gold, not a sweep, so it never draws the eye round the
-// window.
+// ways over the same three layers, on opposite corners. It is still: the
+// gold is drawn at full strength, on every system (owner, 2026-12-23).
 //
 // Where it lies. The window computes it at the settle (refresh_focus_ring,
 // from FrameSequence::prepare_frame after the layout), from committed
@@ -39,10 +38,11 @@
 // it, so a scroll copy carries no ring and what lies beneath is never
 // painted again for it. A present that touches pixels under the ring
 // composes the ring over them in that same present (present_areas). A ring
-// that moved is presented with the frame it moved in: its old and new
-// pieces join that frame's damage (take_damage), or, when the frame has
-// none, are presented alone (take_band_presentation). Any other host's
-// raster holds the ring, as it holds the band, still at full gold.
+// that moved owes its old and new pieces to the host's next present
+// (take_band_presentation), which copies them from the finished raster and
+// composes the ring: nothing under them is damaged or painted again, and a
+// ring that moves outside a frame opens none (note_focus_ring_changed). Any
+// other host's raster holds the ring, as it holds the band.
 //
 // Captures. A window capture draws the ring, as the screen shows it; a
 // control capture is the control's own paint and has none
@@ -61,14 +61,6 @@
 // are as wide as the stroke and cover it where they run: a hairline glint
 // on the thick ring was too faint to draw the eye.
 //
-// The pulse has a clock of its own, outside the window's schedule: no frame
-// request, no poll, no damage, no settle and no frame of the window. The
-// host arms a timer for next_focus_ring_step and, when it fires, presents
-// the areas step_focus_ring returns, the glints' pieces alone, from its
-// raster with the ring composed. A step due while the window owes a frame
-// presents nothing, so the ring never runs ahead of the program's frames.
-// Reduced motion, ambient motion off and an occluded window still it at
-// full gold (MotionClock::ambient_suppressed).
 // High contrast draws the theme's high-contrast focus colour, solid and
 // still.
 
@@ -86,23 +78,19 @@
 #include "gui_forms/types/scale_frame/scale_frame.hpp"
 #include "../../collections/array.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
-#include "focus_ring_glints.hpp"
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <numbers>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include <stxlib/inline_vector.hpp>
-#include <stxlib/math.hpp>
 #include <stxlib/require.hpp>
 #include <stxlib/rounding.hpp>
 
@@ -125,37 +113,16 @@ namespace {
 constexpr Color focus_ring_blue = Color::rgba(0x00, 0x88, 0xFF);
 constexpr Color focus_ring_gold = Color::rgba(255, 207, 102);
 
-// The pulse: one breath every two seconds, the gold between
-// focus_ring_gold_low and 1 of itself, stepped at
-// focus_ring_frames_per_second.
-constexpr double focus_ring_pulse_frequency = 0.5;
-constexpr double focus_ring_gold_low = 0.55;
-constexpr double focus_ring_frames_per_second = 24.0;
+// Each glint's share of the outline, and where the two glints are centred
+// along it (it starts at the end of the top-left corner and runs
+// clockwise): on the top-left and the bottom-right corners.
+constexpr double focus_ring_glint_fraction = 0.16;
+constexpr stx::Array<double, 2> focus_ring_glint_centres{0.0, 0.5};
 
 // Each glint's three layers: the whole glint faint, its middle two thirds
 // stronger, its middle third full (the band's shares, tapered both ways).
 constexpr stx::Array<double, 3> glint_lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
 constexpr std::array<double, 3> glint_shares{0.35, 0.6, 1.0};
-
-FrameInterval focus_ring_step() noexcept {
-    const std::chrono::duration<double> seconds(1.0 / focus_ring_frames_per_second);
-    const FrameInterval step = std::chrono::ceil<FrameInterval>(seconds);
-    return step;
-}
-
-// The pulse's next step after `now`: step n falls at `start` plus n steps,
-// phase-locked to the breath, so a host timer's lateness never adds up. A
-// step answered late by more than a step skips to the next one still ahead,
-// never two at once.
-FrameTime focus_ring_step_after(const FrameTime start, const FrameTime now) noexcept {
-    const FrameInterval step = focus_ring_step();
-    if (step.count() <= 0 || now < start) {
-        return now + step;
-    }
-    const FrameInterval::rep steps_done = (now - start) / step;
-    const FrameTime next = start + step * (steps_done + 1);
-    return next;
-}
 
 // The ring's centre line as a path: a rectangle with each corner rounded by
 // `radius` (0 keeps it square), clockwise from the end of the top-left
@@ -365,8 +332,13 @@ void SurfaceRoot::note_focus_ring_changed() {
         touch_paint();
         return;
     }
-    add_focus_ring_areas(false, focus_ring_changed_);
-    request_paint_wake();
+    add_focus_ring_areas(focus_ring_changed_);
+    // Inside a frame the host's collection takes the pieces after the
+    // frame's damage. Outside one they ask for a present alone: the host's
+    // next collection opens no frame for them (take_damage).
+    if (!frame_phases_.within(detail::FramePhase::preparing)) {
+        request_present_wake();
+    }
 }
 
 Rect SurfaceRoot::focus_ring_reach() const noexcept {
@@ -514,21 +486,15 @@ void SurfaceRoot::refresh_focus_ring() {
             next.shown = !next.line.empty();
         }
     }
-    next.pulsing = next.shown && !next.solid && !motion_clock_.ambient_suppressed();
-    if (!next.pulsing) {
-        next.gold_share = 1.0;
-    }
     const bool moved = next.shown != focus_ring_.shown || !(next.line == focus_ring_.line) ||
                        next.radius != focus_ring_.radius || next.width != focus_ring_.width ||
                        next.glint_width != focus_ring_.glint_width ||
-                       !(next.blue == focus_ring_.blue) || !(next.gold == focus_ring_.gold) ||
-                       next.gold_share != focus_ring_.gold_share;
+                       !(next.blue == focus_ring_.blue) || !(next.gold == focus_ring_.gold);
     if (moved) {
         // Where the ring was; where it is now follows once the record holds
         // it, below.
         note_focus_ring_changed();
     }
-    const bool started = next.pulsing && !focus_ring_.pulsing;
     focus_ring_.shown = next.shown;
     focus_ring_.line = next.line;
     focus_ring_.radius = next.radius;
@@ -537,51 +503,9 @@ void SurfaceRoot::refresh_focus_ring() {
     focus_ring_.blue = next.blue;
     focus_ring_.gold = next.gold;
     focus_ring_.solid = next.solid;
-    focus_ring_.pulsing = next.pulsing;
-    focus_ring_.gold_share = next.gold_share;
-    if (started) {
-        // A breath starts at full gold where focus lands.
-        focus_ring_.pulse_start = motion_clock_.now();
-        focus_ring_.next_step = focus_ring_.pulse_start + focus_ring_step();
-        focus_ring_.gold_share = 1.0;
-    }
     if (moved) {
         note_focus_ring_changed();
     }
-}
-
-stxlib::Optional<FrameTime> SurfaceRoot::next_focus_ring_step() const noexcept {
-    const bool breathes = focus_ring_.shown && focus_ring_.pulsing && !occluded_ && band_composed_at_present() &&
-                          !motion_clock_.ambient_suppressed();
-    if (!breathes) {
-        return stxlib::Optional<FrameTime>::none();
-    }
-    return stxlib::Optional<FrameTime>::of(focus_ring_.next_step);
-}
-
-DamageRegion SurfaceRoot::step_focus_ring(const FrameTime now) {
-    DamageRegion areas{};
-    const stxlib::Optional<FrameTime> due = next_focus_ring_step();
-    if (due.absent() || now < *due.value()) {
-        return areas;
-    }
-    focus_ring_.next_step = focus_ring_step_after(focus_ring_.pulse_start, now);
-    // A frame of the window comes first: it is asked for, prepared, handed
-    // to the host or rendered and not yet shown. The breath goes on at the
-    // next step.
-    const bool frame_owed = paint_wake_.pending() || frame_.cycle.damage_awaiting_paint() ||
-                            paint_lease_state() != PaintLeaseState::clean;
-    if (frame_owed) {
-        return areas;
-    }
-    const std::chrono::duration<double> elapsed = now - focus_ring_.pulse_start;
-    const double breath = 0.5 + 0.5 * stxlib::math::cos(2.0 * std::numbers::pi * focus_ring_pulse_frequency * elapsed.count());
-    focus_ring_.gold_share = focus_ring_gold_low + (1.0 - focus_ring_gold_low) * breath;
-    ++focus_ring_.pulse_frames;
-    // Only the glints changed: the blue's pieces are kept.
-    ++focus_ring_gold_generation_;
-    add_focus_ring_areas(true, areas);
-    return areas;
 }
 
 void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> painted, const Rect within) {
@@ -607,11 +531,11 @@ void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> pai
             StrokeStyle glint = base;
             glint.width = focus_ring_.glint_width;
             glint.cap = StrokeCap::round;
-            for (const double& centre : detail::focus_ring_glint_centres.view()) {
+            for (const double& centre : focus_ring_glint_centres.view()) {
                 std::size_t layer = 0U;
                 for (const double& share_of_length : glint_lengths.view()) {
-                    const double length = detail::focus_ring_glint_fraction * share_of_length;
-                    glint.color = with_share(focus_ring_.gold, glint_shares[layer] * focus_ring_.gold_share);
+                    const double length = focus_ring_glint_fraction * share_of_length;
+                    glint.color = with_share(focus_ring_.gold, glint_shares[layer]);
                     glint.trim = StrokeTrim{0.0, length, centre - length * 0.5};
                     candidate.stroke_path(outline.view(), glint);
                     ++layer;

@@ -129,10 +129,6 @@ constexpr UINT_PTR modal_live_surface_timer = 2;
 // without a paint; the timer stops with the last outline.
 constexpr UINT_PTR invalidation_overlay_timer = 3;
 constexpr UINT invalidation_overlay_period_milliseconds = 33;
-// The focus ring's pulse (SurfaceRoot::next_focus_ring_step): armed for the
-// next step only, apart from the scheduler, so it polls, collects and
-// paints nothing.
-constexpr UINT_PTR focus_ring_timer = 4;
 
 // Copies `area` (device pixels, inside the frame) of a top-down 32-bit BGRA
 // frame to `target`; false when GDI refuses. The frame is borrowed.
@@ -2319,13 +2315,6 @@ public:
         if (GetWindow(window, GW_CHILD) != nullptr) {
             return false;
         }
-        // The band and the focus ring lie on the window, not in the raster:
-        // where they are now, and where the last present left them.
-        const SurfaceRoot::PresentAreas composed = raster_.composed_areas();
-        if (presentation::scroll_meets_composed(plan, {composed.begin(), composed.count()}) ||
-            presentation::scroll_meets_composed(plan, {shown_composed_.begin(), shown_composed_.count()})) {
-            return false;
-        }
         const bool moved = detail::scroll_window_pixels(window, plan);
         return moved;
     }
@@ -2355,7 +2344,6 @@ public:
                 ++(*copied).rectangles;
             }
         }
-        shown_composed_ = raster_.composed_areas();
         const presentation::PresentOutcome outcome =
             presented ? presentation::PresentOutcome::presented : presentation::PresentOutcome::failed;
         return outcome;
@@ -2368,7 +2356,6 @@ public:
 
 private:
     WindowsRaster& raster_;
-    SurfaceRoot::PresentAreas shown_composed_{};
 };
 #endif
 
@@ -3280,10 +3267,6 @@ public:
                 present_invalidation_overlay();
                 return 0;
             }
-            if (wparam == focus_ring_timer) {
-                step_focus_ring();
-                return 0;
-            }
             if (wparam == manipulation_timer) {
                 manipulation_.pump();
                 return 0;
@@ -3526,47 +3509,12 @@ public:
     }
 
     // The areas the outer band and the focus ring changed in since the last
-    // take (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04).
+    // take (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04),
+    // presented once with no paint: from the painter's frame through a copy
+    // with the band and the ring composed (default), or from a new front
+    // with them composed into it (transactional). Then the overlay over them.
     void present_band_presentation() {
-        present_composed_areas((*model_).take_band_presentation());
-    }
-
-    // The focus ring's timer: takes the pulse's step, presents the areas it
-    // returns and arms the next step.
-    void step_focus_ring() {
-        present_composed_areas((*model_).step_focus_ring(FrameClock::now()));
-        arm_focus_ring_timer();
-    }
-
-    // Arms the timer for the pulse's next step, or stops it when there is
-    // none.
-    void arm_focus_ring_timer() {
-        if (hwnd_ == nullptr) {
-            return;
-        }
-        const stxlib::Optional<FrameTime> due = (*model_).next_focus_ring_step();
-        if (due.absent()) {
-            if (focus_ring_timer_armed_) {
-                KillTimer(hwnd_, focus_ring_timer);
-                focus_ring_timer_armed_ = false;
-            }
-            return;
-        }
-        if (focus_ring_timer_armed_ && focus_ring_timer_due_ == *due.value()) {
-            return;
-        }
-        focus_ring_timer_due_ = *due.value();
-        const std::chrono::milliseconds remaining =
-            std::chrono::ceil<std::chrono::milliseconds>(focus_ring_timer_due_ - FrameClock::now());
-        const UINT wait = static_cast<UINT>(std::clamp<std::int64_t>(remaining.count(), 1, 1'000));
-        focus_ring_timer_armed_ = SetTimer(hwnd_, focus_ring_timer, wait, nullptr) != 0U;
-    }
-
-    // Presents `band` (logical areas) once with no paint: from the painter's
-    // frame through a copy with the band and the ring composed (default), or
-    // from a new front with them composed into it (transactional). Then the
-    // overlay over them.
-    void present_composed_areas(const DamageRegion& band) {
+        const DamageRegion band = (*model_).take_band_presentation();
         if (band.empty() || hwnd_ == nullptr) {
             return;
         }
@@ -4344,6 +4292,16 @@ private:
                                                           static_cast<std::uint32_t>(pixels.height)};
         frame.damage = present_device_rects_;
         frame.scrolls = present_scrolls_;
+        // Where the copy composes the band and the focus ring over the
+        // raster.
+        const SurfaceRoot::PresentAreas areas = raster_.composed_areas();
+        std::array<presentation::PresentRect, SurfaceRoot::PresentAreas::capacity()> composed{};
+        std::size_t composed_count = 0U;
+        for (const DevicePixelRect& area : areas) {
+            composed[composed_count] = presentation::PresentRect{area.left, area.top, area.right, area.bottom};
+            ++composed_count;
+        }
+        frame.composed = std::span<const presentation::PresentRect>(composed.data(), composed_count);
         WindowsCopyPath& path = *copy_path_;
         path.window = hwnd_;
         path.target = target;
@@ -4399,7 +4357,6 @@ private:
                 }
             }
         }
-        arm_focus_ring_timer();
         if (poll) {
             arm_scheduled_wake();
         }
@@ -6475,9 +6432,6 @@ private:
     std::vector<DevicePixelRect> overlay_drawn_;
     std::vector<DevicePixelRect> overlay_present_;
     bool overlay_timer_armed_{};
-    bool focus_ring_timer_armed_{};
-    // The step the focus ring's timer is armed for.
-    FrameTime focus_ring_timer_due_{};
     // The last compositor state report's generation; 0 before the first.
     CompositorGeneration compositor_generation_{};
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)

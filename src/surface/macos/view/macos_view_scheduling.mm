@@ -198,7 +198,6 @@ void perform_forced_first_paint_on_main(void* context) {
     if (_bandLayersShown == YES && !(*_model).composes_at_present()) {
         [self hideBandLayers];
     }
-    [self armFocusRingTimer];
     [self startDisplayLinkIfNeeded];
     if (poll) {
         [self armWakeTimer];

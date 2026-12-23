@@ -14,7 +14,6 @@
 
 #include "../../collections/array.hpp"
 #include "surface_root_band_shared.hpp"
-#include "../focus_ring/focus_ring_glints.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -1096,7 +1095,6 @@ void SurfaceRoot::repaint_band_strips() {
     release_focus_ring_splash();
     // The focus ring moves into or out of the raster with the band.
     focus_ring_changed_.clear();
-    focus_ring_.gold_share = 1.0;
     if (focus_ring_.shown) {
         add_damage(focus_ring_reach(), PaintPlane::overlay);
         touch_paint();
@@ -1290,9 +1288,8 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
 
 // The focus ring as a splash on top of everything the window shows (owner
 // ruling, 2026-12-15), the band included. It is composed here and nowhere
-// else. Its outline is cut into pieces that cover the stroke and little of
-// the control inside it, those the gold glints reach apart from the still
-// blue: a step of the pulse renders and presents the glints' pieces alone.
+// else. Its outline is cut into four runs that cover the stroke and little
+// of the control inside it.
 
 detail::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect frame,
                                                        const double scale) const noexcept {
@@ -1307,7 +1304,7 @@ detail::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect fra
     }
     const std::int64_t pixels = static_cast<std::int64_t>(shown.right - shown.left) * (shown.bottom - shown.top);
     if (pixels <= whole_focus_ring_pixels) {
-        static_cast<void>(pieces.push(detail::FocusRingPiece{shown, !focus_ring_.solid}));
+        static_cast<void>(pieces.push(detail::FocusRingPiece{shown}));
         return pieces;
     }
     // How far in from the reach's edge the stroke comes along a straight
@@ -1321,83 +1318,26 @@ detail::FocusRingPieces SurfaceRoot::focus_ring_pieces(const DevicePixelRect fra
     const std::int32_t bottom = std::max(reach.bottom - corner, top);
     const std::int32_t left = reach.left + std::min(edge, across);
     const std::int32_t right = std::max(reach.right - edge, left);
-    // The rectangles the glints cover, with half the stroke, their round
-    // caps and a device pixel either side.
-    GlintAreas covered{};
-    if (!focus_ring_.solid) {
-        PaintCornerRadii radii{};
-        radii.top_left = focus_ring_.radius;
-        radii.top_right = focus_ring_.radius;
-        radii.bottom_right = focus_ring_.radius;
-        radii.bottom_left = focus_ring_.radius;
-        const OutlinePieces outline = outline_pieces(focus_ring_.line, radii);
-        const double pad = focus_ring_.width + 1.0 / scale;
-        for (const double& centre : detail::focus_ring_glint_centres.view()) {
-            const double from = centre - detail::focus_ring_glint_fraction * 0.5;
-            const double to = centre + detail::focus_ring_glint_fraction * 0.5;
-            add_outline_span(outline, std::max(from, 0.0), to, pad, covered);
-            if (from < 0.0) {
-                add_outline_span(outline, 1.0 + from, 1.0, pad, covered);
-            }
-        }
-    }
     // The top and bottom runs with their corners, then the sides between.
     const std::array<DevicePixelRect, 4> runs{DevicePixelRect{reach.left, reach.top, reach.right, top},
                                               DevicePixelRect{reach.left, bottom, reach.right, reach.bottom},
                                               DevicePixelRect{reach.left, top, left, bottom},
                                               DevicePixelRect{right, top, reach.right, bottom}};
-    std::size_t index = 0U;
     for (const DevicePixelRect& run : runs) {
-        const bool level = index < 2U;
-        ++index;
-        const std::int32_t begin = level ? run.left : run.top;
-        const std::int32_t end = level ? run.right : run.bottom;
-        // A glint lies on a corner, so its part of a run touches one end:
-        // the run is a glint's part, the still blue, a glint's part.
-        std::int32_t lead = begin;
-        std::int32_t tail = end;
-        for (const Rect& glint : covered) {
-            const DevicePixelRect part = device_intersection(device_outward(glint, scale), run);
-            if (device_empty(part)) {
-                continue;
-            }
-            const std::int32_t first = level ? part.left : part.top;
-            const std::int32_t last = level ? part.right : part.bottom;
-            if (first - begin <= end - last) {
-                lead = std::max(lead, last);
-            } else {
-                tail = std::min(tail, first);
-            }
-        }
-        if (lead > tail) {
-            lead = end;
-            tail = end;
-        }
-        const std::array<std::int32_t, 4> marks{begin, lead, tail, end};
-        for (std::size_t part = 0U; part < 3U; ++part) {
-            const std::int32_t from = marks[part];
-            // index: part runs below 3, and there are 4 marks.
-            const std::int32_t to = marks[part + 1U];
-            const DevicePixelRect device = level ? DevicePixelRect{from, run.top, to, run.bottom}
-                                                 : DevicePixelRect{run.left, from, run.right, to};
-            const DevicePixelRect seen = device_intersection(device, frame);
-            if (!device_empty(seen)) {
-                static_cast<void>(pieces.push(detail::FocusRingPiece{seen, part != 1U}));
-            }
+        const DevicePixelRect seen = device_intersection(run, frame);
+        if (!device_empty(seen)) {
+            static_cast<void>(pieces.push(detail::FocusRingPiece{seen}));
         }
     }
     return pieces;
 }
 
-void SurfaceRoot::add_focus_ring_areas(const bool glints_only, DamageRegion& areas) const {
+void SurfaceRoot::add_focus_ring_areas(DamageRegion& areas) const {
     constexpr std::int32_t unbounded = 1 << 20;
     const DevicePixelRect frame{0, 0, device_extent(client_extent_.width(), scale_, unbounded),
                                 device_extent(client_extent_.height(), scale_, unbounded)};
     const detail::FocusRingPieces pieces = focus_ring_pieces(frame, scale_);
     for (const detail::FocusRingPiece& piece : pieces) {
-        if (glints_only && !piece.glint) {
-            continue;
-        }
         // A quarter pixel inside each edge: grown outward to whole pixels,
         // the area is the piece again and never its neighbour.
         const double width = static_cast<double>(piece.device.right - piece.device.left);
@@ -1417,9 +1357,7 @@ void SurfaceRoot::release_focus_ring_splash() noexcept {
 
 bool SurfaceRoot::render_focus_ring_piece(detail::FocusRingSplashPiece& kept, const detail::FocusRingPiece& piece,
                                           const double scale) {
-    const std::uint64_t gold = piece.glint ? focus_ring_gold_generation_ : 0U;
-    if (kept.pixels && kept.device == piece.device && kept.generation == focus_ring_generation_ &&
-        kept.gold_generation == gold) {
+    if (kept.pixels && kept.device == piece.device && kept.generation == focus_ring_generation_) {
         return true;
     }
     const std::uint32_t width = static_cast<std::uint32_t>(piece.device.right - piece.device.left);
@@ -1457,7 +1395,6 @@ bool SurfaceRoot::render_focus_ring_piece(detail::FocusRingSplashPiece& kept, co
     keep_offscreen_live_frames(*kept.pixels);
     kept.device = piece.device;
     kept.generation = focus_ring_generation_;
-    kept.gold_generation = gold;
     return true;
 }
 

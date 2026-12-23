@@ -57,12 +57,6 @@ public:
     [[nodiscard]] static std::uint64_t presentation_compositions(const SurfaceRoot& root) noexcept {
         return root.presentation_compositions_;
     }
-    // Whether the shown ring pulses (motion runs and the theme's colours are
-    // not high contrast's one solid colour), as the last settle left it.
-    [[nodiscard]] static bool focus_ring_pulsing(const SurfaceRoot& root) noexcept {
-        const bool pulsing = root.focus_ring_.shown && root.focus_ring_.pulsing;
-        return pulsing;
-    }
 };
 
 } // namespace gui_forms::detail

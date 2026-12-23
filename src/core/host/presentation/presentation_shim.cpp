@@ -1,6 +1,7 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/detail/environment.hpp"
 #include "presentation_shim.hpp"
+#include "host_scroll.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -480,6 +481,26 @@ std::optional<PresentReport> PresentationShim::present_direct(const PresentFrame
     return std::nullopt;
 }
 
+namespace {
+
+// Adds to `copied` where the moved `plan` carried `area` (a composed area
+// the window showed): its part in the plan's source, moved by the plan's
+// offset, inside the destination.
+void add_carried(PresentRectCollector& copied, const PresentScrollPlan& plan, const PresentRect area) {
+    const PresentOffset offset = present_scroll_offset(plan);
+    PresentRect carried = present_rect_intersection(area, plan.source);
+    carried.left += offset.dx;
+    carried.right += offset.dx;
+    carried.top += offset.dy;
+    carried.bottom += offset.dy;
+    const PresentRect landed = present_rect_intersection(carried, plan.destination);
+    if (!landed.empty()) {
+        copied.add(landed);
+    }
+}
+
+} // namespace
+
 PresentReport PresentationShim::present_copy(const PresentFrame& frame, bool whole_frame) {
     PresentReport report{};
     if (copy_ == nullptr) {
@@ -504,6 +525,22 @@ PresentReport PresentationShim::present_copy(const PresentFrame& frame, bool who
             for (const presentation::PresentRect& band : plan.exposed) {
                 copied.add(band);
             }
+            // The window's pixels hold what the copy composed over the
+            // raster: the move carried the composed areas shown before
+            // (and those presented since outside present(), which are the
+            // ones in force) to their place plus the offset. There, and
+            // where the areas lie now, the raster is copied again and
+            // composed over; nothing beneath is painted for it.
+            for (std::size_t shown = 0U; shown < shown_composed_count_; ++shown) {
+                add_carried(copied, plan, shown_composed_[shown]);
+            }
+            for (const PresentRect area : frame.composed) {
+                add_carried(copied, plan, area);
+                const PresentRect under = present_rect_intersection(area, plan.area);
+                if (!under.empty()) {
+                    copied.add(under);
+                }
+            }
         } else {
             ++counters_.scrolls_refused;
             record(PresentTraceEvent::scroll_refused, PresentPath::copy, 0U, 0U, plan.area.area());
@@ -526,6 +563,10 @@ PresentReport PresentationShim::present_copy(const PresentFrame& frame, bool who
     record(PresentTraceEvent::present, PresentPath::copy, static_cast<std::uint8_t>(outcome), trace_count(count),
            pixels);
     copy_in_sync_ = outcome == PresentOutcome::presented;
+    if (copy_in_sync_) {
+        shown_composed_count_ = std::min(frame.composed.size(), maximum_composed_areas);
+        std::copy_n(frame.composed.begin(), shown_composed_count_, shown_composed_.begin());
+    }
     last_path_ = PresentPath::copy;
     ++counters_.copy_frames;
     counters_.pixels_written += pixels;

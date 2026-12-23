@@ -22,7 +22,6 @@
 #include "gui_forms/host/windowing/first_frame_show.hpp"
 #include "gui_forms/platform/linux_host.hpp"
 #include "gui_forms/scheduler/display_timing/display_timing.hpp"
-#include "gui_forms/surface_root/surface_root.hpp"
 #include "../../../host/linux/frame_sync/x11_frame_sync.hpp"
 #include <X11/Xlib.h>
 #include <signal.h>
@@ -776,14 +775,12 @@ public:
   std::vector<DevicePixelRect> overlay_regions;
   std::vector<DevicePixelRect> overlay_drawn;
   std::vector<Rect> overlay_present;
-  // The outer band and the focus ring composed at present time (owner
-  // rulings, 2026-12-04 and 2026-12-15): the logical areas they changed in
-  // that no present has shown yet (SurfaceRoot::take_band_presentation), the
-  // device boxes a present composes them in, reused, and the device areas
-  // the last present left them in.
+  // The outer band composed at present time (owner ruling, 2026-12-04):
+  // the logical areas it changed in that no present has shown yet
+  // (SurfaceRoot::take_band_presentation), and the device boxes a present
+  // composes it in, reused.
   DamageRegion band_owed;
   std::vector<DevicePixelRect> band_boxes;
-  SurfaceRoot::PresentAreas shown_composed{};
   // Per tick, reused across ticks. Each surface's frame is taken once
   // (`live_frames`, holding its read lease until the tick is composed), with
   // the device pixels and rectangles presented for it. Each fragment of a
@@ -878,26 +875,8 @@ public:
   // overlay fade; and whether any window is still open.
   RunWait service_windows(int maximum_wait);
   // Waits at most `milliseconds` (negative: no bound) for an X event, the
-  // wake pipe or the accessibility bus; true when something arrived.
-  bool wait_for_work(int milliseconds);
-  // A loop's wait between two turns, as wait_for_work. While a focus ring
-  // breathes (SurfaceRoot::next_focus_ring_step) the pulse's steps are taken
-  // inside the wait: they service no window, poll no schedule and end no
-  // wait.
-  void wait_between_turns(int milliseconds);
-  // Milliseconds until the earliest focus ring step of the visible windows;
-  // -1 for none.
-  [[nodiscard]] int focus_ring_wait() const;
-  // Takes the focus ring steps that are due and presents what they return.
-  void step_focus_rings();
-  // A guest's turn (guest_step) made only for the focus ring: true when a
-  // step was due, nothing waits for the program and its own next turn is
-  // still ahead; `wait` is then the wait until the next turn.
-  bool guest_ring_turn(RunWait &wait);
-  // Whether guest_step has serviced the windows, and when its program's next
-  // turn is due (none scheduled without a value).
-  bool guest_serviced{};
-  stxlib::Optional<FrameTime> guest_service_due{};
+  // wake pipe or the accessibility bus.
+  void wait_for_work(int milliseconds);
   // Releases runtime windows that closed, between loop turns.
   void reclaim();
   // Reports application activation to the windowing after a turn's events:

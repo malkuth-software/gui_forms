@@ -115,21 +115,19 @@ GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 struct DirectPaintTarget;
 class PaintKeeper;
 // The focus ring composed at present time (SurfaceRoot::compose_focus_ring):
-// one piece of its outline (frame device pixels), and whether a gold glint
-// reaches it. Four sides of at most three pieces.
+// one piece of its outline (frame device pixels): the whole ring, or one
+// of its four runs.
 struct FocusRingPiece final {
     DevicePixelRect device{};
-    bool glint{};
 };
-inline constexpr std::size_t maximum_focus_ring_pieces = 12U;
+inline constexpr std::size_t maximum_focus_ring_pieces = 4U;
 using FocusRingPieces = stxlib::InlineVector<FocusRingPiece, maximum_focus_ring_pieces>;
-// A piece's rendered pixels, where they lie and the ring's generations they
-// were rendered at (`gold_generation` is 0 for a piece no glint reaches).
+// A piece's rendered pixels, where they lie and the ring's generation they
+// were rendered at.
 struct FocusRingSplashPiece final {
     std::unique_ptr<PaintFramebuffer> pixels{};
     DevicePixelRect device{};
     std::uint64_t generation{};
-    std::uint64_t gold_generation{};
 };
 // What an entry of the kept draw order is (DrawEntry).
 enum class DrawEntryKind : std::uint8_t {
@@ -1577,19 +1575,6 @@ public:
     // false. UI thread.
     using PresentAreas = stxlib::InlineVector<DevicePixelRect, 16>;
     [[nodiscard]] PresentAreas present_areas(double scale, std::uint32_t width, std::uint32_t height) const noexcept;
-    // The focus ring's pulse. It has a clock of its own, outside the
-    // window's schedule (next_wake and poll never see it): the time its next
-    // step is due, or none while the ring is still, hidden, unseen or
-    // painted into the raster. A host that composes at present time arms a
-    // timer for it after every collection and every step. UI thread.
-    [[nodiscard]] stxlib::Optional<FrameTime> next_focus_ring_step() const noexcept;
-    // Takes the pulse's step if it is due at `now`, and returns the areas
-    // (window logical units) the host presents again from its raster with
-    // compose_band_region, as it presents take_band_presentation's: the
-    // gold's pieces alone. Empty when no step is due, and when the window
-    // owes a frame, whose own present composes the ring. It paints nothing,
-    // damages nothing and asks for no frame. UI thread.
-    [[nodiscard]] DamageRegion step_focus_ring(FrameTime now);
     // Composes the band and then the focus ring source-over onto `target`
     // (a copy of what the window presents, premultiplied BGRA) at `scale`,
     // inside `clip` only. The strips and the ring's pieces are rendered
@@ -2017,8 +2002,7 @@ public:
     // Show me (help plan 2.4): lends the focus ring to `control` (a control
     // of this window) until the next pointer press or key down here, or
     // until `duration` has passed: the ring is drawn around it whatever has
-    // focus and whether or not the focus cue shows, with the ring's own
-    // pulse. Nothing is focused, invoked or invalidated; the ring is the
+    // focus and whether or not the focus cue shows. Nothing is focused, invoked or invalidated; the ring is the
     // overlay plane's, as focus's is. `virtual_item`, when not empty, is the
     // stable ID of one of the control's virtual semantic children (a ribbon
     // command) to ring instead of the whole: its bounds are read at each
@@ -3976,6 +3960,15 @@ private:
     // decorations or size-dependent authored surface.
     [[nodiscard]] bool keeps_pixels_on_resize(const Control& control) const noexcept;
     void request_paint_wake() noexcept;
+    // Asks the host for a present with no frame (a focus ring that moved
+    // outside one): the paint wake, marked so that the take_damage that
+    // answers it opens no frame. Any other wake asked before that take
+    // clears the mark. Nothing when a wake is owed already: its collection
+    // takes the ring's pieces. Never throws.
+    void request_present_wake() noexcept;
+    // Whether the wake now being answered asked for a present alone, with
+    // nothing owed to a frame; clears the mark.
+    [[nodiscard]] bool take_present_wake_alone() noexcept;
     // Calls the schedule wake handler (set_schedule_wake_handler) unless a
     // poll is running or a wake is already owed. Never throws.
     void request_schedule_wake() noexcept;
@@ -4848,7 +4841,7 @@ private:
     BandRecord band_{};
     // The focus ring (gui-study item 26): the MCP band's sweep made small,
     // blue with gold, drawn around the focused control over everything
-    // the window shows. Set only by refresh_focus_ring, step_focus_ring and
+    // the window shows. Set only by refresh_focus_ring and
     // repaint_band_strips.
     struct FocusRingRecord final {
         // Whether the window draws focus rings at all: the controls' own
@@ -4869,20 +4862,10 @@ private:
         Color blue{};
         Color gold{};
         bool solid{};
-        // The soft pulse: whether it runs (a ring shows and ambient motion
-        // is not suppressed), when it started, when its next step is due
-        // (next_focus_ring_step), the gold's share now (1 at rest) and the
-        // steps it has presented.
-        bool pulsing{};
-        FrameTime pulse_start{};
-        FrameTime next_step{};
-        double gold_share{1.0};
-        std::uint64_t pulse_frames{};
     };
     FocusRingRecord focus_ring_{};
     // The pieces of a ring that moved, owed to the next present
-    // (note_focus_ring_changed): taken by take_damage with a frame's damage,
-    // else by take_band_presentation.
+    // (note_focus_ring_changed): taken by take_band_presentation.
     DamageRegion focus_ring_changed_{};
     // Show me (point_out): the control the ring is lent to, observed, and
     // the wake that gives the ring back to focus at its deadline.
@@ -4951,12 +4934,10 @@ private:
     std::uint64_t band_strips_generation_{};
     double band_strips_scale_{};
     // The focus ring composed at present time (compose_focus_ring): its
-    // outline's pieces as rendered, and the ring's two generations: one
-    // raised when the ring moves or changes colour, one when the gold
-    // breathes.
+    // outline's pieces as rendered, and the ring's generation, raised when
+    // it moves or changes colour.
     std::array<detail::FocusRingSplashPiece, detail::maximum_focus_ring_pieces> focus_ring_splash_pieces_{};
     std::uint64_t focus_ring_generation_{1};
-    std::uint64_t focus_ring_gold_generation_{1};
     // Whether pieces are kept, and the scale and painter they were rendered
     // with. Released when the painter changes or the band leaves present
     // time.
@@ -5799,6 +5780,8 @@ private:
     bool host_occluded_{};
     NativeWindowState native_window_state_{NativeWindowState::normal};
     bool occluded_{};
+    // The paint wake owed asks for a present alone (request_present_wake).
+    bool present_wake_alone_{};
     // A host high-contrast palette change was recorded and the settle has
     // not applied it yet (show_host_high_contrast, apply_host_high_contrast).
     bool host_high_contrast_changed_{};
@@ -5924,12 +5907,11 @@ private:
     void compose_focus_ring(const InvalidationOverlayTarget& target, std::int32_t origin_x, std::int32_t origin_y,
                             DevicePixelRect frame, double scale, DevicePixelRect clip);
     // The device rectangles that cover the shown ring's stroke in `frame`
-    // at `scale`, apart from one another: the pieces the gold glints reach,
-    // and the still ones. Empty while no ring is composed at present time.
+    // at `scale`, apart from one another: the whole reach for a small ring,
+    // else its four runs. Empty while no ring is composed at present time.
     [[nodiscard]] detail::FocusRingPieces focus_ring_pieces(DevicePixelRect frame, double scale) const noexcept;
-    // Adds the ring's pieces (all, or those a glint reaches) to `areas`, in
-    // window logical units.
-    void add_focus_ring_areas(bool glints_only, DamageRegion& areas) const;
+    // Adds the ring's pieces to `areas`, in window logical units.
+    void add_focus_ring_areas(DamageRegion& areas) const;
     // Renders `piece` into `kept` unless it is current; false when the
     // painter gives no framebuffer.
     bool render_focus_ring_piece(detail::FocusRingSplashPiece& kept, const detail::FocusRingPiece& piece, double scale);

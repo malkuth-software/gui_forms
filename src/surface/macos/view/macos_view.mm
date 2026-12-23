@@ -1166,7 +1166,6 @@ void link_view_categories() noexcept {
         [_displayLink invalidate];
         _displayLink = nil;
         [self stopInvalidationOverlayTimer];
-        [self stopFocusRingTimer];
         // Out of its window it takes no contacts; those it follows end as
         // lost, as the X11 host ends them at an unmap.
         [self withdrawTouchSurface];
@@ -1187,7 +1186,6 @@ void link_view_categories() noexcept {
     [_displayLink invalidate];
     _displayLink = nil;
     [self stopInvalidationOverlayTimer];
-    [self stopFocusRingTimer];
     if (_wakeSource != nil) {
         dispatch_source_cancel(_wakeSource);
         _wakeSource = nil;
@@ -1321,7 +1319,6 @@ void link_view_categories() noexcept {
     static_cast<void>(_firstShow.cancel());
     _firstShowPhase = MacFirstShowPhase::none;
     [self stopDisplayLink];
-    [self stopFocusRingTimer];
     // The contacts the view follows end before the session does.
     [self withdrawTouchSurface];
     // No compositor report reaches a session that is shutting down.

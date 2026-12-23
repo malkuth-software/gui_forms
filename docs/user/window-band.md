@@ -61,7 +61,7 @@ The [focus ring](input-and-focus.md#the-focus-ring) is composed in the same step
 
 A sweep's step keeps only the parts of the strips its glint left and reached, not the whole band.
 
-A flash, a cycle, a march or a sweep steps at 30 frames a second, on its own grid from its start. It runs on the window's motion clock: a frame poll runs every ambient step due before the display's next refresh, so steps that fall in one refresh share a frame, and the window never asks its host for more frames than the display shows. The focus ring's pulse is no part of that schedule. The host arms a timer of its own at `next_focus_ring_step` and, when it fires, presents what `step_focus_ring` returns.
+A flash, a cycle, a march or a sweep steps at 30 frames a second, on its own grid from its start. It runs on the window's motion clock: a frame poll runs every ambient step due before the display's next refresh, so steps that fall in one refresh share a frame, and the window never asks its host for more frames than the display shows.
 
 On macOS the band's four strips and the focus ring's pieces are layers of their own above the view, each holding its area's pixels: the raster beneath, with the band and the focus ring composed over it. They are opaque in an opaque window. A change of the band sets those layers' contents and asks AppKit to draw nothing. AppKit merges the rectangles a view asks it to draw into one, so without the layers a band change would draw the whole window. A draw of content that reaches a strip composes that strip's layer again. Each strip's image reads a buffer the host lends it and takes back when Core Animation releases the image, so a step allocates and copies nothing beyond the strip's own rows.
 

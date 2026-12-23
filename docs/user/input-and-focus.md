@@ -297,13 +297,15 @@ part, or its client rectangle when the control declares none.
   the theme may set: a floor sheet's `@structure` writes `focus-ring: <width> <offset>`
   (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`, a width above 0 and
   an offset from 0, each up to 16px). No text scale or text class factor reaches them.
-- **Soft pulse.** The gold breathes once every two seconds, in 24 steps a second. The
-  pulse has a clock of its own, outside the window's schedule: a step presents the gold's
-  pieces again from the raster and causes no poll, no damage, no layout and no frame of
-  the window. A step that falls due while the window owes a frame waits for it, and that
-  frame's present composes the ring. Reduced motion, ambient motion off and an occluded
-  window hold the ring still. A host that paints the band into its raster (web, headless,
-  framebuffer, a sub-surface) paints the ring there too, still at full gold.
+- **Still.** The ring does not move: blue with its gold glints at full strength, on every
+  system.
+- **Composed as the window is presented.** On macOS, Windows and X11 the raster never
+  holds the ring. A ring that moves owes its old and new pieces to the next present,
+  which copies them from the finished raster and composes the ring over them: nothing
+  under them is damaged or painted again, and a ring that moves outside a frame opens
+  none. A scroll the window system moves is copied again where it carried the ring, so
+  a ringed list scrolls as it does without one. A host that paints the band into its
+  raster (web, headless, framebuffer, a sub-surface) paints the ring there too.
 - **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
   ring. Forced high contrast draws the palette's focus colour, solid and still.
 - **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard

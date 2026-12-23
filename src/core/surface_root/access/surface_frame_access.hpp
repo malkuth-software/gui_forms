@@ -76,10 +76,8 @@ public:
         return root.band_strips_generation_;
     }
     static void release_focus_ring_splash(SurfaceRoot& root) noexcept { root.release_focus_ring_splash(); }
-    // The areas a moved focus ring owes the next present
-    // (SurfaceRoot::focus_ring_changed_).
-    [[nodiscard]] static DamageRegion& focus_ring_changed(SurfaceRoot& root) noexcept {
-        return root.focus_ring_changed_;
+    [[nodiscard]] static bool take_present_wake_alone(SurfaceRoot& root) noexcept {
+        return root.take_present_wake_alone();
     }
     [[nodiscard]] static bool& blend_frame_pending(SurfaceRoot& root) noexcept { return root.blend_frame_pending_; }
     [[nodiscard]] static std::uint64_t& blend_frames(SurfaceRoot& root) noexcept { return root.blend_frames_; }

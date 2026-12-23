@@ -49,10 +49,10 @@ void accessibility_dispatch() {
 // its descriptors (twice: once for the count), poll all of them for at most
 // `milliseconds` (negative: the context's own timeout) or not at all when a
 // source is ready, then check and dispatch, and serve the bus.
-bool accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
+void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     GMainContext* context = g_main_context_default();
     if (!g_main_context_acquire(context)) {
-        return true;
+        return;
     }
     gint priority = 0;
     gint timeout = -1;
@@ -65,7 +65,7 @@ bool accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     count = g_main_context_query(context, priority, &timeout, native.data(), capacity);
     if (count > capacity) {
         g_main_context_release(context);
-        return true;
+        return;
     }
     // The display, wake and bus descriptors first, then the context's, in
     // order. A descriptor of -1 is skipped by poll.
@@ -85,7 +85,7 @@ bool accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     if (ready) {
         wait = 0;
     }
-    const int readable = poll(descriptors.data(), descriptors.size(), wait);
+    static_cast<void>(poll(descriptors.data(), descriptors.size(), wait));
     for (std::size_t i = 0; i < native.size(); ++i) {
         // index: descriptors holds own_descriptors, then one per native entry.
         native[i].revents = descriptors[i + own_descriptors].revents;
@@ -99,9 +99,6 @@ bool accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
         serve_bus();
     }
     accessibility_run_deferred();
-    // An interrupted poll counts: a signal's handler may have left work.
-    const bool woken = readable != 0 || dispatch != 0;
-    return woken;
 }
 
 } // namespace gui_forms::host::linux_detail

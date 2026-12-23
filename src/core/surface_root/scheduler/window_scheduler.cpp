@@ -580,10 +580,11 @@ void SurfaceRoot::apply_occlusion() {
         // Ambient effects stopped while hidden resume with their parts'
         // next paint (E7).
         resume_engine_ambient();
-        // A focus ring may have moved unseen, and its clock runs again from
-        // the host's next collection.
-        if (paint_pending() || focus_ring_.shown || !focus_ring_changed_.empty()) {
+        if (paint_pending()) {
             request_paint_wake();
+        } else if (!focus_ring_changed_.empty()) {
+            // A focus ring that moved unseen is presented alone.
+            request_present_wake();
         }
     }
     // A flashing band rests lit while hidden and flashes again after.

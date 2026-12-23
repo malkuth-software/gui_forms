@@ -478,7 +478,7 @@ public:
             if (XPending(runtime_.display) > 0 || wait == 0) {
                 continue;
             }
-            runtime_.wait_between_turns(wait);
+            runtime_.wait_for_work(wait);
     }
     return std::move(outcome_);
   }

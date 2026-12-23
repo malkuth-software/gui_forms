@@ -1316,7 +1316,12 @@ DamageRegion detail::FrameSequence::take_damage() {
     // Hosts request damage before entering their native paint transaction
     // and fix the frame from it: a new frame begins (what was owed to it is
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
-    // E-3), so the region is exact and complete.
+    // E-3), so the region is exact and complete. A wake asked for a
+    // present alone (a focus ring that moved outside a frame) opens none:
+    // the host's take_band_presentation answers it.
+    if (Access::take_present_wake_alone(surface_)) {
+        return {};
+    }
     Access::advance_frame_bits(surface_);
     frame_.cycle.open_frame();
     prepare_frame_in_shadow_frame();
@@ -1330,17 +1335,6 @@ DamageRegion detail::FrameSequence::take_damage() {
             result.add(rect);
         }
         plane = {};
-    }
-    // A focus ring that moved with this frame shows with it: its old and
-    // new pieces join the frame's damage, so the content and the ring reach
-    // the screen in one present. With no damage they stay for
-    // take_band_presentation, and nothing is painted for them.
-    DamageRegion& ring = Access::focus_ring_changed(surface_);
-    if (!result.empty() && !ring.empty()) {
-        for (const Rect& area : ring.rectangles()) {
-            result.add(area);
-        }
-        ring.clear();
     }
     Access::acknowledge_paint_wake_if_damage_drained(surface_);
     // Nothing to paint: the frame ends here, and the fills its routines
@@ -1361,6 +1355,9 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
     require_root_thread("plane damage mutation");
     if (!is_valid_paint_plane(plane)) {
         throw std::invalid_argument("invalid paint plane");
+    }
+    if (Access::take_present_wake_alone(surface_)) {
+        return {};
     }
     Access::advance_frame_bits(surface_);
     frame_.cycle.open_frame();
@@ -1408,7 +1405,8 @@ void detail::FrameSequence::prepare_frame() {
     }
     // The focus ring follows focus at the settle, from the layout just
     // committed (gui-study item 26). Composed at present time, a ring that
-    // moved damages nothing (SurfaceRoot::focus_ring_changed_).
+    // moved damages nothing: its pieces are taken after this frame's damage
+    // (SurfaceRoot::take_band_presentation).
     Access::refresh_focus_ring(surface_);
     const FrameTime settled = FrameClock::now();
     // With retained presenting off the walks record as they paint (the

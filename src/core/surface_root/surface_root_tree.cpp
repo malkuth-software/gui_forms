@@ -1698,11 +1698,10 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
     if (focus_cue_visible_ == visible) {
         return;
     }
+    // The focused control's state mark (below) repaints what reads the cue:
+    // the cue is part of its framework key (framework_key_of), so a kept
+    // specification written under the other cue is never presented.
     const Control::Ptr focused = focused_.lock();
-    if (focused && (*focused).is_alive() &&
-        detail::ControlTreeAccess::surface_root(*focused) == this) {
-        add_damage_all_planes(paint_damage_bounds_of(*focused));
-    }
     focus_cue_visible_ = visible;
     publish_surface_facts();
     if (focused && (*focused).is_alive() &&
@@ -6717,6 +6716,7 @@ bool SurfaceRoot::keeps_pixels_on_resize(const Control& control) const noexcept 
 }
 
 void SurfaceRoot::request_paint_wake() noexcept {
+    present_wake_alone_ = false;
     if (paint_wake_.pending()) {
         ++frame_.paint_wakes_coalesced;
         return;
@@ -6734,6 +6734,20 @@ void SurfaceRoot::request_paint_wake() noexcept {
         // or exposure transition to retry.
         paint_wake_.cancel();
     }
+}
+
+void SurfaceRoot::request_present_wake() noexcept {
+    if (paint_wake_.pending()) {
+        return;
+    }
+    request_paint_wake();
+    present_wake_alone_ = paint_wake_.pending();
+}
+
+bool SurfaceRoot::take_present_wake_alone() noexcept {
+    const bool alone = present_wake_alone_ && !paint_pending();
+    present_wake_alone_ = false;
+    return alone;
 }
 
 void SurfaceRoot::request_schedule_wake() noexcept {

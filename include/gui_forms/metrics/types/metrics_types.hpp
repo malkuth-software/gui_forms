@@ -185,7 +185,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     // host's take_damage, or the paint pass that consumes them): the
     // overlay plane's (the focus ring, the band, overlays), and the content
     // planes' (backplane and control). A window whose only change is its
-    // focus ring's pulse takes overlay damage and no content damage.
+    // focus ring, composed at present time, takes neither.
     double overlay_damage_area{};
     double content_damage_area{};
     // The theme engine's part records (T2 plan, EnginePartTable): those

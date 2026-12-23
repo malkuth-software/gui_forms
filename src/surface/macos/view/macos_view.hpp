@@ -277,10 +277,6 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
     // overlay again and paints nothing (overlay_fade_draw).
     std::vector<GFRect> _overlayFadeAreas;
     NSTimer* _Nullable _overlayTimer;
-    // The focus ring's timer (armFocusRingTimer) and the step it is dated
-    // for; nil while the ring is still or hidden.
-    NSTimer* _Nullable _focusRingTimer;
-    gui_forms::FrameTime _focusRingTimerDue;
     // Whether a draw ran since the last fade tick asked for its areas.
     // Until one does those areas stay owed and the ticks go on: an outline
     // that expired while no draw came (a window not yet shown, paint first)
@@ -539,11 +535,6 @@ using GUIFormsGuestLossCall = void (*)(void* context) noexcept;
 - (gui_forms::host::presentation::PresentationShim&)presenter;
 - (void)armInvalidationOverlayTimer;
 - (void)stopInvalidationOverlayTimer;
-- (void)armFocusRingTimer;
-- (void)stopFocusRingTimer;
-// The timer's tick: takes the pulse's step and shows the areas it returns
-// through the ring's layers.
-- (void)stepFocusRing;
 - (void)answerInvalidationOverlayTick;
 @end
 
