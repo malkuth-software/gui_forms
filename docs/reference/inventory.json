@@ -23386,7 +23386,7 @@
       "kind": "class",
       "header": "gui_forms/threading.hpp",
       "source": "include/gui_forms/threading.hpp",
-      "line": 36,
+      "line": 38,
       "declaration": "class GUI_FORMS_THREADING_API AtomicThreadPool final",
       "comment": "",
       "access": "public",
@@ -23410,7 +23410,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 38,
+          "line": 40,
           "page": "gui-forms-atomicthreadpool-atomicthreadpool-void-std-uint32-t-49edcc9616.html"
         },
         {
@@ -23425,7 +23425,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 39,
+          "line": 41,
           "page": "gui-forms-atomicthreadpool-atomicthreadpool-void-8747b4b0ab.html"
         },
         {
@@ -23446,7 +23446,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 40,
+          "line": 42,
           "page": "gui-forms-atomicthreadpool-atomicthreadpool-void-const-atomicthreadpool-2a2993db27.html"
         },
         {
@@ -23467,7 +23467,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 41,
+          "line": 43,
           "page": "gui-forms-atomicthreadpool-operator-atomicthreadpool-const-atomicthreadpool-1d5c77f77f.html"
         },
         {
@@ -23488,7 +23488,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 42,
+          "line": 44,
           "page": "gui-forms-atomicthreadpool-atomicthreadpool-void-atomicthreadpool-62e82e63ea.html"
         },
         {
@@ -23509,7 +23509,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 43,
+          "line": 45,
           "page": "gui-forms-atomicthreadpool-operator-atomicthreadpool-atomicthreadpool-2ac239e3e2.html"
         },
         {
@@ -23524,7 +23524,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 44,
+          "line": 46,
           "page": "gui-forms-atomicthreadpool-thread-count-std-uint32-t-const-noexcept-a5d40fc369.html"
         },
         {
@@ -23545,7 +23545,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 45,
+          "line": 47,
           "page": "gui-forms-atomicthreadpool-run-void-std-span-const-atomictask-8f01797727.html"
         },
         {
@@ -23566,7 +23566,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 50,
+          "line": 52,
           "page": "gui-forms-atomicthreadpool-run-on-workers-void-std-span-const-atomictask-41c15f8269.html"
         },
         {
@@ -23587,7 +23587,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 62,
+          "line": 64,
           "page": "gui-forms-atomicthreadpool-run-shared-bool-std-span-const-atomictask-noexcept-f744ffe051.html"
         },
         {
@@ -23608,7 +23608,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 73,
+          "line": 75,
           "page": "gui-forms-atomicthreadpool-run-shared-in-turn-bool-std-span-const-atomictask-noexcept-706b2d5f29.html"
         },
         {
@@ -23629,7 +23629,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 88,
+          "line": 90,
           "page": "gui-forms-atomicthreadpool-begin-shared-sharedbatch-std-span-const-atomictask-noexcept-8b9599b08e.html"
         },
         {
@@ -23644,8 +23644,23 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 94,
+          "line": 96,
           "page": "gui-forms-atomicthreadpool-shutdown-shared-void-noexcept-1a5c49b267.html"
+        },
+        {
+          "id": "gui_forms::AtomicThreadPool::reopen_shared|void () noexcept",
+          "name": "reopen_shared",
+          "type": "void () noexcept",
+          "namespace": "gui_forms::AtomicThreadPool",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "static void reopen_shared() noexcept",
+          "comment": "",
+          "header": "gui_forms/threading.hpp",
+          "source": "include/gui_forms/threading.hpp",
+          "line": 104,
+          "page": "gui-forms-atomicthreadpool-reopen-shared-void-noexcept-1a66c07b60.html"
         }
       ],
       "page": "gui-forms-atomicthreadpool-023dd87b4f.html",
@@ -100282,7 +100297,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2321,
+          "line": 2326,
           "page": "gui-forms-datagridview-data-grid-view-property-count-const-std-size-t-cfeb21f5c3.html"
         },
         {
@@ -100297,7 +100312,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2322,
+          "line": 2327,
           "page": "gui-forms-datagridview-data-grid-view-property-entries-const-std-array-propertyentry-data-grid-view-property-c-bf81f44bc9.html"
         },
         {
@@ -100312,7 +100327,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2323,
+          "line": 2328,
           "page": "gui-forms-datagridview-property-table-std-span-const-propertyentry-const-noexcept-14009fe6e3.html"
         },
         {
@@ -100327,7 +100342,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2330,
+          "line": 2335,
           "page": "gui-forms-datagridview-on-auto-size-columns-mode-changed-void-85806451a8.html"
         },
         {
@@ -100342,7 +100357,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2331,
+          "line": 2336,
           "page": "gui-forms-datagridview-on-auto-size-rows-mode-changed-void-3efcc56e32.html"
         },
         {
@@ -100357,7 +100372,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2332,
+          "line": 2337,
           "page": "gui-forms-datagridview-on-allow-user-to-delete-rows-changed-void-a66bf0de72.html"
         },
         {
@@ -100372,7 +100387,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2333,
+          "line": 2338,
           "page": "gui-forms-datagridview-on-default-cell-style-changed-void-f0133c6f37.html"
         },
         {
@@ -100387,7 +100402,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2334,
+          "line": 2339,
           "page": "gui-forms-datagridview-on-rows-default-cell-style-changed-void-d37f047d33.html"
         },
         {
@@ -100402,7 +100417,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2335,
+          "line": 2340,
           "page": "gui-forms-datagridview-on-alternating-rows-default-cell-style-changed-void-dcc02f160e.html"
         },
         {
@@ -100417,7 +100432,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2336,
+          "line": 2341,
           "page": "gui-forms-datagridview-on-column-headers-default-cell-style-changed-void-021deaa897.html"
         },
         {
@@ -100432,7 +100447,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2337,
+          "line": 2342,
           "page": "gui-forms-datagridview-on-row-headers-default-cell-style-changed-void-5a6857cc8c.html"
         },
         {
@@ -100447,7 +100462,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2338,
+          "line": 2343,
           "page": "gui-forms-datagridview-on-grid-color-changed-void-3ceffd8c59.html"
         },
         {
@@ -100462,7 +100477,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2339,
+          "line": 2344,
           "page": "gui-forms-datagridview-on-background-color-changed-void-721619ddee.html"
         },
         {
@@ -100477,7 +100492,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2340,
+          "line": 2345,
           "page": "gui-forms-datagridview-on-border-style-changed-void-f0c65c358e.html"
         },
         {
@@ -100492,7 +100507,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2341,
+          "line": 2346,
           "page": "gui-forms-datagridview-on-cell-border-style-changed-void-6193ff6515.html"
         },
         {
@@ -100507,7 +100522,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2342,
+          "line": 2347,
           "page": "gui-forms-datagridview-on-column-headers-border-style-changed-void-29acd49e5e.html"
         },
         {
@@ -100522,7 +100537,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2343,
+          "line": 2348,
           "page": "gui-forms-datagridview-on-row-headers-border-style-changed-void-014d0d107a.html"
         },
         {
@@ -100537,7 +100552,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2344,
+          "line": 2349,
           "page": "gui-forms-datagridview-on-column-headers-height-changed-void-503213d341.html"
         },
         {
@@ -100552,7 +100567,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2345,
+          "line": 2350,
           "page": "gui-forms-datagridview-on-row-headers-width-changed-void-c63a40ef24.html"
         },
         {
@@ -100567,7 +100582,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2346,
+          "line": 2351,
           "page": "gui-forms-datagridview-on-font-changed-void-642164f642.html"
         },
         {
@@ -100582,7 +100597,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2347,
+          "line": 2352,
           "page": "gui-forms-datagridview-on-read-only-changed-void-9c97b36858.html"
         },
         {
@@ -100597,7 +100612,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2348,
+          "line": 2353,
           "page": "gui-forms-datagridview-on-allow-user-to-resize-columns-changed-void-d4c8aa4e2b.html"
         },
         {
@@ -100612,7 +100627,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2349,
+          "line": 2354,
           "page": "gui-forms-datagridview-on-allow-user-to-resize-rows-changed-void-c7f8a2a13b.html"
         },
         {
@@ -100627,7 +100642,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2350,
+          "line": 2355,
           "page": "gui-forms-datagridview-on-allow-user-to-order-columns-changed-void-bd99be3b2a.html"
         },
         {
@@ -100642,7 +100657,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2351,
+          "line": 2356,
           "page": "gui-forms-datagridview-on-multi-select-changed-void-480993afc6.html"
         },
         {
@@ -100657,7 +100672,7 @@
           "comment": "",
           "header": "gui_forms/controls/data_grid_view.hpp",
           "source": "include/gui_forms/controls/data_grid_view.hpp",
-          "line": 2352,
+          "line": 2357,
           "page": "gui-forms-datagridview-on-edit-mode-changed-void-9543416f11.html"
         }
       ],
@@ -381137,7 +381152,7 @@
       "kind": "class",
       "header": "gui_forms/threading.hpp",
       "source": "include/gui_forms/threading.hpp",
-      "line": 104,
+      "line": 114,
       "declaration": "class GUI_FORMS_THREADING_API SharedBatch final",
       "comment": "",
       "access": "public",
@@ -381155,7 +381170,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 106,
+          "line": 116,
           "page": "gui-forms-sharedbatch-sharedbatch-void-noexcept-4beecff437.html"
         },
         {
@@ -381170,7 +381185,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 107,
+          "line": 117,
           "page": "gui-forms-sharedbatch-sharedbatch-void-a23d03e18d.html"
         },
         {
@@ -381191,7 +381206,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 108,
+          "line": 118,
           "page": "gui-forms-sharedbatch-sharedbatch-void-sharedbatch-noexcept-5347e60309.html"
         },
         {
@@ -381212,7 +381227,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 110,
+          "line": 120,
           "page": "gui-forms-sharedbatch-operator-sharedbatch-sharedbatch-noexcept-3118a62c19.html"
         },
         {
@@ -381233,7 +381248,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 111,
+          "line": 121,
           "page": "gui-forms-sharedbatch-sharedbatch-void-const-sharedbatch-207be05f84.html"
         },
         {
@@ -381254,7 +381269,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 112,
+          "line": 122,
           "page": "gui-forms-sharedbatch-operator-sharedbatch-const-sharedbatch-45ec430f6a.html"
         },
         {
@@ -381269,7 +381284,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 114,
+          "line": 124,
           "page": "gui-forms-sharedbatch-begun-bool-const-noexcept-5065371199.html"
         },
         {
@@ -381284,7 +381299,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 116,
+          "line": 126,
           "page": "gui-forms-sharedbatch-open-bool-const-noexcept-8646ccafd8.html"
         },
         {
@@ -381299,7 +381314,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 119,
+          "line": 129,
           "page": "gui-forms-sharedbatch-finish-void-noexcept-692dd6f4f7.html"
         }
       ],
@@ -406615,7 +406630,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/surface_root.hpp",
           "source": "include/gui_forms/surface_root/surface_root.hpp",
-          "line": 5963,
+          "line": 5975,
           "page": "gui-forms-surfaceroot-owned-band-bandrecord-noexcept-40b928d602.html"
         },
         {
@@ -406630,7 +406645,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/surface_root.hpp",
           "source": "include/gui_forms/surface_root/surface_root.hpp",
-          "line": 5964,
+          "line": 5976,
           "page": "gui-forms-surfaceroot-owned-band-const-bandrecord-const-noexcept-c781b65500.html"
         },
         {
@@ -406645,7 +406660,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/surface_root.hpp",
           "source": "include/gui_forms/surface_root/surface_root.hpp",
-          "line": 5965,
+          "line": 5977,
           "page": "gui-forms-surfaceroot-owned-overlays-overlaylist-noexcept-5ba9b2268f.html"
         },
         {
@@ -406660,7 +406675,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/surface_root.hpp",
           "source": "include/gui_forms/surface_root/surface_root.hpp",
-          "line": 5966,
+          "line": 5978,
           "page": "gui-forms-surfaceroot-owned-overlays-const-overlaylist-const-noexcept-9ece47ee56.html"
         }
       ],
@@ -471930,7 +471945,7 @@
       "kind": "class",
       "header": "gui_forms/threading.hpp",
       "source": "include/gui_forms/threading.hpp",
-      "line": 133,
+      "line": 143,
       "declaration": "class GUI_FORMS_THREADING_API Worker final : public LibraryAllocated",
       "comment": "",
       "access": "public",
@@ -471950,7 +471965,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 135,
+          "line": 145,
           "page": "gui-forms-worker-entry-void-const-cancellationflag-void-e9cbc3f8f6.html"
         },
         {
@@ -471976,7 +471991,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 136,
+          "line": 146,
           "page": "gui-forms-worker-worker-void-entry-void-37b2e56a61.html"
         },
         {
@@ -471991,7 +472006,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 137,
+          "line": 147,
           "page": "gui-forms-worker-worker-void-8052fa8f9c.html"
         },
         {
@@ -472012,7 +472027,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 138,
+          "line": 148,
           "page": "gui-forms-worker-worker-void-const-worker-4183962547.html"
         },
         {
@@ -472033,7 +472048,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 139,
+          "line": 149,
           "page": "gui-forms-worker-operator-worker-const-worker-e74f349505.html"
         },
         {
@@ -472054,7 +472069,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 140,
+          "line": 150,
           "page": "gui-forms-worker-worker-void-worker-4a63bb00da.html"
         },
         {
@@ -472075,7 +472090,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 141,
+          "line": 151,
           "page": "gui-forms-worker-operator-worker-worker-c6310229b6.html"
         },
         {
@@ -472090,7 +472105,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 143,
+          "line": 153,
           "page": "gui-forms-worker-request-cancel-void-noexcept-867dec2941.html"
         },
         {
@@ -472105,7 +472120,7 @@
           "comment": "",
           "header": "gui_forms/threading.hpp",
           "source": "include/gui_forms/threading.hpp",
-          "line": 146,
+          "line": 156,
           "page": "gui-forms-worker-join-void-71d13d2379.html"
         }
       ],
