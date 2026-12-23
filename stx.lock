@@ -125,6 +125,7 @@
 # e860598 adds SkGraphics::Restart, for a guest module used again after its last guest.
 # c0c38ba takes STXlib 189f8fb: a guest's writes leave the host program's SIGPIPE alone.
 # 7458fad takes STXlib 3947096: macOS declarations for the applications built on another host.
+# 0c9c39e takes STXlib 335ff9e: the fix-5-6 ManagedThread and STXlib work.
 [stx]
 repository = "malkuth-software/stx"
-commit = "7458fadd6a659c198d5bdce0751c826de02b71da"
+commit = "0c9c39e14cf01532699f0d65ca3afa49d748ceb2"
