@@ -67,5 +67,6 @@ step devkit-configure cmake -S "$DEVKIT_SOURCE" -B "$base/devkit" -G Ninja \
     -DCMAKE_PREFIX_PATH="$sdk" -DGUI_FORMS_DEVKIT_SDK="$sdk" -DGUI_FORMS_DEVKIT_ALLOW_FULL_BUILD=ON \
     -DGUI_FORMS_DEVKIT_BUILD_POCKET_REFERENCE=OFF -DGUI_FORMS_DEVKIT_BUILD_TESTS=OFF \
     -DGUI_FORMS_HOST_TOOLS_DIR="$GUI_FORMS_HOST_TOOLS_DIR"
-step gallery-build cmake --build "$base/devkit" --parallel "$JOBS" --target gui_forms_controls_linux gui_forms_graphics_linux
+step gallery-build cmake --build "$base/devkit" --parallel "$JOBS" \
+    --target gui_forms_controls_program_linux gui_forms_graphics_program_linux
 find "$base/devkit" -maxdepth 3 \( -name "gui-forms-controls" -o -name "gui-forms-graphics" \) -type f -perm -100
