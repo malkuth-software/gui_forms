@@ -1,4 +1,5 @@
 #include "../../../core/collections/array.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/h_scroll_bar.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
@@ -99,11 +100,19 @@ private:
             const std::size_t index = next_bars_position;
             ++next_bars_position;
             (*bars_item).bind(level_);
-            // The shell's motion policy (pause, reduced motion) still reaches
-            // the animated styles through the page context.
             if (index >= 2U) {
-                (*context).animated_progress.push_back(bars_item);
+                animated_.append_or_throw(bars_item);
             }
+        }
+        follow_motion_policy((*context).motion_policy());
+        on((*context).motion_policy_changed, *this, &RangesPage::follow_motion_policy);
+    }
+
+    // The shell's motion policy (the status strip's live-motion switch)
+    // reaches the animated styles.
+    void follow_motion_policy(const MotionPolicy policy) {
+        for (const std::shared_ptr<ProgressBar>& bar : animated_.view()) {
+            (*bar).motion_policy = policy;
         }
     }
 
@@ -159,6 +168,8 @@ private:
     RangesDocument<RangesPage> document_{};
     Value<double> level_{52.0};
     std::shared_ptr<Label> shared_;
+    // The bars whose style moves on its own.
+    stx::Vector<std::shared_ptr<ProgressBar>> animated_;
     std::string level_text_;
     std::string input_text_;
 };

@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
     gui_forms::automation::take_mcp_arguments(argc, argv);
     const std::unique_ptr<gui_forms::Application> application = gui_forms::gallery::create_gallery_application();
     const std::string page = argc > 1 ? std::string(argv[1]) : std::string("commands-and-menus");
-    std::unique_ptr<gui_forms::Window> window = gui_forms::gallery::make_gallery();
+    std::unique_ptr<gui_forms::Window> window = gui_forms::gallery::make_gallery(gui_forms::gallery::GalleryProgram::controls);
     if (!gui_forms::gallery::select_gallery_page(*window, page)) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "unknown Gallery page: %s\n", page.c_str()));

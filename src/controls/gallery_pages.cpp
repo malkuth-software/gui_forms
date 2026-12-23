@@ -1,20 +1,7 @@
-#include "../core/collections/array.hpp"
 #include "../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
-#include "stxlib/math.hpp"
-#include "gui_forms/binding/binding/binding.hpp"
-#include "gui_forms/binding/binding_schema/binding_schema.hpp"
-#include "gui_forms/binding/binding_source/binding_source.hpp"
-#include "gui_forms/binding/binding_table/binding_table.hpp"
-#include "gui_forms/binding/control_bindings_collection/control_bindings_collection.hpp"
-#include "gui_forms/binding/types/binding_contract_types.hpp"
-#include "gui_forms/components/error_provider/error_provider.hpp"
-#include "gui_forms/components/error_provider/error_provider_values/error_provider_values.hpp"
-#include "gui_forms/components/help_provider/help_provider.hpp"
-#include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
-#include "gui_forms/components/tool_tip/tool_tip.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/block_panel.hpp"
@@ -33,25 +20,24 @@
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/controls/tool_strip.hpp"
 #include "gui_forms/rules/rule_set/rule_set.hpp"
-#include "gui_forms/timer/timer/timer.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "gallery.hpp"
 #include "gallery/page_sources.hpp"
-#include "gallery/pages/pages.hpp"
+#include "gallery/program_pages.hpp"
 #include "gallery_page_specs.hpp"
 
 #include <algorithm>
 #include <limits>
 #include <any>
 #include <array>
-#include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <optional>
+#include <span>
+#include <stdexcept>
 #include <stxlib/optional.hpp>
 #include <string>
 #include <string_view>
@@ -66,26 +52,24 @@ using namespace pages;
 
 namespace {
 
-using namespace std::chrono_literals;
-
 struct NavigationEntry final {
     std::string_view group;
     const GalleryPageSpec* page{};
 };
 
-// Pages in navigation order: catalog categories in registry order, then the
-// Labs group; within a group, gallery_pages order.
-std::vector<NavigationEntry> navigation_order() {
+// The program's pages in navigation order: catalog categories in registry
+// order, then the Labs group; within a group, the table's order.
+std::vector<NavigationEntry> navigation_order(const std::span<const GalleryPageSpec> table) {
     std::vector<NavigationEntry> order;
-    order.reserve(gallery_pages.size());
+    order.reserve(table.size());
     for (const std::string_view category : catalog_categories) {
-        for (const GalleryPageSpec& page : gallery_pages) {
+        for (const GalleryPageSpec& page : table) {
             if (gallery_page_group(page) == category) {
                 order.push_back({category, &page});
             }
         }
     }
-    for (const GalleryPageSpec& page : gallery_pages) {
+    for (const GalleryPageSpec& page : table) {
         if (gallery_page_group(page) == labs_group) {
             order.push_back({labs_group, &page});
         }
@@ -98,33 +82,16 @@ std::string page_control_line(const CatalogEntry& entry) {
            " · WinForms: " + std::string(entry.winforms);
 }
 
-// One of the window form's own pages: its group, moved into the page body
-// at its design size.
-struct FormPage final {
-    std::string_view page{};
-    Control::Ptr control;
-    Size size{};
-};
-
-// Fills one page body: a form page mounts its group; the other pages run
-// their builder from the page list.
-void populate_page_body(std::string_view page_id,
-                        const std::shared_ptr<Surface>& body,
-                        const std::shared_ptr<PageContext>& context,
-                        const stx::Array<FormPage, 4>& form_pages) {
-    for (const FormPage& form_page : form_pages.view()) {
-        if (form_page.page == page_id) {
-            (*body).add_at(form_page.control, {0.0, 0.0, form_page.size.width, form_page.size.height});
-            return;
-        }
-    }
-    for (const PageBuilderEntry& builder : page_builders.view()) {
+// Fills one page body with what the program's builder for the page adds.
+void populate_page_body(const std::span<const PageBuilderEntry> builders, std::string_view page_id,
+                        const std::shared_ptr<Surface>& body, const std::shared_ptr<PageContext>& context) {
+    for (const PageBuilderEntry& builder : builders) {
         if (builder.id == page_id) {
             builder.build(body, context);
             return;
         }
     }
-    throw std::logic_error("Gallery page has neither a form page nor a builder");
+    throw std::logic_error("a Gallery page has no builder: " + std::string(page_id));
 }
 
 // Arms `rule_action` on `trigger` in `rules`; a refusal is a defect of the
@@ -351,10 +318,12 @@ private:
 // overlaps and nothing runs off the right.
 class PageSourceToggle final : public Component {
 public:
-    PageSourceToggle(std::string surface_id, std::string_view page_id, std::shared_ptr<FlexPanel> page,
+    // `sources` is the program's embedded files, static data.
+    PageSourceToggle(std::string surface_id, std::string_view page_id,
+                     std::span<const page_sources::EmbeddedSource> sources, std::shared_ptr<FlexPanel> page,
                      Control::Ptr body, std::shared_ptr<Button> button, double body_height)
-        : surface_id_(std::move(surface_id)), page_id_(page_id), page_(std::move(page)), body_(std::move(body)),
-          button_(std::move(button)), body_height_(body_height) {}
+        : surface_id_(std::move(surface_id)), page_id_(page_id), sources_(sources), page_(std::move(page)),
+          body_(std::move(body)), button_(std::move(button)), body_height_(body_height) {}
 
     // Subscribes the button; call once the toggle is shared.
     void connect() { on((*button_).clicked(), *this, &PageSourceToggle::on_clicked); }
@@ -373,7 +342,7 @@ private:
     }
 
     void build_viewer() {
-        files_ = page_sources::page_files(page_id_);
+        files_ = page_sources::page_files(sources_, page_id_);
         viewer_ = make_control<FlexPanel>(StableId(surface_id_ + ".source-view"));
         (*viewer_).margin = Insets{};
         (*viewer_).flex_direction = FlexDirection::column;
@@ -438,6 +407,7 @@ private:
 
     std::string surface_id_;
     std::string_view page_id_;
+    std::span<const page_sources::EmbeddedSource> sources_;
     std::shared_ptr<FlexPanel> page_;
     // The design surface, or a flow page's content in its place.
     Control::Ptr body_;
@@ -467,22 +437,8 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     Panel& root = *window.gallery_shell;
     root.tag = context;
 
-    // The Gallery's own pages leave their declared boundary for their
-    // bodies; the boundary was never attached, so each group is attached
-    // once, in its page body.
-    GalleryFormPagesDocument<GalleryModel>& own_pages = (*(*context).compiled).pages;
-    const stx::Array<FormPage, 4> form_pages{{
-        {"basics", own_pages.gallery_backplane, {660.0, 200.0}},
-        {"values", own_pages.gallery_values_group, {660.0, 116.0}},
-        {"retained-rows", own_pages.gallery_collection_group, {660.0, 144.0}},
-        {"instrument", own_pages.gallery_instrument_group, {660.0, 150.0}},
-    }};
-    Panel& boundary = *own_pages.gallery_form_pages;
-    for (const FormPage& form_page : form_pages.view()) {
-        static_cast<void>(boundary.remove_child((*form_page.control).runtime_id()));
-    }
-
-    const std::vector<NavigationEntry> order = navigation_order();
+    const GalleryProgramPages& program = (*(*context).compiled).program;
+    const std::vector<NavigationEntry> order = navigation_order(program.pages);
 
     // The page navigation (owner rulings 2026-11-13): one ListView, one Tab
     // stop, a single details column without a header, one group per
@@ -523,9 +479,6 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         rows.push_back(std::move(row));
         (*context).page_ids.push_back((*entry.page).id);
         (*context).page_titles.push_back((*entry.page).title);
-        if ((*entry.page).id == "timing-and-tooltips") {
-            (*context).timing_page = (*context).page_ids.size() - 1U;
-        }
     }
     (*navigation).set_groups(std::move(groups));
     (*navigation).set_items(std::move(rows));
@@ -657,7 +610,7 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
             Size{1000.0, 660.0});
         static_cast<void>((*body).add_class("shell-canvas"));
         (*page).add_child(body);
-        populate_page_body(spec.id, body, context, form_pages);
+        populate_page_body(program.builders, spec.id, body, context);
         Control::Ptr shown = body;
         // The source viewer takes the body's height, or the page's design
         // height for a flow page.
@@ -694,7 +647,8 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         // default margin here pushed the far edge past the column.
         (*shown).margin = Insets{};
         const std::shared_ptr<PageSourceToggle> source_toggle =
-            gui_forms::detail::make_library_shared<PageSourceToggle>(surface_id, spec.id, page, shown, source, body_height);
+            gui_forms::detail::make_library_shared<PageSourceToggle>(
+                surface_id, spec.id, program.sources, page, shown, source, body_height);
         (*context).components.add(source_toggle);
         (*source_toggle).connect();
         // The page is built apart and attached complete, so each control
@@ -853,241 +807,12 @@ std::string_view selected_gallery_page(const Window& window GUI_FORMS_LIFETIMEBO
     return (*context).page_ids[(*context).selected_page];
 }
 
-namespace {
-
-// Window-bound runtime handlers (binding source, providers, tooltips, the
-// shell Timer tick). Created once the Window exists; the page context's
-// ComponentContainer owns it, so disposing the context revokes every handler.
-class RuntimeActions final : public Component {
-public:
-    explicit RuntimeActions(std::weak_ptr<PageContext> context) noexcept
-        : context_(std::move(context)) {}
-
-    void set_persistent_tooltip_target(std::weak_ptr<Button> target) noexcept {
-        persistent_ = std::move(target);
-    }
-
-    void validate_profile_name(BindingConvertEvent& event) {
-        const std::string* text = std::get_if<std::string>(&event.value);
-        if (text == nullptr || (*text).empty()) {
-            throw std::invalid_argument("Profile name may not be empty");
-        }
-    }
-
-    void update_binding_status() {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context || !(*context).binding_source || !(*context).binding_status) {
-            return;
-        }
-        const BindingSourceSnapshot snapshot = (*(*context).binding_source).snapshot();
-        (*(*context).binding_status).text = "Current " + std::to_string(snapshot.position + 1) + " / " +
-            std::to_string(snapshot.count) + " · " + snapshot.current_stable_id +
-            " · text commits on validation · revision " + std::to_string(snapshot.revision);
-    }
-
-    // Bound value: -1 moves to the previous record, +1 to the next.
-    void navigate_binding(const std::int32_t direction) {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context || !(*context).binding_source) {
-            return;
-        }
-        if (direction < 0) {
-            static_cast<void>((*(*context).binding_source).move_previous());
-        } else {
-            static_cast<void>((*(*context).binding_source).move_next());
-        }
-    }
-
-    void help_requested(HelpRequestEvent& request) {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) {
-            return;
-        }
-        (*(*context).status).text = "Help · " + request.help_string;
-        request.handled = true;
-    }
-
-    void ribbon_help_requested(const RibbonToolTipHelpRequest& request) {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) {
-            return;
-        }
-        (*(*context).status).text = "Help topic · " + request.help_topic;
-    }
-
-    void toggle_provider_error() {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) {
-            return;
-        }
-        if ((*(*context).error_provider).error(*(*context).provider_error_target).empty()) {
-            (*(*context).error_provider).set_error(
-                (*context).provider_error_target,
-                "Endpoint is intentionally marked invalid for provider dogfood.");
-            (*(*context).provider_error_toggle).text = "Clear";
-        } else {
-            (*(*context).error_provider).set_error((*context).provider_error_target, {});
-            (*(*context).provider_error_toggle).text = "Restore";
-        }
-    }
-
-    void timer_tick() {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) {
-            return;
-        }
-        ++(*context).timer_ticks;
-        const double cycle = static_cast<double>((*context).timer_ticks % 20U) / 19.0;
-        (*(*context).timer_progress).value = cycle * 100.0;
-        constexpr double travel = 98.0;
-        const double eased = 0.5 - stxlib::math::cos(cycle * 6.283185307179586) * 0.5;
-        (*(*context).timer_motion).set_design_bounds(
-            *(*context).timer_motion_target, {14.0 + travel * eased, 39.0, 168.0, 34.0});
-        (*(*context).timer_status).text = "Running · tick " + std::to_string((*context).timer_ticks) + " · " +
-            std::to_string(static_cast<std::int32_t>((*(*context).ui_timer).interval().count())) +
-            " ms · UI thread";
-    }
-
-    void show_persistent_tooltip() {
-        const std::shared_ptr<PageContext> context = context_.lock();
-        const std::shared_ptr<Button> target = persistent_.lock();
-        if (!context || !target) {
-            return;
-        }
-        (*(*context).tooltips).show(target, 0ms);
-    }
-
-    void show_disabled_tooltip() {
-        if (const std::shared_ptr<PageContext> context = context_.lock()) {
-            (*(*context).tooltips).show((*context).tooltip_disabled_target, 0ms);
-        }
-    }
-
-private:
-    std::weak_ptr<PageContext> context_;
-    std::weak_ptr<Button> persistent_;
-};
-
-} // namespace
-
-void initialize_gallery_runtime(Window& window) {
+void start_gallery_program(Window& window) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
     if (!context) {
-        throw std::logic_error("gallery runtime requires a retained context tag");
+        throw std::logic_error("the Gallery's program needs the shell's page context in the root's Tag");
     }
-    if ((*context).ui_timer) {
-        return;
-    }
-    const std::shared_ptr<RuntimeActions> actions = gui_forms::detail::make_library_shared<RuntimeActions>(context);
-    (*context).components.add(actions);
-
-    (*context).ui_timer = gui_forms::detail::make_library_shared<Timer>(window, 250ms);
-    (*context).tooltips = gui_forms::detail::make_library_shared<ToolTip>(window);
-    (*context).ribbon_tooltips = gui_forms::detail::make_library_shared<RibbonToolTip>(window);
-    (*context).error_provider = gui_forms::detail::make_library_shared<ErrorProvider>(window);
-    (*context).help_provider = gui_forms::detail::make_library_shared<HelpProvider>(window);
-    (*context).binding_source = gui_forms::detail::make_library_shared<BindingSource>(window);
-    (*context).components.add((*context).ui_timer);
-    (*context).components.add((*context).tooltips);
-    (*context).components.add((*context).ribbon_tooltips);
-    (*context).components.add((*context).error_provider);
-    (*context).components.add((*context).help_provider);
-    (*context).components.add((*context).binding_source);
-    // Three profiles: name is text; enabled and gain take what their
-    // check box and track bar write back, so they are untyped.
-    const std::shared_ptr<BindingTable> profiles = gui_forms::detail::make_library_shared<BindingTable>(BindingSchema(std::vector<BindingColumn>{
-        BindingColumn{"name", BindingValueKind::text},
-        BindingColumn{"enabled"},
-        BindingColumn{"gain"},
-    }));
-    (*profiles).assign(std::vector<BindingRow>{
-        BindingRow{"profile.local", {std::string("Local index"), true, 28.0}},
-        BindingRow{"profile.archive", {std::string("Archive review"), false, 61.0}},
-        BindingRow{"profile.plugins", {std::string("Plugin surfaces"), true, 84.0}},
-    });
-    (*(*context).binding_source).set_provider(profiles);
-    if ((*context).binding_navigator) {
-        (*(*context).binding_navigator).binding_source = (*context).binding_source;
-    }
-    BindingOptions validated_binding;
-    validated_binding.formatting_enabled = true;
-    validated_binding.data_source_update_mode =
-        DataSourceUpdateMode::on_validation;
-    const std::shared_ptr<Binding> name_binding = (*(*context).binding_editor).data_bindings().add(
-        "text", (*context).binding_source, "name", validated_binding);
-    on((*name_binding).parse(), *actions, &RuntimeActions::validate_profile_name);
-    BindingOptions immediate_binding;
-    immediate_binding.data_source_update_mode =
-        DataSourceUpdateMode::on_property_changed;
-    static_cast<void>((*(*context).binding_enabled).data_bindings().add(
-        "checked", (*context).binding_source, "enabled", immediate_binding));
-    static_cast<void>((*(*context).binding_gain).data_bindings().add(
-        "value", (*context).binding_source, "gain", immediate_binding));
-    (*(*context).tooltips).initial_delay = 420ms;
-    (*(*context).tooltips).reshow_delay = 90ms;
-    (*(*context).tooltips).auto_pop_delay = 4000ms;
-    (*(*context).tooltips).show_always = true;
-    (*(*context).error_provider).blink_style = ErrorBlinkStyle::never_blink;
-    (*(*context).error_provider).bind_to_data_and_errors((*context).binding_source);
-    (*(*context).error_provider).set_error(
-        (*context).provider_error_target,
-        "Endpoint is intentionally marked invalid for provider dogfood.");
-    (*(*context).help_provider).set_help_string(
-        (*context).provider_error_target,
-        "Enter a host and port, then clear validation after the endpoint is accepted.");
-    (*(*context).help_provider).set_help_keyword(
-        (*context).provider_error_target, "network.endpoint");
-
-    const Control::Ptr hover = window.find("gallery.timing.tooltip.hover");
-    const Control::Ptr keyboard = window.find("gallery.timing.tooltip.focus");
-    const std::shared_ptr<gui_forms::Button> persistent = std::dynamic_pointer_cast<Button>(
-        window.find("gallery.timing.tooltip.persistent"));
-    (*(*context).tooltips).set_tool_tip(
-        hover, "Retained hover help is delayed, cancellable, clipped to the client, and input-transparent.");
-    // Tooltip text belongs to the control; the ToolTip provider is only the
-    // Windows Forms way to set it.
-    (*keyboard).tool_tip_text = "Keyboard focus shows the same text, below the control, without changing its accessible name.";
-    (*(*context).tooltips).set_tool_tip(
-        persistent, "Click to hold this tooltip open until another interaction dismisses it.");
-    (*(*context).tooltips).set_tool_tip(
-        (*context).tooltip_disabled_target,
-        "This action is disabled because no compatible device is selected.");
-    (*(*context).tooltips).set_tool_tip(
-        (*context).timer_motion_target,
-        "The overlay re-anchors when this retained target moves on UI Timer ticks.");
-    if ((*context).navigation) {
-        (*(*context).tooltips).set_tool_tip((*context).navigation, "Open a Gallery page: click it, or press Enter.");
-    }
-
-    // Enhanced tooltips on the commands page's ToolStrip items: title,
-    // description and shortcut come from each item's Command; Save shows
-    // its availability reason while the document is clean.
-    const std::shared_ptr<ToolStrip> document_tools =
-        std::dynamic_pointer_cast<ToolStrip>(window.find("gallery.commands.tool-strip"));
-    if (document_tools) {
-        (*(*context).ribbon_tooltips).set_item_tool_tip(document_tools, "strip.new",
-                                                        {.help_topic = "gallery.commands.new"});
-        (*(*context).ribbon_tooltips).set_item_tool_tip(
-            document_tools, "strip.save",
-            {.disabled_reason = "Nothing to save: the document has no changes.",
-             .help_topic = "gallery.commands.save"});
-        (*(*context).ribbon_tooltips).set_item_tool_tip(document_tools, "strip.wrap", {});
-    }
-    (*actions).set_persistent_tooltip_target(persistent);
-    on((*(*context).binding_source).current_changed(), *actions, &RuntimeActions::update_binding_status);
-    on((*(*context).binding_source).current_item_changed(), *actions,
-       &RuntimeActions::update_binding_status);
-    on((*(*context).binding_previous).clicked(), *actions, &RuntimeActions::navigate_binding, -1);
-    on((*(*context).binding_next).clicked(), *actions, &RuntimeActions::navigate_binding, 1);
-    (*actions).update_binding_status();
-    on((*(*context).help_provider).help_requested(), *actions, &RuntimeActions::help_requested);
-    on((*(*context).ribbon_tooltips).help_requested(), *actions, &RuntimeActions::ribbon_help_requested);
-    on((*(*context).provider_error_toggle).clicked(), *actions, &RuntimeActions::toggle_provider_error);
-    // The timing page's own Commands and Value drive start, stop and interval;
-    // the shell keeps only the tick, since the Timer needs the Window.
-    on((*(*context).ui_timer).tick(), *actions, &RuntimeActions::timer_tick);
-    on((*persistent).clicked(), *actions, &RuntimeActions::show_persistent_tooltip);
-    on((*(*context).tooltip_show_disabled).clicked(), *actions, &RuntimeActions::show_disabled_tooltip);
+    (*(*(*context).compiled).part).start(window, context);
     (*context).select_page((*context).selected_page);
 }
 
