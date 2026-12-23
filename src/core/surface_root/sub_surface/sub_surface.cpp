@@ -1379,7 +1379,12 @@ void SubSurfaceThread::stop() noexcept {
     if (execution_ == ContentThread::managed_thread) {
         const SubSurfaceState seen = state();
         if (seen != SubSurfaceState::starting && seen != SubSurfaceState::running) {
+            bool returning = false;
             if (!managed_stopped_ && (seen == SubSurfaceState::stopped || seen == SubSurfaceState::failed)) {
+                const stxlib::ScopedLock lock((*channel_).mutex);
+                returning = (*channel_).thread_ended;
+            }
+            if (returning) {
                 // The loop is over; the run has only to return (a join).
                 managed_.await_end();
             }
@@ -1414,11 +1419,13 @@ void SubSurfaceThread::stop() noexcept {
     // At most the termination grace (the content surface's path,
     // ContentWorker::stop): user code that hangs never holds the frame.
     bool ended = false;
+    bool returning = false;
     {
         stxlib::ScopedLock lock((*channel_).mutex);
         static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
                                                      stxlib::Duration::milliseconds(termination_grace_.count())));
         ended = (*channel_).thread_ended;
+        returning = ended;
         if (!ended) {
             // Decided under the mutex: the thread reads `abandoned` under it
             // when it ends, so exactly one side counts it out.
@@ -1448,11 +1455,13 @@ void SubSurfaceThread::stop_managed() noexcept {
     }
     managed_stopped_ = true;
     bool ended = false;
+    bool returning = false;
     {
         stxlib::ScopedLock lock((*channel_).mutex);
         static_cast<void>((*channel_).ended.wait_for(lock, &detail::sub_surface_thread_ended, channel_.get(),
                                                      stxlib::Duration::milliseconds(termination_grace_.count())));
         ended = (*channel_).thread_ended;
+        returning = ended;
         // Only a live run is killed here: one that reached an end meanwhile
         // (a crash, a let-go) keeps it.
         const bool live =
@@ -1468,8 +1477,12 @@ void SubSurfaceThread::stop_managed() noexcept {
         return;
     }
     // The loop said it is over; the run has only to return: waited for as a
-    // join, so letting the ManagedThread go condemns nothing.
-    managed_.await_end();
+    // join, so letting the ManagedThread go condemns nothing. A run that
+    // ended otherwise (let go by state(): abandoned or crashed) is never
+    // waited for: it may never reach its root.
+    if (returning) {
+        managed_.await_end();
+    }
 }
 
 stxlib::ManagedThreadDiagnostics SubSurfaceThread::managed_diagnostics() const noexcept {
