@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 
 
@@ -21,6 +22,31 @@ def run(*arguments: str | Path | int) -> None:
         command.append(str(argument))
     print(' '.join(command), flush=True)
     subprocess.run(command, check=True)
+
+
+def configure_kept(tree: Path, *command: str | Path | int) -> None:
+    """Configure a build tree that is kept between builds so that it then holds what a fresh tree would.
+
+    Before: CMakeCache.txt and the compiler and system CMake detected
+    (CMakeFiles/<version>/) go, so a changed default, or an option no longer
+    given, is read as a fresh tree reads it. The objects and Ninja's log
+    stay, so the same commands rebuild nothing. (cmake --fresh removes all of
+    CMakeFiles/, objects too.) After: `ninja -t cleandead` removes what Ninja
+    built and the new graph no longer makes. template_harness's tapeout.py
+    does the same to an application's tree (forget_configuration,
+    drop_dead_outputs); this module imports nothing of the harness.
+    """
+    (tree / "CMakeCache.txt").unlink(missing_ok=True)
+    detected: Path
+    for detected in sorted(tree.glob("CMakeFiles/*/CMakeSystem.cmake")):
+        shutil.rmtree(detected.parent)
+    run(*command)
+    program: str = "ninja"
+    line: str
+    for line in (tree / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("CMAKE_MAKE_PROGRAM:"):
+            program = line.partition("=")[2]
+    run(program, "-C", tree, "-t", "cleandead")
 
 
 HOST_OPTION_NAMES: dict[str, str] = {'WINDOWS': 'windows', 'MACOS': 'macos', 'LINUX': 'linux'}
