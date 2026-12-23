@@ -33,6 +33,7 @@
 #include "../../../core/engine/primitives/material/material_raster.hpp"
 #include "../../../core/display/group_effect/group_effect.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/theme/theme/material_layers.hpp"
 #include "../../../core/types/painter/text_turn.hpp"
@@ -697,7 +698,7 @@ constexpr std::size_t maximum_kept_text_entries = 2048;
 constexpr std::size_t maximum_kept_text_bytes = 256;
 
 struct KeptTextKey final {
-    std::string text;
+    LibraryString text;
     FontSpec font{};
 };
 
@@ -1360,8 +1361,8 @@ public:
     // engine's face_revision is kept_face_revision. References returned by
     // shaped_text and resolved_layout stay valid until the next call to
     // either.
-    std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
-    std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
+    LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
+    LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
     std::uint64_t kept_face_revision{};
     // measurement_identity's answer and the face revision it was taken at.
     std::uint64_t measured_face_revision{};
@@ -4445,7 +4446,7 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
         return unkept_shape;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
+    const LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_shapes.find(probe);
     if (found != kept_shapes.end()) {
         return (*found).second;
@@ -4456,8 +4457,8 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
     if (kept_shapes.size() >= maximum_kept_text_entries) {
         kept_shapes.clear();
     }
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
+    KeptTextKey key{to_library(text), font};
+    const std::pair<LibraryUnorderedMap<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
         inserted = kept_shapes.emplace(std::move(key), std::move(shaped));
     return (*inserted.first).second;
 }
@@ -4469,7 +4470,7 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
         return unkept_layout;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
+    const LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
         kept_layouts.find(probe);
     if (found != kept_layouts.end()) {
         return (*found).second;
@@ -4478,8 +4479,8 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
     if (kept_layouts.size() >= maximum_kept_text_entries) {
         kept_layouts.clear();
     }
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
+    KeptTextKey key{to_library(text), font};
+    const std::pair<LibraryUnorderedMap<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
         inserted = kept_layouts.emplace(std::move(key), std::move(layout));
     return (*inserted.first).second;
 }

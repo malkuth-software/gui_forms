@@ -16,7 +16,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
-#include <vector>
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render::text {
@@ -24,17 +24,19 @@ namespace gui_forms::render::text {
 class BoundedShapeWorkspace;
 class ReusableShapeWorkspace;
 
+// One shaping, in run scope: its arrays go with the executor that shaped it,
+// which is the only one that reads it.
 struct ShapedFontRun final {
     FontFaceId face{};
     Utf8Range source_range{};
 #if defined(GUI_FORMS_TEXT_LAYOUT_GEOMETRY_TRACE)
     bool diagnostic_rtl{};
 #endif
-    std::vector<ShapedGlyph> glyphs{};
+    LibraryVector<ShapedGlyph> glyphs{};
 };
 
 struct ShapedText final {
-    std::vector<ShapedFontRun> runs{};
+    LibraryVector<ShapedFontRun> runs{};
     double width{};
     double height{};
     double ascent{};
@@ -89,6 +91,13 @@ struct PrimaryLineMetrics final {
 // never cross this boundary. Shaping matches HarfBuzz 14.6 for a FreeType
 // font at the same size, unhinted, for the scripts STXlib shapes; Arabic and
 // the Indic scripts are drawn unshaped (stxlib/glyph_shape.hpp).
+//
+// Memory. An engine belongs to one executor and no two threads share one, so
+// it and its tables are run scope: a sub-surface's engine is made on the
+// window's thread, handed to the run and never read after the run is killed.
+// What outlives an engine is the encoded copy of a font it was given as a
+// span: the program's table of typefaces finds a font by its bytes' address
+// (program_typeface), so the copy is the process heap's.
 class TextShapeEngine final : public LibraryAllocated {
 public:
     TextShapeEngine();
@@ -103,6 +112,7 @@ public:
     // and opaque FT/HB allocations. No subsequent table growth is admitted.
     [[nodiscard]] std::size_t configure_bounded_registration(std::size_t face_limit, std::size_t byte_limit);
 
+    // An independent copy of `encoded`, kept by the face and its typeface.
     [[nodiscard]] std::optional<FontFaceId> register_typeface(
         FontRole role, std::uint16_t weight, bool italic,
         std::span<const std::byte> encoded, std::uint32_t face_index = 0U);
@@ -111,14 +121,9 @@ public:
     [[nodiscard]] std::optional<FontFaceId> register_fallback_typeface(
         std::uint16_t weight, bool italic,
         std::span<const std::byte> encoded, std::uint32_t face_index = 0U);
-    // Shared immutable bytes let the rasterizer and shaper retain one font
-    // allocation. Span overloads continue to take an independent owned copy.
-    [[nodiscard]] std::optional<FontFaceId> register_shared_typeface(
-        std::optional<FontRole> role, std::uint16_t weight, bool italic,
-        std::shared_ptr<const std::vector<std::byte>> encoded,
-        std::uint32_t face_index = 0U);
-    // The owner keeps the immutable span alive, including file mappings. This
-    // avoids a private heap copy of every bundled font in each native window.
+    // Copies nothing: the owner keeps the immutable span alive, a file
+    // mapping included, so the shaper, the rasterizer and every window share
+    // one font.
     [[nodiscard]] std::optional<FontFaceId> register_owned_typeface(
         std::optional<FontRole> role, std::uint16_t weight, bool italic,
         std::span<const std::byte> encoded, std::shared_ptr<const void> owner,

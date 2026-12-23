@@ -17,6 +17,7 @@
 #include "../../allocation/process_scope/process_lock.hpp"
 
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -30,7 +31,6 @@
 
 #include <new>
 #include <utility>
-#include <vector>
 
 namespace gui_forms::detail {
 namespace {
@@ -50,7 +50,7 @@ struct TypefaceEntry final {
 
 struct TypefaceTable final {
     stxlib::Mutex mutex{};
-    std::vector<TypefaceEntry> entries{};
+    ProcessVector<TypefaceEntry> entries{};
 };
 
 [[nodiscard]] TypefaceTable& typeface_table() noexcept {
