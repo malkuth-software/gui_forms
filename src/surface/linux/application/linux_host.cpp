@@ -3546,15 +3546,8 @@ bool Runtime::guest_ring_turn(RunWait &wait) {
   if (::poll(&woken, 1, 0) != 0) {
     return false;
   }
-#if defined(GUI_FORMS_LINUX_DBUS)
-  // A file chooser's replies are read in a full turn.
-  for (std::size_t i = 0; i < windows.size(); ++i) {
-    const std::shared_ptr<PortalFileChooser> &chooser = (*windows[i]).portal_chooser;
-    if (chooser && (*chooser).running()) {
-      return false;
-    }
-  }
-#endif
+  // A waiting file chooser needs no check of its own: guest_step's turn
+  // for it (chooser_turn_milliseconds) is in guest_service_due.
   gui_forms::detail::call_failing_fast("linux.step_focus_rings", &Runtime::step_focus_rings, *this);
   wait.milliseconds = focus_ring_wait();
   if (guest_service_due.present()) {
