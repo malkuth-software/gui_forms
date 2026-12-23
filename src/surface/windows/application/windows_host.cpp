@@ -1461,6 +1461,21 @@ bool minimizing_show(int command) noexcept {
     return minimizing;
 }
 
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+// The environment's UTF-16 value of `name`, or null when it is unset: the
+// wide twin of gui_forms::detail::environment_value. A guest build reads
+// nothing, as there (gui_forms/detail/environment.hpp).
+const wchar_t* environment_value_wide(const wchar_t* const name) noexcept {
+#if defined(GUI_FORMS_GUEST_BUILD)
+    static_cast<void>(name);
+    return nullptr;
+#else
+    const wchar_t* const value = ::_wgetenv(name);
+    return value;
+#endif
+}
+#endif
+
 // Where the bundled faces come from: the embedded font pack, or in a development build
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
 // assets/fonts that holds the required faces. None only when the pack does not open, which
@@ -1475,7 +1490,7 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
-    const wchar_t* override_directory = gui_forms::detail::environment_value_wide(L"GUI_FORMS_FONT_DIR");
+    const wchar_t* override_directory = environment_value_wide(L"GUI_FORMS_FONT_DIR");
     if (override_directory != nullptr) {
         candidates[0].directory = std::filesystem::path(override_directory);
     }
@@ -5932,7 +5947,9 @@ private:
         if (parent == nullptr) {
             return;
         }
-        static_cast<void>(SendMessageW(parent, message, wparam, lparam));
+        // Notify, not Send: a parent on this thread still handles the key at
+        // once, and one on another thread is not waited for.
+        static_cast<void>(SendNotifyMessageW(parent, message, wparam, lparam));
     }
 
     // Whether DefWindowProc should see a key the window left unhandled, so

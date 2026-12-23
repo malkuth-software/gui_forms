@@ -131,6 +131,7 @@ public:
         (*window_).action(ActionKind::show);
         // Done at the server before attach returns: the embedder may read
         // its window tree on its own connection next.
+        // stxc-wait: host-unbounded an Xlib round trip that puts the guest in its parent (Xlib has no deadline)
         XSync(runtime_.display, False);
         turn();
         return GuestAttachStatus::attached;
@@ -144,6 +145,7 @@ public:
         (*window_).action(ActionKind::hide);
         // Out of the embedder's window, unmapped: the root holds it.
         XReparentWindow(runtime_.display, (*window_).xid, DefaultRootWindow(runtime_.display), 0, 0);
+        // stxc-wait: host-unbounded an Xlib round trip that takes the guest out of its parent (Xlib has no deadline)
         XSync(runtime_.display, False);
     }
 
@@ -219,6 +221,7 @@ private:
         runtime_.guest_parent = root;
         static_cast<void>(gui_forms::detail::call_failing_fast("linux.guest.rebuild_window",
                                                                &NativeWindow::rebuild_guest_window, *window_, root));
+        // stxc-wait: host-unbounded an Xlib round trip that makes the guest's window again (Xlib has no deadline)
         XSync(runtime_.display, False);
         parent_lost();
     }

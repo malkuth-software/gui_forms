@@ -29,17 +29,4 @@ namespace gui_forms::detail {
 #endif
 }
 
-#if defined(_WIN32)
-// environment_value for a UTF-16 name and value (Windows' own form).
-[[nodiscard]] inline const wchar_t* environment_value_wide(const wchar_t* const name) noexcept {
-#if defined(GUI_FORMS_GUEST_BUILD)
-    static_cast<void>(name);
-    return nullptr;
-#else
-    const wchar_t* const value = ::_wgetenv(name);
-    return value;
-#endif
-}
-#endif
-
 } // namespace gui_forms::detail

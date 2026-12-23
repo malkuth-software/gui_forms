@@ -117,6 +117,14 @@ struct GuestAutomation::State final : public LibraryAllocated {
         }
     }
 
+    // Room for one more retired core, made before a core is: end_core then
+    // retires it without allocating.
+    void make_retired_room() { retired.reserve(retired.size() + 1U); }
+
+    // Room to revoke every request held and one more, made before one is
+    // recorded in requests or undelivered: detach then allocates nothing.
+    void make_revoked_room() { revoked.reserve(revoked.size() + requests.size() + undelivered.size() + 1U); }
+
     void end_core() noexcept {
         if (!core) {
             return;
@@ -128,14 +136,8 @@ struct GuestAutomation::State final : public LibraryAllocated {
             core.reset();
             return;
         }
-        try {
-            retired.push_back(std::move(core));
-        } catch (...) {
-            // No room to keep it: the steps on the stack find their call
-            // gone (cancelled above), and the core stays until the next
-            // attach replaces it.
-            return;
-        }
+        // attach made the room (make_retired_room), so this allocates nothing.
+        retired.push_back(std::move(core));
     }
 
     void detach() noexcept {
@@ -146,19 +148,13 @@ struct GuestAutomation::State final : public LibraryAllocated {
                 (*core).core.cancel(entry.call);
             }
         }
+        // Whatever recorded each of these made its room (make_revoked_room),
+        // so these allocate nothing.
         for (const Request& entry : requests) {
-            try {
-                revoked.push_back(entry.request);
-            } catch (...) {
-                // Not said: the request's next step answers not found.
-            }
+            revoked.push_back(entry.request);
         }
         for (const Undelivered& kept : undelivered) {
-            try {
-                revoked.push_back(kept.request);
-            } catch (...) {
-                // As above.
-            }
+            revoked.push_back(kept.request);
         }
         requests.clear();
         undelivered.clear();
@@ -175,6 +171,21 @@ struct GuestAutomation::State final : public LibraryAllocated {
             retired.clear();
         }
     }
+
+    // One call into the core, on the stack for the scope's life: a core
+    // detached meanwhile is retired, and goes when the outermost scope ends.
+    class CoreCall final {
+    public:
+        explicit CoreCall(State& state) noexcept : state_(&state) { ++(*state_).depth; }
+        CoreCall(const CoreCall&) = delete;
+        CoreCall& operator=(const CoreCall&) = delete;
+        CoreCall(CoreCall&&) = delete;
+        CoreCall& operator=(CoreCall&&) = delete;
+        ~CoreCall() { (*state_).leave(); }
+
+    private:
+        State* state_{};
+    };
 
     [[nodiscard]] bool take_revoked(std::uint64_t request) noexcept {
         for (std::vector<std::uint64_t>::iterator held = revoked.begin(); held != revoked.end(); ++held) {
@@ -247,21 +258,18 @@ GuestCallStep GuestAutomation::State::begin(std::uint64_t request, std::string_v
     const GuestOperations allowed = narrow_guest_operations(operations, policy);
     apply(allowed);
     const std::uint64_t begun_in = generation;
-    ++depth;
     CallStart start{};
-    try {
+    {
+        const CoreCall call(*this);
         start = (*core).core.begin(tool, std::string(arguments_json), now);
-    } catch (...) {
-        leave();
-        throw;
     }
-    leave();
     if (generation != begun_in) {
         // The call's own step detached the root: nothing of it is
         // reported, and the new root never sees it.
         return refused(GuestRefusal::revoked);
     }
     if (!start.outcome.done()) {
+        make_revoked_room();
         requests.push_back(Request{request, generation, start.id, allowed});
     }
     GuestCallStep step = outcome_step(request, start.outcome, allowed, now);
@@ -293,15 +301,11 @@ GuestCallStep GuestAutomation::State::step(std::uint64_t request, FrameTime now)
     }
     const Request entry = requests[found];
     apply(entry.operations);
-    ++depth;
     StepOutcome outcome = StepOutcome::resume_at(now);
-    try {
+    {
+        const CoreCall call(*this);
         outcome = (*core).core.step(entry.call, now);
-    } catch (...) {
-        leave();
-        throw;
     }
-    leave();
     if (generation != entry.generation) {
         // Detached during the step: revoked (the detach recorded it),
         // said now and not again.
@@ -411,6 +415,7 @@ gf_status report(GuestAutomation::State& state, std::uint64_t request, GuestCall
     result.state = GF_GUEST_CALL_FINISHED;
     result.required = step.reply_json.size();
     if (buffer == nullptr || capacity < step.reply_json.size()) {
+        state.make_revoked_room();
         state.undelivered.push_back(GuestAutomation::State::Undelivered{request, std::move(step.reply_json)});
         return GF_STATUS_BUFFER_TOO_SMALL;
     }
@@ -617,6 +622,7 @@ bool GuestAutomation::attach(Window& root, std::string_view root_id) {
     if (!root_id_valid(id)) {
         return false;
     }
+    state.make_retired_room();
     state.core = std::make_unique<GuestCore>(state.scope, guest_control_settings());
     state.local_root_id = std::string(id);
     if (!(*state.core).core.attach_window(root, state.root_path())) {

@@ -174,11 +174,11 @@ std::int32_t result_sign(std::int32_t result) noexcept {
 
 // Orders unbound row indices by an application's DataGridViewRowComparer.
 // The comparer is application code: one that destroys the grid ends the
-// sort (`ended`), and the rows are not read again.
+// sort (`ended`), and neither the grid nor the rows are read again.
 struct RowComparerOrder final {
     const DataGridViewRowComparer* comparer{};
     BorrowedSpan<DataGridViewRow> rows{};
-    detail::CallOutCaller grid{};
+    const DataGridView* grid{};
     bool ended{};
 
     std::int32_t operator()(std::size_t left, std::size_t right) {
@@ -186,7 +186,7 @@ struct RowComparerOrder final {
             return 0;
         }
         std::int32_t result = 0;
-        if (!detail::call_out_for(grid, result, &DataGridViewRowComparer::compare, *comparer, rows[left],
+        if (!detail::call_out_for(detail::CallOutCaller::of(*grid), result, &DataGridViewRowComparer::compare, *comparer, rows[left],
                                   rows[right])) {
             ended = true;
             return 0;
@@ -2434,7 +2434,7 @@ bool DataGridView::sort(const DataGridViewRowComparer& comparer) {
     }
     {
         const SortingScope scope(*this);
-        RowComparerOrder compare{&comparer, rows.read(), detail::CallOutCaller::of(*this)};
+        RowComparerOrder compare{&comparer, rows.read(), this};
         std::vector<std::size_t> scratch{};
         merge_sort_indices(order, scratch, compare);
         if (compare.ended) {

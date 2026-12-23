@@ -849,7 +849,7 @@ bool HandleRegistry::release_queued() noexcept {
         bool made = false;
         try {
             made = release_once((*node).object, dispatch_slot, false, status);
-        } catch (...) {
+        } catch (const std::bad_alloc&) {
             // A deferral that could not reserve: tried again later.
             made = false;
         }

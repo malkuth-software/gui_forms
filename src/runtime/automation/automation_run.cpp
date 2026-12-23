@@ -33,6 +33,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <new>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -629,7 +630,7 @@ void AutomationRun::guest_providers_changed(void* context) noexcept {
     }
     try {
         static_cast<void>(dispatcher.begin_invoke(SyncWork{&run}));
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
         // Not posted (no memory): the tools are bound again after the next
         // call.
     }

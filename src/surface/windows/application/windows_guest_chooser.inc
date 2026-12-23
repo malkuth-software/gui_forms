@@ -84,6 +84,7 @@ public:
         if (run_ == nullptr || !(*run_).finished.load(std::memory_order_acquire)) {
             return std::nullopt;
         }
+        // stxc-wait: join the thread stored finished as its last act; close() is the stop that ends its dialog
         static_cast<void>(thread_.join());
         thread_ = stxlib::Thread{};
         std::optional<HostDialogResult> result{std::move((*run_).result)};

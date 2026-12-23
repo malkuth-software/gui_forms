@@ -3512,6 +3512,7 @@ RunWait Runtime::guest_step() {
   std::size_t turn_events = 0U;
   while (XPending(display) > 0) {
     XEvent event{};
+    // stxc-wait: host-unbounded called only after XPending counted an event, so it takes one already queued
     XNextEvent(display, &event);
     if (superseded_motion(display, event)) {
       continue;
@@ -3608,6 +3609,7 @@ HostServiceStatus NativeWindow::begin_portal_dialog(const HostDialogRequest &req
     ::Window found_parent = 0;
     ::Window *children = nullptr;
     unsigned count = 0;
+    // stxc-wait: host-unbounded an Xlib round trip for the parent's window tree (Xlib has no deadline)
     if (XQueryTree(runtime.display, top, &found_root, &found_parent, &children, &count) == 0) {
       break;
     }

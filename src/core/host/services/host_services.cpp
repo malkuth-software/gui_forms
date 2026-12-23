@@ -1309,16 +1309,32 @@ HostServiceStatus HostServices::begin_dialog(const HostDialogRequest& request,
     ++snapshot_.dialog_requests;
     revoke_cursor_interaction(CursorError::denied);
     begun_dialog_.emplace(BegunDialog{request, receiver});
+    // Forgets this request's dialog on every way out but an accepted one:
+    // refused, nothing is reported and the adapter began nothing.
+    struct Forgetter final {
+        std::optional<BegunDialog>* begun{};
+        std::uint64_t request_id{};
+        bool accepted{};
+
+        Forgetter(std::optional<BegunDialog>& dialog, std::uint64_t id) noexcept : begun(&dialog), request_id(id) {}
+        Forgetter(const Forgetter&) = delete;
+        Forgetter& operator=(const Forgetter&) = delete;
+        Forgetter(Forgetter&&) = delete;
+        Forgetter& operator=(Forgetter&&) = delete;
+        ~Forgetter() {
+            if (!accepted && (*begun).has_value() && (**begun).request.request_id == request_id) {
+                (*begun).reset();
+            }
+        }
+    };
+    Forgetter forgetter(begun_dialog_, request.request_id);
     try {
         status = begin_dialog_impl(request);
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
         status.error = HostServiceError::backend_failure;
     }
-    if (!status.accepted()) {
-        // Refused: nothing is reported, and the adapter began nothing.
-        if (begun_dialog_.has_value() && (*begun_dialog_).request.request_id == request.request_id) {
-            begun_dialog_.reset();
-        }
+    forgetter.accepted = status.accepted();
+    if (!forgetter.accepted) {
         ++snapshot_.rejected_requests;
     }
     return status;
