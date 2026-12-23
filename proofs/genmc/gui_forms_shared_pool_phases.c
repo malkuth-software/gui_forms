@@ -5,18 +5,20 @@
 //
 // The protocol, from src/core/threading/worker.cpp (keep the two in step):
 //   claim_shared: idle to busy, or unmade to busy and then make the pool;
-//     each one compare-exchange, acquire.
+//     each one compare-exchange, acquire; tried again while the pool is
+//     found idle or unmade, so a refusal never names either.
 //   begin_shared: once published, busy to held (acquire-release).
-//   release_shared: busy or held to idle (release); on closing, join the
-//     pool (close) and store closed (release).
-//   run_shared_in_turn: claim; else run inline when the phase is closed,
-//     held or closing; else (busy, or idle or unmade by now) wait for the
-//     phase to change from the one seen, and try again.
+//   release_shared: busy or held to idle; closing to joining, then join the
+//     pool (close) and move joining to closed, or, when it was opened
+//     meanwhile, reopening to unmade (release).
+//   run_shared_in_turn: claim; else, on busy, wait for the phase to change
+//     and try again; else run inline.
 //   shut_down: busy or held to closing (acquire-release), the holder joins
-//     it; idle or unmade to busy (acquire), close the pool if it was made,
-//     store closed (release).
-//   reopen: closed to unmade, closing to held (acquire-release). Never at
-//     the same time as shut_down: one thread calls both.
+//     it; reopening back to joining; idle or unmade to busy (acquire),
+//     close the pool if it was made, store closed (release).
+//   reopen: closed to unmade, closing to held, joining to reopening
+//     (acquire-release). Never at the same time as shut_down: one thread
+//     calls both.
 //
 // The pool object is plain memory (`made`): a maker, a user or a closer not
 // ordered after the one before it is GenMC's non-atomic race. Making a pool
@@ -32,14 +34,21 @@
 //      shuts down and opens again, beside a caller in turn.
 //   3  a guest module's start: closed, and opened while a caller claims;
 //      then a shutdown.
+//   4  as 1, with a second shutdown after the opening.
 // In 1 and 2 the pool ends open: idle with a pool, or unmade without one.
-// In 3 it ends closed with no pool.
+// In 3 and 4 it ends closed with no pool.
 // The checker is shown to see:
 //   -DBROKEN_CLOSING_TO_UNMADE  reopen lets a claim make a pool while the
 //                               old one is still held: "make_once" or a race.
 //   -DBROKEN_CLOSING_LEFT       reopen leaves closing: the holder closes
 //                               the pool for good: "open_at_end".
-//   -DBROKEN_RELAXED_CLOSE      closed is stored relaxed: a race on the pool.
+//   -DBROKEN_RELAXED_CLOSE      scenario 2: closed is stored relaxed: a race on
+//                               the pool.
+//   -DBROKEN_CLOSE_WITHOUT_TAKING  the holder joins on a look at closing, and
+//                               stores closed over a reopen: "open_at_end".
+//   -DBROKEN_CLAIM_ONCE         scenario 2: a claim that finds the pool given
+//                               back between its two looks answers idle, and
+//                               a caller in turn waits on it: "no_deadlock".
 //
 // Run (GenMC 0.20), under RC11 (the default) and under IMM:
 //   genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_shared_pool_phases.c
@@ -60,6 +69,8 @@
 #define CLOSING 3
 #define CLOSED 4
 #define HELD 5
+#define JOINING 6
+#define REOPENING 7
 
 #if defined(BROKEN_RELAXED_CLOSE)
 #define CLOSE_ORDER memory_order_relaxed
@@ -95,30 +106,57 @@ static void run_batch(void) {
 // claim_shared.
 static int claim(int* seen) {
     *seen = IDLE;
+#if defined(BROKEN_CLAIM_ONCE)
     if (exchange(seen, BUSY, memory_order_acquire)) return 1;
     if (*seen != UNMADE) return 0;
     if (!exchange(seen, BUSY, memory_order_acquire)) return 0;
     make_pool();
     return 1;
+#else
+    while (*seen == IDLE || *seen == UNMADE) {
+        int taken = *seen;
+        if (!exchange(seen, BUSY, memory_order_acquire)) continue;
+        if (taken == UNMADE) make_pool();
+        return 1;
+    }
+    return 0;
+#endif
 }
 
 // release_shared.
 static void release_pool(void) {
     int expected = atomic_load_explicit(&phase, memory_order_acquire);
+#if defined(BROKEN_CLOSE_WITHOUT_TAKING)
     while (expected == BUSY || expected == HELD) {
         if (exchange(&expected, IDLE, memory_order_release)) return;
     }
-    assert(expected == CLOSING && "a_holder_sees_its_phase");
     close_pool();
-    atomic_store_explicit(&phase, CLOSED, CLOSE_ORDER);
+    // An exchange, as GenMC refuses a store unordered with a compare-exchange.
+    atomic_exchange_explicit(&phase, CLOSED, memory_order_release);
+#else
+    for (;;) {
+        assert((expected == BUSY || expected == HELD || expected == CLOSING) && "a_holder_sees_its_phase");
+        int next = expected == CLOSING ? JOINING : IDLE;
+        if (exchange(&expected, next, memory_order_acq_rel)) {
+            if (next == JOINING) break;
+            return;
+        }
+    }
+    close_pool();
+    expected = JOINING;
+    while (!atomic_compare_exchange_strong_explicit(&phase, &expected, expected == REOPENING ? UNMADE : CLOSED,
+                                                    CLOSE_ORDER, memory_order_relaxed)) {
+        assert((expected == REOPENING || expected == JOINING) && "only_the_lifecycle_moves_a_join");
+    }
+#endif
 }
 
 // shut_down.
 static void shut_down(void) {
     int seen = atomic_load_explicit(&phase, memory_order_acquire);
-    while (seen != CLOSED && seen != CLOSING) {
-        if (seen == BUSY || seen == HELD) {
-            if (exchange(&seen, CLOSING, memory_order_acq_rel)) return;
+    while (seen != CLOSED && seen != CLOSING && seen != JOINING) {
+        if (seen == BUSY || seen == HELD || seen == REOPENING) {
+            if (exchange(&seen, seen == REOPENING ? JOINING : CLOSING, memory_order_acq_rel)) return;
             continue;
         }
         int taken = seen;
@@ -141,8 +179,9 @@ static void reopen(void) {
         if (exchange(&seen, UNMADE, memory_order_acq_rel)) return;
     }
 #else
-    while (seen == CLOSED || seen == CLOSING) {
-        if (exchange(&seen, seen == CLOSED ? UNMADE : HELD, memory_order_acq_rel)) return;
+    while (seen == CLOSED || seen == CLOSING || seen == JOINING) {
+        int opened = seen == CLOSED ? UNMADE : seen == CLOSING ? HELD : REOPENING;
+        if (exchange(&seen, opened, memory_order_acq_rel)) return;
     }
 #endif
 }
@@ -170,7 +209,11 @@ static void in_turn(void) {
             release_pool();
             return;
         }
-        if (seen == CLOSED || seen == HELD || seen == CLOSING) return;
+#if defined(BROKEN_CLAIM_ONCE)
+        if (seen == CLOSED || seen == HELD || seen == CLOSING || seen == JOINING || seen == REOPENING) return;
+#else
+        if (seen != BUSY) return;
+#endif
         if (atomic_load_explicit(&phase, memory_order_acquire) == seen) {
             atomic_store_explicit(&waiter_saw, seen, memory_order_relaxed);
             atomic_store_explicit(&waiter_stopped, 1, memory_order_relaxed);
@@ -194,6 +237,9 @@ static void* lifecycle(void* argument) {
 #else
     shut_down();
     reopen();
+#if SCENARIO == 4
+    shut_down();
+#endif
 #endif
     return 0;
 }
@@ -209,7 +255,7 @@ int main(void) {
     pthread_t life;
     pthread_create(&holder, 0, caller, 0);
     pthread_create(&life, 0, lifecycle, 0);
-#if SCENARIO != 1
+#if SCENARIO == 2 || SCENARIO == 3
     pthread_t turn;
     pthread_create(&turn, 0, turn_caller, 0);
     pthread_join(turn, 0);
@@ -222,8 +268,12 @@ int main(void) {
     assert(!atomic_load(&waiter_stopped) && "no_deadlock");
 
     int ended = atomic_load(&phase);
+#if SCENARIO == 4
+    assert(ended == CLOSED && made == 0 && "closed_with_no_pool");
+#else
     assert((ended == IDLE || ended == UNMADE) && "open_at_end");
     assert(made == (ended == IDLE ? 1 : 0) && "the_pool_matches_its_phase");
+#endif
 #if SCENARIO == 1
     // The next user's batch has the workers.
     int before = atomic_load(&batches);

@@ -172,7 +172,7 @@ id = "gui_forms.atomicthreadpool.shared_phases_weak_memory"
 declaration = "include/gui_forms/threading.ic.toml"
 tool = "GenMC"
 level = "model-checked"
-method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_shared_pool_phases.c: three scenarios pass and three broken variants fail, under each model."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_shared_pool_phases.c: four scenarios pass and five broken variants fail, under each model."
 premises = [
   "the model's steps are the code's (claim_shared, release_shared, run_shared_in_turn, shut_down and reopen in worker.cpp); the pool's own work is STXlib's, and making it does not fail",
   "shutdown_shared and reopen_shared are called by one thread; a wait is one look judged at the end",
@@ -188,15 +188,21 @@ runs = [
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=4", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_CLOSING_TO_UNMADE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_CLOSING_LEFT", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_RELAXED_CLOSE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_RELAXED_CLOSE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_CLOSE_WITHOUT_TAKING", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_CLAIM_ONCE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_CLOSING_TO_UNMADE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_CLOSING_LEFT", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_RELAXED_CLOSE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_RELAXED_CLOSE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_CLOSE_WITHOUT_TAKING", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_CLAIM_ONCE", "proofs/genmc/gui_forms_shared_pool_phases.c"], expect = "fail" },
 ]
 
 [[check]]

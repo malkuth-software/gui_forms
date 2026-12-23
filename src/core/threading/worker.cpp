@@ -185,6 +185,8 @@ enum SharedPhase : std::uint32_t {
     shared_closing = 3U, // busy, and shut down: that caller joins it
     shared_closed = 4U,  // shut down, not opened yet or never made: callers run inline
     shared_held = 5U,    // busy with an open begin_shared batch: callers run inline
+    shared_joining = 6U, // shut down, its last caller joining it: closed next
+    shared_reopening = 7U, // as joining, and opened meanwhile: unmade next
 };
 
 // The phase a module starts in. A guest module's pool opens with its first
@@ -273,17 +275,29 @@ void run_inline(const std::span<const AtomicTask> tasks) noexcept {
 // shutdown came while it ran, joined here and closed.
 void release_shared(SharedPool& shared) noexcept {
     std::uint32_t expected = shared.phase.load(std::memory_order_acquire);
-    while (expected == shared_busy || expected == shared_held) {
-        if (shared.phase.compare_exchange_weak(expected, shared_idle, std::memory_order_release,
+    for (;;) {
+        // Closing is taken by an exchange too: a reopen may turn it back to
+        // held until this thread has it.
+        const std::uint32_t next = expected == shared_closing ? shared_joining : shared_idle;
+        if (shared.phase.compare_exchange_weak(expected, next, std::memory_order_acq_rel,
                                                std::memory_order_acquire)) {
+            if (next == shared_joining) {
+                break;
+            }
             // A caller waiting its turn (run_shared_in_turn) claims it now.
             shared.phase.notify_all();
             return;
         }
     }
-    // shared_closing: only this thread touches the pool now.
+    // Only this thread touches the pool now.
     shared.close();
-    shared.phase.store(shared_closed, std::memory_order_release);
+    // Opened during the join (reopening), it is unmade: the next claim makes
+    // it. A later shutdown turns reopening back, so each look is exchanged.
+    expected = shared_joining;
+    while (!shared.phase.compare_exchange_weak(expected,
+                                               expected == shared_reopening ? shared_unmade : shared_closed,
+                                               std::memory_order_release, std::memory_order_relaxed)) {
+    }
     shared.phase.notify_all();
 }
 
@@ -311,10 +325,11 @@ bool make_shared(SharedPool& shared) noexcept {
 
 void shut_down(SharedPool& shared) noexcept {
     std::uint32_t seen = shared.phase.load(std::memory_order_acquire);
-    while (seen != shared_closed && seen != shared_closing) {
-        if (seen == shared_busy || seen == shared_held) {
-            // The caller holding it joins it after its batch.
-            if (shared.phase.compare_exchange_weak(seen, shared_closing, std::memory_order_acq_rel,
+    while (seen != shared_closed && seen != shared_closing && seen != shared_joining) {
+        if (seen == shared_busy || seen == shared_held || seen == shared_reopening) {
+            // The caller holding it joins it after its batch, or is joining it.
+            const std::uint32_t closing = seen == shared_reopening ? shared_joining : shared_closing;
+            if (shared.phase.compare_exchange_weak(seen, closing, std::memory_order_acq_rel,
                                                    std::memory_order_acquire)) {
                 return;
             }
@@ -338,11 +353,17 @@ void shut_down(SharedPool& shared) noexcept {
 // Opens a pool that was shut down: the next claim makes it again. A caller
 // still holding the old one (closing) keeps it and gives it back idle
 // instead of joining it: held is right for either hold, as a caller in turn
-// then runs its own batch and waits for no one. Nothing here waits.
+// then runs its own batch and waits for no one. One already joining it
+// leaves it unmade instead of closed. Nothing here waits.
 void reopen(SharedPool& shared) noexcept {
     std::uint32_t seen = shared.phase.load(std::memory_order_acquire);
-    while (seen == shared_closed || seen == shared_closing) {
-        const std::uint32_t opened = seen == shared_closed ? shared_unmade : shared_held;
+    while (seen == shared_closed || seen == shared_closing || seen == shared_joining) {
+        std::uint32_t opened = shared_unmade;
+        if (seen == shared_closing) {
+            opened = shared_held;
+        } else if (seen == shared_joining) {
+            opened = shared_reopening;
+        }
         if (shared.phase.compare_exchange_weak(seen, opened, std::memory_order_acq_rel,
                                                std::memory_order_acquire)) {
             shared.phase.notify_all();
@@ -352,19 +373,23 @@ void reopen(SharedPool& shared) noexcept {
 }
 
 // Claims the pool for the caller: true when it holds it (made now if it
-// was not), false with `seen` the phase that refused it (busy, closing or
-// closed).
+// was not), false with `seen` the phase that refused it: never idle or
+// unmade, which a caller could otherwise wait on with no one to change it
+// (the pool made, used and given back between this caller's two looks).
 bool claim_shared(SharedPool& shared, std::uint32_t& seen) noexcept {
     seen = shared_idle;
-    if (shared.phase.compare_exchange_strong(seen, shared_busy, std::memory_order_acquire,
-                                             std::memory_order_acquire)) {
-        return true;
+    while (seen == shared_idle || seen == shared_unmade) {
+        const std::uint32_t taken = seen;
+        if (!shared.phase.compare_exchange_strong(seen, shared_busy, std::memory_order_acquire,
+                                                  std::memory_order_acquire)) {
+            continue;
+        }
+        if (taken == shared_idle) {
+            return true;
+        }
+        break;
     }
     if (seen != shared_unmade) {
-        return false;
-    }
-    if (!shared.phase.compare_exchange_strong(seen, shared_busy, std::memory_order_acquire,
-                                              std::memory_order_acquire)) {
         return false;
     }
     if (make_shared(shared)) {
@@ -501,9 +526,9 @@ bool AtomicThreadPool::run_shared_in_turn(const std::span<const AtomicTask> task
         // No pool for the rest of the process, the caller is a task of a
         // shared batch (whose own batch may hold the pool), or an open
         // begin_shared batch holds it (held), which only its owner thread
-        // can end: here, now. A shutdown during an open batch (closing)
-        // runs here too, as its owner may be the batch's.
-        if (seen == shared_closed || seen == shared_held || seen == shared_closing || in_shared_task) {
+        // can end: here, now. A shutdown during an open batch (closing, or
+        // its join) runs here too, as its owner may be the batch's.
+        if (seen != shared_busy || in_shared_task) {
             break;
         }
         // stxc-wait: join the holding caller's run batch ends it, finite as every batch is (release_shared notifies); a begin_shared claim moves busy to held at once and notifies, so a waiter never stays behind an open batch, whose end only its owner decides; a caller inside a shared batch never waits (in_shared_task)
