@@ -424,17 +424,32 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     (*shared_).sink = std::move(sink);
     (*shared_).channel = std::move(channel);
     thread_ = std::make_unique<detail::ContentWorkerThread>();
-    // std::system_error escapes when the system refuses the thread
+    // std::system_error escapes when the system refuses a GUI.Forms thread
     // (std::bad_alloc when STXlib's allocator is exhausted); the program is
-    // released with shared_ then.
+    // released with shared_ then. A refused ManagedThread start is the
+    // program's failure instead, below.
     std::unique_ptr<ContentWorkerStart> start = std::make_unique<ContentWorkerStart>();
     (*start).shared = shared_;
     if (chosen == ContentThread::managed_thread) {
         (*start).managed = true;
         (*thread_).managed_run = true;
         (*thread_).managed.set_reclaimed(&content_worker_reclaimed);
-        detail::start_managed_run((*thread_).managed, &content_worker_managed_main, start.get(), execution.budget(),
-                                  "ContentWorker could not start its ManagedThread");
+        const std::string refused =
+            detail::start_managed_run((*thread_).managed, &content_worker_managed_main, start.get(),
+                                      execution.budget(), "ContentWorker could not start its ManagedThread");
+        if (!refused.empty()) {
+            // Nothing ran: recorded as a program that failed, and told as
+            // its end is (run_content_worker). The start block goes here.
+            {
+                const stxlib::ScopedLock lock((*shared_).mutex);
+                (*shared_).done = true;
+                (*shared_).state = ContentWorkerState::failed;
+                (*shared_).failure.assign(refused.data(), refused.size());
+            }
+            (*shared_).finished.notify_all();
+            static_cast<void>(post_content_notice(*(*shared_).channel));
+            return;
+        }
         // The run, then its root's hook, own the start block from here.
         (*thread_).start = start.release();
         return;

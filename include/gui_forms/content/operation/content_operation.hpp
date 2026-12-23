@@ -121,9 +121,12 @@ enum class ContentWorkerState : std::uint8_t {
 class GUI_FORMS_API ContentWorker final : public LibraryAllocated {
 public:
     // Starts the thread. Null program or an empty sink is
-    // std::invalid_argument; a thread the system refuses is
-    // std::system_error (as is no free ManagedThread slot), and the program
-    // is released then. The program's execution() chooses the thread.
+    // std::invalid_argument; a GUI.Forms thread the system refuses is
+    // std::system_error, and the program is released then. A ManagedThread
+    // start that is refused (every slot held, or the system refusing the
+    // memory or the thread) throws nothing: the worker is failed at once,
+    // its failure() saying why, and the surface is told as for any end.
+    // The program's execution() chooses the thread.
     ContentWorker(std::unique_ptr<ContentProgram> program, ContentFrameSink sink);
     // stop(default_content_termination_grace): never waits longer.
     ~ContentWorker();

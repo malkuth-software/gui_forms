@@ -1,11 +1,11 @@
 #ifndef GUI_FORMS_CORE_CONTENT_EXECUTION_MANAGED_RUN_HPP
 #define GUI_FORMS_CORE_CONTENT_EXECUTION_MANAGED_RUN_HPP
 
-// Starting content on a ManagedThread (content_execution.hpp), as
-// start_library_thread starts a GUI.Forms thread and fails the same way:
-// std::bad_alloc when STXlib's allocator is exhausted, std::system_error
-// (resource_unavailable_try_again) when no ManagedThread slot is free or
-// the host refuses the thread.
+// Starting content on a ManagedThread (content_execution.hpp). A refused
+// start throws nothing: it is the run's failure, a sentence its owner
+// records as content that failed (SubSurfaceThread, ContentWorker), so a
+// full range or a refusing host fails one surface visibly and the window
+// goes on.
 
 #include "gui_forms/content/execution/content_execution.hpp"
 
@@ -15,8 +15,7 @@
 #include <stxlib/result.hpp>
 
 #include <cstdint>
-#include <new>
-#include <system_error>
+#include <string>
 
 namespace gui_forms::detail {
 
@@ -51,15 +50,30 @@ enum class ManagedLetGo : std::uint8_t {
     return result;
 }
 
-inline void start_managed_run(stxlib::ManagedThread& thread, const stxlib::ManagedThread::Entry entry,
-                              void* const context, const ContentBudget budget, const char* const what) {
+// Starts `entry` on `thread`. Empty when it started; otherwise why not,
+// after `what`, in a plain sentence: every slot held (the number is the
+// build's slot count, the one GUI.Forms instantiates the range with), the
+// host refusing the memory, or the host refusing the thread.
+[[nodiscard]] inline std::string start_managed_run(stxlib::ManagedThread& thread,
+                                                   const stxlib::ManagedThread::Entry entry, void* const context,
+                                                   const ContentBudget budget, const char* const what) {
+    std::string result;
     const stxlib::OperationStatus started = thread.start(entry, context, managed_budget(budget));
     if (started.failed()) {
-        if ((*started.error()).kind() == stxlib::ErrorKind::out_of_memory) {
-            throw std::bad_alloc();
+        const stxlib::ErrorRecord& error = *started.error();
+        result = what;
+        if (error.kind() == stxlib::ErrorKind::limit_exceeded &&
+            error.code() == static_cast<std::uint32_t>(stxlib::ManagedThreadFailure::no_free_slot)) {
+            result += ": the program already runs as many ManagedThread runs as it can (";
+            result += std::to_string(stxlib::default_managed_thread_configuration().slot_count);
+            result += ")";
+        } else if (error.kind() == stxlib::ErrorKind::out_of_memory) {
+            result += ": the system refused the memory a ManagedThread run needs";
+        } else {
+            result += ": the system refused a thread for the ManagedThread run";
         }
-        throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again), what);
     }
+    return result;
 }
 
 } // namespace gui_forms::detail

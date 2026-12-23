@@ -494,8 +494,11 @@ public:
     // as they do in the parent; a user theme
     // replacing the program's arrives as `theme` itself. Null content,
     // surface or theme, or a `layered_user_theme` not compiled as a user
-    // theme, is std::invalid_argument; a thread the system refuses (or no
-    // free ManagedThread slot) is std::system_error.
+    // theme, is std::invalid_argument; a GUI.Forms thread the system
+    // refuses is std::system_error. A ManagedThread start that is refused
+    // (every slot held, or the system refusing the memory or the thread)
+    // throws nothing: the sub-surface is failed at once, its failure()
+    // saying why.
     SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
                      std::shared_ptr<LiveSurface> surface,
                      std::shared_ptr<const Theme> theme,

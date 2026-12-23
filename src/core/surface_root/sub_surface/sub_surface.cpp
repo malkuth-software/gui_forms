@@ -1179,8 +1179,20 @@ SubSurfaceThread::SubSurfaceThread(std::unique_ptr<SubSurfaceContent> content,
     (*managed).loop = loop.get();
     (*managed).channel = channel_;
     managed_.set_reclaimed(&detail::SubSurfaceLoop::managed_reclaimed);
-    detail::start_managed_run(managed_, &detail::SubSurfaceLoop::managed_main, managed.get(), execution.budget(),
-                              "GUI.Forms sub-surface could not start its ManagedThread");
+    const std::string refused =
+        detail::start_managed_run(managed_, &detail::SubSurfaceLoop::managed_main, managed.get(),
+                                  execution.budget(), "GUI.Forms sub-surface could not start its ManagedThread");
+    if (!refused.empty()) {
+        // Nothing ran: the sub-surface ends failed at once, as content that
+        // failed does, and the loop and its record go here, after the lock.
+        // No listener is set yet, so the host posts the end notice
+        // (SubSurfaceHost::configure_region).
+        const stxlib::ScopedLock lock((*channel_).mutex);
+        (*channel_).state = SubSurfaceState::failed;
+        (*channel_).failure.assign(refused.data(), refused.size());
+        (*channel_).thread_ended = true;
+        return;
+    }
     // The run owns the loop, and its root's hook the record, from here.
     static_cast<void>(loop.release());
     static_cast<void>(managed.release());

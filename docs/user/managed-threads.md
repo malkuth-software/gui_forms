@@ -210,8 +210,13 @@ C programs read the same as `gf_managed_diagnostics` through
 `Application::create` reserves one fixed address range for every
 ManagedThread at the program's start (`stxlib::instantiate_managed_threads`,
 in the build's shape: `STXLIB_MANAGED_THREAD_SLOTS` slots of
-`STXLIB_MANAGED_THREAD_SLOT_MIB` MiB). A start with every slot taken throws
-`std::system_error`, as a refused thread does.
+`STXLIB_MANAGED_THREAD_SLOT_MIB` MiB; 64 on native targets). A slot costs
+memory only once a run has used it. A start with every slot taken throws
+nothing: the sub-surface or content program fails at once, its `failure()`
+saying that the program already runs as many ManagedThread runs as it can
+(with the number), and its end is told as any failure's is; the window lays
+out and goes on. The system refusing a slot's memory or its thread fails it
+the same way.
 
 ## Coming from Windows Forms
 
