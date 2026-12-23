@@ -1490,6 +1490,11 @@ private:
     // over row indices), the mutation refusal while comparisons run, the
     // reorder both sorts end with, and the automatic sort of a header click.
     struct SortCompareOrder;
+    struct RowComparerOrder;
+    // Asks `comparer` for the order of two rows; false when it destroyed the
+    // grid, which is then not read again.
+    bool compare_rows(const DataGridViewRowComparer& comparer, std::size_t left, std::size_t right,
+                      std::int32_t& result) const;
     struct SortingScope;
     void require_not_sorting() const;
     void apply_row_order(const std::vector<std::size_t>& order);

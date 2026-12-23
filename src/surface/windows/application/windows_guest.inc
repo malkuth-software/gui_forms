@@ -165,10 +165,11 @@ private:
 // comctl32's subclassing calls, by ordinal (410 SetWindowSubclass, 412
 // RemoveWindowSubclass, 413 DefSubclassProc): exported by name only from
 // version 6, which needs an activation context the embedder may not have.
-using GuestSubclassProcedure = LRESULT(CALLBACK*)(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
-using GuestSetSubclass = BOOL(WINAPI*)(HWND, GuestSubclassProcedure, UINT_PTR, DWORD_PTR);
-using GuestRemoveSubclass = BOOL(WINAPI*)(HWND, GuestSubclassProcedure, UINT_PTR);
-using GuestForwardSubclass = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
+// commctrl.h's declarations give the types only: calling one by name would
+// import comctl32.
+using GuestSetSubclass = decltype(&::SetWindowSubclass);
+using GuestRemoveSubclass = decltype(&::RemoveWindowSubclass);
+using GuestForwardSubclass = decltype(&::DefSubclassProc);
 
 struct GuestSubclassing final {
     HMODULE library{};

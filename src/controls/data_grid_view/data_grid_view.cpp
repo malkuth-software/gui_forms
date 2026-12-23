@@ -172,29 +172,6 @@ std::int32_t result_sign(std::int32_t result) noexcept {
     return 0;
 }
 
-// Orders unbound row indices by an application's DataGridViewRowComparer.
-// The comparer is application code: one that destroys the grid ends the
-// sort (`ended`), and neither the grid nor the rows are read again.
-struct RowComparerOrder final {
-    const DataGridViewRowComparer* comparer{};
-    BorrowedSpan<DataGridViewRow> rows{};
-    const DataGridView* grid{};
-    bool ended{};
-
-    std::int32_t operator()(std::size_t left, std::size_t right) {
-        if (ended) {
-            return 0;
-        }
-        std::int32_t result = 0;
-        if (!detail::call_out_for(detail::CallOutCaller::of(*grid), result, &DataGridViewRowComparer::compare, *comparer, rows[left],
-                                  rows[right])) {
-            ended = true;
-            return 0;
-        }
-        return result;
-    }
-};
-
 // A stable bottom-up merge sort of `order` by `compare` (a functor whose
 // three-way result for two indices need not be a consistent order: every
 // read and write stays within `order` and `scratch` whatever it returns).
@@ -262,6 +239,34 @@ stxlib::Optional<DataGridViewRowId> DataGridViewCellValueProvider::add_row(std::
     return stxlib::Optional<DataGridViewRowId>::none();
 }
 DataGridViewRowComparer::~DataGridViewRowComparer() = default;
+
+bool DataGridView::compare_rows(const DataGridViewRowComparer& comparer, const std::size_t left, const std::size_t right,
+                                std::int32_t& result) const {
+    const bool alive = detail::call_out_for(detail::CallOutCaller::of(*this), result, &DataGridViewRowComparer::compare,
+                                            comparer, rows.read()[left], rows.read()[right]);
+    return alive;
+}
+
+// Orders unbound row indices by an application's DataGridViewRowComparer.
+// The comparer is application code: one that destroys the grid ends the
+// sort (`ended`), and the grid is not read again.
+struct DataGridView::RowComparerOrder final {
+    const DataGridViewRowComparer* comparer{};
+    const DataGridView* grid{};
+    bool ended{};
+
+    std::int32_t operator()(std::size_t left, std::size_t right) {
+        if (ended) {
+            return 0;
+        }
+        std::int32_t result = 0;
+        if (!(*grid).compare_rows(*comparer, left, right, result)) {
+            ended = true;
+            return 0;
+        }
+        return result;
+    }
+};
 
 // Orders unbound row indices by one column, asking sort_compare's handlers
 // first; a handler that does not decide leaves the grid's value order.
@@ -2434,7 +2439,7 @@ bool DataGridView::sort(const DataGridViewRowComparer& comparer) {
     }
     {
         const SortingScope scope(*this);
-        RowComparerOrder compare{&comparer, rows.read(), this};
+        RowComparerOrder compare{&comparer, this};
         std::vector<std::size_t> scratch{};
         merge_sort_indices(order, scratch, compare);
         if (compare.ended) {
