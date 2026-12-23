@@ -197,8 +197,8 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     """Prepare, configure, build and install target's SDK with features into prefix, using work for the build trees.
 
     With cross, the target's cross toolchain is used, and work also receives
-    runtime/ (the C++ runtime made for a macOS or Windows target) and
-    generated.json (sdk_cross.write_generated).
+    runtime/ (the C++ runtime of a macOS or Windows target, unless
+    --target-runtime gave one) and generated.json (sdk_cross.write_generated).
     """
     work.mkdir(parents=True, exist_ok=True)
     toolkit: Path = work / "gui-forms"
@@ -212,7 +212,7 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     if cross is None:
         only = sdk_only_options(target, ROOT, work, commit)
     else:
-        # The path maps are in the environment's flags (sdk_cross.set_path_maps),
+        # The path maps are in the environment's flags (cross_runtime.set_path_maps),
         # which also reach the runtime this prepares.
         toolchain = sdk_cross.prepare(target, ROOT, work, cross, jobs)
         if commit:

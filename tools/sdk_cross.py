@@ -8,10 +8,12 @@ same inputs write the same bytes:
                               target's static runtime (template_harness's
                               linux_sysroot.py and build_linux_runtimes.py)
   macos-arm64                 STXlib's cmake/macos-from-linux.cmake over its
-                              generated macOS declarations, with the runtime
-                              its tools/macos_runtimes builds here
+                              generated macOS declarations
   windows-x64, windows-arm64  cmake/llvm-windows-msvc.cmake with STXlib's own
-                              runtime, which tools/own_runtime.py builds here
+                              runtime
+
+The macOS and Windows runtimes are tools/cross_runtime.py's: given with
+--target-runtime, or else built here.
 
 No route reads the building machine's own libraries, headers or SDK. Like
 build_sdk.py this imports nothing from template_harness.
@@ -29,26 +31,19 @@ import shutil
 import subprocess
 import sys
 
+import cross_runtime
 import own_runtime
 import toolkit_configure
 
 LINUX_TARGETS: dict[str, str] = {'linux-x64': 'x64', 'linux-arm64': 'arm64'}
-MACOS_TARGETS: dict[str, str] = {'macos-arm64': 'arm64'}
-WINDOWS_TARGETS: dict[str, str] = {'windows-x64': 'x64', 'windows-arm64': 'arm64'}
-MACOS_MINIMUM: str = '14.0'
-# What STXlib's macOS runtimes compile beside libc++'s own parts.
-MACOS_SOURCE_PARTS: tuple[str, ...] = own_runtime.LLVM_SOURCE_PARTS + ('libunwind/', 'compiler-rt/')
-# Apple's tool names, which CMake's bundle steps and
-# cmake/CheckSystemImports.cmake call, and LLVM's programs for them.
-APPLE_TOOLS: dict[str, str] = {'otool': 'llvm-objdump', 'install_name_tool': 'llvm-objcopy', 'strip': 'llvm-strip',
-                               'nm': 'llvm-nm', 'ar': 'llvm-ar', 'ranlib': 'llvm-ranlib'}
+MACOS_TARGETS: dict[str, str] = cross_runtime.MACOS_TARGETS
+WINDOWS_TARGETS: dict[str, str] = cross_runtime.WINDOWS_TARGETS
 # The programs a cross build runs (cmake/HostTools.cmake) and this
 # repository's targets for them; the stx package brings the other two.
 TOOL_TARGETS: tuple[str, ...] = ('gui_forms_stock_icon_generator', 'gui_forms_form_compiler',
                                  'gui_forms_form_compiler_lab', 'gui_forms_theme_check', 'gui_forms_icon_tool',
                                  'gui_forms_helpbook_compiler')
 STX_TOOLS: tuple[str, ...] = ('stx_fontpack_tool', 'stx_svg_pack')
-RUNTIME_NAME: str = 'runtime'
 GENERATED_NAME: str = 'generated.json'
 GENERATED_SCHEMA: int = 1
 # Outputs of custom commands that are not generated text or data: programs
@@ -65,6 +60,7 @@ class Inputs:
     stxlib: Path | None
     sysroot: Path | None
     runtime: Path | None
+    target_runtime: Path | None = None
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -80,6 +76,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     group.add_argument('--runtime', default=os.environ.get('GUI_FORMS_LLVM_RUNTIME', ''),
                        help="a Linux target's static C++ runtime, or for --part tools the host's "
                             '(default: $GUI_FORMS_LLVM_RUNTIME)')
+    group.add_argument('--target-runtime', default='',
+                       help="a macOS or Windows target's runtime that cross_runtime.py built (default: build it here)")
 
 
 def given_path(value: str) -> Path | None:
@@ -93,7 +91,8 @@ def inputs_of(arguments: argparse.Namespace) -> Inputs:
         clang: str | None = shutil.which('clang')
         llvm_bin = Path(clang).resolve().parent if clang is not None else None
     result: Inputs = Inputs(llvm_bin, given_path(arguments.host_tools), given_path(arguments.stxlib),
-                            given_path(arguments.sysroot), given_path(arguments.runtime))
+                            given_path(arguments.sysroot), given_path(arguments.runtime),
+                            given_path(arguments.target_runtime))
     return result
 
 
@@ -119,22 +118,11 @@ def check_inputs(target: str, inputs: Inputs) -> None:
             missing.append(f"--sysroot (a {target} sysroot, template_harness harness/linux_sysroot.py)")
         if inputs.runtime is None or not (inputs.runtime / 'include/c++/v1').is_dir():
             missing.append(f"--runtime (the {target} runtime, template_harness harness/build_linux_runtimes.py)")
+    elif inputs.target_runtime is not None and not (inputs.target_runtime / cross_runtime.required_file(target)).is_file():
+        missing.append(f"--target-runtime with {cross_runtime.required_file(target)} (tools/cross_runtime.py --target "
+                       f'{target})')
     if missing:
         raise ValueError(f'{target} is a cross build and needs ' + '; '.join(missing))
-
-
-def set_path_maps(source: Path, stxlib: Path, work: Path) -> None:
-    """Map this machine's folders out of __FILE__ and debug paths, as
-    tools/cross_path_maps.sh does: through the environment, which every first
-    configure reads, the stx package's and the runtimes' included. clang
-    applies the last map that matches, so work, which may lie in the
-    checkout, comes after it, and the LLVM source, which lies in work, last."""
-    maps: str = ' '.join(f'-ffile-prefix-map={folder.as_posix()}={name}'
-                         for folder, name in ((source, 'gui_forms'), (stxlib, 'stxlib'), (work, 'build'),
-                                              (work / 'llvm', 'llvm')))
-    variable: str
-    for variable in ('CFLAGS', 'CXXFLAGS', 'OBJCFLAGS', 'OBJCXXFLAGS'):
-        os.environ[variable] = maps
 
 
 def prepare_linux(target: str, source: Path, inputs: Inputs) -> list[str]:
@@ -147,43 +135,7 @@ def prepare_linux(target: str, source: Path, inputs: Inputs) -> list[str]:
     return result
 
 
-def write_macos_runtime_manifest(runtime: Path) -> None:
-    """runtime-manifest.json, by which a macOS packager knows the runtime a program carries."""
-    record: dict[str, str] = {'llvm_version': own_runtime.LLVM_VERSION, 'deployment_target': MACOS_MINIMUM,
-                              'source_sha256': own_runtime.LLVM_SOURCE_SHA256,
-                              'recipe': 'STXlib tools/macos_runtimes/build_runtimes.sh'}
-    (runtime / 'runtime-manifest.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n',
-                                                   encoding='utf-8')
-
-
-def place_apple_tools(tools: Path, llvm_bin: Path) -> None:
-    """Fill tools with LLVM's programs under Apple's names: links, or copies where links are not permitted."""
-    tools.mkdir(parents=True, exist_ok=True)
-    suffix: str = '.exe' if os.name == 'nt' else ''
-    name: str
-    program: str
-    for name, program in APPLE_TOOLS.items():
-        link: Path = tools / (name + suffix)
-        link.unlink(missing_ok=True)
-        try:
-            link.symlink_to(llvm_bin / (program + suffix))
-        except OSError:
-            shutil.copy2(llvm_bin / (program + suffix), link)
-
-
-def prepare_macos(target: str, work: Path, inputs: Inputs, jobs: int) -> list[str]:
-    tools: Path = work / 'apple-tools'
-    place_apple_tools(tools, inputs.llvm_bin)
-    os.environ['PATH'] = str(tools) + os.pathsep + os.environ['PATH']
-    os.environ['STXMAC_LLVM_BIN'] = str(inputs.llvm_bin)
-    runtime: Path = work / RUNTIME_NAME
-    archives: Path = work / 'llvm'
-    archives.mkdir(parents=True, exist_ok=True)
-    llvm_source: Path = own_runtime.fetch_llvm_source(archives, MACOS_SOURCE_PARTS)
-    environment: dict[str, str] = dict(os.environ, LLVM_SRC=str(llvm_source), BUILD_DIR=str(work / 'runtime-tree'),
-                                       PREFIX=str(runtime), JOBS=str(jobs), STXMAC_ARCH=MACOS_TARGETS[target])
-    own_runtime.run('sh', inputs.stxlib / 'tools/macos_runtimes/build_runtimes.sh', environment=environment)
-    write_macos_runtime_manifest(runtime)
+def prepare_macos(target: str, runtime: Path, inputs: Inputs) -> list[str]:
     result: list[str] = ['-DCMAKE_TOOLCHAIN_FILE=' + (inputs.stxlib / 'cmake/macos-from-linux.cmake').as_posix(),
                          '-DSTXMAC_ARCH=' + MACOS_TARGETS[target],
                          '-DSTXMAC_RUNTIMES_PREFIX=' + runtime.as_posix(),
@@ -191,14 +143,11 @@ def prepare_macos(target: str, work: Path, inputs: Inputs, jobs: int) -> list[st
     return result
 
 
-def prepare_windows(target: str, source: Path, work: Path, inputs: Inputs, jobs: int) -> list[str]:
+def prepare_windows(target: str, source: Path, work: Path, runtime: Path, inputs: Inputs) -> list[str]:
     arch: str = WINDOWS_TARGETS[target]
-    runtime: Path = work / RUNTIME_NAME
-    own_runtime.run(sys.executable, '-B', source / 'tools/own_runtime.py', 'build', '--out', runtime, '--arch', arch,
-                    '--jobs', str(jobs))
     toolchain: Path = own_runtime.cross_toolchain(work / 'windows-toolchain.cmake',
                                                   source / 'cmake/llvm-windows-msvc.cmake', '_gf', arch=arch)
-    values: dict[str, str] = own_runtime.settings(runtime, arch)
+    values: dict[str, str] = cross_runtime.windows_settings(runtime, inputs.stxlib, arch)
     os.environ.update(values)
     result: list[str] = ['-DCMAKE_TOOLCHAIN_FILE=' + toolchain.as_posix(), '-DGUI_FORMS_MSVC_RUNTIME=OWN',
                          '-DCMAKE_STRIP=' + (inputs.llvm_bin / 'llvm-strip').as_posix()]
@@ -207,17 +156,19 @@ def prepare_windows(target: str, source: Path, work: Path, inputs: Inputs, jobs:
 
 
 def prepare(target: str, source: Path, work: Path, inputs: Inputs, jobs: int) -> list[str]:
-    """Build what target's route needs under work and return its configure options."""
-    os.environ['PATH'] = str(inputs.llvm_bin) + os.pathsep + os.environ['PATH']
+    """Set the environment of target's route, build its runtime under work unless one is given, and return its
+    configure options."""
     os.environ['GUI_FORMS_HOST_TOOLS_DIR'] = str(inputs.host_tools)
-    set_path_maps(source, inputs.stxlib, work)
+    cross_runtime.set_environment(target, source, inputs.stxlib, work, inputs.llvm_bin)
     options: list[str]
     if target in LINUX_TARGETS:
         options = prepare_linux(target, source, inputs)
-    elif target in MACOS_TARGETS:
-        options = prepare_macos(target, work, inputs, jobs)
     else:
-        options = prepare_windows(target, source, work, inputs, jobs)
+        runtime: Path | None = inputs.target_runtime
+        if runtime is None:
+            runtime = cross_runtime.build(target, inputs.stxlib, work, inputs.llvm_bin, jobs)
+        options = (prepare_macos(target, runtime, inputs) if target in MACOS_TARGETS
+                   else prepare_windows(target, source, work, runtime, inputs))
     options.extend(['-DGUI_FORMS_HOST_TOOLS_DIR=' + inputs.host_tools.as_posix(),
                     '-DFETCHCONTENT_SOURCE_DIR_STXLIB=' + inputs.stxlib.as_posix()])
     return options

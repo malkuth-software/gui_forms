@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import build_sdk
+import cross_runtime
 import own_runtime
 import sdk_cross
 
@@ -49,6 +50,41 @@ class InputTests(unittest.TestCase):
                 sdk_cross.check_inputs(target, NOTHING)
             self.assertNotIn('--sysroot', str(raised.exception))
             self.assertNotIn('--runtime', str(raised.exception))
+
+
+class RuntimeTests(unittest.TestCase):
+    def test_a_given_runtime_is_linked_and_never_built(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ), \
+                mock.patch.object(own_runtime, 'run') as ran, \
+                mock.patch.object(own_runtime, 'windows_tools', return_value={}):
+            root: Path = Path(directory)
+            target: str
+            for target in (*sdk_cross.MACOS_TARGETS, *sdk_cross.WINDOWS_TARGETS):
+                with self.subTest(target=target):
+                    work: Path = root / target
+                    runtime: Path = work / 'runtime'
+                    required: Path = runtime / cross_runtime.required_file(target)
+                    inputs: sdk_cross.Inputs = sdk_cross.Inputs(root, root, root, None, None, runtime)
+                    with self.assertRaisesRegex(ValueError, '--target-runtime with ' + required.relative_to(runtime).as_posix()):
+                        sdk_cross.check_inputs(target, inputs)
+                    required.parent.mkdir(parents=True)
+                    required.write_bytes(b'')
+                    options: list[str] = sdk_cross.prepare(target, root, work, inputs, 1)
+                    self.assertTrue(any(option.endswith(('=' + runtime.as_posix(), '=' + runtime.as_posix() + '/own-runtime'))
+                                        for option in options), options)
+        ran.assert_not_called()
+
+    def test_an_installed_windows_runtime_leaves_its_build_trees_behind(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            runtime: Path = Path(directory) / 'runtime'
+            name: str
+            for name in ('own-runtime/lib/x.lib', 'own-runtime/CMakeCache.txt', 'libcxx/lib/libc++.lib', 'libcxx-tree/x'):
+                (runtime / name).parent.mkdir(parents=True, exist_ok=True)
+                (runtime / name).write_bytes(b'')
+            prefix: Path = Path(directory) / 'prefix'
+            cross_runtime.install('windows-x64', runtime, prefix)
+            self.assertEqual(sorted(path.relative_to(prefix).as_posix() for path in prefix.rglob('*') if path.is_file()),
+                             ['libcxx/lib/libc++.lib', 'own-runtime/lib/x.lib'])
 
 
 class SourceArchiveTests(unittest.TestCase):

@@ -170,8 +170,8 @@ python3 tools/build_sdk.py --target linux-arm64 --features all --prefix <sdk> --
 | Target | Toolchain file | Also needs |
 |---|---|---|
 | Linux | `cmake/llvm-linux.cmake` | `--sysroot` (template_harness `harness/linux_sysroot.py`), `--runtime` (`harness/build_linux_runtimes.py`) |
-| macOS | STXlib's `cmake/macos-from-linux.cmake` | LLVM's source, for the runtime it builds |
-| Windows | `cmake/llvm-windows-msvc.cmake` | LLVM's source, for the runtime it builds |
+| macOS | STXlib's `cmake/macos-from-linux.cmake` | its C++ runtime: `--target-runtime`, or LLVM's source to build it |
+| Windows | `cmake/llvm-windows-msvc.cmake` | its C++ runtime: `--target-runtime`, or LLVM's source to build it |
 
 LLVM's source is the release archive: `GUI_FORMS_LLVM_SOURCE_ARCHIVE` names a kept copy, which is
 checked against the pinned SHA-256, and without it `own_runtime.py` downloads it. `--cross` uses
@@ -179,7 +179,20 @@ these files for the host's own platform too, which makes the results of two host
 Windows host builds every target but Linux. A Linux host without the desktop's development
 packages builds its tools from a sysroot: give `--part tools` the same `--sysroot`.
 
-A cross build leaves `runtime/` (macOS and Windows) and `generated.json` in `--work`. The second
+`tools/cross_runtime.py` builds the C++ runtime of a macOS or Windows target by itself, and
+`--target-runtime` links the result. It depends on LLVM's source, the compiler, STXlib, and in
+this repository on `tools/cross_runtime.py`, `tools/own_runtime.py` and the
+`cmake/llvm-windows-msvc*.cmake` files alone, so one build serves every commit that leaves those
+as they are:
+
+```sh
+python3 tools/cross_runtime.py --target macos-arm64 --llvm-bin <llvm>/bin --stxlib <stxlib> --prefix <work>/runtime
+```
+
+Kept in the SDK build's `--work` directory, its paths stay out of the SDK's libraries.
+
+Without `--target-runtime`, a cross build leaves `runtime/` (macOS and Windows) in `--work`. It
+always leaves `generated.json` there, which
 lists the SHA-256 of every header, icon and font pack the host's tools wrote, which must be the
 same on every host.
 
