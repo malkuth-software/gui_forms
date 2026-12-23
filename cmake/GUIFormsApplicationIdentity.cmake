@@ -6,6 +6,7 @@
 #       NAME "<display name>" ID <reverse-DNS identifier>
 #       VERSION <major[.minor[.patch[.build]]]>[-suffix] VENDOR "<vendor>"
 #       ICON <one source image: an .svg file, or a .png of 256 to 4096 pixels>
+#       [ICNS <an .icns made with Apple's iconutil, committed>]
 #       [DESCRIPTION "<one line>"] [COPYRIGHT "<text>"] [WEBSITE https://...]
 #       [CATEGORIES "Graphics;2DGraphics;"] [LINUX_EXEC <command>] [NO_TEST])
 #
@@ -21,7 +22,8 @@
 #   so Explorer, the taskbar and resource editors see and can edit them.
 #   Icons, version information and the manifest are the image's editable
 #   resources; nothing else moves out of the binary.
-# - macOS: <target>.icns (16 to 1024 pixels) in the bundle's Resources and
+# - macOS: <target>.icns (16 to 1024 pixels), or the ICNS file as it is
+#   when one is given, in the bundle's Resources and
 #   the Info.plist keys (CFBundleIconFile, CFBundleIdentifier,
 #   CFBundleName, the two versions, the copyright), through the target's
 #   MACOSX_BUNDLE_* properties and, unless the target names its own
@@ -92,7 +94,7 @@ endfunction()
 
 function(gui_forms_application_identity target)
     cmake_parse_arguments(PARSE_ARGV 1 _gf "NO_TEST"
-                          "NAME;ID;VERSION;VENDOR;ICON;DESCRIPTION;COPYRIGHT;WEBSITE;CATEGORIES;LINUX_EXEC" "")
+                          "NAME;ID;VERSION;VENDOR;ICON;ICNS;DESCRIPTION;COPYRIGHT;WEBSITE;CATEGORIES;LINUX_EXEC" "")
     set(_gf_where "gui_forms_application_identity(${target})")
     if(_gf_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "${_gf_where}: unknown arguments: ${_gf_UNPARSED_ARGUMENTS}")
@@ -151,6 +153,13 @@ function(gui_forms_application_identity target)
     string(TOLOWER "${_gf_icon_extension}" _gf_icon_extension)
     if(NOT _gf_icon_extension STREQUAL ".svg" AND NOT _gf_icon_extension STREQUAL ".png")
         message(FATAL_ERROR "${_gf_where}: ICON is one .svg file or one .png file of 256 pixels or more")
+    endif()
+    set(_gf_given_icns "")
+    if(NOT "${_gf_ICNS}" STREQUAL "")
+        get_filename_component(_gf_given_icns "${_gf_ICNS}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        if(NOT EXISTS "${_gf_given_icns}" OR NOT _gf_given_icns MATCHES "\\.icns$")
+            message(FATAL_ERROR "${_gf_where}: ICNS is an .icns file that exists, not ${_gf_given_icns}")
+        endif()
     endif()
 
     # The tool: the build's own, the SDK's, or a cross build's host one.
@@ -296,11 +305,18 @@ END
             target_link_options(${target} PRIVATE "LINKER:/MANIFEST:NO")
         endif()
     elseif(APPLE)
-        set(_gf_icns "${_gf_dir}/${target}.icns")
-        list(APPEND _gf_outputs "${_gf_icns}")
         # An unbundled run shows the compiled-in icon in the dock.
-        list(APPEND _gf_tool_arguments --icns "${_gf_icns}" --runtime-icon)
-        set_source_files_properties("${_gf_icns}" PROPERTIES GENERATED TRUE MACOSX_PACKAGE_LOCATION Resources)
+        list(APPEND _gf_tool_arguments --runtime-icon)
+        if(_gf_given_icns)
+            set(_gf_icns "${_gf_given_icns}")
+            set_source_files_properties("${_gf_icns}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        else()
+            set(_gf_icns "${_gf_dir}/${target}.icns")
+            list(APPEND _gf_outputs "${_gf_icns}")
+            list(APPEND _gf_tool_arguments --icns "${_gf_icns}")
+            set_source_files_properties("${_gf_icns}" PROPERTIES GENERATED TRUE MACOSX_PACKAGE_LOCATION Resources)
+        endif()
+        get_filename_component(_gf_icns_name "${_gf_icns}" NAME)
         list(APPEND _gf_platform_sources "${_gf_icns}")
         foreach(_gf_field IN ITEMS NAME VENDOR COPYRIGHT ID VERSION)
             _gui_forms_identity_xml(_gf_plist_${_gf_field} "${_gf_${_gf_field}}")
@@ -308,7 +324,7 @@ END
         set_target_properties(${target} PROPERTIES
             MACOSX_BUNDLE_BUNDLE_NAME "${_gf_plist_NAME}"
             MACOSX_BUNDLE_GUI_IDENTIFIER "${_gf_plist_ID}"
-            MACOSX_BUNDLE_ICON_FILE "${target}.icns"
+            MACOSX_BUNDLE_ICON_FILE "${_gf_icns_name}"
             MACOSX_BUNDLE_SHORT_VERSION_STRING "${_gf_numeric}"
             MACOSX_BUNDLE_BUNDLE_VERSION "${_gf_numeric}"
             MACOSX_BUNDLE_LONG_VERSION_STRING "${_gf_plist_VERSION}"
