@@ -46,13 +46,15 @@ C shield opened by such a header closes before the header ends.
 
     python3 -B tools/consumer_shield.py c --root . [--check] \\
         [--include-root DIR ...] [--include-directories-file FILE]
-    python3 -B tools/consumer_shield.py full --root . --output-dir DIR [--check] [...]
+    python3 -B tools/consumer_shield.py full --root . --output-dir DIR [--check] \\
+        [--depfile FILE] [...]
 
 c rewrites the C shield in include/gui_forms/c; with --check it fails when
 the C shield is stale or a handshake header lacks its two include lines.
 full writes the full shield into DIR (the gui_forms directory of a build or
 install tree); with --check it fails when the files in DIR are missing or
-stale, which is how an install of a stale shield fails.
+stale, which is how an install of a stale shield fails. --depfile names
+every header full read, so the build rule knows all of its inputs.
 """
 from __future__ import annotations
 
@@ -99,13 +101,35 @@ def surface_closure(include: Path, roots: list[Path]) -> consumer_macros.Closure
     return consumer_macros.compute_closure(seeds, roots, include)
 
 
-def shield_names(root: Path, extra_roots: list[Path], standard_names: frozenset[str]) -> list[str]:
-    """The full shield's names: every open identifier of the consumer surface, sorted."""
+def full_shield(root: Path, extra_roots: list[Path],
+                standard_names: frozenset[str]) -> tuple[list[str], list[Path]]:
+    """The full shield's names, sorted, and every header read to find them."""
     include: Path = root / 'include'
     roots: list[Path] = [include.resolve()] + extra_roots
     closure: consumer_macros.Closure = surface_closure(include, roots)
     classification: consumer_macros.Classification = consumer_macros.classify(closure.headers, standard_names)
-    return sorted(classification.hostile)
+    return sorted(classification.hostile), sorted(closure.headers)
+
+
+def shield_names(root: Path, extra_roots: list[Path], standard_names: frozenset[str]) -> list[str]:
+    """The full shield's names: every open identifier of the consumer surface, sorted."""
+    return full_shield(root, extra_roots, standard_names)[0]
+
+
+def depfile_path(path: Path) -> str:
+    """A path as a depfile spells it: spaces escaped, $ doubled."""
+    return str(path).replace('\\', '/').replace('$', '$$').replace(' ', '\\ ')
+
+
+def write_depfile(depfile: Path, output: Path, headers: list[Path]) -> None:
+    """Names every header the shield was made from as a prerequisite of its output.
+
+    The build rule reruns when any of them changes, those of the include
+    directories beyond include/gui_forms (STXlib's, stx's) among them.
+    """
+    lines: list[str] = [f'{depfile_path(output)}:'] + [f' {depfile_path(header)}' for header in headers]
+    depfile.parent.mkdir(parents=True, exist_ok=True)
+    depfile.write_text(' \\\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
 
 
 def c_shield_names(root: Path, extra_roots: list[Path], standard_names: frozenset[str]) -> list[str]:
@@ -293,6 +317,7 @@ def main(argument_list: list[str]) -> int:
     parser.add_argument('--include-root', action='append', default=[])
     parser.add_argument('--include-directories-file', type=Path)
     parser.add_argument('--standard-names', type=Path)
+    parser.add_argument('--depfile', type=Path, help='full: write the headers read, as a depfile of the begin header')
     arguments: argparse.Namespace = parser.parse_args(argument_list)
 
     root: Path = arguments.root.resolve()
@@ -302,8 +327,10 @@ def main(argument_list: list[str]) -> int:
     if arguments.command == 'full':
         if arguments.output_dir is None:
             parser.error('full needs --output-dir')
-        names: list[str] = shield_names(root, roots, standard_names)
+        names, headers = full_shield(root, roots, standard_names)
         directory: Path = arguments.output_dir
+        if arguments.depfile is not None and not arguments.check:
+            write_depfile(arguments.depfile, directory / Path(FULL_SHIELD.begin).name, headers)
         expected: dict[Path, str] = {
             directory / Path(FULL_SHIELD.begin).name: render_begin(FULL_SHIELD, names),
             directory / Path(FULL_SHIELD.end).name: render_end(FULL_SHIELD, names),
