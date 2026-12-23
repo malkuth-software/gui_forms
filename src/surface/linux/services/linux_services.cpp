@@ -54,9 +54,11 @@ HostCapabilities with_tray(HostCapabilities capabilities, Display *display) {
 
 // Desktop notifications where the session bus has the freedesktop
 // notification service (asked once per process). A high-integrity build has
-// none (cmake/HighIntegrity.cmake).
+// none (cmake/HighIntegrity.cmake). A guest never asks: the capability is
+// withheld from it (guest_withheld_capabilities), and GLib's first D-Bus
+// connection ignores SIGPIPE for the embedder's whole process.
 HostCapabilities with_notifications(HostCapabilities capabilities) {
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+#if !defined(GUI_FORMS_HIGH_INTEGRITY) && !defined(GUI_FORMS_GUEST_BUILD)
   if (LinuxDesktopNotifications::service_present()) {
         capabilities.available = capabilities.available | HostCapability::desktop_notifications;
     }
