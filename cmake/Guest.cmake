@@ -13,6 +13,9 @@
 #     guest's rectangle (guest_withheld_capabilities), every native dialog
 #     but the file-open chooser (HostServices::show_dialog), and MCP;
 #   - GUI_FORMS_MCP is off (an MCP door is process-wide);
+#   - the C ABI library is not built (GUI_FORMS_BUILD_C_ABI is off): it is a
+#     whole program's GUI.Forms in a shared library of its own, and has no
+#     guest entry;
 #   - every object is position-independent and its symbols hidden (the
 #     guest's, the C++ runtime's inline functions' and STXlib's), so that two
 #     modules holding GUI.Forms in one process share nothing;
@@ -53,6 +56,7 @@ if(GUI_FORMS_GUEST AND NOT GUI_FORMS_GUEST_FUNCTIONS_ONLY)
                             "the cache holds ON")
     endif()
     set(GUI_FORMS_MCP OFF CACHE BOOL "Build the automation and MCP capability" FORCE)
+    set(GUI_FORMS_BUILD_C_ABI OFF CACHE BOOL "Build the C ABI library (cmake/CAbi.cmake)" FORCE)
     add_compile_definitions(GUI_FORMS_GUEST_BUILD=1)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
     set(CMAKE_C_VISIBILITY_PRESET hidden)
