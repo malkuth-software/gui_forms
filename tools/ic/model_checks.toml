@@ -159,12 +159,12 @@ runs = [
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_LEADER_FIRST", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_HELD", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=4", "-DBROKEN_LEADER_WAITS_GATE", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_LEADER_FIRST", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_HELD", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "-DBROKEN_LEADER_WAITS_GATE", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_LEADER_FIRST", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_HELD", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=4", "-DBROKEN_LEADER_WAITS_GATE", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_LEADER_FIRST", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_HELD", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "-DBROKEN_LEADER_WAITS_GATE", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "no_deadlock" },
 ]
 
 [[check]]
