@@ -155,7 +155,11 @@ stxlib)
     cmake -S "$stxlib_source" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="$stxlib_source/cmake/emscripten.cmake" -DSTXLIB_EMSDK="$EMSDK"
     cmake --build "$work/build"
-    ctest --test-dir "$work/build" -j "$jobs" --timeout 300 --output-on-failure
+    # Each entry within 120 s: the one-minute budget, except
+    # conv_regional_axis_canon_<level>_prepare, one whole render of about
+    # 85 s on the web (2.5 to 6.5 s natively) until its transfer is cured;
+    # then 60 s.
+    ctest --test-dir "$work/build" -j "$jobs" --timeout 120 --output-on-failure
     ;;
 paint)
     use_emsdk "${2:?emsdk directory}"
