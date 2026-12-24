@@ -50,5 +50,5 @@ cmake -S gui_forms -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_I
   -DGUI_FORMS_ENABLE_LINUX_HOST="$(on_off LINUX)" \
   $renderer \
   -DGUI_FORMS_TEST_CACHE=ON -DGUI_FORMS_REFERENCE_ARITHMETIC=OFF \
-  -DGUI_FORMS_BUILD_AUDIO=ON "${host_tools[@]}" \
+  -DGUI_FORMS_BUILD_AUDIO=ON ${host_tools[@]+"${host_tools[@]}"} \
   -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package"
