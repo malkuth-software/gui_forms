@@ -104,10 +104,16 @@ def tsan_runtime() -> Path:
 
 def runtime_build_command(runtime: Path, host: str) -> str:
     """The command, run from the workspace root, that builds the TSan runtime variant at runtime."""
-    script: str = 'build_macos_runtimes.py' if host == 'macos' else 'build_linux_runtimes.py'
+    if host == 'macos':
+        # Declaration-built on the Linux build host beside the plain runtime (template_harness
+        # macos_cross.py tsan; owner ruling, 2026-12-23): a Mac links it, never builds it.
+        command: str = ('on the Linux build host, after macos_cross.py prepare: python3 -B '
+                        'template_harness/harness/macos_cross.py tsan --runtime <the plain macOS runtime>, '
+                        f'then bring its .build/sanitizer-runtimes tree here as {runtime}')
+        return command
     work: Path = ROOT / '.build/runtimes-work'
-    command: str = (f'python3 -B template_harness/harness/{script} --sanitizer thread '
-                    f'--work {work} --prefix {runtime} --jobs 6')
+    command = (f'python3 -B template_harness/harness/build_linux_runtimes.py --sanitizer thread '
+               f'--work {work} --prefix {runtime} --jobs 6')
     return command
 
 
