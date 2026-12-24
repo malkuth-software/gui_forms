@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -213,6 +214,21 @@ class TargetTests(unittest.TestCase):
         for target in ("windows-x64", "windows-arm64"):
             for host in ("windows-x64", "windows-arm64"):
                 build_sdk.check_target(target, host)
+
+    def test_the_linux_build_host_builds_macos_and_nothing_else_crosses(self) -> None:
+        # Owner ruling, 2026-12-23: the Linux x64 build host builds every macOS target; no other pair
+        # of hosts and targets crosses, and no Mac builds for Linux.
+        build_sdk.check_target("macos-arm64", "linux-x64")
+        target: str
+        host: str
+        for target, host in (("macos-arm64", "linux-arm64"), ("macos-arm64", "windows-x64"),
+                             ("linux-x64", "macos-arm64"), ("linux-arm64", "linux-x64")):
+            with self.assertRaisesRegex(ValueError, "cross-compile"):
+                build_sdk.check_target(target, host)
+
+    def test_the_native_host_ignores_the_macos_target(self) -> None:
+        with mock.patch.dict(os.environ, {build_sdk.toolkit_configure.MACOS_TARGET_VARIABLE: "arm64"}):
+            self.assertFalse(build_sdk.native_host().startswith("macos-") and sys.platform != "darwin")
 
     def test_the_host_target_is_a_known_platform_here(self) -> None:
         self.assertIn(build_sdk.host_target(), build_sdk.TARGETS + ("macos-x64",))

@@ -24,8 +24,14 @@ template_harness's lockstep build uses it.
 In a source SDK archive the text sources are already in place
 (SDK_MANIFEST.json lists them) and are not fetched; in a Git checkout they
 are fetched as ci_build.py fetches them. --target names the platform to
-build for; only the host's platform is admitted until per-target toolchains
-exist.
+build for: the host's own platform, on a Windows host either Windows target,
+and on a Linux x64 host macos-arm64 (owner ruling, 2026-12-23: the Linux build
+host builds every macOS target and a Mac only runs what it built). That macOS
+build is toolkit_configure's macos_target: STXlib's cmake/macos-from-linux.cmake
+against STXlib's generated declarations, with the runtimes STXMAC_RUNTIMES_PREFIX
+names and the programs of STXMAC_LLVM_BIN; STXLIB_SOURCE, those two and
+GUI_FORMS_LLVM_RUNTIME come from tools/macos_cross.py prepare (or template_harness
+harness/macos_cross.py prepare), and main sets GUI_FORMS_MACOS_TARGET.
 """
 from __future__ import annotations
 
@@ -78,12 +84,23 @@ def host_target() -> str:
     return result
 
 
+def native_host() -> str:
+    """The machine's own platform, whatever GUI_FORMS_MACOS_TARGET says."""
+    environment: dict[str, str] = dict(os.environ)
+    environment.pop(toolkit_configure.MACOS_TARGET_VARIABLE, None)
+    result: str = toolkit_configure.host_label(environment)
+    return result
+
+
 def check_target(target: str, host: str) -> None:
-    """Raise ValueError unless target can be built on host: the host's own platform, or on a Windows host
-    either Windows target (the LLVM 23 toolchain emits both; main names the one chosen)."""
+    """Raise ValueError unless target can be built on host: the host's own platform, on a Windows host
+    either Windows target (the LLVM 23 toolchain emits both; main names the one chosen), or on the Linux
+    x64 build host macos-arm64 (STXlib's cmake/macos-from-linux.cmake)."""
     if target not in TARGETS:
         raise ValueError(f"unknown target {target}; the targets are {', '.join(TARGETS)}")
     if target.startswith("windows-") and host.startswith("windows-"):
+        return
+    if target == "macos-arm64" and host == "linux-x64":
         return
     if target != host:
         raise ValueError(f"cannot build {target} on this {host} host: build_sdk.py builds only for the "
@@ -220,9 +237,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     try:
-        check_target(args.target, host_target())
+        check_target(args.target, native_host())
     except ValueError as error:
         parser.error(str(error))
+    if args.target.startswith("macos-") and native_host().startswith("linux-"):
+        # toolkit_configure.toolchain_options reads the macOS target from here, and refuses the
+        # configure until macos_cross.py prepare has set the cross settings.
+        os.environ[toolkit_configure.MACOS_TARGET_VARIABLE] = args.target.split("-", 1)[1]
+        unset: list[str] = [name for name in toolkit_configure.MACOS_CROSS_SETTINGS if not os.environ.get(name)]
+        if unset:
+            parser.error("a macos-arm64 SDK on the Linux build host needs " + ", ".join(unset)
+                         + " (tools/macos_cross.py prepare)")
     if args.target.startswith("windows-"):
         # The toolchain file and toolkit_configure read the Windows target from here.
         os.environ["GUI_FORMS_WINDOWS_ARCH"] = args.target.split("-", 1)[1]
