@@ -41,7 +41,7 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
   painting into their own rasters meanwhile.
   - An `OffscreenCanvas` on the program's thread was not used: a thread that
     blocks in its own loop never commits its frames.
-  - This is the one written exception to "no GPU" in `AGENTS.md`.
+  - This is the one written exception to "no GPU" in `docs/dev/contributing.md`.
 - **Files.**
   - Opening uses the browser's file chooser, or a drop on the canvas. The
     chosen files are copied into the program's file system under
