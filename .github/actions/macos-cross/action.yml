@@ -1,0 +1,56 @@
+name: macOS from the Linux build host
+description: >-
+  The macos-arm64 cross build's preparation (tools/macos_cross.py; owner ruling, 2026-12-23: the NUC
+  builds every macOS target, GitHub's Macs only run what it built): the Linux x64 build-time tools,
+  STXlib at the commit stx pins, the pinned gf1 ld64.lld for linux-x64 (it fails while unpublished:
+  nothing links with a stock ld64.lld), and STXlib's runtimes from its generated declarations at
+  .build/toolchain/llvm-23.1.7-macos14, from an Actions cache keyed by what they depend on. Sets
+  GUI_FORMS_MACOS_TARGET, STXLIB_SOURCE, STXMAC_RUNTIMES_PREFIX, STXMAC_LLVM_BIN,
+  GUI_FORMS_LLVM_RUNTIME and GUI_FORMS_HOST_TOOLS_DIR for the job's later steps. Run from the
+  workspace root (gui_forms/ beside template_harness/), after the Linux toolchain steps.
+inputs:
+  host-tools-run:
+    description: >-
+      The run whose gui-forms-test-cache-linux-x64 holds the build-time tools (native-linux-x64's
+      test-cache-run); empty builds them here, with the Linux runtime GUI_FORMS_LLVM_RUNTIME names.
+    default: ''
+  jobs:
+    description: Parallel jobs for the runtimes and a host-tools build
+    default: '4'
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      if: inputs.host-tools-run != ''
+      with:
+        github-token: ${{ github.token }}
+        run-id: ${{ inputs.host-tools-run }}
+        name: gui-forms-test-cache-linux-x64
+        path: .ci/host-test-cache
+    - name: The Linux x64 build-time tools
+      shell: bash
+      env:
+        HOST_TOOLS_RUN: ${{ inputs.host-tools-run }}
+      run: |
+        if [ -n "$HOST_TOOLS_RUN" ]; then
+          python gui_forms/tools/macos_cross.py host-tools --archive .ci/host-test-cache/gui_forms_test_cache-linux-x64.tar.gz --github-env
+        else
+          python gui_forms/tools/macos_cross.py host-tools --build --jobs "${{ inputs.jobs }}" --github-env
+        fi
+    - name: Key the macOS runtimes from STXlib's declarations
+      id: key
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        HARNESS_WORKSPACE: ${{ github.workspace }}
+      run: python gui_forms/tools/macos_cross.py key --github-output
+    - uses: actions/cache@v4
+      with:
+        path: .build/toolchain/llvm-23.1.7-macos14
+        key: gui-macos-cross-runtimes-v1-${{ steps.key.outputs.key }}
+    - name: Prepare the macOS cross build
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        HARNESS_WORKSPACE: ${{ github.workspace }}
+      run: python gui_forms/tools/macos_cross.py prepare --runtimes .build/toolchain/llvm-23.1.7-macos14 --jobs "${{ inputs.jobs }}" --github-env
