@@ -31,7 +31,12 @@ build is toolkit_configure's macos_target: STXlib's cmake/macos-from-linux.cmake
 against STXlib's generated declarations, with the runtimes STXMAC_RUNTIMES_PREFIX
 names and the programs of STXMAC_LLVM_BIN; STXLIB_SOURCE, those two and
 GUI_FORMS_LLVM_RUNTIME come from tools/macos_cross.py prepare (or template_harness
-harness/macos_cross.py prepare), and main sets GUI_FORMS_MACOS_TARGET.
+harness/macos_cross.py prepare), and main sets GUI_FORMS_MACOS_TARGET. The
+cross build runs its build-time tools from GUI_FORMS_HOST_TOOLS_DIR
+(cmake/HostTools.cmake); when that is unset they are built first, natively,
+by tools/macos_cross.py host-tools --build with the Linux runtime
+GUI_FORMS_HOST_LLVM_RUNTIME names (template_harness's prepare installs the
+pinned one).
 """
 from __future__ import annotations
 
@@ -191,6 +196,32 @@ def sdk_only_options(target: str, source: Path, work: Path, revision: str) -> li
     return options
 
 
+def host_tools(jobs: int) -> str:
+    """GUI_FORMS_HOST_TOOLS_DIR for a macOS build on the Linux build host: the environment's, else the
+    folders tools/macos_cross.py host-tools --build makes, natively, with the Linux runtime
+    GUI_FORMS_HOST_LLVM_RUNTIME names."""
+    given: str = os.environ.get("GUI_FORMS_HOST_TOOLS_DIR", "")
+    if given:
+        return given
+    runtime: str = os.environ.get("GUI_FORMS_HOST_LLVM_RUNTIME", "")
+    if not runtime:
+        raise RuntimeError("a macOS SDK on the Linux build host needs GUI_FORMS_HOST_TOOLS_DIR, or "
+                           "GUI_FORMS_HOST_LLVM_RUNTIME (the Linux runtime) to build the build-time tools")
+    environment: dict[str, str] = dict(os.environ, GUI_FORMS_LLVM_RUNTIME=runtime)
+    environment.pop(toolkit_configure.MACOS_TARGET_VARIABLE, None)
+    environment.pop("GITHUB_ENV", None)
+    completed: subprocess.CompletedProcess = subprocess.run(
+        [sys.executable, "-B", str(ROOT / "tools" / "macos_cross.py"), "host-tools", "--build", "--jobs", str(jobs)],
+        env=environment, check=True, capture_output=True, text=True)
+    sys.stdout.write(completed.stdout)
+    prefix: str = "macos_cross: GUI_FORMS_HOST_TOOLS_DIR="
+    line: str
+    for line in completed.stdout.splitlines():
+        if line.startswith(prefix):
+            return line[len(prefix):]
+    raise RuntimeError("tools/macos_cross.py host-tools named no GUI_FORMS_HOST_TOOLS_DIR")
+
+
 def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "default",
           stx_prefix: str = "", stx_package_dir: str = "", revision: str = "") -> None:
     """Prepare, configure, build and install target's SDK with features into prefix, using work for the build trees."""
@@ -201,8 +232,11 @@ def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "def
     if not commit:
         print("build_sdk.py: no source revision (not a checkout, no SDK_MANIFEST.json, no --revision): the SDK "
               "gets no docs/api/REVISION", file=sys.stderr, flush=True)
+    cross: list[str] = []
+    if toolkit_configure.macos_target():
+        cross.append("-DGUI_FORMS_HOST_TOOLS_DIR=" + host_tools(jobs))
     toolkit_configure.run(*configure_command(target, ROOT, toolkit, prefix, features, stx_prefix, stx_package_dir),
-                          *sdk_only_options(target, ROOT, work, commit))
+                          *sdk_only_options(target, ROOT, work, commit), *cross)
     toolkit_configure.run("cmake", "--build", toolkit, "--parallel", jobs)
     # Windows: the installed DLLs and programs drop their COFF symbol tables
     # (tools/ci_build.py, build_toolkit).
@@ -257,6 +291,11 @@ def main(argv: list[str] | None = None) -> int:
               args.stx_prefix, args.stx_package_dir, args.revision)
     except subprocess.CalledProcessError as error:
         print(f"build_sdk.py: a step failed: {error}", file=sys.stderr)
+        if error.stdout or error.stderr:
+            print((error.stdout or "") + (error.stderr or ""), file=sys.stderr)
+        return 1
+    except RuntimeError as error:
+        print(f"build_sdk.py: {error}", file=sys.stderr)
         return 1
     return 0
 
