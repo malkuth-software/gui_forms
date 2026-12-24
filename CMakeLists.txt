@@ -274,20 +274,15 @@ include(cmake/LocalizablePlugin.cmake)
 if(MINGW)
     add_link_options(-static)
 endif()
-# Function tracing (stxlib/tracing.hpp): with a compiler that has it, every
-# C++ function of 32 instructions or more, or with a loop, tests one word as
-# it begins and as it leaves, and records both while GUI_FORMS_TRACE=1.
+# Function tracing (stxlib/tracing.hpp): with a compiler that has it and an
+# STXlib built with the trace runtime, every C++ function of 32 instructions
+# or more, or with a loop, tests one word as it begins and as it leaves, and
+# records both while GUI_FORMS_TRACE=1. The targets defined from here on are
+# traced at the end of this file, each with the runtime linked
+# (cmake/FunctionTrace.cmake); the ones defined so far are not.
 option(GUI_FORMS_FUNCTION_TRACE "Build GUI.Forms' functions so that a run can trace them" ON)
-if(GUI_FORMS_FUNCTION_TRACE)
-    include(CheckCXXCompilerFlag)
-    check_cxx_compiler_flag(-fstx-trace GUI_FORMS_COMPILER_TRACES)
-    if(GUI_FORMS_COMPILER_TRACES)
-        add_compile_options($<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-fstx-trace>>)
-        # Reading the trace adds nothing to it.
-        set_source_files_properties(src/core/diagnostics/function_trace/function_trace_summary.cpp PROPERTIES
-            COMPILE_OPTIONS -fno-stx-trace)
-    endif()
-endif()
+include(cmake/FunctionTrace.cmake)
+gui_forms_directory_targets("${CMAKE_CURRENT_SOURCE_DIR}" _gf_untraced_targets)
 # Linker pruning for Release programs and the C ABI library, the modules
 # that ship (one module each, above). Every function and datum gets its own
 # section (ELF and PE; Mach-O's subsections need no flag), and each linked
@@ -4024,6 +4019,20 @@ if(GUI_FORMS_GUEST)
         PUBLIC ${_gf_guest_host} gui_forms_controls gui_forms_skia gui_forms_core GUIForms::Threading
                stxlib::state)
 endif()
+
+# Function tracing (above; cmake/FunctionTrace.cmake): -fstx-trace and the
+# trace runtime, together, for every target defined since the option, then
+# the guard that nothing here is traced without the runtime. Before the test
+# cache's description, which records each target's links as they are now.
+if(GUI_FORMS_FUNCTION_TRACE)
+    gui_forms_trace_targets("${CMAKE_CURRENT_SOURCE_DIR}" EXCEPT ${_gf_untraced_targets} RESULT _gf_traced)
+    if(_gf_traced)
+        # Reading the trace adds nothing to it.
+        set_source_files_properties(src/core/diagnostics/function_trace/function_trace_summary.cpp PROPERTIES
+            COMPILE_OPTIONS -fno-stx-trace)
+    endif()
+endif()
+gui_forms_check_function_trace("${CMAKE_CURRENT_SOURCE_DIR}")
 
 # The test cache's description, after the last target (cmake/TestCache.cmake).
 gui_forms_describe_test_cache()
