@@ -50,7 +50,9 @@ class MacJobsCompileNothingTests(unittest.TestCase):
         for path in sorted(WORKFLOWS.glob('*.yml')):
             for name, job in jobs_of(path.read_text(encoding='utf-8')).items():
                 runs_on: re.Match[str] | None = re.search(r'^    runs-on:\s*(.+)$', job, re.MULTILINE)
-                if runs_on is None or 'macos' not in runs_on.group(1):
+                # A Mac runner's label (macos-15), not the platform name macos-arm64 that
+                # routes a job to the Linux build host.
+                if runs_on is None or re.search(r'macos-\d', runs_on.group(1)) is None:
                     continue
                 found += 1
                 with self.subTest(workflow=path.name, job=name):
