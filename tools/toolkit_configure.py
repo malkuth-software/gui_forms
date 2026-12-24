@@ -31,6 +31,14 @@ HOST_OPTION_NAMES: dict[str, str] = {'WINDOWS': 'windows', 'MACOS': 'macos', 'LI
 FREEBSD_ARCHES: tuple[str, ...] = ('x64', 'arm64')
 FREEBSD_TARGET_VARIABLE: str = 'GUI_FORMS_FREEBSD_TARGET'
 FREEBSD_X11_VARIABLE: str = 'GUI_FORMS_FREEBSD_X11'
+# The macOS target of a build on the Linux build host (owner ruling, 2026-12-23: in CI the NUC builds
+# every macOS target, GitHub's Macs only run what it built), named by GUI_FORMS_MACOS_TARGET: STXlib's
+# cmake/macos-from-linux.cmake from the STXlib checkout STXLIB_SOURCE names (the commit stx pins), with
+# the runtimes STXMAC_RUNTIMES_PREFIX names and the programs of STXMAC_LLVM_BIN (the pinned clang and the
+# gf1 ld64.lld); tools/macos_cross.py prepare sets all four.
+MACOS_ARCHES: tuple[str, ...] = ('arm64',)
+MACOS_TARGET_VARIABLE: str = 'GUI_FORMS_MACOS_TARGET'
+MACOS_CROSS_SETTINGS: tuple[str, ...] = ('STXLIB_SOURCE', 'STXMAC_RUNTIMES_PREFIX', 'STXMAC_LLVM_BIN')
 # The framebuffer host (GUI_FORMS_ENABLE_FRAMEBUFFER_HOST; docs/user/running-on-a-framebuffer.md) on a
 # Linux or FreeBSD build when GUI_FORMS_FRAMEBUFFER=1: off by default, so no CI build carries a host
 # whose programs take the console.
@@ -74,11 +82,23 @@ def freebsd_target(environment: dict[str, str] | None = None) -> str:
     return value
 
 
+def macos_target(environment: dict[str, str] | None = None) -> str:
+    """A macOS build's target on the Linux build host, arm64, or '' for a build for this machine's own
+    system (GUI_FORMS_MACOS_TARGET; cross-compiled only from Linux)."""
+    values: dict[str, str] = dict(os.environ) if environment is None else environment
+    value: str = values.get(MACOS_TARGET_VARIABLE, '').strip().lower()
+    if value and value not in MACOS_ARCHES:
+        raise RuntimeError(f'{MACOS_TARGET_VARIABLE} is arm64, not {value}')
+    return value
+
+
 def host_name(environment: dict[str, str] | None = None) -> str:
     """The host family a build is for, the key of host_options: macos, linux, windows, or freebsd when
-    freebsd_target names one."""
+    freebsd_target names one; macos when macos_target names one."""
     if freebsd_target(environment):
         return 'freebsd'
+    if macos_target(environment):
+        return 'macos'
     systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
     return systems[platform.system()]
 
@@ -90,6 +110,8 @@ def host_label(environment: dict[str, str] | None = None) -> str:
     target: str = freebsd_target(environment)
     if target:
         return 'freebsd-' + target
+    if macos_target(environment):
+        return 'macos-' + macos_target(environment)
     systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
     system: str = systems.get(platform.system(), platform.system().lower())
     if system == 'windows':
@@ -159,7 +181,8 @@ OWN_RUNTIME_SETTINGS: tuple[str, ...] = ('GUI_FORMS_OWN_RUNTIME_SOURCE', 'GUI_FO
 def toolchain_options(source: Path) -> list[str]:
     """The toolchain file and its settings for this host.
 
-    Linux and macOS: cmake/llvm.cmake. FreeBSD (freebsd_target, cross-compiled on Linux):
+    Linux and macOS: cmake/llvm.cmake. macOS from Linux (macos_target): STXlib's
+    cmake/macos-from-linux.cmake with the MACOS_CROSS_SETTINGS. FreeBSD (freebsd_target, cross-compiled on Linux):
     cmake/llvm-freebsd.cmake with GUI_FORMS_FREEBSD_TARGET. Windows: x86_64-pc-windows-msvc or
     aarch64-pc-windows-msvc (GUI_FORMS_WINDOWS_ARCH, windows_arch) with STXlib's runtime (cmake/llvm-windows-msvc.cmake with
     GUI_FORMS_MSVC_RUNTIME=OWN; owner, 2026-11-24: no MinGW, Visual C++
@@ -167,6 +190,18 @@ def toolchain_options(source: Path) -> list[str]:
     prints and sets in the environment. CI (GITHUB_ACTIONS) also writes a
     link map beside every image, which own_runtime.py evidence reads.
     """
+    if macos_target():
+        if platform.system() != 'Linux':
+            raise RuntimeError('a macOS cross build runs on the Linux build host (STXlib cmake/macos-from-linux.cmake)')
+        unset: list[str] = [name for name in MACOS_CROSS_SETTINGS if not os.environ.get(name)]
+        if unset:
+            raise RuntimeError('the macOS cross build needs ' + ', '.join(unset) + ': run tools/macos_cross.py prepare')
+        stxlib: Path = Path(os.environ['STXLIB_SOURCE'])
+        return ['-DCMAKE_TOOLCHAIN_FILE=' + (stxlib / 'cmake/macos-from-linux.cmake').as_posix(),
+                '-DSTXMAC_ARCH=' + macos_target(),
+                '-DSTXMAC_RUNTIMES_PREFIX=' + os.environ['STXMAC_RUNTIMES_PREFIX'],
+                '-DSTXMAC_LLVM_BIN=' + os.environ['STXMAC_LLVM_BIN'],
+                '-DFETCHCONTENT_SOURCE_DIR_STXLIB=' + stxlib.as_posix()]
     target: str = freebsd_target()
     if target:
         if platform.system() != 'Linux':

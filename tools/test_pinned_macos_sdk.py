@@ -6,7 +6,9 @@ harness/test_macos_sdk.py); these checks hold GUI.Forms' side of it in place:
       template_harness checkout beside this one, stops when there is none, passes HARNESS_MACOS_SDK
       (cache, then environment) as the override, forces CMAKE_OSX_SYSROOT and never asks xcrun;
   S2  the SDK installs the module beside the toolchain file on macOS;
-  S3  every macOS CI job names Xcode 16.4 (the macOS 15.5 SDK) in DEVELOPER_DIR;
+  S3  no CI job builds against an Apple SDK any more (owner ruling, 2026-12-23: the Linux build host
+      builds every macOS target from STXlib's declarations; test_macos_cross.py holds that wiring), so
+      no workflow names an Xcode in DEVELOPER_DIR;
   S4  harness.lock pins a harness that has the module (when the harness is beside);
   S5  the module beside this checkout picks the newest MacOSX15.x.sdk and never 26 (cmake -P).
 """
@@ -53,13 +55,14 @@ class InstallTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
-    def test_s3_macos_jobs_name_xcode_16_4(self) -> None:
+    def test_s3_no_ci_job_builds_against_an_apple_sdk(self) -> None:
         name: str
         for name in ('native-platform.yml', 'release.yml', 'native.yml'):
             with self.subTest(workflow=name):
                 text: str = (WORKFLOWS / name).read_text(encoding='utf-8')
-                self.assertIn('DEVELOPER_DIR: ', text)
-                self.assertIn(XCODE, text)
+                self.assertNotIn('DEVELOPER_DIR: ', text)
+                self.assertNotIn(XCODE, text)
+                self.assertNotIn('xcrun --sdk macosx', text)
 
 
 class LockTests(unittest.TestCase):

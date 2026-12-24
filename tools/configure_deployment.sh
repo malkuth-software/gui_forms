@@ -34,6 +34,13 @@ renderer="-DGUI_FORMS_ENABLE_SKIA=ON"
 # The host's toolchain (tools/toolkit_configure.py toolchain_options):
 # cmake/llvm.cmake, or on Windows the own-runtime MSVC target.
 toolchain=$(python gui_forms/tools/toolkit_configure.py toolchain)
+# A cross build (the macOS build on the Linux build host: tools/macos_cross.py) runs the build-time
+# tools of a native build (cmake/HostTools.cmake), whose folders GUI_FORMS_HOST_TOOLS_DIR names. They
+# are no part of any compile command, so the shards' entries still match.
+host_tools=()
+if [ -n "${GUI_FORMS_HOST_TOOLS_DIR:-}" ]; then
+  host_tools=("-DGUI_FORMS_HOST_TOOLS_DIR=$GUI_FORMS_HOST_TOOLS_DIR")
+fi
 # $toolchain and $renderer are word lists, split on purpose.
 # shellcheck disable=SC2086
 cmake -S gui_forms -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib \
@@ -43,5 +50,5 @@ cmake -S gui_forms -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_I
   -DGUI_FORMS_ENABLE_LINUX_HOST="$(on_off LINUX)" \
   $renderer \
   -DGUI_FORMS_TEST_CACHE=ON -DGUI_FORMS_REFERENCE_ARITHMETIC=OFF \
-  -DGUI_FORMS_BUILD_AUDIO=ON \
+  -DGUI_FORMS_BUILD_AUDIO=ON "${host_tools[@]}" \
   -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package"

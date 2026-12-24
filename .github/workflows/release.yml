@@ -37,6 +37,12 @@ on:
         description: Add the compiler caches native.yml's deployment compile shards left (tools/ci_compile_shard.py)
         type: boolean
         default: false
+      host_tools_run:
+        description: >-
+          macos-arm64: the run whose gui-forms-test-cache-linux-x64 holds the build-time tools the
+          cross build runs; empty builds them in the job
+        type: string
+        default: ''
     outputs:
       version:
         value: ${{ jobs.prepare.outputs.version }}
@@ -104,16 +110,22 @@ jobs:
           PUBLISH_REQUESTED: ${{ inputs.publish }}
         run: python3 tools/publication_version.py
       # Every platform, or only the one native.yml asked for.
+      # macos-arm64 builds on the Linux build host (owner ruling, 2026-12-23:
+      # the NUC builds every macOS target): the NUC for a same-repository
+      # event, GitHub's ubuntu-24.04 for a fork's pull request or while
+      # LINUX_X64_RUNNER is unset (.github/actions/macos-cross). The deployment
+      # job runs nothing it builds, so no Mac takes part.
       - name: Choose the platforms
         id: platforms
         env:
           PLATFORM: ${{ inputs.platform }}
+          MACOS_BUILD_RUNNER: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
         run: |
           python3 - <<'EOF'
           import json
           import os
           platforms = [
-              {"runner": "macos-15", "platform": "macos-arm64", "host": "MACOS", "shell": "bash"},
+              {"runner": os.environ["MACOS_BUILD_RUNNER"], "platform": "macos-arm64", "host": "MACOS", "shell": "bash"},
               {"runner": "windows-2022", "platform": "windows-x64", "host": "WINDOWS", "shell": "bash"},
               {"runner": "windows-11-arm", "platform": "windows-arm64", "host": "WINDOWS", "shell": "bash"},
               {"runner": "ubuntu-24.04", "platform": "linux-x64", "host": "LINUX", "shell": "bash"},
@@ -142,9 +154,6 @@ jobs:
     # x64, the rollup 1 push, run 46370624374), 2 to 12 on warm runs.
     timeout-minutes: 50
     env:
-      # macOS builds use the macOS 15 SDK (owner ruling, 2026-12-04); the image's
-      # default Xcode may move to 26, so name Xcode 16.4 (SDK 15.5) explicitly.
-      DEVELOPER_DIR: ${{ startsWith(matrix.runner, 'macos') && '/Applications/Xcode_16.4.app/Contents/Developer' || '' }}
       GUI_FORMS_RUNNER: ${{ matrix.runner }}
       # The Windows target (template_harness harness/windows_target.py), as
       # native-platform.yml sets it: arm64 for windows-arm64, which builds
@@ -281,37 +290,6 @@ jobs:
         id: toolchain
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         uses: ./template_harness/.github/actions/windows-tools
-      # Our own LLVM package (harness/pinned_toolchain.py: llvm-23.1.7-gf1-macos-arm64 from
-      # malkuth-software/toolchain-cache, pinned by SHA-256 in harness/toolchain.lock),
-      # from actions/cache keyed on its SHA-256: fetched only on a miss.
-      - name: Key the pinned toolchain cache
-        id: pinned-toolchain-key
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        run: python3 "template_harness/harness/pinned_toolchain.py" cache-key --host macos-arm64 --cache "$RUNNER_TEMP/pinned-toolchain" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
-        id: pinned-toolchain
-        if: steps.decide.outputs.skip != 'true' && steps.pinned-toolchain-key.outputs.key != ''
-        with:
-          path: ${{ steps.pinned-toolchain-key.outputs.path }}
-          key: ${{ steps.pinned-toolchain-key.outputs.key }}
-      - name: Install macOS dependencies
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        env:
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-        # No lld@23: macOS links run the pinned, patched ld64.lld (below).
-        run: |
-          brew install cmake ninja ccache zstd
-          prefix=$(python3 "template_harness/harness/pinned_toolchain.py" path --host macos-arm64 --cache "$RUNNER_TEMP/pinned-toolchain")
-          echo "$prefix/bin" >> "$GITHUB_PATH"
-          # Upstream clang finds no SDK by itself (Homebrew's had a config file for it);
-          # CMake builds that name one (llvm.cmake: the newest 15.x) override this.
-          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
-      - uses: actions/cache/save@v4
-        if: steps.decide.outputs.skip != 'true' && steps.pinned-toolchain-key.outputs.key != '' && steps.pinned-toolchain.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        with:
-          path: ${{ steps.pinned-toolchain-key.outputs.path }}
-          key: ${{ steps.pinned-toolchain-key.outputs.key }}
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once
       # per runner image; only main saves it (tools/install_linux_ci_packages.sh).
@@ -360,48 +338,10 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: ${{ steps.linux-packages.outputs.cache-primary-key }}
-      # The patched ld64.lld (template_harness harness/toolchain.lock;
-      # docs/patched-linker.md there): an Actions cache keyed by the asset's
-      # SHA-256, then pinned_lld.py, which downloads it from the public
-      # release on a miss and checks it either way. cmake/llvm.cmake finds
-      # it in the same directory (<workspace>/.toolchain/lld/<sha256>).
-      - name: Name the pinned macOS linker
-        id: pinned-lld
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        env:
-          HARNESS_WORKSPACE: ${{ github.workspace }}
-        run: python3 template_harness/harness/pinned_lld.py ci-outputs >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        with:
-          path: ${{ steps.pinned-lld.outputs.directory }}
-          key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}
-      - name: Fetch and verify the pinned macOS linker
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HARNESS_WORKSPACE: ${{ github.workspace }}
-        run: python3 template_harness/harness/pinned_lld.py path
-      - name: Select macOS 14 runtime prefix
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-23.1.7-macos14" >> "$GITHUB_ENV"
       - name: Identify and verify LLVM release compiler
         if: steps.decide.outputs.skip != 'true'
         id: compiler
         run: python gui_forms/tools/compiler_identity.py
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        with:
-          path: .build/toolchain/llvm-23.1.7-macos14
-          key: gui-runtimes-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
-      # The pinned release when template_harness pins one, else a build
-      # (tools/install_macos_runtime.sh).
-      - name: Build minimum-compatible macOS runtimes
-        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
-        run: |
-          sh gui_forms/tools/install_macos_runtime.sh "$GUI_FORMS_LLVM_RUNTIME" "$RUNNER_TEMP/llvm-runtimes"
-          python gui_forms/tools/macos_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
-          python gui_forms/tools/audit_macos_minimum.py "$GUI_FORMS_LLVM_RUNTIME/lib"
       # Linux links the harness's static position-independent C++ runtime
       # (template_harness build_linux_runtimes.py), the same on every
       # distribution; the packages above are only the bootstrap compiler.
@@ -424,6 +364,13 @@ jobs:
             python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
           fi
           python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      # macos-arm64: the cross build's tools, STXlib, the gf1 ld64.lld for linux-x64 and STXlib's
+      # runtimes from its generated declarations, which what ships links (G3 of the 2026-12-23
+      # ruling); GUI_FORMS_LLVM_RUNTIME then names them.
+      - uses: ./gui_forms/.github/actions/macos-cross
+        if: steps.decide.outputs.skip != 'true' && matrix.platform == 'macos-arm64'
+        with:
+          host-tools-run: ${{ inputs.host_tools_run }}
       - name: Configure compiler cache
         if: steps.decide.outputs.skip != 'true'
         run: |
@@ -564,7 +511,7 @@ jobs:
       # __unwind_info (template_harness harness/check_unwind_unique.py); also
       # after a failed build, whose aborts it may explain.
       - name: Check the macOS unwind tables
-        if: ${{ !cancelled() && steps.decide.outputs.skip != 'true' && runner.os == 'macOS' }}
+        if: ${{ !cancelled() && steps.decide.outputs.skip != 'true' && matrix.platform == 'macos-arm64' }}
         run: python3 template_harness/harness/check_unwind_unique.py "$BUILD_DIR"
       - name: Report cache statistics
         if: always() && steps.decide.outputs.skip != 'true'
@@ -696,7 +643,7 @@ jobs:
         if: steps.decide.outputs.skip != 'true'
         run: |
           extra=""
-          if [ "$RUNNER_OS" = macOS ]; then extra="--runtime $GUI_FORMS_LLVM_RUNTIME"; fi
+          if [ "${{ matrix.platform }}" = macos-arm64 ]; then extra="--runtime $GUI_FORMS_LLVM_RUNTIME"; fi
           python gui_forms/tools/package_abi_library.py --platform "${{ matrix.platform }}" --build-dir "$BUILD_DIR" \
             --version "$RELEASE_VERSION" --revision "${{ github.sha }}" --out dist-abi $extra
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

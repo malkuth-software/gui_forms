@@ -13,10 +13,10 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 
 | Host | Target | State |
 |---|---|---|
-| macOS arm64 | macOS arm64 | works |
+| macOS arm64 | macOS arm64 | builds on a Mac |
 | macOS arm64 | Windows x86_64 | compiles |
 | Linux x86_64 | Linux x86_64 | works |
-| Linux x86_64 | macOS arm64 | first proof |
+| Linux x86_64 | macOS arm64 | works, run on a Mac |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
 | Windows arm64 | Windows arm64 | on main |
@@ -29,6 +29,14 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
   requests and on demand
   (`aarch64-pc-windows-msvc` on STXlib's own runtime); no other job waits
   for it.
+- **works, run on a Mac:** CI builds every macOS target on the Linux build
+  host, from STXlib's declarations, and GitHub's hosted macOS 15 runner runs
+  what it built and compiles nothing ([macOS](#macos)). What ships, the SDK,
+  the caches applications inherit and the runtime, is that build.
+- **builds on a Mac:** a Mac builds against Apple's SDK with `cmake/llvm.cmake`.
+  CI's only macOS builds on a Mac are the ones that test that path itself:
+  template_harness's `bootstrap.yml` and its macOS host row. Those stay on
+  GitHub's macOS runners, because building on a Mac is what they prove.
 - **test host:** cross-compiled in CI on the Linux build host and run on a
   FreeBSD test host over ssh; the organization variable `FREEBSD_TEST_HOSTS=1`
   turns the jobs on ([FreeBSD](#freebsd)).
@@ -258,8 +266,12 @@ gives the details.
 
 Every platform builds against LLVM's libc++ 23.1.7.
 
-- **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7, built by the
-  harness for a macOS 14 minimum and named by `GUI_FORMS_LLVM_RUNTIME`.
+- **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7 for a macOS 14
+  minimum, named by `GUI_FORMS_LLVM_RUNTIME`. In CI and in what ships they
+  are STXlib's, built static against its generated declarations on the
+  Linux build host (`tools/macos_cross.py prepare`), with compiler-rt's
+  builtins and its asan, ubsan and tsan runtimes. On a Mac the harness
+  builds them against the SDK.
   When the pinned runtime tree carries `libc++.a` and `libc++abi.a`, the
   C++ runtime is linked statically (`GUI_FORMS_STATIC_CXX_RUNTIME`);
   otherwise a macOS package bundles the LLVM runtime dylibs and nothing
@@ -320,11 +332,12 @@ the API metadata.
 
 ## macOS
 
-GUI.Forms builds macOS programs on a Mac against Apple's SDK. The second
-route, for Linux and Windows hosts, goes through STXlib's own macOS
-declarations, the way Go's toolchain builds for macOS; it stands at its
-first proof ([Hosts and targets](#hosts-and-targets)). It reads no Apple
-file on the build host:
+GUI.Forms builds macOS programs in two ways: on a Mac against Apple's SDK,
+and on Linux and Windows hosts through STXlib's own macOS declarations, the
+way Go's toolchain builds for macOS. CI takes the second route for every
+macOS target. The Linux build host compiles and links, and a hosted Mac runs
+the result ([Hosts and targets](#hosts-and-targets)). The second route reads
+no Apple file on the build host:
 
 - **Declarations.** STXlib's `tools/macos_api` generator runs on a Mac
   against the installed SDK and records facts: constant values, sizes,

@@ -154,7 +154,8 @@ class ShardWiringTests(unittest.TestCase):
 
 
 class DeploymentShardWiringTests(unittest.TestCase):
-    """The macOS deployment shards compile what release.yml's deployment job would."""
+    """The macOS deployment shards compile what release.yml's deployment job would, both on the Linux
+    build host (the macos-cross preparation)."""
 
     def setUp(self) -> None:
         self.shards: str = job_text((WORKFLOWS / 'native.yml').read_text(encoding='utf-8'),
@@ -178,9 +179,8 @@ class DeploymentShardWiringTests(unittest.TestCase):
         setting: str
         for setting in ('CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros,locale',
                         'CCACHE_MAXSIZE=500M', 'run: python gui_forms/tools/compiler_identity.py',
-                        'brew install cmake ninja ccache zstd',
-                        'pinned_toolchain.py" path --host macos-arm64',
-                        'echo "$prefix/bin" >> "$GITHUB_PATH"'):
+                        'sh gui_forms/tools/install_linux_ci_packages.sh programs',
+                        'uses: ./gui_forms/.github/actions/macos-cross'):
             self.assertIn(setting, self.shards)
             self.assertIn(setting, self.deployment)
 
