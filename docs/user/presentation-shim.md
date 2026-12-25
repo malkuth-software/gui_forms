@@ -21,7 +21,9 @@ A host implements one or both of two interfaces:
 
 The macOS, Linux X11 and Windows hosts implement the copy path only. GUI.Forms' own window
 manager implements the direct path over its host's surface, and is the reference: its
-traces define the behavior a platform's trace is compared against.
+traces define the behavior a platform's trace is compared against. The window manager has
+no copy path: a surface it cannot acquire composes nothing, and the frame's damage waits
+for a later turn ([GUI.Forms' window manager](the-window-manager.md#one-frame-in-flight)).
 
 ## A frame
 
@@ -46,9 +48,11 @@ reports.
 ## Refusal, loss and the fallback
 
 A direct path may refuse a buffer (`DirectRefusal`) or lose its buffers, at a present or
-between frames (`notify_lost`). Either way the frame is presented on the copy path at once,
-with the same pixels. After the direct path has shown anything, the copy path writes the
-whole frame, so nothing the direct path showed survives.
+between frames (`notify_lost`). On a host with a copy path, the frame is presented on it at
+once, with the same pixels. After the direct path has shown anything, the copy path writes
+the whole frame, so nothing the direct path showed survives. GUI.Forms' window manager,
+which has no copy path, composes the frame on a later turn instead; the table below is the
+rule for a host with both paths.
 
 | Refusal or event | This frame | Later frames |
 |---|---|---|
@@ -115,8 +119,9 @@ borrowed from acquire to present.
 - **A direct path writes CPU pixels.** It writes into a buffer it is given and never
   obtains or presents a buffer through a graphics API.
 - **A direct path never waits for a buffer.** "No buffer ready" is a `busy` refusal for
-  that frame, never a block on the UI thread. The frame is presented on the copy path at
-  once with the same pixels, and the shim's pause follows.
+  that frame, never a block on the UI thread. Where the host has a copy path, the frame is
+  presented on it at once with the same pixels, and the shim's pause follows; the window
+  manager, which has none, composes the frame on a later turn.
 - **A direct path claims only the contents it knows.** A buffer's age is what the path can
   prove of its contents. An age older than the history kept counts as unknown, and age 0
   writes the whole frame from the raster.

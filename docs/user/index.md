@@ -156,6 +156,8 @@ audio-portaudio
 c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
+the-window-manager
+running-in-a-browser
 running-on-a-framebuffer
 compositor-cooperation
 presentation

@@ -406,7 +406,7 @@ enum class DragPlanFault : std::uint8_t {
     bad_value,
 };
 
-// The tracker's counters (AGENTS.md: structured instrumentation).
+// The tracker's counters (docs/dev/contributing.md: structured instrumentation).
 //   withdrawn: targets withdrawn while dragging; deferred_replans: those
 //     whose replan waited for the next event (withdrawn inside a callback).
 //   scroll_ticks: auto-scroll frames; scroll_steps: frames that scrolled;

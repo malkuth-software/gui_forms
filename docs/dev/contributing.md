@@ -8,8 +8,8 @@ platform assumption crosses a boundary below.
 
 ## Boundaries that are not negotiable
 
-- C++20. Objective-C++ only in the macOS host (`src/surface/macos/`, and the
-  macOS program entry points in `src/host/macos/`). AppKit only under
+- C++20. Objective-C++ only in the macOS host (`src/surface/macos/`); the
+  macOS program entry points are gui_forms_devkit's. AppKit only under
   `src/surface/macos/`. Win32, COM, WIC, MSAA and UIA only under
   `src/surface/windows/`. X11 and Wayland only under `src/surface/linux/`.
   The rest of `src/host/` is platform-neutral host logic.

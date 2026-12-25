@@ -165,7 +165,7 @@ struct ShapePayload final {
 };
 
 // A gradient's stops sampled in linear light, as the painter's shader
-// expands them (interpolate_linear_light, BLENDING_RULE.md section 3): the
+// expands them (interpolate_linear_light; docs/user/generation.md, "Blending"): the
 // stops' offsets, and each span between two stops sampled
 // stx_skia::gradient::ramp_steps + 1 times evenly across it, a
 // premultiplied BGRA8 word each (stx_skia::gradient::Ramp's layout).

@@ -121,6 +121,20 @@ geometry, which can flush pending layout first
 ([Layout](layout.md#coordinates-and-units)). Keep them out of handlers that
 run on every pointer move.
 
+## Scrolling children you arrange
+
+A `ScrollableControl` with an `arrange` of its own, which places its children
+itself, keeps the scroll copy when that arrange:
+
+- calls `arrange_scroll_viewport(client_size, measured_content)` to set the
+  viewport, the bars and the scroll range;
+- places each child at its unscrolled slot plus
+  `scrolled_slot_shift(scroll_position())`.
+
+A scroll step then moves the children's pixels by a copy and repaints only the
+exposed band, as `ScrollableControl::arrange` does. An arrange that never calls
+`arrange_scroll_viewport` repaints the whole viewport on every step.
+
 ## Scrolling content you paint
 
 Derive from `ScrollableControl` and set `auto_scroll`. Then:

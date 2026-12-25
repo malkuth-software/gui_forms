@@ -13,7 +13,8 @@
 
 namespace gui_forms::detail {
 
-// Path clip coverage for the shared composite (BLENDING_RULE.md section 3):
+// Path clip coverage for the shared composite (docs/user/generation.md,
+// "Blending"):
 // a device-space coverage mask that composite_text_coverage and
 // composite_part_raster multiply into their clip coverage
 // (TextCompositeClip::mask), so text and part rasters follow a clip_path

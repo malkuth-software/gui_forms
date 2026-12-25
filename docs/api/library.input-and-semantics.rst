@@ -55,7 +55,7 @@ Types
    * - :cpp:class:`DragTrackerFrame <gui_forms::DragTrackerFrame>`
      - One frame of a session, for preview and finished.
    * - :cpp:class:`DragTrackerStatistics <gui_forms::DragTrackerStatistics>`
-     - The tracker's counters (AGENTS.md: structured instrumentation).
+     - The tracker's counters (docs/dev/contributing.md: structured instrumentation).
    * - :cpp:class:`DragValue <gui_forms::DragValue>`
      - A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
    * - :cpp:class:`FrameRoute <gui_forms::automation::FrameRoute>`
@@ -125,7 +125,7 @@ Types
    * - :cpp:class:`RelativePointerRequest <gui_forms::RelativePointerRequest>`
      - What a request asks for.
    * - :cpp:class:`RelativePointerSnapshot <gui_forms::RelativePointerSnapshot>`
-     - The window's relative pointer state and counters (AGENTS.md: structured instrumentation).
+     - The window's relative pointer state and counters (docs/dev/contributing.md: structured instrumentation).
    * - :cpp:class:`RelativePointerSupport <gui_forms::RelativePointerSupport>`
      - What the window's host can do (from its HostCapabilities; a window with no host derives deltas from the positions it is handed and can do nothing else).
    * - :cpp:class:`SemanticContractFinding <gui_forms::SemanticContractFinding>`
@@ -688,7 +688,7 @@ Types
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
-   The tracker's counters (AGENTS.md: structured instrumentation). withdrawn: targets withdrawn while dragging; deferred_replans: those whose replan waited for the next event (withdrawn inside a callback). scroll_ticks: auto-scroll frames; scroll_steps: frames that scrolled; scroll_stops: frames that applied nothing (the content's end). live_updates: update calls (live sessions only).
+   The tracker's counters (docs/dev/contributing.md: structured instrumentation). withdrawn: targets withdrawn while dragging; deferred_replans: those whose replan waited for the next event (withdrawn inside a callback). scroll_ticks: auto-scroll frames; scroll_steps: frames that scrolled; scroll_stops: frames that applied nothing (the content's end). live_updates: update calls (live sessions only).
 
    .. cpp:member:: std::uint64_t sessions
 
@@ -1853,7 +1853,7 @@ Types
 
    ``#include <gui_forms/events/relative_pointer/relative_pointer.hpp>`` (:src:`source <include/gui_forms/events/relative_pointer/relative_pointer.hpp>`)
 
-   The window's relative pointer state and counters (AGENTS.md: structured instrumentation). samples counts every sample raised; suspensions the times a release region suspended the mode.
+   The window's relative pointer state and counters (docs/dev/contributing.md: structured instrumentation). samples counts every sample raised; suspensions the times a release region suspended the mode.
 
    .. cpp:member:: bool active
 

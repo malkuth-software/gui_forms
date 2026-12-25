@@ -139,7 +139,10 @@ Per present tick, for each registered surface:
    producer's pacer.
 
 A frame publishing alone costs a row copy of the changed rows plus a
-repaint of what sits above it: no describe step and no layout. The live-surface
+repaint of what sits above it: no describe step and no layout. On
+[GUI.Forms' window manager](the-window-manager.md), a frame taken while the
+window has scroll copies waiting widens to the surface's whole visible clip,
+so it costs a copy of that whole area. The live-surface
 counters (`live_frames_presented`, `live_pixels_presented` and the rest)
 are in [Painting and damage](painting-and-damage.md#reading-the-counters).
 

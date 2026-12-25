@@ -278,7 +278,7 @@ enum class FontContext : std::uint8_t {
 // per family per process. Lock-free on the path that changes nothing.
 [[nodiscard]] GUI_FORMS_API FontSpec admit_font(FontSpec font, FontContext context) noexcept;
 
-// Counters (AGENTS.md: structured instrumentation), for the process.
+// Counters (docs/dev/contributing.md: structured instrumentation), for the process.
 //   loads / refused_loads: load_app_font_family's answers;
 //   refused_uses: fonts admit_font changed;
 //   quarantines: families quarantined;
