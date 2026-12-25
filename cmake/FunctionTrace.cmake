@@ -341,7 +341,9 @@ function(gui_forms_check_function_trace directory)
     endforeach()
     if(problems)
         list(JOIN problems "\n  " text)
-        message(FATAL_ERROR "GUI.Forms function trace guard (cmake/FunctionTrace.cmake): code compiled with "
-                            "-fstx-trace must link the trace runtime:\n  ${text}")
+        # The first words are the refusal's marker (gui_forms_tests' function_trace_guard/run.cmake);
+        # no status line of the guard contains "refused".
+        message(FATAL_ERROR "GUI.Forms function trace guard refused this configure (cmake/FunctionTrace.cmake): "
+                            "code compiled with -fstx-trace must link the trace runtime:\n  ${text}")
     endif()
 endfunction()
