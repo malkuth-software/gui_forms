@@ -220,11 +220,6 @@ function(_gui_forms_trace_compiled_traced target output)
     endif()
     get_target_property(source_dir ${target} SOURCE_DIR)
     get_target_property(binary_dir ${target} BINARY_DIR)
-    if(GUI_FORMS_TRACE_GUARD_DEBUG)
-        get_target_property(debug_type ${target} TYPE)
-        message(STATUS "function trace guard debug: ${target} (${debug_type}) SOURCES '${sources}' "
-                       "SOURCE_DIR '${source_dir}' BINARY_DIR '${binary_dir}'")
-    endif()
     foreach(source IN LISTS sources)
         if(source MATCHES "^\\$<TARGET_OBJECTS:([^>]+)>$")
             if(TARGET "${CMAKE_MATCH_1}")
@@ -239,25 +234,17 @@ function(_gui_forms_trace_compiled_traced target output)
         if(source MATCHES "\\$<")
             continue()
         endif()
-        # The source file is looked up under every name it can have: as a path in the target's
-        # source directory and in its binary directory (CMake places a relative, GENERATED source
-        # in the binary directory, so a source-directory path alone can name a different source
-        # file, which holds none of the target's properties), and as SOURCES spells it, where
-        # that spelling means the same file from here (the target is this directory's).
+        # The source file is looked up as a path in the target's source directory and in its
+        # binary directory: a file that exists is the source directory's, while CMake places a
+        # relative GENERATED source in the binary directory, where only that path names the
+        # source file that holds the target's properties.
         cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${source_dir}" OUTPUT_VARIABLE in_source)
         cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${binary_dir}" OUTPUT_VARIABLE in_binary)
         set(names "${in_source}" "${in_binary}")
-        if(source_dir STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-            list(APPEND names "${source}")
-        endif()
         list(REMOVE_DUPLICATES names)
         foreach(name IN LISTS names)
             get_property(source_options SOURCE "${name}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
             get_property(source_flags SOURCE "${name}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_FLAGS)
-            if(GUI_FORMS_TRACE_GUARD_DEBUG)
-                message(STATUS "function trace guard debug: ${target} source '${name}': "
-                               "COMPILE_OPTIONS '${source_options}' COMPILE_FLAGS '${source_flags}'")
-            endif()
             if("${source_options};${source_flags}" MATCHES "-fstx-trace")
                 set(${output} TRUE PARENT_SCOPE)
                 return()
