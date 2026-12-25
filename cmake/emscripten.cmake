@@ -53,6 +53,14 @@ if(NOT _gf_version STREQUAL GUI_FORMS_EMSDK_VERSION)
     message(FATAL_ERROR "GUI.Forms' web host needs emsdk ${GUI_FORMS_EMSDK_VERSION}; ${_gf_emsdk} is ${_gf_version}")
 endif()
 
+# Emscripten makes EMSDK_PYTHON absolute against each emcc's working
+# directory, so a relative value (python3) breaks the nested emcc that fills
+# an empty cache, and every compile check of a dependency then fails
+# silently. Name the interpreter by its full path, or leave the variable unset.
+if(DEFINED ENV{EMSDK_PYTHON} AND NOT "$ENV{EMSDK_PYTHON}" STREQUAL "" AND NOT IS_ABSOLUTE "$ENV{EMSDK_PYTHON}")
+    message(FATAL_ERROR "EMSDK_PYTHON is $ENV{EMSDK_PYTHON}; give its full path (for example /usr/bin/python3) or unset it")
+endif()
+
 # The packages this build links are its own builds, outside the emsdk's
 # sysroot: the stx package (cmake/Stx.cmake, <build>/stx-package) and STXlib
 # inside it, and a consumer's GUIForms. Emscripten's platform file re-roots
