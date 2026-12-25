@@ -2567,7 +2567,7 @@ if(GUI_FORMS_ENABLE_SKIA)
     # GUI.Forms' own window manager for hosts with one surface (owner
     # decision, 2026-11-15): the browser now, a framebuffer appliance later.
     # Portable C++ over the CPU Skia raster; the hosts supply a surface,
-    # input records and a present call (src/host/surface/README.md).
+    # input records and a present call (docs/user/the-window-manager.md).
     add_library(gui_forms_host_surface STATIC
         src/host/surface/compose/surface_compose.cpp
         src/host/surface/desk/surface_desk.cpp

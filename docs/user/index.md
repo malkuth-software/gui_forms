@@ -157,6 +157,7 @@ c-abi-conformance-kit
 hosts-and-capabilities
 native-hosts
 guest-ui
+the-window-manager
 running-on-a-framebuffer
 compositor-cooperation
 presentation

@@ -1,8 +1,7 @@
 # Windows presentation surfaces (handoff item 14, study)
 
 Written in `claude/windows-present-surfaces` (base `checkpoint/2026-11-15-cp32`,
-3c40164eb) for `planning/` on the notes `gui_forms` branch, like
-`BLENDING_RULE.md`. It answers handoff item 14 against the blind-buffer rule in
+3c40164eb) for `planning/` on the notes `gui_forms` branch. It answers handoff item 14 against the blind-buffer rule in
 `desks/coordinator/PRESENTATION_AND_BLENDING_PLAN.md`: GUI.Forms writes CPU
 pixels into a buffer the OS gives it and the OS presents it; it never issues GPU
 commands, compiles shaders, or creates a GPU device or context of its own; every
