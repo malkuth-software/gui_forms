@@ -121,7 +121,8 @@ surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width,
     return view;
 }
 
-surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const surface_detail::SurfaceDeviceRect> damage) {
+surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                             std::span<const surface_detail::SurfaceMove> moves) {
     if (surface_.empty() || present_record.pending.load(std::memory_order_acquire) != 0U) {
         return surface_detail::SurfacePresentResult::failed;
     }
@@ -129,13 +130,22 @@ surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const sur
     present_record.height = height_;
     present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface_.data()));
     present_record.row_bytes = width_ * 4U;
-    static_cast<void>(fill_web_present_rects(present_record, damage));
+    static_cast<void>(fill_web_present(present_record, damage, moves, joined_));
     present_record.pending.store(1U, std::memory_order_release);
     gf_web_js_request_present();
     return surface_detail::SurfacePresentResult::pending;
 }
 
 void WebSurfaceHost::want_frames(bool wanted) { gf_web_js_want_frames(wanted ? 1 : 0); }
+
+presentation::PresentPolicy WebSurfaceHost::presentation_policy() const {
+    // The page applies a present's moves on its texture and uploads only
+    // the exposed bands and the damage, so a scroll copy saves both the
+    // window's paint and the upload. GUI_FORMS_PRESENT adds nothing here.
+    presentation::PresentPolicy policy = SurfaceHost::presentation_policy();
+    policy.host_scroll = true;
+    return policy;
+}
 
 void WebSurfaceHost::set_title(std::string_view title) {
     const std::string text(title);

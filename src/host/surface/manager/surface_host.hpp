@@ -98,9 +98,13 @@ public:
     // Returns null pixels when the host cannot supply it; the manager then
     // composes nothing and tries again on the next turn.
     virtual SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) = 0;
-    // Shows the damaged rectangles of the surface last acquired (at least
-    // one, within it).
-    virtual SurfacePresentResult present(std::span<const SurfaceDeviceRect> damage) = 0;
+    // Shows the surface last acquired: first its `moves`, in order (none
+    // unless host scroll is on), then the damaged rectangles (at least one
+    // rectangle or move, all within it). A move's source and destination
+    // are not among the rectangles: a host that cannot move what it shows
+    // copies each move's destination as one more rectangle.
+    virtual SurfacePresentResult present(std::span<const SurfaceDeviceRect> damage,
+                                         std::span<const SurfaceMove> moves) = 0;
     // Whether the host should post SurfaceInputKind::frame on each display
     // frame (a live surface animates).
     virtual void want_frames(bool wanted) = 0;
@@ -111,8 +115,9 @@ public:
     // owns, which must outlive the run; the default is none.
     [[nodiscard]] virtual presentation::PresentTrace* presentation_trace() noexcept;
     // What the manager may use beyond composing damage: host scroll moves
-    // the surface's pixels for a window's scroll copy. The default reads
-    // GUI_FORMS_PRESENT; a test host turns it on directly.
+    // the surface's pixels for a window's scroll copy, and present carries
+    // the moves. The default reads GUI_FORMS_PRESENT; the browser's host,
+    // whose page moves what it shows, and a test host turn it on directly.
     [[nodiscard]] virtual presentation::PresentPolicy presentation_policy() const;
 
     // The primary window's title (a document title, a terminal's name).

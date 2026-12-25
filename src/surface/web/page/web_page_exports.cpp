@@ -10,6 +10,8 @@
 #include "../../../host/web/input/web_input_rules.hpp"
 #include "../../../core/resources/page_files/content_arrival.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -165,9 +167,16 @@ GF_WEB_EXPORT void gf_web_post_visibility(int hidden) {
     post(std::move(record));
 }
 
-GF_WEB_EXPORT void gf_web_post_presented() {
+// The page drew the surface `age` milliseconds ago (its present's draw, on
+// the page's clock): stamped here on the manager's steady clock, which every
+// thread of the program shares, so the windows are timed by the frames the
+// page showed.
+GF_WEB_EXPORT void gf_web_post_presented(double age) {
     SurfaceInputRecord record;
     record.kind = SurfaceInputKind::presented;
+    const double milliseconds = std::isfinite(age) && age > 0.0 ? std::min(age, 1000.0) : 0.0;
+    const std::chrono::nanoseconds before(static_cast<std::int64_t>(milliseconds * 1.0e6));
+    record.presented_at = std::chrono::steady_clock::now() - before;
     post(std::move(record));
 }
 

@@ -7,14 +7,16 @@
 //
 // The handshake, one present at a time: the window manager composes the
 // damage into the surface (WebSurfaceHost's buffer), the host fills the
-// record (the surface's address, size and damaged device rectangles),
-// stores 1 in `pending` and asks for an animation frame. The main thread,
-// in requestAnimationFrame, uploads each damaged rectangle into its texture
-// (BGRA bytes uploaded as RGBA and swizzled in the shader), draws it, stores
-// 0 in `pending` and posts the presented record. Until then the manager
-// writes no pixel of the surface (SurfacePresentResult::pending), so the
-// main thread reads stable pixels without a copy. The windows keep painting
-// into their own rasters meanwhile.
+// record (the surface's address, size, the moves made in place and the
+// damaged device rectangles), stores 1 in `pending` and asks for an
+// animation frame. The main thread, in requestAnimationFrame, applies each
+// move to its texture (two framebuffer blits through a scratch texture),
+// uploads each damaged rectangle into it (BGRA bytes uploaded as RGBA and
+// swizzled in the shader), draws it, stores 0 in `pending` and posts the
+// presented record with when it drew. Until then the manager writes no
+// pixel of the surface (SurfacePresentResult::pending), so the main thread
+// reads stable pixels without a copy. The windows do not draw while a
+// present is with the page; their damage waits for the next draw.
 //
 // Plain C++ with no Emscripten; the layout is checked on every platform.
 
@@ -25,6 +27,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace gui_forms::host::web_detail {
 
@@ -32,6 +35,9 @@ struct WebPresentFrame final {
     // Rectangles one present uploads at most; the manager unites more into
     // their bounds (surface_device_rects).
     static constexpr std::size_t maximum_rects = 32U;
+    // Moves one present applies at most; a move past them is uploaded as
+    // its destination rectangle instead (the surface already holds it).
+    static constexpr std::size_t maximum_moves = 8U;
 
     // 1 from the program's handing over until the main thread presented.
     std::atomic<std::uint32_t> pending{0U};
@@ -43,15 +49,27 @@ struct WebPresentFrame final {
     std::uint32_t row_bytes{};
     // The live length of `rects`.
     std::uint32_t rect_count{};
-    std::uint32_t reserved0{};
+    // The live length of `moves`.
+    std::uint32_t move_count{};
     std::uint32_t reserved1{};
     // Each damaged rectangle as left, top, right, bottom in device pixels.
     std::array<std::int32_t, maximum_rects * 4U> rects{};
+    // Each move, applied before the rectangles in order, as the source's
+    // left, top, right, bottom and the offset dx, dy, in device pixels.
+    std::array<std::int32_t, maximum_moves * 6U> moves{};
 };
 
 // Fills `frame`'s rectangles from `damage`: at most maximum_rects, the last
 // of them holding the bounds of every rectangle past the limit, so nothing
 // damaged is left out. Returns the count written.
 std::size_t fill_web_present_rects(WebPresentFrame& frame, std::span<const surface_detail::SurfaceDeviceRect> damage) noexcept;
+
+// Fills `frame`'s moves and rectangles: at most maximum_moves moves, each
+// later one's destination joining `damage` as a rectangle, then the
+// rectangles as fill_web_present_rects does. `scratch` holds the joined
+// rectangles (reused). Returns the rectangle count written.
+std::size_t fill_web_present(WebPresentFrame& frame, std::span<const surface_detail::SurfaceDeviceRect> damage,
+                             std::span<const surface_detail::SurfaceMove> moves,
+                             std::vector<surface_detail::SurfaceDeviceRect>& scratch);
 
 } // namespace gui_forms::host::web_detail

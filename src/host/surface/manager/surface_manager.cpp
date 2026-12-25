@@ -6,6 +6,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/resources/page_files/content_arrival.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
@@ -387,7 +388,8 @@ presentation::PresentOutcome SurfaceHostDirectPath::present(std::span<const pres
     // The surface keeps what the manager wrote whatever the host did with
     // it: it holds the frame composed last.
     age_ = 1U;
-    const SurfacePresentResult result = host_.present(rects_);
+    const SurfacePresentResult result = host_.present(rects_, moves_);
+    moves_.clear();
     switch (result) {
     case SurfacePresentResult::presented:
         return presentation::PresentOutcome::presented;
@@ -405,7 +407,10 @@ presentation::PresentOutcome SurfaceHostDirectPath::present(std::span<const pres
 void SurfaceHostDirectPath::release() noexcept {
     view_ = SurfaceView{};
     age_ = 0U;
+    moves_.clear();
 }
+
+void SurfaceHostDirectPath::add_move(SurfaceMove move) { moves_.push_back(move); }
 
 void Wake::operator()() const noexcept {
     if (queue != nullptr) {
@@ -755,6 +760,10 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
         }
     }
     closed = true;
+    // The frame it put in the surface goes with it.
+    drop_present();
+    static_cast<void>(first_show.cancel());
+    first_show_forcing = false;
     const bool was_active = runtime.desk.active() == window_id;
     if (visible) {
         runtime.desk.set_visible(window_id, false);
@@ -876,12 +885,19 @@ void NativeWindow::set_visible(bool shown) {
     }
     runtime.scene_changed();
     if (shown) {
-        // Paint first, then display: the desk composes the layer, and it
-        // takes the keyboard, once its first frame is painted
-        // (first_frame_shown).
+        // Paint first, then display: the desk composes the layer once its
+        // first frame is drawn, and the window takes the keyboard once the
+        // host has taken that frame (first_frame_shown), at most the
+        // ceiling after this request (poll_first_show).
+        // The default ceiling: SurfaceHostOptions carries no program's own.
+        first_show.set_ceiling(std::chrono::duration_cast<FrameInterval>(first_frame_show_ceiling));
+        static_cast<void>(first_show.request_show(FrameClock::now()));
         damage.add({0.0, 0.0, content.width, content.height});
         return;
     }
+    // A wait under way ends: the window was never shown by it.
+    static_cast<void>(first_show.cancel());
+    first_show_forcing = false;
     if (runtime.desk.active() == window_id || active) {
         runtime.activate_topmost();
     }
@@ -1183,15 +1199,22 @@ void NativeWindow::update() {
     for (std::size_t index = 0U; index < pending_copies.size(); ++index) {
         screen.add(pending_copies[index].clip);
     }
-    // A hidden or minimised window keeps its damage until it is shown. A
-    // window waiting for its first frame paints; the desk shows it after.
-    // While the host still reads the last present (a pending present, the
-    // web page's), no window paints: what it painted could not be composed
-    // before the host gives the surface back, and would be painted over by
-    // then. Its damage and copies keep accumulating here, and the turn that
-    // takes the host's presented record paints once and composes in the
-    // same turn. Hosts that present at once never leave a present pending.
-    if (!visible || !runtime.desk.paints(window_id) || screen.empty() || runtime.present_pending_) {
+    // Collected; now the draw, as a native window system calls it only
+    // when it can take a frame (WM_PAINT, drawRect:). A hidden or minimised
+    // window keeps its damage until it is shown. A window waiting for its
+    // first frame draws; the desk shows it after. While the surface cannot
+    // take a frame (the host still reads the last present, or another
+    // surface holds the screen) no window draws: its damage and copies keep
+    // collecting here, and the turn that takes the host's presented record
+    // draws once, over all of it, and composes in the same turn.
+    if (!visible || !runtime.desk.paints(window_id) || screen.empty() || !runtime.surface_free()) {
+        // The live frames taken this turn are not copied: their areas are
+        // owed to the next draw, which paints them from the window.
+        for (std::size_t index = 0U; index < live_regions.size(); ++index) {
+            if (!live_regions[index].empty()) {
+                damage.add(live_regions[index]);
+            }
+        }
         live_frames.clear();
         return;
     }
@@ -1280,23 +1303,65 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     if (regions_taken) {
         live_region_lost = false;
     }
-    // Reported when the raster holds the frame, as the X11 host reports
-    // after XPutImage: the manager composes it into the surface from here.
-    const bool acknowledged = report_presented(receipt, elapsed, copied);
+    // Held until the host takes the surface this frame is composed into
+    // (Runtime::acknowledge_presents), as a native host acknowledges after
+    // its window system has taken the pixels.
+    hold_present(receipt, elapsed, copied);
     if (receipt.absent()) {
         return;
     }
-    if (runtime.desk.frame_painted(window_id)) {
-        first_frame_shown();
-        if (closed) {
-            return;
-        }
+    const std::span<const Rect> held_rects = damage.rectangles();
+    for (std::size_t index = 0U; index < held_rects.size(); ++index) {
+        held_present.painted.push_back(held_rects[index]);
     }
-    const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
-    const bool shown = acknowledged || (lease.surface_epoch == (*receipt.value()).surface_epoch &&
-                                        lease.presented_revision == (*receipt.value()).rendered_revision);
-    if (shown) {
-        damage.clear();
+    // The raster holds the frame: what it painted is no longer owed.
+    damage.clear();
+    first_frame_drawn();
+}
+
+void NativeWindow::first_frame_drawn() {
+    // The desk composes the layer from this turn's compose on; the window
+    // is shown once the host has taken that compose.
+    if (runtime.desk.frame_painted(window_id)) {
+        held_present.first_frame = true;
+    }
+}
+
+void NativeWindow::show_first_frame(const FirstFrameShowStep& step) {
+    gui_forms::detail::log_first_frame_show("surface", step, first_show.snapshot());
+    first_frame_shown();
+}
+
+void NativeWindow::poll_first_show(FrameTime now) {
+    if (closed || !first_show.waiting()) {
+        return;
+    }
+    const FirstFrameShowStep step = first_show.poll(now);
+    if (!step.force_paint) {
+        return;
+    }
+    // The ceiling passed without a first frame: the whole window is
+    // damaged for this turn's draw (end_first_show_force).
+    first_show_forcing = true;
+    damage.add({0.0, 0.0, content.width, content.height});
+}
+
+void NativeWindow::end_first_show_force() {
+    if (!first_show_forcing) {
+        return;
+    }
+    first_show_forcing = false;
+    if (closed || held_present.first_frame) {
+        // Drawn: it shows at the acknowledgement, logged as slow.
+        return;
+    }
+    // Still no frame (the paint failed, or the surface could not take one):
+    // the layer is shown with its backdrop, and the window with it.
+    const FirstFrameShowStep step = first_show.report_forced_paint_failed(FrameClock::now());
+    static_cast<void>(runtime.desk.frame_painted(window_id));
+    runtime.scene_changed();
+    if (step.show) {
+        show_first_frame(step);
     }
 }
 
@@ -1416,8 +1481,8 @@ void NativeWindow::report_live_shown(std::size_t source) {
     }
 }
 
-bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receipt, std::uint64_t elapsed,
-                                    PresentedArea copied) {
+void NativeWindow::hold_present(const stxlib::Optional<PaintReceipt>& receipt, std::uint64_t elapsed,
+                                PresentedArea copied) {
     std::uint64_t live_pixels = 0U;
     std::uint64_t live_frames_copied = 0U;
     for (std::size_t index = 0U; index < live_frame_rectangles.size(); ++index) {
@@ -1430,7 +1495,10 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
     if (live_pixels > copied.device_pixels) {
         live_pixels = copied.device_pixels;
     }
-    bool acknowledged = false;
+    // A frame still held (its present failed, or the surface was refused)
+    // is superseded: this paint's receipt is newer, and the live frames
+    // both copied reach the screen with this one.
+    held_present.held = true;
     std::uint64_t live_elapsed = elapsed;
     if (receipt.present()) {
         PresentedArea retained;
@@ -1442,9 +1510,11 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
                            : static_cast<std::uint64_t>(static_cast<double>(elapsed) *
                                                         static_cast<double>(live_pixels) /
                                                         static_cast<double>(copied.device_pixels));
-        acknowledged = (*entry.model).notify_presented(*receipt.value(), elapsed - live_elapsed, retained);
+        held_present.receipt = receipt;
+        held_present.elapsed = elapsed - live_elapsed;
+        held_present.retained = retained;
     }
-    const std::uint64_t live_duration = live_frames_copied == 0U ? 0U : live_elapsed / live_frames_copied;
+    held_present.live_duration = live_frames_copied == 0U ? 0U : live_elapsed / live_frames_copied;
     for (std::size_t index = 0U; index < live_frame_rectangles.size(); ++index) {
         if (live_frame_rectangles[index] == 0U) {
             continue;
@@ -1452,10 +1522,50 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
         PresentedArea live;
         live.device_pixels = live_frame_pixels[index];
         live.rectangles = live_frame_rectangles[index];
-        (*entry.model).notify_live_presented(live_duration, live);
+        held_present.live.push_back(live);
     }
     live_frame_rectangles.clear();
-    return acknowledged;
+}
+
+void NativeWindow::acknowledge_present() {
+    if (closed || !held_present.held) {
+        return;
+    }
+    HeldPresent held = std::move(held_present);
+    held_present = HeldPresent{};
+    bool acknowledged = false;
+    if (held.receipt.present()) {
+        acknowledged = (*entry.model).notify_presented(*held.receipt.value(), held.elapsed, held.retained);
+    }
+    for (std::size_t index = 0U; index < held.live.size(); ++index) {
+        (*entry.model).notify_live_presented(held.live_duration, held.live[index]);
+    }
+    if (held.receipt.present() && !acknowledged) {
+        // Refused: a receipt the model already counts as presented is
+        // shown; any other (a new surface epoch since the draw) leaves what
+        // it painted to the next draw.
+        const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
+        const bool shown = lease.surface_epoch == (*held.receipt.value()).surface_epoch &&
+                           lease.presented_revision == (*held.receipt.value()).rendered_revision;
+        if (!shown) {
+            for (std::size_t index = 0U; index < held.painted.size(); ++index) {
+                damage.add(held.painted[index]);
+            }
+        }
+    }
+    if (held.first_frame && !closed) {
+        const FirstFrameShowStep step = first_show.report_frame_presented(FrameClock::now());
+        show_first_frame(step);
+    }
+}
+
+void NativeWindow::drop_present() noexcept {
+    // A first frame stays owed: the desk shows the layer already, and the
+    // window is shown at the next acknowledgement.
+    const bool first_frame = held_present.first_frame;
+    held_present = HeldPresent{};
+    held_present.held = first_frame;
+    held_present.first_frame = first_frame;
 }
 
 // ---------------------------------------------------------------------------
@@ -1699,6 +1809,11 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
         if (candidate.closed) {
             continue;
         }
+        // A waiting first show's ceiling is one more wake.
+        const stxlib::Optional<FrameTime> ceiling = candidate.first_show.deadline();
+        if (ceiling.present() && (!deadline.has_value() || *ceiling.value() < *deadline)) {
+            deadline = *ceiling.value();
+        }
         const stxlib::Optional<FrameTime> wake = (*candidate.entry.model).next_wake();
         if (wake.absent()) {
             continue;
@@ -1807,6 +1922,12 @@ void Runtime::step() {
     gui_forms::detail::call_failing_fast("surface.touch_hold", &Runtime::service_touch_holds, *this);
     advance_capsule();
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+    const FrameTime now = FrameClock::now();
+    for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+        (*snapshot[index]).poll_first_show(now);
+    }
+    // Collect every window, and draw those with damage while the surface
+    // can take a frame (NativeWindow::update).
     bool wanted = false;
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         NativeWindow& candidate = *snapshot[index];
@@ -1815,12 +1936,35 @@ void Runtime::step() {
             wanted = true;
         }
     }
+    for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+        (*snapshot[index]).end_first_show_force();
+    }
     if (wanted != frames_wanted_) {
         frames_wanted_ = wanted;
         host.want_frames(wanted);
     }
-    compose();
+    // Compose and present, then acknowledge: a host that took the surface
+    // at once (or a compose that handed it nothing) shows the drawn frames
+    // now; a pending present waits for the presented record; a kept frame
+    // waits for a later present.
+    const ComposeResult composed = compose();
+    if (composed == ComposeResult::presented || composed == ComposeResult::nothing) {
+        acknowledge_presents();
+    }
     place_input();
+}
+
+void Runtime::acknowledge_presents() {
+    const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+    for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+        (*snapshot[index]).acknowledge_present();
+    }
+}
+
+void Runtime::drop_presents() noexcept {
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
+        (*windows[index]).drop_present();
+    }
 }
 
 Rect Runtime::cursor_rect() const noexcept {
@@ -2033,11 +2177,11 @@ void Runtime::build_layers() {
     }
 }
 
-void Runtime::compose() {
+Runtime::ComposeResult Runtime::compose() {
     // While the host reads the last present, or another surface holds the
     // screen, the surface is left alone; the damage waits.
     if (present_pending_ || surface_inactive_) {
-        return;
+        return ComposeResult::kept;
     }
     scrolling_.clear();
     scrolling_damage_.clear();
@@ -2048,15 +2192,17 @@ void Runtime::compose() {
         composed_quads_ = quads_;
         composed_tabs_ = tabs_;
         snap_composed_ = snap_preview_rect();
-        return;
+        return ComposeResult::nothing;
     }
     const std::uint32_t width = device_extent(extent.width, scale);
     const std::uint32_t height = device_extent(extent.height, scale);
     // The surface is the shim's direct path (the reference): acquired and
     // presented through it, so that its trace is the reference trace.
     if (!presenter_) {
-        presenter_ = std::make_unique<presentation::PresentationShim>(
-            nullptr, std::make_unique<SurfaceHostDirectPath>(host), host.presentation_trace());
+        std::unique_ptr<SurfaceHostDirectPath> path = std::make_unique<SurfaceHostDirectPath>(host);
+        direct_path_ = path.get();
+        presenter_ = std::make_unique<presentation::PresentationShim>(nullptr, std::move(path),
+                                                                      host.presentation_trace());
     }
     presentation::DirectWrite acquired =
         (*presenter_).acquire_for_writing(presentation::PresentExtent{width, height});
@@ -2078,7 +2224,7 @@ void Runtime::compose() {
             surface_damage_.add(waiting[index]);
         }
         scene_request_.request();
-        return;
+        return ComposeResult::kept;
     }
     // The grant is the only name of the buffer's pixels: compose writes
     // through it, and present_written consumes it (state-machine audit B7).
@@ -2116,34 +2262,47 @@ void Runtime::compose() {
     for (std::size_t index = 0U; index < device_rects_.size(); ++index) {
         surface_compose(target, device_rects_[index], background, layers_);
     }
-    // The present: what was composed, and every area moved in place (the
-    // screen changed there too).
+    // The present: what was composed, with the moves made in place
+    // (compose_scrolls gave them to the direct path), which the host
+    // applies first; the exposed bands are among the composed rectangles.
     present_rects_.clear();
     for (std::size_t index = 0U; index < device_rects_.size(); ++index) {
         const SurfaceDeviceRect rect = device_rects_[index];
         present_rects_.push_back(presentation::PresentRect{rect.left, rect.top, rect.right, rect.bottom});
     }
-    for (std::size_t index = 0U; index < moved_areas_.size(); ++index) {
-        const SurfaceDeviceRect rect = moved_areas_[index];
-        present_rects_.push_back(presentation::PresentRect{rect.left, rect.top, rect.right, rect.bottom});
+    if (present_rects_.empty()) {
+        // A present reaches the host only with a rectangle: moves that
+        // exposed nothing are shown as their areas.
+        for (std::size_t index = 0U; index < moved_areas_.size(); ++index) {
+            const SurfaceDeviceRect rect = moved_areas_[index];
+            present_rects_.push_back(presentation::PresentRect{rect.left, rect.top, rect.right, rect.bottom});
+        }
     }
     // Nothing to show ends the grant unpresented (present_written with no
     // rectangle does not reach the host).
     const presentation::PresentOutcome outcome = (*presenter_).present_written(std::move(grant), present_rects_);
+    if (direct_path_ != nullptr) {
+        (*direct_path_).clear_moves();
+    }
     if (present_rects_.empty()) {
         surface_damage_.clear();
-        return;
+        return ComposeResult::nothing;
     }
+    ComposeResult result = ComposeResult::kept;
     switch (outcome) {
     case presentation::PresentOutcome::presented:
         surface_damage_.clear();
+        result = ComposeResult::presented;
         break;
     case presentation::PresentOutcome::pending:
         surface_damage_.clear();
         present_pending_ = true;
+        result = ComposeResult::pending;
         break;
     case presentation::PresentOutcome::inactive:
         surface_inactive_ = true;
+        // What was composed waits, with the areas moved in place, for the
+        // activation record's whole compose.
         break;
     case presentation::PresentOutcome::failed:
     case presentation::PresentOutcome::lost:
@@ -2159,6 +2318,7 @@ void Runtime::compose() {
         scene_request_.request();
         break;
     }
+    return result;
 }
 
 void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
@@ -2222,6 +2382,16 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
             moved = result.moved;
             if (moved) {
                 moved_areas_.push_back(area);
+                // The host moves what it shows the same way, before the
+                // present's rectangles.
+                if (direct_path_ != nullptr && result.plan.moves()) {
+                    const presentation::PresentRect from = result.plan.source;
+                    SurfaceMove move{};
+                    move.source = SurfaceDeviceRect{from.left, from.top, from.right, from.bottom};
+                    move.dx = result.plan.destination.left - from.left;
+                    move.dy = result.plan.destination.top - from.top;
+                    (*direct_path_).add_move(move);
+                }
                 for (const presentation::PresentRect exposed : result.plan.exposed) {
                     surface_damage_.add(Rect{static_cast<double>(exposed.left) / scale,
                                              static_cast<double>(exposed.top) / scale,
@@ -2341,24 +2511,62 @@ void Runtime::handle(SurfaceInputRecord& record) {
         }
         break;
     }
-    case SurfaceInputKind::presented:
+    case SurfaceInputKind::presented: {
+        // The host took the surface: the frames drawn into it are shown
+        // (their receipts are acknowledged), and this turn draws and
+        // composes the next one (records are handled before the draw).
+        const bool pending = present_pending_;
         present_pending_ = false;
         if (presenter_) {
             (*presenter_).notify_released();
         }
+        if (pending) {
+            acknowledge_presents();
+        }
+        // When the host drew it is each window's presentation completion:
+        // the estimator measures the display's period and phase from them
+        // (SurfaceRoot::note_presentation_completed), so easing follows the
+        // frames the host showed.
+        if (record.presented_at != std::chrono::steady_clock::time_point{}) {
+            present_times_ = true;
+            const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+            for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+                NativeWindow& candidate = *snapshot[index];
+                if (candidate.closed || !candidate.entry.model) {
+                    continue;
+                }
+                static_cast<void>((*candidate.entry.model).note_presentation_completed(record.presented_at));
+            }
+        }
         break;
+    }
     case SurfaceInputKind::activation:
         surface_inactive_ = !record.down;
         if (record.down) {
             damage_surface();
+            break;
         }
+        // The surface is given up (another surface holds the screen, the
+        // browser lost its context): no present it held comes back, so
+        // none is waited for, and the frames in it are forgotten. The
+        // windows' damage collects until the activation record composes
+        // everything again.
+        present_pending_ = false;
+        if (presenter_) {
+            (*presenter_).notify_released();
+        }
+        drop_presents();
         break;
     case SurfaceInputKind::frame: {
-        // The turn's update follows: live surfaces sample. The host reports
-        // no display timing, so the frames' arrival times are each window's
+        // The turn's update follows: live surfaces sample. A host whose
+        // presented records say when it drew is timed by those (presented);
+        // otherwise the frames' arrival times are each window's
         // presentation completions: the estimator measures the display's
         // period and phase from them (SurfaceRoot::
         // note_presentation_completed), on its own thread.
+        if (present_times_) {
+            break;
+        }
         const FrameTime arrived = FrameClock::now();
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
         for (std::size_t index = 0U; index < snapshot.size(); ++index) {

@@ -32,6 +32,17 @@ struct SurfaceDeviceRect final {
     }
 };
 
+// The surface's pixels a present moved in place (a window's scroll copy
+// under host scroll): `source`, in device pixels, now lies `dx`, `dy` away.
+// The surface already holds the moved pixels; a host that keeps its own copy
+// of what it shows moves that copy the same way, before the present's
+// rectangles, so it need not copy the moved area again.
+struct SurfaceMove final {
+    SurfaceDeviceRect source{};
+    std::int32_t dx{};
+    std::int32_t dy{};
+};
+
 // The device rectangles of logical damage `rects` at `scale` on a surface
 // of `width` by `height` pixels: each scaled, aligned outward to whole
 // pixels, clipped to the surface and dropped when empty or not finite. When

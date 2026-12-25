@@ -218,7 +218,8 @@ public:
     surface_detail::SurfaceHostStart start() override;
     [[nodiscard]] surface_detail::SurfaceInputQueue& input() noexcept override { return queue_; }
     surface_detail::SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) override;
-    surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage) override;
+    surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                 std::span<const surface_detail::SurfaceMove> moves) override;
     void want_frames(bool wanted) override;
     void set_title(std::string_view title) override { static_cast<void>(title); }
     void set_cursor(CursorKind cursor) override { static_cast<void>(cursor); }
@@ -278,6 +279,8 @@ private:
     std::uint32_t view_width_{};
     std::uint32_t view_height_{};
     stx::Array<stxlib::SurfaceRect, present_rects_max> rects_{};
+    // A present's rectangles with its moves' destinations (reused).
+    std::vector<surface_detail::SurfaceDeviceRect> joined_{};
     bool present_failure_reported_{};
 
     // The input thread only: the touch contacts down.
@@ -342,7 +345,17 @@ surface_detail::SurfaceView FramebufferSurfaceHost::acquire_surface(const std::u
 }
 
 surface_detail::SurfacePresentResult FramebufferSurfaceHost::present(
-    const std::span<const surface_detail::SurfaceDeviceRect> damage) {
+    const std::span<const surface_detail::SurfaceDeviceRect> damage,
+    const std::span<const surface_detail::SurfaceMove> moves) {
+    // A framebuffer has no move (reading video memory back costs more than
+    // writing it): the surface in memory already holds the moved pixels, so
+    // each move's destination is copied as one more rectangle.
+    joined_.assign(damage.begin(), damage.end());
+    for (const surface_detail::SurfaceMove& move : moves) {
+        joined_.push_back(surface_detail::SurfaceDeviceRect{move.source.left + move.dx, move.source.top + move.dy,
+                                                            move.source.right + move.dx,
+                                                            move.source.bottom + move.dy});
+    }
     // Each rectangle clipped to the acquired view; past the room, the
     // bounds of them all.
     const std::span<stxlib::SurfaceRect> rects(rects_.data(), rects_.size());
@@ -351,7 +364,7 @@ surface_detail::SurfacePresentResult FramebufferSurfaceHost::present(
     stxlib::u32 top = view_height_;
     stxlib::u32 right = 0U;
     stxlib::u32 bottom = 0U;
-    for (const surface_detail::SurfaceDeviceRect& rect : damage) {
+    for (const surface_detail::SurfaceDeviceRect& rect : joined_) {
         const std::int32_t clipped_left = std::max(rect.left, 0);
         const std::int32_t clipped_top = std::max(rect.top, 0);
         const std::int32_t clipped_right = std::min(rect.right, static_cast<std::int32_t>(view_width_));

@@ -44,8 +44,18 @@ addToLibrary({
     persistAgain: false,
     scratch: null,
     copyUploads: false,
-    // web_present.hpp offsets (bytes).
+    // web_present.hpp offsets (bytes): the move count's, the rectangles'
+    // and the moves' (after 32 rectangles of 16 bytes).
+    MOVE_COUNT: 24,
     RECTS: 32,
+    MOVES: 32 + 32 * 16,
+    // The moves' scratch texture and the two framebuffers that blit
+    // through it (applyMove).
+    moveTexture: null,
+    moveWidth: 0,
+    moveHeight: 0,
+    readFramebuffer: null,
+    drawFramebuffer: null,
 
     // gui_forms::Modifier bits: shift 1, control 2, alt 4, meta 8.
     modifiers(event) {
@@ -327,7 +337,18 @@ addToLibrary({
       // WebGL refuses views of a SharedArrayBuffer in some browsers: those
       // uploads go through an ordinary scratch copy.
       GFWeb.copyUploads = typeof SharedArrayBuffer !== 'undefined' && HEAPU8.buffer instanceof SharedArrayBuffer;
-      GFWeb.canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+      GFWeb.readFramebuffer = gl.createFramebuffer();
+      GFWeb.drawFramebuffer = gl.createFramebuffer();
+      GFWeb.moveTexture = null;
+      GFWeb.moveWidth = 0;
+      GFWeb.moveHeight = 0;
+      // A lost context gives up the surface: the program waits for no
+      // present it held (activation 0), and composes everything again when
+      // the context is back (activation 1).
+      GFWeb.canvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        _gf_web_post_activation(0);
+      });
       GFWeb.canvas.addEventListener('webglcontextrestored', () => {
         GFWeb.texture = null;
         GFWeb.setUpGl();
@@ -365,6 +386,40 @@ addToLibrary({
       gl.texSubImage2D(gl.TEXTURE_2D, 0, left, top, width, height, gl.RGBA, gl.UNSIGNED_BYTE, scratch, 0);
     },
 
+    // Moves the texture's pixels at left, top, right, bottom by dx, dy, as
+    // the program moved them in the surface. WebGL2 forbids a blit within
+    // one texture, so the source goes to the scratch texture and back.
+    applyMove(left, top, right, bottom, dx, dy) {
+      const gl = GFWeb.gl;
+      const width = right - left;
+      const height = bottom - top;
+      if (width <= 0 || height <= 0) return;
+      if (!GFWeb.moveTexture || GFWeb.moveWidth < width || GFWeb.moveHeight < height) {
+        if (GFWeb.moveTexture) gl.deleteTexture(GFWeb.moveTexture);
+        const scratchWidth = Math.max(width, GFWeb.moveWidth);
+        const scratchHeight = Math.max(height, GFWeb.moveHeight);
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, scratchWidth, scratchHeight);
+        GFWeb.moveTexture = texture;
+        GFWeb.moveWidth = scratchWidth;
+        GFWeb.moveHeight = scratchHeight;
+      }
+      const read = GFWeb.readFramebuffer;
+      const draw = GFWeb.drawFramebuffer;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
+      gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GFWeb.texture, 0);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, draw);
+      gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GFWeb.moveTexture, 0);
+      gl.blitFramebuffer(left, top, right, bottom, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GFWeb.moveTexture, 0);
+      gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GFWeb.texture, 0);
+      gl.blitFramebuffer(0, 0, width, height, left + dx, top + dy, right + dx, bottom + dy, gl.COLOR_BUFFER_BIT,
+                         gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    },
+
     present() {
       GFWeb.presentScheduled = false;
       const base = GFWeb.frame;
@@ -376,6 +431,7 @@ addToLibrary({
       const pixels = HEAPU32[word + 3];
       const rowBytes = HEAPU32[word + 4];
       const rectCount = HEAPU32[word + 5];
+      const moveCount = HEAPU32[word + (GFWeb.MOVE_COUNT >> 2)];
       if (GFWeb.canvas.width !== width) GFWeb.canvas.width = width;
       if (GFWeb.canvas.height !== height) GFWeb.canvas.height = height;
       let whole = false;
@@ -396,6 +452,12 @@ addToLibrary({
       if (whole) {
         GFWeb.upload(GFWeb.texture, pixels, rowBytes, 0, 0, width, height);
       } else {
+        // The moves first, in order, on what the texture shows; then only
+        // the exposed bands and the damage are uploaded.
+        for (let move = 0; move < moveCount; ++move) {
+          const m = (base + GFWeb.MOVES) / 4 + move * 6;
+          GFWeb.applyMove(HEAP32[m], HEAP32[m + 1], HEAP32[m + 2], HEAP32[m + 3], HEAP32[m + 4], HEAP32[m + 5]);
+        }
         for (let rect = 0; rect < rectCount; ++rect) {
           const r = (base + GFWeb.RECTS) / 4 + rect * 4;
           GFWeb.upload(GFWeb.texture, pixels, rowBytes, HEAP32[r], HEAP32[r + 1], HEAP32[r + 2], HEAP32[r + 3]);
@@ -410,15 +472,19 @@ addToLibrary({
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, GFWeb.texture);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      const drawn = performance.now();
       Atomics.store(HEAPU32, base >> 2, 0);
-      _gf_web_post_presented();
+      // The program stamps the record on its own clock, less this age.
+      _gf_web_post_presented(performance.now() - drawn);
     },
 
     tick(time) {
       GFWeb.presentScheduled = false;
       GFWeb.present();
       if (GFWeb.framesWanted) {
-        _gf_web_post_frame(time);
+        // No frame record while a frame is in flight: the program draws
+        // nothing until the presented record, which wakes it already.
+        if (Atomics.load(HEAPU32, GFWeb.frame >> 2) !== 1) _gf_web_post_frame(time);
         GFWeb.schedule();
       }
     },
@@ -659,6 +725,9 @@ addToLibrary({
     HEAPF64[width >> 3] = Math.max(1, box.width);
     HEAPF64[height >> 3] = Math.max(1, box.height);
     HEAPF64[scale >> 3] = window.devicePixelRatio || 1;
+    // The starting visibility, before any other record: a page that loads
+    // hidden is occluded from the program's first turn.
+    _gf_web_post_visibility(document.hidden ? 1 : 0);
     if (document.hasFocus()) GFWeb.input.focus({ preventScroll: true });
   },
 

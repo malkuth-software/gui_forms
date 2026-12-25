@@ -18,8 +18,11 @@ static_assert(offsetof(WebPresentFrame, height) == 8U);
 static_assert(offsetof(WebPresentFrame, pixels) == 12U);
 static_assert(offsetof(WebPresentFrame, row_bytes) == 16U);
 static_assert(offsetof(WebPresentFrame, rect_count) == 20U);
+static_assert(offsetof(WebPresentFrame, move_count) == 24U);
 static_assert(offsetof(WebPresentFrame, rects) == 32U);
-static_assert(sizeof(WebPresentFrame) == 32U + 16U * WebPresentFrame::maximum_rects);
+static_assert(offsetof(WebPresentFrame, moves) == 32U + 16U * WebPresentFrame::maximum_rects);
+static_assert(sizeof(WebPresentFrame) ==
+              32U + 16U * WebPresentFrame::maximum_rects + 24U * WebPresentFrame::maximum_moves);
 
 std::size_t fill_web_present_rects(WebPresentFrame& frame,
                                    std::span<const surface_detail::SurfaceDeviceRect> damage) noexcept {
@@ -46,6 +49,37 @@ std::size_t fill_web_present_rects(WebPresentFrame& frame,
         }
     }
     frame.rect_count = static_cast<std::uint32_t>(count);
+    return count;
+}
+
+std::size_t fill_web_present(WebPresentFrame& frame, std::span<const surface_detail::SurfaceDeviceRect> damage,
+                             std::span<const surface_detail::SurfaceMove> moves,
+                             std::vector<surface_detail::SurfaceDeviceRect>& scratch) {
+    const std::size_t kept = std::min(moves.size(), WebPresentFrame::maximum_moves);
+    for (std::size_t index = 0U; index < kept; ++index) {
+        const surface_detail::SurfaceMove& move = moves[index];
+        frame.moves[index * 6U] = move.source.left;
+        frame.moves[index * 6U + 1U] = move.source.top;
+        frame.moves[index * 6U + 2U] = move.source.right;
+        frame.moves[index * 6U + 3U] = move.source.bottom;
+        frame.moves[index * 6U + 4U] = move.dx;
+        frame.moves[index * 6U + 5U] = move.dy;
+    }
+    frame.move_count = static_cast<std::uint32_t>(kept);
+    if (moves.size() == kept) {
+        return fill_web_present_rects(frame, damage);
+    }
+    // The moves past the record's: the surface holds what they moved, so
+    // their destinations are uploaded. They follow every kept move, whose
+    // sources the page reads before any upload, so the order holds.
+    scratch.assign(damage.begin(), damage.end());
+    for (std::size_t index = kept; index < moves.size(); ++index) {
+        const surface_detail::SurfaceMove& move = moves[index];
+        scratch.push_back(surface_detail::SurfaceDeviceRect{move.source.left + move.dx, move.source.top + move.dy,
+                                                            move.source.right + move.dx,
+                                                            move.source.bottom + move.dy});
+    }
+    const std::size_t count = fill_web_present_rects(frame, scratch);
     return count;
 }
 

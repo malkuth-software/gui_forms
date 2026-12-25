@@ -98,8 +98,11 @@ public:
     surface_detail::SurfaceHostStart start() override;
     [[nodiscard]] surface_detail::SurfaceInputQueue& input() noexcept override { return web_input_queue(); }
     surface_detail::SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) override;
-    surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage) override;
+    surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                 std::span<const surface_detail::SurfaceMove> moves) override;
     void want_frames(bool wanted) override;
+    // Host scroll on: the page moves what it shows (web_present.hpp).
+    [[nodiscard]] presentation::PresentPolicy presentation_policy() const override;
     void set_title(std::string_view title) override;
     void set_cursor(CursorKind cursor) override;
     void pointer_capture(bool captured) override;
@@ -118,6 +121,8 @@ private:
     // never while the page holds a present (the manager does not acquire
     // then).
     std::vector<std::uint8_t> surface_;
+    // A present's rectangles with the moves past the record's (reused).
+    std::vector<surface_detail::SurfaceDeviceRect> joined_;
     std::uint32_t width_{};
     std::uint32_t height_{};
 };

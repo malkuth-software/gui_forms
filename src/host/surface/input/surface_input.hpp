@@ -53,8 +53,11 @@ enum class SurfaceInputKind : std::uint8_t {
     focus,
     // The surface was hidden (`down` true) or shown again.
     visibility,
-    // The last present was completed: composing may resume (a host whose
-    // present returned SurfacePresentResult::pending).
+    // The last present was completed: the host has taken the surface, the
+    // windows' frames in it count as shown, and composing may resume (a
+    // host whose present returned SurfacePresentResult::pending).
+    // `presented_at` is when the host drew it, on the manager's steady
+    // clock, or the clock's epoch when the host does not say.
     presented,
     // The surface is on screen again (`down` true) after another surface
     // held it, and every pixel is composed again (STXlib's
@@ -134,6 +137,8 @@ struct SurfaceInputRecord final {
     std::uint64_t sequence{};
     // touch: the contact's identity while it lasts.
     std::uint32_t contact{};
+    // presented: when the host drew the surface (its epoch for none).
+    std::chrono::steady_clock::time_point presented_at{};
 };
 
 class SurfaceInputQueue final {
