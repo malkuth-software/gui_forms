@@ -31,6 +31,20 @@ std::size_t fill_web_present_rects(WebPresentFrame& frame,
         frame.rects[index * 4U + 2U] = rect.right;
         frame.rects[index * 4U + 3U] = rect.bottom;
     }
+    // More rectangles than the record holds (the composed rectangles and
+    // the areas a host scroll moved together) are never dropped: the last
+    // slot holds the bounds of it and every one past it, so the page
+    // uploads all that changed and no stale area stays on screen.
+    if (damage.size() > count && count > 0U) {
+        const std::size_t last = (count - 1U) * 4U;
+        for (std::size_t index = count; index < damage.size(); ++index) {
+            const surface_detail::SurfaceDeviceRect& rect = damage[index];
+            frame.rects[last] = std::min(frame.rects[last], rect.left);
+            frame.rects[last + 1U] = std::min(frame.rects[last + 1U], rect.top);
+            frame.rects[last + 2U] = std::max(frame.rects[last + 2U], rect.right);
+            frame.rects[last + 3U] = std::max(frame.rects[last + 3U], rect.bottom);
+        }
+    }
     frame.rect_count = static_cast<std::uint32_t>(count);
     return count;
 }

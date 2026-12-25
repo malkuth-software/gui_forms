@@ -49,8 +49,9 @@ struct WebPresentFrame final {
     std::array<std::int32_t, maximum_rects * 4U> rects{};
 };
 
-// Fills `frame`'s rectangles from `damage` (at most maximum_rects, the rest
-// dropped: the manager never hands more). Returns the count written.
+// Fills `frame`'s rectangles from `damage`: at most maximum_rects, the last
+// of them holding the bounds of every rectangle past the limit, so nothing
+// damaged is left out. Returns the count written.
 std::size_t fill_web_present_rects(WebPresentFrame& frame, std::span<const surface_detail::SurfaceDeviceRect> damage) noexcept;
 
 } // namespace gui_forms::host::web_detail

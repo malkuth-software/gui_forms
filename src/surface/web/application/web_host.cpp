@@ -105,7 +105,13 @@ surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width,
         return view;
     }
     const std::size_t bytes = static_cast<std::size_t>(wanted);
-    surface_.assign(bytes, 0U);
+    // Kept across presents: a compose writes only its rectangles, and the
+    // page uploads only those, so clearing the whole buffer each frame (12
+    // MB at 1024x768 and a scale of 2) bought nothing. A new size starts
+    // clear.
+    if (surface_.size() != bytes) {
+        surface_.assign(bytes, 0U);
+    }
     width_ = width;
     height_ = height;
     view.pixels = surface_.data();

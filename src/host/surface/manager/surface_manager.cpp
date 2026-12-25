@@ -1185,7 +1185,13 @@ void NativeWindow::update() {
     }
     // A hidden or minimised window keeps its damage until it is shown. A
     // window waiting for its first frame paints; the desk shows it after.
-    if (!visible || !runtime.desk.paints(window_id) || screen.empty()) {
+    // While the host still reads the last present (a pending present, the
+    // web page's), no window paints: what it painted could not be composed
+    // before the host gives the surface back, and would be painted over by
+    // then. Its damage and copies keep accumulating here, and the turn that
+    // takes the host's presented record paints once and composes in the
+    // same turn. Hosts that present at once never leave a present pending.
+    if (!visible || !runtime.desk.paints(window_id) || screen.empty() || runtime.present_pending_) {
         live_frames.clear();
         return;
     }
@@ -1685,7 +1691,12 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     }
     immediate = work && !present_pending_ && !surface_inactive_;
     std::optional<std::chrono::steady_clock::time_point> deadline{};
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
+    // While a present is pending the windows do not paint (NativeWindow::
+    // update), so their frame deadlines would wake turns that paint
+    // nothing: the turn waits for the host's presented record (or input,
+    // a touch hold, the capsule) instead, and the windows' due work runs
+    // in that turn, before its one paint.
+    for (std::size_t index = 0U; index < windows.size() && !present_pending_; ++index) {
         const NativeWindow& candidate = *windows[index];
         if (candidate.closed) {
             continue;
