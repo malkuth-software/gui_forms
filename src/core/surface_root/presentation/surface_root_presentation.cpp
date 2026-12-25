@@ -1112,7 +1112,47 @@ PaintLeaseSnapshot SurfaceRoot::paint_lease_snapshot() const noexcept {
             frame_.reentrant_paint_requests_deferred, frame_.paint_wakes_queued,
             frame_.paint_wakes_coalesced, frame_.presentation_receipts_accepted,
             frame_.presentation_receipts_rejected, paint_wake_.pending(),
-            frame_.cycle.dirty_after_render()};
+            frame_.cycle.dirty_after_render(), present_held_, frame_.paints_held,
+            frame_.present_holds_shown, frame_.present_holds_released};
+}
+
+void SurfaceRoot::hold_for_present() {
+    require_root_thread("present hold");
+    // A hidden window's surface shows nothing it would wait for.
+    if (occluded_) {
+        return;
+    }
+    present_held_ = true;
+}
+
+void SurfaceRoot::show_held_present() {
+    require_root_thread("present hold shown");
+    if (!present_held_) {
+        return;
+    }
+    ++frame_.present_holds_shown;
+    end_present_hold();
+}
+
+void SurfaceRoot::release_held_present() {
+    require_root_thread("present hold release");
+    if (!present_held_) {
+        return;
+    }
+    ++frame_.present_holds_released;
+    end_present_hold();
+}
+
+void SurfaceRoot::end_present_hold() {
+    present_held_ = false;
+    // What waited during the hold: the damage kept (a paint wake) and the
+    // frame requests next_wake did not report (a schedule wake).
+    if (paint_pending()) {
+        request_paint_wake();
+    }
+    if (schedule_wake_.installed() && next_wake().present()) {
+        request_schedule_wake();
+    }
 }
 
 void SurfaceRoot::set_schedule_wake_handler(std::function<void()> wake) {

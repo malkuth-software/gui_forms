@@ -38,6 +38,12 @@ stxlib::Optional<FrameTime> SurfaceRoot::next_settling_wake() const noexcept {
 
 stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noexcept {
     stxlib::Optional<FrameTime> result;
+    // While the surface has a frame in flight nothing wakes the window: its
+    // due work runs in the turn that hears the frame is shown, before that
+    // turn's one paint (end_present_hold asks for that turn).
+    if (present_held_) {
+        return result;
+    }
     for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
         if (!(*request).connected() || (settling && (*request).ambient)) {
             continue;
@@ -561,6 +567,11 @@ void SurfaceRoot::apply_occlusion() {
     }
     occluded_ = occluded;
     metrics_.record_occlusion_transition(occluded);
+    // A hidden surface's frame in flight is not waited on.
+    if (occluded && present_held_) {
+        ++frame_.present_holds_released;
+        present_held_ = false;
+    }
     // An occluded or minimized window shows no motion (GIVEN D4-1): every
     // value jumps to its end now, and none is scheduled while it stays so.
     if (occluded) {

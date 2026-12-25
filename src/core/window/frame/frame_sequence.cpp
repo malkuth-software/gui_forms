@@ -893,6 +893,14 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
     if (Access::occluded(surface_)) {
         return stxlib::Optional<PaintReceipt>::none();
     }
+    // The surface still has a frame in flight (SurfaceRoot::
+    // hold_for_present): what this paint would draw could not be shown
+    // before that frame is, so the host keeps its damage and the turn that
+    // hears the frame is shown paints once.
+    if (Access::present_held(surface_)) {
+        ++frame_.paints_held;
+        return stxlib::Optional<PaintReceipt>::none();
+    }
     // The lease this paint starts, when it paints anything.
     ShadowFrameCall shadow_frame(ShadowFrameKind::paint_pass, (*Access::root(surface_)).stable_id().value(), std::string_view{},
                                  frame_.paint_leases_started + 1U);

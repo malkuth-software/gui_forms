@@ -100,6 +100,7 @@ public:
     }
     [[nodiscard]] static Metrics& metrics(SurfaceRoot& root) noexcept { return root.metrics_; }
     [[nodiscard]] static bool& occluded(SurfaceRoot& root) noexcept { return root.occluded_; }
+    [[nodiscard]] static bool present_held(const SurfaceRoot& root) noexcept { return root.present_held_; }
     [[nodiscard]] static SurfaceRoot::OverlayList& overlays(SurfaceRoot& root) noexcept { return root.overlays_; }
     [[nodiscard]] static std::uint64_t& painted_settling_revision(SurfaceRoot& root) noexcept {
         return root.painted_settling_revision_;

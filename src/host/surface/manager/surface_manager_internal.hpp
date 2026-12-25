@@ -588,6 +588,12 @@ private:
     [[nodiscard]] SurfaceDeskHit pointer_target(Point point) const noexcept;
     // Composes the damage into the host's surface and presents it.
     void compose();
+    // A pending present holds every open window's model (SurfaceRoot::
+    // hold_for_present); its end shows the held frame (the host's presented
+    // record) or releases it unshown (the surface torn down, given up or
+    // lost), and gives the surface back to the shim.
+    void hold_windows_for_present();
+    void end_pending_present(bool shown);
     // The reference host scroll for one window whose copies are composable:
     // moves the surface's pixels for each eligible copy, in order, and adds
     // the clip of every other one to the surface damage. `foreign` is the

@@ -3428,6 +3428,12 @@ public:
         case WM_QUERYENDSESSION: return query_end_session();
         case WM_ENDSESSION: return end_session(wparam != FALSE);
         case WM_DESTROY:
+            // A destroyed window's surface shows no frame in flight
+            // (SurfaceRoot::release_held_present; this host's surface reports
+            // a frame shown inside its WM_PAINT, so it holds none today).
+            if (model_) {
+                (*model_).release_held_present();
+            }
             unmark_outside_modality(hwnd_);
             KillTimer(hwnd_, assistive_timer);
             assistive_timer_armed_ = false;

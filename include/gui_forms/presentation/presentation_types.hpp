@@ -287,6 +287,17 @@ struct GUI_FORMS_API PaintLeaseSnapshot final {
     std::uint64_t presentation_receipts_rejected{};
     bool render_wake_queued{};
     bool dirty_after_render{};
+    // The window's surface has a frame in flight (SurfaceRoot::
+    // hold_for_present): the window keeps its damage until the surface says
+    // the frame is shown or gives it up.
+    bool present_held{};
+    // Paints declined because a frame was in flight; the damage they were
+    // given stayed with the host.
+    std::uint64_t paints_held{};
+    // Holds the surface ended by showing the frame, and holds it gave up
+    // without showing it (torn down, hidden, lost, the window closed).
+    std::uint64_t present_holds_shown{};
+    std::uint64_t present_holds_released{};
 };
 
 // The presentation availability record (stage DP; notes:planning/

@@ -84,6 +84,30 @@ frame, logged as `gui-forms-host=first-frame-failed`.
 | macOS, Linux X11 | `FirstFrameShowGate` holds the window off screen until its first frame is presented. The X11 window stays unmapped while its first frame is painted into the raster, and the first `Expose` copies it. |
 | Windows | The first show paints the whole client area into the raster before `ShowWindow` and keeps the window cloaked (`DWMWA_CLOAK`) until the first `WM_PAINT` has put that frame on it. |
 
+## Frames in flight
+
+A window paints once for each frame its surface shows. A surface that shows a
+frame some time after it takes it holds the window from the moment it takes
+the frame until the frame is on the screen (`SurfaceRoot::hold_for_present`,
+`show_held_present`). While it holds, the window keeps its damage: a paint
+draws nothing, the host is not woken to paint, and `next_wake` reports no
+deadline. The turn that hears the frame is shown runs the window's due work
+and paints once.
+
+| Host | When the surface says a frame is shown |
+|---|---|
+| Web | The page's presented message, posted after the browser's frame uploaded the surface. |
+| macOS, Windows, Linux X11 | At once: the copy into the window system's storage happens inside the paint, so these surfaces never hold. |
+| Framebuffer, Haiku, headless | At once, through the window manager. |
+
+A surface that is torn down, hidden or lost with a frame in flight, a window
+that closes, or a native view that leaves its window ends the hold without
+the frame shown (`release_held_present`), so a window's timers never wait for
+input. An occluded or minimized window ends its hold itself.
+`PaintLeaseSnapshot` reports the hold (`present_held`), the paints it declined
+(`paints_held`) and how holds ended (`present_holds_shown`,
+`present_holds_released`).
+
 ## Capabilities
 
 Three host capability bits describe presentation (`HostCapability`; in the C ABI
