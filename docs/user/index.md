@@ -37,6 +37,7 @@ mcp-tools
 mcp-limits-and-failures
 mcp-program-tools
 mcp-skills
+mcp-project-knowledge
 ai-mode
 ```
 
