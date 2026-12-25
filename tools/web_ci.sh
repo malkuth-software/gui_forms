@@ -9,11 +9,15 @@
 #       repository (github.com/emscripten-core/emsdk), installed and
 #       activated in <emsdk-dir>; nothing is done when it is there already.
 #   sh gui_forms/tools/web_ci.sh host-tools <build-dir>
-#       a native build of this checkout's build-time tools (the form
-#       compiler, the theme check, the stock icon generator, and the stx
-#       package's stx_fontpack_tool and stx_svg_pack), which a cross build takes
+#       a native build of this checkout's build-time tools (every tool
+#       cmake/HostTools.cmake registers, through its gui_forms_host_tools
+#       target, and the stx package's stx_fontpack_tool and stx_svg_pack), which a cross build takes
 #       through GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake). Built with
 #       cmake/llvm.cmake, without Skia, a host or the Gallery model.
+#   sh gui_forms/tools/web_ci.sh pack <host-tools-dir> <archive.tar>
+#       the tools that host-tools build recorded, with the record and the stx
+#       package's tools, packed relative to the working directory (the CI's
+#       workspace), so a later job unpacks them at the same paths.
 #   sh gui_forms/tools/web_ci.sh web <emsdk-dir> <host-tools-dir> <build-dir>
 #       GUI.Forms' browser host: the Emscripten configure and the
 #       gui_forms_application target.
@@ -110,7 +114,15 @@ host-tools)
         -DGUI_FORMS_ENABLE_SKIA=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF \
         -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_BUILD_GALLERY_MODEL=OFF -DGUI_FORMS_MCP=OFF \
         -DGUI_FORMS_BUILD_FORM_COMPILER=ON
-    cmake --build "$build" --target gui_forms_form_compiler gui_forms_theme_check gui_forms_stock_icon_generator
+    # Every tool cmake/HostTools.cmake registers that this build compiles.
+    cmake --build "$build" --target gui_forms_host_tools
+    # Every tool the record names must be there for a cross build to run it.
+    for file in $(sed -n 's/^set(GUI_FORMS_HOST_TOOL_[A-Za-z0-9_]* \[==\[\(.*\)\]==\])$/\1/p' "$build/gui_forms_host_tools.cmake"); do
+        if [ ! -x "$file" ]; then
+            echo "web_ci: $build records $file, which was not built" >&2
+            exit 1
+        fi
+    done
     # The stx package's tools, which the configure built and installed.
     for tool in stx_fontpack_tool stx_svg_pack; do
         if [ ! -x "$build/stx-package/stx/bin/$tool" ]; then
@@ -118,6 +130,30 @@ host-tools)
             exit 1
         fi
     done
+    ;;
+pack)
+    # The tools a host-tools build recorded (gui_forms_host_tools.cmake, with
+    # absolute paths), the record itself and the stx package's tools, packed
+    # relative to the working directory, which must hold the build folder;
+    # unpacked in the same directory, the record's paths hold again.
+    build=${2:?build directory}
+    archive=${3:?archive}
+    record="$build/gui_forms_host_tools.cmake"
+    here=$(pwd)
+    if [ ! -f "$record" ]; then
+        echo "web_ci: $build holds no gui_forms_host_tools.cmake (run: web_ci.sh host-tools $build)" >&2
+        exit 1
+    fi
+    # shellcheck disable=SC2046 # one path per line, none with spaces
+    set -- "$record" "$build/stx-package/stx/bin" \
+        $(sed -n 's/^set(GUI_FORMS_HOST_TOOL_[A-Za-z0-9_]* \[==\[\(.*\)\]==\])$/\1/p' "$record")
+    for file in "$@"; do
+        case "$file" in
+        "$here"/*) ;;
+        /*) echo "web_ci: $file is outside $here; pack from the folder that holds the build" >&2; exit 1 ;;
+        esac
+    done
+    tar -cf "$archive" $(for file in "$@"; do printf '%s\n' "${file#"$here"/}"; done)
     ;;
 web)
     use_emsdk "${2:?emsdk directory}"
@@ -177,7 +213,7 @@ paint)
     done
     ;;
 *)
-    echo "usage: web_ci.sh emsdk|host-tools|web|stxlib|paint ... (see the script's header)" >&2
+    echo "usage: web_ci.sh emsdk|host-tools|pack|web|stxlib|paint ... (see the script's header)" >&2
     exit 2
     ;;
 esac

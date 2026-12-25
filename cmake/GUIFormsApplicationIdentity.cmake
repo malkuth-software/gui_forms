@@ -162,12 +162,16 @@ function(gui_forms_application_identity target)
         endif()
     endif()
 
-    # The tool: the build's own, the SDK's, or a cross build's host one.
+    # The tool: the build's own, the SDK's, or a cross build's host one. The
+    # host-tools state is read from its global property: an app that adds
+    # GUI.Forms with add_subdirectory() calls this from its own directory,
+    # where HostTools.cmake's variable is not set.
+    get_property(_gf_use_host_tools GLOBAL PROPERTY GUI_FORMS_USE_HOST_TOOLS)
     if(TARGET GUIForms::icon_tool)
         set(_gf_tool GUIForms::icon_tool)
     elseif(TARGET gui_forms_icon_tool)
         set(_gf_tool gui_forms_icon_tool)
-    elseif(GUI_FORMS_USE_HOST_TOOLS)
+    elseif(_gf_use_host_tools)
         # A cross build's SDK installs no tools of its own.
         set(_gf_tool GUIForms::icon_tool)
     else()
