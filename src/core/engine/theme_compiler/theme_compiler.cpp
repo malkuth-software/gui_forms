@@ -1259,7 +1259,7 @@ ThemeValidation detail::compiler_entry::validate_theme_packages(std::span<const 
     ImageRegistry images{};
     ThemeValidation validation{};
     {
-        const ThemeCompileResult result = compile_theme_packages(packages, library, images, options);
+        const ThemeCompileResult result = detail::compiler_entry::compile_theme_packages(packages, library, images, options);
         validation.valid = result.succeeded();
         const std::span<const ThemeCompileDiagnostic> found = result.diagnostics();
         validation.diagnostics.assign(found.begin(), found.end());
