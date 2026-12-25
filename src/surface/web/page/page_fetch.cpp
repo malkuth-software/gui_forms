@@ -59,10 +59,59 @@ void start_page_fetch(std::uint32_t id, const char* path, int delay_ms) {
     // clang-format on
 }
 
+// Posts `body` to `path` for ticket `id`, queued to the page's main thread,
+// which never waits on it: fetch with method POST and the form content
+// type, following redirects, the site's cookies sent as a form's are. The
+// status, whether it redirected, the final address and the body's first
+// 64 KiB are handed to gf_page_form_answered; a request that fails is
+// handed over as status 0 and never retried.
+void start_page_form_post(std::uint32_t id, const char* path, const char* body) {
+    // clang-format off
+    MAIN_THREAD_ASYNC_EM_ASM({
+        var id = $0;
+        var path = UTF8ToString($1);
+        var body = UTF8ToString($2);
+        var copy = function(bytes) {
+            if (!bytes || bytes.length == 0) return [0, 0];
+            var at = _malloc(bytes.length);
+            if (!at) return [0, 0];
+            HEAPU8.set(bytes, at);
+            return [at, bytes.length];
+        };
+        var answer = function(status, redirected, url, bytes) {
+            var address = copy(url ? new TextEncoder().encode(url) : null);
+            var text = copy(bytes);
+            Module['_gf_page_form_answered'](id, status, redirected ? 1 : 0, address[0], address[1], text[0], text[1]);
+        };
+        fetch(path, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: body,
+            credentials: 'same-origin',
+            redirect: 'follow'
+        }).then(function(response) {
+            return response.arrayBuffer().then(function(buffer) {
+                var bytes = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 65536));
+                answer(response.status, response.redirected, response.url, bytes);
+            });
+        }).catch(function(error) {
+            console.warn('GUI.Forms: posting the form to ' + path + ' failed (' +
+                         ((error && error.message) || error) + ').');
+            answer(0, false, null, null);
+        });
+    }, static_cast<int>(id), path, body);
+    // clang-format on
+}
+
 } // namespace gui_forms::detail
 
 // Emscripten maps a pointer to the same linear-memory address passed by
 // Module._malloc. Keep its pointer type across the C boundary.
 extern "C" EMSCRIPTEN_KEEPALIVE void gf_page_file_arrived(int id, void* data, int size) {
     gui_forms::detail::page_file_arrived(id, data, size);
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void gf_page_form_answered(int id, int status, int redirected, void* url,
+                                                           int url_size, void* body, int body_size) {
+    gui_forms::detail::page_form_answered(id, status, redirected, url, url_size, body, body_size);
 }
