@@ -50,7 +50,7 @@ Related types
    * - :cpp:class:`AppFontLoad <gui_forms::AppFontLoad>`
      - A load's answer: the validation (the first face refused, with face_index, or ``loaded``) and, when loaded, the handle.
    * - :cpp:class:`AppFontStatistics <gui_forms::AppFontStatistics>`
-     - Counters (AGENTS.md: structured instrumentation), for the process.
+     - Counters (docs/dev/contributing.md: structured instrumentation), for the process.
    * - :cpp:class:`AppFontValidation <gui_forms::AppFontValidation>`
      - The checks' answer for one face: the status, and for table_missing or table_invalid the table's tag (big-endian, 'cmap' is 0x636D6170).
    * - :cpp:class:`AvailableLanguage <gui_forms::AvailableLanguage>`
@@ -363,7 +363,7 @@ Related types
 
    ``#include <gui_forms/typography/app_fonts/app_fonts.hpp>`` (:src:`source <include/gui_forms/typography/app_fonts/app_fonts.hpp>`)
 
-   Counters (AGENTS.md: structured instrumentation), for the process. loads / refused_loads: load_app_font_family's answers; refused_uses: fonts admit_font changed; quarantines: families quarantined; unloads_released / unloads_deferred: unloads by outcome.
+   Counters (docs/dev/contributing.md: structured instrumentation), for the process. loads / refused_loads: load_app_font_family's answers; refused_uses: fonts admit_font changed; quarantines: families quarantined; unloads_released / unloads_deferred: unloads by outcome.
 
    .. cpp:member:: std::uint64_t loads
 

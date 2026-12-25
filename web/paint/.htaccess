@@ -1,4 +1,4 @@
-# The page shell's Apache settings (src/host/web/README.md): the program
+# The page shell's Apache settings (docs/user/running-in-a-browser.md): the program
 # runs on threads over shared memory, which a browser allows only on a
 # cross-origin isolated page. Where the server applies this file
 # (AllowOverride FileInfo Headers), the page is isolated from its first

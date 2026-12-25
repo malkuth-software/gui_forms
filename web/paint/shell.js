@@ -1,4 +1,4 @@
-// The page shell's loader (src/host/web/README.md): cross-origin isolation,
+// The page shell's loader (docs/user/running-in-a-browser.md): cross-origin isolation,
 // the program, its asset packs and its font groups, and the persistent home
 // directory. Everything it loads is listed in page.json beside it.
 //

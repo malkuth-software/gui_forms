@@ -1,0 +1,33 @@
+name: Documentation notes
+# The documentation in docs/ is canon (docs/dev/tools-docs-query.md). No tool
+# can tell when a note beside the code contradicts it, so this job holds the
+# class instead: no .md file outside docs/ except those tools/md_outside_docs.txt
+# allows, each with its reason (tools/check_md_outside_docs.py). It also runs
+# the tests of that check and of tools/docs_query.py, the query the notes give
+# way to. Python's standard library only: no build, a few seconds.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docs-notes-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+# Runners: a Linux x64 job runs on the self-hosted NUC (the label in the org
+# variable LINUX_X64_RUNNER) for a same-repository event, and on GitHub's
+# ubuntu-24.04 for a fork's pull request or while the variable is unset.
+jobs:
+  docs-notes:
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: No .md outside docs/ but the allowed ones
+        run: python3 -B tools/check_md_outside_docs.py
+      - name: The check's tests (a stray .md under src/ fails)
+        run: python3 -B -m unittest discover -s tools -p test_check_md_outside_docs.py
+      - name: The documentation query's tests
+        run: python3 -B -m unittest discover -s tools -p test_docs_query.py

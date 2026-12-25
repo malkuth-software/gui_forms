@@ -1,5 +1,5 @@
 name: GUI.Forms web build
-# The browser host (src/host/web/README.md) built as a pull request to main
+# The browser host (docs/user/running-in-a-browser.md) built as a pull request to main
 # changes it: emsdk at the release cmake/emscripten.cmake pins, the native
 # build-time tools a cross build runs (cmake/HostTools.cmake), GUI.Forms'
 # gui_forms_application for Emscripten, and STXlib's Emscripten family with

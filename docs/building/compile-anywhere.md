@@ -359,8 +359,8 @@ browser host (`src/surface/web/`) and STXlib's Emscripten host family.
 `cmake/emscripten.cmake` pins one emsdk release. It is the one exception to
 the single toolchain: Emscripten brings its own clang snapshot, so the emsdk
 release is the compiler contract on that target. The program runs on a
-worker thread with native WebAssembly exceptions and 128-bit SIMD. CI does
-not build the web target.
+worker thread with native WebAssembly exceptions and 128-bit SIMD. CI builds
+the web target (`.github/workflows/web.yml`).
 
 ## FreeBSD
 
