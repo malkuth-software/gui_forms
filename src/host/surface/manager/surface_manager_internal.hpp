@@ -169,6 +169,12 @@ protected:
     // run quits (surface_dialogs.cpp).
     bool run_nested_turns_impl(NestedTurnCondition settled, const void* context) override;
     HostServiceStatus play_sound_cue_impl(const HostSoundCueRequest& request) override;
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+    // The host opens it (SurfaceHost::open_url); open_url_impl is the
+    // placed form's new view.
+    HostServiceStatus open_url_impl(std::string_view url_utf8) override;
+    HostServiceStatus open_url_placed_impl(std::string_view url_utf8, HostUrlPlacement placement) override;
+#endif
 
 private:
     NativeWindow& window_;

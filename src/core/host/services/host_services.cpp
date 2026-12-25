@@ -653,10 +653,16 @@ bool openable_url(std::string_view url) noexcept {
 #endif
 
 HostServiceStatus HostServices::open_url(std::string_view url_utf8) {
+    const HostServiceStatus status = open_url(url_utf8, HostUrlPlacement::new_view);
+    return status;
+}
+
+HostServiceStatus HostServices::open_url(std::string_view url_utf8, HostUrlPlacement placement) {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled (cmake/HighIntegrity.cmake): the capability is never
     // reported, so this refuses as unsupported.
     static_cast<void>(url_utf8);
+    static_cast<void>(placement);
     const HostServiceStatus refused = validate_request(HostCapability::open_url);
     return refused;
 #else
@@ -667,7 +673,10 @@ HostServiceStatus HostServices::open_url(std::string_view url_utf8) {
     if (!openable_url(url_utf8)) {
         return reject(HostServiceError::invalid_argument);
     }
-    status = open_url_impl(url_utf8);
+    if (placement != HostUrlPlacement::new_view && placement != HostUrlPlacement::this_view) {
+        return reject(HostServiceError::invalid_argument);
+    }
+    status = open_url_placed_impl(url_utf8, placement);
     if (status.accepted()) {
         ++snapshot_.opened_urls;
     } else {
@@ -680,6 +689,12 @@ HostServiceStatus HostServices::open_url(std::string_view url_utf8) {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 HostServiceStatus HostServices::open_url_impl(std::string_view) {
     return {HostServiceError::unsupported};
+}
+
+HostServiceStatus HostServices::open_url_placed_impl(std::string_view url_utf8, HostUrlPlacement placement) {
+    static_cast<void>(placement);
+    const HostServiceStatus status = open_url_impl(url_utf8);
+    return status;
 }
 #endif
 

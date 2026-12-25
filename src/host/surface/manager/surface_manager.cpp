@@ -342,6 +342,13 @@ void SurfaceHost::close_answered(std::uint64_t query, bool allowed) {
     static_cast<void>(allowed);
 }
 
+HostServiceStatus SurfaceHost::open_url(std::string_view url, HostUrlPlacement placement) {
+    static_cast<void>(url);
+    static_cast<void>(placement);
+    const HostServiceStatus refused{HostServiceError::unsupported};
+    return refused;
+}
+
 presentation::PresentPolicy SurfaceHost::presentation_policy() const {
     const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
     return policy;

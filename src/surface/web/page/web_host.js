@@ -736,6 +736,25 @@ addToLibrary({
     }
   },
 
+  // HostServices::open_url on the web: this tab, or a new one without an
+  // opener. Synchronous, so it runs inside the press's transient activation.
+  gf_web_js_open_url__deps: ['$UTF8ToString'],
+  gf_web_js_open_url__proxy: 'sync',
+  gf_web_js_open_url: (url, sameView) => {
+    const address = UTF8ToString(url);
+    try {
+      if (sameView) {
+        window.location.assign(address);
+        return 1;
+      }
+      window.open(address, '_blank', 'noopener');
+      // With noopener the browser returns null even when the tab opened.
+      return 1;
+    } catch (error) {
+      return 0;
+    }
+  },
+
   gf_web_js_open_files__deps: ['$GFWeb', '$UTF8ToString'],
   gf_web_js_open_files__proxy: 'sync',
   gf_web_js_open_files: (request, accept, multiple) => {

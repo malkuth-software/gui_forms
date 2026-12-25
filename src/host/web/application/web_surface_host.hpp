@@ -42,6 +42,12 @@ void gf_web_js_write_clipboard(const char* text);
 void gf_web_js_place_input(double x, double y, double width, double height, int editing);
 // async: the canvas's parent enters or leaves full screen.
 void gf_web_js_full_screen();
+// sync: opens `url` (validated: http, https or mailto) on the page's main
+// thread: location.assign for the same view (same_view 1), else
+// window.open(url, "_blank", "noopener"). Run within the browser's
+// transient activation of the press or key that asked for it, so a new
+// tab is not taken for a popup. Returns 1 when the browser took it.
+int gf_web_js_open_url(const char* url, int same_view);
 // sync: opens the browser's file chooser for request `request`; `accept` is
 // an input element accept list. The choice arrives as a dialog record.
 void gf_web_js_open_files(double request, const char* accept, int multiple);
@@ -100,6 +106,8 @@ public:
     void write_clipboard(std::string_view text) override;
     void place_text_input(Rect caret, bool editing) override;
     void toggle_full_screen() override;
+    // This tab (HostUrlPlacement::this_view) or a new one.
+    HostServiceStatus open_url(std::string_view url, HostUrlPlacement placement) override;
     // The browser's file chooser, save chooser (or download) and colour
     // input; the folder dialog is unsupported (a page cannot choose a
     // folder of the program's file system).

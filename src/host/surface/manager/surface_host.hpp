@@ -140,6 +140,11 @@ public:
 
     // The answer to a close_query record. The default ignores it.
     virtual void close_answered(std::uint64_t query, bool allowed);
+    // Opens `url` (HostServices::open_url validated it: http, https or
+    // mailto) where `placement` says, returning once the host has it. Only
+    // a host that reports HostCapability::open_url is asked; the default
+    // refuses as unsupported.
+    virtual HostServiceStatus open_url(std::string_view url, HostUrlPlacement placement);
 };
 
 // Runs the windows on `host` until the primary window closes, on the

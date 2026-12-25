@@ -151,6 +151,16 @@ void WebSurfaceHost::place_text_input(Rect caret, bool editing) {
 
 void WebSurfaceHost::toggle_full_screen() { gf_web_js_full_screen(); }
 
+HostServiceStatus WebSurfaceHost::open_url(std::string_view url, HostUrlPlacement placement) {
+    const std::string address(url);
+    const int same_view = placement == HostUrlPlacement::this_view ? 1 : 0;
+    if (gf_web_js_open_url(address.c_str(), same_view) == 0) {
+        const HostServiceStatus refused{HostServiceError::backend_failure};
+        return refused;
+    }
+    return {};
+}
+
 HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request, std::uint64_t ticket) {
     // The page carries the ticket as a JavaScript number, exact below 2^53.
     constexpr std::uint64_t largest_exact_ticket = std::uint64_t{1} << 53U;
@@ -295,7 +305,9 @@ HostCapabilities web_capabilities() {
                 HostCapability::window_ordering | HostCapability::transparent_windows |
                 HostCapability::compositor_notifications | HostCapability::transient_surfaces |
                 // The canvas outside the browser's visual viewport (stage VA).
-                HostCapability::safe_insets,
+                HostCapability::safe_insets |
+                // Addresses open in this tab or a new one (open_url).
+                HostCapability::open_url,
             pc_key_map()};
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).

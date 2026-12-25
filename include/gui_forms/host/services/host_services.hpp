@@ -52,6 +52,17 @@ public:
     virtual void dialog_ended(const HostDialogResult& result) noexcept = 0;
 };
 
+// Where HostServices::open_url opens an address. A desktop host always
+// hands it to the user's browser or mail program, which opens it in a view
+// of its own, so it reads neither. In a browser (the web host) the program
+// is itself a page: `this_view` replaces that page with the address, as a
+// link without a target does; `new_view` opens it in a new tab, as a link
+// with target="_blank" (and rel="noopener") does.
+enum class HostUrlPlacement : std::uint8_t {
+    new_view,
+    this_view,
+};
+
 // Portable host-to-platform service seam. The base class owns thread,
 // capability, UTF-8, size, accounting, modal-depth, and shutdown policy so
 // adapters cannot silently disagree on those contracts.
@@ -132,6 +143,9 @@ public:
     // it). No other scheme reaches the platform: a file, a program or a
     // custom handler is never opened this way. UI thread.
     [[nodiscard]] HostServiceStatus open_url(std::string_view url_utf8);
+    // open_url with a placement (HostUrlPlacement), validated and counted
+    // the same way. open_url(url) is open_url(url, new_view).
+    [[nodiscard]] HostServiceStatus open_url(std::string_view url_utf8, HostUrlPlacement placement);
     [[nodiscard]] HostClipboardTextResult read_clipboard_text();
     [[nodiscard]] HostServiceStatus write_clipboard_text(
         std::string_view text_utf8);
@@ -379,6 +393,13 @@ protected:
     // Called with an address open_url validated, on a host that advertises
     // open_url. The default refuses as unsupported.
     [[nodiscard]] virtual HostServiceStatus open_url_impl(std::string_view url_utf8);
+    // The placed form, called with an address open_url validated. The
+    // default ignores the placement and calls open_url_impl, which is right
+    // for a host whose addresses always open outside the program; a host
+    // where the program is a page (the surface manager, for the web host)
+    // overrides it.
+    [[nodiscard]] virtual HostServiceStatus open_url_placed_impl(std::string_view url_utf8,
+                                                                 HostUrlPlacement placement);
 #endif
 #if !defined(GUI_FORMS_HIGH_INTEGRITY) || defined(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
     [[nodiscard]] virtual HostClipboardTextResult read_clipboard_text_impl() = 0;
