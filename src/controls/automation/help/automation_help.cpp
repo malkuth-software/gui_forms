@@ -33,7 +33,7 @@ namespace guide_index {
 
 // Where the user guide is published; a page `name` is at
 // <published_guide><name>.html.
-constexpr std::string_view published_guide = "https://gui-forms.readthedocs.io/en/latest/user/";
+constexpr std::string_view published_guide = "https://gui-forms.readthedocs.io/user/";
 
 std::string_view embedded_text(const std::span<const unsigned char> bytes GUI_FORMS_LIFETIMEBOUND) noexcept {
     // The array ends with a zero the text does not include (never empty).
