@@ -101,8 +101,9 @@ if [ ! -f "$host_tools/gui_forms_host_tools.cmake" ]; then
 fi
 tools_done=$(clock)
 
-# 3. The app, in its kept folder: configured once, then built again in place.
-if [ ! -f "$build/CMakeCache.txt" ]; then
+# 3. The app, in its kept folder: configured until a configure has finished
+# (build.ninja), then built again in place.
+if [ ! -f "$build/build.ninja" ]; then
     set --
     if [ -n "${WEB_CI_STX_SOURCE:-}" ]; then set -- "$@" "-DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_STX=$WEB_CI_STX_SOURCE"; fi
     if [ -n "${WEB_CI_STXLIB_SOURCE:-}" ]; then set -- "$@" "-DFETCHCONTENT_SOURCE_DIR_STXLIB=$WEB_CI_STXLIB_SOURCE"; fi
