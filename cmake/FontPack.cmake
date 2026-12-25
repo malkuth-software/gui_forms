@@ -17,6 +17,13 @@
 # licences; with GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND (browser builds) the
 # pack leaves them out and the page's site carries them. No face file is installed: only the licences and attribution.
 #
+# A program that draws only a few faces (a web page) names its own manifest,
+# GUI_FORMS_FONT_PACK_MANIFEST_FILE, in the same format: its groups and
+# patterns replace the stock ones, and a bundled face no pattern matches is
+# left out of the pack (a group matching no face still fails the build).
+# The font set answers a left-out face as unreadable, as it answers a face a
+# page has not fetched, and draws its family's fallback.
+#
 # A cross build runs the host's tool (cmake/HostTools.cmake: stx_fontpack
 # from GUI_FORMS_HOST_TOOLS_DIR); the pack's format is little-endian
 # throughout, so the host writes the bytes the target reads.
@@ -43,7 +50,30 @@ set(_gf_pack_fallback_faces ${GUI_FORMS_INSTALL_FALLBACK_FONTS})
 if(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND)
     set(_gf_pack_fallback_faces OFF)
 endif()
-if(_gf_pack_fallback_faces)
+set(GUI_FORMS_FONT_PACK_MANIFEST_FILE "" CACHE FILEPATH
+    "A program's own font-pack manifest: only the bundled faces its patterns match are packed (empty: the stock manifest)")
+if(GUI_FORMS_FONT_PACK_MANIFEST_FILE)
+    get_filename_component(GUI_FORMS_FONT_PACK_MANIFEST "${GUI_FORMS_FONT_PACK_MANIFEST_FILE}" ABSOLUTE)
+    if(NOT EXISTS ${GUI_FORMS_FONT_PACK_MANIFEST})
+        message(FATAL_ERROR "GUI_FORMS_FONT_PACK_MANIFEST_FILE names no file: ${GUI_FORMS_FONT_PACK_MANIFEST}")
+    endif()
+    # The manifest's patterns as regular expressions: `*` any run of
+    # characters, `?` one, every other character itself.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${GUI_FORMS_FONT_PACK_MANIFEST})
+    file(STRINGS ${GUI_FORMS_FONT_PACK_MANIFEST} _gf_pack_lines)
+    set(_gf_pack_patterns)
+    foreach(_gf_raw_line IN LISTS _gf_pack_lines)
+        string(REPLACE "\r" "" _gf_line "${_gf_raw_line}")
+        string(STRIP "${_gf_line}" _gf_line)
+        if(_gf_line STREQUAL "" OR _gf_line MATCHES "^#" OR _gf_line MATCHES "^group ")
+            continue()
+        endif()
+        string(REGEX REPLACE "([][+.^$(){}|\\])" "\\\\\\1" _gf_pattern "${_gf_line}")
+        string(REPLACE "*" ".*" _gf_pattern "${_gf_pattern}")
+        string(REPLACE "?" "." _gf_pattern "${_gf_pattern}")
+        list(APPEND _gf_pack_patterns "^${_gf_pattern}$")
+    endforeach()
+elseif(_gf_pack_fallback_faces)
     set(GUI_FORMS_FONT_PACK_MANIFEST ${_gf_font_source}/font-pack.manifest)
 else()
     set(GUI_FORMS_FONT_PACK_MANIFEST ${_gf_font_source}/font-pack-without-fallback.manifest)
@@ -63,6 +93,18 @@ foreach(_gf_raw_line IN LISTS _gf_face_lines)
     set(_gf_face ${CMAKE_MATCH_1})
     if(NOT _gf_pack_fallback_faces AND _gf_face IN_LIST GUI_FORMS_FALLBACK_FONT_FILES)
         continue()
+    endif()
+    if(GUI_FORMS_FONT_PACK_MANIFEST_FILE)
+        set(_gf_face_wanted FALSE)
+        foreach(_gf_pattern IN LISTS _gf_pack_patterns)
+            if(_gf_face MATCHES "${_gf_pattern}")
+                set(_gf_face_wanted TRUE)
+                break()
+            endif()
+        endforeach()
+        if(NOT _gf_face_wanted)
+            continue()
+        endif()
     endif()
     list(APPEND GUI_FORMS_FONT_PACK_FACES ${_gf_font_source}/${_gf_face})
 endforeach()
