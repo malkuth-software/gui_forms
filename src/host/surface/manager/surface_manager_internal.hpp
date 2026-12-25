@@ -601,6 +601,9 @@ public:
     // (reference_presentation and direct_buffers always, host_scroll as the
     // policy turns it on).
     [[nodiscard]] HostCapabilities capabilities() const;
+    // Whether the surface can take a frame: none in flight, and the surface
+    // on screen. The windows draw only then (NativeWindow::update).
+    [[nodiscard]] bool surface_free() const noexcept { return !present_pending_ && !surface_inactive_; }
 private:
     void handle(SurfaceInputRecord& record);
     void handle_pointer(const SurfaceInputRecord& record);
@@ -647,9 +650,6 @@ private:
     enum class ComposeResult : std::uint8_t { nothing, presented, pending, kept };
     // Composes the damage into the host's surface and presents it.
     ComposeResult compose();
-    // Whether the surface can take a frame: none in flight, and the surface
-    // on screen. The windows draw only then (NativeWindow::update).
-    [[nodiscard]] bool surface_free() const noexcept { return !present_pending_ && !surface_inactive_; }
     // The host took the surface: every window's held frame is acknowledged
     // (NativeWindow::acknowledge_present).
     void acknowledge_presents();
