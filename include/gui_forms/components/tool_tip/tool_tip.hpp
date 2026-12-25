@@ -53,6 +53,13 @@ public:
     // std::invalid_argument for a target this ToolTip set no text on.
     void show(const std::shared_ptr<Control>& target);
     void show(const std::shared_ptr<Control>& target, std::chrono::milliseconds duration);
+    // Shows `text` below `location` in `target`'s coordinates, for `duration`
+    // (zero: until hidden), as Windows Forms' ToolTip.Show(text, window,
+    // point, duration) does (Window::show_tool_tip_at): for a part of a
+    // control with no control of its own. `target` is any live control of
+    // this ToolTip's window; no text is set on it.
+    void show(GUI_FORMS_LOCALIZABLE(tool_tip) std::string text, const std::shared_ptr<Control>& target, Point location,
+              std::chrono::milliseconds duration);
     // Closes the window's tooltip when it shows one of this ToolTip's
     // targets.
     void hide();

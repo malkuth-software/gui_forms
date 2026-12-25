@@ -2295,6 +2295,16 @@ public:
     void show_tool_tip(const Control::Ptr& target, stxlib::Optional<std::chrono::milliseconds> duration = stxlib::Optional<std::chrono::milliseconds>::none());
     // A plain duration is refused: pass stxlib::Optional<std::chrono::milliseconds>::of(duration).
     void show_tool_tip(const Control::Ptr& target, std::chrono::milliseconds duration) = delete;
+    // Shows `text` at once below `location` (in `target`'s coordinates),
+    // whatever the switches, for `duration` (none: the settings'
+    // auto_pop_delay; zero: until hidden), as Windows Forms' ToolTip.Show(text,
+    // window, point, duration) does: for a part of a control that has no
+    // control of its own (a link in a run of text, a "Copied" note). The tip
+    // belongs to `target` and closes as its other tooltips do. Throws
+    // std::invalid_argument for a target that is not a live control attached
+    // to this window, for empty text and for a negative duration.
+    void show_tool_tip_at(const Control::Ptr& target, std::string text, Point location,
+                          stxlib::Optional<std::chrono::milliseconds> duration = stxlib::Optional<std::chrono::milliseconds>::none());
     // Closes the tooltip that shows, and cancels one waiting to show.
     void hide_tool_tip();
     [[nodiscard]] bool tool_tip_visible() const noexcept;
