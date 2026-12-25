@@ -41,7 +41,7 @@ are Emission.
 | Windows | the GUI.Forms Windows host, with a Win32 message loop (`MsgWaitForMultipleObjectsEx` on messages plus two waitable clocks) | one window procedure for each top-level window; a turn takes at most 32 messages or 4 ms, then `present_pending_frame` paints and presents |
 | Linux (X11) | the GUI.Forms Linux host, with `Runtime::step` | woken work, then every pending X event, then `service_windows`; it waits on the X connection and a wake pipe until the earliest `next_wake` |
 | headless (tests) | the test, which calls the entries itself | the same `Window` entry points, no native window |
-| single-surface (browser) | the GUI.Forms surface manager, `run_surface_application` | `NativeWindow::update` per window per turn |
+| window manager (browser, framebuffer, Haiku) | GUI.Forms' window manager, `run_surface_application`, with `Runtime::step` | each turn handles its host's records, collects every window's damage, and draws the windows only while its surface can take a frame; it composes them into the surface and presents it to the page, the framebuffer or the `BWindow` |
 
 The bound on a Windows turn matters under load: input and posted callbacks
 cannot starve presentation, since a frame is presented after each bounded
@@ -87,6 +87,10 @@ does work on its calling thread.
 
 Windows collects damage in `collect_damage`, AppKit in
 `collectDamageForTurn:` and X11 in `service_windows`.
+
+The window manager collects damage in `NativeWindow::update` on every turn,
+and draws in `NativeWindow::paint` only while its surface has no frame in
+flight, as AppKit and Win32 call the draw only when they are ready for it.
 
 What is already due runs before damage is taken, on every host. A
 scheduler wake or display tick runs all the steps. Input and repaint wakes
@@ -144,6 +148,12 @@ the window plan, selecting items and generating their pixels
 it to the OS and takes the `PaintReceipt`. The rendered revision becomes the
 presented revision only through that receipt.
 
+Under the window manager, the host takes the composed surface when its
+present returns `presented` (framebuffer, Haiku), or when the page reports
+it presented (browser). The window's receipt is acknowledged then. A
+surface takes one frame at a time, and a window paints once for each frame
+its surface takes.
+
 A live surface that publishes a frame while nothing else changed costs a
 copy of its changed rows plus a repaint of what sits above it
 ([GUI.Forms live surfaces and pacing](live-surfaces.md#placement-in-a-window)).
@@ -182,7 +192,10 @@ macOS: {src}`src/surface/macos/view/macos_view_scheduling.mm` (`collectDamage`),
 {src}`src/surface/linux/application/linux_host.cpp` (`Runtime::step`).
 Frame sequence: {src}`src/core/window/frame/frame_sequence.cpp`. GUI.Forms
 dispatcher: {src}`src/core/surface_root/dispatcher/surface_root_dispatcher.cpp`.
-Surface manager: {src}`src/host/surface/manager/surface_manager.cpp`.
+Window manager: {src}`src/host/surface/manager/surface_manager.cpp`
+(`Runtime::step`, `NativeWindow::update`, `NativeWindow::paint`,
+`Runtime::compose`); its hosts in {src}`src/surface/web/`,
+{src}`src/host/framebuffer/` and {src}`src/host/haiku/`.
 
 ## See also
 

@@ -53,6 +53,12 @@ The X11 host passes its scroll copies, in device pixels, only while every copy m
 raster. Its present then names the screen without the copies' clips, and the shim adds
 back the area of any scroll it refuses.
 
+On the browser, the page moves the pixels it already shows and uploads only the exposed
+band. Haiku moves them with `CopyBits`. A framebuffer has no move: the window manager
+moves its surface and copies the moved area to the framebuffer, so there host scroll
+saves the window's paint but not the copy. The browser's host turns host scroll on for
+itself; the framebuffer and Haiku follow `GUI_FORMS_PRESENT`.
+
 ## The first frame and the show
 
 Every host paints a newly shown window's first frame before the window appears, popups
@@ -83,6 +89,7 @@ frame, logged as `gui-forms-host=first-frame-failed`.
 |---|---|
 | macOS, Linux X11 | `FirstFrameShowGate` holds the window off screen until its first frame is presented. The X11 window stays unmapped while its first frame is painted into the raster, and the first `Expose` copies it. |
 | Windows | The first show paints the whole client area into the raster before `ShowWindow` and keeps the window cloaked (`DWMWA_CLOAK`) until the first `WM_PAINT` has put that frame on it. |
+| Browser, framebuffer, Haiku (the window manager) | A layer is composed only once its raster holds its first frame. The 300 ms ceiling and the slow-frame log are as on macOS and X11. Until then the surface shows what lies beneath: the page shell, the desk or the framebuffer's backdrop. |
 
 ## Capabilities
 
@@ -93,11 +100,11 @@ Three host capability bits describe presentation (`HostCapability`; in the C ABI
 | Bit | Meaning | Reported by |
 |---|---|---|
 | `direct_buffers` | The host presents through the direct path. | GUI.Forms' own window manager only |
-| `host_scroll` | The host moves presented pixels for scroll copies. | Linux X11 and Windows, with host scroll on |
+| `host_scroll` | The host moves presented pixels for scroll copies. | Linux X11, Windows and the window manager, with host scroll on; the browser always |
 | `reference_presentation` | The host is GUI.Forms' own window manager. | GUI.Forms' own window manager |
 
-A host reports a bit only where it implements it. Host scroll is off by default and is
-turned on per process with the environment variable `GUI_FORMS_PRESENT`:
+A host reports a bit only where it implements it. Host scroll is off by default, except in
+the browser, and is turned on per process with the environment variable `GUI_FORMS_PRESENT`:
 
 ```sh
 GUI_FORMS_PRESENT=scroll ./my_program
