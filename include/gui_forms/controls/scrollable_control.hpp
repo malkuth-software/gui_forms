@@ -219,6 +219,10 @@ protected:
     virtual void on_auto_scroll_changed(Point previous_position);
     // Layout containers supply their measured content rather than authored child
     // coordinates. This keeps viewport, bars and hit-test clipping in one owner.
+    // A derived arrange that calls it places its children at
+    // scrolled_slot_shift(scroll_position()) added to their unscrolled
+    // slots; its scrolls then move the children's pixels by a scroll copy
+    // and repaint only the band exposed, as this class's arrange does.
     void arrange_scroll_viewport(Size client_size, Size measured_content);
     virtual void adjust_scrollbars(bool display_scrollbars);
     [[nodiscard]] virtual Point scroll_to_control(const Control& control) const;
@@ -447,9 +451,10 @@ private:
     // scroll moves their pixels exactly; the position itself stays exact.
     // `painted_scroll_position_` is that rounded offset as last arranged.
     // `scroll_copy_pending_`: a scroll left the viewport's repaint to the
-    // next arrange, which records a copy or repaints. `copy_arranged_`: the
-    // last arrange was this class's, which places the children at the
-    // scroll position (a derived arrange that does not call it places them).
+    // next arrange, which records a copy or repaints. `copy_arranged_`: an
+    // arrange set the viewport through arrange_scroll_viewport (this
+    // class's arrange, or a derived one that calls it), and so placed the
+    // children at scrolled_slot_shift of the scroll position.
     Point painted_scroll_position_{};
     bool scroll_copy_pending_{};
     bool copy_arranged_{};

@@ -422,6 +422,12 @@ void ScrollableControl::recompute_scroll_layout(Size client_size) {
 }
 
 void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_content) {
+    // An arrange that sets the viewport here places its children at
+    // scrolled_slot_shift (this class's, or a derived arrange's, as its
+    // contract states), so a scroll may move their pixels by a copy
+    // (scroll_copies_children). A derived arrange that never calls this
+    // keeps its scrolls repainting the viewport.
+    copy_arranged_ = true;
     const Rect previous_viewport = viewport_rectangle_;
     const Size previous_content = content_extent_;
     const bool previous_h = horizontal_scroll_.visible_;
