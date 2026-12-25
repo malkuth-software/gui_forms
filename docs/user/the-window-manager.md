@@ -12,33 +12,13 @@ is the same GUI.Forms program a desktop host runs.
 
 `src/host/surface/manager/surface_host.hpp` is the whole contract:
 - one surface, premultiplied BGRA8, that the manager writes;
-- a present call for its damaged device rectangles and, with host scroll
-  on, the surface's moves, which a host that keeps what it shows applies
-  first;
+- a present call for its damaged device rectangles;
 - an input queue of portable records (`src/host/surface/input/surface_input.hpp`);
 - small services: a title, a cursor (or none: the manager then draws one),
   pointer capture, clipboard writes, the text-input caret, full screen, and
   its own file, folder and colour dialogs if it has them.
 
 `run_surface_application` does the rest.
-
-## The turn
-
-Each turn of `Runtime::step` has a native host's shape:
-1. it waits for the earliest window wake, touch hold, capsule frame or
-   first-show ceiling, or a record, and handles the host's records;
-2. it collects every window: posted work, what is due, the damage, the
-   scroll copies and the live frames;
-3. it draws the windows that have damage, but only while the surface can
-   take a frame: no present is pending and the surface is on screen;
-4. it composes the damage into the surface and presents it;
-5. it acknowledges each drawn window's receipt once the host has taken
-   the surface: when present returns `presented` (framebuffer, Haiku), or
-   at the host's presented record (the browser).
-
-A surface takes one frame at a time, and a window paints once for each
-frame its surface takes. While a frame is in flight, a window's due work
-still runs and its damage waits for the next draw.
 
 ## What the manager does
 
@@ -80,8 +60,7 @@ still runs and its damage waits for the next draw.
   - the old and new frames of a moved, resized, restacked or restyled layer;
   - the cursor's old and new places;
   - with host scroll on, the surface's pixels moved for a window whose layer
-    is opaque and uncovered over the scroll ([presentation](presentation.md)),
-    handed to the host as moves.
+    is opaque and uncovered over the scroll ([presentation](presentation.md)).
 
   Nothing is composed while nothing changed. Display frames are asked of
   the host as [the window loop](the-window-loop.md) says for the display
