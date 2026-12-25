@@ -1031,6 +1031,7 @@ namespace {
         case detail::DisplayOperation::draw_image:
         case detail::DisplayOperation::draw_image_region:
         case detail::DisplayOperation::draw_image_region_sampled:
+        case detail::DisplayOperation::draw_image_projected:
         case detail::DisplayOperation::fill_image_pattern:
             if (command.image == image) {
                 return true;

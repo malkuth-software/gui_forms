@@ -85,6 +85,7 @@ VisualPaintOperation public_operation(detail::DisplayOperation operation) {
     case Private::fill_focal_radial_gradient: return VisualPaintOperation::fill_focal_radial_gradient;
     case Private::begin_transform: return VisualPaintOperation::begin_transform;
     case Private::end_transform: return VisualPaintOperation::end_transform;
+    case Private::draw_image_projected: return VisualPaintOperation::draw_image_projected;
     }
     throw std::logic_error("GUI.Forms display operation has no inspection spelling");
 }

@@ -29,6 +29,7 @@ DisplaySnapshotRefusal command_refusal(const DisplayCommand& command) noexcept {
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
     case DisplayOperation::draw_image_region_sampled:
+    case DisplayOperation::draw_image_projected:
     case DisplayOperation::fill_image_pattern: return DisplaySnapshotRefusal::image;
     case DisplayOperation::draw_prepared_text: return DisplaySnapshotRefusal::prepared_text;
     default:

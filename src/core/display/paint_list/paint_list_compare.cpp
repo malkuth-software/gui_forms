@@ -37,7 +37,8 @@ namespace {
                       left.image_revision == right.image_revision &&
                       left.live_surface.get() == right.live_surface.get() && left.tiled == right.tiled &&
                       left.tile_size == right.tile_size && left.source_pixel_size == right.source_pixel_size &&
-                      left.wrap == right.wrap && left.hatch == right.hatch;
+                      left.wrap == right.wrap && left.hatch == right.hatch &&
+                      left.projected == right.projected && left.corners == right.corners;
     return same;
 }
 

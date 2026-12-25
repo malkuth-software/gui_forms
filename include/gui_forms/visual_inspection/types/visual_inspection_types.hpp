@@ -78,6 +78,10 @@ enum class VisualPaintOperation : std::uint8_t {
     // A transform group: `rect` its bounds in content coordinates.
     begin_transform,
     end_transform,
+    // An image region in perspective (Painter::draw_image_projected):
+    // `rect` the four corners' bounds, `first` and `second` the source
+    // region's origin and size, `scalar` the opacity, `element_count` 4.
+    draw_image_projected,
 };
 
 [[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* visual_paint_operation_name(

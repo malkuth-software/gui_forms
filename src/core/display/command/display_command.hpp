@@ -96,6 +96,12 @@ enum class DisplayOperation : std::uint8_t {
     // `second`, dx in `scalar` and dy in `secondary_scalar`.
     begin_transform = 45,
     end_transform = 46,
+    // An image region in perspective (Painter::draw_image_projected):
+    // `image` and `image_revision`, the source region's origin in `first`
+    // and size in `second`, `scalar` its opacity, the four corners in
+    // `marks` (`points`, top-left, top-right, bottom-right, bottom-left)
+    // and `rect` their bounds.
+    draw_image_projected = 47,
 };
 
 // The payload of a batched mark or pattern command: the caller's spans,
@@ -112,7 +118,8 @@ enum class DisplayOperation : std::uint8_t {
 // - fill_checker: `checker`; fill_grid_pattern: `grid`; fill_hatch: `hatch`;
 // - fill_path: `path_verbs`, `points`, `color` on the command, `fill_rule`;
 // - stroke_path: `path_verbs`, `points`, `stroke`;
-// - clip_path: `path_verbs`, `points`, `fill_rule`.
+// - clip_path: `path_verbs`, `points`, `fill_rule`;
+// - draw_image_projected: `points`, the four corners.
 // A path recorded from a shared path (Painter::fill_shared_path) keeps its
 // owner and spans in `shared_path_owner`, `shared_verbs` and
 // `shared_points` instead, and `path_verbs` and `points` stay empty: read

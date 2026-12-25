@@ -351,6 +351,9 @@ public:
     void draw_image_region_sampled(ImageId image, Rect source,
                                    Rect destination, ImageSampling sampling,
                                    double opacity) override;
+    // Through the projective matrix that takes the region's corners to the
+    // quad's (SkMatrix::setPolyToPoly), linear sampling, antialiased edges.
+    void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) override;
     void fill_image_pattern(ImageId image, Size source_pixel_size,
                             Rect destination, Size logical_tile_size,
                             ImagePatternWrap wrap, double opacity) override;

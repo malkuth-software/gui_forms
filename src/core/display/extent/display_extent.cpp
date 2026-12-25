@@ -171,6 +171,9 @@ Rect display_command_reach(const DisplayCommand& command, Painter& measurer, boo
     case DisplayOperation::draw_part_raster:
     case DisplayOperation::draw_part_raster_scaled:
     case DisplayOperation::draw_inset_box_shadow:
+    // A projected image's rect is its corners' bounds; antialiased edges
+    // stay inside them.
+    case DisplayOperation::draw_image_projected:
         return command.rect;
     case DisplayOperation::stroke_rect: return grown(command.rect, command.scalar * 0.5 + 1.0);
     case DisplayOperation::stroke_rounded_rect: return grown(command.rect, command.secondary_scalar * 0.5 + 1.0);
@@ -600,6 +603,7 @@ bool spans_with_pixels(const DisplayCommand& first, const DisplayCommand& second
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
     case DisplayOperation::draw_image_region_sampled:
+    case DisplayOperation::draw_image_projected:
     case DisplayOperation::fill_image_pattern:
     case DisplayOperation::draw_live_surface:
     case DisplayOperation::draw_part_raster:

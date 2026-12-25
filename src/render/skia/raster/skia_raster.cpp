@@ -2098,6 +2098,7 @@ public:
                                      const std::shared_ptr<const PartRaster>&, double) override {}
     void draw_image_region(ImageId, Rect, Rect, double) override {}
     void draw_image_region_sampled(ImageId, Rect, Rect, ImageSampling, double) override {}
+    void draw_image_projected(ImageId, Rect, const PaintQuad&, double) override {}
     void fill_image_pattern(ImageId, Size, Rect, Size, ImagePatternWrap, double) override {}
 
 private:
@@ -5549,6 +5550,47 @@ void SkiaRaster::draw_image_region_sampled(
                               ? SkFilterMode::kNearest : SkFilterMode::kLinear),
                           &paint,
                           SkCanvas::kStrict_SrcRectConstraint);
+}
+
+void SkiaRaster::draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) {
+    const Impl::ImageMap::const_iterator found = (*impl_).images.find(image.value);
+    SkCanvas* canvas = (*impl_).canvas();
+    if (canvas == nullptr || found == (*impl_).images.end() || source.empty() || !source.finite() ||
+        !valid_paint_quad(corners) || !std::isfinite(opacity) || opacity <= 0.0) {
+        return;
+    }
+    const Rect image_bounds{0.0, 0.0, static_cast<double>((*(*found).second.image).width()),
+                            static_cast<double>((*(*found).second.image).height())};
+    if (!image_bounds.contains(source)) {
+        return;
+    }
+    // The region drawn at its own pixel size from the origin, then taken
+    // to the quad: the map between the two sets of four corners.
+    const std::array<SkPoint, 4U> from{
+        SkPoint::Make(0.0F, 0.0F), SkPoint::Make(static_cast<SkScalar>(source.width), 0.0F),
+        SkPoint::Make(static_cast<SkScalar>(source.width), static_cast<SkScalar>(source.height)),
+        SkPoint::Make(0.0F, static_cast<SkScalar>(source.height))};
+    const std::array<SkPoint, 4U> to{
+        SkPoint::Make(static_cast<SkScalar>(corners.top_left.x), static_cast<SkScalar>(corners.top_left.y)),
+        SkPoint::Make(static_cast<SkScalar>(corners.top_right.x), static_cast<SkScalar>(corners.top_right.y)),
+        SkPoint::Make(static_cast<SkScalar>(corners.bottom_right.x), static_cast<SkScalar>(corners.bottom_right.y)),
+        SkPoint::Make(static_cast<SkScalar>(corners.bottom_left.x), static_cast<SkScalar>(corners.bottom_left.y))};
+    SkMatrix projection{};
+    if (!projection.setPolyToPoly(SkSpan<const SkPoint>(from.data(), from.size()),
+                                  SkSpan<const SkPoint>(to.data(), to.size()))) {
+        return;
+    }
+    SkPaint paint;
+    paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
+    // A turned picture's edges cross device pixels at any angle: covered
+    // with antialiasing, unlike the axis-aligned region draw.
+    paint.setAntiAlias(true);
+    (*canvas).save();
+    (*canvas).concat(projection);
+    (*canvas).drawImageRect((*found).second.image.get(), to_sk_rect(source),
+                            SkRect::MakeWH(static_cast<SkScalar>(source.width), static_cast<SkScalar>(source.height)),
+                            SkSamplingOptions(SkFilterMode::kLinear), &paint, SkCanvas::kStrict_SrcRectConstraint);
+    (*canvas).restore();
 }
 
 // fill_image_pattern where a tile spans whole device pixels and starts on

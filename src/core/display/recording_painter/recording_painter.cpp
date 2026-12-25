@@ -1134,6 +1134,28 @@ void RecordingPainter::draw_image_region_sampled(
     commands_.push_back(std::move(command));
 }
 
+void RecordingPainter::draw_image_projected(ImageId image, Rect source, const PaintQuad& corners,
+                                            double opacity) {
+    if (refuses_image(image) || !valid_paint_quad(corners) || !std::isfinite(opacity)) {
+        return;
+    }
+    std::shared_ptr<DisplayMarks> marks;
+    DisplayCommand command = marks_command(DisplayOperation::draw_image_projected, marks);
+    command.first = {source.x, source.y};
+    command.second = {source.width, source.height};
+    command.rect = paint_quad_bounds(corners);
+    command.image = image;
+    command.image_revision = image_revision_of(image);
+    command.scalar = opacity;
+    (*marks).points.reserve(4U);
+    (*marks).points.push_back(corners.top_left);
+    (*marks).points.push_back(corners.top_right);
+    (*marks).points.push_back(corners.bottom_right);
+    (*marks).points.push_back(corners.bottom_left);
+    command.marks = std::move(marks);
+    commands_.push_back(std::move(command));
+}
+
 void RecordingPainter::fill_image_pattern(
     ImageId image, Size source_pixel_size, Rect destination,
     Size logical_tile_size, ImagePatternWrap wrap, double opacity) {

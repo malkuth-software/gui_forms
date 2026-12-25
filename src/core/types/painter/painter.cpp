@@ -679,6 +679,73 @@ void Painter::draw_image_region_sampled(
     draw_image_region(image, source, destination, opacity);
 }
 
+void Painter::draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) {
+    const Rect bounds = paint_quad_bounds(corners);
+    if (bounds.empty()) {
+        return;
+    }
+    draw_image_region(image, source, bounds, opacity);
+}
+
+namespace {
+
+// The z of the cross product of the edges (a to b) and (b to c): positive
+// where the path turns one way at b, negative the other.
+[[nodiscard]] double corner_turn(const Point a, const Point b, const Point c) noexcept {
+    const double first_x = b.x - a.x;
+    const double first_y = b.y - a.y;
+    const double second_x = c.x - b.x;
+    const double second_y = c.y - b.y;
+    const double turn = first_x * second_y - first_y * second_x;
+    return turn;
+}
+
+[[nodiscard]] bool finite_point(const Point point) noexcept {
+    return std::isfinite(point.x) && std::isfinite(point.y);
+}
+
+} // namespace
+
+bool valid_paint_quad(const PaintQuad& quad) noexcept {
+    if (!finite_point(quad.top_left) || !finite_point(quad.top_right) || !finite_point(quad.bottom_right) ||
+        !finite_point(quad.bottom_left)) {
+        return false;
+    }
+    // Convex and turning one way: the four corner turns share a sign.
+    const double first = corner_turn(quad.bottom_left, quad.top_left, quad.top_right);
+    const double second = corner_turn(quad.top_left, quad.top_right, quad.bottom_right);
+    const double third = corner_turn(quad.top_right, quad.bottom_right, quad.bottom_left);
+    const double fourth = corner_turn(quad.bottom_right, quad.bottom_left, quad.top_left);
+    const bool positive = first > 0.0 && second > 0.0 && third > 0.0 && fourth > 0.0;
+    const bool negative = first < 0.0 && second < 0.0 && third < 0.0 && fourth < 0.0;
+    if (!positive && !negative) {
+        return false;
+    }
+    // The shoelace area of the quadrilateral.
+    const double twice_area = (quad.top_left.x * quad.top_right.y - quad.top_right.x * quad.top_left.y) +
+                              (quad.top_right.x * quad.bottom_right.y - quad.bottom_right.x * quad.top_right.y) +
+                              (quad.bottom_right.x * quad.bottom_left.y - quad.bottom_left.x * quad.bottom_right.y) +
+                              (quad.bottom_left.x * quad.top_left.y - quad.top_left.x * quad.bottom_left.y);
+    const double area = std::fabs(twice_area) * 0.5;
+    return std::isfinite(area) && area >= minimum_paint_quad_area;
+}
+
+Rect paint_quad_bounds(const PaintQuad& quad) noexcept {
+    if (!valid_paint_quad(quad)) {
+        return Rect{};
+    }
+    const double left = std::fmin(std::fmin(quad.top_left.x, quad.top_right.x),
+                                  std::fmin(quad.bottom_right.x, quad.bottom_left.x));
+    const double top = std::fmin(std::fmin(quad.top_left.y, quad.top_right.y),
+                                 std::fmin(quad.bottom_right.y, quad.bottom_left.y));
+    const double right = std::fmax(std::fmax(quad.top_left.x, quad.top_right.x),
+                                   std::fmax(quad.bottom_right.x, quad.bottom_left.x));
+    const double bottom = std::fmax(std::fmax(quad.top_left.y, quad.top_right.y),
+                                    std::fmax(quad.bottom_right.y, quad.bottom_left.y));
+    const Rect bounds{left, top, right - left, bottom - top};
+    return bounds;
+}
+
 namespace {
 
 // fill_image_pattern's clamp fallback: the first tile, clipped to

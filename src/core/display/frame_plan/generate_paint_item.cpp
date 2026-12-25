@@ -334,6 +334,10 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
             return true;
         }
         if (pixels.source == PixelSource::image) {
+            if (pixels.projected) {
+                painter.draw_image_projected(pixels.image, pixels.source_region, pixels.corners, pixels.opacity);
+                return true;
+            }
             if (pixels.source_region.empty()) {
                 painter.draw_image(pixels.image, pixels.destination, pixels.opacity);
             } else {

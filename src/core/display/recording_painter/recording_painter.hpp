@@ -217,6 +217,9 @@ public:
     void fill_image_pattern(ImageId image, Size source_pixel_size,
                             Rect destination, Size logical_tile_size,
                             ImagePatternWrap wrap, double opacity) override;
+    // Records nothing for a quad that is not valid_paint_quad or an
+    // opacity that is not finite, as the painters draw nothing for them.
+    void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) override;
 
     [[nodiscard]] std::shared_ptr<const DisplayChunk> finish(
         std::uint64_t generation, PaintPlane plane, Rect logical_bounds);
