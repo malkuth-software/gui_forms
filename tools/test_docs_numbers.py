@@ -167,7 +167,7 @@ class ReadmeTests(unittest.TestCase):
         self.assertIn("the package version is 0.6 (C ABI 1.5, host protocol 15,\n  drawing ABI 1.0). 1.0 is next.", text)
         self.assertIn("find_package(GUIForms 0.6 CONFIG", text)
         self.assertIn("| macOS 14+ | AppKit | Apple silicon (arm64) |\n| Windows 10+ |", text)
-        self.assertIn("platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg", text)
+        self.assertIn("platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20FreeBSD%20%7C%20Web-lightgrey.svg", text)
         self.assertEqual(readme_numbers.render(text, NUMBERS, ROWS), text, "a second run changes nothing")
 
     def test_a_number_typed_outside_a_region_is_refused(self) -> None:

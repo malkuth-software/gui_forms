@@ -173,8 +173,10 @@ def read_minimum_platforms(repository: Path) -> dict[str, str]:
 # notes). The minimum versions come from read_minimum_platforms.
 PLATFORMS: tuple[tuple[str, str, str], ...] = (
     ("macOS {macos}+", "AppKit", "Apple silicon (arm64)"),
-    ("Windows {windows}+", "Win32", "x64 (x86_64-pc-windows-msvc); LLVM 23 with STXlib's own runtime, no MinGW"),
+    ("Windows {windows}+", "Win32", "x64 and arm64 (x86_64- and aarch64-pc-windows-msvc); LLVM 23 with STXlib's own runtime, no MinGW"),
     ("Linux", "X11", "x64 and arm64; also runs under XWayland. Enable with `-DGUI_FORMS_ENABLE_LINUX_HOST=ON`"),
+    ("FreeBSD 15.2", "X11, framebuffer", "x64 and arm64, cross-compiled on Linux"),
+    ("Web", "the browser host", "wasm32 through Emscripten"),
 )
 
 

@@ -194,7 +194,7 @@ inline constexpr std::size_t maximum_composite_rule_depth = 8U;
 // between them reads the condition past this depth as false.
 inline constexpr std::size_t maximum_composite_condition_depth = 16U;
 
-// Counters (AGENTS.md: structured instrumentation).
+// Counters (docs/dev/contributing.md: structured instrumentation).
 //   rule_firings: rules whose condition held and whose actions ran;
 //   refused_firings: firings past maximum_composite_rule_depth;
 //   commands_run / commands_refused: perform and activations, refused when

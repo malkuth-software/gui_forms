@@ -21,8 +21,8 @@ into `src/core/` and `src/render/` are unchanged.
 header:
 - `src/host/headless/`, the headless host;
 - `src/host/surface/`, the single-surface window manager;
-- per platform, the program entry points (`*_main.cpp`, `*_main.mm`), the
-  `macos_host.hpp` and `windows_host.hpp` include shims, and the pure rules
+- per platform, the `macos_host.hpp` and `windows_host.hpp` include shims,
+  and the pure rules
   the tests drive directly (Linux input rules, XSETTINGS parsing, strftime
   and ICU date patterns, live-surface damage and front reuse, the display
   link trace, the browser's input, present and dialog rules).
