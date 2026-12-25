@@ -15,6 +15,7 @@
 //       std::shared_ptr<gui_forms::CheckBox> settings_autosave{};
 //       ...
 //       void initialize_component(Owner& owner);
+//       void initialize_component(Owner& owner, std::string_view id_scope);
 //   };
 //
 // - Members: one per object, in document order, named after its stable ID

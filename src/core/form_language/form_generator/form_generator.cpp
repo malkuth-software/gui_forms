@@ -322,6 +322,9 @@ private:
     // Makes every object in document order, adding each control to its
     // parent, then defines the spans.
     void write_objects(std::string& out, ObjectAccess access) const;
+    // The same, each stable ID under the scope the generated code names
+    // `id_scope` (initialize_component's parameter); none when it is empty.
+    void write_objects(std::string& out, ObjectAccess access, std::string_view id_scope) const;
     // The pairs, runs and lead scopes (gui-study items 18 to 20).
     void write_operators(std::string& out, ObjectAccess access) const;
     // Sets or binds each property in document order, reading the sources
@@ -645,9 +648,14 @@ void FormGenerator::write_initialize(std::string& out) const {
     out += "    // it is made, then sets or binds each property in document order, a bound one\n";
     out += "    // taking its source's value and subscribing in one step. Throws what the\n";
     out += "    // objects and bindings throw, leaving this form as it was.\n";
-    out += "    void initialize_component(Owner& owner) {\n";
+    out += "    void initialize_component(Owner& owner) { initialize_component(owner, std::string_view{}); }\n\n";
+    out += "    // The same, each object's stable ID under `id_scope` (gui_forms::scoped_stable_id:\n";
+    out += "    // `<id_scope>.<id>`, or the document's ID when the scope is empty), so that one\n";
+    out += "    // document can be instantiated more than once in a window. Throws\n";
+    out += "    // std::invalid_argument when a scoped ID is not a valid stable ID.\n";
+    out += "    void initialize_component(Owner& owner, std::string_view id_scope) {\n";
     out += "        " + name + " made{};\n";
-    write_objects(out, ObjectAccess::through_made);
+    write_objects(out, ObjectAccess::through_made, "id_scope");
     write_values(out, ObjectAccess::through_made, "owner.");
     if (!binds()) {
         out += "        static_cast<void>(owner);\n";
@@ -692,6 +700,10 @@ bool FormGenerator::binds() const noexcept {
 }
 
 void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
+    write_objects(out, access, std::string_view{});
+}
+
+void FormGenerator::write_objects(std::string& out, ObjectAccess access, const std::string_view id_scope) const {
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
         // A form root is the window; a derived control's root is the class,
         // unless the class composes it.
@@ -701,7 +713,10 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
         const FormObject& object = model_.objects[index];
         const FormSchemaType& type = type_of(index);
         const std::string pointer = object_pointer(index, access);
-        if (type.holds_children) {
+        if (type.holds_children && !id_scope.empty()) {
+            out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type + ">(gui_forms::scoped_stable_id(" +
+                   std::string(id_scope) + ", " + string_literal(object.stable_id) + "));\n";
+        } else if (type.holds_children) {
             out += "        " + pointer + " = gui_forms::make_control<" + type.cpp_type +
                    ">(gui_forms::StableId(" + string_literal(object.stable_id) + "));\n";
         } else {

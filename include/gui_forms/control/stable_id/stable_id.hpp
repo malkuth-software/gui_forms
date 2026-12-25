@@ -91,4 +91,22 @@ private:
     std::string value_;
 };
 
+// A stable ID under a scope: `<scope>.<id>`, or `id` alone when `scope` is
+// empty. A form document instantiated more than once in one window gives
+// each instance its own scope (a generated form's
+// initialize_component(owner, scope)), so the instances' IDs never clash:
+// a window holds each stable ID once. Throws std::invalid_argument when the
+// result is not a valid stable ID (a scope that is not one).
+[[nodiscard]] inline StableId scoped_stable_id(const std::string_view scope, const StableIdLiteral id) {
+    if (scope.empty()) {
+        return StableId(id);
+    }
+    std::string joined{};
+    joined.reserve(scope.size() + 1U + id.value().size());
+    joined.append(scope);
+    joined.push_back('.');
+    joined.append(id.value());
+    return StableId(std::move(joined));
+}
+
 } // namespace gui_forms
