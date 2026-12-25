@@ -111,7 +111,9 @@ inline constexpr std::size_t maximum_page_form_fields = 256U;
 using PageFormTicket = std::uint32_t;
 
 // Posts `fields` to `path` on the web: a path plainly relative to the page,
-// as request_page_file takes (such as "contact.php"). Returns its ticket,
+// as request_page_file takes (such as "contact.php"), or one from the site's
+// root (such as "/contact.php", as an HTML form's action names it), never
+// another site. Returns its ticket,
 // or 0, posting nothing, for an unusable path, more than
 // maximum_page_form_fields fields or more than maximum_page_form_bytes
 // encoded, a field name or value that is not valid UTF-8, and off the web.

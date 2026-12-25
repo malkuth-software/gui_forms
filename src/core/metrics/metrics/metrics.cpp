@@ -1,6 +1,7 @@
 #include "gui_forms/metrics/metrics/metrics.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
+#include "gui_forms/detail/environment.hpp"
 #include "../../failure/fail_fast.hpp"
 
 #include "../../failure/fail_fast.hpp"
@@ -13,6 +14,7 @@
 #include <cstdio>
 #include <exception>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -393,6 +395,19 @@ bool reported_miss(std::uint64_t misses) noexcept {
     return misses != 0U && (misses & (misses - 1U)) == 0U;
 }
 
+// Whether a reported miss is written to standard error. GUI_FORMS_TELEMETRY
+// "counts" keeps every count and record (the metrics a program reads, and
+// expectation_telemetry_records) and writes nothing; unset, empty or any
+// other value writes the line. Read once, at the first report. A web page
+// shows standard error in the browser's console, so a published page sets it.
+bool telemetry_written() noexcept {
+    static const bool written = [] {
+        const char* const value = gui_forms::detail::environment_value("GUI_FORMS_TELEMETRY");
+        return value == nullptr || std::string_view(value) != "counts";
+    }();
+    return written;
+}
+
 } // namespace
 
 void Metrics::record_expectation_miss(HousekeepingExpectation expectation, std::uint64_t expected,
@@ -413,6 +428,9 @@ void Metrics::record_expectation_miss(HousekeepingExpectation expectation, std::
         return;
     }
     values_.expectation_telemetry_records = values_.expectation_telemetry_records + 1U;
+    if (!telemetry_written()) {
+        return;
+    }
     const char* const unit = expectation_unit(expectation);
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,

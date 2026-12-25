@@ -57,6 +57,17 @@ bool plainly_relative(std::string_view path) noexcept {
     return true;
 }
 
+// Whether `path` names a place on the page's site for a form post: plainly
+// relative to the page, or from the site's root (one leading `/`, then a
+// plainly relative path), as an HTML form's action="/contact.php" is. Never
+// another site: no `//`, scheme or `..`.
+bool site_form_path(std::string_view path) noexcept {
+    if (!path.empty() && path.front() == '/') {
+        return plainly_relative(path.substr(1U));
+    }
+    return plainly_relative(path);
+}
+
 #if defined(__EMSCRIPTEN__)
 // The back-off before a refused file is fetched again: 2 s, doubling with
 // each refusal up to 60 s.
@@ -395,7 +406,7 @@ std::string encode_page_form(std::span<const PageFormField> fields, bool& fits) 
 }
 
 PageFormTicket post_page_form(std::string_view path, std::span<const PageFormField> fields) {
-    if (!plainly_relative(path)) {
+    if (!site_form_path(path)) {
         return 0U;
     }
     bool fits = false;

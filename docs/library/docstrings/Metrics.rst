@@ -228,7 +228,10 @@ record_expectation_miss
     Counts one missed housekeeping expectation (`HousekeepingExpectation`).
     The 1st, 2nd, 4th, 8th and later powers of two print one
     `gui-forms-telemetry=expectation` line with the expected and observed
-    values in the expectation's unit (nanoseconds, frames or rectangles).
+    values in the expectation's unit (nanoseconds, frames or rectangles) to
+    standard error; with `GUI_FORMS_TELEMETRY=counts` in the environment the
+    miss and its record are counted and nothing is written (a published web
+    page, whose standard error is the browser's console).
     An expectation outside the enumeration counts as a wake miss.
 record_reentrant_frame_poll
     Counts one frame poll deferred because it was asked for inside another.
