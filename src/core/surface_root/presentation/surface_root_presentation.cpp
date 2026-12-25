@@ -1119,11 +1119,10 @@ PaintLeaseSnapshot SurfaceRoot::paint_lease_snapshot() const noexcept {
 void SurfaceRoot::hold_for_present() {
     require_root_thread("present hold");
     // A hidden window's surface shows nothing it would wait for.
-    if (occluded_ || present_held_) {
+    if (occluded_) {
         return;
     }
     present_held_ = true;
-    paints_held_at_hold_ = frame_.paints_held;
 }
 
 void SurfaceRoot::show_held_present() {
@@ -1146,10 +1145,9 @@ void SurfaceRoot::release_held_present() {
 
 void SurfaceRoot::end_present_hold() {
     present_held_ = false;
-    // What waited during the hold: the damage kept, here or by a host whose
-    // paint the hold declined (a paint wake), and the frame requests
-    // next_wake did not report (a schedule wake).
-    if (paint_pending() || frame_.paints_held != paints_held_at_hold_) {
+    // What waited during the hold: the damage kept (a paint wake) and the
+    // frame requests next_wake did not report (a schedule wake).
+    if (paint_pending()) {
         request_paint_wake();
     }
     if (schedule_wake_.installed() && next_wake().present()) {
