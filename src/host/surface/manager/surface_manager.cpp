@@ -1691,12 +1691,10 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     }
     immediate = work && !present_pending_ && !surface_inactive_;
     std::optional<std::chrono::steady_clock::time_point> deadline{};
-    // While a present is pending the windows do not paint (NativeWindow::
-    // update), so their frame deadlines would wake turns that paint
-    // nothing: the turn waits for the host's presented record (or input,
-    // a touch hold, the capsule) instead, and the windows' due work runs
-    // in that turn, before its one paint.
-    for (std::size_t index = 0U; index < windows.size() && !present_pending_; ++index) {
+    // The windows' wakes are armed whether or not a present is pending, as
+    // a native host's timers run between its draws: a due timer fires and
+    // its damage waits for the next draw.
+    for (std::size_t index = 0U; index < windows.size(); ++index) {
         const NativeWindow& candidate = *windows[index];
         if (candidate.closed) {
             continue;
