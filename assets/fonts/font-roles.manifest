@@ -1,0 +1,22 @@
+# The roles' faces (FontRole), in registration order (cmake/FontPack.cmake
+# generates bundled_face_roles.inc from these lines). Each line is
+#
+#   role <control|content|monospace> <face file> <weight> [italic] [optional]
+#
+# A face is required unless marked optional: a window whose required face
+# does not load has no text. Every role needs a required upright face.
+#
+# A program's own font-pack manifest (GUI_FORMS_FONT_PACK_MANIFEST_FILE) may
+# carry role lines of its own: a role it names takes the program's faces in
+# place of these. A role it does not name keeps these, and the configure
+# fails, naming the face, if the program's groups leave a required one out.
+role control PortsmouthRapids.ttf 400
+role control PortsmouthRapids-Bold.ttf 700
+role content Carlito-Regular.ttf 400
+role content Carlito-Bold.ttf 700
+role content Carlito-Italic.ttf 400 italic
+role content Carlito-BoldItalic.ttf 700 italic
+role monospace Cousine-Regular.ttf 400
+role monospace Cousine-Bold.ttf 700 optional
+role monospace Cousine-Italic.ttf 400 italic optional
+role monospace Cousine-BoldItalic.ttf 700 italic optional

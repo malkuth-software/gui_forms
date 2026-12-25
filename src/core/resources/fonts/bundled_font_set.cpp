@@ -45,16 +45,10 @@ constexpr BundledFaceRecord compiled_manifest[] = {
 };
 
 constexpr BundledFaceUse face_uses[] = {
-    {"PortsmouthRapids.ttf", FontRole::control, 400, false, true},
-    {"PortsmouthRapids-Bold.ttf", FontRole::control, 700, false, true},
-    {"Carlito-Regular.ttf", FontRole::content, 400, false, true},
-    {"Carlito-Bold.ttf", FontRole::content, 700, false, true},
-    {"Carlito-Italic.ttf", FontRole::content, 400, true, true},
-    {"Carlito-BoldItalic.ttf", FontRole::content, 700, true, true},
-    {"Cousine-Regular.ttf", FontRole::monospace, 400, false, true},
-    {"Cousine-Bold.ttf", FontRole::monospace, 700, false, false},
-    {"Cousine-Italic.ttf", FontRole::monospace, 400, true, false},
-    {"Cousine-BoldItalic.ttf", FontRole::monospace, 700, true, false},
+    // The roles' faces, generated at configure time (cmake/FontPack.cmake) from
+    // assets/fonts/font-roles.manifest and the role lines of a program's own font-pack
+    // manifest (GUI_FORMS_FONT_PACK_MANIFEST_FILE); every face named there is packed.
+#include "bundled_face_roles.inc"
     // The fallback faces, in the order fallback selection tries them (tools/fallback_font_subsets.py,
     // FALLBACK_ORDER): the Japanese and Korean faces, then the minimal Chinese face (only the
     // GB 2312 level 1 hanzi those two lack), Arabic, Hebrew and the minimal Indic faces, then
