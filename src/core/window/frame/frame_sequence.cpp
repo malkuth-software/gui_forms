@@ -172,7 +172,7 @@ void merge_paint_rectangles(std::span<const Rect> input, Rect window_bounds, dou
             }
         }
     }
-    if (merged.size() > DamageRegion::maximum_rectangles) {
+    if (merged.size() > DamageRegion::maximum_rectangles()) {
         Rect bounds = merged.front();
         for (std::size_t index = 1; index < merged.size(); ++index) {
             bounds = Rect::united(bounds, merged[index]);

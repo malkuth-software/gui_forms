@@ -42,9 +42,18 @@
 namespace gui_forms::host::surface_detail {
 namespace {
 
-// Device rectangles one compose or one window's paint counts at most;
-// more are united into their bounds (surface_device_rects).
-constexpr std::size_t maximum_compose_rects = 32U;
+// Device rectangles one compose or one window's paint counts at most: the
+// program's DamageLimits::present_rectangles (32 unless set), more united
+// into their bounds (surface_device_rects). The arrays are sized once for
+// the ceiling the setting is clamped to, so a present allocates nothing.
+constexpr std::size_t compose_rect_room = damage_rectangle_ceiling;
+using ComposeRects = std::array<SurfaceDeviceRect, compose_rect_room>;
+
+std::span<SurfaceDeviceRect> compose_rects(ComposeRects& storage) noexcept {
+    const std::size_t limit = std::min(damage_limits().present_rectangles, compose_rect_room);
+    const std::span<SurfaceDeviceRect> result(storage.data(), limit);
+    return result;
+}
 // The capsule animation's frame interval while it runs (about 60 per
 // second).
 constexpr std::chrono::milliseconds capsule_frame_interval{16};
@@ -1269,9 +1278,9 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     }
     // The rectangles the next compose copies: the screen's, on whole device
     // pixels for the count.
-    std::array<SurfaceDeviceRect, maximum_compose_rects> device{};
-    const std::size_t count =
-        surface_device_rects(screen.rectangles(), scale, raster.pixel_width(), raster.pixel_height(), device);
+    ComposeRects device{};
+    const std::size_t count = surface_device_rects(screen.rectangles(), scale, raster.pixel_width(),
+                                                   raster.pixel_height(), compose_rects(device));
     PresentedArea copied;
     for (std::size_t index = 0U; index < count; ++index) {
         const std::uint64_t columns = static_cast<std::uint64_t>(device[index].right - device[index].left);
@@ -1580,7 +1589,8 @@ Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::B
     desk.set_extent(extent);
     desk.set_primary_framed(start.primary_framed);
     layers_.reserve(4U * HostWindowing::maximum_windows + 1U);
-    device_rects_.reserve(maximum_compose_rects);
+    device_rects_.reserve(compose_rect_room);
+    present_rects_.reserve(compose_rect_room);
     policy_ = host.presentation_policy();
 }
 
@@ -2238,9 +2248,9 @@ Runtime::ComposeResult Runtime::compose() {
     // The reference host scroll: what everything but the scrolling windows
     // damaged, then each scrolling window's copies moved or composed.
     if (!scrolling_.empty()) {
-        std::array<SurfaceDeviceRect, maximum_compose_rects> foreign{};
+        ComposeRects foreign{};
         const std::size_t foreign_count =
-            surface_device_rects(surface_damage_.rectangles(), scale, width, height, foreign);
+            surface_device_rects(surface_damage_.rectangles(), scale, width, height, compose_rects(foreign));
         const std::span<const SurfaceDeviceRect> foreign_rects(foreign.data(), foreign_count);
         for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
             compose_scrolls(*scrolling_[index], foreign_rects, grant);
@@ -2250,8 +2260,9 @@ Runtime::ComposeResult Runtime::compose() {
             surface_damage_.add(painted[index]);
         }
     }
-    std::array<SurfaceDeviceRect, maximum_compose_rects> device{};
-    const std::size_t count = surface_device_rects(surface_damage_.rectangles(), scale, width, height, device);
+    ComposeRects device{};
+    const std::size_t count =
+        surface_device_rects(surface_damage_.rectangles(), scale, width, height, compose_rects(device));
     composed_quads_ = quads_;
     composed_tabs_ = tabs_;
     cursor_composed_ = cursor_rect();

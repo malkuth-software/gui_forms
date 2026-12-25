@@ -539,7 +539,7 @@ public:
     // Damage-preserving paint: one lease and one receipt for a
     // bounded set of rectangles, each painted under its own clip so pixels
     // between them are untouched. Rectangles that overlap or nearly touch are
-    // merged first; more than DamageRegion::maximum_rectangles collapse to
+    // merged first; more than DamageRegion::maximum_rectangles() collapse to
     // their bounds. An empty set paints the accumulated damage rectangles
     // rather than their bounding box.
     stxlib::Optional<PaintReceipt> paint(

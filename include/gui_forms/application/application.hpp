@@ -6,6 +6,7 @@
 #include "gui_forms/host/windowing/first_frame_show.hpp"
 #include "gui_forms/host/windowing/host_windowing.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
+#include "gui_forms/types/damage_region/damage_region.hpp"
 #include "gui_forms/window.hpp"
 
 #include <stxlib/optional.hpp>
@@ -352,6 +353,11 @@ struct GUI_FORMS_API ApplicationConfig final {
     stxlib::Optional<PresentationSettings> presentation{};
     // The quotas of the application's shared image registry.
     ImageRegistryLimits image_limits{};
+    // How many rectangles damage keeps before it becomes their bounds
+    // (DamageLimits): set for the process while the application is current,
+    // each clamped to 1 through damage_rectangle_ceiling; the defaults
+    // (64 and 32) when unset, and again once the application closes.
+    DamageLimits damage_limits{};
     // Whether create connects to the host at once (the start order: the
     // host's start-up overlaps the program's data load, which the program
     // runs on a worker meanwhile). False for a program that never runs a

@@ -21,6 +21,7 @@
 // Plain C++ with no Emscripten; the layout is checked on every platform.
 
 #include "../../surface/compose/surface_compose.hpp"
+#include "gui_forms/types/damage_region/damage_region.hpp"
 
 #include <array>
 #include <atomic>
@@ -32,9 +33,11 @@
 namespace gui_forms::host::web_detail {
 
 struct WebPresentFrame final {
-    // Rectangles one present uploads at most; the manager unites more into
-    // their bounds (surface_device_rects).
-    static constexpr std::size_t maximum_rects = 32U;
+    // Rectangles one present uploads at most: room for the ceiling of the
+    // window manager's present limit (DamageLimits::present_rectangles), which
+    // unites more into their bounds (surface_device_rects) before they come
+    // here.
+    static constexpr std::size_t maximum_rects = damage_rectangle_ceiling;
     // Moves one present applies at most; a move past them is uploaded as
     // its destination rectangle instead (the surface already holds it).
     static constexpr std::size_t maximum_moves = 8U;

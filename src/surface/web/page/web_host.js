@@ -45,10 +45,11 @@ addToLibrary({
     scratch: null,
     copyUploads: false,
     // web_present.hpp offsets (bytes): the move count's, the rectangles'
-    // and the moves' (after 32 rectangles of 16 bytes).
+    // and the moves' (after maximum_rects, damage_rectangle_ceiling: 256
+    // rectangles of 16 bytes).
     MOVE_COUNT: 24,
     RECTS: 32,
-    MOVES: 32 + 32 * 16,
+    MOVES: 32 + 256 * 16,
     // The moves' scratch texture and the two framebuffers that blit
     // through it (applyMove).
     moveTexture: null,
