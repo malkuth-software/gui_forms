@@ -587,7 +587,7 @@ std::int32_t bake(const Arguments& arguments) {
     const bool compiled = gui_forms::detail::compile_inline_style_sheet(*text, *anatomy, arguments.stable_id, file,
                                                                        *theme, diagnostics, sheet, bound);
     const bool warned = print_diagnostics(diagnostics);
-    if (!compiled || warned) {
+    if (!compiled || (arguments.warnings_as_errors && warned)) {
         return exit_refused;
     }
     const gui_forms::detail::ThemeBakeWrite written = gui_forms::detail::write_rule_sheet_bake(sheet);
