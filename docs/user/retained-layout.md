@@ -40,7 +40,12 @@ Nothing else invalidates layout. In particular:
   position re-slots its children at the same size and a new origin. The
   layout pass places each child at the new origin without calling its
   `arrange`, and the viewport's pixels move by a copy where the surface
-  accepts one. A smooth scroll is a run of such translations.
+  accepts one. A smooth scroll is a run of such translations. A scroller
+  with its own `arrange` keeps the copy when that arrange calls
+  `arrange_scroll_viewport` and places its children at
+  `scrolled_slot_shift(scroll_position())` added to their unscrolled slots.
+  An arrange that calls neither it nor `ScrollableControl::arrange`, which
+  calls it, repaints the viewport on every scroll step.
 - **A sibling's change is a translation too** when it only moves the
   control: a slot that keeps its size places the control, and its
   subtree keeps its geometry.

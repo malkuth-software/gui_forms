@@ -1,119 +1,132 @@
 # Build an app for the web
 
-A GUI.Forms app runs in a browser through the web host (`src/host/web/README.md`),
-built with Emscripten. `tools/web_warm.sh` builds an app's web site from a kept tree, the
-same way every time:
+A GUI.Forms program runs in a browser through the GUI.Forms browser host, built with
+Emscripten ([Running in a browser](../user/running-in-a-browser.md) gives the host's model
+and its build settings). The route on this page builds GUI.Forms from source together with
+the app, in the steps of {src}`tools/web_ci.sh`, which GUI.Forms' CI and Plan Paint's CI
+run. It needs an app that takes GUI.Forms as source and has a site target and a page
+shell, as Plan Paint does.
 
-- emsdk at the pinned release;
-- the native build-time tools;
-- the app's own build folder.
+A web build is a cross build. Emscripten compiles the program, and GUI.Forms' build-time
+tools run on the build machine as a native build of the same GUI.Forms checkout, which the
+cross build takes through `GUI_FORMS_HOST_TOOLS_DIR`. They are the tools
+{src}`cmake/HostTools.cmake` registers, among them the form compiler, the theme check and
+the stock icon generator, and the stx package's `stx_fontpack_tool` and `stx_svg_pack`.
 
-Only the first build of a GUI.Forms commit compiles GUI.Forms. A later build compiles
-only what changed.
+## What the app needs
 
-## One command
+- **GUI.Forms as source.** A cache path `RAINSTAR_TOOLKIT_SOURCE_DIR` and
+  `add_subdirectory("${RAINSTAR_TOOLKIT_SOURCE_DIR}" toolkit EXCLUDE_FROM_ALL)`, as Plan
+  Paint's `cmake/GUIFormsFrontend.cmake` does.
+- **A site target.** Under `if(EMSCRIPTEN)`, a custom target that copies the program's
+  `.js` and `.wasm`, copies the page shell, writes `page.json`, packs the program's files
+  with Emscripten's `file_packager.py --js-output`, and runs
+  {src}`cmake/web_precompress.cmake` on what the page downloads. Plan Paint's is
+  `paint-web-site`, which writes `<build>/site`. Every path in its site is relative, so the
+  folder serves from any directory of any host.
+- **A page shell.** {src}`web/paint/` holds `index.html`, `shell.css`, `shell.js`,
+  `coi-serviceworker.js` and `.htaccess`. It is Plan Paint's shell: its title and error
+  messages name Plan Paint, and another app copies and edits it. `page.json` names the
+  program, its version, its asset packs and its font groups (the header of `shell.js` lists
+  the fields).
 
-On the build host (`ssh linux_build`), from a folder that holds `gui_forms/` checked out
-at the commit the app builds with:
+GUI.Forms' release builds the prebuilt SDK for macOS, Windows and Linux only
+({src}`.github/workflows/release.yml`). A program built on the prebuilt SDK has no web
+route.
 
-```sh
-sh gui_forms/tools/web_warm.sh path/to/plan-paint
-```
+## What the build machine needs
 
-The last line it prints is the site folder:
+The route as CI runs it, on a Linux x64 machine (the CI jobs run on `ubuntu-24.04`):
 
-```text
-web_warm: key 0c880f45c1ce; tools 0 s, app 69 s
-~/webwarm/apps/plan-paint/0c880f45c1ce/site
-```
+- A workspace folder holding the GUI.Forms checkout as `gui_forms/`, and
+  `template_harness/` at the commit {src}`harness.lock` names, for the native tools.
+- git, CMake, Ninja and `patch`; ccache where the build uses it as the compiler launcher,
+  as the CI jobs do.
+- Python 3.10 or later for emsdk, which `EMSDK_PYTHON` may name (GUI.Forms' CI sets
+  `/usr/bin/python3`).
+- LLVM 23.1.7: `clang`, `clang++` and the same release's `ld.lld` beside `clang`
+  ({src}`cmake/llvm.cmake` stops without that `ld.lld`, and on an `lld` of another
+  release). On `ubuntu-24.04`, the harness's `harness/install_linux_ci_packages.sh`
+  installs LLVM's release archive as `/usr/lib/llvm-23`.
+- The static LLVM runtime the native tools link, named by the environment variable
+  `GUI_FORMS_LLVM_RUNTIME` and built by the harness:
+  `python3 template_harness/harness/build_linux_runtimes.py --work <dir> --prefix <dir>`.
+- What the app itself adds: Plan Paint's image formats also take meson
+  (`cmake/ImportFormats.cmake`).
 
-That folder is the whole site: `index.html`, the shell, `page.json`, the module
-(`<app>.wasm`, `<app>.js`), its asset packs, and a `.gz` copy beside each large file.
-The second argument names a site target other than Plan Paint's `paint-web-site`:
+## The steps
 
-```sh
-sh gui_forms/tools/web_warm.sh path/to/app app-web-site
-```
+From the workspace folder, with `BUILD_JOBS` (default 4) for the parallel jobs:
 
-The app takes GUI.Forms through `RAINSTAR_TOOLKIT_SOURCE_DIR` and adds it with
-`add_subdirectory(... EXCLUDE_FROM_ALL)`, as Plan Paint's `cmake/GUIFormsFrontend.cmake`
-does; the script configures it with the Emscripten toolchain file
-(`cmake/emscripten.cmake`) and `GUI_FORMS_ENABLE_WEB_HOST=ON`.
-
-## The kept tree
-
-`WEB_WARM_ROOT` (default `$HOME/webwarm`) holds:
-
-| Folder | What it is | Made |
-|---|---|---|
-| `emsdk-<version>/` | emsdk at the release `cmake/emscripten.cmake` pins, with Emscripten's system-library cache | once per release |
-| `host-tools/<key>/` | the native build-time tools (`tools/web_ci.sh host-tools`) | once per key |
-| `apps/<app>/<key>/` | the app's Emscripten build folder; `site/` inside it | once per key, then rebuilt in place |
-| `ccache/` | the compiler cache of both builds | grows; `CCACHE_MAXSIZE` caps it (default 30G) |
-| `llvm-runtime/` | the static LLVM runtime the native tools link | once |
-
-`<key>` is the GUI.Forms commit (12 digits). With `WEB_CI_STX_SOURCE`, which builds
-against a local stx checkout in place of the one `stx.lock` names, the stx commit is
-appended. When the app's GUI.Forms pin moves, the next run makes new `host-tools/` and
-`apps/` folders for the new key. The compiler cache is keyed by file content and path
-relative to the root, so the first build of a new key compiles only the files that
-differ. A key no app uses any longer can be deleted with its two folders.
-
-The script refuses a GUI.Forms checkout with uncommitted changes, since the key would not
-name what was built.
-
-## How long it takes
-
-Measured on the build host (8 threads, `BUILD_JOBS=4`, other jobs running), Plan Paint
-against one GUI.Forms commit:
-
-| Build | Time |
+| Step | What it does |
 |---|---|
-| native tools, empty cache | 43 min |
-| app, empty cache (GUI.Forms, stx and the app for Emscripten) | 20 min |
-| app again, nothing changed | 0.5 s |
-| app again, one app source file changed | 68 s (one compile, the link and the gzip copies) |
-
-## What the native tools need
-
-A web build runs GUI.Forms' code generators (the form compiler, the theme check, the
-stock icon generator, the stx package's font and SVG packers) on the build machine. They are a native build of the same commit with LLVM 23.1.7
-(`cmake/llvm.cmake`), and they link the static LLVM runtime in `llvm-runtime/`
-(`GUI_FORMS_LLVM_RUNTIME`; `template_harness/harness/build_linux_runtimes.py` builds it).
-
-On the build host the host's own clang is another release, so the script builds the tools
-in the build image `localhost/gf-dev:24.04` with podman, with 4 CPUs
-(`WEB_WARM_IMAGE`, `WEB_WARM_CPUS`), mounting the root and the checkouts at their own
-paths. Where `clang` on `PATH` is 23.1.7, the tools are built directly.
-
-## On the M4
-
-The M4 (`ssh m4mini`, trees on `/Volumes/Storage`) runs the same script without
-podman, with:
-
-- LLVM 23.1.7 first on `PATH`
-  ([Installing](https://github.com/malkuth-software/gui_forms_devkit/blob/main/docs/installing.md));
-- the macOS static runtime, named with `WEB_WARM_LLVM_RUNTIME`;
-- the kept tree on the storage volume.
+| `emsdk <dir>` | clones emsdk, installs and activates the release {src}`cmake/emscripten.cmake` pins, and applies the patches in {src}`tools/emsdk-patches/`; does nothing when that release with those patches is there |
+| `host-tools <build>` | builds `gui_forms_host_tools`, then checks that every tool the build recorded and the stx package's two tools exist |
+| `pack <host-tools> <archive.tar>` | packs those tools relative to the working directory, for a later job that unpacks them at the same paths |
+| `web <emsdk> <host-tools> <build>` | GUI.Forms' own `gui_forms_application` for the browser |
+| `stxlib <emsdk> <work>` | STXlib at the commit stx's `stxlib.lock` names, built, then every test under Node with a 60 s timeout |
+| `paint <emsdk> <host-tools> <plan-paint> <build>` | Plan Paint's `paint-web-site`, then a check of the site |
 
 ```sh
-export WEB_WARM_ROOT=/Volumes/Storage/webwarm
-export WEB_WARM_LLVM_RUNTIME=/Volumes/Storage/webwarm/llvm-runtime/llvm-23.1.7-macos14
-sh gui_forms/tools/web_warm.sh path/to/plan-paint
+sh gui_forms/tools/web_ci.sh emsdk "$PWD/emsdk"
+sh gui_forms/tools/web_ci.sh host-tools "$PWD/.build/web-host-tools"
+sh gui_forms/tools/web_ci.sh paint "$PWD/emsdk" "$PWD/.build/web-host-tools" path/to/plan-paint "$PWD/.build/web"
 ```
 
-The first run installs emsdk into the root. The site folder is the same as on the build
-host.
+- **The emsdk key.** `web`, `stxlib` and `paint`, and the toolchain file's configure,
+  refuse an emsdk whose recorded patch key differs from the checkout's; `emsdk` rewrites
+  it. [Running in a browser](../user/running-in-a-browser.md#building) gives the key.
+- **`EMSDK_PYTHON`.** `web_ci.sh` resolves a bare name through `PATH`; a configure run
+  directly takes a full path or no value.
+- **A complete site.** `paint` fails unless `<build>/site` holds a non-empty `index.html`,
+  `shell.js`, `page.json`, `plan_paint.js`, `plan_paint.wasm`, `assets.js` and
+  `assets.data`.
 
-## Look at the site
+`paint` names Plan Paint's target and files. Another app runs `emsdk` and `host-tools`,
+then configures itself as `paint` configures Plan Paint, and builds its own site target:
 
-A threaded Emscripten program needs cross-origin isolation (`Cross-Origin-Opener-Policy:
-same-origin`, `Cross-Origin-Embedder-Policy: require-corp`). The site's `.htaccess` sets
-both on the web host; any local server must send them too, from `localhost`:
+```sh
+cmake -S path/to/app -B .build/web -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/emscripten.cmake" -DGUI_FORMS_EMSDK="$PWD/emsdk" \
+  -DRAINSTAR_TOOLKIT_SOURCE_DIR="$PWD/gui_forms" -DGUI_FORMS_ENABLE_WEB_HOST=ON \
+  -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/.build/web-host-tools"
+cmake --build .build/web --target my-app-web-site
+```
+
+Plan Paint also passes `-DRAINSTAR_SYSTEM_CODECS=OFF`, an option of its own.
+
+GUI.Forms' {src}`.github/workflows/web.yml` runs `host-tools`, `pack`, `emsdk`, `web` and
+`stxlib`, on the self-hosted runner `vars.LINUX_X64_RUNNER` names for events from the
+repository itself and on `ubuntu-24.04` otherwise. Plan Paint's `web.yml` runs
+`host-tools`, `emsdk` and `paint` from its pinned GUI.Forms checkout on `ubuntu-24.04`, and
+uploads the site as the artifact `plan-paint-web-site`.
+
+## Serve the site
+
+- **Cross-origin isolation.** The program runs on threads over shared memory, which a
+  browser allows only on a page served with `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp`. The shell's `.htaccess` sets both on an
+  Apache host that applies it, with mod_headers. Where the host does not,
+  `coi-serviceworker.js` adds them after one reload, in a secure context only (HTTPS, or
+  `localhost`).
+- **`application/wasm`.** `shell.js` compiles the module while it downloads only when it
+  arrives with that type, and compiles it whole otherwise. `.htaccess` sets it.
+- **Precompressed copies.** `web_precompress.cmake` writes `<file>.gz` beside each file a
+  site target names (gzip level 9), and rewrites it only when the file is newer. With
+  mod_rewrite and mod_headers, `.htaccess` sends a client that accepts gzip the copy with
+  the file's type and `Content-Encoding: gzip`. Without mod_rewrite the files go as they
+  are. With mod_rewrite and without mod_headers, the client receives the `.gz` bytes with
+  no `Content-Encoding`, and the page does not start.
+- **Plain files at mode 644.** wasm-ld writes the module as an executable file, and the
+  site target's copy keeps the mode. No file of the site needs to be executable: publish
+  every file at 644.
+
+A local server must send the two headers too:
 
 ```sh
 python3 -c 'import functools,http.server as h
 class H(h.SimpleHTTPRequestHandler):
+    extensions_map = {**h.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm"}
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy","same-origin")
         self.send_header("Cross-Origin-Embedder-Policy","require-corp")
@@ -121,37 +134,58 @@ class H(h.SimpleHTTPRequestHandler):
 h.ThreadingHTTPServer(("127.0.0.1",8765),functools.partial(H,directory="SITE")).serve_forever()'
 ```
 
-Replace `SITE` with the site folder. From a laptop, forward the port
-(`ssh -L 8765:127.0.0.1:8765 linux_build`) and open `http://localhost:8765/`.
+Replace `SITE` with the site folder and open `http://localhost:8765/`. A browser treats
+`localhost` as a secure context; from another machine, forward the port over SSH.
 
-## The steps one by one
+## Memory and the thread pool
 
-`tools/web_ci.sh` holds each step on its own, as CI runs them:
+`GUIForms::Application` carries the host's link options (`--js-library`,
+`PROXY_TO_PTHREAD`, the exports the page calls). Memory belongs to the program. STXlib's web
+profile links `PTHREAD_POOL_SIZE=8`, `PTHREAD_POOL_SIZE_STRICT=2`, `ABORTING_MALLOC=0`,
+`ALLOW_MEMORY_GROWTH=1`, `FORCE_FILESYSTEM=1` and `STACK_SIZE=4194304`. Plan Paint's memory
+settings:
 
-| Step | What it does |
-|---|---|
-| `emsdk <dir>` | installs and activates the pinned emsdk in `<dir>` |
-| `host-tools <build>` | the native tools a cross build runs |
-| `web <emsdk> <host-tools> <build>` | GUI.Forms' own `gui_forms_application` for the browser |
-| `stxlib <emsdk> <work>` | STXlib's Emscripten build and its tests under Node |
-| `paint <emsdk> <host-tools> <plan-paint> <build>` | Plan Paint's site |
+```cmake
+if(EMSCRIPTEN)
+  set_target_properties(my-app PROPERTIES OUTPUT_NAME my_app SUFFIX ".js")
+  target_link_options(my-app PRIVATE
+    -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=512MB -sMAXIMUM_MEMORY=4GB)
+endif()
+```
 
-GUI.Forms' `.github/workflows/web.yml` and Plan Paint's run these steps on the build host.
+The pool holds 8 workers, made at start. In a browser, a thread beyond them fails to start:
+`PTHREAD_POOL_SIZE_STRICT=2` makes `pthread_create` return `EAGAIN`. STXlib requires a
+program's pool size to equal `STXLIB_EMSCRIPTEN_POOL_SIZE`, the size STXlib's
+`thread_pool_limit()` reports. GUI.Forms' build passes no `STXLIB_EMSCRIPTEN_POOL_SIZE` to
+the stx package, so a program that links another `PTHREAD_POOL_SIZE` makes
+`thread_pool_limit()` and STXlib's pool sizing wrong.
+
+## Debugging
+
+- **A program that stops.** Relink with `-sASSERTIONS=1 --profiling-funcs` added to the
+  program's `target_link_options`. `ASSERTIONS` is off at `-O1` and above, and turns on
+  `EXCEPTION_STACK_TRACES`; `--profiling-funcs` keeps the function names. The build relinks
+  the program without recompiling its sources. The shell writes the program's output to
+  the console (`console.log`, and `console.error` for errors) and shows the abort reason on
+  the page.
+- **Pixel counts.** The blend and opaque study
+  ({src}`include/gui_forms/diagnostics/blend_study/blend_study.hpp`) counts in GUI.Forms'
+  frame sequence, so it counts on the web as on the desktop. The shell sets no environment
+  variables: a program calls
+  `gui_forms::set_blend_study_default(gui_forms::BlendStudyMode::counters)`, reads a
+  window's `SurfaceRoot::blend_study_snapshot()`, and writes it with
+  `blend_frame_counters_json`. The heat map modes count too, but only the macOS host
+  composites a heat map; GUI.Forms' window manager, which the browser host presents
+  through, draws none.
 
 ## When a web build fails
 
-- **`EMSDK_PYTHON` is a full path or unset.** Emscripten makes the value absolute
-  against each emcc's working directory. A bare `python3` then names a file in the build
-  folder, and the emcc that fills an empty system-library cache fails. `web_ci.sh`
-  resolves a bare name through `PATH`; the toolchain file refuses a relative one.
-- **Every compile check fails.** When a dependency's configure reports
-  `Performing Test C_FLAG_Wall - Failed` and headers `not found`, the compiler did not run
-  at all, and the configure stops later at something unrelated (libtiff's `CMath`). The
-  compiler's own message is in `<build>/CMakeFiles/CMakeConfigureLog.yaml`, under the
-  first failed check.
-- **A host tool is missing.** `This build runs <tool> ... GUI_FORMS_HOST_TOOLS_DIR has
-  none` means the host-tools build is of another commit, or older than the tool. Delete
-  `host-tools/<key>/` and run again.
-- **CMake 4.2 warns about shared libraries.** Emscripten's platform file warns under
-  CMake 4.2.0 to 4.2.5 and 4.3.0 to 4.3.2. GUI.Forms links statically, and the warning
-  changes nothing.
+| Message | Cause and remedy |
+|---|---|
+| `No ld.lld beside <clang>` | `clang` on `PATH` has no `ld.lld` of its release beside it; install LLVM 23.1.7's release archive, or name its `ld.lld` with `GUI_FORMS_LLD` |
+| `Set GUI_FORMS_LLVM_RUNTIME to the LLVM 23.1.7 Linux runtime prefix` | build the runtime with `build_linux_runtimes.py` and name its prefix |
+| `does not hold this checkout's emsdk patches`, `carries emsdk patches <key>, not this checkout's` | the emsdk folder records another patch key; run `web_ci.sh emsdk <dir>` |
+| `GUI.Forms' web host needs emsdk <version>` | `GUI_FORMS_EMSDK` names another release |
+| `EMSDK_PYTHON is ...; give its full path` | the variable is relative; give the full path or unset it |
+| `emcc cannot build a threaded program:` | the toolchain files skip CMake's compiler checks, so a broken emcc shows first as threads not found; the log printed after the message is emcc's own error |
+| `web_ci: the site lacks <file>` | the site target did not produce one of the seven files `paint` checks |

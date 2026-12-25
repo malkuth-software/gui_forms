@@ -61,7 +61,11 @@ The timer ticks only while the control is in a window and shown, and only
 as fast as the control is painted. A hidden control, or one not painted
 since its last damaging tick, stops the timer; its next paint starts it
 again. The window rounds the interval to whole display refreshes, so
-animations of different speeds share frames.
+animations of different speeds share frames. On
+[GUI.Forms' window manager](the-window-manager.md#one-frame-in-flight) a window
+draws only when its surface can take a frame, and every draw is composed into
+the next frame shown, so a timer whose ticks damage advances at most once per
+frame shown there. A tick that returns `unchanged` does not wait for a paint.
 
 The timer needs a `Window`. It never ticks inside a sub-surface, where a
 control's `attached_window()` is null; use the sub-surface's own timer
