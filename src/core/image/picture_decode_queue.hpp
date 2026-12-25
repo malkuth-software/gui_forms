@@ -1,0 +1,56 @@
+#pragma once
+// Pictures decoded off the thread that wants them (owner decision D4,
+// 2026-12-25): a PNG's pixels are made on the process's shared pool, so a
+// picture's arrival never stalls a frame, and only what a program asks for
+// decodes (SurfaceRoot::load_png_async; a page asks as a picture comes into
+// view).
+//
+// One queue for the process: a thread that waits for decodes, takes every
+// one waiting as one batch on the shared pool (AtomicThreadPool::
+// run_shared_in_turn, so the decodes run side by side and wait their turn
+// behind a frame's batch instead of taking its workers), and hands each
+// result to its delivery on that thread. The delivery posts it to the
+// thread that asked (SurfaceRoot's dispatcher), which loads the pixels.
+#include "gui_forms/resources/types/image_resource_types.hpp"
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
+namespace gui_forms::detail {
+
+// A decoded picture: premultiplied BGRA8 rows of width * 4 bytes, or the
+// reason there are none.
+struct DecodedPicture final {
+    ImageResourceError error{ImageResourceError::none};
+    std::uint32_t width{};
+    std::uint32_t height{};
+    std::vector<std::byte> pixels{};
+};
+
+// Where one decode's result goes. deliver runs once, on the queue's thread
+// (or the asking thread where there is no queue thread), and must only hand
+// the picture on: post it, never touch a window.
+class PictureDecodeDelivery : public LibraryAllocated {
+public:
+    virtual ~PictureDecodeDelivery() = default;
+    virtual void deliver(DecodedPicture picture) noexcept = 0;
+};
+
+// The decode itself, on the calling thread: the file validated against
+// `limits` (validate_png), then decoded by the one owned PNG path
+// (png_pixels) for a registry resource (iCCP refused, as load_png refuses
+// it). Any thread.
+[[nodiscard]] DecodedPicture decode_picture(std::span<const std::byte> encoded,
+                                            const ImageRegistryLimits& limits) noexcept;
+
+// Queues `encoded` for decoding, moving it and `delivery` in, and returns
+// at once. False, with nothing queued and both left as they were, where the process cannot run the queue's
+// thread (an Emscripten build without threads, a host that refuses one):
+// the caller then decodes where it is next able to.
+[[nodiscard]] bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                                        std::unique_ptr<PictureDecodeDelivery>& delivery);
+
+} // namespace gui_forms::detail

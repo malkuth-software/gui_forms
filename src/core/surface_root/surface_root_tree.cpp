@@ -21,6 +21,7 @@
 #include "../failure/proven_calls.hpp"
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
+#include "../image/picture_decode_queue.hpp"
 #include "../display/frame_plan/frame_plan.hpp"
 #include "../display/paint_list/paint_list_writer.hpp"
 #include "engines/engine_recorders.hpp"
@@ -994,6 +995,105 @@ void SurfaceRoot::DeferredInputVisitor::operator()(InputEvent&& event) const {
 ImageLoadResult SurfaceRoot::load_png(std::span<const std::byte> encoded) {
     require_root_thread("PNG resource load");
     return (*resources_).load_png(encoded);
+}
+
+namespace {
+
+// A picture's arrival on the root's thread (load_png_async): its pixels
+// loaded into the root's registry, then the caller told. `encoded` is set
+// where no decode thread ran, and the picture is decoded here first. The
+// dispatcher runs it only while the root is alive and, owned, the owner
+// is too.
+struct PictureArrival final {
+    SurfaceRoot* root{};
+    std::shared_ptr<detail::DecodedPicture> picture{};
+    std::shared_ptr<std::vector<std::byte>> encoded{};
+    ImageRegistryLimits limits{};
+    SurfaceRoot::PngLoaded loaded{};
+
+    void operator()() const {
+        if (encoded) {
+            *picture = detail::decode_picture(*encoded, limits);
+            (*encoded).clear();
+        }
+        ImageLoadResult result = ImageLoadResult::failure((*picture).error);
+        if ((*picture).error == ImageResourceError::none) {
+            const std::uint64_t row_bytes = static_cast<std::uint64_t>((*picture).width) * 4U;
+            result = (*root).load_bgra32_premultiplied((*picture).width, (*picture).height, row_bytes,
+                                                       (*picture).pixels);
+        }
+        // The registry holds its own copy.
+        (*picture).pixels = {};
+        if (loaded) {
+            loaded(result);
+        }
+    }
+};
+
+// Posts a decode's result from the queue's thread to the root's.
+class PictureToRoot final : public detail::PictureDecodeDelivery {
+public:
+    PictureToRoot(std::shared_ptr<detail::DispatcherState> state, std::weak_ptr<const detail::DispatchOwner> owner,
+                  const bool owned, SurfaceRoot* const root, SurfaceRoot::PngLoaded loaded)
+        : state_(std::move(state)), owner_(std::move(owner)), owned_(owned), root_(root),
+          loaded_(std::move(loaded)) {}
+
+    void deliver(detail::DecodedPicture picture) noexcept override {
+        try {
+            PictureArrival arrival{};
+            arrival.root = root_;
+            arrival.picture = std::make_shared<detail::DecodedPicture>(std::move(picture));
+            arrival.loaded = std::move(loaded_);
+            DispatchOperation operation{};
+            // A closed or full dispatcher drops the picture: its window is
+            // going, or the program has stopped draining its work.
+            static_cast<void>(detail::post_dispatch_outcome(state_, owner_, owned_, std::move(arrival), false, true,
+                                                            operation));
+        } catch (const std::exception&) {
+            // No room for the post: the picture is dropped, as a closed
+            // window's would be.
+        }
+    }
+
+private:
+    std::shared_ptr<detail::DispatcherState> state_;
+    std::weak_ptr<const detail::DispatchOwner> owner_;
+    bool owned_{};
+    SurfaceRoot* root_{};
+    SurfaceRoot::PngLoaded loaded_;
+};
+
+} // namespace
+
+void SurfaceRoot::load_png_async(std::vector<std::byte> encoded, PngLoaded loaded) {
+    require_root_thread("PNG asynchronous load");
+    load_png_async_for({}, false, std::move(encoded), std::move(loaded));
+}
+
+void SurfaceRoot::load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, PngLoaded loaded) {
+    require_root_thread("PNG asynchronous load");
+    if (!owner) {
+        throw std::invalid_argument("GUI.Forms owned load_png_async requires a control");
+    }
+    load_png_async_for(owner, true, std::move(encoded), std::move(loaded));
+}
+
+void SurfaceRoot::load_png_async_for(std::weak_ptr<const detail::DispatchOwner> owner, const bool owned,
+                                     std::vector<std::byte> encoded, PngLoaded loaded) {
+    const ImageRegistryLimits limits = (*resources_).images().limits();
+    std::unique_ptr<detail::PictureDecodeDelivery> delivery = std::make_unique<PictureToRoot>(
+        dispatcher_state_, owner, owned, this, loaded);
+    if (detail::queue_picture_decode(encoded, limits, delivery)) {
+        return;
+    }
+    // No decode thread: decoded at the next turn, here.
+    PictureArrival arrival{};
+    arrival.root = this;
+    arrival.picture = std::make_shared<detail::DecodedPicture>();
+    arrival.encoded = std::make_shared<std::vector<std::byte>>(std::move(encoded));
+    arrival.limits = limits;
+    arrival.loaded = std::move(loaded);
+    static_cast<void>(detail::post_dispatch(dispatcher_state_, std::move(owner), owned, std::move(arrival)));
 }
 
 ImageLoadResult SurfaceRoot::load_bgra32_premultiplied(

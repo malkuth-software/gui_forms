@@ -1938,6 +1938,23 @@ public:
     void shutdown_dispatcher() noexcept;
 
     [[nodiscard]] ImageLoadResult load_png(std::span<const std::byte> encoded);
+    // What load_png_async calls with its result, on the root's thread.
+    using PngLoaded = std::function<void(const ImageLoadResult&)>;
+    // Loads a PNG without decoding it on this thread (owner decision D4):
+    // the file is validated and decoded on the process's shared pool, so
+    // neither the decode nor the picture's arrival stalls a frame, and its
+    // pixels are loaded into this root's registry at a later dispatcher turn
+    // (as load_bgra32_premultiplied), where `loaded` then runs with the
+    // result (an error as load_png reports it). Nothing decodes before it is
+    // asked for: a page asks for a picture as it comes into view. The owned
+    // overload loads nothing and calls nothing when `owner` is disposed or
+    // has left this root before the result arrives (as the owned
+    // begin_invoke); a null owner is std::invalid_argument. A root shut down
+    // first drops the result. Where the process can run no decode thread,
+    // the decode runs at the next dispatcher turn on this thread. Root
+    // thread only.
+    void load_png_async(std::vector<std::byte> encoded, PngLoaded loaded);
+    void load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, PngLoaded loaded);
     [[nodiscard]] ImageLoadResult load_bgra32_premultiplied(
         std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes,
         std::span<const std::byte> pixels);
@@ -3361,6 +3378,10 @@ private:
     // Counts `result` in stale_image_refusals, with its diagnostic line,
     // when it refused `image` as stale_image_id; `operation` names the call.
     void note_image_refusal(std::string_view operation, ImageId image, const ImageLoadResult& result) noexcept;
+    // load_png_async's two forms: `owned` says whether `owner` must still
+    // be alive and here when the picture arrives.
+    void load_png_async_for(std::weak_ptr<const detail::DispatchOwner> owner, bool owned,
+                            std::vector<std::byte> encoded, PngLoaded loaded);
     // Called by ThemeEngine::paint for a part of `control`, which has an
     // inline style, under a theme with rules of its own: the first time,
     // writes W401 to the log and notes it (inline_with_theme_reported).

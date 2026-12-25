@@ -1040,6 +1040,7 @@ add_library(gui_forms_core STATIC
     src/core/host/image/clipboard_png.cpp
     src/core/image/png_pixels.cpp
     src/core/image/resource_pixels.cpp
+    src/core/image/picture_decode_queue.cpp
     src/core/image/png_color.cpp
     src/core/image/png_scale.cpp
     src/core/image/color_conversion.cpp
