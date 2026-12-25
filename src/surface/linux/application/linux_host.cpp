@@ -2143,10 +2143,6 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
   first_show_copy_pending = false;
   closed = true;
   visible = false;
-  // A closed window's surface shows no frame in flight
-  // (SurfaceRoot::release_held_present; this host's surface reports a frame
-  // shown after its copy, so it holds none today).
-  (*entry.model).release_held_present();
   static_cast<void>(dispatch(HostClosedEvent{reason}));
   (*entry.model).set_live_surface_idle_wake_handler({});
   (*entry.model).set_paint_wake_handler({});

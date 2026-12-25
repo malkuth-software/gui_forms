@@ -1263,9 +1263,6 @@ struct GUI_FORMS_API FrameState final {
     std::uint64_t paint_wakes_coalesced{};
     std::uint64_t presentation_receipts_accepted{};
     std::uint64_t presentation_receipts_rejected{};
-    std::uint64_t paints_held{};
-    std::uint64_t present_holds_shown{};
-    std::uint64_t present_holds_released{};
     // The resolution writing scope (settle-time resolutions): above zero
     // while a frame sequence runs on the root (paint, take_damage, a
     // capture). With the root's settle and layout flush (its settling and
@@ -1822,28 +1819,6 @@ public:
     // exact-receipt overload above.
     void notify_presented(std::uint64_t duration_nanoseconds = 0U);
     [[nodiscard]] PaintLeaseSnapshot paint_lease_snapshot() const noexcept;
-    // Frames in flight: one paint per shown frame, on every host. A host's
-    // surface that shows a frame after it took it (the web page shows it
-    // with the browser's next frame) calls hold_for_present when it takes
-    // the frame, and show_held_present when the frame is on the screen.
-    // While held the window keeps its damage: a paint paints nothing and
-    // returns no receipt (PaintLeaseSnapshot::paints_held), no paint wake
-    // is asked of the host, and next_wake reports nothing, so the turn that
-    // hears the frame is shown runs the window's due work and paints once.
-    // A surface that shows a frame at once (a copy path inside the paint:
-    // the macOS, Windows and X11 hosts, the framebuffer, Haiku, headless)
-    // never holds, and the window paints as it always did.
-    //
-    // A surface torn down, hidden or lost with a frame in flight, or a
-    // window closed or a native view detached, calls release_held_present:
-    // the hold ends without the frame shown, so the window's timers never
-    // wait for input. An occluded window (set_occluded, minimized) releases
-    // its hold itself. Each call is idempotent; show and release with no
-    // hold do nothing. Root thread.
-    void hold_for_present();
-    void show_held_present();
-    void release_held_present();
-    [[nodiscard]] bool present_held() const noexcept { return present_held_; }
     // Scroll copies (ScrollCopy). A host that can move the pixels it holds
     // turns them on; then a scroll that only translates a viewport's children
     // by whole device pixels damages the band it exposed and records a copy
@@ -5838,10 +5813,6 @@ private:
     bool host_occluded_{};
     NativeWindowState native_window_state_{NativeWindowState::normal};
     bool occluded_{};
-    // The surface has a frame in flight (hold_for_present).
-    bool present_held_{};
-    // Ends a hold: wakes the host for what waited during it.
-    void end_present_hold();
     // The paint wake owed asks for a present alone (request_present_wake).
     bool present_wake_alone_{};
     // A host high-contrast palette change was recorded and the settle has

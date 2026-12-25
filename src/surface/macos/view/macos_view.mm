@@ -1166,12 +1166,6 @@ void link_view_categories() noexcept {
         [_displayLink invalidate];
         _displayLink = nil;
         [self stopInvalidationOverlayTimer];
-        // A detached view's surface shows no frame in flight
-        // (SurfaceRoot::release_held_present; this host's surface reports a
-        // frame shown inside its draw, so it holds none today).
-        if (_model) {
-            (*_model).release_held_present();
-        }
         // Out of its window it takes no contacts; those it follows end as
         // lost, as the X11 host ends them at an unmap.
         [self withdrawTouchSurface];

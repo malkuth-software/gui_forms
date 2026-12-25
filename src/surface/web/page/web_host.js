@@ -327,13 +327,7 @@ addToLibrary({
       // WebGL refuses views of a SharedArrayBuffer in some browsers: those
       // uploads go through an ordinary scratch copy.
       GFWeb.copyUploads = typeof SharedArrayBuffer !== 'undefined' && HEAPU8.buffer instanceof SharedArrayBuffer;
-      // A lost context shows no frame: the surface is given up (the
-      // program releases a frame in flight, SurfaceRoot::
-      // release_held_present) until the context is restored.
-      GFWeb.canvas.addEventListener('webglcontextlost', (event) => {
-        event.preventDefault();
-        _gf_web_post_activation(0);
-      });
+      GFWeb.canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
       GFWeb.canvas.addEventListener('webglcontextrestored', () => {
         GFWeb.texture = null;
         GFWeb.setUpGl();

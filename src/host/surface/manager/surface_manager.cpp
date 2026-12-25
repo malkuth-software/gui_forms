@@ -755,8 +755,6 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
         }
     }
     closed = true;
-    // A closed window waits for no frame in flight.
-    (*entry.model).release_held_present();
     const bool was_active = runtime.desk.active() == window_id;
     if (visible) {
         runtime.desk.set_visible(window_id, false);
@@ -1188,16 +1186,12 @@ void NativeWindow::update() {
     // A hidden or minimised window keeps its damage until it is shown. A
     // window waiting for its first frame paints; the desk shows it after.
     // While the host still reads the last present (a pending present, the
-    // web page's) the window's model holds (SurfaceRoot::hold_for_present):
-    // what it painted could not be composed before the host gives the
-    // surface back. Its damage and copies keep accumulating here, and the
-    // turn that takes the host's presented record paints once and composes
-    // in the same turn. A window opened while the present is pending holds
-    // from its first update. Hosts that present at once never hold.
-    if (runtime.present_pending_) {
-        (*entry.model).hold_for_present();
-    }
-    if (!visible || !runtime.desk.paints(window_id) || screen.empty() || (*entry.model).present_held()) {
+    // web page's), no window paints: what it painted could not be composed
+    // before the host gives the surface back, and would be painted over by
+    // then. Its damage and copies keep accumulating here, and the turn that
+    // takes the host's presented record paints once and composes in the
+    // same turn. Hosts that present at once never leave a present pending.
+    if (!visible || !runtime.desk.paints(window_id) || screen.empty() || runtime.present_pending_) {
         live_frames.clear();
         return;
     }
@@ -1697,12 +1691,12 @@ std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool
     }
     immediate = work && !present_pending_ && !surface_inactive_;
     std::optional<std::chrono::steady_clock::time_point> deadline{};
-    // While a present is pending the windows' models hold (NativeWindow::
-    // update) and report no wake (SurfaceRoot::next_wake): the turn waits
-    // for the host's presented record (or input, a touch hold, the capsule)
-    // instead, and the windows' due work runs in that turn, before its one
-    // paint.
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
+    // While a present is pending the windows do not paint (NativeWindow::
+    // update), so their frame deadlines would wake turns that paint
+    // nothing: the turn waits for the host's presented record (or input,
+    // a touch hold, the capsule) instead, and the windows' due work runs
+    // in that turn, before its one paint.
+    for (std::size_t index = 0U; index < windows.size() && !present_pending_; ++index) {
         const NativeWindow& candidate = *windows[index];
         if (candidate.closed) {
             continue;
@@ -2041,34 +2035,6 @@ void Runtime::build_layers() {
     }
 }
 
-void Runtime::hold_windows_for_present() {
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
-        NativeWindow& candidate = *windows[index];
-        if (!candidate.closed) {
-            (*candidate.entry.model).hold_for_present();
-        }
-    }
-}
-
-void Runtime::end_pending_present(bool shown) {
-    const bool was_pending = present_pending_;
-    present_pending_ = false;
-    if (was_pending && presenter_) {
-        (*presenter_).notify_released();
-    }
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
-        NativeWindow& candidate = *windows[index];
-        if (candidate.closed) {
-            continue;
-        }
-        if (shown) {
-            (*candidate.entry.model).show_held_present();
-        } else {
-            (*candidate.entry.model).release_held_present();
-        }
-    }
-}
-
 void Runtime::compose() {
     // While the host reads the last present, or another surface holds the
     // screen, the surface is left alone; the damage waits.
@@ -2177,7 +2143,6 @@ void Runtime::compose() {
     case presentation::PresentOutcome::pending:
         surface_damage_.clear();
         present_pending_ = true;
-        hold_windows_for_present();
         break;
     case presentation::PresentOutcome::inactive:
         surface_inactive_ = true;
@@ -2379,16 +2344,15 @@ void Runtime::handle(SurfaceInputRecord& record) {
         break;
     }
     case SurfaceInputKind::presented:
-        end_pending_present(true);
+        present_pending_ = false;
+        if (presenter_) {
+            (*presenter_).notify_released();
+        }
         break;
     case SurfaceInputKind::activation:
         surface_inactive_ = !record.down;
         if (record.down) {
             damage_surface();
-        } else {
-            // The surface went to another holder, or its context was lost,
-            // with a frame in flight: the windows are not held for it.
-            end_pending_present(false);
         }
         break;
     case SurfaceInputKind::frame: {
@@ -2462,8 +2426,6 @@ void Runtime::handle(SurfaceInputRecord& record) {
         break;
     }
     case SurfaceInputKind::close: {
-        // The page is torn down: a frame in flight is never shown.
-        end_pending_present(false);
         quitting = true;
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
         for (std::size_t index = snapshot.size(); index > 0U; --index) {

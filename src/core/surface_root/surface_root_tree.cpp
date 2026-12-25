@@ -6830,7 +6830,7 @@ void SurfaceRoot::request_paint_wake() noexcept {
         ++frame_.paint_wakes_coalesced;
         return;
     }
-    if (occluded_ || present_held_ || !paint_wake_.installed()) {
+    if (occluded_ || !paint_wake_.installed()) {
         return;
     }
     paint_wake_.arm();
