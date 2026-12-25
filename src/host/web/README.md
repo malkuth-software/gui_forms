@@ -118,8 +118,9 @@ cmake --build .build/web --target gui_forms_application
   (`src/surface/web/application/web_host.cpp` asserts it). The C ABI is not built for the browser
   (`cmake/CAbi.cmake`: `gf_abi.h` is a 64-bit contract).
 - The pthread pool's link flags (`PTHREAD_POOL_SIZE=8`,
-  `PTHREAD_POOL_SIZE_STRICT=2`) belong to STXlib's web profile; GUI.Forms
-  and its programs set none of them. GUI.Forms keeps `PROXY_TO_PTHREAD`.
+  `PTHREAD_POOL_SIZE_STRICT=2`) belong to STXlib's web profile. GUI.Forms
+  sets none of them; a program may resize the pool (The page, below).
+  GUI.Forms keeps `PROXY_TO_PTHREAD`.
 - The allocator is Emscripten's own (no mimalloc on the web).
 - The emsdk root comes from `GUI_FORMS_EMSDK` (a cache entry or the
   environment) or `EMSDK`; nothing names a path. On the M4, STXlib's
@@ -131,6 +132,25 @@ cmake --build .build/web --target gui_forms_application
 - `index.html`, `shell.css` and `shell.js`;
 - `page.json`, listing the program, its asset packs (file_packager
   `--js-output`) and its font groups;
+- the module's start: `shell.js` compiles the program's module itself
+  (`WebAssembly.compileStreaming`) and hands it to the loader through
+  `Module.instantiateWasm`. A page whose script tag names its program
+  (`data-program="plan_paint.js" data-version="<page.json's version>"`)
+  starts that compile, and a preload of the loader, the moment `shell.js`
+  runs, in parallel with the isolation check, `page.json` and the packs.
+  Otherwise both start as soon as `page.json` arrives. A page whose head
+  also preloads the module (`<link rel="preload" as="fetch" crossorigin>`,
+  the same versioned URL) starts its download with the page itself. A
+  declared version that differs from `page.json`'s is set aside, and its
+  download is wasted;
+- the pthread pool: a program that runs more threads than the profile's
+  pool links its own `-sPTHREAD_POOL_SIZE=<threads>` (and may add
+  `-sPTHREAD_POOL_DELAY_LOAD=1`, so main need not wait for every worker).
+  It gives them as link items (`target_link_libraries`), because emcc
+  keeps a setting's last value and STXlib's profile comes in the link
+  options, which precede the items;
+- `tools/emsdk-patches/`, GUI.Forms' patches to the pinned emsdk, which
+  `tools/web_ci.sh emsdk` applies (README there);
 - `.htaccess`, for COOP/COEP, MIME types, caching and the gzip copies:
   `cmake/web_precompress.cmake` writes `<file>.gz` beside the files a
   program names (the module, the asset packs, the scripts), and a client

@@ -7,7 +7,13 @@
 #   sh gui_forms/tools/web_ci.sh emsdk <emsdk-dir>
 #       emsdk at the release cmake/emscripten.cmake pins, from the official
 #       repository (github.com/emscripten-core/emsdk), installed and
-#       activated in <emsdk-dir>; nothing is done when it is there already.
+#       activated in <emsdk-dir>, then GUI.Forms' patches to it
+#       (tools/emsdk-patches, README there) applied; nothing is done when
+#       that release with those patches is there already. The folder is
+#       keyed by the patches' content (<emsdk-dir>/.gui-forms-patches/key):
+#       a folder holding other patches has them taken out and these put in,
+#       and every other step refuses a folder whose key is not this
+#       checkout's.
 #   sh gui_forms/tools/web_ci.sh host-tools <build-dir>
 #       a native build of this checkout's build-time tools (every tool
 #       cmake/HostTools.cmake registers, through its gui_forms_host_tools
@@ -65,6 +71,53 @@ pinned_emsdk() {
     sed -n 's/^set(GUI_FORMS_EMSDK_VERSION "\([0-9.]*\)".*$/\1/p' "$source_dir/cmake/emscripten.cmake"
 }
 
+# The patches' key: the SHA-256 of every patch in tools/emsdk-patches, in
+# name order (C collation), concatenated; "none" when there are none.
+# cmake/emscripten.cmake computes the same key.
+patches_dir="$tools/emsdk-patches"
+patch_files() {
+    (cd "$patches_dir" && LC_ALL=C ls -1 -- *.patch 2>/dev/null) || true
+}
+patches_key() {
+    files=$(patch_files)
+    if [ -z "$files" ]; then
+        echo none
+        return
+    fi
+    if command -v sha256sum > /dev/null 2>&1; then
+        (cd "$patches_dir" && cat $files | sha256sum | cut -d' ' -f1)
+    else
+        (cd "$patches_dir" && cat $files | shasum -a 256 | cut -d' ' -f1)
+    fi
+}
+
+# Takes out the patches <emsdk-dir> records as applied (last first), then
+# applies this checkout's in name order, keeping a copy of each, and
+# records their key. A patch's paths are relative to upstream/emscripten
+# (-p1). Emscripten's cache is cleared, since a patch to system/ changes
+# the libraries it holds.
+apply_emsdk_patches() {
+    root="$1/upstream/emscripten"
+    record="$1/.gui-forms-patches"
+    if [ -d "$record" ]; then
+        for applied in $(cd "$record" && LC_ALL=C ls -1r -- *.patch 2>/dev/null || true); do
+            patch -R -s -p1 -d "$root" < "$record/$applied"
+        done
+        rm -rf "$record"
+    fi
+    mkdir -p "$record"
+    for file in $(patch_files); do
+        if ! patch -s -p1 --dry-run -d "$root" < "$patches_dir/$file" > /dev/null; then
+            echo "web_ci: tools/emsdk-patches/$file does not apply to $root" >&2
+            exit 1
+        fi
+        patch -s -p1 -d "$root" < "$patches_dir/$file"
+        cp "$patches_dir/$file" "$record/$file"
+    done
+    rm -rf "$1/cache" "$root/cache"
+    patches_key > "$record/key"
+}
+
 lock_commit() {
     sed -n 's/^commit[[:space:]]*=[[:space:]]*"\([0-9a-f]\{40\}\)".*$/\1/p' "$1"
 }
@@ -77,6 +130,10 @@ use_emsdk() {
     export EM_CACHE="${EM_CACHE:-$EMSDK/cache}"
     if [ ! -f "$EMSDK/upstream/emscripten/emscripten-version.txt" ]; then
         echo "web_ci: $EMSDK holds no activated emsdk (run: web_ci.sh emsdk $1)" >&2
+        exit 1
+    fi
+    if [ "$(cat "$EMSDK/.gui-forms-patches/key" 2>/dev/null || echo none)" != "$(patches_key)" ]; then
+        echo "web_ci: $EMSDK does not hold this checkout's emsdk patches (run: web_ci.sh emsdk $1)" >&2
         exit 1
     fi
     # The toolchain files skip CMake's compiler checks, so a compiler that
@@ -112,9 +169,15 @@ emsdk)
         echo "web_ci: cmake/emscripten.cmake names no GUI_FORMS_EMSDK_VERSION" >&2
         exit 1
     fi
+    key=$(patches_key)
     if [ -f "$target/upstream/emscripten/emscripten-version.txt" ] &&
        grep -q "\"$version" "$target/upstream/emscripten/emscripten-version.txt"; then
-        echo "web_ci: emsdk $version is in $target"
+        if [ "$(cat "$target/.gui-forms-patches/key" 2>/dev/null || echo none)" = "$key" ]; then
+            echo "web_ci: emsdk $version with patches $key is in $target"
+            exit 0
+        fi
+        apply_emsdk_patches "$target"
+        echo "web_ci: emsdk $version in $target now carries patches $key"
         exit 0
     fi
     if [ ! -d "$target/.git" ]; then
@@ -123,6 +186,9 @@ emsdk)
     git -C "$target" fetch --quiet --tags origin
     git -C "$target" checkout --quiet "$version"
     (cd "$target" && ./emsdk install "$version" && ./emsdk activate "$version")
+    # A fresh release holds no patches: nothing to take out.
+    rm -rf "$target/.gui-forms-patches"
+    apply_emsdk_patches "$target"
     ;;
 host-tools)
     build=${2:?build directory}

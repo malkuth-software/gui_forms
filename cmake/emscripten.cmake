@@ -53,6 +53,31 @@ if(NOT _gf_version STREQUAL GUI_FORMS_EMSDK_VERSION)
     message(FATAL_ERROR "GUI.Forms' web host needs emsdk ${GUI_FORMS_EMSDK_VERSION}; ${_gf_emsdk} is ${_gf_version}")
 endif()
 
+# GUI.Forms' patches to the release (tools/emsdk-patches): the emsdk must
+# carry exactly these, which tools/web_ci.sh emsdk applies and records by
+# their key (the SHA-256 of the patches in name order, concatenated, as
+# web_ci.sh computes it), so every machine links the same bytes. With no
+# patches the key is "none" and any emsdk of the release serves.
+file(GLOB _gf_emsdk_patches LIST_DIRECTORIES false "${CMAKE_CURRENT_LIST_DIR}/../tools/emsdk-patches/*.patch")
+list(SORT _gf_emsdk_patches)
+set(_gf_emsdk_patch_key "none")
+if(_gf_emsdk_patches)
+    set(_gf_emsdk_patch_text "")
+    foreach(_gf_emsdk_patch IN LISTS _gf_emsdk_patches)
+        file(READ "${_gf_emsdk_patch}" _gf_emsdk_patch_one)
+        string(APPEND _gf_emsdk_patch_text "${_gf_emsdk_patch_one}")
+    endforeach()
+    string(SHA256 _gf_emsdk_patch_key "${_gf_emsdk_patch_text}")
+endif()
+set(_gf_emsdk_recorded_key "none")
+if(EXISTS "${_gf_emsdk}/.gui-forms-patches/key")
+    file(STRINGS "${_gf_emsdk}/.gui-forms-patches/key" _gf_emsdk_recorded_key LIMIT_COUNT 1)
+endif()
+if(NOT _gf_emsdk_recorded_key STREQUAL _gf_emsdk_patch_key)
+    message(FATAL_ERROR "${_gf_emsdk} carries emsdk patches ${_gf_emsdk_recorded_key}, not this checkout's "
+                        "${_gf_emsdk_patch_key}: run tools/web_ci.sh emsdk ${_gf_emsdk}")
+endif()
+
 # Emscripten makes EMSDK_PYTHON absolute against each emcc's working
 # directory, so a relative value (python3) breaks the nested emcc that fills
 # an empty cache, and every compile check of a dependency then fails

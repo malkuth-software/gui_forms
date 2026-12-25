@@ -181,7 +181,7 @@ jobs:
         if: needs.host-tools.outputs.covered != 'true'
         with:
           path: emsdk
-          key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}
+          key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}-${{ hashFiles('gui_forms/tools/emsdk-patches/*.patch') }}
       - name: Install Ninja
         if: needs.host-tools.outputs.covered != 'true'
         run: sudo apt-get install -y --no-install-recommends ninja-build
@@ -245,7 +245,7 @@ jobs:
         if: steps.covered.outputs.covered != 'true'
         with:
           path: emsdk
-          key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}
+          key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}-${{ hashFiles('gui_forms/tools/emsdk-patches/*.patch') }}
       - name: Install Ninja
         if: steps.covered.outputs.covered != 'true'
         run: sudo apt-get install -y --no-install-recommends ninja-build
