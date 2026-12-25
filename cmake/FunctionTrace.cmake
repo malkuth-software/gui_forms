@@ -51,15 +51,33 @@ function(gui_forms_directory_targets directory output)
 endfunction()
 
 # Sets `output` to the imported targets of `directory` and of every
-# directory below it.
-function(_gui_forms_trace_imported_targets directory output)
+# directory below it that the calling directory can see, and `unseen` to
+# the others. An imported target is visible in the directory that imports it
+# and below, or everywhere when it is GLOBAL. Its properties can be read only
+# from those directories, and the guard runs after they are finished, so an
+# unseen one is never read (get_target_property on it stops the configure):
+# Git::Git from a subdirectory's find_package(Git), for one.
+function(_gui_forms_trace_imported_targets directory output unseen)
     get_property(targets DIRECTORY "${directory}" PROPERTY IMPORTED_TARGETS)
+    set(visible "")
+    set(hidden "")
+    foreach(target IN LISTS targets)
+        if(TARGET "${target}")
+            list(APPEND visible "${target}")
+        else()
+            list(APPEND hidden "${target}")
+        endif()
+    endforeach()
     get_property(subdirectories DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
     foreach(subdirectory IN LISTS subdirectories)
-        _gui_forms_trace_imported_targets("${subdirectory}" below)
-        list(APPEND targets ${below})
+        _gui_forms_trace_imported_targets("${subdirectory}" below below_unseen)
+        list(APPEND visible ${below})
+        list(APPEND hidden ${below_unseen})
     endforeach()
-    set(${output} ${targets} PARENT_SCOPE)
+    list(REMOVE_DUPLICATES visible)
+    list(REMOVE_DUPLICATES hidden)
+    set(${output} ${visible} PARENT_SCOPE)
+    set(${unseen} ${hidden} PARENT_SCOPE)
 endfunction()
 
 # Sets `output` to `directory` and every directory below it.
@@ -239,6 +257,19 @@ endfunction()
 # - a target, imported ones included, that hands -fstx-trace to its users
 #   (INTERFACE_COMPILE_OPTIONS) without handing them the runtime;
 # - any -fstx-trace at all when STXlib's boundary holds no runtime.
+# Each of these is a flag that is there: with tracing off (no runtime, or
+# GUI_FORMS_FUNCTION_TRACE OFF) a tree that names no -fstx-trace passes.
+#
+# Imported targets compile nothing; they matter in two ways. As links that
+# carry the runtime, they are followed from each traced target that links
+# them, and a link the guard cannot see counts as not reaching the runtime,
+# so a traced target is refused rather than passed. As carriers of the flag
+# (INTERFACE_COMPILE_OPTIONS), the visible ones are read here. An imported
+# target a subdirectory imports without GLOBAL cannot be read from here.
+# Such a target comes from a package's config file: ours (stx's, GUI.Forms')
+# export targets this guard read in the tree that built them, and
+# -fstx-trace is our compiler's own flag, which no other package names. So
+# the unseen ones are counted in the status line and not read.
 function(gui_forms_check_function_trace directory)
     gui_forms_function_trace_runtime(runtime)
     set(problems "")
@@ -289,7 +320,11 @@ function(gui_forms_check_function_trace directory)
             endif()
         endif()
     endforeach()
-    _gui_forms_trace_imported_targets("${directory}" imported)
+    _gui_forms_trace_imported_targets("${directory}" imported unseen)
+    list(LENGTH imported imported_count)
+    list(LENGTH unseen unseen_count)
+    message(STATUS "GUI.Forms function trace guard in ${directory}: ${imported_count} imported targets read, "
+                   "${unseen_count} imported in a subdirectory and not visible here (checked where exported)")
     foreach(target IN LISTS targets imported)
         get_target_property(interface_options ${target} INTERFACE_COMPILE_OPTIONS)
         if(NOT "${interface_options}" MATCHES "-fstx-trace")
