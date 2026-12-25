@@ -217,6 +217,11 @@ Such a style is compiled against the theme in effect, and again when that theme 
 A theme against which it does not compile is refused (`std::invalid_argument`, naming
 the first error), and the previous theme stays in use.
 
+An inline style can also be compiled at build time (`gui_forms_add_inline_styles`) and
+passed to `set_inline_style` as a `CompiledInlineStyle`. The program then does not
+compile it at run time, and a program declared `FIXED_THEME` keeps its styles. See
+[Themes compiled at build time](theme-compilation.md#themes-compiled-at-build-time).
+
 ## Coming from Windows Forms
 
 | Need | Windows Forms | GUI.Forms |
