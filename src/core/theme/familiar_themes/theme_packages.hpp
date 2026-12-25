@@ -1,9 +1,11 @@
 #pragma once
 
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string_view>
 
@@ -47,6 +49,12 @@ struct EmbeddedThemePackage final {
 // The built-in package `id` (its manifest and every file it names), or an
 // empty package (no manifest) where no package of that id ships.
 [[nodiscard]] ThemePackage built_in_theme_package(std::string_view id);
+
+// GUI.Theme built from `seed` as build_gui_theme builds it, the theme
+// alone: without the seed inspector's palettes, depth reading and report,
+// which only build_gui_theme's callers read. The host-accent rebuild
+// (ApplicationResources::install_host_accent_theme) takes it.
+[[nodiscard]] std::shared_ptr<const Theme> gui_theme_alone(const GuiThemeSeed& seed);
 
 // The built-in package `id`'s variant `variant` (its manifest's
 // `variants`), verified against its hash; empty where the package or the

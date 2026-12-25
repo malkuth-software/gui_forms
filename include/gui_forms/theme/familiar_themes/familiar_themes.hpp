@@ -115,6 +115,9 @@ struct GUI_FORMS_API FamiliarThemeBuild final {
     std::uint64_t compile_operations{};
     // Wall time of the build, on the first call's thread.
     std::chrono::nanoseconds build_time{};
+    // The part of build_time spent compiling the theme's sheets (the theme
+    // language); the rest is making the theme from what they compiled to.
+    std::chrono::nanoseconds compile_time{};
 };
 
 // A seeded theme's build (build_perceptual_theme): the theme and what
