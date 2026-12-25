@@ -5838,8 +5838,10 @@ private:
     bool host_occluded_{};
     NativeWindowState native_window_state_{NativeWindowState::normal};
     bool occluded_{};
-    // The surface has a frame in flight (hold_for_present).
+    // The surface has a frame in flight (hold_for_present), and the paints
+    // declined before the hold began (FrameState::paints_held then).
     bool present_held_{};
+    std::uint64_t paints_held_at_hold_{};
     // Ends a hold: wakes the host for what waited during it.
     void end_present_hold();
     // The paint wake owed asks for a present alone (request_present_wake).
