@@ -30,6 +30,7 @@
 #include "../../surface_root/access/surface_tree_access.hpp"
 #include "inline_restyle.hpp"
 #include "../../engine/theme_compiler/control_inline_style.hpp"
+#include "../../theme/theme_bake/inline_style_bake.hpp"
 #include "style_epoch.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -2625,8 +2626,8 @@ bool Control::collect_inline_restyles(const Theme& theme, std::vector<detail::In
             continue;
         }
         const std::string file = "inline:" + std::string(control.stable_id().value());
-        std::shared_ptr<const detail::ControlInlineStyle> compiled = detail::compile_inline_style(
-            (*control.inline_style_).text, control.anatomy(), control.stable_id().value(), file, theme, diagnostics);
+        std::shared_ptr<const detail::ControlInlineStyle> compiled = detail::restyled_inline_style(
+            *control.inline_style_, control.anatomy(), control.stable_id().value(), file, theme, diagnostics);
         if (compiled == nullptr) {
             return false;
         }
@@ -2657,7 +2658,7 @@ void Control::refresh_inline_style() {
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     std::shared_ptr<const detail::ControlInlineStyle> compiled =
-        detail::compile_inline_style((*inline_style_).text, anatomy(), stable_id().value(), file, theme, diagnostics);
+        detail::restyled_inline_style(*inline_style_, anatomy(), stable_id().value(), file, theme, diagnostics);
     if (compiled == nullptr) {
         // Kept as it was, with one log line (owner, 2026-10-31).
         const std::string line = detail::inline_restyle_kept(file, diagnostics);
@@ -5597,6 +5598,24 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
         return InlineStyleResult::refused(std::move(diagnostics));
     }
     inline_style_ = std::move(compiled);
+    inline_style_lender_.invalidate();
+    refresh_text_font();
+    invalidate(invalidation::content);
+    return InlineStyleResult::applied(std::move(diagnostics));
+}
+
+InlineStyleResult Control::set_inline_style(const CompiledInlineStyle& style) {
+    require_mutable();
+    if (style.sheet.empty()) {
+        return set_inline_style(std::string_view{});
+    }
+    std::vector<ThemeCompileDiagnostic> diagnostics{};
+    std::shared_ptr<const detail::ControlInlineStyle> baked =
+        detail::baked_inline_style(style, product::theme_of(*this), diagnostics);
+    if (baked == nullptr) {
+        return InlineStyleResult::refused(std::move(diagnostics));
+    }
+    inline_style_ = std::move(baked);
     inline_style_lender_.invalidate();
     refresh_text_font();
     invalidate(invalidation::content);

@@ -33,6 +33,7 @@
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/scheduler.hpp"
 #include "gui_forms/types.hpp"
+#include "gui_forms/theme/compiled_inline_style/compiled_inline_style.hpp"
 #include "gui_forms/theme/theme/resolved_font.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
@@ -914,6 +915,13 @@ public:
     // theme compiles it again (ApplicationResources::set_theme,
     // set_theme_override, attachment).
     [[nodiscard]] InlineStyleResult set_inline_style(std::string_view text);
+    // An inline style compiled at build time (gui_forms_add_inline_styles):
+    // applied as set_inline_style(style.text) would apply it, with no theme
+    // compiler at run time. A bake this engine cannot read is refused with
+    // E991 and changes nothing. The style is kept by address and must
+    // outlive the control: a generated one is static. A change of the theme
+    // lowers its bake again.
+    [[nodiscard]] InlineStyleResult set_inline_style(const CompiledInlineStyle& style);
     // The control's theme sheet (the ImGui-class demonstrator's I7): a whole
     // program theme's text, as theme_sheet_package(text, name) holds it,
     // compiled with the stock control anatomies into the window's

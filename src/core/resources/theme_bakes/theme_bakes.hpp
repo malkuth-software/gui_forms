@@ -53,6 +53,17 @@ struct ShippedThemeBake final {
     std::span<const unsigned char> bytes{};
 };
 
+struct ThemeCompilerEntries;
+
+// One theme compiled at build time (gui_forms_theme_bakes FIXED_THEME,
+// theme_check --bake): the built-in theme's id and mode as
+// built_in_theme_bake_key names it ("gui-theme", "gui-theme/color"), and its
+// definition's bake (theme_bake.hpp), loaded with no theme language.
+struct BakedTheme final {
+    std::string_view key{};
+    std::span<const unsigned char> bytes{};
+};
+
 // The program's bakes, all static.
 struct ProgramThemeBakes final {
     std::span<const ShippedThemeBake> images{};
@@ -67,11 +78,25 @@ struct ProgramThemeBakes final {
     // declared theme set), so a form window loaded at run time is a path
     // the build did not prove (report_dynamic_window_in_fixed_program).
     bool fixed_windows{};
+    // The theme compiler's entries (theme_compiler_seam.hpp), or null where
+    // the program declared FIXED_THEME and so carries no compiler: every
+    // compile then refuses with E990 theme_compiler_left_out.
+    const ThemeCompilerEntries* compiler{};
+    // The themes compiled at build time (FIXED_THEME): a built-in theme
+    // whose key is here is read from its bake, not compiled.
+    std::span<const BakedTheme> themes{};
 };
 
 // The program's bakes: defined by the program's generated source, or by
 // gui_forms_theme_bakes_all.
 [[nodiscard]] const ProgramThemeBakes& program_theme_bakes() noexcept;
+
+// The compiler's table (theme_compiler.cpp), named only by a generated bakes
+// source whose program keeps the compiler.
+extern const ThemeCompilerEntries theme_compiler_entries;
+
+// The baked theme of `key`, or null when the program carries none.
+[[nodiscard]] const BakedTheme* program_baked_theme(std::string_view key) noexcept;
 
 // Whether `name` (a bundled image's name or stem, a store's name, or a
 // light-map bake's stem) is a shipped bake this program's build left out.
@@ -83,6 +108,12 @@ void report_left_out_theme_bake(std::string_view name) noexcept;
 
 // Reports a form document made into a window at run time in a program that
 // declared its windows fixed, as report_left_out_theme_bake reports.
+// A baked theme that does not read (a bake from another engine version): a
+// debug build fails fast, a release build writes one line, as for a bake
+// left out; the theme is then compiled, or refused where the program has no
+// compiler.
+void report_unreadable_theme_bake(std::string_view key) noexcept;
+
 void report_dynamic_window_in_fixed_program() noexcept;
 
 } // namespace gui_forms::detail

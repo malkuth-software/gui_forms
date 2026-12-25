@@ -9,6 +9,8 @@
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "../../engine/theme_compiler/built_in_theme.hpp"
+#include "../../engine/theme_compiler/theme_compiler_seam.hpp"
+#include "../theme_bake/theme_bake.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "glossy_messenger_sheets.hpp"
 #include "theme_packages.hpp"
@@ -2291,43 +2293,15 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
                                         PackageReading reading) {
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     PerceptualThemeBuild result{};
-    const ThemePackage package = detail::built_in_theme_package(id);
-    for (const ThemePackageFile& file : package.files) {
-        if (file.path == "floor.css") {
-            result.floor_sheet = file.bytes;
-        }
-        if (file.path == "floor-dark.css") {
-            result.dark_floor_sheet = file.bytes;
-        }
-        if (file.path == "parts.css") {
-            result.parts_sheet = file.bytes;
-        }
-    }
-    ThemeCompileOptions options{};
-    options.controls = stock_control_anatomies();
-    options.system_colours.accent = stxlib::Optional<Color>::of(accent);
-    options.accent_seeding = seeding;
-    // A registry of this compile's own, as compile_theme_packages makes:
-    // the shipped packages name only bundled images, which no registry
-    // holds, so nothing is loaded into it; an image a package did load is
-    // held by the theme through a lease that sees the registry expire.
-    // Not a process static: a registry is not safe to share between
-    // threads, and two threads may build packages at once.
-    ImageRegistry images{};
-    std::uint64_t operations = 0U;
-    // The Color variant is the package's (its manifest's `variants`), layered
-    // by the compile; the parts sheet kept with the build shows it too.
-    if (seeding.mode == GuiThemeMode::color) {
-        result.parts_sheet.append(detail::built_in_theme_variant(id, "color"));
-    }
-    const std::chrono::steady_clock::time_point compile_start = std::chrono::steady_clock::now();
-    const ThemeCompileResult compiled = detail::compile_theme_package_counted(package, images, options, operations);
-    result.build.compile_time =
-        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - compile_start);
-    result.build.compile_operations = operations;
+    // A theme compiled at build time (gui_forms_theme_bakes FIXED_THEME) is
+    // read from its bake: no package text and no compiler. The bake was
+    // made at its declared accent, which a fixed theme keeps.
+    const ThemeCompileResult compiled = detail::compile_built_in_package(id, accent, seeding, result);
     const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
     result.build.diagnostics.assign(found.begin(), found.end());
-    result.build.theme = compiled.theme();
+    if (result.build.theme == nullptr) {
+        result.build.theme = compiled.theme();
+    }
     if (result.build.theme == nullptr) {
         ThemeDefinition fallback = windows_professional_theme_definition();
         fallback.id = std::string(id);
@@ -2400,6 +2374,82 @@ const PerceptualThemeBuild& gui_theme_build() {
 }
 
 } // namespace
+
+// The built-in package `id` read and compiled for `accent` and `seeding`
+// (theme_compiler_seam.hpp): its sheets kept on `result`, its time and work
+// counted there. The program's baked theme of the key, where it carries
+// one, is read instead, and `result`'s theme set from it.
+ThemeCompileResult detail::compile_built_in_package(const std::string_view id, const Color accent,
+                                                    const ThemeAccentSeeding seeding, PerceptualThemeBuild& result) {
+    const std::string key = built_in_theme_bake_key(id, seeding.mode);
+    const BakedTheme* const baked = program_baked_theme(key);
+    if (baked != nullptr) {
+        const std::chrono::steady_clock::time_point read_start = std::chrono::steady_clock::now();
+        ThemeDefinition definition{};
+        const std::span<const std::byte> bytes = std::as_bytes((*baked).bytes);
+        if (read_theme_bake(bytes, definition)) {
+            result.build.theme = Theme::create(definition);
+            result.build.compile_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - read_start);
+            return ThemeCompileResult::compiled(result.build.theme, {});
+        }
+        // A bake this engine cannot read (written for another version) is
+        // a build fault: the theme is compiled as if none were baked.
+        report_unreadable_theme_bake(key);
+    }
+    const ThemeCompilerEntries* const entries = program_theme_bakes().compiler;
+    if (entries == nullptr) {
+        std::vector<ThemeCompileDiagnostic> diagnostics{};
+        ThemeCompileDiagnostic made{};
+        made.code = "E990";
+        made.name = "theme_compiler_left_out";
+        made.detail = std::string(program_theme_bakes().declaration) + " declares FIXED_THEME and bakes no " + key;
+        diagnostics.push_back(std::move(made));
+        return ThemeCompileResult::refused(std::move(diagnostics));
+    }
+    return (*(*entries).compile_built_in_package)(id, accent, seeding, result);
+}
+
+ThemeCompileResult detail::compiler_entry::compile_built_in_package(const std::string_view id, const Color accent,
+                                                                    const ThemeAccentSeeding seeding,
+                                                                    PerceptualThemeBuild& result) {
+    const ThemePackage package = detail::built_in_theme_package(id);
+    for (const ThemePackageFile& file : package.files) {
+        if (file.path == "floor.css") {
+            result.floor_sheet = file.bytes;
+        }
+        if (file.path == "floor-dark.css") {
+            result.dark_floor_sheet = file.bytes;
+        }
+        if (file.path == "parts.css") {
+            result.parts_sheet = file.bytes;
+        }
+    }
+    ThemeCompileOptions options{};
+    options.controls = stock_control_anatomies();
+    options.system_colours.accent = stxlib::Optional<Color>::of(accent);
+    options.accent_seeding = seeding;
+    // A registry of this compile's own, as compile_theme_packages makes:
+    // the shipped packages name only bundled images, which no registry
+    // holds, so nothing is loaded into it; an image a package did load is
+    // held by the theme through a lease that sees the registry expire.
+    // Not a process static: a registry is not safe to share between
+    // threads, and two threads may build packages at once.
+    ImageRegistry images{};
+    std::uint64_t operations = 0U;
+    // The Color variant is the package's (its manifest's `variants`), layered
+    // by the compile; the parts sheet kept with the build shows it too.
+    if (seeding.mode == GuiThemeMode::color) {
+        result.parts_sheet.append(detail::built_in_theme_variant(id, "color"));
+    }
+    const std::chrono::steady_clock::time_point compile_start = std::chrono::steady_clock::now();
+    ThemeCompileResult compiled = detail::compiler_entry::compile_theme_package_counted(package, images, options,
+                                                                                         operations);
+    result.build.compile_time =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - compile_start);
+    result.build.compile_operations = operations;
+    return compiled;
+}
 
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
     PerceptualSeed result{};

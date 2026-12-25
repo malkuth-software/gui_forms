@@ -56,6 +56,15 @@ void report(const stxlib::Operation site, const std::string& text) noexcept {
 
 } // namespace
 
+const BakedTheme* program_baked_theme(const std::string_view key) noexcept {
+    for (const BakedTheme& theme : program_theme_bakes().themes) {
+        if (theme.key == key) {
+            return &theme;
+        }
+    }
+    return nullptr;
+}
+
 bool theme_bake_left_out(std::string_view name) noexcept {
     const std::string_view stem = bake_stem(name);
     for (const std::string_view left_out : program_theme_bakes().left_out) {
@@ -75,6 +84,23 @@ void report_left_out_theme_bake(std::string_view name) noexcept {
         text.append("). Declare the theme that names it, or name it in BAKES, in gui_forms_theme_bakes; a program "
                     "whose windows are made at run time declares DYNAMIC_WINDOWS and carries every bake.");
         report("theme_bakes.left_out", text);
+    } catch (const std::bad_alloc&) {
+        // No storage for a diagnostic. Leave the caller's decision intact.
+        return;
+    } catch (const std::length_error&) {
+        // The assembled diagnostic exceeds the string limit.
+        return;
+    }
+}
+
+void report_unreadable_theme_bake(const std::string_view key) noexcept {
+    try {
+        std::string text = "GUI.Forms: the theme ";
+        text.append(key);
+        text.append(" baked by ");
+        text.append(program_theme_bakes().declaration);
+        text.append(" does not read with this engine; rebuild the program so theme_check bakes it again.");
+        report("theme_bakes.unreadable_theme", text);
     } catch (const std::bad_alloc&) {
         // No storage for a diagnostic. Leave the caller's decision intact.
         return;

@@ -8,8 +8,10 @@
 # theme_bakes.hpp describes how a program links them and the run-time half
 # of the proof.
 #
-#   gui_forms_theme_bakes(<target> THEMES <id>... [BAKES <stem>...])
+#   gui_forms_theme_bakes(<target> THEMES <id>... [BAKES <stem>...] [FIXED_THEME])
 #   gui_forms_theme_bakes(<target> DYNAMIC_WINDOWS)
+#   gui_forms_add_inline_styles(<target> NAMESPACE <c++ namespace> [THEME <id>] [MODE depth|color]
+#                               STYLES <name> <control id> <css file> [<name> <control id> <css file>]...)
 #
 # THEMES declares the program's windows fixed at build time and names every
 # built-in theme it can reach (the ThemeBase it compiles on, and any
@@ -40,6 +42,39 @@
 # It also refuses a C++ built-in theme that names a bake (so a declared C++
 # theme provably reaches none), an unknown theme id or bake stem, a second
 # declaration for one target, and DYNAMIC_WINDOWS with THEMES or BAKES.
+#
+# FIXED_THEME (an opt-in; owner ruling 2026-12-25) leaves the theme compiler
+# out of the program. Each package theme THEMES names is compiled at build
+# time by GUIForms::theme_check --bake (in GUI.Theme's Color mode too, where
+# the program's sources name GuiThemeMode::color) and carried as a theme
+# bake, which the program loads with no theme language
+# (src/core/theme/theme_bake/theme_bake.hpp); the program's bakes source
+# names no compiler entry (theme_bakes.hpp, ProgramThemeBakes::compiler), so
+# the linker drops the compiler. A baked theme keeps the accent it was
+# baked at and does not follow the host's. The build refuses, with the file
+# named, sources that:
+#   - compile a theme at run time (compile_theme_package(s),
+#     compile_user_theme, compile_installed_theme, validate_theme_packages,
+#     set_theme_sheet, set_theme_overrides);
+#   - set an inline style from text in place (set_inline_style("...")):
+#     a program bakes its inline styles with gui_forms_add_inline_styles;
+#   - make a theme follow the host's accent (follows_host = true);
+# and a program theme package (gui_forms_add_theme), a C++ theme in THEMES
+# (only packages bake) and FIXED_THEME without THEMES. What the scan cannot
+# see (text from a variable, a user theme named on the command line)
+# compiles nothing at run time: the call refuses with E990
+# theme_compiler_left_out, naming the declaration.
+#
+# gui_forms_add_inline_styles bakes a program's inline styles: each STYLES
+# triple's CSS file is compiled for the stock control type named (its
+# control id, text_box), against the built-in theme THEME (gui-theme unless
+# named) in MODE (depth unless color), by theme_check --bake --inline-style,
+# into a generated function <namespace>::<name>() returning a
+# gui_forms::CompiledInlineStyle, declared in <namespace>_inline_styles.hpp
+# (the namespace with "::" as "_": site::styles gives site_styles_inline_styles.hpp)
+# (on the target's include path). Control::set_inline_style takes it with
+# no theme compiler at run time, so a FIXED_THEME program keeps its inline
+# styles; any program may use it, sparing the compile at run time.
 #
 # DYNAMIC_WINDOWS, like no declaration at all, keeps every bake: the
 # program takes program_theme_bakes from the archive gui_forms_theme_bakes_all.
@@ -160,8 +195,23 @@ endfunction()
 
 # The source generating program_theme_bakes into `output`, packing `images`
 # and `stores` and naming the rest of the catalogue left out.
+# Optional after `stores`: whether the program keeps the theme compiler
+# (default 1), then its baked themes as <key>=<file> entries (FIXED_THEME).
 function(_gui_forms_theme_bakes_command output declaration fixed images stores)
     get_filename_component(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+    set(compiler 1)
+    if(ARGC GREATER 5)
+        set(compiler "${ARGV5}")
+    endif()
+    set(theme_bakes "")
+    set(theme_bake_files "")
+    if(ARGC GREATER 6)
+        set(theme_bakes "${ARGV6}")
+        foreach(entry IN LISTS theme_bakes)
+            string(REGEX REPLACE "^[^=]+=" "" file "${entry}")
+            list(APPEND theme_bake_files "${file}")
+        endforeach()
+    endif()
     _gui_forms_theme_bake_catalogue(all_images all_stores)
     # The catalogue's order, each once.
     set(packed_images "")
@@ -201,6 +251,7 @@ function(_gui_forms_theme_bakes_command output declaration fixed images stores)
     string(REPLACE ";" "|" images_argument "${packed_images}")
     string(REPLACE ";" "|" stores_argument "${packed_stores}")
     string(REPLACE ";" "|" left_out_argument "${left_out}")
+    string(REPLACE ";" "|" theme_bakes_argument "${theme_bakes}")
     get_filename_component(directory "${output}" DIRECTORY)
     set(script "${root}/cmake/embed_theme_bakes.cmake")
     add_custom_command(
@@ -210,8 +261,9 @@ function(_gui_forms_theme_bakes_command output declaration fixed images stores)
                 "-DIMAGE_SOURCE=${root}/assets/theme_bundles" "-DIMAGES=${images_argument}"
                 "-DSTORE_SOURCE=${root}/assets/light_planes" "-DSTORES=${stores_argument}"
                 "-DLEFT_OUT=${left_out_argument}" "-DDECLARATION=${declaration}" "-DFIXED=${fixed}"
+                "-DCOMPILER=${compiler}" "-DTHEME_BAKES=${theme_bakes_argument}"
                 "-DOUTPUT=${output}" -P "${script}"
-        DEPENDS ${depends} "${script}"
+        DEPENDS ${depends} ${theme_bake_files} "${script}"
         COMMENT "Embedding the theme bakes: ${declaration}"
         VERBATIM)
     list(LENGTH packed_images image_count)
@@ -314,7 +366,96 @@ endfunction()
 
 # Runs at the end of the calling directory, once every source and library
 # of the target is known.
-function(_gui_forms_theme_bakes_resolve target themes bakes)
+# The theme check a build-time compile runs: the host's in a cross build
+# (cmake/HostTools.cmake).
+function(_gui_forms_theme_bakes_theme_check result caller)
+    set(theme_check GUIForms::theme_check)
+    if(COMMAND gui_forms_host_tool_for)
+        gui_forms_host_tool_for(theme_check GUIForms::theme_check)
+    endif()
+    if(NOT TARGET ${theme_check})
+        message(FATAL_ERROR "${caller}: GUIForms::theme_check is not available (build or install GUI.Forms with "
+                            "GUI_FORMS_BUILD_FORM_COMPILER), and it compiles the theme at build time")
+    endif()
+    set(${result} "${theme_check}" PARENT_SCOPE)
+endfunction()
+
+# FIXED_THEME's proof over the program's own `sources` (the header comment
+# lists what it refuses).
+function(_gui_forms_theme_bakes_fixed_theme_proof target sources packages themes)
+    if(packages)
+        list(GET packages 0 first)
+        message(FATAL_ERROR "gui_forms_theme_bakes(${target}): FIXED_THEME carries no theme compiler, but the "
+                            "program compiles its theme package ${first} at run time (gui_forms_add_theme)")
+    endif()
+    get_property(package_themes GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES)
+    foreach(id IN LISTS themes)
+        if(NOT id IN_LIST package_themes)
+            message(FATAL_ERROR "gui_forms_theme_bakes(${target}): FIXED_THEME bakes package themes only, and "
+                                "${id} is a C++ theme compiled at first use")
+        endif()
+    endforeach()
+    set(refused
+        "compile_theme_package[s]?\\(" "compile_user_theme\\(" "compile_installed_theme\\("
+        "validate_theme_packages\\(" "set_theme_sheet\\(" "set_theme_overrides\\("
+        "set_inline_style\\([ \t\r\n]*\"" "follows_host[ \t]*=[ \t]*true")
+    foreach(source IN LISTS sources)
+        file(READ "${source}" text)
+        foreach(pattern IN LISTS refused)
+            string(REGEX MATCH "${pattern}" found "${text}")
+            if(found)
+                message(FATAL_ERROR "gui_forms_theme_bakes(${target}): ${source} needs the theme compiler at run "
+                                    "time (${found}), which FIXED_THEME leaves out; bake inline styles with "
+                                    "gui_forms_add_inline_styles, or drop FIXED_THEME")
+            endif()
+        endforeach()
+    endforeach()
+endfunction()
+
+# The bakes of the FIXED_THEME program's `themes`, as <key>=<file> entries,
+# each made by a build-time command: GUI.Theme in Color mode too where
+# `sources` name GuiThemeMode::color.
+function(_gui_forms_theme_bakes_theme_commands target sources themes result)
+    get_filename_component(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+    _gui_forms_theme_bakes_theme_check(theme_check "gui_forms_theme_bakes(${target}) FIXED_THEME")
+    set(color OFF)
+    foreach(source IN LISTS sources)
+        file(READ "${source}" text)
+        if(text MATCHES "GuiThemeMode::color")
+            set(color ON)
+            break()
+        endif()
+    endforeach()
+    set(directory "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_theme_bakes/${target}")
+    set(entries "")
+    foreach(id IN LISTS themes)
+        set(modes depth)
+        if(id STREQUAL "gui-theme" AND color)
+            list(APPEND modes color)
+        endif()
+        file(GLOB sheets "${root}/assets/themes/${id}/*")
+        foreach(mode IN LISTS modes)
+            set(key "${id}")
+            set(leaf "${id}")
+            if(mode STREQUAL "color")
+                set(key "${id}/color")
+                set(leaf "${id}-color")
+            endif()
+            set(file "${directory}/${leaf}.gftb")
+            add_custom_command(
+                OUTPUT "${file}"
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
+                COMMAND ${theme_check} --bake "${file}" --familiar "${id}" --mode "${mode}"
+                DEPENDS ${sheets} "$<TARGET_FILE:${theme_check}>"
+                COMMENT "Compiling the theme ${key} for ${target} (FIXED_THEME)"
+                VERBATIM)
+            list(APPEND entries "${key}=${file}")
+        endforeach()
+    endforeach()
+    set(${result} "${entries}" PARENT_SCOPE)
+endfunction()
+
+function(_gui_forms_theme_bakes_resolve target themes bakes fixed_theme)
     get_filename_component(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
     get_property(package_themes GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES)
     _gui_forms_theme_bakes_check_cpp_themes("${root}")
@@ -406,13 +547,21 @@ function(_gui_forms_theme_bakes_resolve target themes bakes)
         string(REPLACE ";" " " bakes_text "${bakes}")
         string(APPEND declaration " BAKES ${bakes_text}")
     endif()
+    set(compiler 1)
+    set(theme_bakes "")
+    if(fixed_theme)
+        _gui_forms_theme_bakes_fixed_theme_proof("${target}" "${sources}" "${packages}" "${themes}")
+        _gui_forms_theme_bakes_theme_commands("${target}" "${sources}" "${themes}" theme_bakes)
+        set(compiler 0)
+        string(APPEND declaration " FIXED_THEME")
+    endif()
     _gui_forms_theme_bakes_command("${CMAKE_CURRENT_BINARY_DIR}/gui_forms_theme_bakes/${target}.cpp"
-                                   "${declaration}" 1 "${images}" "${stores}")
+                                   "${declaration}" 1 "${images}" "${stores}" ${compiler} "${theme_bakes}")
     target_sources("${target}" PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_theme_bakes/${target}.cpp")
 endfunction()
 
 function(gui_forms_theme_bakes target)
-    cmake_parse_arguments(PARSE_ARGV 1 BAKES "DYNAMIC_WINDOWS" "" "THEMES;BAKES")
+    cmake_parse_arguments(PARSE_ARGV 1 BAKES "DYNAMIC_WINDOWS;FIXED_THEME" "" "THEMES;BAKES")
     if(BAKES_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "gui_forms_theme_bakes: unknown arguments ${BAKES_UNPARSED_ARGUMENTS}")
     endif()
@@ -427,6 +576,10 @@ function(gui_forms_theme_bakes target)
     get_target_property(declared "${target}" GUI_FORMS_THEME_BAKES)
     if(declared)
         message(FATAL_ERROR "gui_forms_theme_bakes: ${target} is declared twice")
+    endif()
+    if(BAKES_FIXED_THEME AND NOT BAKES_THEMES)
+        message(FATAL_ERROR "gui_forms_theme_bakes(${target}): FIXED_THEME bakes the themes THEMES declares; "
+                            "declare them")
     endif()
     if(BAKES_DYNAMIC_WINDOWS)
         if(BAKES_THEMES OR BAKES_BAKES)
@@ -456,5 +609,89 @@ function(gui_forms_theme_bakes target)
     # are all known. The values are written into the call, which is
     # evaluated then, in the directory's scope.
     cmake_language(EVAL CODE
-        "cmake_language(DEFER CALL _gui_forms_theme_bakes_resolve [==[${target}]==] [==[${BAKES_THEMES}]==] [==[${BAKES_BAKES}]==])")
+        "cmake_language(DEFER CALL _gui_forms_theme_bakes_resolve [==[${target}]==] [==[${BAKES_THEMES}]==] [==[${BAKES_BAKES}]==] [==[${BAKES_FIXED_THEME}]==])")
+endfunction()
+
+function(gui_forms_add_inline_styles target)
+    cmake_parse_arguments(PARSE_ARGV 1 STYLES "" "NAMESPACE;THEME;MODE" "STYLES")
+    if(STYLES_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "gui_forms_add_inline_styles: unknown arguments ${STYLES_UNPARSED_ARGUMENTS}")
+    endif()
+    if(NOT TARGET "${target}")
+        message(FATAL_ERROR "gui_forms_add_inline_styles: ${target} is not a target")
+    endif()
+    if(NOT STYLES_NAMESPACE MATCHES "^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$")
+        message(FATAL_ERROR "gui_forms_add_inline_styles(${target}): NAMESPACE names a C++ namespace")
+    endif()
+    if(NOT STYLES_THEME)
+        set(STYLES_THEME gui-theme)
+    endif()
+    if(NOT STYLES_MODE)
+        set(STYLES_MODE depth)
+    endif()
+    if(NOT STYLES_MODE MATCHES "^(depth|color)$")
+        message(FATAL_ERROR "gui_forms_add_inline_styles(${target}): MODE is depth or color")
+    endif()
+    list(LENGTH STYLES_STYLES count)
+    math(EXPR remainder "${count} % 3")
+    if(count EQUAL 0 OR NOT remainder EQUAL 0)
+        message(FATAL_ERROR "gui_forms_add_inline_styles(${target}): STYLES takes <name> <control id> <css file> "
+                            "triples")
+    endif()
+    get_filename_component(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+    _gui_forms_theme_bakes_theme_check(theme_check "gui_forms_add_inline_styles(${target})")
+    string(REPLACE "::" "_" stem "${STYLES_NAMESPACE}")
+    set(directory "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_inline_styles/${target}")
+    file(GLOB sheets "${root}/assets/themes/${STYLES_THEME}/*")
+    set(entries "")
+    set(bakes "")
+    set(declarations "")
+    math(EXPR last "${count} - 1")
+    foreach(index RANGE 0 ${last} 3)
+        math(EXPR control_index "${index} + 1")
+        math(EXPR file_index "${index} + 2")
+        list(GET STYLES_STYLES ${index} name)
+        list(GET STYLES_STYLES ${control_index} control)
+        list(GET STYLES_STYLES ${file_index} css)
+        if(NOT name MATCHES "^[a-z_][a-z0-9_]*$")
+            message(FATAL_ERROR "gui_forms_add_inline_styles(${target}): ${name} is no function name")
+        endif()
+        get_filename_component(css "${css}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        set(bake "${directory}/${name}.gfis")
+        add_custom_command(
+            OUTPUT "${bake}" "${bake}.bound"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
+            COMMAND ${theme_check} --bake "${bake}" --familiar "${STYLES_THEME}" --mode "${STYLES_MODE}"
+                    --inline-style "${css}" --control "${control}"
+            DEPENDS "${css}" ${sheets} "$<TARGET_FILE:${theme_check}>"
+            COMMENT "Compiling the inline style ${STYLES_NAMESPACE}::${name} for ${target}"
+            VERBATIM)
+        list(APPEND entries "${name}=${css}=${bake}")
+        list(APPEND bakes "${bake}" "${bake}.bound")
+        string(APPEND declarations
+               "[[nodiscard]] const gui_forms::CompiledInlineStyle& ${name}() noexcept;\n")
+    endforeach()
+    # The header is known at configure time: the names, not the bytes.
+    set(header "${directory}/${stem}_inline_styles.hpp")
+    set(header_text "#pragma once\n// Generated by GUI.Forms' gui_forms_add_inline_styles; do not edit.\n")
+    string(APPEND header_text "#include <gui_forms/theme/compiled_inline_style/compiled_inline_style.hpp>\n\n")
+    string(APPEND header_text "namespace ${STYLES_NAMESPACE} {\n\n${declarations}\n} // namespace ${STYLES_NAMESPACE}\n")
+    set(existing "")
+    if(EXISTS "${header}")
+        file(READ "${header}" existing)
+    endif()
+    if(NOT existing STREQUAL header_text)
+        file(WRITE "${header}" "${header_text}")
+    endif()
+    set(source "${directory}/${stem}_inline_styles.cpp")
+    string(REPLACE ";" "|" entries_argument "${entries}")
+    add_custom_command(
+        OUTPUT "${source}"
+        COMMAND "${CMAKE_COMMAND}" "-DHEADER=${header}" "-DNAMESPACE=${STYLES_NAMESPACE}"
+                "-DSTYLES=${entries_argument}" "-DOUTPUT=${source}" -P "${root}/cmake/embed_inline_styles.cmake"
+        DEPENDS ${bakes} "${root}/cmake/embed_inline_styles.cmake"
+        COMMENT "Embedding the inline styles of ${target}"
+        VERBATIM)
+    target_sources("${target}" PRIVATE "${source}")
+    target_include_directories("${target}" PRIVATE "${directory}")
 endfunction()

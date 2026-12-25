@@ -829,6 +829,8 @@ add_library(gui_forms_core STATIC
     src/core/engine/light_planes/light_planes.cpp
     src/core/resources/bundled_images/bundled_images.cpp
     src/core/resources/theme_bakes/theme_bakes.cpp
+    src/core/theme/theme_bake/theme_bake.cpp
+    src/core/theme/theme_bake/inline_style_bake.cpp
     src/core/resources/application_identity/application_identity.cpp
     src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp
@@ -866,6 +868,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/theme_engine/theme_engine.cpp
     src/core/engine/theme_rules/theme_rules.cpp
     src/core/engine/theme_compiler/theme_compiler.cpp
+    src/core/engine/theme_compiler/theme_compiler_seam.cpp
     src/core/engine/theme_recipes/theme_recipes.cpp
     src/core/theme/theme_rules/theme_rules_values.cpp
     src/core/engine/theme_rules/rule_match_index.cpp
