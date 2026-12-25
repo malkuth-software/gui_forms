@@ -143,7 +143,7 @@ compiler and no theme sheets in its module; `gui_forms_add_inline_styles` compil
 styles at build time the same way. The build refuses a source that calls for a run-time compile,
 and a compile it cannot see is refused at run time with `E990 theme_compiler_left_out`.
 The rules are in
-[Theme compilation: themes compiled at build time](theme-compilation.md#themes-compiled-at-build-time).
+[GUI.Forms theme compilation](theme-compilation.md), under themes compiled at build time.
 
 ## Page services
 
