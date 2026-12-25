@@ -2,6 +2,7 @@
 #include "../../../core/anatomy/field_tables.hpp"
 #include "drop_down_layer.hpp"
 #include "gui_forms/controls/v_scroll_bar.hpp"
+#include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -264,6 +265,31 @@ void DropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
+}
+
+// A wheel outside the list closes it and scrolls what is under it, as a
+// browser's select does: the layer covers the client, so the wheel is
+// routed again, at the root's next turn, once the layer has gone. A wheel
+// over the list reaches the layer only as it bubbles, and is the list's.
+void DropDownLayer::on_mouse_wheel(MouseEventArgs& arguments) {
+    if (arguments.phase == EventPhase::target && !arguments.handled) {
+        const BorrowedPointer<SurfaceRoot> root = attached_surface_root();
+        PointerEvent wheel = pointer_event_of(arguments);
+        wheel.handled = false;
+        wheel.phase = EventPhase::target;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) {
+            return;
+        }
+        arguments.handled = true;
+        if (root) {
+            SurfaceRoot* const target = &*root;
+            static_cast<void>((*target).begin_invoke([target, wheel]() {
+                static_cast<void>((*target).dispatch_pointer(wheel));
+            }));
+        }
+        return;
+    }
+    Control::on_mouse_wheel(arguments);
 }
 
 void DropDownLayer::on_key_preview(KeyEvent& event) {
