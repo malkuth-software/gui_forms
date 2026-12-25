@@ -47,6 +47,24 @@ The bound on a Windows turn matters under load: input and posted callbacks
 cannot starve presentation, since a frame is presented after each bounded
 turn.
 
+### The window manager's turn
+
+Each turn of the window manager's `Runtime::step` has a native host's shape:
+1. it waits for the earliest window wake, touch hold, capsule frame or
+   first-show ceiling, or a record, and handles the host's records;
+2. it collects every window: posted work, what is due, the damage, the
+   scroll copies and the live frames;
+3. it draws the windows that have damage, but only while the surface can
+   take a frame: no present is pending and the surface is on screen;
+4. it composes the damage into the surface and presents it, with host
+   scroll's moves, which a host that keeps what it shows applies first;
+5. it acknowledges each drawn window's receipt once the host has taken
+   the surface: when present returns `presented` (framebuffer, Haiku), or
+   at the host's presented record (the browser).
+
+While a frame is in flight, a window's due work still runs and its damage
+waits for the next draw.
+
 ## Nested loops
 
 Application code has no call that pumps messages: `DoEvents` has no
