@@ -26,7 +26,7 @@
 #
 # BUILD_JOBS sets the parallel jobs (default 4). EMSDK_PYTHON must name a
 # Python 3.10 or newer: emsdk.py needs it, and Ubuntu 24.04's python3 (3.12)
-# is enough. For lockstep work, WEB_CI_STX_SOURCE and WEB_CI_STXLIB_SOURCE
+# is enough; a bare name is resolved through PATH. For lockstep work, WEB_CI_STX_SOURCE and WEB_CI_STXLIB_SOURCE
 # name local stx and STXlib checkouts that replace the pinned commits
 # (FETCHCONTENT_SOURCE_DIR_GUI_FORMS_STX and _STXLIB, cmake/Stx.cmake; the
 # stxlib step builds that checkout).
@@ -36,6 +36,26 @@ tools=$(cd "$(dirname "$0")" && pwd)
 source_dir=$(dirname "$tools")
 jobs=${BUILD_JOBS:-4}
 export CMAKE_BUILD_PARALLEL_LEVEL="$jobs"
+
+# Emscripten makes EMSDK_PYTHON absolute against the working directory of
+# each emcc (tools/config.py), so a bare name such as python3 becomes
+# <build>/python3 in the nested emcc that fills an empty cache, and every
+# link then fails. A name is resolved through PATH here, once.
+if [ -n "${EMSDK_PYTHON:-}" ]; then
+    case "$EMSDK_PYTHON" in
+    /*) ;;
+    */*) EMSDK_PYTHON=$(cd "$(dirname "$EMSDK_PYTHON")" && pwd)/$(basename "$EMSDK_PYTHON") ;;
+    *)
+        resolved=$(command -v "$EMSDK_PYTHON" || true)
+        if [ -z "$resolved" ]; then
+            echo "web_ci: EMSDK_PYTHON names $EMSDK_PYTHON, which is not on PATH" >&2
+            exit 1
+        fi
+        EMSDK_PYTHON=$resolved
+        ;;
+    esac
+    export EMSDK_PYTHON
+fi
 
 pinned_emsdk() {
     sed -n 's/^set(GUI_FORMS_EMSDK_VERSION "\([0-9.]*\)".*$/\1/p' "$source_dir/cmake/emscripten.cmake"

@@ -187,6 +187,11 @@ jobs:
       - name: Install Ninja
         if: needs.host-tools.outputs.covered != 'true'
         run: sudo apt-get install -y --no-install-recommends ninja-build
+      # Every emcc the steps start is given its Python by full path
+      # (tools/test_web_emsdk_python.py, with its negative controls).
+      - name: Check the emsdk Python guards
+        if: needs.host-tools.outputs.covered != 'true'
+        run: python3 -B -m unittest discover -s gui_forms/tools -p test_web_emsdk_python.py
       - name: Install emsdk
         if: needs.host-tools.outputs.covered != 'true'
         run: sh gui_forms/tools/web_ci.sh emsdk "$GITHUB_WORKSPACE/emsdk"
