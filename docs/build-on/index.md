@@ -57,6 +57,8 @@ job take the same prebuilt SDK, so a GUI.Forms program never compiles GUI.Forms.
    routing, end to end.
 6. [GUI.Forms live jobs](live-jobs.md): inspect a failed job, fix it in place and resume
    only what failed.
+7. [Build an app for the web](web.md): the app's web site from a kept tree on the build
+   host, in one command.
 
 Steps 1 and 3 give a program GitHub-hosted CI with the GUI.Forms caches. Steps 4 to 6 move its
 Linux jobs onto the organization's own machine.
@@ -83,4 +85,5 @@ ci-for-an-app
 build-host
 set-up-a-build-host
 live-jobs
+web
 ```
