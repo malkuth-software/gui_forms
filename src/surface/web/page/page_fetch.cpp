@@ -66,17 +66,19 @@ void start_page_fetch(std::uint32_t id, const char* path, int delay_ms) {
 // 64 KiB are handed to gf_page_form_answered; a request that fails is
 // handed over as status 0 and never retried.
 void start_page_form_post(std::uint32_t id, const char* path, const char* body) {
+    // The body is a macro argument: a comma outside parentheses would end
+    // it, so the array literals below are parenthesised.
     // clang-format off
     MAIN_THREAD_ASYNC_EM_ASM({
         var id = $0;
         var path = UTF8ToString($1);
         var body = UTF8ToString($2);
         var copy = function(bytes) {
-            if (!bytes || bytes.length == 0) return [0, 0];
+            if (!bytes || bytes.length == 0) return ([0, 0]);
             var at = _malloc(bytes.length);
-            if (!at) return [0, 0];
+            if (!at) return ([0, 0]);
             HEAPU8.set(bytes, at);
-            return [at, bytes.length];
+            return ([at, bytes.length]);
         };
         var answer = function(status, redirected, url, bytes) {
             var address = copy(url ? new TextEncoder().encode(url) : null);
