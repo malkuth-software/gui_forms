@@ -36,6 +36,10 @@
   docking, anchored-overlays and responsive pages keep their design
   surfaces, marked `placement="absolute"`, as does the industrial page's
   reference dialog; the lint covers `demo/pages`.
+- **Focus ring:** the ring is still: blue with its gold glints at full
+  strength on every system, with no pulse. It is composed as the window is
+  presented, never painted into the window's raster. A focused, ringed list, tree or grid scrolls by the
+  window system's copy on Windows and X11.
 - **Draft CSS:** `flex-wrap: balance` and the gap rules (`row-rule`,
   `column-rule`) are listed as draft features in the layout guide. Listing
   them as drafts is the coordinator's ruling in the layout study, not the

@@ -2,11 +2,11 @@ To the Holy One, blessed be He, from whom all good things come. We dedicate this
 
 # GUI.Forms
 
-GUI.Forms is a C++20 toolkit for macOS, Windows and Linux. It includes a
+GUI.Forms is a C++20 toolkit for macOS, Windows, Linux, FreeBSD and the web. It includes a
 superset of Windows Forms' model of controls, properties and events, draws
 every control on the CPU, and opens to C, C# and Python through a C ABI.
 
-[![CI](https://github.com/malkuth-software/gui_forms/actions/workflows/native.yml/badge.svg)](https://github.com/malkuth-software/gui_forms/actions/workflows/native.yml) [![Docs](https://app.readthedocs.org/projects/gui-forms/badge/?version=latest)](https://gui-forms.readthedocs.io/) [![Release](https://img.shields.io/github/v/release/malkuth-software/gui_forms?display_name=tag)](https://github.com/malkuth-software/gui_forms/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg) ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)
+[![CI](https://github.com/malkuth-software/gui_forms/actions/workflows/native.yml/badge.svg)](https://github.com/malkuth-software/gui_forms/actions/workflows/native.yml) [![Docs](https://app.readthedocs.org/projects/gui-forms/badge/?version=latest)](https://gui-forms.readthedocs.io/) [![Release](https://img.shields.io/github/v/release/malkuth-software/gui_forms?display_name=tag)](https://github.com/malkuth-software/gui_forms/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg) ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20FreeBSD%20%7C%20Web-lightgrey.svg)
 
 **[Get started](https://gui-forms.readthedocs.io/en/latest/user/get-started.html)** ·
 **[Documentation](https://gui-forms.readthedocs.io/)** ·
@@ -83,10 +83,13 @@ controls by stable ID with the user's permission, and verifies each act from its
 | Platform | Host | Notes |
 |---|---|---|
 | macOS 14+ | AppKit | Apple silicon (arm64) |
-| Windows 10+ | Win32 | x64 (x86_64-pc-windows-msvc); LLVM 23 with STXlib's own runtime, no MinGW |
+| Windows 10+ | Win32 | x64 and arm64 (x86_64- and aarch64-pc-windows-msvc); LLVM 23 with STXlib's own runtime, no MinGW |
 | Linux | X11 | x64 and arm64; also runs under XWayland. Enable with `-DGUI_FORMS_ENABLE_LINUX_HOST=ON` |
+| FreeBSD 15.2 | X11, framebuffer | x64 and arm64, cross-compiled on Linux |
+| Web | the browser host | wasm32 through Emscripten |
 
-Only 64-bit targets are supported. Wayland sessions run the X11 host
+Native builds target 64-bit processors; the browser host targets wasm32.
+Wayland sessions run the X11 host
 through XWayland.
 [Hosts and capabilities](https://gui-forms.readthedocs.io/en/latest/user/hosts-and-capabilities.html) lists what
 each host can do.

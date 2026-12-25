@@ -180,8 +180,8 @@ struct GUI_FORMS_API RelativePointerEnded final {
     RelativePointerEnd reason{RelativePointerEnd::released};
 };
 
-// The window's relative pointer state and counters (AGENTS.md: structured
-// instrumentation). samples counts every sample raised; suspensions the
+// The window's relative pointer state and counters (docs/dev/contributing.md:
+// structured instrumentation). samples counts every sample raised; suspensions the
 // times a release region suspended the mode.
 struct GUI_FORMS_API RelativePointerSnapshot final {
     bool active{};
