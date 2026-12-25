@@ -192,7 +192,9 @@ Glyph memory follows the retained tree ([GUI.Forms text engine](text-engine.md#t
 
 Rectangles accumulate in a `DamageRegion` per paint plane. The region
 merges rectangles when their union fills its bounding box, and collapses to a
-bounding box past 64 rectangles (`DamageRegion::maximum_rectangles`); `damage_region_compactions` and
+bounding box past `DamageRegion::maximum_rectangles()` rectangles: 64 unless
+the program sets `ApplicationConfig::damage_limits` (`region_rectangles`, up
+to 256). `damage_region_compactions` and
 `damage_region_collapses` count both events, and `maximum_damage_rectangles`
 records the peak count held.
 

@@ -21,6 +21,11 @@ into the window system's own storage.
 | Windows | a DIB blit |
 | GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies |
 
+GUI.Forms' window manager presents at most `DamageLimits::present_rectangles`
+device rectangles at a time, 32 unless the program sets
+`ApplicationConfig::damage_limits` (up to 256). Past that the rest are united
+into their bounds. The browser's present record has room for 256.
+
 No native host has a direct path. A direct buffer, where one exists, is CPU-writable
 memory: the window manager locks or maps it, writes CPU pixels, unlocks it and presents
 it.

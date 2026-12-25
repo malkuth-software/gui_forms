@@ -43,6 +43,11 @@ gf::Application& application = *created.application;     // owned by created.app
   color scheme and the rest of `PresentationSettings`) every window starts
   from until the host reports its own;
 - `image_limits`: the quotas of the shared image registry;
+- `damage_limits`: how many rectangles damage keeps before it becomes their
+  bounds (`DamageLimits`): `region_rectangles` for every `DamageRegion`
+  (64), and `present_rectangles` for one present of GUI.Forms' window
+  manager (32). Each is clamped to 1 through 256 and holds for the process
+  while the application is current;
 - `connect_host`: whether `create` connects to the native host (true by
   default; see [Start order](#start-order)).
 

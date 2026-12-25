@@ -200,8 +200,8 @@ window plan
   ([Generation](generation.md)).
 
 damage region
-  The rectangles a frame repaints (`DamageRegion`, at most 64 rectangles,
-  `DamageRegion::maximum_rectangles`): for each control described or
+  The rectangles a frame repaints (`DamageRegion`, at most
+  `DamageRegion::maximum_rectangles()` rectangles, 64 unless set): for each control described or
   presented, the union of its old and new picture's extents, plus the
   places a move, a resize or a scroll copy exposed.
 
