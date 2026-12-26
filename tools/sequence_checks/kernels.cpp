@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <initializer_list>
 #include <limits>
 #include <memory>
@@ -115,7 +116,21 @@ static_assert(constant_evaluation());
 
 } // namespace
 
+#if defined(GUI_FORMS_SEQUENCE_STANDALONE_INTRINSICS)
 int main() {
+#else
+int main(int argc, char* argv[]) {
+    check(argc == 2, "supply the expected sequence kernel path");
+    const bool scalar = std::strcmp(argv[1], "scalar") == 0;
+    const bool intrinsics = std::strcmp(argv[1], "intrinsics") == 0;
+    check(scalar || intrinsics || std::strcmp(argv[1], "autovectorized") == 0, "unknown sequence kernel path");
+    const stxlib::simd::Level level = scalar ? stxlib::simd::Level::scalar : stxlib::simd::Level::vector128;
+    check(stxlib::detail::sequence_intrinsics_selected() == intrinsics, "wrong sequence kernel selected");
+    check(stxlib::simd::selected_level() == level, "wrong sequence SIMD level");
+    const stxlib::simd::Path path = scalar || intrinsics ? stxlib::simd::Path::intrinsics
+                                                        : stxlib::simd::Path::autovectorized;
+    check(stxlib::simd::selected_path() == path, "wrong sequence SIMD path");
+#endif
     arithmetic<bool>();
     arithmetic<std::uint8_t>();
     arithmetic<std::int16_t>();

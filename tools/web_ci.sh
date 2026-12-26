@@ -69,15 +69,16 @@ use_emsdk() {
     rm -rf "$probe"
 }
 
-# The lockstep overrides as configure arguments, one per line in "$@" of
-# the caller (set -- ... below).
-lockstep_arguments() {
+# Host tools and web targets must use the same two source overrides.
+# Pass each path as one CMake argument, including paths with spaces.
+configure_lockstep() {
     if [ -n "${WEB_CI_STX_SOURCE:-}" ]; then
-        printf '%s\n' "-DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_STX=$WEB_CI_STX_SOURCE"
+        set -- "$@" "-DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_STX=$WEB_CI_STX_SOURCE"
     fi
     if [ -n "${WEB_CI_STXLIB_SOURCE:-}" ]; then
-        printf '%s\n' "-DFETCHCONTENT_SOURCE_DIR_STXLIB=$WEB_CI_STXLIB_SOURCE"
+        set -- "$@" "-DFETCHCONTENT_SOURCE_DIR_STXLIB=$WEB_CI_STXLIB_SOURCE"
     fi
+    cmake "$@"
 }
 
 case "${1:-}" in
@@ -105,7 +106,7 @@ host-tools)
     # The native tools only: no Skia (no stx_skia in the stx package), no
     # platform host, no Gallery model, no MCP; the toolchain and its
     # runtime as every native GUI.Forms build takes them.
-    cmake -S "$source_dir" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    configure_lockstep -S "$source_dir" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="$source_dir/cmake/llvm.cmake" \
         -DGUI_FORMS_ENABLE_SKIA=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF \
         -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_BUILD_GALLERY_MODEL=OFF -DGUI_FORMS_MCP=OFF \
@@ -123,10 +124,9 @@ web)
     use_emsdk "${2:?emsdk directory}"
     host_tools=$(cd "${3:?host tools directory}" && pwd)
     build=${4:?build directory}
-    # shellcheck disable=SC2046 # one argument per line, none with spaces
-    cmake -S "$source_dir" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    configure_lockstep -S "$source_dir" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="$source_dir/cmake/emscripten.cmake" -DGUI_FORMS_EMSDK="$EMSDK" \
-        -DGUI_FORMS_ENABLE_WEB_HOST=ON -DGUI_FORMS_HOST_TOOLS_DIR="$host_tools" $(lockstep_arguments)
+        -DGUI_FORMS_ENABLE_WEB_HOST=ON -DGUI_FORMS_HOST_TOOLS_DIR="$host_tools"
     cmake --build "$build" --target gui_forms_application
     ;;
 stxlib)
@@ -169,11 +169,10 @@ paint)
     host_tools=$(cd "${3:?host tools directory}" && pwd)
     paint=$(cd "${4:?Plan Paint directory}" && pwd)
     build=${5:?build directory}
-    # shellcheck disable=SC2046 # one argument per line, none with spaces
-    cmake -S "$paint" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    configure_lockstep -S "$paint" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE="$source_dir/cmake/emscripten.cmake" -DGUI_FORMS_EMSDK="$EMSDK" \
         -DRAINSTAR_TOOLKIT_SOURCE_DIR="$source_dir" -DRAINSTAR_SYSTEM_CODECS=OFF \
-        -DGUI_FORMS_ENABLE_WEB_HOST=ON -DGUI_FORMS_HOST_TOOLS_DIR="$host_tools" $(lockstep_arguments)
+        -DGUI_FORMS_ENABLE_WEB_HOST=ON -DGUI_FORMS_HOST_TOOLS_DIR="$host_tools"
     cmake --build "$build" --target paint-web-site
     for file in index.html shell.js page.json plan_paint.js plan_paint.wasm assets.js assets.data; do
         if [ ! -s "$build/site/$file" ]; then

@@ -110,6 +110,7 @@
 # converts clips with.
 # e90adf0 is 4410262 with STXlib e6479bc, the checkpoint's own CI fixes (state layout 17).
 # 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
+# f0e8199 installs the portable raster tables and pins the SIMD selectors in STXlib edd69cb4.
 [stx]
 repository = "malkuth-software/stx"
-commit = "535cbdc509adbccf2b0aa3996a9ccd02f9550d8c"
+commit = "f0e81996d2054d7d4f1a80319ce749e1dfafd73e"

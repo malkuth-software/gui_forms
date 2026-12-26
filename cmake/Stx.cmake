@@ -59,6 +59,11 @@ file(TO_CMAKE_PATH "${GUI_FORMS_STX_PREFIX}" _gui_stx_given_prefix)
 file(TO_CMAKE_PATH "${GUI_FORMS_STX_PACKAGE_DIR}" _gui_stx_package_dir)
 
 # The package's choices, recorded in its stamp and checked for a given prefix.
+set(STX_SIMD_DEFAULT_PATH "autovectorized" CACHE STRING "Default SIMD implementation in STXlib and stx_skia")
+set_property(CACHE STX_SIMD_DEFAULT_PATH PROPERTY STRINGS autovectorized intrinsics)
+if(NOT STX_SIMD_DEFAULT_PATH MATCHES "^(autovectorized|intrinsics)$")
+    message(FATAL_ERROR "STX_SIMD_DEFAULT_PATH must be autovectorized or intrinsics")
+endif()
 set(_gui_stx_with_vorbis OFF)
 if(GUI_FORMS_BUILD_AUDIO)
     set(_gui_stx_with_vorbis ON)
@@ -67,7 +72,7 @@ set(_gui_stx_with_skia OFF)
 if(GUI_FORMS_ENABLE_SKIA)
     set(_gui_stx_with_skia ON)
 endif()
-set(_gui_stx_choices "skia = ${_gui_stx_with_skia}\nvorbis = ${_gui_stx_with_vorbis}\n")
+set(_gui_stx_choices "skia = ${_gui_stx_with_skia}\nvorbis = ${_gui_stx_with_vorbis}\nsimd_path = ${STX_SIMD_DEFAULT_PATH}\n")
 # The high-integrity configuration's STXlib settings (cmake/HighIntegrity.cmake):
 # a line of their own, only when on, so an ordinary package's stamp is unchanged.
 if(GUI_FORMS_HIGH_INTEGRITY)
@@ -165,6 +170,7 @@ else()
     string(TOUPPER "${CMAKE_BUILD_TYPE}" _gui_stx_build_type)
     set(_gui_stx_arguments
         -DGUI_FORMS_STX_PACKAGE_SKIA=${_gui_stx_with_skia}
+        -DSTX_SIMD_DEFAULT_PATH=${STX_SIMD_DEFAULT_PATH}
         -DSTX_WITH_VORBIS=${_gui_stx_with_vorbis}
         # One module (owner decision, 2026-11-15): STXlib's state is a static
         # archive linked into the one module that holds it, a program or the C
