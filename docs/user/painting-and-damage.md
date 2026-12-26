@@ -254,7 +254,10 @@ Skia-based CPU adapter on every host; the Windows host only presents its
 frames, from DIB sections. No Skia type is visible to a control, and the renderer can be
 replaced without touching one. How the CPU raster turns a batch into
 pixels (the window plan, item selection, pixel generation, the kernels) is
-[GUI.Forms Generation](generation.md).
+[GUI.Forms Generation](generation.md). The raster blends with one
+arithmetic on every path: a call drawn on a window and the same call drawn
+on a `PaintFramebuffer` give the same bytes
+([One blend arithmetic](generation-frame-and-kernels.md#one-blend-arithmetic)).
 
 Layout gives controls unsnapped logical boxes, identical at every display
 scale. The painters snap at paint time: a filled rectangle, a stroked

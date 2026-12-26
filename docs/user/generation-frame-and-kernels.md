@@ -29,6 +29,25 @@ One table says where each kind goes:
 (`frame_kernel_takes`), such as a stroke thinner than a device pixel that
 is not exactly one pixel wide, and every group effect.
 
+## One blend arithmetic
+
+The CPU raster blends every pixel by one arithmetic, the kernels' shared
+composite: straight color, `(color × weight + target × (255 − weight)) / 255`
+rounded once per channel, the weight being coverage × color alpha × clip
+coverage, rounded once. It holds whichever way a call reaches the raster.
+A frame batch's items take the kernels in Generate. A painter call drawn
+immediately (on a `PaintFramebuffer`, inside a group's layer, or by the
+default for an item Generate leaves to the painter) is described as the
+same kernel input, under the canvas's map, clip and shaped clip, and drawn
+by the same kernel (`FrameGenerator::draw_now`). A call therefore gives the
+same bytes on a window and on a framebuffer.
+
+Skia still draws what no kernel takes: a canvas under a turning transform
+group or a path clip no mask describes, a call under more than one shaped
+clip, a stroke of no width, hatches, image regions and projected images,
+live frames that are not pixel exact, and text whose coverage cannot be
+composited directly.
+
 ## Between frames
 
 A frame generator's workers are idle between frames. Long tasks that a
@@ -48,7 +67,7 @@ GUI.Forms builds as part of the stx package.
 
 | Family | Header | Does |
 |---|---|---|
-| blitters | `blit_kernels.hpp` | `store`, `copy_rows`, `blend_pixels`, `blend_coverage`; each unscaled, scaled and affine; under a rectangle, a rounded rectangle or a shaped clip's coverage |
+| blitters | `blit_kernels.hpp` | `store`, `copy_rows`, `blend_pixels`, `blend_coverage`; each unscaled, scaled and affine; `blend_colour`, a color over whole pixels; under a rectangle, a rounded rectangle or a shaped clip's coverage |
 | generators | `generator_kernels.hpp` | coverage of rounded rectangle, stroke, line, path; gradient pixels from a prepared ramp; blur; glyph coverage; all into scratch a caller owns |
 | glyph runs | `glyph_kernels.hpp` | a run's prepared coverage blended in one color, without an intermediate plane |
 | drawing | `draw_kernels.hpp` | Skia's own draws entered below its canvas, for exact agreement with a canvas call |

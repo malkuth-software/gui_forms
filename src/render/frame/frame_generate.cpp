@@ -386,6 +386,68 @@ bool FrameGenerator::run_between_frames(const std::span<const AtomicTask> tasks)
     return pooled;
 }
 
+namespace {
+
+// What draw_now's resolution added to the generator's held sources, let go
+// when the call ends however it ends (held_images_, held_frames_ and
+// held_slices_ hold the batch's during a draw, which the call leaves).
+struct HeldSince final {
+    std::vector<std::shared_ptr<const void>>& images;
+    std::vector<LiveSurfaceFrame>& frames;
+    std::vector<std::shared_ptr<const PartRaster>>& slices;
+    std::size_t image_count{};
+    std::size_t frame_count{};
+    std::size_t slice_count{};
+
+    HeldSince(std::vector<std::shared_ptr<const void>>& held_images, std::vector<LiveSurfaceFrame>& held_frames,
+              std::vector<std::shared_ptr<const PartRaster>>& held_slices) noexcept
+        : images(held_images), frames(held_frames), slices(held_slices), image_count(held_images.size()),
+          frame_count(held_frames.size()), slice_count(held_slices.size()) {}
+    HeldSince(const HeldSince&) = delete;
+    HeldSince& operator=(const HeldSince&) = delete;
+    HeldSince(HeldSince&&) = delete;
+    HeldSince& operator=(HeldSince&&) = delete;
+    ~HeldSince() {
+        images.resize(image_count);
+        while (frames.size() > frame_count) {
+            frames.pop_back();
+        }
+        slices.resize(slice_count);
+    }
+};
+
+} // namespace
+
+bool FrameGenerator::draw_now(FrameKernelInput& input, const FrameTarget& target) {
+    const HeldSince held(held_images_, held_frames_, held_slices_);
+    resolve_image(input);
+    resolve_live(input);
+    resolve_sliced(input);
+    if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) {
+        return false;
+    }
+    FrameKernelScratch& scratch = worker(0U).scratch;
+    const double band_bottom = static_cast<double>(target.height);
+    if (!target.clipped) {
+        const bool drawn = draw_frame_kernel_input(input, target, 0.0, band_bottom, scratch);
+        return drawn;
+    }
+    bool first = true;
+    for (const Rect rect : target.clip_rects) {
+        FrameKernelInput piece = input;
+        piece.clip = Rect::intersection(input.clip, rect);
+        if (frame_kernel_area(piece, target).empty()) {
+            continue;
+        }
+        const bool drawn = draw_frame_kernel_input(piece, target, 0.0, band_bottom, scratch);
+        if (!drawn && first) {
+            return false;
+        }
+        first = false;
+    }
+    return true;
+}
+
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {
     while (workers_.size() <= slot) {
         workers_.push_back(std::make_unique<FrameWorker>());
