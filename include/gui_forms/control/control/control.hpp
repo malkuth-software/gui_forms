@@ -228,6 +228,10 @@ enum class GetChildAtPointSkip : std::uint8_t {
     transparent = 4U,
 };
 
+// The most rectangles a control's overlay takes the pointer in
+// (Control::overlay_hit_rectangles).
+inline constexpr std::size_t maximum_overlay_hit_rectangles = 4U;
+
 enum class OwnerDecorationLayer : std::uint8_t {
     before_content,
     after_content,
@@ -2199,10 +2203,28 @@ protected:
     // Refused like arrange when called on a control other than the one the
     // window's layout pass is arranging.
     void arrange_self(Rect final_bounds) noexcept;
-    // Framework chrome is recorded after application paint. Descendant replay
+    // Framework chrome: what a control draws over its own content. A
+    // control whose paints_overlay answers true has on_paint_overlay
+    // recorded on its own and replayed after its descendants, above them
+    // and within its own clip (in the control plane when the control lies
+    // in the backplane), on every host; one that answers false has it
+    // recorded after on_paint, beneath its descendants. Descendant replay
     // and hit testing are clipped to the local child viewport, letting a
     // retained scroll container reserve its bars without a platform HWND.
     virtual void on_paint_overlay(Painter& painter, Rect local_damage);
+    // Whether on_paint_overlay draws above the descendants (see above). The
+    // answer is the control's type's: the same for its whole life, as the
+    // window's kept draw order places the overlay from it. False by
+    // default.
+    [[nodiscard]] virtual bool paints_overlay() const noexcept;
+    // Where the overlay takes the pointer before the descendants: up to
+    // maximum_overlay_hit_rectangles rectangles in local coordinates, filled
+    // into `into`, their count returned (0 by default). A point in one hits
+    // this control (when it is hit-testable) whatever child lies there, for
+    // the pointer and for touch. The answer may change only together with a
+    // Dirty::hit_test mark on the control.
+    [[nodiscard]] virtual std::size_t overlay_hit_rectangles(
+        std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept;
     // Published as visual_outsets is, under the same
     // contract: the answer may change only together with a mark on the
     // control or inside its arrange.

@@ -1631,8 +1631,20 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
     const Insets outsets = detail::ControlTreeAccess::effective_visual_outsets(control);
     const Rect visible{bounds.x - outsets.left, bounds.y - outsets.top, bounds.width + outsets.left + outsets.right,
                        bounds.height + outsets.top + outsets.bottom};
-    const bool same =
+    bool same =
         detail::same_outside(previous.commands(), current.commands(), area, visible, measurer, levels, before, after);
+    // Then the overlays (Control::paints_overlay), one absent drawing
+    // nothing; a difference names the overlays' commands.
+    const detail::DisplayCommandList none{};
+    const detail::DisplayCommandList* was = &previous.commands();
+    const detail::DisplayCommandList* now = &current.commands();
+    if (same) {
+        was = previous.overlay() != nullptr ? &(*previous.overlay()).commands() : &none;
+        now = current.overlay() != nullptr ? &(*current.overlay()).commands() : &none;
+        before.clear();
+        after.clear();
+        same = detail::same_outside(*was, *now, area, visible, measurer, levels, before, after);
+    }
     measurer.reset(nullptr, DeviceScale{});
     if (same) {
         return;
@@ -1658,14 +1670,14 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
     const std::size_t shared = std::min(before.size(), after.size());
     std::size_t at = 0U;
     while (at < shared && before[at].bounded == after[at].bounded && before[at].placed == after[at].placed &&
-           previous.commands()[before[at].index].operation == current.commands()[after[at].index].operation) {
+           (*was)[before[at].index].operation == (*now)[after[at].index].operation) {
         ++at;
     }
     if (at < before.size()) {
         message += "; first differing before: #";
         message += std::to_string(before[at].index);
         message += " op ";
-        message += std::to_string(static_cast<std::uint32_t>(previous.commands()[before[at].index].operation));
+        message += std::to_string(static_cast<std::uint32_t>((*was)[before[at].index].operation));
         message += " at ";
         append_rect_text(message, before[at].placed);
     }
@@ -1673,7 +1685,7 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
         message += "; after: #";
         message += std::to_string(after[at].index);
         message += " op ";
-        message += std::to_string(static_cast<std::uint32_t>(current.commands()[after[at].index].operation));
+        message += std::to_string(static_cast<std::uint32_t>((*now)[after[at].index].operation));
         message += " at ";
         append_rect_text(message, after[at].placed);
     }
@@ -1682,14 +1694,14 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
         // The first command changed in place, and in what.
         for (std::size_t position = 0U; position < shared; ++position) {
             const std::string_view field = detail::display_command_difference(
-                previous.commands()[before[position].index], current.commands()[after[position].index]);
+                (*was)[before[position].index], (*now)[after[position].index]);
             if (field.empty()) {
                 continue;
             }
             message += "; first: #";
             message += std::to_string(after[position].index);
             message += " op ";
-            message += std::to_string(static_cast<std::uint32_t>(current.commands()[after[position].index].operation));
+            message += std::to_string(static_cast<std::uint32_t>((*now)[after[position].index].operation));
             message += " at ";
             append_rect_text(message, after[position].placed);
             message += ", its ";

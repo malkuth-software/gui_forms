@@ -252,6 +252,14 @@ public:
     static const PaintPlane& placed_plane(const Control& control) noexcept {
         return tracker::root_records(record(control)).placed_plane;
     }
+    // The plane the control's overlay is drawn in (Control::paints_overlay):
+    // its own, or the control plane for a control in the backplane, so that
+    // the overlay lies above every descendant the control plane draws.
+    [[nodiscard]] static PaintPlane overlay_plane(const Control& control) noexcept {
+        const PaintPlane own = placed_plane(control);
+        const PaintPlane plane = own == PaintPlane::backplane ? PaintPlane::control : own;
+        return plane;
+    }
     static std::shared_ptr<const detail::DisplayChunk>& root_display_chunk(Control& control) noexcept {
         return tracker::root_records(record(control)).display_chunk;
     }
@@ -301,6 +309,12 @@ public:
     static void on_paint_overlay(Control& control, Painter& painter, Rect local_damage) {
         guard_presenting(control, " on_paint_overlay while presenting");
         control.on_paint_overlay(painter, local_damage);
+    }
+    [[nodiscard]] static bool paints_overlay(const Control& control) noexcept { return control.paints_overlay(); }
+    [[nodiscard]] static std::size_t overlay_hit_rectangles(
+        const Control& control, std::span<Rect, maximum_overlay_hit_rectangles> into) noexcept {
+        const std::size_t count = control.overlay_hit_rectangles(into);
+        return count;
     }
     static void paint_owned_decorations(const Control& control,
                                         Painter& painter,

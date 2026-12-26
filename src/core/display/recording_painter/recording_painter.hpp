@@ -221,8 +221,11 @@ public:
     // opacity that is not finite, as the painters draw nothing for them.
     void draw_image_projected(ImageId image, Rect source, const PaintQuad& corners, double opacity) override;
 
+    // The chunk of what was recorded, carrying `overlay` (DisplayChunk::
+    // overlay: a chunk another recording finished, or none).
     [[nodiscard]] std::shared_ptr<const DisplayChunk> finish(
-        std::uint64_t generation, PaintPlane plane, Rect logical_bounds);
+        std::uint64_t generation, PaintPlane plane, Rect logical_bounds,
+        std::shared_ptr<const DisplayChunk> overlay = {});
 
     // Leaves the recorder as a fresh one made with `text_metrics` and
     // `raster_scale` would be (no commands, no inherited chunk, no saves,
