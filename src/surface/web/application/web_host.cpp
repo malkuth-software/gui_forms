@@ -23,7 +23,12 @@
 #include <vector>
 
 #if defined(__EMSCRIPTEN__)
+#include <emscripten/atomic.h>
+#include <emscripten/emscripten.h>
+#include <emscripten/eventloop.h>
+#include <emscripten/proxying.h>
 #include <emscripten/threading.h>
+#include <pthread.h>
 #endif
 
 namespace gui_forms::host::web_detail {
@@ -39,7 +44,75 @@ namespace {
 // the run and the page may read it until the document goes away.
 WebPresentFrame present_record{};
 
+WebPresentVariant record_variant() noexcept {
+    const WebPresentVariant variant = static_cast<WebPresentVariant>(present_record.variant.load());
+    return variant;
+}
+
+bool presenter_variant(WebPresentVariant variant) noexcept {
+    const bool presenter = variant == WebPresentVariant::presenter ||
+                           variant == WebPresentVariant::presenter_page_paced || variant == WebPresentVariant::bitmap;
+    return presenter;
+}
+
+#if defined(__EMSCRIPTEN__)
+// On the presenter's thread: a ring delivered as a proxied call.
+void presenter_doorbell(void* unused) {
+    static_cast<void>(unused);
+    gf_web_js_presenter_doorbell();
+}
+
+// The presenter's start routine. Everything it does after this is a
+// callback in its worker's event loop: it returns with the runtime kept
+// alive, so the worker never blocks and goes back to the browser.
+void* presenter_main(void* unused) {
+    static_cast<void>(unused);
+    gf_web_js_presenter_start(&present_record);
+    // The page hands this thread its canvas once its listener is installed.
+    const std::uint32_t self = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pthread_self()));
+    gf_web_js_presenter_ready(&present_record, self);
+    emscripten_runtime_keepalive_push();
+    return nullptr;
+}
+
+// Starts the presenter; false when no thread could be made.
+bool start_presenter() {
+    pthread_attr_t attributes;
+    if (pthread_attr_init(&attributes) != 0) {
+        return false;
+    }
+    static_cast<void>(pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED));
+    pthread_t thread{};
+    const int created = pthread_create(&thread, &attributes, &presenter_main, nullptr);
+    static_cast<void>(pthread_attr_destroy(&attributes));
+    if (created != 0) {
+        return false;
+    }
+    present_record.presenter.store(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread)));
+    return true;
+}
+#endif
+
 } // namespace
+
+void ring_presenter() noexcept {
+#if defined(__EMSCRIPTEN__)
+    present_record.doorbell.fetch_add(1U);
+    // Read after the ring: a presenter that sets its wake mode later reads
+    // the record when it starts, so it sees this ring as well.
+    const WebPresenterWake wake = static_cast<WebPresenterWake>(present_record.wake_mode.load());
+    if (wake == WebPresenterWake::notify) {
+        static_cast<void>(emscripten_atomic_notify(&present_record.doorbell, UINT32_MAX));
+        return;
+    }
+    const std::uint32_t thread = present_record.presenter.load();
+    if (wake == WebPresenterWake::proxied && thread != 0U) {
+        const pthread_t target = reinterpret_cast<pthread_t>(static_cast<std::uintptr_t>(thread));
+        static_cast<void>(
+            emscripten_proxy_async(emscripten_proxy_get_system_queue(), target, &presenter_doorbell, nullptr));
+    }
+#endif
+}
 
 surface_detail::SurfaceInputQueue& web_input_queue() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
@@ -83,6 +156,19 @@ surface_detail::SurfaceHostStart WebSurfaceHost::start() {
     double height = 0.0;
     double ratio = 1.0;
     gf_web_js_attach(&present_record, &width, &height, &ratio);
+    // The page chose who presents by its features (web_host.js,
+    // pageVariant). A presenter that cannot be made leaves the page's main
+    // thread presenting, as where there is no OffscreenCanvas.
+    if (presenter_variant(record_variant())) {
+        bool started = false;
+#if defined(__EMSCRIPTEN__)
+        started = start_presenter();
+#endif
+        if (!started) {
+            present_record.variant.store(static_cast<std::uint32_t>(WebPresentVariant::legacy));
+            gf_web_js_present_on_page();
+        }
+    }
     surface_detail::SurfaceHostStart start{};
     start.extent = Size{std::max(1.0, width), std::max(1.0, height)};
     start.scale = std::isfinite(ratio) && ratio > 0.0 ? ratio : 1.0;
@@ -131,12 +217,32 @@ surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const sur
     present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface_.data()));
     present_record.row_bytes = width_ * 4U;
     static_cast<void>(fill_web_present(present_record, damage, moves, joined_));
+#if defined(__EMSCRIPTEN__)
+    present_record.published_at = emscripten_get_now();
+#endif
     present_record.pending.store(1U, std::memory_order_release);
-    gf_web_js_request_present();
+    if (presenter_variant(record_variant())) {
+        // The presenter uploads on the ring and releases the surface with
+        // the presented record: the wait is one upload, not a display frame.
+        present_record.published.fetch_add(1U);
+        ring_presenter();
+    } else {
+        gf_web_js_request_present();
+    }
     return surface_detail::SurfacePresentResult::pending;
 }
 
-void WebSurfaceHost::want_frames(bool wanted) { gf_web_js_want_frames(wanted ? 1 : 0); }
+void WebSurfaceHost::want_frames(bool wanted) {
+    present_record.frames_wanted.store(wanted ? 1U : 0U);
+    // The pacing thread posts the frame records: the presenter reads the
+    // word on the ring (and tells the page where the page paces), or the
+    // page's main thread hears it here.
+    if (presenter_variant(record_variant())) {
+        ring_presenter();
+        return;
+    }
+    gf_web_js_want_frames(wanted ? 1 : 0);
+}
 
 presentation::PresentPolicy WebSurfaceHost::presentation_policy() const {
     // The page applies a present's moves on its texture and uploads only

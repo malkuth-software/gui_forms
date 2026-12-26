@@ -1,17 +1,20 @@
 // The browser host's page half (Emscripten --js-library; the program half
 // is src/surface/web/application/web_host.cpp, over the neutral rules in
-// src/host/web). Everything here runs on the browser's main
-// thread: the program's calls (gf_web_js_*) are proxied to it, "sync" ones
-// blocking the program's thread until they return. The page posts what
-// happens back through the gf_web_post_* exports (web_page_exports.cpp)
-// and presents the surface the program hands over in the present record
-// (web_present.hpp, whose offsets are repeated below).
+// src/host/web). Most of it runs on the browser's main thread: the
+// program's calls (gf_web_js_*) are proxied to it, "sync" ones blocking the
+// program's thread until they return. The page posts what happens back
+// through the gf_web_post_* exports (web_page_exports.cpp).
 //
 // Presentation is WebGL2 only (owner, 2026-10-27 and 2026-11-15): GUI.Forms'
 // window manager composes every window into one surface on the CPU, and the
-// page keeps one texture of it, uploads the damaged rectangles
+// page half keeps one texture of it, uploads the damaged rectangles
 // (premultiplied BGRA bytes, uploaded as RGBA and swizzled in the shader)
-// and draws it over the canvas.
+// and draws it over the canvas. Who does that is the present record's
+// variant (web_present.hpp, whose offsets are repeated below), chosen once
+// at the start by the page's features (pageVariant): the presenter, a
+// thread of the program's own that owns the canvas as an OffscreenCanvas
+// and never blocks (presenterStart and what follows it run there), or the
+// main thread where there is no OffscreenCanvas.
 
 addToLibrary({
   $GFWeb__deps: ['$FS', '$IDBFS', '$stringToNewUTF8', '$UTF8ToString'],
@@ -26,10 +29,30 @@ addToLibrary({
     lastPointer: 1,
     // The present record's address in the module's memory.
     frame: 0,
+    // Who presents (WebPresentVariant): this thread's copy of the record's.
+    variant: 0,
     presentScheduled: false,
     framesWanted: false,
-    // A frame handed over while the document was hidden is presented from
-    // a timer: animation frames do not run then, and the program waits.
+    // On the presenter: this thread presents; an upload awaits its draw
+    // (dirty), since when (undrawnSince, the oldest present's handover);
+    // an animation frame is asked for; one frame is owed to a page that
+    // became visible; the context is lost; the display count last drawn on
+    // and whether the page was asked for a frame (page-paced).
+    presenting: false,
+    dirty: false,
+    undrawnSince: 0,
+    frameRequested: false,
+    tickWanted: false,
+    lost: false,
+    lastDisplay: 0,
+    tickAsked: false,
+    // On the page: the presenter's worker, the bitmaprenderer context and
+    // the newest bitmap not yet shown (WebPresentVariant::bitmap).
+    presenterWorker: null,
+    bitmapContext: null,
+    nextBitmap: null,
+    loseContext: null,
+    uploadChecked: false,
     input: null,
     composing: false,
     skipInput: false,
@@ -50,6 +73,44 @@ addToLibrary({
     MOVE_COUNT: 24,
     RECTS: 32,
     MOVES: 32 + 256 * 16,
+    // The presenter's words (after maximum_moves, 8 moves of 24 bytes).
+    DOORBELL: 4320,
+    PUBLISHED: 4324,
+    CONSUMED: 4328,
+    FRAMES_WANTED: 4332,
+    DISPLAY_COUNT: 4336,
+    VARIANT: 4340,
+    WAKE: 4344,
+    PRESENTER_THREAD: 4348,
+    PUBLISHED_AT: 4352,
+    DISPLAY_TIME: 4360,
+    STATS: 4368,
+    // WebPresentVariant.
+    PRESENTER: 1,
+    PAGE_PACED: 2,
+    BITMAP: 3,
+    LEGACY: 4,
+    // The stats' slots (installTestHooks names them).
+    STAT_UPLOADS: 0,
+    STAT_UPLOAD_MS: 1,
+    STAT_UPLOAD_MAX: 2,
+    STAT_RELEASE_MS: 3,
+    STAT_RELEASE_MAX: 4,
+    STAT_DRAWS: 5,
+    STAT_DRAW_MS: 6,
+    STAT_DRAW_MAX: 7,
+    STAT_LATENCY_MS: 8,
+    STAT_LATENCY_MAX: 9,
+    STAT_TICKS: 10,
+    STAT_FRAME_RECORDS: 11,
+    STAT_UPLOAD_PIXELS: 12,
+    STAT_SHOWS: 13,
+    STAT_SHOW_MS: 14,
+    STAT_DROPPED: 15,
+    STAT_LOSSES: 16,
+    STAT_TICK_MS: 17,
+    STAT_MOVES: 18,
+    STAT_COMMIT_MS: 19,
     // The moves' scratch texture and the two framebuffers that blit
     // through it (applyMove).
     moveTexture: null,
@@ -267,6 +328,28 @@ addToLibrary({
       }
     },
 
+    // The shared clock (emscripten_get_now): every thread of the page reads
+    // the same milliseconds.
+    now() {
+      return performance.timeOrigin + performance.now();
+    },
+
+    // The record's frame measurements (web_present.hpp `stats`): a sum,
+    // count or maximum the presenting thread keeps for a test to read.
+    stat(index, value) {
+      HEAPF64[((GFWeb.frame + GFWeb.STATS) >> 3) + index] += value;
+    },
+
+    statMax(index, value) {
+      const slot = ((GFWeb.frame + GFWeb.STATS) >> 3) + index;
+      if (value > HEAPF64[slot]) HEAPF64[slot] = value;
+    },
+
+    // The record's words by byte offset.
+    word(offset) {
+      return Atomics.load(HEAPU32, (GFWeb.frame + offset) >> 2);
+    },
+
     compile(type, source) {
       const gl = GFWeb.gl;
       const shader = gl.createShader(type);
@@ -276,6 +359,10 @@ addToLibrary({
       return shader;
     },
 
+    // The WebGL2 context on GFWeb.canvas (the page's canvas element, the
+    // OffscreenCanvas the page handed the presenter, or the presenter's own),
+    // its quad program and its framebuffers. Called again when a lost
+    // context is restored.
     setUpGl() {
       const gl = GFWeb.canvas.getContext('webgl2', {
         alpha: false, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
@@ -335,46 +422,73 @@ addToLibrary({
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      // WebGL refuses views of a SharedArrayBuffer in some browsers: those
-      // uploads go through an ordinary scratch copy.
-      GFWeb.copyUploads = typeof SharedArrayBuffer !== 'undefined' && HEAPU8.buffer instanceof SharedArrayBuffer;
+      // Uploads read the shared heap directly where the browser takes a view
+      // of a SharedArrayBuffer; the first upload checks (upload).
+      GFWeb.copyUploads = false;
+      GFWeb.uploadChecked = false;
+      GFWeb.texture = null;
+      GFWeb.textureWidth = 0;
+      GFWeb.textureHeight = 0;
       GFWeb.readFramebuffer = gl.createFramebuffer();
       GFWeb.drawFramebuffer = gl.createFramebuffer();
       GFWeb.moveTexture = null;
       GFWeb.moveWidth = 0;
       GFWeb.moveHeight = 0;
-      // A lost context gives up the surface: the program waits for no
-      // present it held (activation 0), and composes everything again when
-      // the context is back (activation 1).
+      // A test's handle (gfFrameTest): the extension is gone once lost.
+      GFWeb.loseContext = gl.getExtension('WEBGL_lose_context');
+    },
+
+    // A lost context gives up the surface: the program waits for no present
+    // it held (activation 0), and composes everything again when the context
+    // is back (activation 1), which uploads the whole surface into the new
+    // texture. Installed once per canvas.
+    watchContext() {
       GFWeb.canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
+        GFWeb.lost = true;
+        GFWeb.texture = null;
+        GFWeb.dirty = false;
+        GFWeb.stat(GFWeb.STAT_LOSSES, 1);
+        // A present not yet uploaded is released unshown: the program
+        // composes everything again on the activation.
+        Atomics.store(HEAPU32, (GFWeb.frame + GFWeb.CONSUMED) >> 2, GFWeb.word(GFWeb.PUBLISHED));
+        Atomics.store(HEAPU32, GFWeb.frame >> 2, 0);
         _gf_web_post_activation(0);
       });
       GFWeb.canvas.addEventListener('webglcontextrestored', () => {
-        GFWeb.texture = null;
         GFWeb.setUpGl();
-        // The surface is composed again whole.
+        GFWeb.lost = false;
         _gf_web_post_activation(1);
       });
     },
 
+    // Uploads one rectangle of the surface into `texture`, straight from a
+    // view of the module's memory: the browser's copy into GPU memory is the
+    // only one. A browser that refuses a view of a SharedArrayBuffer (by an
+    // exception, or an error the first upload checks) gets a scratch copy of
+    // the rows instead, from then on.
     upload(texture, pixels, rowBytes, left, top, right, bottom) {
       const gl = GFWeb.gl;
       const width = right - left;
       const height = bottom - top;
-      if (width <= 0 || height <= 0) return;
+      if (width <= 0 || height <= 0) return 0;
       gl.bindTexture(gl.TEXTURE_2D, texture);
       const first = pixels + top * rowBytes + left * 4;
       if (!GFWeb.copyUploads) {
+        let taken = true;
         try {
           gl.pixelStorei(gl.UNPACK_ROW_LENGTH, rowBytes >> 2);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, left, top, width, height, gl.RGBA, gl.UNSIGNED_BYTE, HEAPU8, first);
-          gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-          return;
+          if (!GFWeb.uploadChecked) {
+            GFWeb.uploadChecked = true;
+            taken = gl.getError() === gl.NO_ERROR;
+          }
         } catch (error) {
-          gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-          GFWeb.copyUploads = true;
+          taken = false;
         }
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        if (taken) return width * height;
+        GFWeb.copyUploads = true;
       }
       const bytes = width * height * 4;
       if (!GFWeb.scratch || GFWeb.scratch.length < bytes) GFWeb.scratch = new Uint8Array(Math.max(bytes, 1 << 20));
@@ -385,6 +499,7 @@ addToLibrary({
         scratch.set(HEAPU8.subarray(from, from + rowLength), row * rowLength);
       }
       gl.texSubImage2D(gl.TEXTURE_2D, 0, left, top, width, height, gl.RGBA, gl.UNSIGNED_BYTE, scratch, 0);
+      return width * height;
     },
 
     // Moves the texture's pixels at left, top, right, bottom by dx, dy, as
@@ -421,11 +536,14 @@ addToLibrary({
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     },
 
-    present() {
-      GFWeb.presentScheduled = false;
-      const base = GFWeb.frame;
-      if (Atomics.load(HEAPU32, base >> 2) !== 1) return;
+    // Takes the handed-over present into the texture: the moves first, in
+    // order, on what the texture shows, then only the exposed bands and the
+    // damage (a new size uploads the whole surface). Returns the pixels
+    // uploaded. The caller holds `pending` at 1, so the program writes none
+    // of these pixels meanwhile.
+    takeRecord() {
       const gl = GFWeb.gl;
+      const base = GFWeb.frame;
       const word = base >> 2;
       const width = HEAPU32[word + 1];
       const height = HEAPU32[word + 2];
@@ -435,7 +553,6 @@ addToLibrary({
       const moveCount = HEAPU32[word + (GFWeb.MOVE_COUNT >> 2)];
       if (GFWeb.canvas.width !== width) GFWeb.canvas.width = width;
       if (GFWeb.canvas.height !== height) GFWeb.canvas.height = height;
-      let whole = false;
       if (!GFWeb.texture || GFWeb.textureWidth !== width || GFWeb.textureHeight !== height) {
         if (GFWeb.texture) gl.deleteTexture(GFWeb.texture);
         const texture = gl.createTexture();
@@ -448,22 +565,29 @@ addToLibrary({
         GFWeb.texture = texture;
         GFWeb.textureWidth = width;
         GFWeb.textureHeight = height;
-        whole = true;
+        return GFWeb.upload(GFWeb.texture, pixels, rowBytes, 0, 0, width, height);
       }
-      if (whole) {
-        GFWeb.upload(GFWeb.texture, pixels, rowBytes, 0, 0, width, height);
-      } else {
-        // The moves first, in order, on what the texture shows; then only
-        // the exposed bands and the damage are uploaded.
-        for (let move = 0; move < moveCount; ++move) {
-          const m = (base + GFWeb.MOVES) / 4 + move * 6;
-          GFWeb.applyMove(HEAP32[m], HEAP32[m + 1], HEAP32[m + 2], HEAP32[m + 3], HEAP32[m + 4], HEAP32[m + 5]);
-        }
-        for (let rect = 0; rect < rectCount; ++rect) {
-          const r = (base + GFWeb.RECTS) / 4 + rect * 4;
-          GFWeb.upload(GFWeb.texture, pixels, rowBytes, HEAP32[r], HEAP32[r + 1], HEAP32[r + 2], HEAP32[r + 3]);
-        }
+      for (let move = 0; move < moveCount; ++move) {
+        const m = (base + GFWeb.MOVES) / 4 + move * 6;
+        GFWeb.applyMove(HEAP32[m], HEAP32[m + 1], HEAP32[m + 2], HEAP32[m + 3], HEAP32[m + 4], HEAP32[m + 5]);
       }
+      GFWeb.stat(GFWeb.STAT_MOVES, moveCount);
+      let uploaded = 0;
+      for (let rect = 0; rect < rectCount; ++rect) {
+        const r = (base + GFWeb.RECTS) / 4 + rect * 4;
+        uploaded += GFWeb.upload(GFWeb.texture, pixels, rowBytes, HEAP32[r], HEAP32[r + 1], HEAP32[r + 2],
+                                 HEAP32[r + 3]);
+      }
+      return uploaded;
+    },
+
+    // Draws the texture over the canvas: one quad. What the texture holds is
+    // whole (the moves and uploads keep it so), so the newest upload wins.
+    draw() {
+      const started = GFWeb.now();
+      const gl = GFWeb.gl;
+      const width = GFWeb.textureWidth;
+      const height = GFWeb.textureHeight;
       gl.viewport(0, 0, width, height);
       gl.useProgram(GFWeb.program);
       gl.uniform2f(GFWeb.uniforms.canvas, width, height);
@@ -473,30 +597,338 @@ addToLibrary({
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, GFWeb.texture);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      const drawn = performance.now();
-      Atomics.store(HEAPU32, base >> 2, 0);
-      // The program stamps the record on its own clock, less this age.
-      _gf_web_post_presented(performance.now() - drawn);
+      const drawn = GFWeb.now();
+      GFWeb.stat(GFWeb.STAT_DRAWS, 1);
+      GFWeb.stat(GFWeb.STAT_DRAW_MS, drawn - started);
+      GFWeb.statMax(GFWeb.STAT_DRAW_MAX, drawn - started);
+      if (GFWeb.undrawnSince) {
+        // From the oldest present this draw shows being handed over.
+        GFWeb.stat(GFWeb.STAT_LATENCY_MS, drawn - GFWeb.undrawnSince);
+        GFWeb.statMax(GFWeb.STAT_LATENCY_MAX, drawn - GFWeb.undrawnSince);
+        GFWeb.undrawnSince = 0;
+      }
+      GFWeb.dirty = false;
+      return drawn;
     },
 
+    // The page's main thread presents (WebPresentVariant::legacy): on its
+    // animation frame it takes the record, draws, releases the surface and
+    // posts the presented record with when it drew.
+    present() {
+      GFWeb.presentScheduled = false;
+      const base = GFWeb.frame;
+      if (Atomics.load(HEAPU32, base >> 2) !== 1 || !GFWeb.gl || GFWeb.lost) return;
+      const started = GFWeb.now();
+      const uploaded = GFWeb.takeRecord();
+      const published = HEAPF64[(base + GFWeb.PUBLISHED_AT) >> 3];
+      GFWeb.undrawnSince = published;
+      GFWeb.notePresent(started, uploaded);
+      const drawn = GFWeb.draw();
+      GFWeb.stat(GFWeb.STAT_RELEASE_MS, GFWeb.now() - published);
+      GFWeb.statMax(GFWeb.STAT_RELEASE_MAX, GFWeb.now() - published);
+      Atomics.store(HEAPU32, base >> 2, 0);
+      // The program stamps the record on its own clock, less this age.
+      _gf_web_post_presented(GFWeb.now() - drawn);
+    },
+
+    notePresent(started, uploaded) {
+      const taken = GFWeb.now() - started;
+      GFWeb.stat(GFWeb.STAT_UPLOADS, 1);
+      GFWeb.stat(GFWeb.STAT_UPLOAD_MS, taken);
+      GFWeb.statMax(GFWeb.STAT_UPLOAD_MAX, taken);
+      GFWeb.stat(GFWeb.STAT_UPLOAD_PIXELS, uploaded);
+    },
+
+    // The display word: the pacing thread's animation frame counts it,
+    // stamps it and notifies it.
+    displayFrame(time) {
+      const base = GFWeb.frame;
+      Atomics.add(HEAPU32, (base + GFWeb.DISPLAY_COUNT) >> 2, 1);
+      HEAPF64[(base + GFWeb.DISPLAY_TIME) >> 3] = performance.timeOrigin + time;
+      Atomics.notify(HEAP32, (base + GFWeb.DISPLAY_COUNT) >> 2);
+      GFWeb.stat(GFWeb.STAT_TICKS, 1);
+    },
+
+    // A frame record while the program wants frames and holds no present:
+    // one held is answered by its presented record, which wakes it already.
+    postFrame(time) {
+      if (GFWeb.word(GFWeb.FRAMES_WANTED) === 0 && !GFWeb.framesWanted) return false;
+      if (Atomics.load(HEAPU32, GFWeb.frame >> 2) === 1) return true;
+      _gf_web_post_frame(time);
+      GFWeb.stat(GFWeb.STAT_FRAME_RECORDS, 1);
+      return true;
+    },
+
+    // The page's animation frame, where the page paces: the main thread
+    // presents (legacy), rings the presenter to draw (page-paced), or shows
+    // the newest bitmap (bitmap).
     tick(time) {
       GFWeb.presentScheduled = false;
-      GFWeb.present();
-      if (GFWeb.framesWanted) {
-        // No frame record while a frame is in flight: the program draws
-        // nothing until the presented record, which wakes it already.
-        if (Atomics.load(HEAPU32, GFWeb.frame >> 2) !== 1) _gf_web_post_frame(time);
-        GFWeb.schedule();
+      const started = GFWeb.now();
+      const variant = GFWeb.variant;
+      if (variant === GFWeb.LEGACY) {
+        GFWeb.present();
+      } else if (variant === GFWeb.BITMAP) {
+        GFWeb.showBitmap();
       }
+      if (variant !== GFWeb.LEGACY) GFWeb.displayFrame(time);
+      if (variant === GFWeb.PAGE_PACED) _gf_web_ring_presenter();
+      const wanted = GFWeb.postFrame(time);
+      GFWeb.stat(GFWeb.STAT_TICK_MS, GFWeb.now() - started);
+      if (wanted) GFWeb.schedule();
     },
 
     schedule() {
       if (GFWeb.presentScheduled) return;
-      GFWeb.presentScheduled = true;
       if (document.hidden) {
+        // A hidden page gets no display frames. Only the main thread's own
+        // present goes on from a timer: the program waits for it.
+        if (GFWeb.variant !== GFWeb.LEGACY) return;
+        GFWeb.presentScheduled = true;
         setTimeout(() => GFWeb.tick(performance.now()), 0);
+        return;
+      }
+      GFWeb.presentScheduled = true;
+      requestAnimationFrame(GFWeb.tick);
+    },
+
+    // The newest bitmap the presenter posted, shown in the bitmaprenderer
+    // canvas (WebPresentVariant::bitmap).
+    showBitmap() {
+      const bitmap = GFWeb.nextBitmap;
+      if (!bitmap) return;
+      GFWeb.nextBitmap = null;
+      const started = GFWeb.now();
+      if (GFWeb.canvas.width !== bitmap.width) GFWeb.canvas.width = bitmap.width;
+      if (GFWeb.canvas.height !== bitmap.height) GFWeb.canvas.height = bitmap.height;
+      GFWeb.bitmapContext.transferFromImageBitmap(bitmap);
+      GFWeb.stat(GFWeb.STAT_SHOWS, 1);
+      GFWeb.stat(GFWeb.STAT_SHOW_MS, GFWeb.now() - started);
+    },
+
+    // The presenter's messages to the page (a field gfHost and no cmd, which
+    // Emscripten's own handlers pass over).
+    pageMessage(event) {
+      const data = event.data;
+      if (!data || !data.gfHost) return;
+      if (data.gfHost === 'frames') {
+        GFWeb.framesWanted = data.wanted !== 0;
+        if (GFWeb.framesWanted) GFWeb.schedule();
+      } else if (data.gfHost === 'tick') {
+        GFWeb.schedule();
+      } else if (data.gfHost === 'bitmap') {
+        if (GFWeb.nextBitmap) {
+          // The newest wins, as a mailbox swap chain would have it.
+          GFWeb.nextBitmap.close();
+          GFWeb.stat(GFWeb.STAT_DROPPED, 1);
+        }
+        GFWeb.nextBitmap = data.bitmap;
+        GFWeb.schedule();
+      }
+    },
+
+    // Who presents, by the page's features, once at the start: the
+    // presenter wherever a canvas can be handed to a worker and WebGL2 runs
+    // on an OffscreenCanvas; its bitmaps where only the second holds; the
+    // main thread otherwise. A test may force one (the gf-present query or
+    // Module.guiFormsPresent: presenter, page-paced, bitmap, legacy) and
+    // the presenter's wake (gf-wake: notify, proxied).
+    pageVariant(canvas) {
+      const offscreen = typeof OffscreenCanvas === 'function';
+      const transfer = offscreen && typeof canvas.transferControlToOffscreen === 'function';
+      let webgl = false;
+      if (offscreen) {
+        try {
+          const probe = new OffscreenCanvas(1, 1).getContext('webgl2');
+          webgl = !!probe;
+          const lose = probe && probe.getExtension('WEBGL_lose_context');
+          if (lose) lose.loseContext();
+        } catch (error) {
+        }
+      }
+      let variant = transfer && webgl ? GFWeb.PRESENTER : (webgl ? GFWeb.BITMAP : GFWeb.LEGACY);
+      const query = new URLSearchParams(location.search);
+      const forced = Module['guiFormsPresent'] || query.get('gf-present');
+      const named = { 'presenter': GFWeb.PRESENTER, 'page-paced': GFWeb.PAGE_PACED, 'bitmap': GFWeb.BITMAP,
+                      'legacy': GFWeb.LEGACY }[forced];
+      if (named === GFWeb.LEGACY || (named === GFWeb.BITMAP && webgl) || (named && transfer && webgl)) variant = named;
+      const wake = { 'notify': 1, 'proxied': 2 }[Module['guiFormsPresenterWake'] || query.get('gf-wake')];
+      // The presenter reads 256 + a mode as a forced wake.
+      if (wake) Atomics.store(HEAPU32, (GFWeb.frame + GFWeb.WAKE) >> 2, 256 + wake);
+      return variant;
+    },
+
+    // A test's view of the frame measurements (gfFrameStats) and its
+    // context loss (gfFrameTest('lose', ms)).
+    installTestHooks() {
+      const names = ['uploads', 'uploadMs', 'uploadMaxMs', 'releaseMs', 'releaseMaxMs', 'draws', 'drawMs',
+                     'drawMaxMs', 'latencyMs', 'latencyMaxMs', 'ticks', 'frameRecords', 'uploadPixels', 'shows',
+                     'showMs', 'droppedBitmaps', 'contextLosses', 'tickMs', 'moves', 'commitMs'];
+      window.gfFrameStats = () => {
+        const stats = { variant: ['none', 'presenter', 'page-paced', 'bitmap', 'legacy'][GFWeb.word(GFWeb.VARIANT)],
+                        wake: ['none', 'notify', 'proxied'][GFWeb.word(GFWeb.WAKE)] || 'none',
+                        presents: GFWeb.word(GFWeb.PUBLISHED), displayFrames: GFWeb.word(GFWeb.DISPLAY_COUNT),
+                        copyUploads: GFWeb.copyUploads, at: GFWeb.now() };
+        const first = (GFWeb.frame + GFWeb.STATS) >> 3;
+        for (let index = 0; index < names.length; ++index) stats[names[index]] = HEAPF64[first + index];
+        return stats;
+      };
+      window.gfFrameTest = (what, milliseconds) => {
+        if (what !== 'lose') return;
+        if (GFWeb.presenterWorker) {
+          GFWeb.presenterWorker.postMessage({ gfHost: 'lose', ms: milliseconds || 500 });
+          return;
+        }
+        const lose = GFWeb.loseContext;
+        if (!lose) return;
+        lose.loseContext();
+        setTimeout(() => lose.restoreContext(), milliseconds || 500);
+      };
+    },
+
+    // The presenter's half, on its own thread. It never blocks: each step is
+    // a callback of its worker's event loop (a ring, an animation frame, a
+    // message from the page).
+    presenterStart(frame) {
+      GFWeb.frame = frame;
+      GFWeb.presenting = true;
+      let variant = GFWeb.word(GFWeb.VARIANT);
+      // Without animation frames in a worker, the page's paces it.
+      if (variant === GFWeb.PRESENTER && typeof self.requestAnimationFrame !== 'function') variant = GFWeb.PAGE_PACED;
+      GFWeb.variant = variant;
+      Atomics.store(HEAPU32, (frame + GFWeb.VARIANT) >> 2, variant);
+      if (variant === GFWeb.BITMAP) {
+        GFWeb.canvas = new OffscreenCanvas(1, 1);
+        GFWeb.setUpGl();
+        GFWeb.watchContext();
+      }
+      self.addEventListener('message', GFWeb.presenterMessage);
+      const asked = GFWeb.word(GFWeb.WAKE);
+      // A test may force the proxied wake (256 + 2); notify needs waitAsync.
+      const wake = asked === 258 || typeof Atomics.waitAsync !== 'function' ? 2 : 1;
+      Atomics.store(HEAPU32, (frame + GFWeb.WAKE) >> 2, wake);
+      if (wake === 1) {
+        GFWeb.awaitDoorbell();
       } else {
-        requestAnimationFrame(GFWeb.tick);
+        GFWeb.doorbell();
+      }
+    },
+
+    // Waits on the doorbell without blocking: read it, answer what the
+    // record holds, then wait for it to move past what was read (a ring in
+    // between makes the wait return at once, and the loop goes round).
+    awaitDoorbell() {
+      const index = (GFWeb.frame + GFWeb.DOORBELL) >> 2;
+      for (;;) {
+        const seen = Atomics.load(HEAP32, index);
+        GFWeb.doorbell();
+        const waited = Atomics.waitAsync(HEAP32, index, seen);
+        if (waited.async) {
+          waited.value.then(GFWeb.awaitDoorbell);
+          return;
+        }
+      }
+    },
+
+    // A ring: upload a handed-over present at once and release the surface,
+    // then draw where this thread paces, or ask for a frame.
+    doorbell() {
+      const base = GFWeb.frame;
+      if (GFWeb.gl && !GFWeb.lost && Atomics.load(HEAPU32, base >> 2) === 1) {
+        const started = GFWeb.now();
+        const uploaded = GFWeb.takeRecord();
+        const published = HEAPF64[(base + GFWeb.PUBLISHED_AT) >> 3];
+        GFWeb.notePresent(started, uploaded);
+        if (!GFWeb.undrawnSince) GFWeb.undrawnSince = published;
+        GFWeb.dirty = true;
+        Atomics.store(HEAPU32, (base + GFWeb.CONSUMED) >> 2, GFWeb.word(GFWeb.PUBLISHED));
+        Atomics.store(HEAPU32, base >> 2, 0);
+        Atomics.notify(HEAP32, base >> 2);
+        const released = GFWeb.now() - published;
+        GFWeb.stat(GFWeb.STAT_RELEASE_MS, released);
+        GFWeb.statMax(GFWeb.STAT_RELEASE_MAX, released);
+        _gf_web_post_released();
+      }
+      const wanted = GFWeb.word(GFWeb.FRAMES_WANTED) !== 0;
+      const variant = GFWeb.variant;
+      if (variant === GFWeb.PRESENTER) {
+        if (GFWeb.dirty || wanted || GFWeb.tickWanted) GFWeb.requestFrame();
+        return;
+      }
+      // The page paces: it hears of the program's frames from here.
+      if (wanted !== GFWeb.framesWanted) {
+        GFWeb.framesWanted = wanted;
+        postMessage({ gfHost: 'frames', wanted: wanted ? 1 : 0 });
+      }
+      if (variant === GFWeb.BITMAP) {
+        if (GFWeb.dirty) GFWeb.postBitmap();
+        return;
+      }
+      const display = GFWeb.word(GFWeb.DISPLAY_COUNT);
+      if (display !== GFWeb.lastDisplay) {
+        GFWeb.lastDisplay = display;
+        GFWeb.tickAsked = false;
+        // Shown when this callback returns (the worker's implicit commit).
+        if (GFWeb.dirty && GFWeb.gl && !GFWeb.lost) GFWeb.draw();
+      }
+      if (GFWeb.dirty && !GFWeb.tickAsked) {
+        GFWeb.tickAsked = true;
+        postMessage({ gfHost: 'tick' });
+      }
+    },
+
+    requestFrame() {
+      if (GFWeb.frameRequested) return;
+      GFWeb.frameRequested = true;
+      requestAnimationFrame(GFWeb.presenterFrame);
+    },
+
+    // The presenter's animation frame (WebPresentVariant::presenter): draw
+    // what was uploaded since the last one, which shows when this callback
+    // returns; count the display word; post a frame record while the
+    // program wants frames. It stops after one idle frame.
+    presenterFrame(time) {
+      GFWeb.frameRequested = false;
+      GFWeb.tickWanted = false;
+      const started = GFWeb.now();
+      let drew = false;
+      if (GFWeb.dirty && GFWeb.gl && !GFWeb.lost) {
+        GFWeb.draw();
+        drew = true;
+      }
+      GFWeb.displayFrame(time);
+      const wanted = GFWeb.postFrame(time);
+      GFWeb.stat(GFWeb.STAT_TICK_MS, GFWeb.now() - started);
+      if (wanted || drew) GFWeb.requestFrame();
+    },
+
+    // WebPresentVariant::bitmap: draw now, and hand the frame to the page.
+    postBitmap() {
+      if (!GFWeb.gl || GFWeb.lost) return;
+      const drawn = GFWeb.draw();
+      const bitmap = GFWeb.canvas.transferToImageBitmap();
+      postMessage({ gfHost: 'bitmap', bitmap: bitmap }, [bitmap]);
+      GFWeb.stat(GFWeb.STAT_COMMIT_MS, GFWeb.now() - drawn);
+    },
+
+    // The page's messages to the presenter.
+    presenterMessage(event) {
+      const data = event.data;
+      if (!data || !data.gfHost) return;
+      if (data.gfHost === 'canvas') {
+        GFWeb.canvas = data.canvas;
+        GFWeb.setUpGl();
+        GFWeb.watchContext();
+        GFWeb.doorbell();
+      } else if (data.gfHost === 'tick') {
+        // The page became visible: one frame, so the first is current.
+        GFWeb.tickWanted = true;
+        if (GFWeb.variant === GFWeb.PRESENTER) GFWeb.requestFrame();
+      } else if (data.gfHost === 'lose') {
+        const lose = GFWeb.loseContext;
+        if (!lose) return;
+        lose.loseContext();
+        setTimeout(() => lose.restoreContext(), data.ms);
       }
     },
 
@@ -702,8 +1134,18 @@ addToLibrary({
       GFWeb.watchScale();
       document.addEventListener('visibilitychange', () => {
         _gf_web_post_visibility(document.hidden ? 1 : 0);
-        // A frame waiting for an animation frame is presented now.
-        if (document.hidden && Atomics.load(HEAPU32, GFWeb.frame >> 2) === 1) GFWeb.present();
+        if (document.hidden) {
+          // The main thread's own present waits for no animation frame
+          // while hidden: the program waits for it.
+          if (GFWeb.variant === GFWeb.LEGACY && Atomics.load(HEAPU32, GFWeb.frame >> 2) === 1) GFWeb.present();
+          return;
+        }
+        // One display frame on return, so the first frame shown is current.
+        if (GFWeb.presenterWorker && GFWeb.variant === GFWeb.PRESENTER) {
+          GFWeb.presenterWorker.postMessage({ gfHost: 'tick' });
+        } else {
+          GFWeb.schedule();
+        }
       });
       window.addEventListener('pagehide', () => _gf_web_post_close_page());
       // The user changed the browser's languages: the program reads them
@@ -720,7 +1162,17 @@ addToLibrary({
     if (!canvas) throw new Error('GUI.Forms: no canvas (#gui-forms-canvas or Module.guiFormsCanvas)');
     GFWeb.canvas = canvas;
     GFWeb.frame = frame;
-    GFWeb.setUpGl();
+    // Who presents, written to the record for the program, which starts the
+    // presenter (web_host.cpp); only the main thread's own present sets up
+    // WebGL2 here.
+    const variant = GFWeb.pageVariant(canvas);
+    GFWeb.variant = variant;
+    Atomics.store(HEAPU32, (frame + GFWeb.VARIANT) >> 2, variant);
+    if (variant === GFWeb.LEGACY) {
+      GFWeb.setUpGl();
+      GFWeb.watchContext();
+    }
+    GFWeb.installTestHooks();
     GFWeb.listen();
     const box = canvas.getBoundingClientRect();
     HEAPF64[width >> 3] = Math.max(1, box.width);
@@ -735,6 +1187,41 @@ addToLibrary({
   gf_web_js_request_present__deps: ['$GFWeb'],
   gf_web_js_request_present__proxy: 'async',
   gf_web_js_request_present: () => GFWeb.schedule(),
+
+  // The presenter could not be started: the main thread presents.
+  gf_web_js_present_on_page__deps: ['$GFWeb'],
+  gf_web_js_present_on_page__proxy: 'sync',
+  gf_web_js_present_on_page: () => {
+    GFWeb.variant = GFWeb.LEGACY;
+    GFWeb.setUpGl();
+    GFWeb.watchContext();
+  },
+
+  // On the presenter's thread: no proxy.
+  gf_web_js_presenter_start__deps: ['$GFWeb'],
+  gf_web_js_presenter_start: (frame) => GFWeb.presenterStart(frame),
+
+  gf_web_js_presenter_doorbell__deps: ['$GFWeb'],
+  gf_web_js_presenter_doorbell: () => GFWeb.doorbell(),
+
+  // The presenter listens: hand it the canvas (presenter, page-paced), or
+  // show its bitmaps in a bitmaprenderer canvas (bitmap). Its messages
+  // reach the page through a listener of its own on the worker.
+  gf_web_js_presenter_ready__deps: ['$GFWeb', '$PThread'],
+  gf_web_js_presenter_ready__proxy: 'sync',
+  gf_web_js_presenter_ready: (frame, thread) => {
+    const worker = PThread.pthreads[thread];
+    if (!worker) throw new Error('GUI.Forms: the presenter has no worker');
+    GFWeb.presenterWorker = worker;
+    worker.addEventListener('message', GFWeb.pageMessage);
+    GFWeb.variant = GFWeb.word(GFWeb.VARIANT);
+    if (GFWeb.variant === GFWeb.BITMAP) {
+      GFWeb.bitmapContext = GFWeb.canvas.getContext('bitmaprenderer');
+      return;
+    }
+    const offscreen = GFWeb.canvas.transferControlToOffscreen();
+    worker.postMessage({ gfHost: 'canvas', canvas: offscreen }, [offscreen]);
+  },
 
   gf_web_js_want_frames__deps: ['$GFWeb'],
   gf_web_js_want_frames__proxy: 'async',

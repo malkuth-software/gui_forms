@@ -180,6 +180,18 @@ GF_WEB_EXPORT void gf_web_post_presented(double age) {
     post(std::move(record));
 }
 
+// The presenter uploaded the present and released the surface. The record
+// carries no draw time: the presenter draws on its next animation frame,
+// whose frame records time the windows.
+GF_WEB_EXPORT void gf_web_post_released(void) {
+    SurfaceInputRecord record;
+    record.kind = SurfaceInputKind::presented;
+    post(std::move(record));
+}
+
+// The page's animation frame rings the presenter (where the page paces).
+GF_WEB_EXPORT void gf_web_ring_presenter(void) { gui_forms::host::web_detail::ring_presenter(); }
+
 // The canvas lost its pixels (a restored WebGL context): every pixel is
 // composed and uploaded again.
 GF_WEB_EXPORT void gf_web_post_activation(int active) {

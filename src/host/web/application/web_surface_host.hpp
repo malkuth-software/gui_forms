@@ -2,8 +2,9 @@
 // The browser as a single-surface host (owner decision, 2026-11-15): the
 // canvas is the window manager's one surface (surface_host.hpp), presented
 // with WebGL2 by the page half (page/web_host.js) from the present record
-// (page/web_present.hpp); DOM events arrive as the manager's records
-// through the page's exports (page/web_page_exports.cpp).
+// (page/web_present.hpp), on the presenter's thread where the browser has
+// OffscreenCanvas; DOM events arrive as the manager's records through the
+// page's exports (page/web_page_exports.cpp).
 #include "../page/web_present.hpp"
 #include "../../surface/manager/surface_host.hpp"
 
@@ -24,9 +25,24 @@ extern "C" {
 // devicePixelRatio.
 void gf_web_js_attach(gui_forms::host::web_detail::WebPresentFrame* frame, double* width, double* height,
                       double* scale);
-// async: asks for an animation frame that presents the record.
+// async: asks for an animation frame that presents the record (the page's
+// main thread presents: WebPresentVariant::legacy).
 void gf_web_js_request_present();
-// async: whether each animation frame posts a frame record.
+// sync: the presenter could not be started; the page's main thread takes
+// the canvas and presents (WebPresentVariant::legacy).
+void gf_web_js_present_on_page();
+// On the presenter's thread (not proxied): sets up its half, its listener
+// for the canvas the page hands it and its doorbell wait, and writes the
+// record's wake_mode and final variant.
+void gf_web_js_presenter_start(gui_forms::host::web_detail::WebPresentFrame* frame);
+// sync, from the presenter's thread: the presenter (pthread_t `thread`) is
+// listening; the page transfers the canvas to it, or takes a bitmaprenderer
+// context for its frames (WebPresentVariant::bitmap).
+void gf_web_js_presenter_ready(gui_forms::host::web_detail::WebPresentFrame* frame, std::uint32_t thread);
+// On the presenter's thread (not proxied): a ring arrived as a proxied call.
+void gf_web_js_presenter_doorbell();
+// async: whether each of the page's animation frames posts a frame record
+// (where the page paces; the presenter reads the record's frames_wanted).
 void gf_web_js_want_frames(int wanted);
 // sync: the document's title (UTF-8).
 void gf_web_js_set_title(const char* title);
@@ -68,8 +84,13 @@ int gf_web_js_locale(char* buffer, int capacity);
 
 namespace gui_forms::host::web_detail {
 
+// Wakes the presenter (the record's doorbell): a notify where it waits with
+// Atomics.waitAsync, a proxied call otherwise. Called from any thread; does
+// nothing while the presenter has not started (it reads the record then).
+void ring_presenter() noexcept;
+
 // The process's one input queue: the page's exports post to it from the
-// browser's main thread before and during the run.
+// browser's main thread and the presenter's before and during the run.
 [[nodiscard]] surface_detail::SurfaceInputQueue& web_input_queue() noexcept;
 
 // The fonts the run's rasters read: /gui_forms/fonts in the program's file

@@ -8,8 +8,10 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
 - **Threads.** The program runs on a worker. It is linked with
   `PROXY_TO_PTHREAD`, so `main` runs on a pthread. Its event loop blocks there
   as a desktop loop does, and so do the nested loops of modal windows and
-  dialogs. The browser's main thread holds the DOM, the canvas and WebGL2. It
-  never waits on the program.
+  dialogs. The browser's main thread holds the DOM, the canvas element, the
+  input and the visibility. It never waits on the program. The presenter, a
+  thread the host starts, holds the canvas as an `OffscreenCanvas` and its
+  WebGL2 context; it never blocks either (Presentation, below).
   - No waiter ever runs on the browser's main thread (owner ruling, web I/O
     study, 2026-12-06): every blocking wait (the event loop's, a nested
     modal loop's, a dialog's answer, a futex, a pool's join) is on the
@@ -25,7 +27,7 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
     exports (`src/surface/web/page/web_page_exports.cpp`). They become the window manager's
     portable input records (`../surface/input/surface_input.hpp`).
   - The program calls `gf_web_js_*`, which Emscripten proxies to the main
-    thread.
+    thread, except the presenter's own, which run on its thread.
 - **The window manager.** The canvas is the one surface of GUI.Forms' own
   window manager (`../surface/`, shared with the planned framebuffer
   appliance). `WebSurfaceHost` (`application/web_surface_host.hpp`)
@@ -34,13 +36,43 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
 - **Presentation (WebGL2 only).** The manager composes the damaged part of
   the scene into the surface on the CPU and presents its damaged
   rectangles. The host hands them over in the present record
-  (`page/web_present.hpp`). On the next animation frame the page uploads
-  those rectangles into its one texture, draws it, and posts `presented`.
-  The manager writes no pixel of the surface while a present is with the
-  page, so the page reads stable pixels without a copy. The windows keep
-  painting into their own rasters meanwhile.
-  - An `OffscreenCanvas` on the program's thread was not used: a thread that
-    blocks in its own loop never commits its frames.
+  (`page/web_present.hpp`) and rings the presenter.
+  - **The presenter.** At the start the host starts one more thread, and the
+    page transfers the canvas to it as an `OffscreenCanvas`. Its start
+    routine returns with the runtime kept alive, so its worker sits in the
+    browser's event loop: every step it takes is a callback. It waits on the
+    record's doorbell with `Atomics.waitAsync`, or, where a browser lacks it,
+    is woken by a call proxied to its thread.
+  - **Upload at once.** On the ring the presenter applies the present's
+    moves on its texture, uploads each damaged rectangle with
+    `texSubImage2D` straight from a view of the shared memory (the browser's
+    copy into GPU memory is the only one; a browser that refuses a shared
+    view gets a row copy), releases the surface and posts `presented`. The
+    program waits about one upload before it writes the surface again, never
+    a display frame. The manager writes no pixel of the surface while a
+    present is with the presenter, so it reads stable pixels without a copy.
+  - **Display frames.** After an upload the presenter asks for one animation
+    frame of its own worker; that callback draws the texture over the
+    canvas, and the frame shows when the callback returns. Each such frame
+    counts the record's display word up and notifies it, and posts a frame
+    record while a live surface animates. With nothing to draw and no
+    animation it asks for no further frame. A hidden page gets none.
+  - **Fallbacks, chosen once at the start by the page's features.** Where a
+    worker has no animation frames, the page's animation frame paces the
+    presenter, which draws on that ring. Where a canvas cannot be handed to
+    a worker but WebGL2 runs on an `OffscreenCanvas`, the presenter draws
+    into one of its own and posts each frame to the page as an `ImageBitmap`,
+    which the page shows in a `bitmaprenderer` canvas (the newest wins).
+    Where there is no `OffscreenCanvas`, the page's main thread uploads and
+    draws on its own animation frame.
+  - **Context loss.** A lost context releases any present held and posts
+    activation 0; on its restoration the presenter sets up its texture
+    again and posts activation 1, and the manager composes and uploads the
+    whole surface.
+  - `gf-present=presenter|page-paced|bitmap|legacy` and
+    `gf-wake=notify|proxied` in the page's query force a variant for tests;
+    `gfFrameStats()` in the page's console reads the frame measurements in
+    the record, and `gfFrameTest('lose', ms)` loses the context for `ms`.
   - This is the one written exception to "no GPU" in `docs/dev/contributing.md`.
 - **Files.**
   - Opening uses the browser's file chooser, or a drop on the canvas. The
@@ -144,8 +176,10 @@ cmake --build .build/web --target gui_forms_application
   declared version that differs from `page.json`'s is set aside, and its
   download is wasted;
 - the pthread pool: a program that runs more threads than the profile's
-  pool links its own `-sPTHREAD_POOL_SIZE=<threads>` (and may add
-  `-sPTHREAD_POOL_DELAY_LOAD=1`, so main need not wait for every worker).
+  pool links its own `-sPTHREAD_POOL_SIZE=<threads>`, counting the host's
+  presenter as one (a strict pool with no worker left gives no presenter,
+  and the page's main thread presents instead), and may add
+  `-sPTHREAD_POOL_DELAY_LOAD=1`, so main need not wait for every worker.
   It gives them as link items (`target_link_libraries`), because emcc
   keeps a setting's last value and STXlib's profile comes in the link
   options, which precede the items;
