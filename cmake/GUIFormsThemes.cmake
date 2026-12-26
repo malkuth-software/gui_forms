@@ -25,6 +25,16 @@
 #                (gui_forms_add_theme_check, below, with its defaults).
 #   LIBRARY      with CHECK, the package directories its `@import`s name
 #                (gui_forms_add_theme_check's LIBRARY).
+#   BASE         the base the program compiles the package onto
+#                (gui-theme, gui-forms or windows-professional). Named, the
+#                package is baked when the program declares
+#                gui_forms_theme_bakes(... FIXED_THEME): compiled onto BASE at
+#                build time and carried as a theme bake, which the program
+#                reads with gui_forms::read_program_theme_bake(<the package's
+#                name>), with no theme compiler (GUIFormsThemeBakes.cmake).
+#   CONTROLS     with BASE, control declarations files naming the program's
+#                own control types the package's selectors name (as
+#                gui_forms_add_theme_check's CONTROLS), read by the bake.
 # The build also fails when the manifest's sha256 is not the sheet's.
 #
 # Early theme validation (owner request 2026-11-09): a theme compiled at
@@ -122,7 +132,7 @@ function(gui_forms_add_theme_check target)
 endfunction()
 
 function(gui_forms_add_theme target directory)
-    cmake_parse_arguments(PARSE_ARGV 2 THEME "CHECK" "FUNCTION;NAMESPACE" "FORMS;LIBRARY")
+    cmake_parse_arguments(PARSE_ARGV 2 THEME "CHECK" "FUNCTION;NAMESPACE;BASE" "FORMS;LIBRARY;CONTROLS")
     if(THEME_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "gui_forms_add_theme: unknown arguments ${THEME_UNPARSED_ARGUMENTS}")
     endif()
@@ -132,8 +142,25 @@ function(gui_forms_add_theme target directory)
     if(NOT THEME_FUNCTION MATCHES "^[A-Za-z_][A-Za-z0-9_]*$")
         message(FATAL_ERROR "gui_forms_add_theme: FUNCTION must be one C++ identifier")
     endif()
+    if(THEME_CONTROLS AND NOT THEME_BASE)
+        message(FATAL_ERROR "gui_forms_add_theme: CONTROLS is for BASE")
+    endif()
+    if(THEME_BASE AND NOT THEME_BASE MATCHES "^(gui-theme|gui-forms|windows-professional)$")
+        message(FATAL_ERROR "gui_forms_add_theme: BASE is gui-theme, gui-forms or windows-professional")
+    endif()
     get_filename_component(package "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     file(GLOB sheets CONFIGURE_DEPENDS "${package}/*.css")
+    # What a FIXED_THEME program bakes the package with: its base, and the
+    # declarations of the program's own types (GUIFormsThemeBakes.cmake).
+    if(THEME_BASE)
+        set(controls "")
+        foreach(file IN LISTS THEME_CONTROLS)
+            get_filename_component(absolute "${file}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+            list(APPEND controls "${absolute}")
+        endforeach()
+        set_property(GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_BASE:${package}" "${THEME_BASE}")
+        set_property(GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_CONTROLS:${package}" "${controls}")
+    endif()
     # The package and the packages its imports may name, for
     # gui_forms_theme_bakes (GUIFormsThemeBakes.cmake), which packs the
     # theme bakes their sheets reach.
