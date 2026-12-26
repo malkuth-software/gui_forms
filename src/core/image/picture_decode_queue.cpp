@@ -4,6 +4,7 @@
 #include "../threading/start_thread.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/threading.hpp"
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -32,6 +33,15 @@ ImageResourceError picture_decode_error(const image::PngPixelError error) noexce
 }
 
 namespace {
+
+// The decodes run at once (owner, 2026-12-26: decode in series): one. A
+// full-size decode holds the decoder's 16-bit samples (8 bytes a pixel)
+// and its 8-bit pixels (4 bytes a pixel) until its fit is done, about 60
+// MiB for a 2560 x 1600 picture, and WebAssembly memory never shrinks, so
+// the largest number of decodes at once sets a page's memory for its life.
+// In series the peak is one decode's, and pictures arrive in the order
+// they were asked for.
+constexpr std::size_t maximum_decodes_at_once = 1U;
 
 // One queued decode; `fitted` says whether `fit` applies.
 struct PictureJob final {
@@ -109,17 +119,25 @@ private:
         std::vector<AtomicTask> tasks{};
         for (;;) {
             {
+                // The oldest waiting decodes, at most
+                // maximum_decodes_at_once, in the order they were asked for.
                 stxlib::ScopedLock lock(mutex_);
                 wake_.wait(lock, &PictureQueue::work_waiting, this);
-                batch.swap(waiting_);
+                const std::size_t taken = std::min(waiting_.size(), maximum_decodes_at_once);
+                for (std::size_t index = 0U; index < taken; ++index) {
+                    batch.push_back(std::move(waiting_[index]));
+                }
+                waiting_.erase(waiting_.begin(), waiting_.begin() + static_cast<std::ptrdiff_t>(taken));
             }
             tasks.clear();
             tasks.reserve(batch.size());
             for (PictureJob& job : batch) {
                 tasks.push_back(AtomicTask{&decode_job, &job});
             }
-            // Side by side on the shared pool, in turn behind a frame's
-            // batch; here, one after another, where it has no workers.
+            // On the shared pool, in turn behind a frame's batch; here, one
+            // after another, where it has no workers. Each job's source
+            // pixels are released inside it, after its fit, so the next
+            // batch starts with none of them held.
             static_cast<void>(AtomicThreadPool::run_shared_in_turn(tasks));
             for (PictureJob& job : batch) {
                 (*job.delivery).deliver(std::move(job.picture));

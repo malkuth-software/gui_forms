@@ -208,8 +208,8 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
     state.cancelled.add(result.cancelled);
     state.faulted.add(result.faulted);
     // The pictures this turn's work asked for (load_png_async, such as the
-    // files that arrived together) go to the pool now, as one batch, before
-    // the frame this turn leads to; the flush posted with the first of them
+    // files that arrived together) go to the decode queue now, before the
+    // frame this turn leads to; the flush posted with the first of them
     // then finds none.
     detail::flush_picture_decodes();
     // Explicitly cancelled work beyond this turn's snapshot does not

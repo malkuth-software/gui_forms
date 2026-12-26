@@ -5,11 +5,12 @@
 // decodes (SurfaceRoot::load_png_async; a page asks as a picture comes into
 // view).
 //
-// One queue for the process: a thread that waits for decodes, takes every
-// one waiting as one batch on the shared pool (AtomicThreadPool::
-// run_shared_in_turn, so the decodes run side by side and wait their turn
-// behind a frame's batch instead of taking its workers), and hands each
-// result to its delivery on that thread. The delivery posts it to the
+// One queue for the process: a thread that waits for decodes, runs them in
+// the order they were asked for, one at a time (maximum_decodes_at_once,
+// so a page's memory peak is one decode's), on the shared pool
+// (AtomicThreadPool::run_shared_in_turn, waiting its turn behind a frame's
+// batch instead of taking its workers), and hands each result to its
+// delivery on that thread. The delivery posts it to the
 // thread that asked (SurfaceRoot's dispatcher), which loads the pixels.
 #include "gui_forms/resources/types/image_resource_types.hpp"
 #include <cstddef>
@@ -61,9 +62,8 @@ public:
 // first held since the last flush: the caller then arranges a flush (a
 // root posts one, a backstop: the end of its dispatcher turn flushes
 // first, SurfaceRoot::drain_posted_work), so every picture asked for in one
-// turn, such as several files that arrived together, goes to the queue as
-// one batch, before that turn's frame, and decodes side by side, not one
-// batch behind another.
+// turn, such as several files that arrived together, goes to the queue
+// together, before that turn's frame, in the order they were asked for.
 [[nodiscard]] bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
                                        const PictureFitTarget* fit, std::unique_ptr<PictureDecodeDelivery>& delivery);
 // Queues every decode this thread holds as one batch and returns at once.
