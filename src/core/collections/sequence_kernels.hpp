@@ -305,6 +305,17 @@ constexpr void sequence_fill(T* const data, const std::size_t count,
     }
     if constexpr (sequence_native_element<T>) {
         const T captured = value;
+#if defined(__aarch64__) && defined(__ARM_NEON)
+        // Clang pairs stores in the ordinary float loop. On the M4 the
+        // short inline path wins for one batch, while the compiler loop
+        // sustains at least the same throughput for longer runs.
+        if constexpr (std::is_same_v<T, float>) {
+            if (count >= 64) {
+                sequence_fill_portable(data, count, captured);
+                return;
+            }
+        }
+#endif
 #if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64) || \
     defined(__wasm_simd128__)
         if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T) &&
