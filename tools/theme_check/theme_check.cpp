@@ -586,7 +586,15 @@ std::int32_t bake_packages(const Arguments& arguments) {
     if (!read_declarations(arguments, vocabulary, status)) {
         return status;
     }
-    const ThemeCompileOptions options = vocabulary.options(arguments.base);
+    ThemeCompileOptions options = vocabulary.options(arguments.base);
+    // A bake holds no program primitives, so the vocabulary's registry (a
+    // copy of the built-in one, which the theme would hold) gives way to
+    // the built-in registry itself when the declarations add none: the
+    // program's own registry at run time starts from the same built-ins.
+    // Declared primitives stay, and the bake refuses them.
+    if ((*options.primitives).primitives().size() == gui_forms::builtin_primitive_registry().primitives().size()) {
+        options.primitives = nullptr;
+    }
     const gui_forms::detail::ProgramThemeBake made = gui_forms::detail::bake_program_theme(packages, library, options);
     static_cast<void>(print_diagnostics(made.diagnostics));
     const std::string& named = arguments.packages.back();
