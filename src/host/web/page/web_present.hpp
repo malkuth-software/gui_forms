@@ -123,7 +123,7 @@ struct WebPresentFrame final {
     // (seq - 1) % frame_entries, filled by the program at present and by the
     // presenting thread at upload and draw (WebFrameField; gfFrameRing).
     static constexpr std::size_t frame_entries = 64U;
-    static constexpr std::size_t frame_fields = 24U;
+    static constexpr std::size_t frame_fields = 40U;
     std::array<double, frame_entries * frame_fields> frames{};
 };
 
@@ -132,8 +132,8 @@ struct WebPresentFrame final {
 enum class WebFrameField : std::uint32_t {
     // The present's sequence number (the record's `published` after it).
     seq = 0U,
-    // The program: the surface acquired for the compose, the present
-    // handed over, the release of the present before it, and the first
+    // The program: the surface last acquired (the manager acquires it on a
+    // new size, not per compose), the present handed over, the release of the present before it, and the first
     // input posted since that present (0: none).
     acquired_at = 1U,
     presented_at = 2U,
@@ -163,6 +163,16 @@ enum class WebFrameField : std::uint32_t {
     drawn_at = 20U,
     // The pixels uploaded.
     uploaded_pixels = 21U,
+    // The first move's source (left, top, right, bottom) and offset (dx, dy).
+    move_left = 22U,
+    move_top = 23U,
+    move_right = 24U,
+    move_bottom = 25U,
+    move_dx = 26U,
+    move_dy = 27U,
+    // The first three damaged rectangles, four fields each (left, top,
+    // right, bottom), from first_rects.
+    first_rects = 28U,
 };
 
 // Who uploads and shows the surface (the record's `variant`).

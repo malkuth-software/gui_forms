@@ -129,7 +129,7 @@ enum class ProgramStat : std::size_t {
     moved_pixels = 21U,
     scrolls_refused = 22U,
     scroll_refused_pixels = 23U,
-    compose_ms = 24U,
+    unused = 24U,
     turn_ms = 25U,
     scrolls = 26U,
     presents = 27U,
@@ -305,6 +305,21 @@ void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceR
         moved += static_cast<double>(move.source.right - move.source.left) *
                  static_cast<double>(move.source.bottom - move.source.top);
     }
+    for (std::size_t index = 0U; index < std::min<std::size_t>(damage.size(), 3U); ++index) {
+        const std::size_t first = static_cast<std::size_t>(WebFrameField::first_rects) + index * 4U;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first] = damage[index].left;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first + 1U] = damage[index].top;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first + 2U] = damage[index].right;
+        present_record.frames[entry * WebPresentFrame::frame_fields + first + 3U] = damage[index].bottom;
+    }
+    if (!moves.empty()) {
+        set_frame(entry, WebFrameField::move_left, moves[0].source.left);
+        set_frame(entry, WebFrameField::move_top, moves[0].source.top);
+        set_frame(entry, WebFrameField::move_right, moves[0].source.right);
+        set_frame(entry, WebFrameField::move_bottom, moves[0].source.bottom);
+        set_frame(entry, WebFrameField::move_dx, moves[0].dx);
+        set_frame(entry, WebFrameField::move_dy, moves[0].dy);
+    }
     set_frame(entry, WebFrameField::move_count, static_cast<double>(moves.size()));
     set_frame(entry, WebFrameField::moved_pixels, moved);
     // The trace's records of this compose: those after the last present read.
@@ -337,7 +352,6 @@ void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceR
     add_stat(ProgramStat::scrolls, scrolls);
     add_stat(ProgramStat::scrolls_refused, refused);
     add_stat(ProgramStat::scroll_refused_pixels, refused_pixels);
-    add_stat(ProgramStat::compose_ms, presented_at - acquired_at_);
     // From the later of the last release and the first input since: the
     // records handled, the windows' paint and the compose.
     add_stat(ProgramStat::turn_ms, presented_at - std::max(present_record.released_at, input_at));

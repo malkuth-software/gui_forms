@@ -91,7 +91,7 @@ addToLibrary({
     FRAMES: 4640,
     // The frame-record ring (web_present.hpp WebFrameField).
     FRAME_ENTRIES: 64,
-    FRAME_FIELDS: 24,
+    FRAME_FIELDS: 40,
     FRAME_UPLOAD_MS: 18,
     FRAME_RELEASED_AT: 19,
     FRAME_DRAWN_AT: 20,
@@ -812,15 +812,16 @@ addToLibrary({
       const names = ['uploads', 'uploadMs', 'uploadMaxMs', 'releaseMs', 'releaseMaxMs', 'draws', 'drawMs',
                      'drawMaxMs', 'latencyMs', 'latencyMaxMs', 'ticks', 'frameRecords', 'uploadPixels', 'shows',
                      'showMs', 'droppedBitmaps', 'contextLosses', 'tickMs', 'moves', 'commitMs',
-                     'damagePixels', 'movedPixels', 'scrollsRefused', 'scrollRefusedPixels', 'composeMs', 'turnMs',
+                     'damagePixels', 'movedPixels', 'scrollsRefused', 'scrollRefusedPixels', 'unusedSlot', 'turnMs',
                      'scrolls', 'programPresents'];
       const fields = ['seq', 'acquiredAt', 'presentedAt', 'previousReleaseAt', 'inputAt', 'rects', 'damagePixels',
                       'damageLeft', 'damageTop', 'damageRight', 'damageBottom', 'moves', 'movedPixels', 'scrolls',
                       'scrollPixels', 'scrollsRefused', 'scrollRefusedPixels', 'surfacePixels', 'uploadMs',
-                      'releasedAt', 'drawnAt', 'uploadedPixels'];
+                      'releasedAt', 'drawnAt', 'uploadedPixels', 'moveLeft', 'moveTop', 'moveRight', 'moveBottom',
+                      'moveDx', 'moveDy'];
       // The frame-record ring, oldest first, with what follows from it: the
-      // compose (acquire to present), the program's turn (from the later of
-      // the release before it and the first input since, to the present),
+      // first damaged rectangles, the program's turn (from the later of the
+      // release before it and the first input since, to the present),
       // the release wait and the time to the draw, all in milliseconds.
       window.gfFrameRing = () => {
         const first = (GFWeb.frame + GFWeb.FRAMES) >> 3;
@@ -830,7 +831,11 @@ addToLibrary({
           if (!HEAPF64[at]) continue;
           const frame = {};
           for (let index = 0; index < fields.length; ++index) frame[fields[index]] = HEAPF64[at + index];
-          frame.composeMs = frame.presentedAt - frame.acquiredAt;
+          frame.rectList = [];
+          for (let rect = 0; rect < Math.min(3, frame.rects); ++rect) {
+            const r = at + 28 + rect * 4;
+            frame.rectList.push([HEAPF64[r], HEAPF64[r + 1], HEAPF64[r + 2], HEAPF64[r + 3]]);
+          }
           frame.turnMs = frame.presentedAt - Math.max(frame.previousReleaseAt, frame.inputAt);
           frame.releaseWaitMs = frame.releasedAt ? frame.releasedAt - frame.presentedAt : null;
           frame.toDrawMs = frame.drawnAt ? frame.drawnAt - frame.presentedAt : null;
