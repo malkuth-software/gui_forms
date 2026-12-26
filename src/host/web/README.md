@@ -72,7 +72,10 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
   - `gf-present=presenter|page-paced|bitmap|legacy` and
     `gf-wake=notify|proxied` in the page's query force a variant for tests;
     `gfFrameStats()` in the page's console reads the frame measurements in
-    the record, and `gfFrameTest('lose', ms)` loses the context for `ms`.
+    the record, `gfFrameRing()` the last 64 presents (when each was handed
+    over, released and drawn, its damaged rectangles and moves, and the
+    window manager's host scrolls in that compose), and
+    `gfFrameTest('lose', ms)` loses the context for `ms`.
   - This is the one written exception to "no GPU" in `docs/dev/contributing.md`.
 - **Files.**
   - Opening uses the browser's file chooser, or a drop on the canvas. The
