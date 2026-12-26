@@ -54,6 +54,10 @@ void split_lines(const char* joined, std::vector<std::string>& lines) {
 }
 
 void post(SurfaceInputRecord record) {
+    if (record.kind == SurfaceInputKind::pointer || record.kind == SurfaceInputKind::wheel ||
+        record.kind == SurfaceInputKind::key || record.kind == SurfaceInputKind::text) {
+        gui_forms::host::web_detail::note_web_input();
+    }
     static_cast<void>(gui_forms::host::web_detail::web_input_queue().post(std::move(record)));
 }
 

@@ -110,9 +110,59 @@ struct WebPresentFrame final {
     // clock every thread of the page shares (emscripten_get_now).
     double published_at{};
     double display_time{};
-    // The page's frame measurements (web_host.js, WebPresentStat): sums,
-    // counts and maxima the presenting thread adds to and a test reads.
+    // The page's frame measurements (web_host.js, its STAT_ slots): sums,
+    // counts and maxima the presenting thread and the program's add to and
+    // a test reads (gfFrameStats).
     std::array<double, 32> stats{};
+    // When the presenter last released the surface (the shared clock).
+    double released_at{};
+    // When the page posted the first input record since the last present;
+    // 0 for none. Written by the page's exports, taken by present.
+    std::atomic<double> input_at{0.0};
+    // The frame-record ring: one entry of frame_fields per present, entry
+    // (seq - 1) % frame_entries, filled by the program at present and by the
+    // presenting thread at upload and draw (WebFrameField; gfFrameRing).
+    static constexpr std::size_t frame_entries = 64U;
+    static constexpr std::size_t frame_fields = 24U;
+    std::array<double, frame_entries * frame_fields> frames{};
+};
+
+// The fields of one frame-record entry (milliseconds of the shared clock,
+// device pixels). Timing only: nothing reads them but a test.
+enum class WebFrameField : std::uint32_t {
+    // The present's sequence number (the record's `published` after it).
+    seq = 0U,
+    // The program: the surface acquired for the compose, the present
+    // handed over, the release of the present before it, and the first
+    // input posted since that present (0: none).
+    acquired_at = 1U,
+    presented_at = 2U,
+    previous_release_at = 3U,
+    input_at = 4U,
+    // The present's damaged rectangles: their count, area and bounds.
+    rect_count = 5U,
+    damage_pixels = 6U,
+    damage_left = 7U,
+    damage_top = 8U,
+    damage_right = 9U,
+    damage_bottom = 10U,
+    // Its moves and the pixels they move.
+    move_count = 11U,
+    moved_pixels = 12U,
+    // The window manager's present trace for this compose: host scrolls
+    // moved and refused, and the pixels each covered.
+    scrolls = 13U,
+    scroll_pixels = 14U,
+    scrolls_refused = 15U,
+    scroll_refused_pixels = 16U,
+    // The surface's pixels.
+    surface_pixels = 17U,
+    // The presenting thread: the upload's length, the release, the draw.
+    upload_ms = 18U,
+    released_at = 19U,
+    drawn_at = 20U,
+    // The pixels uploaded.
+    uploaded_pixels = 21U,
 };
 
 // Who uploads and shows the surface (the record's `variant`).

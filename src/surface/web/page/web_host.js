@@ -46,6 +46,8 @@ addToLibrary({
     lost: false,
     lastDisplay: 0,
     tickAsked: false,
+    // The oldest present uploaded and not yet drawn (its sequence number).
+    undrawnSeq: 0,
     // On the page: the presenter's worker, the bitmaprenderer context and
     // the newest bitmap not yet shown (WebPresentVariant::bitmap).
     presenterWorker: null,
@@ -85,6 +87,15 @@ addToLibrary({
     PUBLISHED_AT: 4352,
     DISPLAY_TIME: 4360,
     STATS: 4368,
+    RELEASED_AT: 4624,
+    FRAMES: 4640,
+    // The frame-record ring (web_present.hpp WebFrameField).
+    FRAME_ENTRIES: 64,
+    FRAME_FIELDS: 24,
+    FRAME_UPLOAD_MS: 18,
+    FRAME_RELEASED_AT: 19,
+    FRAME_DRAWN_AT: 20,
+    FRAME_UPLOADED_PIXELS: 21,
     // WebPresentVariant.
     PRESENTER: 1,
     PAGE_PACED: 2,
@@ -350,6 +361,28 @@ addToLibrary({
       return Atomics.load(HEAPU32, (GFWeb.frame + offset) >> 2);
     },
 
+    // A field of present `seq`'s entry in the frame-record ring.
+    setFrame(seq, field, value) {
+      const entry = (seq - 1) % GFWeb.FRAME_ENTRIES;
+      HEAPF64[((GFWeb.frame + GFWeb.FRAMES) >> 3) + entry * GFWeb.FRAME_FIELDS + field] = value;
+    },
+
+    // The upload of the present now held is done: its ring entry, then the
+    // release of the surface (the caller posts the presented record).
+    release(started, uploaded) {
+      const base = GFWeb.frame;
+      const seq = GFWeb.word(GFWeb.PUBLISHED);
+      const released = GFWeb.now();
+      GFWeb.setFrame(seq, GFWeb.FRAME_UPLOAD_MS, released - started);
+      GFWeb.setFrame(seq, GFWeb.FRAME_RELEASED_AT, released);
+      GFWeb.setFrame(seq, GFWeb.FRAME_UPLOADED_PIXELS, uploaded);
+      if (!GFWeb.undrawnSeq) GFWeb.undrawnSeq = seq;
+      HEAPF64[(base + GFWeb.RELEASED_AT) >> 3] = released;
+      Atomics.store(HEAPU32, (base + GFWeb.CONSUMED) >> 2, seq);
+      Atomics.store(HEAPU32, base >> 2, 0);
+      Atomics.notify(HEAP32, base >> 2);
+    },
+
     compile(type, source) {
       const gl = GFWeb.gl;
       const shader = gl.createShader(type);
@@ -451,14 +484,17 @@ addToLibrary({
         GFWeb.stat(GFWeb.STAT_LOSSES, 1);
         // A present not yet uploaded is released unshown: the program
         // composes everything again on the activation.
-        Atomics.store(HEAPU32, (GFWeb.frame + GFWeb.CONSUMED) >> 2, GFWeb.word(GFWeb.PUBLISHED));
-        Atomics.store(HEAPU32, GFWeb.frame >> 2, 0);
+        if (Atomics.load(HEAPU32, GFWeb.frame >> 2) === 1) GFWeb.release(GFWeb.now(), 0);
+        GFWeb.undrawnSeq = 0;
+        GFWeb.undrawnSince = 0;
         _gf_web_post_activation(0);
       });
       GFWeb.canvas.addEventListener('webglcontextrestored', () => {
         GFWeb.setUpGl();
         GFWeb.lost = false;
         _gf_web_post_activation(1);
+        // A present handed over meanwhile is taken whole into the new texture.
+        if (GFWeb.presenting) GFWeb.doorbell();
       });
     },
 
@@ -607,6 +643,11 @@ addToLibrary({
         GFWeb.statMax(GFWeb.STAT_LATENCY_MAX, drawn - GFWeb.undrawnSince);
         GFWeb.undrawnSince = 0;
       }
+      if (GFWeb.undrawnSeq) {
+        const last = GFWeb.word(GFWeb.CONSUMED);
+        for (let seq = GFWeb.undrawnSeq; seq <= last; ++seq) GFWeb.setFrame(seq, GFWeb.FRAME_DRAWN_AT, drawn);
+        GFWeb.undrawnSeq = 0;
+      }
       GFWeb.dirty = false;
       return drawn;
     },
@@ -623,7 +664,14 @@ addToLibrary({
       const published = HEAPF64[(base + GFWeb.PUBLISHED_AT) >> 3];
       GFWeb.undrawnSince = published;
       GFWeb.notePresent(started, uploaded);
+      const seq = GFWeb.word(GFWeb.PUBLISHED);
+      GFWeb.setFrame(seq, GFWeb.FRAME_UPLOAD_MS, GFWeb.now() - started);
+      GFWeb.setFrame(seq, GFWeb.FRAME_UPLOADED_PIXELS, uploaded);
+      Atomics.store(HEAPU32, (base + GFWeb.CONSUMED) >> 2, seq);
+      GFWeb.undrawnSeq = seq;
       const drawn = GFWeb.draw();
+      GFWeb.setFrame(seq, GFWeb.FRAME_RELEASED_AT, GFWeb.now());
+      HEAPF64[(base + GFWeb.RELEASED_AT) >> 3] = GFWeb.now();
       GFWeb.stat(GFWeb.STAT_RELEASE_MS, GFWeb.now() - published);
       GFWeb.statMax(GFWeb.STAT_RELEASE_MAX, GFWeb.now() - published);
       Atomics.store(HEAPU32, base >> 2, 0);
@@ -763,7 +811,34 @@ addToLibrary({
     installTestHooks() {
       const names = ['uploads', 'uploadMs', 'uploadMaxMs', 'releaseMs', 'releaseMaxMs', 'draws', 'drawMs',
                      'drawMaxMs', 'latencyMs', 'latencyMaxMs', 'ticks', 'frameRecords', 'uploadPixels', 'shows',
-                     'showMs', 'droppedBitmaps', 'contextLosses', 'tickMs', 'moves', 'commitMs'];
+                     'showMs', 'droppedBitmaps', 'contextLosses', 'tickMs', 'moves', 'commitMs',
+                     'damagePixels', 'movedPixels', 'scrollsRefused', 'scrollRefusedPixels', 'composeMs', 'turnMs',
+                     'scrolls', 'programPresents'];
+      const fields = ['seq', 'acquiredAt', 'presentedAt', 'previousReleaseAt', 'inputAt', 'rects', 'damagePixels',
+                      'damageLeft', 'damageTop', 'damageRight', 'damageBottom', 'moves', 'movedPixels', 'scrolls',
+                      'scrollPixels', 'scrollsRefused', 'scrollRefusedPixels', 'surfacePixels', 'uploadMs',
+                      'releasedAt', 'drawnAt', 'uploadedPixels'];
+      // The frame-record ring, oldest first, with what follows from it: the
+      // compose (acquire to present), the program's turn (from the later of
+      // the release before it and the first input since, to the present),
+      // the release wait and the time to the draw, all in milliseconds.
+      window.gfFrameRing = () => {
+        const first = (GFWeb.frame + GFWeb.FRAMES) >> 3;
+        const entries = [];
+        for (let entry = 0; entry < GFWeb.FRAME_ENTRIES; ++entry) {
+          const at = first + entry * GFWeb.FRAME_FIELDS;
+          if (!HEAPF64[at]) continue;
+          const frame = {};
+          for (let index = 0; index < fields.length; ++index) frame[fields[index]] = HEAPF64[at + index];
+          frame.composeMs = frame.presentedAt - frame.acquiredAt;
+          frame.turnMs = frame.presentedAt - Math.max(frame.previousReleaseAt, frame.inputAt);
+          frame.releaseWaitMs = frame.releasedAt ? frame.releasedAt - frame.presentedAt : null;
+          frame.toDrawMs = frame.drawnAt ? frame.drawnAt - frame.presentedAt : null;
+          entries.push(frame);
+        }
+        entries.sort((a, b) => a.seq - b.seq);
+        return entries;
+      };
       window.gfFrameStats = () => {
         const stats = { variant: ['none', 'presenter', 'page-paced', 'bitmap', 'legacy'][GFWeb.word(GFWeb.VARIANT)],
                         wake: ['none', 'notify', 'proxied'][GFWeb.word(GFWeb.WAKE)] || 'none',
@@ -834,6 +909,12 @@ addToLibrary({
     // then draw where this thread paces, or ask for a frame.
     doorbell() {
       const base = GFWeb.frame;
+      if (GFWeb.lost && Atomics.load(HEAPU32, base >> 2) === 1) {
+        // Handed over while the context is lost: released unshown, as the
+        // loss released the one before; the restore composes everything.
+        GFWeb.release(GFWeb.now(), 0);
+        _gf_web_post_released();
+      }
       if (GFWeb.gl && !GFWeb.lost && Atomics.load(HEAPU32, base >> 2) === 1) {
         const started = GFWeb.now();
         const uploaded = GFWeb.takeRecord();
@@ -841,9 +922,7 @@ addToLibrary({
         GFWeb.notePresent(started, uploaded);
         if (!GFWeb.undrawnSince) GFWeb.undrawnSince = published;
         GFWeb.dirty = true;
-        Atomics.store(HEAPU32, (base + GFWeb.CONSUMED) >> 2, GFWeb.word(GFWeb.PUBLISHED));
-        Atomics.store(HEAPU32, base >> 2, 0);
-        Atomics.notify(HEAP32, base >> 2);
+        GFWeb.release(started, uploaded);
         const released = GFWeb.now() - published;
         GFWeb.stat(GFWeb.STAT_RELEASE_MS, released);
         GFWeb.statMax(GFWeb.STAT_RELEASE_MAX, released);

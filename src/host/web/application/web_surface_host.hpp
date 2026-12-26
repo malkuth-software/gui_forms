@@ -8,6 +8,7 @@
 #include "../page/web_present.hpp"
 #include "../../surface/manager/surface_host.hpp"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <span>
@@ -89,6 +90,10 @@ namespace gui_forms::host::web_detail {
 // nothing while the presenter has not started (it reads the record then).
 void ring_presenter() noexcept;
 
+// Notes that the page posted an input record (the frame-record ring's
+// input_at): the first since the last present is kept.
+void note_web_input() noexcept;
+
 // The process's one input queue: the page's exports post to it from the
 // browser's main thread and the presenter's before and during the run.
 [[nodiscard]] surface_detail::SurfaceInputQueue& web_input_queue() noexcept;
@@ -122,6 +127,9 @@ public:
     surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage,
                                                  std::span<const surface_detail::SurfaceMove> moves) override;
     void want_frames(bool wanted) override;
+    // The manager's present trace, recorded for the frame-record ring
+    // (timing only: the trace records, it decides nothing).
+    [[nodiscard]] presentation::PresentTrace* presentation_trace() noexcept override;
     // Host scroll on: the page moves what it shows (web_present.hpp).
     [[nodiscard]] presentation::PresentPolicy presentation_policy() const override;
     void set_title(std::string_view title) override;
@@ -138,6 +146,10 @@ public:
     HostServiceStatus start_dialog(const HostDialogRequest& request, std::uint64_t ticket) override;
 
 private:
+    // Fills the frame-record ring's entry for the present being handed over.
+    void record_frame(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                      std::span<const surface_detail::SurfaceMove> moves) noexcept;
+
     // The surface the page uploads from; reallocated only on a new size,
     // never while the page holds a present (the manager does not acquire
     // then).
@@ -146,6 +158,12 @@ private:
     std::vector<surface_detail::SurfaceDeviceRect> joined_;
     std::uint32_t width_{};
     std::uint32_t height_{};
+    // The frame-record ring's inputs: when the surface was last acquired,
+    // the trace and how many of its records the last present read.
+    double acquired_at_{};
+    presentation::PresentTrace trace_{};
+    std::uint64_t trace_read_{};
+    std::array<presentation::PresentTraceRecord, presentation::PresentTrace::capacity> trace_records_{};
 };
 
 } // namespace gui_forms::host::web_detail

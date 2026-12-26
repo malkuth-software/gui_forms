@@ -114,6 +114,37 @@ void ring_presenter() noexcept {
 #endif
 }
 
+void note_web_input() noexcept {
+#if defined(__EMSCRIPTEN__)
+    double none = 0.0;
+    static_cast<void>(present_record.input_at.compare_exchange_strong(none, emscripten_get_now()));
+#endif
+}
+
+namespace {
+
+// The program's slots in the record's stats (web_host.js names them).
+enum class ProgramStat : std::size_t {
+    damage_pixels = 20U,
+    moved_pixels = 21U,
+    scrolls_refused = 22U,
+    scroll_refused_pixels = 23U,
+    compose_ms = 24U,
+    turn_ms = 25U,
+    scrolls = 26U,
+    presents = 27U,
+};
+
+void add_stat(ProgramStat slot, double value) noexcept {
+    present_record.stats[static_cast<std::size_t>(slot)] += value;
+}
+
+void set_frame(std::size_t entry, WebFrameField field, double value) noexcept {
+    present_record.frames[entry * WebPresentFrame::frame_fields + static_cast<std::size_t>(field)] = value;
+}
+
+} // namespace
+
 surface_detail::SurfaceInputQueue& web_input_queue() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static gui_forms::detail::ProcessStatic<surface_detail::SurfaceInputQueue> queue{};
@@ -200,6 +231,9 @@ surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width,
     }
     width_ = width;
     height_ = height;
+#if defined(__EMSCRIPTEN__)
+    acquired_at_ = emscripten_get_now();
+#endif
     view.pixels = surface_.data();
     view.row_bytes = static_cast<std::size_t>(width) * 4U;
     view.width = width;
@@ -220,16 +254,98 @@ surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const sur
 #if defined(__EMSCRIPTEN__)
     present_record.published_at = emscripten_get_now();
 #endif
+    record_frame(damage, moves);
+    present_record.published.fetch_add(1U);
     present_record.pending.store(1U, std::memory_order_release);
     if (presenter_variant(record_variant())) {
         // The presenter uploads on the ring and releases the surface with
         // the presented record: the wait is one upload, not a display frame.
-        present_record.published.fetch_add(1U);
         ring_presenter();
     } else {
         gf_web_js_request_present();
     }
     return surface_detail::SurfacePresentResult::pending;
+}
+
+void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                  std::span<const surface_detail::SurfaceMove> moves) noexcept {
+    const std::uint32_t seq = present_record.published.load() + 1U;
+    const std::size_t entry = (seq - 1U) % WebPresentFrame::frame_entries;
+    std::fill_n(present_record.frames.begin() + static_cast<std::ptrdiff_t>(entry * WebPresentFrame::frame_fields),
+                WebPresentFrame::frame_fields, 0.0);
+    const double presented_at = present_record.published_at;
+    const double input_at = present_record.input_at.exchange(0.0);
+    set_frame(entry, WebFrameField::seq, static_cast<double>(seq));
+    set_frame(entry, WebFrameField::acquired_at, acquired_at_);
+    set_frame(entry, WebFrameField::presented_at, presented_at);
+    set_frame(entry, WebFrameField::previous_release_at, present_record.released_at);
+    set_frame(entry, WebFrameField::input_at, input_at);
+    double area = 0.0;
+    std::int32_t left = INT32_MAX;
+    std::int32_t top = INT32_MAX;
+    std::int32_t right = INT32_MIN;
+    std::int32_t bottom = INT32_MIN;
+    for (const surface_detail::SurfaceDeviceRect& rect : damage) {
+        area += static_cast<double>(rect.right - rect.left) * static_cast<double>(rect.bottom - rect.top);
+        left = std::min(left, rect.left);
+        top = std::min(top, rect.top);
+        right = std::max(right, rect.right);
+        bottom = std::max(bottom, rect.bottom);
+    }
+    set_frame(entry, WebFrameField::rect_count, static_cast<double>(damage.size()));
+    set_frame(entry, WebFrameField::damage_pixels, area);
+    if (!damage.empty()) {
+        set_frame(entry, WebFrameField::damage_left, left);
+        set_frame(entry, WebFrameField::damage_top, top);
+        set_frame(entry, WebFrameField::damage_right, right);
+        set_frame(entry, WebFrameField::damage_bottom, bottom);
+    }
+    double moved = 0.0;
+    for (const surface_detail::SurfaceMove& move : moves) {
+        moved += static_cast<double>(move.source.right - move.source.left) *
+                 static_cast<double>(move.source.bottom - move.source.top);
+    }
+    set_frame(entry, WebFrameField::move_count, static_cast<double>(moves.size()));
+    set_frame(entry, WebFrameField::moved_pixels, moved);
+    // The trace's records of this compose: those after the last present read.
+    const std::size_t kept = trace_.fill(trace_records_);
+    const std::uint64_t total = trace_.total();
+    const std::uint64_t fresh = std::min<std::uint64_t>(total - trace_read_, kept);
+    trace_read_ = total;
+    double scrolls = 0.0;
+    double scroll_pixels = 0.0;
+    double refused = 0.0;
+    double refused_pixels = 0.0;
+    for (std::size_t index = kept - static_cast<std::size_t>(fresh); index < kept; ++index) {
+        const presentation::PresentTraceRecord& record = trace_records_[index];
+        if (record.event == presentation::PresentTraceEvent::scroll) {
+            scrolls += 1.0;
+            scroll_pixels += static_cast<double>(record.pixel_count);
+        } else if (record.event == presentation::PresentTraceEvent::scroll_refused) {
+            refused += 1.0;
+            refused_pixels += static_cast<double>(record.pixel_count);
+        }
+    }
+    set_frame(entry, WebFrameField::scrolls, scrolls);
+    set_frame(entry, WebFrameField::scroll_pixels, scroll_pixels);
+    set_frame(entry, WebFrameField::scrolls_refused, refused);
+    set_frame(entry, WebFrameField::scroll_refused_pixels, refused_pixels);
+    set_frame(entry, WebFrameField::surface_pixels, static_cast<double>(width_) * static_cast<double>(height_));
+    add_stat(ProgramStat::presents, 1.0);
+    add_stat(ProgramStat::damage_pixels, area);
+    add_stat(ProgramStat::moved_pixels, moved);
+    add_stat(ProgramStat::scrolls, scrolls);
+    add_stat(ProgramStat::scrolls_refused, refused);
+    add_stat(ProgramStat::scroll_refused_pixels, refused_pixels);
+    add_stat(ProgramStat::compose_ms, presented_at - acquired_at_);
+    // From the later of the last release and the first input since: the
+    // records handled, the windows' paint and the compose.
+    add_stat(ProgramStat::turn_ms, presented_at - std::max(present_record.released_at, input_at));
+}
+
+presentation::PresentTrace* WebSurfaceHost::presentation_trace() noexcept {
+    trace_.set_enabled(true);
+    return &trace_;
 }
 
 void WebSurfaceHost::want_frames(bool wanted) {

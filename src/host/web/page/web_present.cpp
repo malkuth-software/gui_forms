@@ -36,7 +36,12 @@ static_assert(offsetof(WebPresentFrame, presenter) == presenter_words + 28U);
 static_assert(offsetof(WebPresentFrame, published_at) == presenter_words + 32U);
 static_assert(offsetof(WebPresentFrame, display_time) == presenter_words + 40U);
 static_assert(offsetof(WebPresentFrame, stats) == presenter_words + 48U);
-static_assert(sizeof(WebPresentFrame) == presenter_words + 48U + 8U * 32U);
+static_assert(offsetof(WebPresentFrame, released_at) == presenter_words + 48U + 8U * 32U);
+static_assert(std::atomic<double>::is_always_lock_free && sizeof(std::atomic<double>) == 8U);
+static_assert(offsetof(WebPresentFrame, input_at) == presenter_words + 56U + 8U * 32U);
+static_assert(offsetof(WebPresentFrame, frames) == presenter_words + 64U + 8U * 32U);
+static_assert(sizeof(WebPresentFrame) ==
+              presenter_words + 64U + 8U * 32U + 8U * WebPresentFrame::frame_entries * WebPresentFrame::frame_fields);
 
 std::size_t fill_web_present_rects(WebPresentFrame& frame,
                                    std::span<const surface_detail::SurfaceDeviceRect> damage) noexcept {
