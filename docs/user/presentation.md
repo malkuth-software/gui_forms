@@ -19,7 +19,7 @@ into the window system's own storage.
 | macOS | a CoreGraphics draw of the raster into AppKit's backing store, clipped to the rectangles being drawn. The window's backing store is sRGB, the raster's space, and the view's images carry the window's own colour space, so the draw copies and never converts; the window server matches the window to the display. |
 | Linux X11 | conversion into an `XImage`, sent with `XShmPutImage` where MIT-SHM works and `XPutImage` otherwise |
 | Windows | a DIB blit |
-| GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies |
+| GUI.Forms' own window manager | none: it presents on the direct path, over the surface its host supplies; where one opaque window covers the whole surface with nothing drawn over it, a host that can (the browser's) shows that window's raster instead, so the surface, which would hold a copy of it, is not kept |
 
 GUI.Forms' window manager presents at most `DamageLimits::present_rectangles`
 device rectangles at a time, 32 unless the program sets
