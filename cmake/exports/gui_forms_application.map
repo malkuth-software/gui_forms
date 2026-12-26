@@ -7111,6 +7111,8 @@
     _ZN9gui_forms23raster_view_defect_nameE*;
     _ZN9gui_forms23rasterize_prepared_textB*;
     _ZN9gui_forms23rasterize_prepared_textE*;
+    _ZN9gui_forms23read_program_theme_bakeB*;
+    _ZN9gui_forms23read_program_theme_bakeE*;
     _ZN9gui_forms23read_theme_command_lineB*;
     _ZN9gui_forms23read_theme_command_lineE*;
     _ZN9gui_forms23replay_drawing_commandsB*;

@@ -16,6 +16,8 @@
 //   gui_forms_theme_check --bake <file> --familiar <id> [--mode depth|color]
 //                         --inline-style <css file> --control <control id>
 //                         [--stable-id <id>]
+//   gui_forms_theme_check --bake <file> [--base ...] [--library <directory>]...
+//                         [--controls <declarations file>]... <package directory>...
 //
 // With --bake (a fixed theme, gui_forms_theme_bakes FIXED_THEME) it builds
 // the built-in theme named, in the GUI.Theme mode named (depth unless
@@ -29,6 +31,14 @@
 // Control::set_inline_style(text) would at run time, and writes the
 // style's rule sheet bake to <file> and, to <file>.bound, 1 where the
 // style is compiled against the theme's names (theme bound), else 0.
+//
+// With --bake and package directories in place of --familiar (a program's
+// own package, gui_forms_add_theme BASE under FIXED_THEME) it compiles the
+// packages onto the base as one cascade, with the --controls declarations
+// and the --library packages, as the program would at run time, and writes
+// the theme's definition to <file> as a theme bake, read back and compared
+// as above (src/core/theme/theme_bake/program_theme_bake.hpp). The
+// compile's warnings are printed and pass.
 //
 // --controls <file> (repeatable) reads a control declarations file
 // (gui_forms/engine/control_declarations: a program's own control types,
@@ -78,6 +88,7 @@
 #include "gui_forms/theme/perception/theme_depth.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "../../src/core/engine/theme_compiler/theme_compiler_seam.hpp"
+#include "../../src/core/theme/theme_bake/program_theme_bake.hpp"
 #include "../../src/core/theme/theme_bake/theme_bake.hpp"
 
 #include <algorithm>
@@ -162,7 +173,9 @@ void print_usage() {
                  "                             [<package directory>...]\n"
                  "       gui_forms_theme_check --depth --familiar <id>\n"
                  "       gui_forms_theme_check --bake <file> --familiar <id> [--mode depth|color]\n"
-                 "                             [--inline-style <css file> --control <control id> [--stable-id <id>]]\n";
+                 "                             [--inline-style <css file> --control <control id> [--stable-id <id>]]\n"
+                 "       gui_forms_theme_check --bake <file> [--base ...] [--library <package directory>]...\n"
+                 "                             [--controls <declarations file>]... <package directory>...\n";
 }
 
 // The command line as views. The elements before argc are never null; one
@@ -239,8 +252,18 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
     }
     if (!arguments.bake.empty()) {
         const bool styled = !arguments.inline_style.empty();
-        if (arguments.depth || arguments.familiar.empty() || !arguments.packages.empty() ||
-            !arguments.library.empty() || !arguments.controls.empty() || styled != !arguments.control.empty()) {
+        if (arguments.depth || styled != !arguments.control.empty()) {
+            return std::nullopt;
+        }
+        // A built-in theme, or the program's packages: one or the other.
+        const bool built_in = !arguments.familiar.empty();
+        if (built_in == !arguments.packages.empty()) {
+            return std::nullopt;
+        }
+        if (built_in && (!arguments.library.empty() || !arguments.controls.empty())) {
+            return std::nullopt;
+        }
+        if (!built_in && (styled || arguments.mode != gui_forms::GuiThemeMode::depth || arguments.warnings_as_errors)) {
             return std::nullopt;
         }
         return arguments;
@@ -541,9 +564,47 @@ std::shared_ptr<const gui_forms::Theme> bake_source(const Arguments& arguments) 
     return gui_forms::built_in_theme(arguments.familiar);
 }
 
+// --bake with package directories: the program's packages compiled onto the
+// base, their theme's definition written as a bake.
+std::int32_t bake_packages(const Arguments& arguments) {
+    std::vector<ThemePackage> packages{};
+    packages.reserve(arguments.packages.size());
+    for (const std::string& directory : arguments.packages) {
+        std::optional<ThemePackage> package = read_package(directory);
+        if (!package) {
+            return exit_usage;
+        }
+        packages.push_back(std::move(*package));
+    }
+    ThemeLibrary library{};
+    std::int32_t status = exit_valid;
+    if (!install_library(arguments, library, status)) {
+        return status;
+    }
+    // The vocabulary outlives the compile, whose options borrow it.
+    DeclaredVocabulary vocabulary{};
+    if (!read_declarations(arguments, vocabulary, status)) {
+        return status;
+    }
+    const ThemeCompileOptions options = vocabulary.options(arguments.base);
+    const gui_forms::detail::ProgramThemeBake made = gui_forms::detail::bake_program_theme(packages, library, options);
+    static_cast<void>(print_diagnostics(made.diagnostics));
+    const std::string& named = arguments.packages.back();
+    if (!made.baked) {
+        if (!made.written.refusal.empty()) {
+            std::cerr << named << ": cannot be baked: " << made.written.refusal << '\n';
+        }
+        return exit_refused;
+    }
+    return write_bytes(arguments.bake, made.written.bytes) ? exit_valid : exit_usage;
+}
+
 // --bake: the theme's definition, or the inline style's rule sheet, written
 // as a bake.
 std::int32_t bake(const Arguments& arguments) {
+    if (!arguments.packages.empty()) {
+        return bake_packages(arguments);
+    }
     const std::shared_ptr<const gui_forms::Theme> theme = bake_source(arguments);
     if (theme == nullptr) {
         std::cerr << arguments.familiar << ": no built-in theme of that name, or it did not build\n";

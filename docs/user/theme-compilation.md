@@ -163,10 +163,10 @@ provenance.
 
 ## Themes compiled at build time
 
-A program that shows only built-in package themes, and never compiles a theme at run
-time, can declare `FIXED_THEME` with its themes. The build compiles each theme with
-`GUIForms::theme_check --bake` and embeds the result, which the program reads with no
-theme language: the program carries no theme compiler and no theme sheets.
+A program that never compiles a theme at run time can declare `FIXED_THEME` with its
+themes. The build compiles each theme with `GUIForms::theme_check --bake` and embeds the
+result, which the program reads with no theme language: the program carries no theme
+compiler and no theme sheets. Its own theme packages are compiled the same way.
 
 ```cmake
 gui_forms_theme_bakes(my_app THEMES gui-theme FIXED_THEME)
@@ -184,7 +184,23 @@ gui_forms_add_inline_styles(my_app NAMESPACE my_app::styles
   `compile_user_theme`, `compile_installed_theme`, `validate_theme_packages`,
   `set_theme_sheet`, `set_theme_overrides`, an inline style set from a string literal, and
   `follows_host = true`. It also refuses a program theme package added with
-  `gui_forms_add_theme`.
+  `gui_forms_add_theme` without `BASE`.
+- A program theme package added with `BASE` is compiled onto that base when the program
+  is built, with the control types its `CONTROLS` files declare, and carried under its
+  name (theme.json's `name`). `gui_forms::read_program_theme_bake("<name>")` makes the
+  theme from it, as compiling the package at run time would. The program applies it to a
+  window or, with `Control::set_theme_override`, to a subtree.
+
+```cmake
+gui_forms_add_theme(my_app themes/my_app FUNCTION my_app_theme NAMESPACE my_app
+  BASE windows-professional CONTROLS themes/my_app/controls.decl)
+gui_forms_theme_bakes(my_app THEMES gui-theme FIXED_THEME)
+```
+
+```cpp
+const std::shared_ptr<const gui_forms::Theme> theme = gui_forms::read_program_theme_bake("my-app");
+(*panel).set_theme_override(theme);
+```
 - A compile the build cannot see, such as a style read from a variable or a user theme
   named on the command line, is refused at run time with `E990
   theme_compiler_left_out`, naming the declaration. A bake written by another engine

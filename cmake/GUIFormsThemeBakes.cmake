@@ -59,8 +59,12 @@
 #   - set an inline style from text in place (set_inline_style("...")):
 #     a program bakes its inline styles with gui_forms_add_inline_styles;
 #   - make a theme follow the host's accent (follows_host = true);
-# and a program theme package (gui_forms_add_theme), a C++ theme in THEMES
-# (only packages bake) and FIXED_THEME without THEMES. What the scan cannot
+# and a C++ theme in THEMES (only packages bake) and FIXED_THEME without
+# THEMES. The program's own theme packages (gui_forms_add_theme) are baked
+# too when they name their BASE: compiled onto it with their CONTROLS by
+# theme_check --bake, carried under "package:<name>" and read with
+# gui_forms::read_program_theme_bake; a package without BASE, which the
+# program would compile at run time, refuses. What the scan cannot
 # see (text from a variable, a user theme named on the command line)
 # compiles nothing at run time: the call refuses with E990
 # theme_compiler_left_out, naming the declaration.
@@ -383,11 +387,14 @@ endfunction()
 # FIXED_THEME's proof over the program's own `sources` (the header comment
 # lists what it refuses).
 function(_gui_forms_theme_bakes_fixed_theme_proof target sources packages themes)
-    if(packages)
-        list(GET packages 0 first)
-        message(FATAL_ERROR "gui_forms_theme_bakes(${target}): FIXED_THEME carries no theme compiler, but the "
-                            "program compiles its theme package ${first} at run time (gui_forms_add_theme)")
-    endif()
+    foreach(package IN LISTS packages)
+        get_property(base GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_BASE:${package}")
+        if(NOT base)
+            message(FATAL_ERROR "gui_forms_theme_bakes(${target}): FIXED_THEME carries no theme compiler, but the "
+                                "program compiles its theme package ${package} at run time (gui_forms_add_theme "
+                                "without BASE); name its BASE so that it is baked")
+        endif()
+    endforeach()
     get_property(package_themes GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES)
     foreach(id IN LISTS themes)
         if(NOT id IN_LIST package_themes)
@@ -451,6 +458,40 @@ function(_gui_forms_theme_bakes_theme_commands target sources themes result)
                 VERBATIM)
             list(APPEND entries "${key}=${file}")
         endforeach()
+    endforeach()
+    set(${result} "${entries}" PARENT_SCOPE)
+endfunction()
+
+# The bakes of the FIXED_THEME program's own packages (gui_forms_add_theme
+# BASE), as <key>=<file> entries: each compiled onto its base with its
+# control declarations, keyed by its name (theme.json "name").
+function(_gui_forms_theme_bakes_package_commands target packages result)
+    _gui_forms_theme_bakes_theme_check(theme_check "gui_forms_theme_bakes(${target}) FIXED_THEME")
+    set(directory "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_theme_bakes/${target}")
+    set(entries "")
+    foreach(package IN LISTS packages)
+        get_property(base GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_BASE:${package}")
+        get_property(controls GLOBAL PROPERTY "GUI_FORMS_THEME_PACKAGE_CONTROLS:${package}")
+        file(READ "${package}/theme.json" manifest)
+        string(JSON name ERROR_VARIABLE invalid GET "${manifest}" name)
+        if(invalid OR NOT name MATCHES "^[a-z0-9][a-z0-9._-]*$")
+            message(FATAL_ERROR "gui_forms_theme_bakes(${target}): ${package}/theme.json names no package name "
+                                "a bake can be keyed by")
+        endif()
+        set(controls_arguments "")
+        foreach(file IN LISTS controls)
+            list(APPEND controls_arguments --controls "${file}")
+        endforeach()
+        file(GLOB package_files "${package}/*")
+        set(file "${directory}/package-${name}.gftb")
+        add_custom_command(
+            OUTPUT "${file}"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
+            COMMAND ${theme_check} --bake "${file}" --base "${base}" ${controls_arguments} "${package}"
+            DEPENDS ${package_files} ${controls} "$<TARGET_FILE:${theme_check}>"
+            COMMENT "Compiling the theme package ${name} onto ${base} for ${target} (FIXED_THEME)"
+            VERBATIM)
+        list(APPEND entries "package:${name}=${file}")
     endforeach()
     set(${result} "${entries}" PARENT_SCOPE)
 endfunction()
@@ -552,6 +593,8 @@ function(_gui_forms_theme_bakes_resolve target themes bakes fixed_theme)
     if(fixed_theme)
         _gui_forms_theme_bakes_fixed_theme_proof("${target}" "${sources}" "${packages}" "${themes}")
         _gui_forms_theme_bakes_theme_commands("${target}" "${sources}" "${themes}" theme_bakes)
+        _gui_forms_theme_bakes_package_commands("${target}" "${packages}" package_bakes)
+        list(APPEND theme_bakes ${package_bakes})
         set(compiler 0)
         string(APPEND declaration " FIXED_THEME")
     endif()

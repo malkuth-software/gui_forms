@@ -831,6 +831,7 @@ add_library(gui_forms_core STATIC
     src/core/resources/theme_bakes/theme_bakes.cpp
     src/core/theme/theme_bake/theme_bake.cpp
     src/core/theme/theme_bake/inline_style_bake.cpp
+    src/core/theme/theme_bake/program_theme_bake.cpp
     src/core/resources/application_identity/application_identity.cpp
     src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp

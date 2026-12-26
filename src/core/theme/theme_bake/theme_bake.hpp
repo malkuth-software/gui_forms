@@ -70,4 +70,13 @@ struct ThemeBakeWrite final {
     return key;
 }
 
+// The key a program's own theme package's bake is carried under
+// (gui_forms_add_theme BASE, read_program_theme_bake): "package:" and the
+// package's name, as its theme.json gives it.
+[[nodiscard]] inline std::string program_theme_bake_key(const std::string_view package_name) {
+    std::string key("package:");
+    key.append(package_name);
+    return key;
+}
+
 } // namespace gui_forms::detail

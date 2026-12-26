@@ -3,9 +3,14 @@
 #include "../../failure/fail_fast.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include "../../theme/theme_bake/theme_bake.hpp"
+
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/theme/program_theme_bake/program_theme_bake.hpp"
+#include "gui_forms/theme/theme/theme.hpp"
 
 #include <atomic>
+#include <memory>
 #include <cstddef>
 #include <cstdio>
 #include <new>
@@ -128,3 +133,23 @@ void report_dynamic_window_in_fixed_program() noexcept {
 }
 
 } // namespace gui_forms::detail
+
+namespace gui_forms {
+
+std::shared_ptr<const Theme> read_program_theme_bake(const std::string_view package_name) {
+    const std::string key = detail::program_theme_bake_key(package_name);
+    const detail::BakedTheme* const baked = detail::program_baked_theme(key);
+    if (baked == nullptr) {
+        return nullptr;
+    }
+    ThemeDefinition definition{};
+    const std::span<const std::byte> bytes = std::as_bytes((*baked).bytes);
+    if (!detail::read_theme_bake(bytes, definition)) {
+        detail::report_unreadable_theme_bake(key);
+        return nullptr;
+    }
+    std::shared_ptr<const Theme> theme = Theme::create(definition);
+    return theme;
+}
+
+} // namespace gui_forms
