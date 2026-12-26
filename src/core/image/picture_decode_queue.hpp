@@ -19,6 +19,10 @@
 #include <vector>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+namespace gui_forms::image {
+enum class PngPixelError;
+} // namespace gui_forms::image
+
 namespace gui_forms::detail {
 
 // A decoded picture: premultiplied BGRA8 rows of width * 4 bytes, or the
@@ -46,11 +50,20 @@ public:
 [[nodiscard]] DecodedPicture decode_picture(std::span<const std::byte> encoded,
                                             const ImageRegistryLimits& limits) noexcept;
 
+// The registry's error for the owned PNG path's: an image whose chunks
+// validated but whose data does not inflate to its rows reads as a file cut
+// short (truncated_chunk).
+[[nodiscard]] ImageResourceError picture_decode_error(image::PngPixelError error) noexcept;
+
 // Queues `encoded` for decoding, moving it and `delivery` in, and returns
-// at once. False, with nothing queued and both left as they were, where the process cannot run the queue's
+// at once. With `fit`, the picture is decoded to it (decode_fitted_picture)
+// instead of at its own size. False, with nothing queued and both left as they were, where the process cannot run the queue's
 // thread (an Emscripten build without threads, a host that refuses one):
 // the caller then decodes where it is next able to.
 [[nodiscard]] bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                                        std::unique_ptr<PictureDecodeDelivery>& delivery);
+[[nodiscard]] bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                                        const PictureFitTarget& fit,
                                         std::unique_ptr<PictureDecodeDelivery>& delivery);
 
 } // namespace gui_forms::detail

@@ -26,7 +26,12 @@ namespace gui_forms {
 // arrival is a change: every window of the program lays out again
 // (ApplicationResources::relayout_for_arrived_content), so text that drew a
 // missing face is shaped again with it at the next settle, and a requester
-// asked again then gets the bytes.
+// asked again then gets the bytes. That suits content that changes what is
+// measured (a face, a language). A file whose arrival changes only one
+// control, such as a picture whose box is already sized, is asked for on
+// that control's behalf instead (SurfaceRoot::request_page_file's owned
+// form): its arrival is handed to the control alone, and no window lays out
+// again.
 enum class PageFileStatus : std::uint8_t {
     arrived,     // `bytes` holds the file, handed over to the caller
     pending,     // requested; asked again after the arrival, it is there

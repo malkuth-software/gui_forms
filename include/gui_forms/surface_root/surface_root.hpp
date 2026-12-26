@@ -33,6 +33,7 @@
 #include "gui_forms/host/types/native_window_state/native_window_state.hpp"
 #include "gui_forms/layout/diagnostics/layout_diagnostics.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
+#include "gui_forms/platform/page_files.hpp"
 #include "gui_forms/resources.hpp"
 #include "gui_forms/scheduler.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
@@ -1955,6 +1956,34 @@ public:
     // thread only.
     void load_png_async(std::vector<std::byte> encoded, PngLoaded loaded);
     void load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, PngLoaded loaded);
+    // The owned load, decoded to the device-pixel box `fit` names: on the
+    // pool, the file is decoded and resampled once (stxlib::conv's canon
+    // transfer, the CONV field averaged over each target pixel; it reduces
+    // and enlarges alike), so the image arrives at fitted_picture_extent's
+    // size and a paint at that size copies it one to one instead of scaling
+    // it at every paint. A picture already at that size is not resampled. A
+    // box that is empty, wider or taller than 32768 pixels or past the
+    // registry's limits answers dimension_limit_exceeded. A new box (a
+    // resize, a new display scale) is a new load from the encoded file: the
+    // caller keeps the file, which is smaller than the source's pixels, and
+    // removes the image it replaces (remove_image) once the new one has
+    // arrived. Root thread only.
+    void load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, const PictureFitTarget& fit,
+                        PngLoaded loaded);
+    // What request_page_file's owned form calls with its answer, on the
+    // root's thread: arrived, with the bytes handed over, or unavailable.
+    using PageFileLoaded = std::function<void(PageFileAnswer&)>;
+    // request_page_file (gui_forms/platform/page_files.hpp) on behalf of
+    // `owner`: the file's arrival is handed to `loaded` at a dispatcher turn
+    // of this root and changes nothing else. No window lays out again, so a
+    // picture whose box its owner already sized repaints only that box. A
+    // file already there, or one that is never available (off the web, an
+    // unusable path), is answered at the next turn; `loaded` never runs
+    // during this call. Requests from several owners for one file are each
+    // answered with their own copy. When `owner` is disposed or leaves this
+    // root first, its answer is dropped, as the owned begin_invoke's work
+    // is. A null owner is std::invalid_argument. Root thread only.
+    void request_page_file(const Control::Ptr& owner, std::string_view path, PageFileLoaded loaded);
     [[nodiscard]] ImageLoadResult load_bgra32_premultiplied(
         std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes,
         std::span<const std::byte> pixels);
@@ -3381,7 +3410,7 @@ private:
     // load_png_async's two forms: `owned` says whether `owner` must still
     // be alive and here when the picture arrives.
     void load_png_async_for(std::weak_ptr<const detail::DispatchOwner> owner, bool owned,
-                            std::vector<std::byte> encoded, PngLoaded loaded);
+                            std::vector<std::byte> encoded, const PictureFitTarget* fit, PngLoaded loaded);
     // Called by ThemeEngine::paint for a part of `control`, which has an
     // inline style, under a theme with rules of its own: the first time,
     // writes W401 to the log and notes it (inline_with_theme_reported).

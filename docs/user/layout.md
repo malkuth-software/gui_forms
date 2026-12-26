@@ -818,6 +818,44 @@ layout, such as a status bar's text, shows up as that control's arrange;
 measure over an area where it does not fire, or compare `controls_arranged`
 with what you expect.
 
+## Content that arrives later
+
+A picture fetched from a site, or decoded off the window's thread, comes
+after the first layout. As an HTML `img` with `width` and `height` reserves
+its box before the file arrives, a GUI.Forms picture's box is decided by its
+parent, so the picture's arrival changes what is drawn there and nothing
+else.
+
+1. **The parent sizes the box.** A flex item's or grid track's size, a fixed
+   size, or `aspect_ratio` on the item's layout style
+   ({src}`include/gui_forms/layout/style/layout_style.hpp`) from dimensions
+   that are known or declared ahead (the picture's own, written into the
+   form, as an `img`'s attributes are). A gallery or a preview pane of
+   pictures of any shape gives each one the same box, a track of the grid,
+   and lets the picture fit into it.
+2. **The picture fits into the box.** `PictureBox`'s size modes place it:
+   `zoom` is CSS's `object-fit: contain`, `stretch_image` is `fill`. A
+   picture drawn at another size than its own is scaled where it is drawn.
+   The fitted decode, `SurfaceRoot::load_png_async(owner, file,
+   PictureFitTarget, loaded)`, decodes it once on the shared pool straight
+   to the box's device pixels (`PictureFit::stretch`, `contain` or
+   `cover`), so every paint copies it one to one; `fitted_picture_extent`
+   gives the size it arrives at. A new box, after a resize or a change of
+   display scale, is one more fitted decode from the encoded file.
+3. **The arrival repaints only that box.** A decode bound to its owner
+   calls back on the window's thread, and the owner repaints itself. On
+   the web, a file asked for on a control's behalf,
+   `SurfaceRoot::request_page_file(owner, path, loaded)`, is handed to that
+   control alone. A plain `request_page_file` is for content that changes
+   what is measured, such as a font or a language: its arrival lays out
+   every window.
+4. **Only a box sized by its content lays out again.** A `PictureBox`
+   whose image changes measures itself again. Outside `auto_size` its
+   measure is its requested size, the same as before, so nothing else lays
+   out. With `auto_size` its size follows the picture, the changed measure
+   marks its parent, and that branch lays out again, as any child whose
+   measure changes does ([retained layout](retained-layout.md)).
+
 ## The visible-area guarantee
 
 No content is outside its viewport unless the viewport's owner answers that

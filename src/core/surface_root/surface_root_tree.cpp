@@ -22,6 +22,8 @@
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
 #include "../image/picture_decode_queue.hpp"
+#include "../image/picture_fit.hpp"
+#include "../resources/page_files/page_file_requests.hpp"
 #include "../display/frame_plan/frame_plan.hpp"
 #include "../display/paint_list/paint_list_writer.hpp"
 #include "engines/engine_recorders.hpp"
@@ -1009,11 +1011,15 @@ struct PictureArrival final {
     std::shared_ptr<detail::DecodedPicture> picture{};
     std::shared_ptr<std::vector<std::byte>> encoded{};
     ImageRegistryLimits limits{};
+    // The box a fitted load decodes to; `fitted` says whether it applies.
+    PictureFitTarget fit{};
+    bool fitted{};
     SurfaceRoot::PngLoaded loaded{};
 
     void operator()() const {
         if (encoded) {
-            *picture = detail::decode_picture(*encoded, limits);
+            *picture = fitted ? detail::decode_fitted_picture(*encoded, limits, fit)
+                              : detail::decode_picture(*encoded, limits);
             (*encoded).clear();
         }
         ImageLoadResult result = ImageLoadResult::failure((*picture).error);
@@ -1042,7 +1048,7 @@ public:
         try {
             PictureArrival arrival{};
             arrival.root = root_;
-            arrival.picture = std::make_shared<detail::DecodedPicture>(std::move(picture));
+            arrival.picture = detail::make_library_shared<detail::DecodedPicture>(std::move(picture));
             arrival.loaded = std::move(loaded_);
             DispatchOperation operation{};
             // A closed or full dispatcher drops the picture: its window is
@@ -1067,7 +1073,7 @@ private:
 
 void SurfaceRoot::load_png_async(std::vector<std::byte> encoded, PngLoaded loaded) {
     require_root_thread("PNG asynchronous load");
-    load_png_async_for({}, false, std::move(encoded), std::move(loaded));
+    load_png_async_for({}, false, std::move(encoded), nullptr, std::move(loaded));
 }
 
 void SurfaceRoot::load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, PngLoaded loaded) {
@@ -1075,25 +1081,98 @@ void SurfaceRoot::load_png_async(const Control::Ptr& owner, std::vector<std::byt
     if (!owner) {
         throw std::invalid_argument("GUI.Forms owned load_png_async requires a control");
     }
-    load_png_async_for(owner, true, std::move(encoded), std::move(loaded));
+    load_png_async_for(owner, true, std::move(encoded), nullptr, std::move(loaded));
+}
+
+void SurfaceRoot::load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded,
+                                 const PictureFitTarget& fit, PngLoaded loaded) {
+    require_root_thread("PNG asynchronous load");
+    if (!owner) {
+        throw std::invalid_argument("GUI.Forms owned load_png_async requires a control");
+    }
+    load_png_async_for(owner, true, std::move(encoded), &fit, std::move(loaded));
 }
 
 void SurfaceRoot::load_png_async_for(std::weak_ptr<const detail::DispatchOwner> owner, const bool owned,
-                                     std::vector<std::byte> encoded, PngLoaded loaded) {
+                                     std::vector<std::byte> encoded, const PictureFitTarget* const fit,
+                                     PngLoaded loaded) {
     const ImageRegistryLimits limits = (*resources_).images().limits();
     std::unique_ptr<detail::PictureDecodeDelivery> delivery = std::make_unique<PictureToRoot>(
         dispatcher_state_, owner, owned, this, loaded);
-    if (detail::queue_picture_decode(encoded, limits, delivery)) {
+    const bool queued = fit != nullptr ? detail::queue_picture_decode(encoded, limits, *fit, delivery)
+                                       : detail::queue_picture_decode(encoded, limits, delivery);
+    if (queued) {
         return;
     }
     // No decode thread: decoded at the next turn, here.
     PictureArrival arrival{};
     arrival.root = this;
-    arrival.picture = std::make_shared<detail::DecodedPicture>();
-    arrival.encoded = std::make_shared<std::vector<std::byte>>(std::move(encoded));
+    arrival.picture = detail::make_library_shared<detail::DecodedPicture>();
+    arrival.encoded = detail::make_library_shared<std::vector<std::byte>>(std::move(encoded));
     arrival.limits = limits;
+    if (fit != nullptr) {
+        arrival.fit = *fit;
+        arrival.fitted = true;
+    }
     arrival.loaded = std::move(loaded);
     static_cast<void>(detail::post_dispatch(dispatcher_state_, std::move(owner), owned, std::move(arrival)));
+}
+
+namespace {
+
+// A page file's answer on the root's thread (request_page_file's owned
+// form): handed to the caller and nothing else. The dispatcher runs it only
+// while the root and the owner are alive and the owner is here.
+struct PageFileArrival final {
+    std::shared_ptr<PageFileAnswer> answer{};
+    SurfaceRoot::PageFileLoaded loaded{};
+
+    void operator()() const {
+        if (loaded) {
+            loaded(*answer);
+        }
+    }
+};
+
+// Posts a page file's answer from the page's main thread (or the
+// requesting one) to the root's.
+class PageFileToRoot final : public detail::PageFileDelivery {
+public:
+    PageFileToRoot(std::shared_ptr<detail::DispatcherState> state, std::weak_ptr<const detail::DispatchOwner> owner,
+                   SurfaceRoot::PageFileLoaded loaded)
+        : state_(std::move(state)), owner_(std::move(owner)), loaded_(std::move(loaded)) {}
+
+    void deliver(PageFileAnswer answer) noexcept override {
+        try {
+            PageFileArrival arrival{};
+            arrival.answer = detail::make_library_shared<PageFileAnswer>(std::move(answer));
+            arrival.loaded = std::move(loaded_);
+            DispatchOperation operation{};
+            // A closed or full dispatcher drops the answer, as a picture's.
+            static_cast<void>(detail::post_dispatch_outcome(state_, owner_, true, std::move(arrival), false, true,
+                                                            operation));
+        } catch (const std::exception&) {
+            // No room for the post: the answer is dropped, as a closed
+            // window's would be.
+        }
+    }
+
+private:
+    std::shared_ptr<detail::DispatcherState> state_;
+    std::weak_ptr<const detail::DispatchOwner> owner_;
+    SurfaceRoot::PageFileLoaded loaded_;
+};
+
+} // namespace
+
+void SurfaceRoot::request_page_file(const Control::Ptr& owner, const std::string_view path, PageFileLoaded loaded) {
+    require_root_thread("owned page file request");
+    if (!owner) {
+        throw std::invalid_argument("GUI.Forms owned request_page_file requires a control");
+    }
+    std::unique_ptr<detail::PageFileDelivery> delivery =
+        std::make_unique<PageFileToRoot>(dispatcher_state_, owner, std::move(loaded));
+    detail::request_page_file_for(path, std::move(delivery));
 }
 
 ImageLoadResult SurfaceRoot::load_bgra32_premultiplied(

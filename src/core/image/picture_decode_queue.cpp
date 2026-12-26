@@ -1,4 +1,5 @@
 #include "picture_decode_queue.hpp"
+#include "picture_fit.hpp"
 #include "png_pixels.hpp"
 #include "../threading/start_thread.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -14,9 +15,8 @@
 #include <vector>
 
 namespace gui_forms::detail {
-namespace {
 
-ImageResourceError picture_error(const image::PngPixelError error) noexcept {
+ImageResourceError picture_decode_error(const image::PngPixelError error) noexcept {
     switch (error) {
     case image::PngPixelError::none: return ImageResourceError::none;
     case image::PngPixelError::unsupported_color_profile: return ImageResourceError::unsupported_color_profile;
@@ -31,17 +31,22 @@ ImageResourceError picture_error(const image::PngPixelError error) noexcept {
     return ImageResourceError::truncated_chunk;
 }
 
-// One queued decode.
+namespace {
+
+// One queued decode; `fitted` says whether `fit` applies.
 struct PictureJob final {
     std::vector<std::byte> encoded{};
     ImageRegistryLimits limits{};
+    PictureFitTarget fit{};
+    bool fitted{};
     std::unique_ptr<PictureDecodeDelivery> delivery{};
     DecodedPicture picture{};
 };
 
 void decode_job(void* const context) noexcept {
     PictureJob& job = *static_cast<PictureJob*>(context);
-    job.picture = decode_picture(job.encoded, job.limits);
+    job.picture = job.fitted ? decode_fitted_picture(job.encoded, job.limits, job.fit)
+                             : decode_picture(job.encoded, job.limits);
     // The file is done with; its bytes go before the delivery posts.
     job.encoded = {};
 }
@@ -148,7 +153,7 @@ DecodedPicture decode_picture(const std::span<const std::byte> encoded, const Im
         result.pixels.resize(row_bytes * static_cast<std::size_t>(height));
         image::PngPixelDecoder decoder{};
         const image::PngPixelResult decoded = decoder.decode(encoded, request, result.pixels, row_bytes);
-        result.error = picture_error(decoded.error);
+        result.error = picture_decode_error(decoded.error);
         if (result.error == ImageResourceError::none && (decoded.width != width || decoded.height != height)) {
             result.error = ImageResourceError::truncated_chunk;
         }
@@ -164,11 +169,10 @@ DecodedPicture decode_picture(const std::span<const std::byte> encoded, const Im
     return result;
 }
 
-bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
-                          std::unique_ptr<PictureDecodeDelivery>& delivery) {
-    PictureJob job{};
+namespace {
+
+bool queue_job(PictureJob& job, std::vector<std::byte>& encoded, std::unique_ptr<PictureDecodeDelivery>& delivery) {
     job.encoded = std::move(encoded);
-    job.limits = limits;
     job.delivery = std::move(delivery);
     PictureQueue& queue = picture_queue();
     if (!queue.push(job)) {
@@ -178,6 +182,26 @@ bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLi
         return false;
     }
     return true;
+}
+
+} // namespace
+
+bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                          std::unique_ptr<PictureDecodeDelivery>& delivery) {
+    PictureJob job{};
+    job.limits = limits;
+    const bool queued = queue_job(job, encoded, delivery);
+    return queued;
+}
+
+bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                          const PictureFitTarget& fit, std::unique_ptr<PictureDecodeDelivery>& delivery) {
+    PictureJob job{};
+    job.limits = limits;
+    job.fit = fit;
+    job.fitted = true;
+    const bool queued = queue_job(job, encoded, delivery);
+    return queued;
 }
 
 } // namespace gui_forms::detail

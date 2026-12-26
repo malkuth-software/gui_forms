@@ -39,6 +39,44 @@ struct GUI_FORMS_API ImageMetadata final {
     std::uint64_t decoded_byte_count{};
 };
 
+// How a picture decoded for a box fills it (SurfaceRoot::load_png_async's
+// fitted form), as CSS's object-fit does and PictureBox's size modes draw.
+enum class PictureFit : std::uint8_t {
+    // The box exactly, the picture's aspect not kept (object-fit: fill;
+    // PictureBox's stretch_image).
+    stretch,
+    // The largest size inside the box at the picture's aspect, so one side
+    // meets the box and the other is at most the box's (object-fit:
+    // contain; PictureBox's zoom). The caller centres it.
+    contain,
+    // The box exactly at the picture's aspect: the picture is scaled until
+    // it covers the box, and what lies outside the box is cut away evenly
+    // on both sides (object-fit: cover).
+    cover,
+};
+
+// The device-pixel box a fitted decode fills, and how. Each side is 1 to
+// 32768 pixels and within the registry's limits.
+struct GUI_FORMS_API PictureFitTarget final {
+    std::uint32_t width{};
+    std::uint32_t height{};
+    PictureFit fit{PictureFit::contain};
+};
+
+// The device pixels a fitted decode of a `source_width` x `source_height`
+// picture into `target` arrives at: the box for stretch and cover, the
+// contained size (each side rounded, at least 1) for contain; 0 x 0 for an
+// empty source or box. A caller that reserves the box before the picture
+// arrives (its size declared, as an HTML img's width and height are) reads
+// the drawn size from this.
+struct GUI_FORMS_API PictureFitExtent final {
+    std::uint32_t width{};
+    std::uint32_t height{};
+};
+[[nodiscard]] GUI_FORMS_API PictureFitExtent fitted_picture_extent(std::uint32_t source_width,
+                                                                   std::uint32_t source_height,
+                                                                   const PictureFitTarget& target) noexcept;
+
 struct GUI_FORMS_API ImageRegistryLimits final {
     std::size_t maximum_encoded_bytes_per_image{32U * 1024U * 1024U};
     std::uint32_t maximum_width{4096};

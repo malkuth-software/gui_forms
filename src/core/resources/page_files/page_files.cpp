@@ -1,6 +1,7 @@
 #include "gui_forms/platform/page_files.hpp"
 #include "../../allocation/process_scope/process_lock.hpp"
 #include "content_arrival.hpp"
+#include "page_file_requests.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
@@ -10,8 +11,10 @@
 #include <cstdint>
 #include <cinttypes>
 #include <cstdio>
+#include <exception>
 #include <limits>
 #include <list>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <stxlib/clocks.hpp>
@@ -113,6 +116,12 @@ struct PageFileEntry final {
     EntryState state{EntryState::idle};
     HeldBytes bytes;
     std::uint32_t refusals{};
+    // Whether a plain request (request_page_file, report_unusable_page_file)
+    // waits for the file: its arrival then wakes every window.
+    bool plain_waiting{};
+    // The requesters waiting for it (request_page_file_for), answered at
+    // the arrival; only while pending.
+    std::vector<std::unique_ptr<detail::PageFileDelivery>> requesters;
 };
 
 struct PageFileTable final {
@@ -309,25 +318,79 @@ void append_form_encoded(std::string& out, std::string_view text) {
 // freed here), or, for a size below 0, a file the page will not hand over.
 // On the page's main thread, which takes the table's lock only to store the
 // bytes, then asks the program's thread to lay its windows out.
+namespace gui_forms {
+namespace {
+
+// Hands `bytes` (null when the file is unavailable) to each requester, a
+// copy each. A copy that cannot be made answers that requester unavailable.
+// On the page's main thread, outside the table's lock: the requesters only
+// post.
+void answer_requesters(std::vector<std::unique_ptr<detail::PageFileDelivery>>& requesters, const std::byte* const bytes,
+                       const std::size_t size) noexcept {
+    for (std::unique_ptr<detail::PageFileDelivery>& requester : requesters) {
+        PageFileAnswer answer{};
+        if (bytes != nullptr) {
+            try {
+                answer.bytes.assign(bytes, bytes + size);
+                answer.status = PageFileStatus::arrived;
+            } catch (const std::exception&) {
+                answer = PageFileAnswer{};
+            }
+        }
+        (*requester).deliver(std::move(answer));
+    }
+    requesters.clear();
+}
+
+} // namespace
+} // namespace gui_forms
+
 void gui_forms::detail::page_file_arrived(int id, void* data, int size) {
-    // The bytes are kept where the page put them: nothing here allocates.
+    // The bytes are kept where the page put them; only a requester's copy
+    // allocates (answer_requesters).
     gui_forms::HeldBytes held(data,
                               size >= 0 ? static_cast<std::size_t>(size) : 0U);
     gui_forms::PageFileTable& table = gui_forms::page_file_table();
     bool stored = false;
+    bool usable = false;
+    std::vector<std::unique_ptr<gui_forms::detail::PageFileDelivery>> requesters{};
+    // The requesters' copy when the entry keeps the bytes for a plain request.
+    std::vector<std::byte> shared{};
     {
         const gui_forms::detail::ProcessLock lock(table.mutex);
         gui_forms::PageFileEntry* entry = gui_forms::entry_by_id(table, static_cast<std::uint32_t>(id));
         if (entry != nullptr && (*entry).state == gui_forms::EntryState::pending) {
-            if (size >= 0 && held.data() != nullptr) {
+            requesters.swap((*entry).requesters);
+            usable = size >= 0 && held.data() != nullptr;
+            const bool kept = usable && ((*entry).plain_waiting || requesters.empty());
+            if (kept) {
+                // A plain request waits (or nobody asked by requester): the
+                // file stays for it, and every window lays out again.
+                if (!requesters.empty()) {
+                    try {
+                        shared.assign(held.data(), held.data() + held.size());
+                    } catch (const std::exception&) {
+                        usable = false;
+                    }
+                }
                 (*entry).bytes = std::move(held);
                 (*entry).state = gui_forms::EntryState::arrived;
                 stored = true;
+            } else if (usable) {
+                // Only requesters wanted it: they take it, and the entry is
+                // idle again.
+                (*entry).state = gui_forms::EntryState::idle;
             } else {
                 (*entry).state = gui_forms::EntryState::unavailable;
             }
         }
         table.changed.notify_all();
+    }
+    if (!requesters.empty()) {
+        const bool from_shared = stored;
+        const std::byte* const bytes = !usable ? nullptr : (from_shared ? shared.data() : held.data());
+        const std::size_t count = from_shared ? shared.size() : held.size();
+        gui_forms::answer_requesters(requesters, bytes, count);
     }
     if (stored) {
         gui_forms::detail::wake_for_arrived_content();
@@ -501,6 +564,7 @@ PageFileAnswer request_page_file(std::string_view path) {
             answer.status = PageFileStatus::arrived;
             entry.bytes = HeldBytes{};
             entry.state = EntryState::idle;
+            entry.plain_waiting = false;
             return answer;
         }
         case EntryState::unavailable:
@@ -513,6 +577,7 @@ PageFileAnswer request_page_file(std::string_view path) {
             started_path = entry.path.c_str();
             break;
         }
+        entry.plain_waiting = true;
         answer.status = PageFileStatus::pending;
     }
     // The path stays where it is while the entry is pending.
@@ -547,6 +612,64 @@ PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds 
     return answer;
 }
 
+namespace detail {
+
+void request_page_file_for(std::string_view path, std::unique_ptr<PageFileDelivery> delivery) {
+    if (!delivery) {
+        return;
+    }
+    PageFileAnswer answer{};
+    if (!plainly_relative(path)) {
+        (*delivery).deliver(std::move(answer));
+        return;
+    }
+#if defined(__EMSCRIPTEN__)
+    PageFileTable& table = page_file_table();
+    std::uint32_t started = 0U;
+    const char* started_path = nullptr;
+    {
+        const gui_forms::detail::ProcessLock lock(table.mutex);
+        PageFileEntry& entry = kept_entry(table, path);
+        switch (entry.state) {
+        case EntryState::arrived: {
+            // Copied for the requester; kept for a plain request that
+            // waits for it, else handed over.
+            const std::byte* const first = entry.bytes.data();
+            answer.bytes.assign(first, first + entry.bytes.size());
+            answer.status = PageFileStatus::arrived;
+            if (!entry.plain_waiting) {
+                entry.bytes = HeldBytes{};
+                entry.state = EntryState::idle;
+            }
+            break;
+        }
+        case EntryState::unavailable:
+            break;
+        case EntryState::pending:
+            entry.requesters.push_back(std::move(delivery));
+            break;
+        case EntryState::idle:
+            entry.state = EntryState::pending;
+            entry.requesters.push_back(std::move(delivery));
+            started = entry.id;
+            started_path = entry.path.c_str();
+            break;
+        }
+    }
+    // The path stays where it is while the entry is pending.
+    if (started != 0U) {
+        start_page_fetch(started, started_path, 0);
+    }
+#endif
+    // Answered now (arrived, unavailable, off the web); a requester added
+    // to the entry has been moved from, and waits for the arrival.
+    if (delivery) {
+        (*delivery).deliver(std::move(answer));
+    }
+}
+
+} // namespace detail
+
 void report_unusable_page_file(std::string_view path, std::string_view why) {
     if (!plainly_relative(path)) {
         return;
@@ -563,6 +686,8 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
         entry.refusals += entry.refusals == 0xffffffffU ? 0U : 1U;
         refusals = entry.refusals;
         window = back_off_after(refusals);
+        // Its arrival lays the windows out, as a plain request's does.
+        entry.plain_waiting = true;
         if (entry.state != EntryState::pending) {
             entry.bytes = HeldBytes{};
             entry.state = EntryState::pending;
