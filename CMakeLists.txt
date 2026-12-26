@@ -1807,6 +1807,7 @@ add_library(gui_forms_controls STATIC
     src/controls/guidance/error_glyph/error_glyph.cpp
     src/controls/guidance/error_provider/error_provider.cpp
     src/controls/guidance/help_provider/help_provider.cpp
+    src/controls/laid_text_selection/laid_text_selection.cpp
     src/controls/help/help_book/help_book.cpp
     src/controls/help/help_book_viewer/help_book_viewer.cpp
     src/controls/help/help_book_system/help_book_system.cpp

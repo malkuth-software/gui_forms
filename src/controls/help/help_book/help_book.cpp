@@ -7,7 +7,6 @@
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
-#include "../../panel/input_control_utilities.hpp"
 #include "gui_forms/anatomy.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
@@ -150,15 +149,6 @@ struct LayoutRun final {
     }
     const std::size_t kept = range.find_last_not_of(" \n\t");
     return kept == std::string_view::npos ? begin : begin + kept + 1U;
-}
-
-// How far apart two pieces' baselines may be and still share a line: the
-// layout puts a line's baselines on whole units, so any real difference is
-// at least one.
-constexpr double same_baseline_tolerance = 0.5;
-
-[[nodiscard]] bool same_baseline(double first, double second) noexcept {
-    return std::fabs(first - second) < same_baseline_tolerance;
 }
 
 // Whether byte `index` of `text` starts a code point (it is not a UTF-8
@@ -319,9 +309,7 @@ void HelpBook::show_page(HelpPageModel page, std::string_view anchor) {
     current_match_ = 0U;
     pending_reveal_ = false;
     pending_anchor_.clear();
-    selection_anchor_ = 0U;
-    selection_caret_ = 0U;
-    selecting_ = false;
+    selection_.reset();
     relayout();
     static_cast<void>(scroll_to(Point{0.0, 0.0}));
     if (!anchor.empty()) {
@@ -2015,25 +2003,9 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 marker.key.set(PartKey{"highlight", {}, piece_index});
                 paint_part(painter, *this, marker);
             }
-            if (!mode.print && selection_anchor_ != selection_caret_ && index < piece_starts_.size()) {
+            if (!mode.print) {
                 // The selected part of this piece's text.
-                const std::size_t low = std::min(selection_anchor_, selection_caret_);
-                const std::size_t high = std::max(selection_anchor_, selection_caret_);
-                const std::size_t start = piece_starts_[index];
-                const std::size_t end = start + text.size();
-                if (end > low && start < high) {
-                    const std::size_t from = std::max(low, start) - start;
-                    const std::size_t to = std::min(high, end) - start;
-                    const double before = text_width(text.substr(0U, from), piece.font);
-                    const double width = text_width(text.substr(from, to - from), piece.font);
-                    PartPaint selected{};
-                    selected.family = ControlVisualRole::selection;
-                    selected.role = PartRole::selection;
-                    selected.bounds = Rect{bounds.x + before, bounds.y, width, bounds.height};
-                    selected.states.insert(AnatomyState::selected);
-                    selected.key.set(PartKey{"text_selection", {}, piece_index});
-                    paint_part(painter, *this, selected);
-                }
+                selection_.paint_piece(painter, *this, laid_text_, index, bounds);
             }
             if (marks_matches && piece.own == no_text) {
                 // The find marks under this piece's text: its run's matches
@@ -2385,9 +2357,9 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
     const Point local = arguments.location;
     const Point offset = content_offset();
     const Point content{local.x - offset.x, local.y - offset.y};
-    if (arguments.action == PointerAction::move && selecting_) {
+    if (arguments.action == PointerAction::move && selection_.selecting()) {
         // A drag extends the selection; it repaints only.
-        set_selection(selection_anchor_, offset_at(content));
+        static_cast<void>(selection_.drag(*this, laid_text_, content));
         arguments.handled = true;
         return;
     }
@@ -2426,27 +2398,12 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
             return;
         }
         // Away from the links, bars and close box: a selection.
-        const std::size_t at = offset_at(content);
-        if (arguments.clicks >= 3U) {
-            select_line_at(at);
-        } else if (arguments.clicks == 2U) {
-            select_word_at(at);
-        } else if (has_modifier(arguments.modifiers, Modifier::shift)) {
-            set_selection(selection_anchor_, at);
-            selecting_ = true;
-        } else {
-            set_selection(at, at);
-            selecting_ = true;
-        }
-        if (selecting_) {
-            set_pointer_capture(true);
-        }
+        selection_.press(*this, laid_text_, content, arguments.clicks, arguments.modifiers);
         arguments.handled = true;
         return;
     }
-    if (arguments.action == PointerAction::up && selecting_) {
-        selecting_ = false;
-        set_pointer_capture(false);
+    if (arguments.action == PointerAction::up && selection_.selecting()) {
+        static_cast<void>(selection_.release(*this));
         arguments.handled = true;
         return;
     }
@@ -2479,51 +2436,48 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
 
 // --- Selection --------------------------------------------------------------
 
-namespace {
+std::size_t HelpBook::LaidText::selectable_piece_count() const noexcept { return (*book_).layout_.pieces.size(); }
 
-[[nodiscard]] bool selection_continuation(char c) noexcept {
-    return (static_cast<unsigned char>(c) & 0xC0U) == 0x80U;
+std::string_view HelpBook::LaidText::selectable_piece_text(std::size_t piece) const noexcept {
+    return (*book_).piece_text((*book_).layout_, piece);
 }
 
-// The start of the UTF-8 character holding byte `at` of `text`.
-[[nodiscard]] std::size_t character_start(std::string_view text, std::size_t at) noexcept {
-    std::size_t start = std::min(at, text.size());
-    while (start > 0U && start < text.size() && selection_continuation(text[start])) {
-        --start;
+SelectablePiece HelpBook::LaidText::selectable_piece(std::size_t piece) const noexcept {
+    const HelpBook& book = *book_;
+    const LaidPiece& laid = book.layout_.pieces[piece];
+    SelectablePiece described{};
+    described.bounds = laid.bounds;
+    described.baseline = laid.baseline;
+    described.group = piece < book.piece_blocks_.size() ? book.piece_blocks_[piece] : 0U;
+    described.cell = piece < book.piece_cells_.size() ? book.piece_cells_[piece] : no_selectable_cell;
+    if (described.group < book.layout_.blocks.size()) {
+        const HelpPageBlockKind kind = book.page_.blocks[book.layout_.blocks[described.group].block].kind;
+        if (kind == HelpPageBlockKind::code) {
+            described.kind = SelectableGroupKind::code;
+        } else if (kind == HelpPageBlockKind::table_row) {
+            described.kind = SelectableGroupKind::table_row;
+        }
     }
-    return start;
+    return described;
 }
 
-// The byte after the UTF-8 character that starts at `at`.
-[[nodiscard]] std::size_t next_character(std::string_view text, std::size_t at) noexcept {
-    std::size_t next = std::min(at + 1U, text.size());
-    while (next < text.size() && selection_continuation(text[next])) {
-        ++next;
+double HelpBook::LaidText::selectable_span_width(std::size_t piece, std::size_t from, std::size_t to) const {
+    const std::string_view text = selectable_piece_text(piece);
+    if (from >= to || from >= text.size()) {
+        return 0.0;
     }
-    return next;
+    return (*book_).text_width(text.substr(from, to - from), (*book_).layout_.pieces[piece].font);
 }
 
-// A byte of a word for a double click: ASCII letters, digits and '_', and
-// every byte of a non-ASCII character (a word of any script).
-[[nodiscard]] bool selection_word_byte(char c) noexcept {
-    const unsigned char byte = static_cast<unsigned char>(c);
-    return byte >= 0x80U || (byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') ||
-           (byte >= 'a' && byte <= 'z') || byte == '_';
+void HelpBook::LaidText::selectable_selection_changed(LaidTextRange, LaidTextRange) {
+    // A selection only repaints: the layout does not depend on it.
+    (*book_).invalidate(Dirty::paint);
 }
-
-} // namespace
 
 void HelpBook::index_laid_text() {
     const std::size_t count = layout_.pieces.size();
-    piece_starts_.assign(count, 0U);
     piece_blocks_.assign(count, 0U);
     piece_cells_.assign(count, no_text);
-    std::size_t offset = 0U;
-    for (std::size_t index = 0U; index < count; ++index) {
-        piece_starts_[index] = offset;
-        offset += piece_text(layout_, index).size();
-    }
-    laid_text_size_ = offset;
     for (std::size_t laid = 0U; laid < layout_.blocks.size(); ++laid) {
         const LaidBlock& block = layout_.blocks[laid];
         const std::size_t end = std::min(block.first_piece + block.piece_count, count);
@@ -2550,242 +2504,29 @@ void HelpBook::index_laid_text() {
             }
         }
     }
-    selection_anchor_ = std::min(selection_anchor_, laid_text_size_);
-    selection_caret_ = std::min(selection_caret_, laid_text_size_);
+    selection_.index(laid_text_);
 }
 
-std::size_t HelpBook::piece_at(std::size_t offset) const noexcept {
-    if (piece_starts_.empty()) {
-        return 0U;
-    }
-    const std::vector<std::size_t>::const_iterator after =
-        std::upper_bound(piece_starts_.begin(), piece_starts_.end(), offset);
-    const std::size_t index = static_cast<std::size_t>(after - piece_starts_.begin());
-    return index == 0U ? 0U : index - 1U;
-}
+void HelpBook::select_all() { selection_.select_all(laid_text_); }
 
-std::size_t HelpBook::offset_at(Point content) const {
-    const std::size_t count = std::min(layout_.pieces.size(), piece_starts_.size());
-    if (count == 0U) {
-        return 0U;
-    }
-    // The piece under the point, else the nearest: first by line, then
-    // along it.
-    std::size_t best = 0U;
-    double best_vertical = std::numeric_limits<double>::infinity();
-    double best_horizontal = std::numeric_limits<double>::infinity();
-    for (std::size_t index = 0U; index < count; ++index) {
-        const Rect& bounds = layout_.pieces[index].bounds;
-        double vertical = 0.0;
-        if (content.y < bounds.y) {
-            vertical = bounds.y - content.y;
-        } else if (content.y >= bounds.y + bounds.height) {
-            vertical = content.y - (bounds.y + bounds.height) + 0.5;
-        }
-        double horizontal = 0.0;
-        if (content.x < bounds.x) {
-            horizontal = bounds.x - content.x;
-        } else if (content.x > bounds.x + bounds.width) {
-            horizontal = content.x - (bounds.x + bounds.width);
-        }
-        if (vertical < best_vertical || (vertical == best_vertical && horizontal < best_horizontal)) {
-            best = index;
-            best_vertical = vertical;
-            best_horizontal = horizontal;
-        }
-    }
-    const LaidPiece& piece = layout_.pieces[best];
-    const std::string_view text = piece_text(layout_, best);
-    const double into = content.x - piece.bounds.x;
-    if (into <= 0.0) {
-        return piece_starts_[best];
-    }
-    if (into >= piece.bounds.width) {
-        return piece_starts_[best] + text.size();
-    }
-    // The character boundary nearest the point, character by character
-    // (a piece is one line's stretch of one run).
-    std::size_t before = 0U;
-    double before_width = 0.0;
-    while (before < text.size()) {
-        const std::size_t next = next_character(text, before);
-        const double next_width = text_width(text.substr(0U, next), piece.font);
-        if (next_width >= into) {
-            const bool nearer_next = next_width - into < into - before_width;
-            return piece_starts_[best] + (nearer_next ? next : before);
-        }
-        before = next;
-        before_width = next_width;
-    }
-    return piece_starts_[best] + text.size();
-}
+void HelpBook::clear_selection() { selection_.clear(laid_text_); }
 
-void HelpBook::set_selection(std::size_t anchor_at, std::size_t caret) {
-    const std::size_t clamped_anchor = std::min(anchor_at, laid_text_size_);
-    const std::size_t clamped_caret = std::min(caret, laid_text_size_);
-    if (clamped_anchor == selection_anchor_ && clamped_caret == selection_caret_) {
-        return;
-    }
-    selection_anchor_ = clamped_anchor;
-    selection_caret_ = clamped_caret;
-    // A selection only repaints: the layout does not depend on it.
-    invalidate(Dirty::paint);
-}
+std::string HelpBook::selected_text() const { return selection_.selected_text(laid_text_); }
 
-void HelpBook::select_all() { set_selection(0U, laid_text_size_); }
-
-void HelpBook::clear_selection() { set_selection(selection_caret_, selection_caret_); }
-
-// A word: the run of word bytes about `offset` within its piece; a click
-// on a space or a mark selects that character.
-void HelpBook::select_word_at(std::size_t offset) {
-    if (piece_starts_.empty()) {
-        return;
-    }
-    const std::size_t index = piece_at(offset);
-    const std::string_view text = piece_text(layout_, index);
-    std::size_t local = std::min(offset - piece_starts_[index], text.size());
-    if (local == text.size() && local > 0U) {
-        local = character_start(text, local - 1U);
-    }
-    if (local >= text.size() || !selection_word_byte(text[local])) {
-        const std::size_t begin = character_start(text, local);
-        const std::size_t end = begin < text.size() ? next_character(text, begin) : begin;
-        set_selection(piece_starts_[index] + begin, piece_starts_[index] + end);
-        return;
-    }
-    std::string_view before = text.substr(0U, local);
-    while (!before.empty() && selection_word_byte(before.back())) {
-        before.remove_suffix(1U);
-    }
-    const std::size_t begin = before.size();
-    std::size_t end = local;
-    while (end < text.size() && selection_word_byte(text[end])) {
-        ++end;
-    }
-    set_selection(piece_starts_[index] + begin, piece_starts_[index] + end);
-}
-
-// A line: every piece of the block on the line's baseline.
-void HelpBook::select_line_at(std::size_t offset) {
-    if (piece_starts_.empty()) {
-        return;
-    }
-    const std::size_t index = piece_at(offset);
-    const double baseline = layout_.pieces[index].baseline;
-    const std::size_t block = piece_blocks_[index];
-    std::size_t first = index;
-    while (first > 0U) {
-        const std::size_t before = first - 1U;
-        if (piece_blocks_[before] != block || !same_baseline(layout_.pieces[before].baseline, baseline)) {
-            break;
-        }
-        first = before;
-    }
-    std::size_t last = index;
-    for (std::size_t after = index + 1U; after < piece_starts_.size(); ++after) {
-        if (piece_blocks_[after] != block || !same_baseline(layout_.pieces[after].baseline, baseline)) {
-            break;
-        }
-        last = after;
-    }
-    set_selection(piece_starts_[first], piece_starts_[last] + piece_text(layout_, last).size());
-}
-
-std::string HelpBook::selected_text() const {
-    std::string text;
-    const std::size_t low = std::min(selection_anchor_, selection_caret_);
-    const std::size_t high = std::max(selection_anchor_, selection_caret_);
-    const std::size_t count = std::min(layout_.pieces.size(), piece_starts_.size());
-    if (low == high || count == 0U) {
-        return text;
-    }
-    std::size_t previous = no_text;
-    for (std::size_t index = piece_at(low); index < count; ++index) {
-        const std::string_view piece = piece_text(layout_, index);
-        const std::size_t start = piece_starts_[index];
-        const std::size_t end = start + piece.size();
-        if (start >= high) {
-            break;
-        }
-        if (end <= low) {
-            continue;
-        }
-        if (previous != no_text) {
-            // What joins two pieces: a tab per cell passed in a table row; a
-            // line break between lines of code and between table rows; a
-            // space where prose wrapped; a blank line between other blocks.
-            const std::size_t block = piece_blocks_[index];
-            const std::size_t before_block = piece_blocks_[previous];
-            const HelpPageBlockKind kind = page_.blocks[layout_.blocks[block].block].kind;
-            const HelpPageBlockKind before_kind = page_.blocks[layout_.blocks[before_block].block].kind;
-            const bool same_line = layout_.pieces[index].baseline == layout_.pieces[previous].baseline;
-            std::string_view joint{};
-            std::size_t tabs = 0U;
-            if (block == before_block) {
-                if (piece_cells_[index] != no_text && piece_cells_[previous] != no_text &&
-                    piece_cells_[index] > piece_cells_[previous]) {
-                    tabs = piece_cells_[index] - piece_cells_[previous];
-                } else if (!same_line) {
-                    joint = kind == HelpPageBlockKind::code ? std::string_view("\n") : std::string_view(" ");
-                }
-            } else if (kind == HelpPageBlockKind::table_row && before_kind == HelpPageBlockKind::table_row) {
-                joint = "\n";
-                tabs = piece_cells_[index] != no_text ? piece_cells_[index] : 0U;
-            } else {
-                joint = "\n\n";
-            }
-            if (tabs > 0U || joint.find('\n') != std::string_view::npos) {
-                while (!text.empty() && text.back() == ' ') {
-                    text.pop_back();
-                }
-            }
-            const bool spaced = joint == " " && ((!text.empty() && text.back() == ' ') ||
-                                                 (!piece.empty() && piece.front() == ' '));
-            if (!spaced) {
-                text.append(joint);
-            }
-            text.append(tabs, '\t');
-        }
-        const std::size_t from = std::max(low, start) - start;
-        const std::size_t to = std::min(high, end) - start;
-        text.append(piece.substr(from, to - from));
-        previous = index;
-    }
-    return text;
-}
-
-bool HelpBook::copy() {
-    const std::string text = selected_text();
-    if (text.empty()) {
-        return false;
-    }
+HostServices* HelpBook::host_services_of_window() const noexcept {
     Window* const host = window();
-    HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
-    if (services == nullptr) {
-        return false;
-    }
-    const HostServiceStatus written = (*services).write_clipboard_text(text);
-    return written.accepted();
+    return host != nullptr ? (*host).host_services() : nullptr;
 }
+
+bool HelpBook::copy() { return selection_.copy(host_services_of_window(), laid_text_); }
 
 void HelpBook::on_key_down(KeyEventArgs& arguments) {
     ScrollableControl::on_key_down(arguments);
     if (arguments.handled) {
         return;
     }
-    if (input_control_detail::command_modifier(arguments.modifiers) &&
-        !has_modifier(arguments.modifiers, Modifier::shift) && !has_modifier(arguments.modifiers, Modifier::alt)) {
-        if (arguments.physical_key == PhysicalKey::a) {
-            select_all();
-            arguments.handled = true;
-            return;
-        }
-        if (arguments.physical_key == PhysicalKey::c) {
-            static_cast<void>(copy());
-            arguments.handled = true;
-            return;
-        }
+    if (selection_.key_down(host_services_of_window(), laid_text_, arguments)) {
+        return;
     }
     const Rect viewport = viewport_rectangle();
     const bool shift = has_modifier(arguments.modifiers, Modifier::shift);
