@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <new>
 #include <span>
-#include <stxlib/conv.hpp>
 #include <utility>
 #include <vector>
 
@@ -25,8 +24,13 @@ PictureFitExtent fitted_picture_extent(const std::uint32_t source_width, const s
 namespace gui_forms::detail {
 namespace {
 
-// Four bytes a pixel, in both the straight decode and the fitted result.
+// Four bytes a pixel: premultiplied BGRA8 throughout.
 constexpr std::size_t pixel_bytes = 4U;
+// The largest side a fitted decode makes (registry limits bound it further).
+constexpr std::uint32_t maximum_fit_side = 32768U;
+// The bilinear weights' resolution: 8 bits a weight, so a weight product
+// fits 16 bits and the four-tap sum of a byte channel fits 32.
+constexpr std::uint32_t weight_one = 256U;
 
 // `length` scaled by `scale`, rounded, within [1, limit].
 std::uint32_t scaled_side(const std::uint32_t length, const double scale, const std::uint32_t limit) noexcept {
@@ -36,158 +40,163 @@ std::uint32_t scaled_side(const std::uint32_t length, const double scale, const 
     return side;
 }
 
-// Straight RGBA rows (`row_bytes` apart, from `first`) to packed
-// premultiplied BGRA: each colour c of alpha a becomes round(c a / 255),
-// exact in integers (255 is odd, so no half occurs). The rows fill
-// `width` x `height` pixels of `out`.
-void premultiply_rows(const std::byte* const first, const std::size_t row_bytes, const std::uint32_t width,
-                      const std::uint32_t height, std::span<std::byte> out) noexcept {
-    const std::size_t out_row = static_cast<std::size_t>(width) * pixel_bytes;
+// A premultiplied BGRA8 image held in `pixels`: `width` x `height`, rows
+// `row_bytes` apart from byte `offset`. Borrowed views of the decode and
+// of the halved copies; the vectors outlive every view of them.
+struct PixelRows final {
+    const std::byte* first{};
+    std::uint32_t width{};
+    std::uint32_t height{};
+    std::size_t row_bytes{};
+};
+
+// Halves `source` along x when `across` and along y when `down`, each
+// output pixel the rounded mean of the two (or four) it covers; an odd
+// last column or row is left out (at most one source pixel in two or more
+// a target pixel). Fills `halved` (reset to the result's size) and
+// returns its view.
+PixelRows halve(const PixelRows& source, const bool across, const bool down, std::vector<std::byte>& halved) {
+    const std::uint32_t width = across ? source.width / 2U : source.width;
+    const std::uint32_t height = down ? source.height / 2U : source.height;
+    const std::size_t row_bytes = static_cast<std::size_t>(width) * pixel_bytes;
+    // The step between the pixels averaged: one pixel (or row) across or
+    // down, none along an axis that is kept.
+    const std::size_t next_column = across ? pixel_bytes : 0U;
+    const std::size_t next_row = down ? source.row_bytes : 0U;
+    const std::size_t column_step = across ? 2U * pixel_bytes : pixel_bytes;
+    const std::size_t row_step = down ? 2U * source.row_bytes : source.row_bytes;
+    halved.resize(row_bytes * static_cast<std::size_t>(height));
     for (std::uint32_t y = 0U; y < height; ++y) {
-        const std::byte* const row = first + static_cast<std::size_t>(y) * row_bytes;
-        std::byte* const written = out.data() + static_cast<std::size_t>(y) * out_row;
+        const std::byte* const top = source.first + static_cast<std::size_t>(y) * row_step;
+        const std::byte* const bottom = top + next_row;
+        std::byte* const written = halved.data() + static_cast<std::size_t>(y) * row_bytes;
         for (std::uint32_t x = 0U; x < width; ++x) {
-            const std::size_t at = static_cast<std::size_t>(x) * pixel_bytes;
-            const std::uint32_t red = std::to_integer<std::uint32_t>(row[at]);
-            const std::uint32_t green = std::to_integer<std::uint32_t>(row[at + 1U]);
-            const std::uint32_t blue = std::to_integer<std::uint32_t>(row[at + 2U]);
-            const std::uint32_t alpha = std::to_integer<std::uint32_t>(row[at + 3U]);
-            written[at] = static_cast<std::byte>((blue * alpha + 127U) / 255U);
-            written[at + 1U] = static_cast<std::byte>((green * alpha + 127U) / 255U);
-            written[at + 2U] = static_cast<std::byte>((red * alpha + 127U) / 255U);
-            written[at + 3U] = static_cast<std::byte>(alpha);
+            const std::size_t at = static_cast<std::size_t>(x) * column_step;
+            for (std::size_t channel = 0U; channel < pixel_bytes; ++channel) {
+                const std::uint32_t sum = std::to_integer<std::uint32_t>(top[at + channel]) +
+                                          std::to_integer<std::uint32_t>(top[at + next_column + channel]) +
+                                          std::to_integer<std::uint32_t>(bottom[at + channel]) +
+                                          std::to_integer<std::uint32_t>(bottom[at + next_column + channel]);
+                // Along a kept axis each pixel was counted twice: the mean
+                // of four is still right.
+                written[static_cast<std::size_t>(x) * pixel_bytes + channel] = static_cast<std::byte>((sum + 2U) / 4U);
+            }
         }
     }
+    const PixelRows result{halved.data(), width, height, row_bytes};
+    return result;
 }
 
-// The source column (or row) each of `count` target pixels reads when a
-// side of `length` source pixels, `length` under 2, is spread or a side
-// is sampled at the nearest pixel: target k reads floor((k + 1/2) length /
-// count). Fills `index` (reset to `count`).
-void nearest_indices(const std::uint32_t length, const std::uint32_t count, std::vector<std::uint32_t>& index) {
-    index.assign(count, 0U);
+// One axis of the bilinear pass: for each of `count` target pixels, the
+// two source indices its centre lies between and the second one's 8-bit
+// weight. Target k's centre reads source position (k + 1/2) length / count
+// - 1/2, clamped to [0, length - 1].
+struct AxisTaps final {
+    std::vector<std::uint32_t> near{};
+    std::vector<std::uint32_t> far{};
+    std::vector<std::uint32_t> weight{};
+};
+
+void fill_taps(const std::uint32_t length, const std::uint32_t count, AxisTaps& taps) {
+    taps.near.assign(count, 0U);
+    taps.far.assign(count, 0U);
+    taps.weight.assign(count, 0U);
     const double step = static_cast<double>(length) / static_cast<double>(count);
     const double last = static_cast<double>(length - 1U);
     for (std::uint32_t target = 0U; target < count; ++target) {
-        const double centre = std::floor((static_cast<double>(target) + 0.5) * step);
-        index[target] = static_cast<std::uint32_t>(std::min(centre, last));
+        const double centre = std::clamp((static_cast<double>(target) + 0.5) * step - 0.5, 0.0, last);
+        const double floor = std::floor(centre);
+        const std::uint32_t near = static_cast<std::uint32_t>(floor);
+        taps.near[target] = near;
+        taps.far[target] = std::min(near + 1U, length - 1U);
+        taps.weight[target] =
+            static_cast<std::uint32_t>(std::round((centre - floor) * static_cast<double>(weight_one)));
     }
 }
 
-// The crop of `straight` (rows `row_bytes` apart) sampled at the nearest
-// pixel into `fitted`'s plan size, still straight: for a crop with a side
-// of one pixel, which a CONV field does not take.
-void sample_nearest(const std::byte* const crop, const std::size_t row_bytes, const PictureFitPlan& plan,
-                    std::span<std::byte> sampled) {
-    std::vector<std::uint32_t> columns{};
-    std::vector<std::uint32_t> rows{};
-    nearest_indices(plan.crop_width, plan.width, columns);
-    nearest_indices(plan.crop_height, plan.height, rows);
-    const std::size_t out_row = static_cast<std::size_t>(plan.width) * pixel_bytes;
-    for (std::uint32_t y = 0U; y < plan.height; ++y) {
-        const std::byte* const row = crop + static_cast<std::size_t>(rows[y]) * row_bytes;
-        std::byte* const written = sampled.data() + static_cast<std::size_t>(y) * out_row;
-        for (std::uint32_t x = 0U; x < plan.width; ++x) {
-            const std::byte* const pixel = row + static_cast<std::size_t>(columns[x]) * pixel_bytes;
-            std::copy(pixel, pixel + pixel_bytes, written + static_cast<std::size_t>(x) * pixel_bytes);
+// `source` resampled bilinearly into `out` (`width` x `height`, packed).
+// The weights are convex, so a premultiplied colour stays at most its
+// alpha. Rounded once: (sum + 2^15) >> 16.
+void bilinear(const PixelRows& source, const std::uint32_t width, const std::uint32_t height,
+              std::span<std::byte> out) {
+    AxisTaps columns{};
+    AxisTaps rows{};
+    fill_taps(source.width, width, columns);
+    fill_taps(source.height, height, rows);
+    const std::size_t out_row = static_cast<std::size_t>(width) * pixel_bytes;
+    for (std::uint32_t y = 0U; y < height; ++y) {
+        const std::byte* const top = source.first + static_cast<std::size_t>(rows.near[y]) * source.row_bytes;
+        const std::byte* const bottom = source.first + static_cast<std::size_t>(rows.far[y]) * source.row_bytes;
+        const std::uint32_t down = rows.weight[y];
+        const std::uint32_t up = weight_one - down;
+        std::byte* const written = out.data() + static_cast<std::size_t>(y) * out_row;
+        for (std::uint32_t x = 0U; x < width; ++x) {
+            const std::size_t left = static_cast<std::size_t>(columns.near[x]) * pixel_bytes;
+            const std::size_t right = static_cast<std::size_t>(columns.far[x]) * pixel_bytes;
+            const std::uint32_t across = columns.weight[x];
+            const std::uint32_t back = weight_one - across;
+            const std::uint32_t top_left = back * up;
+            const std::uint32_t top_right = across * up;
+            const std::uint32_t bottom_left = back * down;
+            const std::uint32_t bottom_right = across * down;
+            for (std::size_t channel = 0U; channel < pixel_bytes; ++channel) {
+                const std::uint32_t sum = std::to_integer<std::uint32_t>(top[left + channel]) * top_left +
+                                          std::to_integer<std::uint32_t>(top[right + channel]) * top_right +
+                                          std::to_integer<std::uint32_t>(bottom[left + channel]) * bottom_left +
+                                          std::to_integer<std::uint32_t>(bottom[right + channel]) * bottom_right;
+                written[static_cast<std::size_t>(x) * pixel_bytes + channel] =
+                    static_cast<std::byte>((sum + 32768U) >> 16U);
+            }
         }
     }
 }
 
-// The crop resampled through a CONV field (canon) into `sampled`, straight
-// RGBA of the plan's size. False when the engine refuses (no storage).
-bool sample_through_conv(std::span<const std::byte> straight, const std::size_t crop_offset,
-                         const std::size_t row_bytes, const PictureFitPlan& plan, std::span<std::byte> sampled) noexcept {
-    stxlib::OperationResult<stxlib::conv::Field> made =
-        stxlib::conv::Field::make(plan.crop_width, plan.crop_height, stxlib::conv::FieldOptions{});
-    if (made.failed()) {
-        return false;
+// `crop` taken to the plan's size: halved while an axis still reduces by
+// 2:1 or more, then one bilinear pass (or a copy, where the size already
+// matches). Fills `out` (the plan's packed pixels).
+void resample(const PixelRows& crop, const PictureFitPlan& plan, std::span<std::byte> out) {
+    std::vector<std::byte> first{};
+    std::vector<std::byte> second{};
+    PixelRows level = crop;
+    bool into_first = true;
+    for (;;) {
+        const bool across = level.width >= 2U * plan.width;
+        const bool down = level.height >= 2U * plan.height;
+        if (!across && !down) {
+            break;
+        }
+        // Two buffers in turn: the level read is never the one written.
+        level = halve(level, across, down, into_first ? first : second);
+        into_first = !into_first;
     }
-    stxlib::conv::Field field = std::move(made).take_value();
-    // Raw addresses at the engine's boundary: its views take its byte type.
-    const stxlib::u8* const crop = reinterpret_cast<const stxlib::u8*>(straight.data() + crop_offset);
-    const stxlib::conv::Rgba8Image source{stxlib::View<stxlib::u8>(crop, straight.size() - crop_offset),
-                                          plan.crop_width, plan.crop_height, row_bytes};
-    if (field.compile(source).failed()) {
-        return false;
+    if (level.width == plan.width && level.height == plan.height) {
+        const std::size_t out_row = static_cast<std::size_t>(plan.width) * pixel_bytes;
+        for (std::uint32_t y = 0U; y < plan.height; ++y) {
+            const std::byte* const row = level.first + static_cast<std::size_t>(y) * level.row_bytes;
+            std::copy(row, row + out_row, out.data() + static_cast<std::size_t>(y) * out_row);
+        }
+        return;
     }
-    stxlib::OperationResult<stxlib::conv::Workspace> workspace_made = stxlib::conv::Workspace::make();
-    if (workspace_made.failed()) {
-        return false;
-    }
-    stxlib::conv::Workspace workspace = std::move(workspace_made).take_value();
-    stxlib::u8* const out = reinterpret_cast<stxlib::u8*>(sampled.data());
-    const std::size_t out_row = static_cast<std::size_t>(plan.width) * pixel_bytes;
-    const stxlib::conv::MutableRgba8Image destination{stxlib::MutableView<stxlib::u8>(out, sampled.size()), plan.width,
-                                                      plan.height, out_row};
-    const stxlib::conv::AxisMap map{plan.width, plan.height};
-    const stxlib::conv::Region whole{0U, 0U, plan.width, plan.height};
-    const stxlib::OperationStatus transferred =
-        stxlib::conv::transfer(field, map, stxlib::conv::Mode::canon, destination, whole, workspace);
-    return !transferred.failed();
+    bilinear(level, plan.width, plan.height, out);
 }
 
-// The decode straight into premultiplied BGRA at the source's own size:
-// the fit asks for no resample.
-ImageResourceError decode_unscaled(std::span<const std::byte> encoded, const std::uint32_t width,
-                                   const std::uint32_t height, DecodedPicture& result) {
+// The decode into premultiplied BGRA at the source's own size, into
+// `pixels` (reset to it).
+ImageResourceError decode_whole(std::span<const std::byte> encoded, const std::uint32_t width,
+                                const std::uint32_t height, std::vector<std::byte>& pixels) {
     image::PngPixelRequest request{};
     request.limits = image::png_limits_for_image(width, height, encoded.size());
     request.target = {image::PixelOrder::bgra, image::PixelAlpha::premultiplied};
     request.purpose = image::PngPixelPurpose::resource;
     const std::size_t row_bytes = static_cast<std::size_t>(width) * pixel_bytes;
-    result.pixels.resize(row_bytes * static_cast<std::size_t>(height));
+    pixels.resize(row_bytes * static_cast<std::size_t>(height));
     image::PngPixelDecoder decoder{};
-    const image::PngPixelResult decoded = decoder.decode(encoded, request, result.pixels, row_bytes);
+    const image::PngPixelResult decoded = decoder.decode(encoded, request, pixels, row_bytes);
     ImageResourceError error = picture_decode_error(decoded.error);
     if (error == ImageResourceError::none && (decoded.width != width || decoded.height != height)) {
         error = ImageResourceError::truncated_chunk;
     }
     return error;
-}
-
-// The decode to straight RGBA at the source's size, then the plan's crop
-// resampled (or copied, where its size is the plan's) and premultiplied
-// into `result`.
-ImageResourceError decode_resampled(std::span<const std::byte> encoded, const std::uint32_t width,
-                                    const std::uint32_t height, const PictureFitPlan& plan, DecodedPicture& result) {
-    image::PngPixelRequest request{};
-    request.limits = image::png_limits_for_image(width, height, encoded.size());
-    request.target = {image::PixelOrder::rgba, image::PixelAlpha::straight};
-    request.purpose = image::PngPixelPurpose::resource;
-    const std::size_t row_bytes = static_cast<std::size_t>(width) * pixel_bytes;
-    std::vector<std::byte> straight(row_bytes * static_cast<std::size_t>(height));
-    {
-        image::PngPixelDecoder decoder{};
-        const image::PngPixelResult decoded = decoder.decode(encoded, request, straight, row_bytes);
-        const ImageResourceError error = picture_decode_error(decoded.error);
-        if (error != ImageResourceError::none) {
-            return error;
-        }
-        if (decoded.width != width || decoded.height != height) {
-            return ImageResourceError::truncated_chunk;
-        }
-        // The decoder's sample storage goes before the field is made.
-    }
-    const std::size_t crop_offset =
-        static_cast<std::size_t>(plan.crop_y) * row_bytes + static_cast<std::size_t>(plan.crop_x) * pixel_bytes;
-    const std::size_t out_bytes =
-        static_cast<std::size_t>(plan.width) * static_cast<std::size_t>(plan.height) * pixel_bytes;
-    result.pixels.resize(out_bytes);
-    if (plan.crop_width == plan.width && plan.crop_height == plan.height) {
-        premultiply_rows(straight.data() + crop_offset, row_bytes, plan.width, plan.height, result.pixels);
-        return ImageResourceError::none;
-    }
-    std::vector<std::byte> sampled(out_bytes);
-    if (plan.crop_width < 2U || plan.crop_height < 2U) {
-        sample_nearest(straight.data() + crop_offset, row_bytes, plan, sampled);
-    } else if (!sample_through_conv(straight, crop_offset, row_bytes, plan, sampled)) {
-        return ImageResourceError::allocation_failed;
-    }
-    straight = {};
-    const std::size_t sampled_row = static_cast<std::size_t>(plan.width) * pixel_bytes;
-    premultiply_rows(sampled.data(), sampled_row, plan.width, plan.height, result.pixels);
-    return ImageResourceError::none;
 }
 
 } // namespace
@@ -232,8 +241,8 @@ PictureFitPlan plan_picture_fit(const std::uint32_t source_width, const std::uin
 
 bool usable_fit_target(const PictureFitTarget& target, const ImageRegistryLimits& limits) noexcept {
     const std::uint64_t pixels = static_cast<std::uint64_t>(target.width) * static_cast<std::uint64_t>(target.height);
-    const bool usable = target.width >= 1U && target.height >= 1U && target.width <= stxlib::conv::max_side &&
-                        target.height <= stxlib::conv::max_side && target.width <= limits.maximum_width &&
+    const bool usable = target.width >= 1U && target.height >= 1U && target.width <= maximum_fit_side &&
+                        target.height <= maximum_fit_side && target.width <= limits.maximum_width &&
                         target.height <= limits.maximum_height && pixels <= limits.maximum_pixels &&
                         pixels * pixel_bytes <= limits.maximum_decoded_bytes_per_image;
     return usable;
@@ -257,8 +266,21 @@ DecodedPicture decode_fitted_picture(const std::span<const std::byte> encoded, c
     const bool unscaled = plan.width == width && plan.height == height && plan.crop_width == width &&
                           plan.crop_height == height;
     try {
-        result.error = unscaled ? decode_unscaled(encoded, width, height, result)
-                                : decode_resampled(encoded, width, height, plan, result);
+        if (unscaled) {
+            result.error = decode_whole(encoded, width, height, result.pixels);
+        } else {
+            std::vector<std::byte> decoded{};
+            result.error = decode_whole(encoded, width, height, decoded);
+            if (result.error == ImageResourceError::none) {
+                const std::size_t row_bytes = static_cast<std::size_t>(width) * pixel_bytes;
+                const std::size_t crop_offset = static_cast<std::size_t>(plan.crop_y) * row_bytes +
+                                                static_cast<std::size_t>(plan.crop_x) * pixel_bytes;
+                const PixelRows crop{decoded.data() + crop_offset, plan.crop_width, plan.crop_height, row_bytes};
+                result.pixels.resize(static_cast<std::size_t>(plan.width) * static_cast<std::size_t>(plan.height) *
+                                     pixel_bytes);
+                resample(crop, plan, result.pixels);
+            }
+        }
     } catch (const std::bad_alloc&) {
         result.error = ImageResourceError::allocation_failed;
     }

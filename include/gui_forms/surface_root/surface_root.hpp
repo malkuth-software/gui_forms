@@ -1957,8 +1957,9 @@ public:
     void load_png_async(std::vector<std::byte> encoded, PngLoaded loaded);
     void load_png_async(const Control::Ptr& owner, std::vector<std::byte> encoded, PngLoaded loaded);
     // The owned load, decoded to the device-pixel box `fit` names: on the
-    // pool, the file is decoded and resampled once (stxlib::conv's canon
-    // transfer, the CONV field averaged over each target pixel; it reduces
+    // pool, the file is decoded and resampled once (in integers on its
+    // premultiplied pixels: halved by pixel pairs while an axis reduces by
+    // 2:1 or more, then one bilinear pass with 8-bit weights; it reduces
     // and enlarges alike), so the image arrives at fitted_picture_extent's
     // size and a paint at that size copies it one to one instead of scaling
     // it at every paint. A picture already at that size is not resampled. A
