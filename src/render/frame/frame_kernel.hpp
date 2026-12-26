@@ -292,6 +292,15 @@ struct FrameKernelScratch;
 // aside): a map that scales both axes, and the per-kind limits above.
 [[nodiscard]] bool frame_kernel_takes(const FrameKernelInput& input) noexcept;
 
+// An image pattern's share of a pixels input, from a payload or from the
+// painter's own fill_image_pattern: its image, its tile's own size, the
+// image's pixel size (shown_width x shown_height, which resolving the image
+// checks it against) and its wrap; nothing where they are not usable (an
+// unknown wrap, a tile that is not positive and finite, a pixel size that is
+// not whole or past the blitters' extent).
+void frame_pattern_input(ImageId image, Size tile, Size source, ImagePatternWrap wrap,
+                         FrameKernelInput& input) noexcept;
+
 // Plans a pixels item's draw by the image painter (FrameKernelInput::
 // image_plan, frame_image_painter.hpp) from its source, rectangle, map and
 // kind: frame_kernel_input plans what it knows, and the generator plans

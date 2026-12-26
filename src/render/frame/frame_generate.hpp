@@ -93,6 +93,21 @@ public:
     // group or transform open) and draw into `target`.
     std::uint64_t draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
 
+    // One painter call drawn now by its kernel, outside any batch: the
+    // painter's immediate draws (a framebuffer's, a group's layer's, and
+    // those a batch's default replays), so every path blends with the one
+    // arithmetic (ADR-004). `input` is resolved as a batch item is (its
+    // image, live frame or sliced raster, held for this call alone), taken
+    // as frame_kernel_takes takes it, and drawn on the calling thread with
+    // the first worker's scratch, once per rectangle of the target's clip.
+    // False, nothing written, where no kernel takes it: the caller then
+    // draws it its own way. The target's clip rectangles are disjoint and
+    // the kinds' refusals do not depend on them, so a call drawn into the
+    // first is drawn into every one. From the generator's own thread, never
+    // while a level runs on the workers; may reserve scratch (throws on
+    // exhaustion, the rectangles not yet reached left as they were).
+    [[nodiscard]] bool draw_now(FrameKernelInput& input, const FrameTarget& target);
+
     // Where a pixels item's image is read from (the painter's registry):
     // the image painter then draws it (paint_frame_image). None: no kernel
     // takes an image.
