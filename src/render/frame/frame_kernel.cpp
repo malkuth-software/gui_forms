@@ -265,9 +265,12 @@ namespace {
 // The scratch's coverage blended in `colour` (true when blended).
 [[nodiscard]] bool blend_scratch(const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
                                  const FrameKernelScratch& scratch, const Color colour) {
+    const stx_skia::kernels::CoverageView view = scratch.coverage.view();
     stx_skia::blit::CoverageRow row{};
-    row.coverage = stx_skia::kernels::coverage_source(scratch.coverage.view());
+    row.coverage = stx_skia::kernels::coverage_source(view);
     row.colour = straight(colour);
+    // The runs the generator filled whole, blended without reading them.
+    row.full = view.full;
     const stx_skia::blit::BlitStatus status =
         stx_skia::blit::blend_coverage(target, clip, std::span<const stx_skia::blit::CoverageRow>(&row, 1U));
     return status == stx_skia::blit::BlitStatus::success;
@@ -598,6 +601,21 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     return draw_device_rect(device, input.colour, target, clip, area);
 }
 
+// A device rounded rectangle's antialiased coverage over `area`, made and
+// blended in `colour`.
+[[nodiscard]] bool draw_rrect_area(const SkRRect& shape, const Color colour, const stx_skia::blit::BlitTarget& target,
+                                   const stx_skia::blit::BlitClip& clip, const SkIRect& area,
+                                   FrameKernelScratch& scratch) {
+    const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
+    return blend_scratch(target, clip, scratch, colour);
+}
+
 // fill_rounded_rect_corners: the bounds snap, each corner held to half the
 // shorter side (in own units, then in device pixels), antialiased.
 [[nodiscard]] bool draw_rounded_rect_fill(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
@@ -616,14 +634,38 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
     SkRRect shape{};
     shape.setRectRadii(device, corners.data());
-    const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
+    // The rows clear of the corners are whole (rrect_whole_rows): blended as
+    // one colour, coverage made only for the rows above and below them,
+    // whose bytes the generator writes the same over an area cut to them.
+    const std::optional<stx_skia::blit::PixelRect> whole =
+        stx_skia::kernels::rrect_whole_rows(stx_skia::kernels::identity_map(), shape);
+    if (!whole.has_value()) {
+        return draw_rrect_area(shape, input.colour, target, clip, area, scratch);
     }
-    if (made == Generated::refused) {
+    const std::int32_t straight_top = static_cast<std::int32_t>((*whole).top);
+    const std::int32_t straight_bottom = static_cast<std::int32_t>((*whole).bottom);
+    const SkIRect above = SkIRect::MakeLTRB(area.left(), area.top(), area.right(), std::min(area.bottom(), straight_top));
+    const SkIRect below =
+        SkIRect::MakeLTRB(area.left(), std::max(area.top(), straight_bottom), area.right(), area.bottom());
+    if (!above.isEmpty() && !draw_rrect_area(shape, input.colour, target, clip, above, scratch)) {
         return false;
     }
-    return blend_scratch(target, clip, scratch, input.colour);
+    SkIRect rows = SkIRect::MakeLTRB(static_cast<std::int32_t>((*whole).left), straight_top,
+                                     static_cast<std::int32_t>((*whole).right), straight_bottom);
+    if (rows.intersect(area)) {
+        stx_skia::blit::ColourRow row{};
+        row.rect = stx_skia::blit::PixelRect{rows.left(), rows.top(), rows.right(), rows.bottom()};
+        row.colour = straight(input.colour);
+        const stx_skia::blit::BlitStatus status =
+            stx_skia::blit::blend_colour(target, clip, std::span<const stx_skia::blit::ColourRow>(&row, 1U));
+        if (status != stx_skia::blit::BlitStatus::success) {
+            return false;
+        }
+    }
+    if (!below.isEmpty() && !draw_rrect_area(shape, input.colour, target, clip, below, scratch)) {
+        return false;
+    }
+    return true;
 }
 
 // stroke_rect: the ring between the snapped outer and inner edges (the

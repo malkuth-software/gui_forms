@@ -1479,6 +1479,11 @@ public:
         // shaped clips give way to the painter (frame_kernel_takes).
         std::uint32_t shaped_clips{};
         std::shared_ptr<const ShapedClipOutline> outline{};
+        // The rectangle clips alone (`rect` before any shaped clip's bounds
+        // cut it): the clip a batch's item under a shaped clip carries
+        // beside the clip's outline (FrameKernelInput::clip), which the
+        // kernels' clip of the outline then cuts, antialiased.
+        SkRect rect_clips{};
     };
     std::vector<TextClipState> text_clips;
     std::int32_t text_clip_base{};
@@ -1549,6 +1554,7 @@ public:
         text_clips.clear();
         TextClipState base{};
         base.rect = SkRect::MakeIWH(target.imageInfo().width(), target.imageInfo().height());
+        base.rect_clips = base.rect;
         if (region != nullptr) {
             base.region_limited = true;
             base.region = *region;
@@ -1728,6 +1734,9 @@ public:
     // shrunk.
     PaintPath kernel_path{};
     detail::GradientRamp kernel_ramp{};
+    // The stops kernel_ramp was sampled from: a call with the same stops
+    // (a list of cells in one gradient) reuses the ramp.
+    std::vector<GradientStop> kernel_ramp_stops{};
     // A gradient call by the frame kernels' gradient fill: `input` holds the
     // gradient (kind, points, radii, spread) over own rectangle `rect`; its
     // stops are sampled into a ramp as a paint list samples them
@@ -2723,7 +2732,10 @@ bool SkiaRaster::Impl::kernel_draw(SkCanvas& target, frame::FrameKernelInput& in
     const double right = reach.right() * input.map_a + input.map_e;
     const double bottom = reach.bottom() * input.map_d + input.map_f;
     input.box = Rect{std::min(left, right), std::min(top, bottom), std::fabs(right - left), std::fabs(bottom - top)};
-    const SkRect& clip_rect = (*state).rect;
+    // Under a shaped clip, the rectangle clips alone: the kernels cut them
+    // by the clip's outline (or by its mask, or the composites' own rounded
+    // clip), as they do for a batch's item.
+    const SkRect& clip_rect = shaped ? (*state).rect_clips : (*state).rect;
     input.clip = Rect{static_cast<double>(clip_rect.left()), static_cast<double>(clip_rect.top()),
                       static_cast<double>(clip_rect.width()), static_cast<double>(clip_rect.height())};
     if (shaped) {
@@ -2786,7 +2798,12 @@ bool SkiaRaster::Impl::kernel_gradient(SkCanvas& target, frame::FrameKernelInput
     if (!rect.finite()) {
         return false;
     }
-    detail::sample_gradient_ramp(stops, kernel_ramp);
+    const bool same_stops = kernel_ramp_stops.size() == stops.size() &&
+                            std::equal(stops.begin(), stops.end(), kernel_ramp_stops.begin());
+    if (!same_stops) {
+        detail::sample_gradient_ramp(stops, kernel_ramp);
+        kernel_ramp_stops.assign(stops.begin(), stops.end());
+    }
     input.kind = frame::FrameRouteKind::gradient;
     input.rect = rect;
     input.stops = stops;
@@ -3475,6 +3492,9 @@ void SkiaRaster::clip_rect(Rect rect) {
             const SkRect device = (*canvas).getTotalMatrix().mapRect(to_sk_rect(rect));
             if (!(*state).rect.intersect(device)) {
                 (*state).rect.setEmpty();
+            }
+            if (!(*state).rect_clips.intersect(device)) {
+                (*state).rect_clips.setEmpty();
             }
         }
     }
@@ -5275,6 +5295,7 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     impl.text_clips.clear();
     Impl::TextClipState base{};
     base.rect = SkRect::MakeIWH(width, height);
+    base.rect_clips = base.rect;
     // The surface's matrix still turns: composites inside give way as they
     // do on the parent.
     base.transformed = turned;
