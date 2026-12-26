@@ -122,9 +122,12 @@ void ScrollableControl::reveal_autohide_bars() {
     }
     const FrameTime now = FrameClock::now();
     autohide_deadline_ = now + scroll_autohide_delay_default;
+    // Shown or hidden, the bars repaint their strips alone: they are the
+    // overlay, drawn over the content, which keeps its pixels.
     if (!bars_revealed_) {
         bars_revealed_ = true;
-        invalidate(Dirty::paint | Dirty::hit_test);
+        invalidate(Dirty::hit_test);
+        invalidate_scroll_bar_strips(viewport_rectangle_);
     }
     if (autohide_frames_.connected() || window() == nullptr) {
         return;
@@ -141,7 +144,8 @@ void ScrollableControl::hide_autohide_bars() {
         return;
     }
     bars_revealed_ = false;
-    invalidate(Dirty::paint | Dirty::hit_test);
+    invalidate(Dirty::hit_test);
+    invalidate_scroll_bar_strips(viewport_rectangle_);
 }
 
 void ScrollableControl::AutohideTick::operator()(FrameTime now) const {
@@ -528,13 +532,24 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
     }
 }
 
-// The strips the scroll bars and their corner occupy, right of and below
-// the narrower and shorter of `previous_viewport` and the current one, in
-// local coordinates (Control::invalidate clips them to the client area).
+// How far inside the viewport's right and bottom edges autohide's bars
+// paint: they stand over the viewport's edge, one bar thickness, and their
+// ink (a thumb's contact shadow; the theme states no bound on it) may reach
+// one bar thickness further. Shown bars stand outside the viewport.
+double ScrollableControl::scroll_bar_reach() const noexcept {
+    const double reach = has_scrollbars.read() ? 0.0 : 2.0 * scrollbar_thickness_;
+    return reach;
+}
+
+// The strips the scroll bars and their corner occupy: from scroll_bar_reach
+// inside the narrower and shorter of `previous_viewport` and the current one
+// to the control's right and bottom edges, in local coordinates
+// (Control::invalidate clips them to the client area).
 void ScrollableControl::invalidate_scroll_bar_strips(Rect previous_viewport) {
     const Rect bounds = committed_arranged_bounds();
-    const double right = std::min(previous_viewport.width, viewport_rectangle_.width);
-    const double bottom = std::min(previous_viewport.height, viewport_rectangle_.height);
+    const double reach = scroll_bar_reach();
+    const double right = std::max(0.0, std::min(previous_viewport.width, viewport_rectangle_.width) - reach);
+    const double bottom = std::max(0.0, std::min(previous_viewport.height, viewport_rectangle_.height) - reach);
     if (vscroll() && bounds.width > right) {
         invalidate(Rect{right, 0.0, bounds.width - right, bounds.height});
     }
@@ -627,13 +642,14 @@ void ScrollableControl::arrange(Rect final_bounds) {
     }
 }
 
-// The bars are this control's overlay paint, drawn over the viewport's
-// edge: their ink there (a thumb's contact shadow) moved with the copy. The
-// theme states no bound on that ink, so a band of one bar thickness inside
-// each bar is repainted, where it is and where the copy moved it, in local
-// coordinates (Control::invalidate clips them to the client area).
+// The bars are this control's overlay paint, drawn above its children:
+// what of them lies over the viewport moved with the copy: any bar's ink, a
+// band of one bar thickness inside the edge, and autohide's bars themselves
+// (scroll_bar_reach). That band is repainted where it is and where the copy
+// moved it, in local coordinates (Control::invalidate clips them to the
+// client area).
 void ScrollableControl::invalidate_scroll_bar_ink(const Point moved) {
-    const double margin = scrollbar_thickness_;
+    const double margin = std::max(scrollbar_thickness_, scroll_bar_reach());
     const double right = viewport_rectangle_.width;
     const double bottom = viewport_rectangle_.height;
     if (vscroll()) {
@@ -1786,6 +1802,27 @@ void ScrollableControl::paint_axis(Painter& painter,
     parts.control_type = horizontal ? std::string_view{"h_scroll_bar"} : std::string_view{"v_scroll_bar"};
     parts.item = horizontal ? std::string_view{"horizontal"} : std::string_view{"vertical"};
     scroll_bar_detail::paint_scroll_bar_parts(painter, *this, parts);
+}
+
+// The bars are drawn above the children, on every host.
+bool ScrollableControl::paints_overlay() const noexcept { return true; }
+
+// Each bar shown takes the pointer before the children beneath it: autohide's
+// stand over the viewport, and the others lie outside it.
+std::size_t ScrollableControl::overlay_hit_rectangles(
+    std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept {
+    std::size_t count = 0U;
+    const AxisGeometry horizontal = axis_geometry(ScrollOrientation::horizontal);
+    if (!horizontal.bar.empty()) {
+        into[count] = horizontal.bar;
+        ++count;
+    }
+    const AxisGeometry vertical = axis_geometry(ScrollOrientation::vertical);
+    if (!vertical.bar.empty()) {
+        into[count] = vertical.bar;
+        ++count;
+    }
+    return count;
 }
 
 void ScrollableControl::on_paint_overlay(Painter& painter, Rect) {
