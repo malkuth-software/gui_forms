@@ -662,6 +662,11 @@ private:
     // pixels.
     void compose_scrolls(NativeWindow& window, std::span<const SurfaceDeviceRect> foreign,
                          presentation::DirectGrant& grant);
+    // Where the host shows a window's raster (presents_from_raster) and the
+    // one layer is an opaque raster covering the whole surface: shows it
+    // with its scroll copies as moves and the damage, writing no surface.
+    // Empty when the compose takes the surface as before.
+    [[nodiscard]] std::optional<ComposeResult> present_raster(std::uint32_t width, std::uint32_t height);
     void gather_damage();
     void build_layers();
     [[nodiscard]] Rect cursor_rect() const noexcept;
