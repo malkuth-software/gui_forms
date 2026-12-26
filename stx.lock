@@ -130,6 +130,7 @@
 # a7081c8 takes the reviewed STXC checks, with STXlib's hand_out linked.
 # 490c17e takes STXlib 685febd1: await_end returns once the run's thread is gone (state layout 21).
 # 6531f57 is stx main (stx#37): STXlib 0cfb7dcc, main after stxlib#40 (the reservation fix, the web audio rings fix, their IC records); layout 21.
+# 3b464eb (local, the web preview) is stx main with the SIMD paths, on STXlib 54f33f83.
 [stx]
 repository = "malkuth-software/stx"
-commit = "6531f57a12766d1580e889469b73f6dbf87c0b6a"
+commit = "3b464ebebd95ac911d6f42bf3de18fabd571130e"
