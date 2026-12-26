@@ -710,9 +710,13 @@ It has two scroll settings:
   `auto_scroll_position` determine a two-axis content extent.
 - Child requested bounds stay in content coordinates and never drift as the
   view scrolls.
-- Shown scroll bars are an overlay outside the child viewport, so
-  descendants cannot paint or receive hits through them. Autohide's bars
-  stand over the viewport's edge while they show and take the hits there.
+- The bars are the control's overlay: they paint above its children,
+  within its clip, on every host (see
+  [Painting and damage](painting-and-damage.md#the-frame)). Shown bars
+  stand outside the child viewport, so descendants cannot paint or receive
+  hits there. Autohide's bars stand over the viewport's edge while they
+  show: they paint over any child there and take its hits, the pointer's
+  and touch's. Showing or hiding them repaints only their strips.
 - Scroll operations that notify report their type, orientation and old and
   new values. Programmatic `scroll_to` and `scroll_by` default to
   `notify = false`.
