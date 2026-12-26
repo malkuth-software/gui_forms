@@ -15,8 +15,10 @@
 # built with this file and these flags, cmake/Stx.cmake):
 #   -pthread             the application runs on a worker thread
 #                        (PROXY_TO_PTHREAD) and the engine's pools are threads
-#   -msimd128            WebAssembly's 128-bit SIMD; stx_skia's WebAssembly
-#                        baseline adds -msse4.1 over it on its own target
+#   -msimd128            WebAssembly's 128-bit SIMD, and the only SIMD flag:
+#                        no target passes -msse*, so no x86 intrinsic path or
+#                        Emscripten's SSE emulation is compiled (stx_skia
+#                        docs/ISA_PROFILES.md, "SIMD paths")
 #   -fwasm-exceptions    native WebAssembly exceptions (no JavaScript
 #                        exception emulation, no Asyncify)
 #   -sSUPPORT_LONGJMP=wasm  setjmp and longjmp through the same mechanism

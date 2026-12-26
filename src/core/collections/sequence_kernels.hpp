@@ -10,6 +10,14 @@
 #include <arm_neon.h>
 #elif defined(__SSE2__) || defined(_M_X64)
 #include <emmintrin.h>
+#elif defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#endif
+
+// Only the isolated kernel probes select a fixed form without a linked
+// STXlib (including the x86 probe against an ARM-only package).
+#if !defined(GUI_FORMS_SEQUENCE_STANDALONE_INTRINSICS)
+#include <stxlib/simd.hpp>
 #endif
 
 namespace stxlib::detail {
@@ -51,7 +59,8 @@ template <typename T>
     }
 }
 
-#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64)
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64) || \
+    defined(__wasm_simd128__)
 inline constexpr std::size_t sequence_native_bytes = 16;
 
 #if defined(__aarch64__) && defined(__ARM_NEON)
@@ -80,15 +89,15 @@ template <typename T>
         return vreinterpretq_u8_u64(vceqq_f64(vld1q_f64(left), vld1q_f64(right)));
     } else {
         // Byte equality is value equality for the selected integral types.
-        SequenceNative left_bytes;
-        SequenceNative right_bytes;
+        SequenceNative left_bytes{};
+        SequenceNative right_bytes{};
         std::memcpy(&left_bytes, left, sizeof(left_bytes));
         std::memcpy(&right_bytes, right, sizeof(right_bytes));
         return vceqq_u8(left_bytes, right_bytes);
     }
 }
 
-#else
+#elif defined(__SSE2__) || defined(_M_X64)
 
 using SequenceNative = __m128i;
 
@@ -121,6 +130,39 @@ template <typename T>
     }
 }
 
+#else
+
+// wasm SIMD128. Its loads and stores take any alignment.
+using SequenceNative = v128_t;
+
+template <typename T>
+[[nodiscard]] inline SequenceNative sequence_broadcast(const T value) noexcept {
+    if constexpr (sizeof(T) == 1) {
+        return wasm_i8x16_splat(std::bit_cast<std::int8_t>(value));
+    } else if constexpr (sizeof(T) == 2) {
+        return wasm_i16x8_splat(std::bit_cast<std::int16_t>(value));
+    } else if constexpr (sizeof(T) == 4) {
+        return wasm_i32x4_splat(std::bit_cast<std::int32_t>(value));
+    } else {
+        return wasm_i64x2_splat(std::bit_cast<std::int64_t>(value));
+    }
+}
+
+template <typename T>
+[[nodiscard]] inline SequenceNative sequence_compare_lanes(
+    const T* const left, const T* const right) noexcept {
+    const SequenceNative left_lanes = wasm_v128_load(left);
+    const SequenceNative right_lanes = wasm_v128_load(right);
+    if constexpr (std::is_same_v<T, float>) {
+        return wasm_f32x4_eq(left_lanes, right_lanes);
+    } else if constexpr (std::is_same_v<T, double>) {
+        return wasm_f64x2_eq(left_lanes, right_lanes);
+    } else {
+        // Byte equality is value equality for the selected integral types.
+        return wasm_i8x16_eq(left_lanes, right_lanes);
+    }
+}
+
 #endif
 
 template <typename T>
@@ -147,8 +189,10 @@ inline void sequence_fill_native(T* const data, const std::size_t count,
 [[nodiscard]] inline SequenceNative sequence_and(SequenceNative left, SequenceNative right) noexcept {
 #if defined(__aarch64__) && defined(__ARM_NEON)
     return vandq_u8(left, right);
-#else
+#elif defined(__SSE2__) || defined(_M_X64)
     return _mm_and_si128(left, right);
+#else
+    return wasm_v128_and(left, right);
 #endif
 }
 
@@ -163,8 +207,10 @@ template <typename T>
     const std::size_t bulk = count - count % batch;
 #if defined(__aarch64__) && defined(__ARM_NEON)
     SequenceNative first = vdupq_n_u8(0xff);
-#else
+#elif defined(__SSE2__) || defined(_M_X64)
     SequenceNative first = _mm_set1_epi32(-1);
+#else
+    SequenceNative first = wasm_i32x4_splat(-1);
 #endif
     SequenceNative second = first;
     SequenceNative third = first;
@@ -181,11 +227,70 @@ template <typename T>
     }
 #if defined(__aarch64__) && defined(__ARM_NEON)
     const bool interior_equal = vminvq_u8(matches) == 0xff;
-#else
+#elif defined(__SSE2__) || defined(_M_X64)
     const bool interior_equal = _mm_movemask_epi8(matches) == 0xffff;
+#else
+    const bool interior_equal = wasm_i8x16_all_true(matches);
 #endif
     const bool tail_equal = sequence_equal_portable(left + full, right + full, count - full);
     return interior_equal && tail_equal;
+}
+
+// The form sequence_fill and sequence_equal run: the hand-written 16-byte
+// blocks above (the intrinsics path), or the portable loops, which Clang
+// vectorizes on every target (the autovectorized path, the default). The
+// choice is STXlib's (stxlib::simd::select_variant, STX_SIMD_PATH), made
+// once per process; a scalar SIMD level runs the portable loops. Both
+// forms store the same elements and give the same answers.
+#if defined(GUI_FORMS_SEQUENCE_STANDALONE_INTRINSICS)
+[[nodiscard]] constexpr bool sequence_intrinsics_selected() noexcept {
+    static_assert(GUI_FORMS_SEQUENCE_STANDALONE_INTRINSICS == 0 || GUI_FORMS_SEQUENCE_STANDALONE_INTRINSICS == 1);
+    return GUI_FORMS_SEQUENCE_STANDALONE_INTRINSICS == 1;
+}
+#else
+[[nodiscard]] inline bool sequence_intrinsics_choice() noexcept {
+    stxlib::simd::Offer offer{};
+    offer.intrinsics128 = true;
+    offer.autovectorized128 = true;
+    const stxlib::simd::Variant variant = stxlib::simd::select_variant(offer);
+    return variant == stxlib::simd::Variant::intrinsics128;
+}
+
+[[nodiscard]] inline bool sequence_intrinsics_selected() noexcept {
+    static const bool selected = sequence_intrinsics_choice();
+    return selected;
+}
+#endif
+
+// Choose the reduction outside the run loop. Reject differences in the
+// first four registers before streaming the payload in 2048-byte runs.
+// The ranges may overlap. Subtract before advancing so the run bound
+// holds even near the size limit.
+template <bool Intrinsics, typename T>
+[[nodiscard]] inline bool sequence_equal_block(
+    const T* const left, const T* const right, const std::size_t count) noexcept {
+    if constexpr (Intrinsics) {
+        return sequence_equal_native(left, right, count);
+    }
+    return sequence_equal_portable(left, right, count);
+}
+
+template <bool Intrinsics, typename T>
+[[nodiscard]] inline bool sequence_equal_runs(
+    const T* const left, const T* const right, const std::size_t count) noexcept {
+    constexpr std::size_t prefix = 4 * sequence_native_bytes / sizeof(T);
+    constexpr std::size_t run = 2048 / sizeof(T);
+    if (count <= prefix) {
+        return sequence_equal_block<Intrinsics>(left, right, count);
+    }
+    if (!sequence_equal_block<Intrinsics>(left, right, prefix)) return false;
+    std::size_t offset = prefix;
+    while (count - offset >= run) {
+        if (!sequence_equal_block<Intrinsics>(left + offset, right + offset, run)) return false;
+        offset += run;
+    }
+    if (offset == count) return true;
+    return sequence_equal_block<Intrinsics>(left + offset, right + offset, count - offset);
 }
 #endif
 
@@ -211,8 +316,10 @@ constexpr void sequence_fill(T* const data, const std::size_t count,
             }
         }
 #endif
-#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64)
-        if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T)) {
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64) || \
+    defined(__wasm_simd128__)
+        if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T) &&
+            sequence_intrinsics_selected()) {
             sequence_fill_native(data, count, captured);
             return;
         }
@@ -230,30 +337,14 @@ template <typename T>
 [[nodiscard]] constexpr bool sequence_equal(
     const T* const left, const T* const right, const std::size_t count)
     noexcept(noexcept(static_cast<bool>(left[0] == right[0]))) {
-#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64)
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64) || \
+    defined(__wasm_simd128__)
     if constexpr (sequence_native_element<T>) {
         if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T)) {
-            // Reject differences in the first four registers before
-            // streaming the payload. Reduce in bounded runs thereafter so
-            // a middle mismatch costs at most one extra run of loads.
-            // offset <= count is invariant. Subtract before advancing to
-            // keep the guard valid even near the size limit.
-            constexpr std::size_t prefix = 4 * sequence_native_bytes / sizeof(T);
-            constexpr std::size_t run = 2048 / sizeof(T);
-            if (count <= prefix) {
-                return sequence_equal_native(left, right, count);
+            if (sequence_intrinsics_selected()) {
+                return sequence_equal_runs<true>(left, right, count);
             }
-            if (!sequence_equal_native(left, right, prefix)) {
-                return false;
-            }
-            std::size_t offset = prefix;
-            while (count - offset >= run) {
-                if (!sequence_equal_native(left + offset, right + offset, run)) {
-                    return false;
-                }
-                offset += run;
-            }
-            return sequence_equal_native(left + offset, right + offset, count - offset);
+            return sequence_equal_runs<false>(left, right, count);
         }
     }
 #endif

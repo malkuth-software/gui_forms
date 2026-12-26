@@ -130,6 +130,12 @@
 # a7081c8 takes the reviewed STXC checks, with STXlib's hand_out linked.
 # 490c17e takes STXlib 685febd1: await_end returns once the run's thread is gone (state layout 21).
 # 6531f57 is stx main (stx#37): STXlib 0cfb7dcc, main after stxlib#40 (the reservation fix, the web audio rings fix, their IC records); layout 21.
+# d7fecbc (claude/wasm-simd-land) installed the portable raster tables, pinned the SIMD selectors
+# and included the integer-checked STXlib reverse walks; stx#39 (e49cfd2) carries that work on
+# 6531f57 with STXlib 0c8dc675 (stxlib#49).
+# d8e6378 (claude/web-builder-integration) is e49cfd2 with the STXlib math, the NaN pass,
+# fmin and fmax, the pointer-width records, the blend rows as vectors and blend_colour, on
+# STXlib 43538d93 (the wasm32 regions and stacks).
 [stx]
 repository = "malkuth-software/stx"
-commit = "6531f57a12766d1580e889469b73f6dbf87c0b6a"
+commit = "d8e6378a820682ce9b8c863a8a74552e08ec0516"
