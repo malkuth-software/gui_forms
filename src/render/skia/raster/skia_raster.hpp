@@ -374,6 +374,11 @@ public:
     // allocated. Each draws its content directly, clipped to its bounds,
     // without its opacity or composite.
     [[nodiscard]] std::uint64_t group_refusals() const noexcept;
+    // The bytes the paint groups' isolation surfaces hold between frames:
+    // each is sized to its group's device rectangle within the damage, and
+    // end_frame lets go of one that no group of this frame needed, or that
+    // is more than twice the largest that did.
+    [[nodiscard]] std::uint64_t group_surface_bytes() const noexcept;
     // Path clips rasterised since the raster was made: each mask clip_path
     // makes (once per path, shared by the composites and Skia's draws), and
     // each path Skia's clip follows itself. A paint list's kept coverage
