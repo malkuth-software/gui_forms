@@ -111,6 +111,7 @@
 # e90adf0 is 4410262 with STXlib e6479bc, the checkpoint's own CI fixes (state layout 17).
 # 535cbdc is e90adf0 with STXlib a2b1de5, its last CI fixes.
 # f0e8199 installs the portable raster tables and pins the SIMD selectors in STXlib edd69cb4.
+# d7fecbc includes the integer-checked STXlib reverse walks.
 [stx]
 repository = "malkuth-software/stx"
-commit = "f0e81996d2054d7d4f1a80319ce749e1dfafd73e"
+commit = "d7fecbc87019fe60fac70880c260c93cbe6e6cf9"
