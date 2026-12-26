@@ -3,6 +3,7 @@
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/scrollable_control.hpp"
+#include "gui_forms/controls/laid_text_selection.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/help/help_page/help_page.hpp"
 #include "gui_forms/help/helpbook_section/helpbook_section.hpp"
@@ -113,7 +114,8 @@ struct GUI_FORMS_API HelpBookLabels final {
 // of tab-separated cells, blocks are separated by a blank line and code
 // keeps its lines. The selection is offsets into the laid text (every
 // piece's text in reading order); it only repaints, and a new page clears
-// it.
+// it. The selection is the shared LaidTextSelection piece over the book's
+// laid pieces.
 class GUI_FORMS_API HelpBook final : public ScrollableControl {
 public:
     explicit HelpBook(StableId stable_id);
@@ -164,7 +166,7 @@ public:
     // window no host services, or the host refused.
     void select_all();
     void clear_selection();
-    [[nodiscard]] bool has_selection() const noexcept { return selection_anchor_ != selection_caret_; }
+    [[nodiscard]] bool has_selection() const noexcept { return selection_.has_selection(); }
     [[nodiscard]] std::string selected_text() const;
     bool copy();
     // Topic targets shown as visited links.
@@ -458,15 +460,28 @@ private:
     void toggle_section(std::size_t section);
     void activate_stop(const FocusStop& stop);
     void reveal_rect(Rect content_rect);
-    // The selection's bookkeeping, remade with each screen layout: where each
-    // piece's text starts in the laid text, the laid block each piece is in,
-    // and its table cell (no_cell outside a table row).
+    // The selection's bookkeeping, remade with each screen layout: the laid
+    // block each piece is in and its table cell (no_cell outside a table
+    // row), then the selection's index of the laid text.
     void index_laid_text();
-    [[nodiscard]] std::size_t piece_at(std::size_t offset) const noexcept;
-    [[nodiscard]] std::size_t offset_at(Point content) const;
-    void set_selection(std::size_t anchor_at, std::size_t caret);
-    void select_word_at(std::size_t offset);
-    void select_line_at(std::size_t offset);
+    // The window's host services, where copy writes; null without a window
+    // or a host.
+    [[nodiscard]] HostServices* host_services_of_window() const noexcept;
+    // The screen layout's pieces as the selection reads them, in content
+    // coordinates: a piece's group is its laid block. Observes its book,
+    // which owns it.
+    class LaidText final : public SelectableText {
+    public:
+        explicit LaidText(HelpBook* book) noexcept : book_(book) {}
+        [[nodiscard]] std::size_t selectable_piece_count() const noexcept override;
+        [[nodiscard]] std::string_view selectable_piece_text(std::size_t piece) const noexcept override;
+        [[nodiscard]] SelectablePiece selectable_piece(std::size_t piece) const noexcept override;
+        [[nodiscard]] double selectable_span_width(std::size_t piece, std::size_t from, std::size_t to) const override;
+        void selectable_selection_changed(LaidTextRange before, LaidTextRange after) override;
+
+    private:
+        HelpBook* book_{};
+    };
 
     HelpPageModel page_{};
     // One flag per section of the page: 1 open, 0 closed.
@@ -484,15 +499,11 @@ private:
     stxlib::Optional<std::size_t> pressed_link_{};
     stxlib::Optional<std::size_t> pressed_section_{};
     stxlib::Optional<std::size_t> focused_stop_{};
-    std::vector<std::size_t> piece_starts_{};
     std::vector<std::size_t> piece_blocks_{};
     std::vector<std::size_t> piece_cells_{};
-    std::size_t laid_text_size_{};
-    // The selection as offsets into the laid text; empty when equal.
-    std::size_t selection_anchor_{};
-    std::size_t selection_caret_{};
-    // A primary press is selecting, until its release.
-    bool selecting_{};
+    // The selection over the screen layout's laid text.
+    LaidText laid_text_{this};
+    LaidTextSelection selection_{};
     // Find in page: the matches in run order, the current one, and a reveal
     // asked for before the book had its size, made at the next arrange.
     std::vector<FindMatch> matches_{};

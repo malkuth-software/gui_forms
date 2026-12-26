@@ -442,6 +442,7 @@ __ZGVZN9gui_forms13ImageMetadata*
 __ZGVZN9gui_forms13ImageRegistry*
 __ZGVZN9gui_forms13IndicatorLamp*
 __ZGVZN9gui_forms13InstrumentArc*
+__ZGVZN9gui_forms13LaidTextRange*
 __ZGVZN9gui_forms13LayoutFinding*
 __ZGVZN9gui_forms13LcdLampTiming*
 __ZGVZN9gui_forms13ListViewGroup*
@@ -615,6 +616,7 @@ __ZGVZN9gui_forms14SaveFileDialog*
 __ZGVZN9gui_forms14ScaledGroupBox*
 __ZGVZN9gui_forms14SceneZoomRange*
 __ZGVZN9gui_forms14ScrollSnapshot*
+__ZGVZN9gui_forms14SelectableText*
 __ZGVZN9gui_forms14SelectionIndex*
 __ZGVZN9gui_forms14SemanticScroll*
 __ZGVZN9gui_forms14SettingsFields*
@@ -750,6 +752,7 @@ __ZGVZN9gui_forms15RibbonTabChange*
 __ZGVZN9gui_forms15RuleDeclaration*
 __ZGVZN9gui_forms15RuleSpecificity*
 __ZGVZN9gui_forms15ScopedCondition*
+__ZGVZN9gui_forms15SelectablePiece*
 __ZGVZN9gui_forms15ShadowFrameCall*
 __ZGVZN9gui_forms15SharedPaintPath*
 __ZGVZN9gui_forms15SourceByteRange*
@@ -987,6 +990,7 @@ __ZGVZN9gui_forms17ImageAtlasAcquire*
 __ZGVZN9gui_forms17ImageResourceView*
 __ZGVZN9gui_forms17InlineStyleResult*
 __ZGVZN9gui_forms17KeyPressEventArgs*
+__ZGVZN9gui_forms17LaidTextSelection*
 __ZGVZN9gui_forms17LentImageVariants*
 __ZGVZN9gui_forms17LinkRouterOptions*
 __ZGVZN9gui_forms17ListViewItemCheck*
@@ -2486,6 +2490,7 @@ __ZGVZNK9gui_forms13ImageMetadata*
 __ZGVZNK9gui_forms13ImageRegistry*
 __ZGVZNK9gui_forms13IndicatorLamp*
 __ZGVZNK9gui_forms13InstrumentArc*
+__ZGVZNK9gui_forms13LaidTextRange*
 __ZGVZNK9gui_forms13LayoutFinding*
 __ZGVZNK9gui_forms13LcdLampTiming*
 __ZGVZNK9gui_forms13ListViewGroup*
@@ -2659,6 +2664,7 @@ __ZGVZNK9gui_forms14SaveFileDialog*
 __ZGVZNK9gui_forms14ScaledGroupBox*
 __ZGVZNK9gui_forms14SceneZoomRange*
 __ZGVZNK9gui_forms14ScrollSnapshot*
+__ZGVZNK9gui_forms14SelectableText*
 __ZGVZNK9gui_forms14SelectionIndex*
 __ZGVZNK9gui_forms14SemanticScroll*
 __ZGVZNK9gui_forms14SettingsFields*
@@ -2794,6 +2800,7 @@ __ZGVZNK9gui_forms15RibbonTabChange*
 __ZGVZNK9gui_forms15RuleDeclaration*
 __ZGVZNK9gui_forms15RuleSpecificity*
 __ZGVZNK9gui_forms15ScopedCondition*
+__ZGVZNK9gui_forms15SelectablePiece*
 __ZGVZNK9gui_forms15ShadowFrameCall*
 __ZGVZNK9gui_forms15SharedPaintPath*
 __ZGVZNK9gui_forms15SourceByteRange*
@@ -3031,6 +3038,7 @@ __ZGVZNK9gui_forms17ImageAtlasAcquire*
 __ZGVZNK9gui_forms17ImageResourceView*
 __ZGVZNK9gui_forms17InlineStyleResult*
 __ZGVZNK9gui_forms17KeyPressEventArgs*
+__ZGVZNK9gui_forms17LaidTextSelection*
 __ZGVZNK9gui_forms17LentImageVariants*
 __ZGVZNK9gui_forms17LinkRouterOptions*
 __ZGVZNK9gui_forms17ListViewItemCheck*
@@ -4794,6 +4802,7 @@ __ZN9gui_forms13ImageMetadata*
 __ZN9gui_forms13ImageRegistry*
 __ZN9gui_forms13IndicatorLamp*
 __ZN9gui_forms13InstrumentArc*
+__ZN9gui_forms13LaidTextRange*
 __ZN9gui_forms13LayoutFinding*
 __ZN9gui_forms13LcdLampTiming*
 __ZN9gui_forms13ListViewGroup*
@@ -4999,6 +5008,7 @@ __ZN9gui_forms14SaveFileDialog*
 __ZN9gui_forms14ScaledGroupBox*
 __ZN9gui_forms14SceneZoomRange*
 __ZN9gui_forms14ScrollSnapshot*
+__ZN9gui_forms14SelectableText*
 __ZN9gui_forms14SelectionIndex*
 __ZN9gui_forms14SemanticScroll*
 __ZN9gui_forms14SettingsFields*
@@ -5214,6 +5224,7 @@ __ZN9gui_forms15RibbonTabChange*
 __ZN9gui_forms15RuleDeclaration*
 __ZN9gui_forms15RuleSpecificity*
 __ZN9gui_forms15ScopedCondition*
+__ZN9gui_forms15SelectablePiece*
 __ZN9gui_forms15ShadowFrameCall*
 __ZN9gui_forms15SharedPaintPath*
 __ZN9gui_forms15SourceByteRange*
@@ -5623,6 +5634,7 @@ __ZN9gui_forms17ImageAtlasAcquire*
 __ZN9gui_forms17ImageResourceView*
 __ZN9gui_forms17InlineStyleResult*
 __ZN9gui_forms17KeyPressEventArgs*
+__ZN9gui_forms17LaidTextSelection*
 __ZN9gui_forms17LentImageVariants*
 __ZN9gui_forms17LinkRouterOptions*
 __ZN9gui_forms17ListViewItemCheck*
@@ -8886,6 +8898,7 @@ __ZNK[RO]9gui_forms13ImageMetadata*
 __ZNK[RO]9gui_forms13ImageRegistry*
 __ZNK[RO]9gui_forms13IndicatorLamp*
 __ZNK[RO]9gui_forms13InstrumentArc*
+__ZNK[RO]9gui_forms13LaidTextRange*
 __ZNK[RO]9gui_forms13LayoutFinding*
 __ZNK[RO]9gui_forms13LcdLampTiming*
 __ZNK[RO]9gui_forms13ListViewGroup*
@@ -9059,6 +9072,7 @@ __ZNK[RO]9gui_forms14SaveFileDialog*
 __ZNK[RO]9gui_forms14ScaledGroupBox*
 __ZNK[RO]9gui_forms14SceneZoomRange*
 __ZNK[RO]9gui_forms14ScrollSnapshot*
+__ZNK[RO]9gui_forms14SelectableText*
 __ZNK[RO]9gui_forms14SelectionIndex*
 __ZNK[RO]9gui_forms14SemanticScroll*
 __ZNK[RO]9gui_forms14SettingsFields*
@@ -9194,6 +9208,7 @@ __ZNK[RO]9gui_forms15RibbonTabChange*
 __ZNK[RO]9gui_forms15RuleDeclaration*
 __ZNK[RO]9gui_forms15RuleSpecificity*
 __ZNK[RO]9gui_forms15ScopedCondition*
+__ZNK[RO]9gui_forms15SelectablePiece*
 __ZNK[RO]9gui_forms15ShadowFrameCall*
 __ZNK[RO]9gui_forms15SharedPaintPath*
 __ZNK[RO]9gui_forms15SourceByteRange*
@@ -9431,6 +9446,7 @@ __ZNK[RO]9gui_forms17ImageAtlasAcquire*
 __ZNK[RO]9gui_forms17ImageResourceView*
 __ZNK[RO]9gui_forms17InlineStyleResult*
 __ZNK[RO]9gui_forms17KeyPressEventArgs*
+__ZNK[RO]9gui_forms17LaidTextSelection*
 __ZNK[RO]9gui_forms17LentImageVariants*
 __ZNK[RO]9gui_forms17LinkRouterOptions*
 __ZNK[RO]9gui_forms17ListViewItemCheck*
@@ -10930,6 +10946,7 @@ __ZN[KRO]9gui_forms13ImageMetadata*
 __ZN[KRO]9gui_forms13ImageRegistry*
 __ZN[KRO]9gui_forms13IndicatorLamp*
 __ZN[KRO]9gui_forms13InstrumentArc*
+__ZN[KRO]9gui_forms13LaidTextRange*
 __ZN[KRO]9gui_forms13LayoutFinding*
 __ZN[KRO]9gui_forms13LcdLampTiming*
 __ZN[KRO]9gui_forms13ListViewGroup*
@@ -11103,6 +11120,7 @@ __ZN[KRO]9gui_forms14SaveFileDialog*
 __ZN[KRO]9gui_forms14ScaledGroupBox*
 __ZN[KRO]9gui_forms14SceneZoomRange*
 __ZN[KRO]9gui_forms14ScrollSnapshot*
+__ZN[KRO]9gui_forms14SelectableText*
 __ZN[KRO]9gui_forms14SelectionIndex*
 __ZN[KRO]9gui_forms14SemanticScroll*
 __ZN[KRO]9gui_forms14SettingsFields*
@@ -11238,6 +11256,7 @@ __ZN[KRO]9gui_forms15RibbonTabChange*
 __ZN[KRO]9gui_forms15RuleDeclaration*
 __ZN[KRO]9gui_forms15RuleSpecificity*
 __ZN[KRO]9gui_forms15ScopedCondition*
+__ZN[KRO]9gui_forms15SelectablePiece*
 __ZN[KRO]9gui_forms15ShadowFrameCall*
 __ZN[KRO]9gui_forms15SharedPaintPath*
 __ZN[KRO]9gui_forms15SourceByteRange*
@@ -11475,6 +11494,7 @@ __ZN[KRO]9gui_forms17ImageAtlasAcquire*
 __ZN[KRO]9gui_forms17ImageResourceView*
 __ZN[KRO]9gui_forms17InlineStyleResult*
 __ZN[KRO]9gui_forms17KeyPressEventArgs*
+__ZN[KRO]9gui_forms17LaidTextSelection*
 __ZN[KRO]9gui_forms17LentImageVariants*
 __ZN[KRO]9gui_forms17LinkRouterOptions*
 __ZN[KRO]9gui_forms17ListViewItemCheck*
@@ -12974,6 +12994,7 @@ __ZT[VIST]N9gui_forms13ImageMetadata*E
 __ZT[VIST]N9gui_forms13ImageRegistry*E
 __ZT[VIST]N9gui_forms13IndicatorLamp*E
 __ZT[VIST]N9gui_forms13InstrumentArc*E
+__ZT[VIST]N9gui_forms13LaidTextRange*E
 __ZT[VIST]N9gui_forms13LayoutFinding*E
 __ZT[VIST]N9gui_forms13LcdLampTiming*E
 __ZT[VIST]N9gui_forms13ListViewGroup*E
@@ -13147,6 +13168,7 @@ __ZT[VIST]N9gui_forms14SaveFileDialog*E
 __ZT[VIST]N9gui_forms14ScaledGroupBox*E
 __ZT[VIST]N9gui_forms14SceneZoomRange*E
 __ZT[VIST]N9gui_forms14ScrollSnapshot*E
+__ZT[VIST]N9gui_forms14SelectableText*E
 __ZT[VIST]N9gui_forms14SelectionIndex*E
 __ZT[VIST]N9gui_forms14SemanticScroll*E
 __ZT[VIST]N9gui_forms14SettingsFields*E
@@ -13282,6 +13304,7 @@ __ZT[VIST]N9gui_forms15RibbonTabChange*E
 __ZT[VIST]N9gui_forms15RuleDeclaration*E
 __ZT[VIST]N9gui_forms15RuleSpecificity*E
 __ZT[VIST]N9gui_forms15ScopedCondition*E
+__ZT[VIST]N9gui_forms15SelectablePiece*E
 __ZT[VIST]N9gui_forms15ShadowFrameCall*E
 __ZT[VIST]N9gui_forms15SharedPaintPath*E
 __ZT[VIST]N9gui_forms15SourceByteRange*E
@@ -13519,6 +13542,7 @@ __ZT[VIST]N9gui_forms17ImageAtlasAcquire*E
 __ZT[VIST]N9gui_forms17ImageResourceView*E
 __ZT[VIST]N9gui_forms17InlineStyleResult*E
 __ZT[VIST]N9gui_forms17KeyPressEventArgs*E
+__ZT[VIST]N9gui_forms17LaidTextSelection*E
 __ZT[VIST]N9gui_forms17LentImageVariants*E
 __ZT[VIST]N9gui_forms17LinkRouterOptions*E
 __ZT[VIST]N9gui_forms17ListViewItemCheck*E
@@ -15018,6 +15042,7 @@ __ZT[hvc]*9gui_forms13ImageMetadata*
 __ZT[hvc]*9gui_forms13ImageRegistry*
 __ZT[hvc]*9gui_forms13IndicatorLamp*
 __ZT[hvc]*9gui_forms13InstrumentArc*
+__ZT[hvc]*9gui_forms13LaidTextRange*
 __ZT[hvc]*9gui_forms13LayoutFinding*
 __ZT[hvc]*9gui_forms13LcdLampTiming*
 __ZT[hvc]*9gui_forms13ListViewGroup*
@@ -15191,6 +15216,7 @@ __ZT[hvc]*9gui_forms14SaveFileDialog*
 __ZT[hvc]*9gui_forms14ScaledGroupBox*
 __ZT[hvc]*9gui_forms14SceneZoomRange*
 __ZT[hvc]*9gui_forms14ScrollSnapshot*
+__ZT[hvc]*9gui_forms14SelectableText*
 __ZT[hvc]*9gui_forms14SelectionIndex*
 __ZT[hvc]*9gui_forms14SemanticScroll*
 __ZT[hvc]*9gui_forms14SettingsFields*
@@ -15326,6 +15352,7 @@ __ZT[hvc]*9gui_forms15RibbonTabChange*
 __ZT[hvc]*9gui_forms15RuleDeclaration*
 __ZT[hvc]*9gui_forms15RuleSpecificity*
 __ZT[hvc]*9gui_forms15ScopedCondition*
+__ZT[hvc]*9gui_forms15SelectablePiece*
 __ZT[hvc]*9gui_forms15ShadowFrameCall*
 __ZT[hvc]*9gui_forms15SharedPaintPath*
 __ZT[hvc]*9gui_forms15SourceByteRange*
@@ -15563,6 +15590,7 @@ __ZT[hvc]*9gui_forms17ImageAtlasAcquire*
 __ZT[hvc]*9gui_forms17ImageResourceView*
 __ZT[hvc]*9gui_forms17InlineStyleResult*
 __ZT[hvc]*9gui_forms17KeyPressEventArgs*
+__ZT[hvc]*9gui_forms17LaidTextSelection*
 __ZT[hvc]*9gui_forms17LentImageVariants*
 __ZT[hvc]*9gui_forms17LinkRouterOptions*
 __ZT[hvc]*9gui_forms17ListViewItemCheck*
@@ -17062,6 +17090,7 @@ __ZZN9gui_forms13ImageMetadata*
 __ZZN9gui_forms13ImageRegistry*
 __ZZN9gui_forms13IndicatorLamp*
 __ZZN9gui_forms13InstrumentArc*
+__ZZN9gui_forms13LaidTextRange*
 __ZZN9gui_forms13LayoutFinding*
 __ZZN9gui_forms13LcdLampTiming*
 __ZZN9gui_forms13ListViewGroup*
@@ -17235,6 +17264,7 @@ __ZZN9gui_forms14SaveFileDialog*
 __ZZN9gui_forms14ScaledGroupBox*
 __ZZN9gui_forms14SceneZoomRange*
 __ZZN9gui_forms14ScrollSnapshot*
+__ZZN9gui_forms14SelectableText*
 __ZZN9gui_forms14SelectionIndex*
 __ZZN9gui_forms14SemanticScroll*
 __ZZN9gui_forms14SettingsFields*
@@ -17370,6 +17400,7 @@ __ZZN9gui_forms15RibbonTabChange*
 __ZZN9gui_forms15RuleDeclaration*
 __ZZN9gui_forms15RuleSpecificity*
 __ZZN9gui_forms15ScopedCondition*
+__ZZN9gui_forms15SelectablePiece*
 __ZZN9gui_forms15ShadowFrameCall*
 __ZZN9gui_forms15SharedPaintPath*
 __ZZN9gui_forms15SourceByteRange*
@@ -17607,6 +17638,7 @@ __ZZN9gui_forms17ImageAtlasAcquire*
 __ZZN9gui_forms17ImageResourceView*
 __ZZN9gui_forms17InlineStyleResult*
 __ZZN9gui_forms17KeyPressEventArgs*
+__ZZN9gui_forms17LaidTextSelection*
 __ZZN9gui_forms17LentImageVariants*
 __ZZN9gui_forms17LinkRouterOptions*
 __ZZN9gui_forms17ListViewItemCheck*
@@ -19106,6 +19138,7 @@ __ZZNK9gui_forms13ImageMetadata*
 __ZZNK9gui_forms13ImageRegistry*
 __ZZNK9gui_forms13IndicatorLamp*
 __ZZNK9gui_forms13InstrumentArc*
+__ZZNK9gui_forms13LaidTextRange*
 __ZZNK9gui_forms13LayoutFinding*
 __ZZNK9gui_forms13LcdLampTiming*
 __ZZNK9gui_forms13ListViewGroup*
@@ -19279,6 +19312,7 @@ __ZZNK9gui_forms14SaveFileDialog*
 __ZZNK9gui_forms14ScaledGroupBox*
 __ZZNK9gui_forms14SceneZoomRange*
 __ZZNK9gui_forms14ScrollSnapshot*
+__ZZNK9gui_forms14SelectableText*
 __ZZNK9gui_forms14SelectionIndex*
 __ZZNK9gui_forms14SemanticScroll*
 __ZZNK9gui_forms14SettingsFields*
@@ -19414,6 +19448,7 @@ __ZZNK9gui_forms15RibbonTabChange*
 __ZZNK9gui_forms15RuleDeclaration*
 __ZZNK9gui_forms15RuleSpecificity*
 __ZZNK9gui_forms15ScopedCondition*
+__ZZNK9gui_forms15SelectablePiece*
 __ZZNK9gui_forms15ShadowFrameCall*
 __ZZNK9gui_forms15SharedPaintPath*
 __ZZNK9gui_forms15SourceByteRange*
@@ -19651,6 +19686,7 @@ __ZZNK9gui_forms17ImageAtlasAcquire*
 __ZZNK9gui_forms17ImageResourceView*
 __ZZNK9gui_forms17InlineStyleResult*
 __ZZNK9gui_forms17KeyPressEventArgs*
+__ZZNK9gui_forms17LaidTextSelection*
 __ZZNK9gui_forms17LentImageVariants*
 __ZZNK9gui_forms17LinkRouterOptions*
 __ZZNK9gui_forms17ListViewItemCheck*

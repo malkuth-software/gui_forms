@@ -140,12 +140,15 @@ See Also
 HelpBookViewer : A book with navigation, search and popups.
 HelpBookSystem : A program's help, docked and opened by F1.
 MarkdownDocument : Markdown text parsed into blocks.
+LaidTextSelection : The selection the page body uses.
 
 Notes
 -----
 Tab and Shift+Tab move through the links and topic bars (past the last,
 focus leaves the book), Enter and Space follow a link or toggle a section,
 and the arrows, Page Up, Page Down, Home and End scroll.
+
+The page body's text selects with the shared `LaidTextSelection` piece.
 
 The book lays its page out again only when the page, the open sections,
 the font, the text metrics, the device scale or the wrap width change;
