@@ -43,6 +43,10 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
     browser's event loop: every step it takes is a callback. It waits on the
     record's doorbell with `Atomics.waitAsync`, or, where a browser lacks it,
     is woken by a call proxied to its thread.
+  - **One buffer.** The page is one frameless window covering the canvas,
+    so the host presents that window's raster itself (`present_from`) and
+    keeps no surface of its own; the manager composes into a surface again
+    only while something is drawn over the window.
   - **Upload at once.** On the ring the presenter applies the present's
     moves on its texture, uploads each damaged rectangle with
     `texSubImage2D` straight from a view of the shared memory (the browser's
