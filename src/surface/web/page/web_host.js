@@ -17,7 +17,7 @@
 // main thread where there is no OffscreenCanvas.
 
 addToLibrary({
-  $GFWeb__deps: ['$FS', '$IDBFS', '$PThread', '$stringToNewUTF8', '$UTF8ToString'],
+  $GFWeb__deps: ['$FS', '$IDBFS', '$PThread', '$stringToNewUTF8', '$UTF8ToString', 'pthread_self'],
   $GFWeb: {
     canvas: null,
     gl: null,
@@ -869,6 +869,18 @@ addToLibrary({
                          mallocFreeMiB: mib(v[6]), surfaceMiB: mib(v[7]), threadStackKiB: v[8] / 1024,
                          threads: Object.keys(PThread.pthreads).length, idleWorkers: PThread.unusedWorkers.length,
                          hardwareConcurrency: navigator.hardwareConcurrency || 0 };
+        // Each thread's stack: its size, and how deep it has been written
+        // (the lowest nonzero word above its low end: an upper bound, since
+        // a stack reused from freed memory may start dirty).
+        census.stacks = [];
+        for (const thread of [_pthread_self()].concat(Object.keys(PThread.pthreads).map(Number))) {
+          const high = HEAPU32[(thread + {{{ C_STRUCTS.pthread.stack }}}) >> 2];
+          const size = HEAPU32[(thread + {{{ C_STRUCTS.pthread.stack_size }}}) >> 2];
+          if (!high || !size) continue;
+          let at = (high - size) >> 2;
+          while (at < (high >> 2) && HEAPU32[at] === 0) ++at;
+          census.stacks.push({ sizeKiB: size / 1024, deepestKiB: +((high - (at << 2)) / 1024).toFixed(1) });
+        }
         if (scan) {
           const words = new Uint32Array(HEAPU8.buffer, 0, HEAPU8.length >> 2);
           const page = 16384;
