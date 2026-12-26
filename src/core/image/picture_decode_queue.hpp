@@ -58,11 +58,12 @@ public:
 // Holds a decode of `encoded` for this thread's next flush, moving it and
 // `delivery` in. With `fit`, the picture is decoded to it
 // (decode_fitted_picture) instead of at its own size. True when it is the
-// first held since the last flush: the caller then arranges the flush, at
-// its next dispatcher turn (SurfaceRoot posts it), so every picture asked
-// for in one turn, such as several files that arrived together, goes to
-// the queue as one batch and decodes side by side, not one batch behind
-// another.
+// first held since the last flush: the caller then arranges a flush (a
+// root posts one, a backstop: the end of its dispatcher turn flushes
+// first, SurfaceRoot::drain_posted_work), so every picture asked for in one
+// turn, such as several files that arrived together, goes to the queue as
+// one batch, before that turn's frame, and decodes side by side, not one
+// batch behind another.
 [[nodiscard]] bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
                                        const PictureFitTarget* fit, std::unique_ptr<PictureDecodeDelivery>& delivery);
 // Queues every decode this thread holds as one batch and returns at once.
