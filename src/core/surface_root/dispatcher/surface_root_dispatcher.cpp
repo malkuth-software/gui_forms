@@ -2,6 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../image/picture_decode_queue.hpp"
 #include "../../dispatcher/access/dispatcher_access.hpp"
 
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -206,6 +207,11 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
     state.invoked.add(result.invoked);
     state.cancelled.add(result.cancelled);
     state.faulted.add(result.faulted);
+    // The pictures this turn's work asked for (load_png_async, such as the
+    // files that arrived together) go to the decode queue now, before the
+    // frame this turn leads to; the flush posted with the first of them
+    // then finds none.
+    detail::flush_picture_decodes();
     // Explicitly cancelled work beyond this turn's snapshot does not
     // consume future dispatch capacity.
     const std::size_t removed = posts.remove_cancelled();

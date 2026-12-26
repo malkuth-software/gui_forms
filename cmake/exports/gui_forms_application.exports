@@ -284,6 +284,7 @@ __ZGVZN9gui_forms12CommandState*
 __ZGVZN9gui_forms12ContentFrame*
 __ZGVZN9gui_forms12CursorImages*
 __ZGVZN9gui_forms12CursorStatus*
+__ZGVZN9gui_forms12DamageLimits*
 __ZGVZN9gui_forms12DamageRegion*
 __ZGVZN9gui_forms12DataGridView*
 __ZGVZN9gui_forms12DeviceExtent*
@@ -458,6 +459,7 @@ __ZGVZN9gui_forms13NodeLinkCheck*
 __ZGVZN9gui_forms13NumericUpDown*
 __ZGVZN9gui_forms13OperatorFacts*
 __ZGVZN9gui_forms13PageDragStart*
+__ZGVZN9gui_forms13PageFormField*
 __ZGVZN9gui_forms13PagePlacement*
 __ZGVZN9gui_forms13PageSetChange*
 __ZGVZN9gui_forms13PageSetLimits*
@@ -586,6 +588,7 @@ __ZGVZN9gui_forms14OpenFileDialog*
 __ZGVZN9gui_forms14OverflowRecord*
 __ZGVZN9gui_forms14OverlayOptions*
 __ZGVZN9gui_forms14PageFileAnswer*
+__ZGVZN9gui_forms14PageFormAnswer*
 __ZGVZN9gui_forms14PageInvocation*
 __ZGVZN9gui_forms14PageItemWidths*
 __ZGVZN9gui_forms14PagePinRequest*
@@ -880,6 +883,8 @@ __ZGVZN9gui_forms16PartRasterPixels*
 __ZGVZN9gui_forms16PartRasterResult*
 __ZGVZN9gui_forms16PartRasterSlices*
 __ZGVZN9gui_forms16PartRecordHandle*
+__ZGVZN9gui_forms16PictureFitExtent*
+__ZGVZN9gui_forms16PictureFitTarget*
 __ZGVZN9gui_forms16PlotCustomExtent*
 __ZGVZN9gui_forms16PlotCustomSeries*
 __ZGVZN9gui_forms16PlotSankeySeries*
@@ -1209,6 +1214,7 @@ __ZGVZN9gui_forms19BlockFlowItemLayout*
 __ZGVZN9gui_forms19BlockFlowItemResult*
 __ZGVZN9gui_forms19BusinessCardRequest*
 __ZGVZN9gui_forms19CanvasTextureLayers*
+__ZGVZN9gui_forms19CompiledInlineStyle*
 __ZGVZN9gui_forms19CompositeLoadResult*
 __ZGVZN9gui_forms19CompositeStatistics*
 __ZGVZN9gui_forms19ControlDeclarations*
@@ -2011,6 +2017,7 @@ __ZGVZN9gui_forms9MenuStrip*
 __ZGVZN9gui_forms9NodeGraph*
 __ZGVZN9gui_forms9PageStrip*
 __ZGVZN9gui_forms9PaintPath*
+__ZGVZN9gui_forms9PaintQuad*
 __ZGVZN9gui_forms9PartIndex*
 __ZGVZN9gui_forms9PartPaint*
 __ZGVZN9gui_forms9PartShape*
@@ -2321,6 +2328,7 @@ __ZGVZNK9gui_forms12CommandState*
 __ZGVZNK9gui_forms12ContentFrame*
 __ZGVZNK9gui_forms12CursorImages*
 __ZGVZNK9gui_forms12CursorStatus*
+__ZGVZNK9gui_forms12DamageLimits*
 __ZGVZNK9gui_forms12DamageRegion*
 __ZGVZNK9gui_forms12DataGridView*
 __ZGVZNK9gui_forms12DeviceExtent*
@@ -2495,6 +2503,7 @@ __ZGVZNK9gui_forms13NodeLinkCheck*
 __ZGVZNK9gui_forms13NumericUpDown*
 __ZGVZNK9gui_forms13OperatorFacts*
 __ZGVZNK9gui_forms13PageDragStart*
+__ZGVZNK9gui_forms13PageFormField*
 __ZGVZNK9gui_forms13PagePlacement*
 __ZGVZNK9gui_forms13PageSetChange*
 __ZGVZNK9gui_forms13PageSetLimits*
@@ -2623,6 +2632,7 @@ __ZGVZNK9gui_forms14OpenFileDialog*
 __ZGVZNK9gui_forms14OverflowRecord*
 __ZGVZNK9gui_forms14OverlayOptions*
 __ZGVZNK9gui_forms14PageFileAnswer*
+__ZGVZNK9gui_forms14PageFormAnswer*
 __ZGVZNK9gui_forms14PageInvocation*
 __ZGVZNK9gui_forms14PageItemWidths*
 __ZGVZNK9gui_forms14PagePinRequest*
@@ -2917,6 +2927,8 @@ __ZGVZNK9gui_forms16PartRasterPixels*
 __ZGVZNK9gui_forms16PartRasterResult*
 __ZGVZNK9gui_forms16PartRasterSlices*
 __ZGVZNK9gui_forms16PartRecordHandle*
+__ZGVZNK9gui_forms16PictureFitExtent*
+__ZGVZNK9gui_forms16PictureFitTarget*
 __ZGVZNK9gui_forms16PlotCustomExtent*
 __ZGVZNK9gui_forms16PlotCustomSeries*
 __ZGVZNK9gui_forms16PlotSankeySeries*
@@ -3246,6 +3258,7 @@ __ZGVZNK9gui_forms19BlockFlowItemLayout*
 __ZGVZNK9gui_forms19BlockFlowItemResult*
 __ZGVZNK9gui_forms19BusinessCardRequest*
 __ZGVZNK9gui_forms19CanvasTextureLayers*
+__ZGVZNK9gui_forms19CompiledInlineStyle*
 __ZGVZNK9gui_forms19CompositeLoadResult*
 __ZGVZNK9gui_forms19CompositeStatistics*
 __ZGVZNK9gui_forms19ControlDeclarations*
@@ -4048,6 +4061,7 @@ __ZGVZNK9gui_forms9MenuStrip*
 __ZGVZNK9gui_forms9NodeGraph*
 __ZGVZNK9gui_forms9PageStrip*
 __ZGVZNK9gui_forms9PaintPath*
+__ZGVZNK9gui_forms9PaintQuad*
 __ZGVZNK9gui_forms9PartIndex*
 __ZGVZNK9gui_forms9PartPaint*
 __ZGVZNK9gui_forms9PartShape*
@@ -4556,6 +4570,7 @@ __ZN9gui_forms12CommandState*
 __ZN9gui_forms12ContentFrame*
 __ZN9gui_forms12CursorImages*
 __ZN9gui_forms12CursorStatus*
+__ZN9gui_forms12DamageLimits*
 __ZN9gui_forms12DamageRegion*
 __ZN9gui_forms12DataGridView*
 __ZN9gui_forms12DeviceExtent*
@@ -4796,6 +4811,7 @@ __ZN9gui_forms13NodeLinkCheck*
 __ZN9gui_forms13NumericUpDown*
 __ZN9gui_forms13OperatorFacts*
 __ZN9gui_forms13PageDragStart*
+__ZN9gui_forms13PageFormField*
 __ZN9gui_forms13PagePlacement*
 __ZN9gui_forms13PageSetChange*
 __ZN9gui_forms13PageSetLimits*
@@ -4842,6 +4858,8 @@ __ZN9gui_forms13add_recipe_emB*
 __ZN9gui_forms13add_recipe_emE*
 __ZN9gui_forms13build_profileB*
 __ZN9gui_forms13build_profileE*
+__ZN9gui_forms13damage_limitsB*
+__ZN9gui_forms13damage_limitsE*
 __ZN9gui_forms13days_in_monthB*
 __ZN9gui_forms13days_in_monthE*
 __ZN9gui_forms13default_themeB*
@@ -4954,6 +4972,7 @@ __ZN9gui_forms14OpenFileDialog*
 __ZN9gui_forms14OverflowRecord*
 __ZN9gui_forms14OverlayOptions*
 __ZN9gui_forms14PageFileAnswer*
+__ZN9gui_forms14PageFormAnswer*
 __ZN9gui_forms14PageInvocation*
 __ZN9gui_forms14PageItemWidths*
 __ZN9gui_forms14PagePinRequest*
@@ -5064,6 +5083,8 @@ __ZN9gui_forms14part_role_nameB*
 __ZN9gui_forms14part_role_nameE*
 __ZN9gui_forms14port_side_nameB*
 __ZN9gui_forms14port_side_nameE*
+__ZN9gui_forms14post_page_formB*
+__ZN9gui_forms14post_page_formE*
 __ZN9gui_forms14resolve_lengthB*
 __ZN9gui_forms14resolve_lengthE*
 __ZN9gui_forms14sha256_of_textB*
@@ -5394,6 +5415,8 @@ __ZN9gui_forms16PartRasterPixels*
 __ZN9gui_forms16PartRasterResult*
 __ZN9gui_forms16PartRasterSlices*
 __ZN9gui_forms16PartRecordHandle*
+__ZN9gui_forms16PictureFitExtent*
+__ZN9gui_forms16PictureFitTarget*
 __ZN9gui_forms16PlotCustomExtent*
 __ZN9gui_forms16PlotCustomSeries*
 __ZN9gui_forms16PlotSankeySeries*
@@ -5453,6 +5476,8 @@ __ZN9gui_forms16drag_effect_nameB*
 __ZN9gui_forms16drag_effect_nameE*
 __ZN9gui_forms16drag_end_commitsB*
 __ZN9gui_forms16drag_end_commitsE*
+__ZN9gui_forms16encode_page_formB*
+__ZN9gui_forms16encode_page_formE*
 __ZN9gui_forms16find_interactionB*
 __ZN9gui_forms16find_interactionE*
 __ZN9gui_forms16find_item_systemB*
@@ -5487,6 +5512,8 @@ __ZN9gui_forms16line_box_metricsB*
 __ZN9gui_forms16line_box_metricsE*
 __ZN9gui_forms16load_stock_iconsB*
 __ZN9gui_forms16load_stock_iconsE*
+__ZN9gui_forms16page_form_answerB*
+__ZN9gui_forms16page_form_answerE*
 __ZN9gui_forms16page_set_optionsB*
 __ZN9gui_forms16page_set_optionsE*
 __ZN9gui_forms16paint_plane_nameB*
@@ -5531,6 +5558,8 @@ __ZN9gui_forms16theme_layer_nameB*
 __ZN9gui_forms16theme_layer_nameE*
 __ZN9gui_forms16valid_paint_pathB*
 __ZN9gui_forms16valid_paint_pathE*
+__ZN9gui_forms16valid_paint_quadB*
+__ZN9gui_forms16valid_paint_quadE*
 __ZN9gui_forms16valid_scene_viewB*
 __ZN9gui_forms16valid_scene_viewE*
 __ZN9gui_forms17AbsoluteAxisInput*
@@ -5750,6 +5779,8 @@ __ZN9gui_forms17paint_path_boundsB*
 __ZN9gui_forms17paint_path_boundsE*
 __ZN9gui_forms17paint_path_lengthB*
 __ZN9gui_forms17paint_path_lengthE*
+__ZN9gui_forms17paint_quad_boundsB*
+__ZN9gui_forms17paint_quad_boundsE*
 __ZN9gui_forms17part_corner_radiiB*
 __ZN9gui_forms17part_corner_radiiE*
 __ZN9gui_forms17plain_number_textB*
@@ -5774,6 +5805,8 @@ __ZN9gui_forms17select_grid_levelB*
 __ZN9gui_forms17select_grid_levelE*
 __ZN9gui_forms17select_user_themeB*
 __ZN9gui_forms17select_user_themeE*
+__ZN9gui_forms17set_damage_limitsB*
+__ZN9gui_forms17set_damage_limitsE*
 __ZN9gui_forms17text_class_factorB*
 __ZN9gui_forms17text_class_factorE*
 __ZN9gui_forms17valid_host_localeB*
@@ -6063,6 +6096,7 @@ __ZN9gui_forms19BlockFlowItemLayout*
 __ZN9gui_forms19BlockFlowItemResult*
 __ZN9gui_forms19BusinessCardRequest*
 __ZN9gui_forms19CanvasTextureLayers*
+__ZN9gui_forms19CompiledInlineStyle*
 __ZN9gui_forms19CompositeLoadResult*
 __ZN9gui_forms19CompositeStatistics*
 __ZN9gui_forms19ControlDeclarations*
@@ -6654,6 +6688,8 @@ __ZN9gui_forms21file_dialog_name_partB*
 __ZN9gui_forms21file_dialog_name_partE*
 __ZN9gui_forms21find_dock_drop_targetB*
 __ZN9gui_forms21find_dock_drop_targetE*
+__ZN9gui_forms21fitted_picture_extentB*
+__ZN9gui_forms21fitted_picture_extentE*
 __ZN9gui_forms21graph_load_error_nameB*
 __ZN9gui_forms21graph_load_error_nameE*
 __ZN9gui_forms21grid_item_column_sizeB*
@@ -8321,6 +8357,7 @@ __ZN9gui_forms9MenuStrip*
 __ZN9gui_forms9NodeGraph*
 __ZN9gui_forms9PageStrip*
 __ZN9gui_forms9PaintPath*
+__ZN9gui_forms9PaintQuad*
 __ZN9gui_forms9PartIndex*
 __ZN9gui_forms9PartPaint*
 __ZN9gui_forms9PartShape*
@@ -8691,6 +8728,7 @@ __ZNK[RO]9gui_forms12CommandState*
 __ZNK[RO]9gui_forms12ContentFrame*
 __ZNK[RO]9gui_forms12CursorImages*
 __ZNK[RO]9gui_forms12CursorStatus*
+__ZNK[RO]9gui_forms12DamageLimits*
 __ZNK[RO]9gui_forms12DamageRegion*
 __ZNK[RO]9gui_forms12DataGridView*
 __ZNK[RO]9gui_forms12DeviceExtent*
@@ -8865,6 +8903,7 @@ __ZNK[RO]9gui_forms13NodeLinkCheck*
 __ZNK[RO]9gui_forms13NumericUpDown*
 __ZNK[RO]9gui_forms13OperatorFacts*
 __ZNK[RO]9gui_forms13PageDragStart*
+__ZNK[RO]9gui_forms13PageFormField*
 __ZNK[RO]9gui_forms13PagePlacement*
 __ZNK[RO]9gui_forms13PageSetChange*
 __ZNK[RO]9gui_forms13PageSetLimits*
@@ -8993,6 +9032,7 @@ __ZNK[RO]9gui_forms14OpenFileDialog*
 __ZNK[RO]9gui_forms14OverflowRecord*
 __ZNK[RO]9gui_forms14OverlayOptions*
 __ZNK[RO]9gui_forms14PageFileAnswer*
+__ZNK[RO]9gui_forms14PageFormAnswer*
 __ZNK[RO]9gui_forms14PageInvocation*
 __ZNK[RO]9gui_forms14PageItemWidths*
 __ZNK[RO]9gui_forms14PagePinRequest*
@@ -9287,6 +9327,8 @@ __ZNK[RO]9gui_forms16PartRasterPixels*
 __ZNK[RO]9gui_forms16PartRasterResult*
 __ZNK[RO]9gui_forms16PartRasterSlices*
 __ZNK[RO]9gui_forms16PartRecordHandle*
+__ZNK[RO]9gui_forms16PictureFitExtent*
+__ZNK[RO]9gui_forms16PictureFitTarget*
 __ZNK[RO]9gui_forms16PlotCustomExtent*
 __ZNK[RO]9gui_forms16PlotCustomSeries*
 __ZNK[RO]9gui_forms16PlotSankeySeries*
@@ -9616,6 +9658,7 @@ __ZNK[RO]9gui_forms19BlockFlowItemLayout*
 __ZNK[RO]9gui_forms19BlockFlowItemResult*
 __ZNK[RO]9gui_forms19BusinessCardRequest*
 __ZNK[RO]9gui_forms19CanvasTextureLayers*
+__ZNK[RO]9gui_forms19CompiledInlineStyle*
 __ZNK[RO]9gui_forms19CompositeLoadResult*
 __ZNK[RO]9gui_forms19CompositeStatistics*
 __ZNK[RO]9gui_forms19ControlDeclarations*
@@ -10418,6 +10461,7 @@ __ZNK[RO]9gui_forms9MenuStrip*
 __ZNK[RO]9gui_forms9NodeGraph*
 __ZNK[RO]9gui_forms9PageStrip*
 __ZNK[RO]9gui_forms9PaintPath*
+__ZNK[RO]9gui_forms9PaintQuad*
 __ZNK[RO]9gui_forms9PartIndex*
 __ZNK[RO]9gui_forms9PartPaint*
 __ZNK[RO]9gui_forms9PartShape*
@@ -10728,6 +10772,7 @@ __ZN[KRO]9gui_forms12CommandState*
 __ZN[KRO]9gui_forms12ContentFrame*
 __ZN[KRO]9gui_forms12CursorImages*
 __ZN[KRO]9gui_forms12CursorStatus*
+__ZN[KRO]9gui_forms12DamageLimits*
 __ZN[KRO]9gui_forms12DamageRegion*
 __ZN[KRO]9gui_forms12DataGridView*
 __ZN[KRO]9gui_forms12DeviceExtent*
@@ -10902,6 +10947,7 @@ __ZN[KRO]9gui_forms13NodeLinkCheck*
 __ZN[KRO]9gui_forms13NumericUpDown*
 __ZN[KRO]9gui_forms13OperatorFacts*
 __ZN[KRO]9gui_forms13PageDragStart*
+__ZN[KRO]9gui_forms13PageFormField*
 __ZN[KRO]9gui_forms13PagePlacement*
 __ZN[KRO]9gui_forms13PageSetChange*
 __ZN[KRO]9gui_forms13PageSetLimits*
@@ -11030,6 +11076,7 @@ __ZN[KRO]9gui_forms14OpenFileDialog*
 __ZN[KRO]9gui_forms14OverflowRecord*
 __ZN[KRO]9gui_forms14OverlayOptions*
 __ZN[KRO]9gui_forms14PageFileAnswer*
+__ZN[KRO]9gui_forms14PageFormAnswer*
 __ZN[KRO]9gui_forms14PageInvocation*
 __ZN[KRO]9gui_forms14PageItemWidths*
 __ZN[KRO]9gui_forms14PagePinRequest*
@@ -11324,6 +11371,8 @@ __ZN[KRO]9gui_forms16PartRasterPixels*
 __ZN[KRO]9gui_forms16PartRasterResult*
 __ZN[KRO]9gui_forms16PartRasterSlices*
 __ZN[KRO]9gui_forms16PartRecordHandle*
+__ZN[KRO]9gui_forms16PictureFitExtent*
+__ZN[KRO]9gui_forms16PictureFitTarget*
 __ZN[KRO]9gui_forms16PlotCustomExtent*
 __ZN[KRO]9gui_forms16PlotCustomSeries*
 __ZN[KRO]9gui_forms16PlotSankeySeries*
@@ -11653,6 +11702,7 @@ __ZN[KRO]9gui_forms19BlockFlowItemLayout*
 __ZN[KRO]9gui_forms19BlockFlowItemResult*
 __ZN[KRO]9gui_forms19BusinessCardRequest*
 __ZN[KRO]9gui_forms19CanvasTextureLayers*
+__ZN[KRO]9gui_forms19CompiledInlineStyle*
 __ZN[KRO]9gui_forms19CompositeLoadResult*
 __ZN[KRO]9gui_forms19CompositeStatistics*
 __ZN[KRO]9gui_forms19ControlDeclarations*
@@ -12455,6 +12505,7 @@ __ZN[KRO]9gui_forms9MenuStrip*
 __ZN[KRO]9gui_forms9NodeGraph*
 __ZN[KRO]9gui_forms9PageStrip*
 __ZN[KRO]9gui_forms9PaintPath*
+__ZN[KRO]9gui_forms9PaintQuad*
 __ZN[KRO]9gui_forms9PartIndex*
 __ZN[KRO]9gui_forms9PartPaint*
 __ZN[KRO]9gui_forms9PartShape*
@@ -12765,6 +12816,7 @@ __ZT[VIST]N9gui_forms12CommandState*E
 __ZT[VIST]N9gui_forms12ContentFrame*E
 __ZT[VIST]N9gui_forms12CursorImages*E
 __ZT[VIST]N9gui_forms12CursorStatus*E
+__ZT[VIST]N9gui_forms12DamageLimits*E
 __ZT[VIST]N9gui_forms12DamageRegion*E
 __ZT[VIST]N9gui_forms12DataGridView*E
 __ZT[VIST]N9gui_forms12DeviceExtent*E
@@ -12939,6 +12991,7 @@ __ZT[VIST]N9gui_forms13NodeLinkCheck*E
 __ZT[VIST]N9gui_forms13NumericUpDown*E
 __ZT[VIST]N9gui_forms13OperatorFacts*E
 __ZT[VIST]N9gui_forms13PageDragStart*E
+__ZT[VIST]N9gui_forms13PageFormField*E
 __ZT[VIST]N9gui_forms13PagePlacement*E
 __ZT[VIST]N9gui_forms13PageSetChange*E
 __ZT[VIST]N9gui_forms13PageSetLimits*E
@@ -13067,6 +13120,7 @@ __ZT[VIST]N9gui_forms14OpenFileDialog*E
 __ZT[VIST]N9gui_forms14OverflowRecord*E
 __ZT[VIST]N9gui_forms14OverlayOptions*E
 __ZT[VIST]N9gui_forms14PageFileAnswer*E
+__ZT[VIST]N9gui_forms14PageFormAnswer*E
 __ZT[VIST]N9gui_forms14PageInvocation*E
 __ZT[VIST]N9gui_forms14PageItemWidths*E
 __ZT[VIST]N9gui_forms14PagePinRequest*E
@@ -13361,6 +13415,8 @@ __ZT[VIST]N9gui_forms16PartRasterPixels*E
 __ZT[VIST]N9gui_forms16PartRasterResult*E
 __ZT[VIST]N9gui_forms16PartRasterSlices*E
 __ZT[VIST]N9gui_forms16PartRecordHandle*E
+__ZT[VIST]N9gui_forms16PictureFitExtent*E
+__ZT[VIST]N9gui_forms16PictureFitTarget*E
 __ZT[VIST]N9gui_forms16PlotCustomExtent*E
 __ZT[VIST]N9gui_forms16PlotCustomSeries*E
 __ZT[VIST]N9gui_forms16PlotSankeySeries*E
@@ -13690,6 +13746,7 @@ __ZT[VIST]N9gui_forms19BlockFlowItemLayout*E
 __ZT[VIST]N9gui_forms19BlockFlowItemResult*E
 __ZT[VIST]N9gui_forms19BusinessCardRequest*E
 __ZT[VIST]N9gui_forms19CanvasTextureLayers*E
+__ZT[VIST]N9gui_forms19CompiledInlineStyle*E
 __ZT[VIST]N9gui_forms19CompositeLoadResult*E
 __ZT[VIST]N9gui_forms19CompositeStatistics*E
 __ZT[VIST]N9gui_forms19ControlDeclarations*E
@@ -14492,6 +14549,7 @@ __ZT[VIST]N9gui_forms9MenuStrip*E
 __ZT[VIST]N9gui_forms9NodeGraph*E
 __ZT[VIST]N9gui_forms9PageStrip*E
 __ZT[VIST]N9gui_forms9PaintPath*E
+__ZT[VIST]N9gui_forms9PaintQuad*E
 __ZT[VIST]N9gui_forms9PartIndex*E
 __ZT[VIST]N9gui_forms9PartPaint*E
 __ZT[VIST]N9gui_forms9PartShape*E
@@ -14802,6 +14860,7 @@ __ZT[hvc]*9gui_forms12CommandState*
 __ZT[hvc]*9gui_forms12ContentFrame*
 __ZT[hvc]*9gui_forms12CursorImages*
 __ZT[hvc]*9gui_forms12CursorStatus*
+__ZT[hvc]*9gui_forms12DamageLimits*
 __ZT[hvc]*9gui_forms12DamageRegion*
 __ZT[hvc]*9gui_forms12DataGridView*
 __ZT[hvc]*9gui_forms12DeviceExtent*
@@ -14976,6 +15035,7 @@ __ZT[hvc]*9gui_forms13NodeLinkCheck*
 __ZT[hvc]*9gui_forms13NumericUpDown*
 __ZT[hvc]*9gui_forms13OperatorFacts*
 __ZT[hvc]*9gui_forms13PageDragStart*
+__ZT[hvc]*9gui_forms13PageFormField*
 __ZT[hvc]*9gui_forms13PagePlacement*
 __ZT[hvc]*9gui_forms13PageSetChange*
 __ZT[hvc]*9gui_forms13PageSetLimits*
@@ -15104,6 +15164,7 @@ __ZT[hvc]*9gui_forms14OpenFileDialog*
 __ZT[hvc]*9gui_forms14OverflowRecord*
 __ZT[hvc]*9gui_forms14OverlayOptions*
 __ZT[hvc]*9gui_forms14PageFileAnswer*
+__ZT[hvc]*9gui_forms14PageFormAnswer*
 __ZT[hvc]*9gui_forms14PageInvocation*
 __ZT[hvc]*9gui_forms14PageItemWidths*
 __ZT[hvc]*9gui_forms14PagePinRequest*
@@ -15398,6 +15459,8 @@ __ZT[hvc]*9gui_forms16PartRasterPixels*
 __ZT[hvc]*9gui_forms16PartRasterResult*
 __ZT[hvc]*9gui_forms16PartRasterSlices*
 __ZT[hvc]*9gui_forms16PartRecordHandle*
+__ZT[hvc]*9gui_forms16PictureFitExtent*
+__ZT[hvc]*9gui_forms16PictureFitTarget*
 __ZT[hvc]*9gui_forms16PlotCustomExtent*
 __ZT[hvc]*9gui_forms16PlotCustomSeries*
 __ZT[hvc]*9gui_forms16PlotSankeySeries*
@@ -15727,6 +15790,7 @@ __ZT[hvc]*9gui_forms19BlockFlowItemLayout*
 __ZT[hvc]*9gui_forms19BlockFlowItemResult*
 __ZT[hvc]*9gui_forms19BusinessCardRequest*
 __ZT[hvc]*9gui_forms19CanvasTextureLayers*
+__ZT[hvc]*9gui_forms19CompiledInlineStyle*
 __ZT[hvc]*9gui_forms19CompositeLoadResult*
 __ZT[hvc]*9gui_forms19CompositeStatistics*
 __ZT[hvc]*9gui_forms19ControlDeclarations*
@@ -16529,6 +16593,7 @@ __ZT[hvc]*9gui_forms9MenuStrip*
 __ZT[hvc]*9gui_forms9NodeGraph*
 __ZT[hvc]*9gui_forms9PageStrip*
 __ZT[hvc]*9gui_forms9PaintPath*
+__ZT[hvc]*9gui_forms9PaintQuad*
 __ZT[hvc]*9gui_forms9PartIndex*
 __ZT[hvc]*9gui_forms9PartPaint*
 __ZT[hvc]*9gui_forms9PartShape*
@@ -16839,6 +16904,7 @@ __ZZN9gui_forms12CommandState*
 __ZZN9gui_forms12ContentFrame*
 __ZZN9gui_forms12CursorImages*
 __ZZN9gui_forms12CursorStatus*
+__ZZN9gui_forms12DamageLimits*
 __ZZN9gui_forms12DamageRegion*
 __ZZN9gui_forms12DataGridView*
 __ZZN9gui_forms12DeviceExtent*
@@ -17013,6 +17079,7 @@ __ZZN9gui_forms13NodeLinkCheck*
 __ZZN9gui_forms13NumericUpDown*
 __ZZN9gui_forms13OperatorFacts*
 __ZZN9gui_forms13PageDragStart*
+__ZZN9gui_forms13PageFormField*
 __ZZN9gui_forms13PagePlacement*
 __ZZN9gui_forms13PageSetChange*
 __ZZN9gui_forms13PageSetLimits*
@@ -17141,6 +17208,7 @@ __ZZN9gui_forms14OpenFileDialog*
 __ZZN9gui_forms14OverflowRecord*
 __ZZN9gui_forms14OverlayOptions*
 __ZZN9gui_forms14PageFileAnswer*
+__ZZN9gui_forms14PageFormAnswer*
 __ZZN9gui_forms14PageInvocation*
 __ZZN9gui_forms14PageItemWidths*
 __ZZN9gui_forms14PagePinRequest*
@@ -17435,6 +17503,8 @@ __ZZN9gui_forms16PartRasterPixels*
 __ZZN9gui_forms16PartRasterResult*
 __ZZN9gui_forms16PartRasterSlices*
 __ZZN9gui_forms16PartRecordHandle*
+__ZZN9gui_forms16PictureFitExtent*
+__ZZN9gui_forms16PictureFitTarget*
 __ZZN9gui_forms16PlotCustomExtent*
 __ZZN9gui_forms16PlotCustomSeries*
 __ZZN9gui_forms16PlotSankeySeries*
@@ -17764,6 +17834,7 @@ __ZZN9gui_forms19BlockFlowItemLayout*
 __ZZN9gui_forms19BlockFlowItemResult*
 __ZZN9gui_forms19BusinessCardRequest*
 __ZZN9gui_forms19CanvasTextureLayers*
+__ZZN9gui_forms19CompiledInlineStyle*
 __ZZN9gui_forms19CompositeLoadResult*
 __ZZN9gui_forms19CompositeStatistics*
 __ZZN9gui_forms19ControlDeclarations*
@@ -18566,6 +18637,7 @@ __ZZN9gui_forms9MenuStrip*
 __ZZN9gui_forms9NodeGraph*
 __ZZN9gui_forms9PageStrip*
 __ZZN9gui_forms9PaintPath*
+__ZZN9gui_forms9PaintQuad*
 __ZZN9gui_forms9PartIndex*
 __ZZN9gui_forms9PartPaint*
 __ZZN9gui_forms9PartShape*
@@ -18876,6 +18948,7 @@ __ZZNK9gui_forms12CommandState*
 __ZZNK9gui_forms12ContentFrame*
 __ZZNK9gui_forms12CursorImages*
 __ZZNK9gui_forms12CursorStatus*
+__ZZNK9gui_forms12DamageLimits*
 __ZZNK9gui_forms12DamageRegion*
 __ZZNK9gui_forms12DataGridView*
 __ZZNK9gui_forms12DeviceExtent*
@@ -19050,6 +19123,7 @@ __ZZNK9gui_forms13NodeLinkCheck*
 __ZZNK9gui_forms13NumericUpDown*
 __ZZNK9gui_forms13OperatorFacts*
 __ZZNK9gui_forms13PageDragStart*
+__ZZNK9gui_forms13PageFormField*
 __ZZNK9gui_forms13PagePlacement*
 __ZZNK9gui_forms13PageSetChange*
 __ZZNK9gui_forms13PageSetLimits*
@@ -19178,6 +19252,7 @@ __ZZNK9gui_forms14OpenFileDialog*
 __ZZNK9gui_forms14OverflowRecord*
 __ZZNK9gui_forms14OverlayOptions*
 __ZZNK9gui_forms14PageFileAnswer*
+__ZZNK9gui_forms14PageFormAnswer*
 __ZZNK9gui_forms14PageInvocation*
 __ZZNK9gui_forms14PageItemWidths*
 __ZZNK9gui_forms14PagePinRequest*
@@ -19472,6 +19547,8 @@ __ZZNK9gui_forms16PartRasterPixels*
 __ZZNK9gui_forms16PartRasterResult*
 __ZZNK9gui_forms16PartRasterSlices*
 __ZZNK9gui_forms16PartRecordHandle*
+__ZZNK9gui_forms16PictureFitExtent*
+__ZZNK9gui_forms16PictureFitTarget*
 __ZZNK9gui_forms16PlotCustomExtent*
 __ZZNK9gui_forms16PlotCustomSeries*
 __ZZNK9gui_forms16PlotSankeySeries*
@@ -19801,6 +19878,7 @@ __ZZNK9gui_forms19BlockFlowItemLayout*
 __ZZNK9gui_forms19BlockFlowItemResult*
 __ZZNK9gui_forms19BusinessCardRequest*
 __ZZNK9gui_forms19CanvasTextureLayers*
+__ZZNK9gui_forms19CompiledInlineStyle*
 __ZZNK9gui_forms19CompositeLoadResult*
 __ZZNK9gui_forms19CompositeStatistics*
 __ZZNK9gui_forms19ControlDeclarations*
@@ -20603,6 +20681,7 @@ __ZZNK9gui_forms9MenuStrip*
 __ZZNK9gui_forms9NodeGraph*
 __ZZNK9gui_forms9PageStrip*
 __ZZNK9gui_forms9PaintPath*
+__ZZNK9gui_forms9PaintQuad*
 __ZZNK9gui_forms9PartIndex*
 __ZZNK9gui_forms9PartPaint*
 __ZZNK9gui_forms9PartShape*
