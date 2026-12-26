@@ -14,6 +14,8 @@
 #include <wasm_simd128.h>
 #endif
 
+#include <stxlib/simd.hpp>
+
 namespace stxlib::detail {
 
 template <typename T>
@@ -229,6 +231,36 @@ template <typename T>
     const bool tail_equal = sequence_equal_portable(left + full, right + full, count - full);
     return interior_equal && tail_equal;
 }
+
+// The form sequence_fill and sequence_equal run: the hand-written 16-byte
+// blocks above (the intrinsics path), or the portable loops, which Clang
+// vectorizes on every target (the autovectorized path, the default). The
+// choice is STXlib's (stxlib::simd::select_variant, STX_SIMD_PATH), made
+// once per process; a scalar SIMD level runs the portable loops. Both
+// forms store the same elements and give the same answers.
+[[nodiscard]] inline bool sequence_intrinsics_choice() noexcept {
+    stxlib::simd::Offer offer{};
+    offer.intrinsics128 = true;
+    offer.autovectorized128 = true;
+    const stxlib::simd::Variant variant = stxlib::simd::select_variant(offer);
+    return variant == stxlib::simd::Variant::intrinsics128;
+}
+
+[[nodiscard]] inline bool sequence_intrinsics_selected() noexcept {
+    static const bool selected = sequence_intrinsics_choice();
+    return selected;
+}
+
+// One block of sequence_equal in the form the caller resolved.
+template <typename T>
+[[nodiscard]] inline bool sequence_equal_block(
+    const T* const left, const T* const right, const std::size_t count,
+    const bool intrinsics) noexcept {
+    if (intrinsics) {
+        return sequence_equal_native(left, right, count);
+    }
+    return sequence_equal_portable(left, right, count);
+}
 #endif
 
 // Writes count live objects. The value may refer to an element of data.
@@ -255,7 +287,8 @@ constexpr void sequence_fill(T* const data, const std::size_t count,
 #endif
 #if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64) || \
     defined(__wasm_simd128__)
-        if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T)) {
+        if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T) &&
+            sequence_intrinsics_selected()) {
             sequence_fill_native(data, count, captured);
             return;
         }
@@ -284,20 +317,21 @@ template <typename T>
             // keep the guard valid even near the size limit.
             constexpr std::size_t prefix = 4 * sequence_native_bytes / sizeof(T);
             constexpr std::size_t run = 2048 / sizeof(T);
+            const bool intrinsics = sequence_intrinsics_selected();
             if (count <= prefix) {
-                return sequence_equal_native(left, right, count);
+                return sequence_equal_block(left, right, count, intrinsics);
             }
-            if (!sequence_equal_native(left, right, prefix)) {
+            if (!sequence_equal_block(left, right, prefix, intrinsics)) {
                 return false;
             }
             std::size_t offset = prefix;
             while (count - offset >= run) {
-                if (!sequence_equal_native(left + offset, right + offset, run)) {
+                if (!sequence_equal_block(left + offset, right + offset, run, intrinsics)) {
                     return false;
                 }
                 offset += run;
             }
-            return sequence_equal_native(left + offset, right + offset, count - offset);
+            return sequence_equal_block(left + offset, right + offset, count - offset, intrinsics);
         }
     }
 #endif
