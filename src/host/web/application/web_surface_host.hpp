@@ -90,6 +90,11 @@ namespace gui_forms::host::web_detail {
 // nothing while the presenter has not started (it reads the record then).
 void ring_presenter() noexcept;
 
+// A memory census for a test (gfMemory): out[0..8] are the linear memory's
+// size, the break, the static data's end, dlmalloc's arena, mapped bytes,
+// bytes in use and free, the surface's bytes and a thread's default stack.
+void web_memory_census(double* out) noexcept;
+
 // Notes that the page posted an input record (the frame-record ring's
 // input_at): the first since the last present is kept.
 void note_web_input() noexcept;

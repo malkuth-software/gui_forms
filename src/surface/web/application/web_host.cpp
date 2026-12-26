@@ -27,8 +27,14 @@
 #include <emscripten/emscripten.h>
 #include <emscripten/eventloop.h>
 #include <emscripten/proxying.h>
+#include <emscripten/heap.h>
 #include <emscripten/threading.h>
+#include <malloc.h>
 #include <pthread.h>
+#include <unistd.h>
+
+// The linker's end of the static data and the main stack.
+extern "C" char __heap_base;
 #endif
 
 namespace gui_forms::host::web_detail {
@@ -111,6 +117,32 @@ void ring_presenter() noexcept {
         static_cast<void>(
             emscripten_proxy_async(emscripten_proxy_get_system_queue(), target, &presenter_doorbell, nullptr));
     }
+#endif
+}
+
+void web_memory_census(double* out) noexcept {
+#if defined(__EMSCRIPTEN__)
+    // Linear memory and its break; dlmalloc's own statistics (C code, and
+    // what malloc serves; STXlib takes its regions from the break beside
+    // it); the surface; the stack a thread gets by default.
+    const struct mallinfo info = mallinfo();
+    pthread_attr_t attributes;
+    std::size_t stack = 0U;
+    if (pthread_attr_init(&attributes) == 0) {
+        static_cast<void>(pthread_attr_getstacksize(&attributes, &stack));
+        static_cast<void>(pthread_attr_destroy(&attributes));
+    }
+    out[0] = static_cast<double>(emscripten_get_heap_size());
+    out[1] = static_cast<double>(reinterpret_cast<std::uintptr_t>(sbrk(0)));
+    out[2] = static_cast<double>(reinterpret_cast<std::uintptr_t>(&__heap_base));
+    out[3] = static_cast<double>(static_cast<unsigned int>(info.arena));
+    out[4] = static_cast<double>(static_cast<unsigned int>(info.hblkhd));
+    out[5] = static_cast<double>(static_cast<unsigned int>(info.uordblks));
+    out[6] = static_cast<double>(static_cast<unsigned int>(info.fordblks));
+    out[7] = static_cast<double>(present_record.width) * static_cast<double>(present_record.height) * 4.0;
+    out[8] = static_cast<double>(stack);
+#else
+    static_cast<void>(out);
 #endif
 }
 

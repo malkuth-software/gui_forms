@@ -17,7 +17,7 @@
 // main thread where there is no OffscreenCanvas.
 
 addToLibrary({
-  $GFWeb__deps: ['$FS', '$IDBFS', '$stringToNewUTF8', '$UTF8ToString'],
+  $GFWeb__deps: ['$FS', '$IDBFS', '$PThread', '$stringToNewUTF8', '$UTF8ToString'],
   $GFWeb: {
     canvas: null,
     gl: null,
@@ -853,6 +853,40 @@ addToLibrary({
         for (let index = 0; index < names.length; ++index) stats[names[index]] = HEAPF64[first + index];
         return stats;
       };
+      // A memory census: the linear memory (which never shrinks, so its size
+      // is the high-water mark), the break, the static data, dlmalloc's
+      // statistics, the threads, and, with `scan`, the 64 KiB pages above the
+      // static data that hold any nonzero byte (an upper bound of what is
+      // live: STXlib zeroes what it reserves and decommits), per 64 MiB.
+      window.gfMemory = (scan) => {
+        const out = _malloc(9 * 8);
+        _gf_web_memory_census(out);
+        const v = Array.from(HEAPF64.subarray(out >> 3, (out >> 3) + 9));
+        _free(out);
+        const mib = (x) => +(x / 1048576).toFixed(1);
+        const census = { heapMiB: mib(v[0]), breakMiB: mib(v[1]), staticMiB: mib(v[2]),
+                         mallocArenaMiB: mib(v[3]), mallocMappedMiB: mib(v[4]), mallocInUseMiB: mib(v[5]),
+                         mallocFreeMiB: mib(v[6]), surfaceMiB: mib(v[7]), threadStackKiB: v[8] / 1024,
+                         threads: Object.keys(PThread.pthreads).length, idleWorkers: PThread.unusedWorkers.length,
+                         hardwareConcurrency: navigator.hardwareConcurrency || 0 };
+        if (scan) {
+          const words = new Uint32Array(HEAPU8.buffer, 0, HEAPU8.length >> 2);
+          const page = 16384;
+          const perRegion = [];
+          let nonzero = 0;
+          for (let at = Math.floor(v[2] / 65536) * page; at < words.length; at += page) {
+            let used = false;
+            for (let word = at; word < at + page; ++word) if (words[word] !== 0) { used = true; break; }
+            if (!used) continue;
+            nonzero += 1;
+            const region = Math.floor(at / (page * 1024));
+            perRegion[region] = (perRegion[region] || 0) + 1;
+          }
+          census.nonzeroMiB = +(nonzero / 16).toFixed(1);
+          census.nonzeroMiBPer64MiB = Array.from(perRegion, (pages) => +((pages || 0) / 16).toFixed(1));
+        }
+        return census;
+      };
       window.gfFrameTest = (what, milliseconds) => {
         if (what !== 'lose') return;
         if (GFWeb.presenterWorker) {
@@ -1099,7 +1133,13 @@ addToLibrary({
       input.setAttribute('autocomplete', 'off');
       input.setAttribute('autocapitalize', 'off');
       input.setAttribute('spellcheck', 'false');
-      input.setAttribute('aria-hidden', 'true');
+      // The keyboard's target, and focused whenever the page is: so it is in
+      // the accessibility tree (a focused element must not be aria-hidden),
+      // as the one text box the page offers, named by the program's title.
+      // The host publishes no other accessibility (web_capabilities); while
+      // no text control has the keyboard it is read-only (place_input).
+      input.setAttribute('aria-label', document.title || 'GUI.Forms');
+      input.setAttribute('aria-readonly', 'true');
       input.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;padding:0;border:0;' +
                             'resize:none;overflow:hidden;white-space:pre;z-index:-1;';
       (canvas.parentElement || document.body).append(input);
@@ -1321,9 +1361,12 @@ addToLibrary({
     if (GFWeb.framesWanted) GFWeb.schedule();
   },
 
-  gf_web_js_set_title__deps: ['$UTF8ToString'],
+  gf_web_js_set_title__deps: ['$GFWeb', '$UTF8ToString'],
   gf_web_js_set_title__proxy: 'sync',
-  gf_web_js_set_title: (title) => { document.title = UTF8ToString(title); },
+  gf_web_js_set_title: (title) => {
+    document.title = UTF8ToString(title);
+    if (GFWeb.input) GFWeb.input.setAttribute('aria-label', document.title || 'GUI.Forms');
+  },
 
   gf_web_js_set_cursor__deps: ['$GFWeb'],
   gf_web_js_set_cursor__proxy: 'async',
@@ -1371,6 +1414,7 @@ addToLibrary({
     input.style.top = (canvas.offsetTop + y) + 'px';
     input.style.height = Math.max(1, height) + 'px';
     input.setAttribute('inputmode', editing ? 'text' : 'none');
+    input.setAttribute('aria-readonly', editing ? 'false' : 'true');
   },
 
   gf_web_js_full_screen__deps: ['$GFWeb'],
