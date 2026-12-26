@@ -12,9 +12,9 @@
 // by 2:1 or more and every source pixel still weighs in. It reduces and
 // enlarges alike. stxlib::conv's canon transfer, which the renderer uses
 // for a draw below 1x, was measured here first: 4.7 s of the pool for one
-// 2560 x 1600 picture fitted to 2200 x 1375 on wasm, against tens of
-// milliseconds for this one, and the pictures arrived later than unfitted
-// ones did.
+// 2560 x 1600 picture fitted to 2200 x 1375 on wasm, against 35 to 58 ms
+// for this one beside its 220 to 270 ms decode, and the pictures arrived
+// later than unfitted ones did.
 #include "gui_forms/resources/types/image_resource_types.hpp"
 #include "picture_decode_queue.hpp"
 
