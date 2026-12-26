@@ -37,6 +37,8 @@ struct FrameTask final {
     double band_top{};
     double band_bottom{};
     std::uint64_t pixels{};
+    // Its estimated work (frame_task_work).
+    std::uint64_t work{};
     std::uint32_t level{};
     std::uint32_t order{};
     std::uint32_t index{};
@@ -369,6 +371,25 @@ void FrameGenerator::resolve_live(FrameKernelInput& input) {
     plan_frame_image(input);
 }
 
+std::uint64_t frame_task_work(const FrameRouteKind kind, const bool stored, const std::uint64_t pixels) noexcept {
+    const std::size_t index = static_cast<std::size_t>(kind);
+    std::uint64_t cost = index < frame_route_kind_count ? frame_kind_cost[index] : frame_kind_cost[0];
+    if (stored) {
+        cost = frame_work_store;
+    }
+    return pixels * cost;
+}
+
+std::size_t frame_level_slots(const std::uint64_t work, const std::size_t tasks, const std::size_t processors) noexcept {
+    const std::uint64_t quanta = work / frame_work_quantum;
+    if (quanta < 2U || tasks < 2U || processors < 2U) {
+        return 1U;
+    }
+    const std::uint64_t bound = std::min<std::uint64_t>(tasks, processors);
+    const std::size_t slots = static_cast<std::size_t>(std::min<std::uint64_t>(quanta, bound));
+    return slots;
+}
+
 std::size_t FrameGenerator::parallel_slots() const noexcept {
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
     return 1U;
@@ -565,6 +586,11 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
     const Rect box{static_cast<double>(area.left), static_cast<double>(area.top),
                    static_cast<double>(area.right - area.left), static_cast<double>(area.bottom - area.top)};
     task.pixels = static_cast<std::uint64_t>(box.area());
+    const bool stored = input.kind == FrameRouteKind::fill_store ||
+                        (input.kind == FrameRouteKind::rect_fill && input.colour.alpha == 255U) ||
+                        ((input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other) &&
+                         input.solid && input.opacity == 255U);
+    task.work = frame_task_work(input.kind, stored, task.pixels);
     task.band_top = box.y;
     task.band_bottom = box.bottom();
     // A large store or copy: bands of rows, one task each.
@@ -581,6 +607,7 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
             band.band_top = task.band_top + static_cast<double>(band_index) * step;
             band.band_bottom = std::min(band.band_top + step, task.band_bottom);
             band.pixels = static_cast<std::uint64_t>((band.band_bottom - band.band_top) * box.width);
+            band.work = frame_task_work(input.kind, stored, band.pixels);
             tasks_.push_back(band);
         }
         return;
@@ -620,18 +647,18 @@ void FrameGenerator::draw_segment(const FrameBatch& batch, const std::size_t beg
     std::size_t level_begin = 0U;
     while (level_begin < tasks_.size()) {
         std::size_t level_end = level_begin + 1U;
-        std::uint64_t pixels = tasks_[level_begin].pixels;
+        std::uint64_t work = tasks_[level_begin].work;
         while (level_end < tasks_.size() && tasks_[level_end].level == tasks_[level_begin].level) {
-            pixels += tasks_[level_end].pixels;
+            work += tasks_[level_end].work;
             ++level_end;
         }
-        run_level(target, level_begin, level_end, pixels, batch.generated);
+        run_level(target, level_begin, level_end, work, batch.generated);
         level_begin = level_end;
     }
 }
 
 void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begin, const std::size_t end,
-                               const std::uint64_t pixels, FrameGenerateCounts* const counts) {
+                               const std::uint64_t work, FrameGenerateCounts* const counts) {
     // The level's runs: consecutive tasks of one kind (bands of one item
     // stay one run).
     std::uint64_t runs = 0U;
@@ -640,8 +667,7 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
             ++runs;
         }
     }
-    const bool parallel = pixels >= minimum_parallel_frame_pixels && end - begin > 1U;
-    const std::size_t slots = parallel ? std::min<std::size_t>(parallel_slots(), end - begin) : 1U;
+    const std::size_t slots = frame_level_slots(work, end - begin, parallel_slots());
     std::array<AtomicTask, maximum_frame_tasks> entries{};
     for (std::size_t slot = 0U; slot < slots; ++slot) {
         FrameWorker& share = worker(slot);

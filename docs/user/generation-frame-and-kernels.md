@@ -13,10 +13,15 @@ here, every frame, because a producer states its promise per frame.
 
 - A stretch of items whose route is a kernel is taken level by level,
   each level's items by order key, cut into runs of one kind.
-- A level whose items cover at least `minimum_parallel_frame_pixels`
-  (256 Ki device pixels) goes to a thread pool, one task per worker with
-  its own scratch; a large store or copy is cut into bands of rows. This
-  is safe without locks because items of one level touch no common pixel.
+- A level goes to the thread pool by its estimated work: each item's
+  device pixels times its kind's cost per pixel (`frame_kind_cost`, in
+  sixteenths of a translucent fill's pixel: a store or solid copy 8, an
+  antialiased shape about 40). It gets one slot per `frame_work_quantum`
+  (a megapixel of translucent fill), at most one per task and per
+  processor, and only those workers are woken. A level of less than two
+  quanta is drawn on the calling thread and wakes no worker. A large store
+  or copy is cut into bands of rows. This is safe without locks because
+  items of one level touch no common pixel.
 - Kinds routed to a painter fallback, and every group effect, are drawn
   on the calling thread in batch order between those stretches.
 
