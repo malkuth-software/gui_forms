@@ -988,9 +988,16 @@ addToLibrary({
 
     // WebPresentVariant::bitmap: draw now, and hand the frame to the page.
     postBitmap() {
-      if (!GFWeb.gl || GFWeb.lost) return;
+      // A context lost before its event has fired refuses the transfer; the
+      // frame waits for the restore, which composes everything again.
+      if (!GFWeb.gl || GFWeb.lost || GFWeb.gl.isContextLost()) return;
       const drawn = GFWeb.draw();
-      const bitmap = GFWeb.canvas.transferToImageBitmap();
+      let bitmap;
+      try {
+        bitmap = GFWeb.canvas.transferToImageBitmap();
+      } catch (error) {
+        return;
+      }
       postMessage({ gfHost: 'bitmap', bitmap: bitmap }, [bitmap]);
       GFWeb.stat(GFWeb.STAT_COMMIT_MS, GFWeb.now() - drawn);
     },
