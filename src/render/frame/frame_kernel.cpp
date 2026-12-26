@@ -269,10 +269,8 @@ namespace {
     stx_skia::blit::CoverageRow row{};
     row.coverage = stx_skia::kernels::coverage_source(view);
     row.colour = straight(colour);
-    // The runs the generator filled whole, blended without reading them,
-    // and for a generation for the blend the bytes it wrote.
+    // The runs the generator filled whole, blended without reading them.
     row.full = view.full;
-    row.extents = view.extents;
     const stx_skia::blit::BlitStatus status =
         stx_skia::blit::blend_coverage(target, clip, std::span<const stx_skia::blit::CoverageRow>(&row, 1U));
     return status == stx_skia::blit::BlitStatus::success;
@@ -292,36 +290,11 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
 }
 
-// A rounded rectangle (or a ring of two) in device pixels under the
-// identity, antialiased; `inner` empty for a plain one. For the blend
-// (CoverageUse::blend) only blend_scratch may read the coverage.
-[[nodiscard]] Generated device_rrect_coverage(const SkRRect& outer, const SkRRect* const inner,
-                                              const stx_skia::kernels::Edges edges, const SkIRect& area,
-                                              FrameKernelScratch& scratch,
-                                              const stx_skia::kernels::CoverageUse use =
-                                                  stx_skia::kernels::CoverageUse::blend) {
-    if (scratch.coverage.area_capacity() < area_pixels(area)) {
-        scratch.coverage.reserve(area_pixels(area), 0U);
-    }
-    const stx_skia::kernels::DeviceMap identity = stx_skia::kernels::identity_map();
-    stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::GeneratorStatus::invalid;
-    if (inner != nullptr) {
-        status = stx_skia::kernels::drrect_coverage(identity, outer, *inner, area, scratch.coverage, use);
-    } else {
-        status = stx_skia::kernels::rrect_coverage(identity, outer, edges, area, scratch.coverage, use);
-    }
-    return generated(status);
-}
-
 // A path's coverage under `map`, its scratch grown for its points. The
 // path reaches the converter only as stx_skia's DevicePath, so a point the
-// map sends past the device limit refuses the item. For the blend
-// (CoverageUse::blend, the default) only blend_scratch may read the
-// coverage; a clip mask takes the plane.
+// map sends past the device limit refuses the item.
 [[nodiscard]] Generated mapped_path_coverage(const stx_skia::kernels::DeviceMap& map, const SkPath& path,
-                                             const SkIRect& area, FrameKernelScratch& scratch,
-                                             const stx_skia::kernels::CoverageUse use =
-                                                 stx_skia::kernels::CoverageUse::blend) {
+                                             const SkIRect& area, FrameKernelScratch& scratch) {
     const std::size_t points = static_cast<std::size_t>(std::max(path.countPoints(), 0));
     scratch.coverage.reserve(area_pixels(area), points);
     const stx_skia::kernels::MappedPath device = stx_skia::kernels::device_path(map, path, scratch.coverage);
@@ -329,8 +302,51 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
         return generated(device.status);
     }
     const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::path_coverage(
-        device.path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage, use);
+        device.path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage);
     return generated(status);
+}
+
+// A device rounded rectangle (or a ring of two, `inner` inside `outer`),
+// antialiased, blended in `colour` as the scan converter makes it
+// (CoverageStream): no coverage stored, the rows clear of the corners as
+// runs. False when refused (nothing drawn).
+[[nodiscard]] bool stream_rrect(const SkRRect& outer, const SkRRect* const inner, const SkIRect& area,
+                                const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
+                                const Color colour, FrameKernelScratch& scratch) {
+    const stx_skia::blit::PixelRect pixels{area.left(), area.top(), area.right(), area.bottom()};
+    if (!scratch.stream.begin(target, clip, straight(colour), stx_skia::blit::CoverageMode::source_over, pixels)) {
+        return false;
+    }
+    const stx_skia::kernels::DeviceMap identity = stx_skia::kernels::identity_map();
+    stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::GeneratorStatus::invalid;
+    if (inner != nullptr) {
+        status = stx_skia::kernels::drrect_coverage(identity, outer, *inner, area, scratch.coverage, &scratch.stream);
+    } else {
+        status = stx_skia::kernels::rrect_coverage(identity, outer, stx_skia::kernels::Edges::antialiased, area,
+                                                   scratch.coverage, &scratch.stream);
+    }
+    return generated(status) != Generated::refused;
+}
+
+// A path under `map`, antialiased, blended in `colour` as it is made, the
+// scratch grown for its points only. A point the map sends past the device
+// limit refuses the item.
+[[nodiscard]] bool stream_path(const stx_skia::kernels::DeviceMap& map, const SkPath& path, const SkIRect& area,
+                               const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
+                               const Color colour, FrameKernelScratch& scratch) {
+    const std::size_t points = static_cast<std::size_t>(std::max(path.countPoints(), 0));
+    scratch.coverage.reserve(0U, points);
+    const stx_skia::kernels::MappedPath device = stx_skia::kernels::device_path(map, path, scratch.coverage);
+    if (device.status != stx_skia::kernels::GeneratorStatus::written) {
+        return generated(device.status) != Generated::refused;
+    }
+    const stx_skia::blit::PixelRect pixels{area.left(), area.top(), area.right(), area.bottom()};
+    if (!scratch.stream.begin(target, clip, straight(colour), stx_skia::blit::CoverageMode::source_over, pixels)) {
+        return false;
+    }
+    const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::path_coverage(
+        device.path, stx_skia::kernels::Edges::antialiased, area, scratch.coverage, &scratch.stream);
+    return generated(status) != Generated::refused;
 }
 
 // Whether Skia draws a stroke `width` wide as a hairline (SkDrawTreatAsHairline: an antialiased
@@ -610,21 +626,6 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     return draw_device_rect(device, input.colour, target, clip, area);
 }
 
-// A device rounded rectangle's antialiased coverage over `area`, made and
-// blended in `colour`.
-[[nodiscard]] bool draw_rrect_area(const SkRRect& shape, const Color colour, const stx_skia::blit::BlitTarget& target,
-                                   const stx_skia::blit::BlitClip& clip, const SkIRect& area,
-                                   FrameKernelScratch& scratch) {
-    const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, colour);
-}
-
 // fill_rounded_rect_corners: the bounds snap, each corner held to half the
 // shorter side (in own units, then in device pixels), antialiased.
 [[nodiscard]] bool draw_rounded_rect_fill(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
@@ -643,38 +644,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
     SkRRect shape{};
     shape.setRectRadii(device, corners.data());
-    // The rows clear of the corners are whole (rrect_whole_rows): blended as
-    // one colour, coverage made only for the rows above and below them,
-    // whose bytes the generator writes the same over an area cut to them.
-    const std::optional<stx_skia::blit::PixelRect> whole =
-        stx_skia::kernels::rrect_whole_rows(stx_skia::kernels::identity_map(), shape);
-    if (!whole.has_value()) {
-        return draw_rrect_area(shape, input.colour, target, clip, area, scratch);
-    }
-    const std::int32_t straight_top = static_cast<std::int32_t>((*whole).top);
-    const std::int32_t straight_bottom = static_cast<std::int32_t>((*whole).bottom);
-    const SkIRect above = SkIRect::MakeLTRB(area.left(), area.top(), area.right(), std::min(area.bottom(), straight_top));
-    const SkIRect below =
-        SkIRect::MakeLTRB(area.left(), std::max(area.top(), straight_bottom), area.right(), area.bottom());
-    if (!above.isEmpty() && !draw_rrect_area(shape, input.colour, target, clip, above, scratch)) {
-        return false;
-    }
-    SkIRect rows = SkIRect::MakeLTRB(static_cast<std::int32_t>((*whole).left), straight_top,
-                                     static_cast<std::int32_t>((*whole).right), straight_bottom);
-    if (rows.intersect(area)) {
-        stx_skia::blit::ColourRow row{};
-        row.rect = stx_skia::blit::PixelRect{rows.left(), rows.top(), rows.right(), rows.bottom()};
-        row.colour = straight(input.colour);
-        const stx_skia::blit::BlitStatus status =
-            stx_skia::blit::blend_colour(target, clip, std::span<const stx_skia::blit::ColourRow>(&row, 1U));
-        if (status != stx_skia::blit::BlitStatus::success) {
-            return false;
-        }
-    }
-    if (!below.isEmpty() && !draw_rrect_area(shape, input.colour, target, clip, below, scratch)) {
-        return false;
-    }
-    return true;
+    // Streamed: the rows clear of the corners as runs, the corner rows as
+    // the scan converter makes them (stream_rrect).
+    return stream_rrect(shape, nullptr, area, target, clip, input.colour, scratch);
 }
 
 // stroke_rect: the ring between the snapped outer and inner edges (the
@@ -748,21 +720,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
     SkRRect outer_shape{};
     outer_shape.setRectRadii(outer, outer_corners.data());
-    Generated made = Generated::refused;
     if (inner.isEmpty()) {
-        made = device_rrect_coverage(outer_shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    } else {
-        SkRRect inner_shape{};
-        inner_shape.setRectRadii(inner, inner_corners.data());
-        made = device_rrect_coverage(outer_shape, &inner_shape, stx_skia::kernels::Edges::antialiased, area, scratch);
+        return stream_rrect(outer_shape, nullptr, area, target, clip, input.stroke.color, scratch);
     }
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.stroke.color);
+    SkRRect inner_shape{};
+    inner_shape.setRectRadii(inner, inner_corners.data());
+    return stream_rrect(outer_shape, &inner_shape, area, target, clip, input.stroke.color, scratch);
 }
 
 // draw_line: Skia's stroked line with butt caps (the painter's
@@ -1273,14 +1236,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     const SkPathFillType fill =
         input.fill_rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
     const SkPath path = skia_paint_path::built_path(view, fill);
-    const Generated made = mapped_path_coverage(device_map(input), path, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.colour);
+    return stream_path(device_map(input), path, area, target, clip, input.colour, scratch);
 }
 
 // stroke_path: the outline Skia's stroker makes of the path under the
@@ -1325,14 +1281,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     if (!outline.prepare(path, stroke, stroke_resolution(input))) {
         return false;
     }
-    const Generated made = mapped_path_coverage(device_map(input), outline.outline(), area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, style.color);
+    return stream_path(device_map(input), outline.outline(), area, target, clip, style.color, scratch);
 }
 
 // ---- turned and skewed maps ----------------------------------------------
@@ -1510,14 +1459,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         filled = outline.outline();
     }
     const SkPath device = filled.makeTransform(matrix);
-    const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, colour);
+    return stream_path(stx_skia::kernels::identity_map(), device, area, target, clip, colour, scratch);
 }
 
 // ---- gradients ----------------------------------------------------------
@@ -1970,14 +1912,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     if (!own.transform(matrix, &device)) {
         return false;
     }
-    const Generated made = device_rrect_coverage(device, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) {
-        return true;
-    }
-    if (made == Generated::refused) {
-        return false;
-    }
-    return blend_scratch(target, clip, scratch, input.colour);
+    return stream_rrect(device, nullptr, area, target, clip, input.colour, scratch);
 }
 
 [[nodiscard]] bool draw_shadow(const FrameKernelInput& input, const FrameTarget& frame_target,
@@ -2659,8 +2594,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
                    "skia_clip_mask: an area handed on lies outside the target");
     const SkIRect pixels = SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
                                              static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom));
-    const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, pixels, scratch,
-                                                stx_skia::kernels::CoverageUse::plane);
+    const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, pixels, scratch);
     if (made == Generated::refused) {
         return made;
     }
