@@ -54,6 +54,10 @@ void split_lines(const char* joined, std::vector<std::string>& lines) {
 }
 
 void post(SurfaceInputRecord record) {
+    if (record.kind == SurfaceInputKind::pointer || record.kind == SurfaceInputKind::wheel ||
+        record.kind == SurfaceInputKind::key || record.kind == SurfaceInputKind::text) {
+        gui_forms::host::web_detail::note_web_input();
+    }
     static_cast<void>(gui_forms::host::web_detail::web_input_queue().post(std::move(record)));
 }
 
@@ -179,6 +183,21 @@ GF_WEB_EXPORT void gf_web_post_presented(double age) {
     record.presented_at = std::chrono::steady_clock::now() - before;
     post(std::move(record));
 }
+
+// The presenter uploaded the present and released the surface. The record
+// carries no draw time: the presenter draws on its next animation frame,
+// whose frame records time the windows.
+GF_WEB_EXPORT void gf_web_post_released(void) {
+    SurfaceInputRecord record;
+    record.kind = SurfaceInputKind::presented;
+    post(std::move(record));
+}
+
+// A memory census into nine doubles at `out` (web_memory_census; gfMemory).
+GF_WEB_EXPORT void gf_web_memory_census(double* out) { gui_forms::host::web_detail::web_memory_census(out); }
+
+// The page's animation frame rings the presenter (where the page paces).
+GF_WEB_EXPORT void gf_web_ring_presenter(void) { gui_forms::host::web_detail::ring_presenter(); }
 
 // The canvas lost its pixels (a restored WebGL context): every pixel is
 // composed and uploaded again.

@@ -21,8 +21,27 @@ static_assert(offsetof(WebPresentFrame, rect_count) == 20U);
 static_assert(offsetof(WebPresentFrame, move_count) == 24U);
 static_assert(offsetof(WebPresentFrame, rects) == 32U);
 static_assert(offsetof(WebPresentFrame, moves) == 32U + 16U * WebPresentFrame::maximum_rects);
+// The presenter's words follow the moves.
+constexpr std::size_t presenter_words =
+    32U + 16U * WebPresentFrame::maximum_rects + 24U * WebPresentFrame::maximum_moves;
+static_assert(presenter_words % 8U == 0U);
+static_assert(offsetof(WebPresentFrame, doorbell) == presenter_words);
+static_assert(offsetof(WebPresentFrame, published) == presenter_words + 4U);
+static_assert(offsetof(WebPresentFrame, consumed) == presenter_words + 8U);
+static_assert(offsetof(WebPresentFrame, frames_wanted) == presenter_words + 12U);
+static_assert(offsetof(WebPresentFrame, display_count) == presenter_words + 16U);
+static_assert(offsetof(WebPresentFrame, variant) == presenter_words + 20U);
+static_assert(offsetof(WebPresentFrame, wake_mode) == presenter_words + 24U);
+static_assert(offsetof(WebPresentFrame, presenter) == presenter_words + 28U);
+static_assert(offsetof(WebPresentFrame, published_at) == presenter_words + 32U);
+static_assert(offsetof(WebPresentFrame, display_time) == presenter_words + 40U);
+static_assert(offsetof(WebPresentFrame, stats) == presenter_words + 48U);
+static_assert(offsetof(WebPresentFrame, released_at) == presenter_words + 48U + 8U * 32U);
+static_assert(std::atomic<double>::is_always_lock_free && sizeof(std::atomic<double>) == 8U);
+static_assert(offsetof(WebPresentFrame, input_at) == presenter_words + 56U + 8U * 32U);
+static_assert(offsetof(WebPresentFrame, frames) == presenter_words + 64U + 8U * 32U);
 static_assert(sizeof(WebPresentFrame) ==
-              32U + 16U * WebPresentFrame::maximum_rects + 24U * WebPresentFrame::maximum_moves);
+              presenter_words + 64U + 8U * 32U + 8U * WebPresentFrame::frame_entries * WebPresentFrame::frame_fields);
 
 std::size_t fill_web_present_rects(WebPresentFrame& frame,
                                    std::span<const surface_detail::SurfaceDeviceRect> damage) noexcept {

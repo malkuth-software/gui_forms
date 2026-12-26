@@ -105,6 +105,20 @@ public:
     // copies each move's destination as one more rectangle.
     virtual SurfacePresentResult present(std::span<const SurfaceDeviceRect> damage,
                                          std::span<const SurfaceMove> moves) = 0;
+    // Presents a window's raster in place of the surface, where the surface
+    // would only hold a copy of it: one opaque window covering the whole
+    // surface at its origin, nothing drawn over it (no frame, popup, tab,
+    // snap preview or drawn cursor). Each move first, then the damaged
+    // rectangles, read from `source`, exactly as present reads the surface.
+    // Until the present is taken (presented, or the presented record of a
+    // pending one) the manager writes none of `source`'s pixels, as for the
+    // surface. The host may let its own surface go meanwhile: the manager
+    // composes the whole surface again when it next acquires it. Asked only
+    // where presents_from_raster() is true; a host whose surface is the
+    // screen's own buffer (a framebuffer, Haiku's view) keeps presenting it.
+    [[nodiscard]] virtual bool presents_from_raster() const noexcept;
+    virtual SurfacePresentResult present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
+                                              std::span<const SurfaceMove> moves);
     // Whether the host should post SurfaceInputKind::frame on each display
     // frame (a live surface animates).
     virtual void want_frames(bool wanted) = 0;

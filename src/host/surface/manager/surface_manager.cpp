@@ -359,6 +359,16 @@ HostServiceStatus SurfaceHost::open_url(std::string_view url, HostUrlPlacement p
     return refused;
 }
 
+bool SurfaceHost::presents_from_raster() const noexcept { return false; }
+
+SurfacePresentResult SurfaceHost::present_from(const SurfaceView& source, std::span<const SurfaceDeviceRect> damage,
+                                               std::span<const SurfaceMove> moves) {
+    static_cast<void>(source);
+    static_cast<void>(damage);
+    static_cast<void>(moves);
+    return SurfacePresentResult::failed;
+}
+
 presentation::PresentPolicy SurfaceHost::presentation_policy() const {
     const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
     return policy;
@@ -2206,6 +2216,13 @@ Runtime::ComposeResult Runtime::compose() {
     }
     const std::uint32_t width = device_extent(extent.width, scale);
     const std::uint32_t height = device_extent(extent.height, scale);
+    build_layers();
+    // One opaque window over the whole surface: the host shows its raster,
+    // and the surface, which would hold a copy of it, is not written.
+    const std::optional<ComposeResult> borrowed = present_raster(width, height);
+    if (borrowed.has_value()) {
+        return *borrowed;
+    }
     // The surface is the shim's direct path (the reference): acquired and
     // presented through it, so that its trace is the reference trace.
     if (!presenter_) {
@@ -2244,7 +2261,6 @@ Runtime::ComposeResult Runtime::compose() {
     if (granted.age == 0U) {
         surface_damage_.add({0.0, 0.0, extent.width, extent.height});
     }
-    build_layers();
     // The reference host scroll: what everything but the scrolling windows
     // damaged, then each scrolling window's copies moved or composed.
     if (!scrolling_.empty()) {
@@ -2327,6 +2343,123 @@ Runtime::ComposeResult Runtime::compose() {
                                      static_cast<double>(area.bottom - area.top) / scale});
         }
         scene_request_.request();
+        break;
+    }
+    return result;
+}
+
+std::optional<Runtime::ComposeResult> Runtime::present_raster(std::uint32_t width, std::uint32_t height) {
+    if (!host.presents_from_raster() || layers_.size() != 1U) {
+        return std::nullopt;
+    }
+    const SurfaceComposeLayer& layer = layers_[0];
+    const SurfaceDeviceRect whole{0, 0, static_cast<std::int32_t>(width), static_cast<std::int32_t>(height)};
+    const bool covers = layer.kind == SurfaceLayerKind::opaque_image && layer.pixels != nullptr &&
+                        layer.bounds.left == whole.left && layer.bounds.top == whole.top &&
+                        layer.bounds.right == whole.right && layer.bounds.bottom == whole.bottom &&
+                        layer.width == width && layer.height == height &&
+                        layer.row_bytes >= static_cast<std::size_t>(width) * 4U;
+    if (!covers) {
+        return std::nullopt;
+    }
+    // The window's raster already holds its scroll copies: the host moves
+    // what it shows the same way (a copy that cannot be a move, and every
+    // one after it, is shown as its area), then shows the damage.
+    std::vector<SurfaceMove> moves{};
+    DamageRegion shown = surface_damage_;
+    const presentation::PresentExtent full{width, height};
+    for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
+        NativeWindow& window = *scrolling_[index];
+        bool movable = window.raster.pixels() == static_cast<const void*>(layer.pixels);
+        for (std::size_t copy_index = 0U; copy_index < window.composed_copies.size(); ++copy_index) {
+            const ScrollCopy& copy = window.composed_copies[copy_index];
+            const SurfaceDeviceRect area{device_coordinate(copy.clip.x, scale), device_coordinate(copy.clip.y, scale),
+                                         device_coordinate(copy.clip.right(), scale),
+                                         device_coordinate(copy.clip.bottom(), scale)};
+            const presentation::PresentRect scrolled{area.left, area.top, area.right, area.bottom};
+            const presentation::PresentScroll scroll{scrolled, device_coordinate(copy.offset.x, scale),
+                                                     device_coordinate(copy.offset.y, scale)};
+            const presentation::PresentScrollPlan plan = presentation::plan_present_scroll(scroll, full);
+            if (movable && plan.moves()) {
+                SurfaceMove move{};
+                move.source =
+                    SurfaceDeviceRect{plan.source.left, plan.source.top, plan.source.right, plan.source.bottom};
+                move.dx = plan.destination.left - plan.source.left;
+                move.dy = plan.destination.top - plan.source.top;
+                moves.push_back(move);
+                for (const presentation::PresentRect exposed : plan.exposed) {
+                    shown.add(Rect{static_cast<double>(exposed.left) / scale, static_cast<double>(exposed.top) / scale,
+                                   static_cast<double>(exposed.right - exposed.left) / scale,
+                                   static_cast<double>(exposed.bottom - exposed.top) / scale});
+                }
+                continue;
+            }
+            movable = false;
+            shown.add(Rect{window.content.x + copy.clip.x, window.content.y + copy.clip.y, copy.clip.width,
+                           copy.clip.height});
+        }
+    }
+    const std::span<const Rect> painted = scrolling_damage_.rectangles();
+    for (std::size_t index = 0U; index < painted.size(); ++index) {
+        shown.add(painted[index]);
+    }
+    ComposeRects device{};
+    const std::size_t count = surface_device_rects(shown.rectangles(), scale, width, height, compose_rects(device));
+    device_rects_.assign(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(count));
+    if (device_rects_.empty() && moves.empty()) {
+        // Nothing within the surface changed.
+        surface_damage_.clear();
+        return ComposeResult::nothing;
+    }
+    if (device_rects_.empty()) {
+        // A present reaches the host only with a rectangle: moves that
+        // exposed nothing are shown as their destinations.
+        for (const SurfaceMove& move : moves) {
+            device_rects_.push_back(SurfaceDeviceRect{move.source.left + move.dx, move.source.top + move.dy,
+                                                      move.source.right + move.dx, move.source.bottom + move.dy});
+        }
+    }
+    for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
+        (*scrolling_[index]).composed_copies.clear();
+        (*scrolling_[index]).copies_composable = false;
+    }
+    // The surface no longer holds the frame the host shows: the next
+    // compose acquires it anew and composes it whole.
+    if (direct_path_ != nullptr) {
+        (*direct_path_).release();
+    }
+    composed_quads_ = quads_;
+    composed_tabs_ = tabs_;
+    cursor_composed_ = cursor_rect();
+    snap_composed_ = snap_preview_rect();
+    SurfaceView source{};
+    source.pixels = const_cast<std::uint8_t*>(layer.pixels);
+    source.row_bytes = layer.row_bytes;
+    source.width = width;
+    source.height = height;
+    const SurfacePresentResult outcome = host.present_from(source, device_rects_, moves);
+    ComposeResult result = ComposeResult::kept;
+    switch (outcome) {
+    case SurfacePresentResult::presented:
+        surface_damage_.clear();
+        result = ComposeResult::presented;
+        break;
+    case SurfacePresentResult::pending:
+        surface_damage_.clear();
+        present_pending_ = true;
+        result = ComposeResult::pending;
+        break;
+    case SurfacePresentResult::inactive:
+    case SurfacePresentResult::failed:
+    default:
+        // Not shown: everything shown here is shown again, moved areas
+        // included, from the raster.
+        surface_damage_ = shown;
+        if (outcome == SurfacePresentResult::inactive) {
+            surface_inactive_ = true;
+        } else {
+            scene_request_.request();
+        }
         break;
     }
     return result;

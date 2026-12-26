@@ -2,11 +2,13 @@
 // The browser as a single-surface host (owner decision, 2026-11-15): the
 // canvas is the window manager's one surface (surface_host.hpp), presented
 // with WebGL2 by the page half (page/web_host.js) from the present record
-// (page/web_present.hpp); DOM events arrive as the manager's records
-// through the page's exports (page/web_page_exports.cpp).
+// (page/web_present.hpp), on the presenter's thread where the browser has
+// OffscreenCanvas; DOM events arrive as the manager's records through the
+// page's exports (page/web_page_exports.cpp).
 #include "../page/web_present.hpp"
 #include "../../surface/manager/surface_host.hpp"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <span>
@@ -24,9 +26,24 @@ extern "C" {
 // devicePixelRatio.
 void gf_web_js_attach(gui_forms::host::web_detail::WebPresentFrame* frame, double* width, double* height,
                       double* scale);
-// async: asks for an animation frame that presents the record.
+// async: asks for an animation frame that presents the record (the page's
+// main thread presents: WebPresentVariant::legacy).
 void gf_web_js_request_present();
-// async: whether each animation frame posts a frame record.
+// sync: the presenter could not be started; the page's main thread takes
+// the canvas and presents (WebPresentVariant::legacy).
+void gf_web_js_present_on_page();
+// On the presenter's thread (not proxied): sets up its half, its listener
+// for the canvas the page hands it and its doorbell wait, and writes the
+// record's wake_mode and final variant.
+void gf_web_js_presenter_start(gui_forms::host::web_detail::WebPresentFrame* frame);
+// sync, from the presenter's thread: the presenter (pthread_t `thread`) is
+// listening; the page transfers the canvas to it, or takes a bitmaprenderer
+// context for its frames (WebPresentVariant::bitmap).
+void gf_web_js_presenter_ready(gui_forms::host::web_detail::WebPresentFrame* frame, std::uint32_t thread);
+// On the presenter's thread (not proxied): a ring arrived as a proxied call.
+void gf_web_js_presenter_doorbell();
+// async: whether each of the page's animation frames posts a frame record
+// (where the page paces; the presenter reads the record's frames_wanted).
 void gf_web_js_want_frames(int wanted);
 // sync: the document's title (UTF-8).
 void gf_web_js_set_title(const char* title);
@@ -68,8 +85,22 @@ int gf_web_js_locale(char* buffer, int capacity);
 
 namespace gui_forms::host::web_detail {
 
+// Wakes the presenter (the record's doorbell): a notify where it waits with
+// Atomics.waitAsync, a proxied call otherwise. Called from any thread; does
+// nothing while the presenter has not started (it reads the record then).
+void ring_presenter() noexcept;
+
+// A memory census for a test (gfMemory): out[0..8] are the linear memory's
+// size, the break, the static data's end, dlmalloc's arena, mapped bytes,
+// bytes in use and free, the surface's bytes and a thread's default stack.
+void web_memory_census(double* out) noexcept;
+
+// Notes that the page posted an input record (the frame-record ring's
+// input_at): the first since the last present is kept.
+void note_web_input() noexcept;
+
 // The process's one input queue: the page's exports post to it from the
-// browser's main thread before and during the run.
+// browser's main thread and the presenter's before and during the run.
 [[nodiscard]] surface_detail::SurfaceInputQueue& web_input_queue() noexcept;
 
 // The fonts the run's rasters read: /gui_forms/fonts in the program's file
@@ -100,7 +131,16 @@ public:
     surface_detail::SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) override;
     surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage,
                                                  std::span<const surface_detail::SurfaceMove> moves) override;
+    // The page reads the window's raster itself where it covers the
+    // canvas (surface_host.hpp), and the surface is let go meanwhile.
+    [[nodiscard]] bool presents_from_raster() const noexcept override { return true; }
+    surface_detail::SurfacePresentResult present_from(const surface_detail::SurfaceView& source,
+                                                      std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                      std::span<const surface_detail::SurfaceMove> moves) override;
     void want_frames(bool wanted) override;
+    // The manager's present trace, recorded for the frame-record ring
+    // (timing only: the trace records, it decides nothing).
+    [[nodiscard]] presentation::PresentTrace* presentation_trace() noexcept override;
     // Host scroll on: the page moves what it shows (web_present.hpp).
     [[nodiscard]] presentation::PresentPolicy presentation_policy() const override;
     void set_title(std::string_view title) override;
@@ -117,6 +157,15 @@ public:
     HostServiceStatus start_dialog(const HostDialogRequest& request, std::uint64_t ticket) override;
 
 private:
+    // Hands `view`'s pixels to the page half: the record, then the ring
+    // (or the main thread's animation frame).
+    surface_detail::SurfacePresentResult publish(const surface_detail::SurfaceView& view,
+                                                 std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                 std::span<const surface_detail::SurfaceMove> moves);
+    // Fills the frame-record ring's entry for the present being handed over.
+    void record_frame(std::span<const surface_detail::SurfaceDeviceRect> damage,
+                      std::span<const surface_detail::SurfaceMove> moves) noexcept;
+
     // The surface the page uploads from; reallocated only on a new size,
     // never while the page holds a present (the manager does not acquire
     // then).
@@ -125,6 +174,12 @@ private:
     std::vector<surface_detail::SurfaceDeviceRect> joined_;
     std::uint32_t width_{};
     std::uint32_t height_{};
+    // The frame-record ring's inputs: when the surface was last acquired,
+    // the trace and how many of its records the last present read.
+    double acquired_at_{};
+    presentation::PresentTrace trace_{};
+    std::uint64_t trace_read_{};
+    std::array<presentation::PresentTraceRecord, presentation::PresentTrace::capacity> trace_records_{};
 };
 
 } // namespace gui_forms::host::web_detail

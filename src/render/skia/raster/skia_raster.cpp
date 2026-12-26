@@ -1546,7 +1546,13 @@ public:
     // parent canvas's recorded clips and save floor while its own surface
     // is drawn.
     struct GroupLevel final {
+        // The isolation surface, sized to the group's device rectangle (its
+        // bounds within the recorded clip, the damage among them), reused
+        // while it holds the next group of this depth, and trimmed at the
+        // frame's end (trim_groups).
         sk_sp<SkSurface> surface;
+        // The largest device area a group of this depth took this frame.
+        std::int64_t frame_area{};
         bool isolated{};
         SkIRect device{};
         double opacity{};
@@ -1664,6 +1670,34 @@ public:
             }
         }
         return nullptr;
+    }
+    // At a frame's end: a depth no group took this frame lets its surface
+    // go, and one whose surface is more than twice the largest group it
+    // took lets it go too, so the next frame makes one of the size it
+    // needs. A window-sized group therefore holds a window-sized surface
+    // only for the frames that draw it, never for the raster's life.
+    void trim_groups() noexcept {
+        for (GroupLevel& level : groups) {
+            if (level.surface) {
+                const std::int64_t held = static_cast<std::int64_t>((*level.surface).width()) *
+                                          static_cast<std::int64_t>((*level.surface).height());
+                if (level.frame_area == 0 || held > 2 * level.frame_area) {
+                    level.surface.reset();
+                }
+            }
+            level.frame_area = 0;
+        }
+    }
+    // The bytes the isolation surfaces hold now.
+    [[nodiscard]] std::uint64_t group_surface_bytes() const noexcept {
+        std::uint64_t bytes = 0U;
+        for (const GroupLevel& level : groups) {
+            if (level.surface) {
+                bytes += static_cast<std::uint64_t>((*level.surface).width()) *
+                         static_cast<std::uint64_t>((*level.surface).height()) * 4U;
+            }
+        }
+        return bytes;
     }
     // Ends every open group without compositing (a frame's start or end).
     void close_groups() noexcept {
@@ -2628,6 +2662,7 @@ void SkiaRaster::clip_damage(const DamageRegion& damage) {
 
 void SkiaRaster::end_frame() {
     (*impl_).close_groups();
+    (*impl_).trim_groups();
     if (SkCanvas* canvas = (*impl_).canvas()) {
         (*canvas).restoreAll();
     }
@@ -4764,17 +4799,21 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     }
     const std::int32_t width = device.width();
     const std::int32_t height = device.height();
+    const std::int64_t area = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+    level.frame_area = std::max(level.frame_area, area);
     if (!level.surface || (*level.surface).width() < width || (*level.surface).height() < height) {
-        const std::int32_t grown_width = level.surface ? std::max(width, (*level.surface).width()) : width;
-        const std::int32_t grown_height = level.surface ? std::max(height, (*level.surface).height()) : height;
-        const SkImageInfo info = SkImageInfo::Make(grown_width, grown_height, kBGRA_8888_SkColorType,
+        // Made at this group's size: a surface grown to the larger of each
+        // side of two groups (a wide one and a tall one) would hold the
+        // area of neither.
+        level.surface.reset();
+        const SkImageInfo info = SkImageInfo::Make(width, height, kBGRA_8888_SkColorType,
                                                    kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
-        sk_sp<SkSurface> grown = SkSurfaces::Raster(info);
-        if (!grown) {
+        sk_sp<SkSurface> made = SkSurfaces::Raster(info);
+        if (!made) {
             impl.group_refusals = impl.group_refusals + 1U;
             return;
         }
-        level.surface = std::move(grown);
+        level.surface = std::move(made);
     }
     SkCanvas& canvas = *(*level.surface).getCanvas();
     canvas.restoreAll();
@@ -4889,6 +4928,11 @@ void SkiaRaster::end_group() {
 
 std::uint64_t SkiaRaster::group_refusals() const noexcept {
     return (*impl_).group_refusals;
+}
+
+std::uint64_t SkiaRaster::group_surface_bytes() const noexcept {
+    const std::uint64_t bytes = (*impl_).group_surface_bytes();
+    return bytes;
 }
 
 std::uint64_t SkiaRaster::clip_rasterizations() const noexcept {
