@@ -22,7 +22,6 @@
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
 #include "../image/picture_decode_queue.hpp"
-#include "../image/picture_fit.hpp"
 #include "../resources/page_files/page_file_requests.hpp"
 #include "../display/frame_plan/frame_plan.hpp"
 #include "../display/paint_list/paint_list_writer.hpp"
@@ -1002,26 +1001,14 @@ ImageLoadResult SurfaceRoot::load_png(std::span<const std::byte> encoded) {
 namespace {
 
 // A picture's arrival on the root's thread (load_png_async): its pixels
-// loaded into the root's registry, then the caller told. `encoded` is set
-// where no decode thread ran, and the picture is decoded here first. The
-// dispatcher runs it only while the root is alive and, owned, the owner
-// is too.
+// loaded into the root's registry, then the caller told. The dispatcher
+// runs it only while the root is alive and, owned, the owner is too.
 struct PictureArrival final {
     SurfaceRoot* root{};
     std::shared_ptr<detail::DecodedPicture> picture{};
-    std::shared_ptr<std::vector<std::byte>> encoded{};
-    ImageRegistryLimits limits{};
-    // The box a fitted load decodes to; `fitted` says whether it applies.
-    PictureFitTarget fit{};
-    bool fitted{};
     SurfaceRoot::PngLoaded loaded{};
 
     void operator()() const {
-        if (encoded) {
-            *picture = fitted ? detail::decode_fitted_picture(*encoded, limits, fit)
-                              : detail::decode_picture(*encoded, limits);
-            (*encoded).clear();
-        }
         ImageLoadResult result = ImageLoadResult::failure((*picture).error);
         if ((*picture).error == ImageResourceError::none) {
             const std::uint64_t row_bytes = static_cast<std::uint64_t>((*picture).width) * 4U;
@@ -1069,6 +1056,13 @@ private:
     SurfaceRoot::PngLoaded loaded_;
 };
 
+// The root's held decodes sent to the queue as one batch, at the
+// dispatcher turn after the one that asked for them
+// (detail::flush_picture_decodes).
+struct PictureDecodeFlush final {
+    void operator()() const noexcept { detail::flush_picture_decodes(); }
+};
+
 } // namespace
 
 void SurfaceRoot::load_png_async(std::vector<std::byte> encoded, PngLoaded loaded) {
@@ -1098,24 +1092,18 @@ void SurfaceRoot::load_png_async_for(std::weak_ptr<const detail::DispatchOwner> 
                                      PngLoaded loaded) {
     const ImageRegistryLimits limits = (*resources_).images().limits();
     std::unique_ptr<detail::PictureDecodeDelivery> delivery = std::make_unique<PictureToRoot>(
-        dispatcher_state_, owner, owned, this, loaded);
-    const bool queued = fit != nullptr ? detail::queue_picture_decode(encoded, limits, *fit, delivery)
-                                       : detail::queue_picture_decode(encoded, limits, delivery);
-    if (queued) {
+        dispatcher_state_, std::move(owner), owned, this, std::move(loaded));
+    // Held until the next turn, so the pictures this turn asks for (files
+    // that arrived together) decode side by side as one batch.
+    if (!detail::hold_picture_decode(encoded, limits, fit, delivery)) {
         return;
     }
-    // No decode thread: decoded at the next turn, here.
-    PictureArrival arrival{};
-    arrival.root = this;
-    arrival.picture = detail::make_library_shared<detail::DecodedPicture>();
-    arrival.encoded = detail::make_library_shared<std::vector<std::byte>>(std::move(encoded));
-    arrival.limits = limits;
-    if (fit != nullptr) {
-        arrival.fit = *fit;
-        arrival.fitted = true;
+    try {
+        static_cast<void>(detail::post_dispatch(dispatcher_state_, {}, false, PictureDecodeFlush{}));
+    } catch (const std::exception&) {
+        // No turn to come (a closed or full dispatcher): sent now.
+        detail::flush_picture_decodes();
     }
-    arrival.loaded = std::move(loaded);
-    static_cast<void>(detail::post_dispatch(dispatcher_state_, std::move(owner), owned, std::move(arrival)));
 }
 
 namespace {

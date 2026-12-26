@@ -1947,7 +1947,9 @@ public:
     // pixels are loaded into this root's registry at a later dispatcher turn
     // (as load_bgra32_premultiplied), where `loaded` then runs with the
     // result (an error as load_png reports it). Nothing decodes before it is
-    // asked for: a page asks for a picture as it comes into view. The owned
+    // asked for. The loads asked for during one dispatcher turn go to the
+    // pool together at the next turn, so pictures whose files arrived
+    // together decode side by side rather than one after another. The owned
     // overload loads nothing and calls nothing when `owner` is disposed or
     // has left this root before the result arrives (as the owned
     // begin_invoke); a null owner is std::invalid_argument. A root shut down

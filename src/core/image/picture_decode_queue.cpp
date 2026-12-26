@@ -59,8 +59,9 @@ public:
     PictureQueue(const PictureQueue&) = delete;
     PictureQueue& operator=(const PictureQueue&) = delete;
 
-    // Moves `job` in and returns true, or leaves it as it was.
-    bool push(PictureJob& job) {
+    // Moves every job of `jobs` in and returns true, or leaves them as
+    // they were.
+    bool push(std::vector<PictureJob>& jobs) {
         {
             const stxlib::ScopedLock lock(mutex_);
             if (refused_) {
@@ -76,7 +77,15 @@ public:
                 }
                 started_ = true;
             }
-            waiting_.push_back(std::move(job));
+            try {
+                waiting_.reserve(waiting_.size() + jobs.size());
+            } catch (const std::exception&) {
+                return false;
+            }
+            for (PictureJob& job : jobs) {
+                waiting_.push_back(std::move(job));
+            }
+            jobs.clear();
         }
         wake_.notify_one();
         return true;
@@ -171,37 +180,47 @@ DecodedPicture decode_picture(const std::span<const std::byte> encoded, const Im
 
 namespace {
 
-bool queue_job(PictureJob& job, std::vector<std::byte>& encoded, std::unique_ptr<PictureDecodeDelivery>& delivery) {
-    job.encoded = std::move(encoded);
-    job.delivery = std::move(delivery);
-    PictureQueue& queue = picture_queue();
-    if (!queue.push(job)) {
-        // Refused: the file and the delivery go back to the caller.
-        encoded = std::move(job.encoded);
-        delivery = std::move(job.delivery);
-        return false;
-    }
-    return true;
+// The decodes this thread holds until its flush. One list a thread: only
+// that thread touches it (rule 5), and a root's thread holds and flushes
+// its own.
+std::vector<PictureJob>& held_decodes() noexcept {
+    static thread_local std::vector<PictureJob> held{};
+    return held;
 }
 
 } // namespace
 
-bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
-                          std::unique_ptr<PictureDecodeDelivery>& delivery) {
+bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                         const PictureFitTarget* const fit, std::unique_ptr<PictureDecodeDelivery>& delivery) {
+    std::vector<PictureJob>& held = held_decodes();
+    const bool first = held.empty();
     PictureJob job{};
+    job.encoded = std::move(encoded);
     job.limits = limits;
-    const bool queued = queue_job(job, encoded, delivery);
-    return queued;
+    if (fit != nullptr) {
+        job.fit = *fit;
+        job.fitted = true;
+    }
+    job.delivery = std::move(delivery);
+    held.push_back(std::move(job));
+    return first;
 }
 
-bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
-                          const PictureFitTarget& fit, std::unique_ptr<PictureDecodeDelivery>& delivery) {
-    PictureJob job{};
-    job.limits = limits;
-    job.fit = fit;
-    job.fitted = true;
-    const bool queued = queue_job(job, encoded, delivery);
-    return queued;
+void flush_picture_decodes() noexcept {
+    std::vector<PictureJob>& held = held_decodes();
+    if (held.empty()) {
+        return;
+    }
+    PictureQueue& queue = picture_queue();
+    if (queue.push(held)) {
+        return;
+    }
+    // No queue thread: decoded here, each delivered as it is done.
+    for (PictureJob& job : held) {
+        decode_job(&job);
+        (*job.delivery).deliver(std::move(job.picture));
+    }
+    held.clear();
 }
 
 } // namespace gui_forms::detail

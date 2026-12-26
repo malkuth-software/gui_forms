@@ -55,15 +55,21 @@ public:
 // short (truncated_chunk).
 [[nodiscard]] ImageResourceError picture_decode_error(image::PngPixelError error) noexcept;
 
-// Queues `encoded` for decoding, moving it and `delivery` in, and returns
-// at once. With `fit`, the picture is decoded to it (decode_fitted_picture)
-// instead of at its own size. False, with nothing queued and both left as they were, where the process cannot run the queue's
-// thread (an Emscripten build without threads, a host that refuses one):
-// the caller then decodes where it is next able to.
-[[nodiscard]] bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
-                                        std::unique_ptr<PictureDecodeDelivery>& delivery);
-[[nodiscard]] bool queue_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
-                                        const PictureFitTarget& fit,
-                                        std::unique_ptr<PictureDecodeDelivery>& delivery);
+// Holds a decode of `encoded` for this thread's next flush, moving it and
+// `delivery` in. With `fit`, the picture is decoded to it
+// (decode_fitted_picture) instead of at its own size. True when it is the
+// first held since the last flush: the caller then arranges the flush, at
+// its next dispatcher turn (SurfaceRoot posts it), so every picture asked
+// for in one turn, such as several files that arrived together, goes to
+// the queue as one batch and decodes side by side, not one batch behind
+// another.
+[[nodiscard]] bool hold_picture_decode(std::vector<std::byte>& encoded, const ImageRegistryLimits& limits,
+                                       const PictureFitTarget* fit, std::unique_ptr<PictureDecodeDelivery>& delivery);
+// Queues every decode this thread holds as one batch and returns at once.
+// Where the process cannot run the queue's thread (an Emscripten build
+// without threads, a host that refuses one), decodes them here instead,
+// one after another, each handed to its delivery. On the thread that held
+// them.
+void flush_picture_decodes() noexcept;
 
 } // namespace gui_forms::detail
