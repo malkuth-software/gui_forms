@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -107,8 +108,8 @@ public:
     // of unknown reach under no clip, or a chunk no recorder measured).
     [[nodiscard]] const std::optional<Rect>& extent() const noexcept { return extent_; }
     // Whether replaying this chunk and `other` draws the same: the same
-    // plane, logical bounds and cover, and the same commands
-    // (same_display_commands).
+    // plane, logical bounds and cover, the same commands
+    // (same_display_commands) and an overlay that draws the same.
     [[nodiscard]] bool draws_same_as(const DisplayChunk& other) const noexcept;
     // How many of its commands change only the painter's state (save,
     // restore, translate and the clips), counted by the recorder as it
@@ -126,6 +127,17 @@ public:
     [[nodiscard]] const PaintList& paint_list() const& noexcept { return paint_list_; }
     const PaintList& paint_list() const&& = delete;
     [[nodiscard]] PaintList& writable_paint_list() & noexcept { return paint_list_; }
+    // Whether replaying it draws nothing: no command and no item.
+    [[nodiscard]] bool records_nothing() const noexcept { return commands_.empty() && paint_list_.empty(); }
+    // What the control's on_paint_overlay drew (Control::paints_overlay),
+    // recorded on its own and replayed after the control's descendants,
+    // in the plane overlay_paint_plane gives: none when the control paints
+    // no overlay or its overlay drew nothing. Shared with the chunk,
+    // set by the chunk's maker before the chunk is shared (set_overlay),
+    // read-only after; it holds no overlay of its own.
+    [[nodiscard]] const std::shared_ptr<const DisplayChunk>& overlay() const& noexcept { return overlay_; }
+    const std::shared_ptr<const DisplayChunk>& overlay() const&& = delete;
+    void set_overlay(std::shared_ptr<const DisplayChunk> overlay) & noexcept { overlay_ = std::move(overlay); }
 
 private:
     std::uint64_t generation_{};
@@ -140,6 +152,7 @@ private:
     bool draws_live_surface_{};
     bool draws_prepared_text_{};
     PaintList paint_list_;
+    std::shared_ptr<const DisplayChunk> overlay_;
     // Where it was last prepared (prepared_for); mutable: the chunk is
     // shared read-only, and only the window writes these, between frames.
     mutable bool prepared_{};

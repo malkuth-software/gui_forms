@@ -119,6 +119,7 @@ enum class DrawEntryKind : std::uint8_t {
     control,
     group_begin,
     group_end,
+    overlay,
 };
 // No entry (an index of the kept draw order that names none).
 inline constexpr std::uint32_t no_draw_entry = 0xffffffffU;
@@ -132,7 +133,11 @@ inline constexpr std::uint32_t no_draw_entry = 0xffffffffU;
 // and its own content effect's reach. A group's begin and end bracket the
 // plane's entries of a control with a content effect: begin holds the
 // group's window bounds, its reach and its end's index (other_end); end
-// holds its begin's.
+// holds its begin's. An overlay entry draws the overlay of a control that
+// paints one (Control::paints_overlay) after the control's descendants, in
+// the overlay's plane, with the control's frame, visual bounds and clip;
+// the control's entry holds the overlay entry's index in the overlay
+// plane's list (other_end), when one build placed both.
 struct GUI_FORMS_API DrawEntry final {
     DrawEntryKind kind{DrawEntryKind::control};
     PaintPlane plane{PaintPlane::control};
@@ -4098,6 +4103,9 @@ private:
     // `parent_frame` is the frame `control`'s parent places its children
     // through (parent_frame_of), passed down the descent so that no level
     // walks its ancestors (audit N83).
+    // Whether `window_position` lies on one of `control`'s overlay hit
+    // rectangles (Control::overlay_hit_rectangles), placed by `local_frame`.
+    [[nodiscard]] bool overlay_hit(const Control& control, const ScaleFrame& local_frame, Point window_position) const;
     [[nodiscard]] Control::Ptr hit_test_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
                                                   Point window_position) const;
     TouchIndex touch_index_{};
@@ -4561,9 +4569,12 @@ private:
     // from. Counted as a chunk rebuilt, never as an invalidation consumed.
     [[nodiscard]] bool present_again(Control& control, double frame_scale, PaintPlane plane, Rect logical_bounds,
                                      std::uint64_t& chunks_rebuilt);
+    // The chunk presented from `specification`, carrying `overlay` (what the
+    // routine drew above the descendants, Control::paints_overlay, or none).
     [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> present_from_specification(
         const Control& control, const detail::tracker::SpecifiedParts& specification, double frame_scale,
-        PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
+        PaintPlane plane, Rect logical_bounds, std::uint64_t generation,
+        std::shared_ptr<const detail::DisplayChunk> overlay);
     // The reference path (retained presenting off) records ahead, before a
     // pass decides its covers, every control of the application root that
     // the pass will reach and that owes a recording, as the describe engine
@@ -4586,6 +4597,13 @@ private:
                          std::uint64_t& consumed_invalidations,
                          std::uint64_t& chunks_rebuilt,
                          std::uint64_t& chunks_reused);
+    // paint_recursive's last step for a control that paints an overlay
+    // (Control::paints_overlay), in the overlay's plane: batches the overlay
+    // of `source` (the chunk the walk showed, or none when another plane's
+    // walk showed it) within `paint_intersection`, after the descendants.
+    void paint_overlay_of(const Control::Ptr& control, Control* retained_parent, const ScaleFrame& local_frame,
+                          Rect arranged, Rect paint_intersection, std::shared_ptr<const detail::DisplayChunk> source,
+                          std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
     void measure_dirty_recursive(const Control::Ptr& control,
                                  Size available,
                                  std::uint64_t& visited_nodes,

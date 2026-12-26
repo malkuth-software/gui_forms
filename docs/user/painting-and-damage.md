@@ -56,6 +56,15 @@ host calls in, and when, is [GUI.Forms window loop](the-window-loop.md).
    batch to the host painter in one call, `Painter::draw_frame`. No function
    of a control runs.
 
+The draw order is the tree's: a control's chunk, then its descendants',
+front to back. A control whose `paints_overlay` answers true (every
+`ScrollableControl`, for its scroll bars) has what its `on_paint_overlay`
+draws kept as a second chunk, drawn after its descendants: above them,
+within the control's own clip, in the control plane when the control lies
+in the backplane. Any damage that touches the overlay repaints it on top,
+and a hit there is the control's before its children's
+(`overlay_hit_rectangles`). The order is the same on every host.
+
 The rules below say what each case does within that sequence.
 
 - **Not shown.** A control with a hidden bit on itself or an ancestor
@@ -70,7 +79,10 @@ The rules below say what each case does within that sequence.
   outside the rectangle the old and the new chunk draw the same.
 - **A scroll copy.** The copy moves the pixels and damages the bands it
   exposes. A description owed only by the copy (and, for a list that keeps
-  rows, its items-moved mark) adds nothing to the region.
+  rows, its items-moved mark) adds nothing to the region. What the copy
+  moved of an overlay drawn over the viewport (a scroll container's bars)
+  is repainted where it was and where the copy took it, so no copy of the
+  bars is left behind.
 - **A new size alone.** A description owed only by a new committed size
   adds nothing to the region: the arrange's damage is the region.
 - **An engine part's presentation.** A part that reads an engine input (the

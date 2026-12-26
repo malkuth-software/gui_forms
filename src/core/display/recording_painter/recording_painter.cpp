@@ -1387,7 +1387,7 @@ void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
 }
 
 std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
-    std::uint64_t generation, PaintPlane plane, Rect logical_bounds) {
+    std::uint64_t generation, PaintPlane plane, Rect logical_bounds, std::shared_ptr<const DisplayChunk> overlay) {
     if (state_.prepared_failure) {
         throw PreparedTextPaintFailure(*state_.prepared_failure);
     }
@@ -1442,6 +1442,7 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     // Kept with the list, so the window's plan can count them
     // (FrameDrawCounts::dropped_calls).
     list.note_dropped_calls(counts.dropped_calls);
+    (*chunk).set_overlay(std::move(overlay));
     return chunk;
 }
 

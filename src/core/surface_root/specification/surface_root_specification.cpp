@@ -459,6 +459,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         }
     };
     const LeftItsPlace left_its_place{*this, control, detail::ControlTreeAccess::link_slot(control)};
+    // What on_paint_overlay drew above the descendants, when the control
+    // paints one (below), carried by the chunk.
+    std::shared_ptr<const detail::DisplayChunk> overlay{};
     {
         const detail::PaintScope paint_scope;
         PaintEventArgs background{recorder, logical_bounds};
@@ -473,8 +476,44 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         if (!detail::call_out_to(caller, &Control::on_paint, control, recorder, logical_bounds) || left_its_place()) {
             return false;
         }
-        if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_paint_overlay, control, recorder, logical_bounds) ||
-            left_its_place()) {
+        if (detail::ControlTreeAccess::paints_overlay(control)) {
+            // Above the descendants (Control::paints_overlay): recorded on
+            // its own, its parts painted at once (the overlaying recorder is
+            // not the run's), so that the overlay is the chunk's own and a
+            // state change runs the routines again.
+            detail::RecordingPainter& overlaying = engine_recorders().overlaying;
+            overlaying.reset(text_metrics_provider_, DeviceScale{recording_scale});
+            overlaying.set_paint_keeper(&paint_keeper());
+            overlaying.set_material_references(&engine_recorders().material_references);
+            const std::shared_ptr<const detail::DisplayChunk>& shown = detail::ControlTreeAccess::root_display_chunk(control);
+            if (shown != nullptr && (*shown).overlay() != nullptr) {
+                overlaying.inherit_caches((*shown).overlay());
+            }
+            overlaying.refuse_stale_images(image_resources());
+            if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_paint_overlay, control, overlaying,
+                                     logical_bounds) ||
+                left_its_place()) {
+                overlaying.reset(nullptr, DeviceScale{});
+                return false;
+            }
+            overlay = overlaying.finish(frame_.cycle.next_display_generation(),
+                                        detail::ControlTreeAccess::overlay_plane(control), logical_bounds);
+            if (overlaying.group_refusals() > 0U) {
+                metrics_.record_paint_group_refusals(overlaying.group_refusals());
+            }
+            if (overlaying.stale_image_draws() > 0U) {
+                metrics_.record_stale_image_refusals("draw", overlaying.first_stale_image().value,
+                                                     overlaying.stale_image_draws());
+            }
+            overlaying.reset(nullptr, DeviceScale{});
+            if ((*overlay).records_nothing()) {
+                overlay.reset();
+            } else {
+                specification.note_painted_at_once();
+            }
+        } else if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_paint_overlay, control, recorder,
+                                        logical_bounds) ||
+                   left_its_place()) {
             return false;
         }
         detail::ControlTreeAccess::paint_owned_decorations(control, recorder, logical_bounds,
@@ -498,7 +537,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     if (plain) {
         // The run's recording is the chunk (it takes the commands).
         run.commands_taken = true;
-        chunk = recorder.finish(frame_.cycle.next_display_generation(), plane, logical_bounds);
+        chunk = recorder.finish(frame_.cycle.next_display_generation(), plane, logical_bounds, std::move(overlay));
         specification.finish();
     } else {
         recorder.require_prepared_text();
@@ -513,7 +552,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         recording_painter_ = run.previous_painter;
         specifying_parts_ = run.previous_parts;
         chunk = present_from_specification(control, specification, frame_scale, plane, logical_bounds,
-                                           frame_.cycle.next_display_generation());
+                                           frame_.cycle.next_display_generation(), std::move(overlay));
     }
     detail::ControlTreeAccess::root_display_chunk(control) = std::move(chunk);
     detail::ControlTreeAccess::root_recorded_frame_scale(control) = frame_scale;
@@ -729,7 +768,8 @@ bool write_kept_coverage(SurfaceRoot& root, const Control& control, detail::Reco
 
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specification(
     const Control& control, const detail::tracker::SpecifiedParts& specification, const double frame_scale,
-    const PaintPlane plane, const Rect logical_bounds, const std::uint64_t generation) {
+    const PaintPlane plane, const Rect logical_bounds, const std::uint64_t generation,
+    std::shared_ptr<const detail::DisplayChunk> overlay) {
     const double recording_scale = scale() * frame_scale;
     // The presenting recorder is the root's one: a recording from a
     // specification inside another would reset it. None can happen: this
@@ -782,7 +822,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     // The arena text the parts lend is valid for this recording.
     const detail::PaintScope paint_scope;
     present_entries(presenter, specification, specification, false);
-    std::shared_ptr<const detail::DisplayChunk> chunk = presenter.finish(generation, plane, logical_bounds);
+    std::shared_ptr<const detail::DisplayChunk> chunk =
+        presenter.finish(generation, plane, logical_bounds, std::move(overlay));
     return chunk;
 }
 
@@ -1056,9 +1097,14 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
         frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     segment_.drop_presentation(detail::ControlTreeAccess::link_slot(control));
-    const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
+    const std::shared_ptr<const detail::DisplayChunk>& previous = detail::ControlTreeAccess::root_display_chunk(control);
+    const bool had_chunk = previous != nullptr;
+    // The overlay its routine drew stands: presenting runs no routine.
+    std::shared_ptr<const detail::DisplayChunk> overlay =
+        previous != nullptr ? (*previous).overlay() : std::shared_ptr<const detail::DisplayChunk>{};
     std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
-        control, *specification, frame_scale, plane, logical_bounds, frame_.cycle.next_display_generation());
+        control, *specification, frame_scale, plane, logical_bounds, frame_.cycle.next_display_generation(),
+        std::move(overlay));
     detail::ControlTreeAccess::root_display_chunk(control) = std::move(chunk);
     detail::ControlTreeAccess::root_recorded_frame_scale(control) = frame_scale;
     note_display_chunk_change(control, had_chunk);

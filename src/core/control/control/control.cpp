@@ -5346,6 +5346,15 @@ Control::Ptr Control::get_child_at_point(
     if (!child_viewport_rectangle().contains(client_point)) {
         return {};
     }
+    // The overlay lies over the children where it takes the pointer
+    // (overlay_hit_rectangles): no child is found there.
+    std::array<Rect, maximum_overlay_hit_rectangles> overlay{};
+    const std::size_t overlaid = std::min(overlay_hit_rectangles(overlay), overlay.size());
+    for (std::size_t index = 0U; index < overlaid; ++index) {
+        if (overlay[index].contains(client_point)) {
+            return {};
+        }
+    }
     for (ChildList::const_reverse_iterator current = children_.rbegin();
          current != children_.rend();
          ++current) {
@@ -6657,6 +6666,10 @@ void Control::set_child_layout_collapsed(const Ptr& child, bool collapsed) {
 
 void Control::on_paint(Painter&, Rect) {}
 void Control::on_paint_overlay(Painter&, Rect) {}
+bool Control::paints_overlay() const noexcept { return false; }
+std::size_t Control::overlay_hit_rectangles(std::span<Rect, maximum_overlay_hit_rectangles>) const noexcept {
+    return 0U;
+}
 
 void Control::report_opaque_cover(const Painter& painter, const Rect local) const noexcept {
     // Through the presenting services of the root that indexes the control

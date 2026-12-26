@@ -2,7 +2,9 @@
 
 // The describe engine's recorders (structure refactor E-3): one for
 // specifying (a control's routines record into it, its parts kept as
-// entries) and one for presenting (a chunk recorded from a specification).
+// entries), one for overlaying (the overlay a control paints above its
+// descendants, Control::paints_overlay, recorded on its own as it is
+// painted) and one for presenting (a chunk recorded from a specification).
 // Owner: the surface root (SurfaceRoot::engine_recorders), made at first
 // use. Each is reset before every use (RecordingPainter::reset), keeping its
 // capacity; the immediate path's recordings construct their own.
@@ -20,6 +22,7 @@ namespace gui_forms::detail {
 
 struct EngineRecorders final : public LibraryAllocated {
     RecordingPainter specifying{};
+    RecordingPainter overlaying{};
     RecordingPainter presenting{};
     PaintKeeper keeper{minimum_kept_product_budget_bytes};
     MaterialReferences material_references{};

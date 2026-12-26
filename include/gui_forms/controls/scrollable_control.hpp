@@ -251,7 +251,13 @@ protected:
     // before the part was declared. A subclass declaring the ground that
     // paints content of its own calls this first.
     void on_paint(Painter& painter, Rect local_damage) override;
+    // The bars and their corner, drawn above the children
+    // (paints_overlay answers true); each bar shown takes the pointer
+    // before the children beneath it (overlay_hit_rectangles).
     void on_paint_overlay(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] bool paints_overlay() const noexcept override;
+    [[nodiscard]] std::size_t overlay_hit_rectangles(
+        std::span<Rect, maximum_overlay_hit_rectangles> into) const noexcept override;
     void on_detached_from_window() noexcept override;
     // Windows Forms' ScrollControlIntoView on activation: with auto scroll,
     // glides `descendant` into the viewport (at once under reduced motion)
@@ -268,13 +274,17 @@ protected:
     [[nodiscard]] Parts scrollable_parts() const;
 
 private:
-    // update_scrollbars' repaint of the bars after a resize that kept
-    // them, for a control whose other paint keeps its pixels.
+    // The repaint of the bars alone (a resize that kept them, a hover, a
+    // press, autohide showing or hiding them), for a control whose other
+    // paint keeps its pixels.
     void invalidate_scroll_bar_strips(Rect previous_viewport);
     // A scroll copy's repaint of what the bars paint over the viewport (a
     // thumb's contact shadow reaching past the bar), where it is and where
     // the copy moved it by `moved`.
     void invalidate_scroll_bar_ink(Point moved);
+    // How far inside the viewport's right and bottom edges the bars paint
+    // (invalidate_scroll_bar_strips, invalidate_scroll_bar_ink).
+    [[nodiscard]] double scroll_bar_reach() const noexcept;
     friend class ScrollProperties;
     enum class ScrollPart : std::uint8_t {
         none,
