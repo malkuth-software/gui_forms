@@ -278,10 +278,39 @@ surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const sur
     if (surface_.empty() || present_record.pending.load(std::memory_order_acquire) != 0U) {
         return surface_detail::SurfacePresentResult::failed;
     }
-    present_record.width = width_;
-    present_record.height = height_;
-    present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface_.data()));
-    present_record.row_bytes = width_ * 4U;
+    surface_detail::SurfaceView view{};
+    view.pixels = surface_.data();
+    view.row_bytes = static_cast<std::size_t>(width_) * 4U;
+    view.width = width_;
+    view.height = height_;
+    const surface_detail::SurfacePresentResult result = publish(view, damage, moves);
+    return result;
+}
+
+surface_detail::SurfacePresentResult WebSurfaceHost::present_from(
+    const surface_detail::SurfaceView& source, std::span<const surface_detail::SurfaceDeviceRect> damage,
+    std::span<const surface_detail::SurfaceMove> moves) {
+    if (source.pixels == nullptr || present_record.pending.load(std::memory_order_acquire) != 0U) {
+        return surface_detail::SurfacePresentResult::failed;
+    }
+    // The page reads the window's raster, so the surface, which would hold
+    // a copy of it, goes: a window's worth of memory (6 MB at 1024 by 768
+    // and a scale of 2). The manager acquires it anew, and composes it
+    // whole, when something is drawn over the window again.
+    if (!surface_.empty()) {
+        std::vector<std::uint8_t>().swap(surface_);
+    }
+    const surface_detail::SurfacePresentResult result = publish(source, damage, moves);
+    return result;
+}
+
+surface_detail::SurfacePresentResult WebSurfaceHost::publish(const surface_detail::SurfaceView& view,
+                                                             std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                             std::span<const surface_detail::SurfaceMove> moves) {
+    present_record.width = view.width;
+    present_record.height = view.height;
+    present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view.pixels));
+    present_record.row_bytes = static_cast<std::uint32_t>(view.row_bytes);
     static_cast<void>(fill_web_present(present_record, damage, moves, joined_));
 #if defined(__EMSCRIPTEN__)
     present_record.published_at = emscripten_get_now();
@@ -290,7 +319,7 @@ surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const sur
     present_record.published.fetch_add(1U);
     present_record.pending.store(1U, std::memory_order_release);
     if (presenter_variant(record_variant())) {
-        // The presenter uploads on the ring and releases the surface with
+        // The presenter uploads on the ring and releases the pixels with
         // the presented record: the wait is one upload, not a display frame.
         ring_presenter();
     } else {
@@ -377,7 +406,8 @@ void WebSurfaceHost::record_frame(std::span<const surface_detail::SurfaceDeviceR
     set_frame(entry, WebFrameField::scroll_pixels, scroll_pixels);
     set_frame(entry, WebFrameField::scrolls_refused, refused);
     set_frame(entry, WebFrameField::scroll_refused_pixels, refused_pixels);
-    set_frame(entry, WebFrameField::surface_pixels, static_cast<double>(width_) * static_cast<double>(height_));
+    set_frame(entry, WebFrameField::surface_pixels,
+              static_cast<double>(present_record.width) * static_cast<double>(present_record.height));
     add_stat(ProgramStat::presents, 1.0);
     add_stat(ProgramStat::damage_pixels, area);
     add_stat(ProgramStat::moved_pixels, moved);

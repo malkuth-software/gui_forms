@@ -131,6 +131,12 @@ public:
     surface_detail::SurfaceView acquire_surface(std::uint32_t width, std::uint32_t height) override;
     surface_detail::SurfacePresentResult present(std::span<const surface_detail::SurfaceDeviceRect> damage,
                                                  std::span<const surface_detail::SurfaceMove> moves) override;
+    // The page reads the window's raster itself where it covers the
+    // canvas (surface_host.hpp), and the surface is let go meanwhile.
+    [[nodiscard]] bool presents_from_raster() const noexcept override { return true; }
+    surface_detail::SurfacePresentResult present_from(const surface_detail::SurfaceView& source,
+                                                      std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                      std::span<const surface_detail::SurfaceMove> moves) override;
     void want_frames(bool wanted) override;
     // The manager's present trace, recorded for the frame-record ring
     // (timing only: the trace records, it decides nothing).
@@ -151,6 +157,11 @@ public:
     HostServiceStatus start_dialog(const HostDialogRequest& request, std::uint64_t ticket) override;
 
 private:
+    // Hands `view`'s pixels to the page half: the record, then the ring
+    // (or the main thread's animation frame).
+    surface_detail::SurfacePresentResult publish(const surface_detail::SurfaceView& view,
+                                                 std::span<const surface_detail::SurfaceDeviceRect> damage,
+                                                 std::span<const surface_detail::SurfaceMove> moves);
     // Fills the frame-record ring's entry for the present being handed over.
     void record_frame(std::span<const surface_detail::SurfaceDeviceRect> damage,
                       std::span<const surface_detail::SurfaceMove> moves) noexcept;
