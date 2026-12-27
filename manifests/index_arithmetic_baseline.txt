@@ -1,5 +1,4 @@
 # The index-arithmetic gate's baseline (tools/check_index_arithmetic.py; roadmap item 12(f), the 2026-12-10 audit's class D): computed subscripts and storage pointer offsets per file, as they stood when the gate came. Shrink-only: lower a count when its sites go (walk with the View's cursors or a minted position); never raise one or add a file.
-demo/gallery.cpp	6
 demo/gallery_parts.cpp	2
 demo/lab_controls/src/typography_specimen.cpp	1
 demo/labs/layered_material_lab.cpp	4
@@ -54,14 +53,9 @@ src/controls/docking/dock_site/dock_site_drag.cpp	2
 src/controls/docking/dock_workspace/dock_workspace.cpp	7
 src/controls/file_dialog/file_dialog_types.cpp	2
 src/controls/form_document_export/form_document_export.cpp	1
-src/controls/gallery/pages/authoring-pieces.cpp	26
-src/controls/gallery/pages/dashboard-pieces.cpp	3
 src/controls/gallery/pages/dialogs-and-host-services.cpp	5
 src/controls/gallery/pages/live-surfaces.cpp	6
-src/controls/gallery/pages/lookups-and-pickers.cpp	1
-src/controls/gallery/pages/navigation-patterns.cpp	1
 src/controls/gallery/pages/text-and-input.cpp	3
-src/controls/gallery_controls.cpp	1
 src/controls/help/help_book_viewer/help_book_viewer.cpp	2
 src/controls/lookup_combo_box/lookup_combo_box.cpp	1
 src/controls/menu/context_menu/context_menu.cpp	10

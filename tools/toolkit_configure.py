@@ -256,9 +256,10 @@ def toolkit_options(source: Path, prefix: Path, tests: bool, toolchain: list[str
     One Release build with the pinned LLVM toolchain (toolchain_options), position-
     independent code, the audio service with the stx Vorbis decoder, and
     prefix as the install prefix. Every build installs the Gallery model
-    with the lab and demonstration controls (the GalleryModel, Lab and
-    DemoControls components), which malkuth-software/gui_forms_devkit builds
-    the Gallery and the other demonstrators from. tests switches the test
+    with the lab and demonstration controls (the GalleryControls,
+    GalleryGraphics, Lab and DemoControls components), which
+    malkuth-software/gui_forms_devkit builds the two Gallery programs and
+    the other demonstrators from. tests switches the test
     cache (cmake/TestCache.cmake: the tree described for
     malkuth-software/gui_forms_tests, which holds the test suite and builds
     against it). tools/build_sdk.py configures with these too (tests off),

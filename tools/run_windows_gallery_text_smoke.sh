@@ -4,11 +4,11 @@ set -eu
 build_directory=${1:-"$(pwd)/build-windows-x64"}
 build_directory=$(CDPATH= cd -- "$build_directory" && pwd)
 wine_binary=${WINE_BINARY:-/opt/homebrew/bin/wine}
-gallery="$build_directory/GUI.Forms Gallery.exe"
-script="$evidence_directory/wine-gallery-text-script.jsonl"
+gallery="$build_directory/GUI.Forms Controls.exe"
 evidence_directory=${GUI_FORMS_EVIDENCE_DIR:-"$build_directory"}
 mkdir -p "$evidence_directory"
 evidence_directory=$(CDPATH= cd -- "$evidence_directory" && pwd)
+script="$evidence_directory/wine-gallery-text-script.jsonl"
 log="$evidence_directory/wine-gallery-text-smoke.jsonl"
 capture="$script.1.png"
 
@@ -28,7 +28,7 @@ font_directory=${GUI_FORMS_FONT_DIR:-"$repository_directory/assets/fonts"}
 ) >"$evidence_directory/windows-text-tests.log" 2>&1
 test "$(rg -c '^text-identity ' "$evidence_directory/windows-text-tests.log")" -eq 12
 
-# The Gallery runs an automation script (--mcp-script): the former sixth
+# GUI.Forms Controls runs an automation script (--mcp-script): the former sixth
 # board page ("Text & Input") is the Gallery page text-and-input; the script
 # opens it, waits for its frame, captures the window and closes it.
 {

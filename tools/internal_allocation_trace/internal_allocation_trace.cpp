@@ -48,6 +48,7 @@
 #include <exception>
 #include <memory>
 #include <new>
+#include <span>
 #include <string_view>
 
 #if defined(__APPLE__)
@@ -156,10 +157,11 @@ public:
     void draw_image(gui_forms::ImageId, gui_forms::Rect, double) override {}
 };
 
-std::int32_t exercise_gallery() {
-    std::unique_ptr<gui_forms::Window> window = gui_forms::gallery::make_gallery();
+std::int32_t exercise_program(const gui_forms::gallery::GalleryProgram program,
+                              const std::span<const gui_forms::gallery::GalleryPageSpec> pages) {
+    std::unique_ptr<gui_forms::Window> window = gui_forms::gallery::make_gallery(program);
     NullPainter painter;
-    for (const gui_forms::gallery::GalleryPageSpec& page : gui_forms::gallery::gallery_pages) {
+    for (const gui_forms::gallery::GalleryPageSpec& page : pages) {
         if (!gui_forms::gallery::select_gallery_page(*window, page.id)) {
             static_cast<void>(std::fprintf(stderr, "internal allocation trace: page %.*s cannot be selected\n",
                                            static_cast<std::int32_t>(page.id.size()), page.id.data()));
@@ -169,6 +171,17 @@ std::int32_t exercise_gallery() {
         static_cast<void>((*window).paint(painter));
     }
     return 0;
+}
+
+std::int32_t exercise_gallery() {
+    const std::int32_t controls = exercise_program(gui_forms::gallery::GalleryProgram::controls,
+                                                   gui_forms::gallery::gallery_controls_pages);
+    if (controls != 0) {
+        return controls;
+    }
+    const std::int32_t graphics = exercise_program(gui_forms::gallery::GalleryProgram::graphics,
+                                                   gui_forms::gallery::gallery_graphics_pages);
+    return graphics;
 }
 
 std::int32_t write_trace(const char* const path, const char* const program) {

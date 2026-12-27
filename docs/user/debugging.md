@@ -23,7 +23,7 @@ The overlay is switchable while the program runs; nothing is rebuilt.
 | Whole program (C++) | `Application::set_invalidation_overlay(true)`. Every window and popup window that has no setting of its own shows it, including windows opened later, until it is turned off or the program ends. The free function `set_invalidation_overlay_default(bool)` is the same switch without an `Application`. |
 | One window (C++) | `Window::set_invalidation_overlay(stxlib::Optional<bool>::of(true))`, `::of(false)`, or `stxlib::Optional<bool>::none()` to follow the program's switch again. A window's own setting wins over the program's. |
 | C ABI | `gf_diagnostics_table.set_invalidation_overlay(1)` (C ABI 1.2 and later); `invalidation_overlay(&enabled)` reads it. Any thread. |
-| Gallery | Hold **D** and double-click the blue check mark with the secondary mouse button. Repeat to turn off live redraws. **Diagnostics → Show invalidation** controls the same switch. |
+| GUI.Forms Controls and GUI.Forms Graphics | Hold **D** and double-click the blue check mark with the secondary mouse button. Repeat to turn off live redraws. **Diagnostics → Show invalidation** controls the same switch. |
 
 A window applies a change from its next damage or paint. While the overlay is
 off it costs one relaxed atomic load per damage record and per paint, and

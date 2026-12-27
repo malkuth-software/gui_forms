@@ -125,11 +125,13 @@ include(cmake/TestCache.cmake)
 # The build-time tools (generators and checks): a native build runs its own,
 # a cross build those of a native build named by GUI_FORMS_HOST_TOOLS_DIR.
 include(cmake/HostTools.cmake)
-# The Gallery model (the control specimen catalogue: gui_forms_gallery_model).
-# The tests read it (the schema export, anatomy coverage, the Gallery page,
-# interaction and accessibility tests), so the test cache builds it, and the
-# SDK installs it as the GalleryModel component by default (cp14 decision 1):
-# the Gallery program and the other demonstrators live in
+# The Gallery model (the control specimen catalogue, in two programs' halves:
+# gui_forms_gallery_controls and gui_forms_gallery_graphics over
+# gui_forms_gallery_shell). The tests read it (the schema export, anatomy
+# coverage, the Gallery page, interaction and accessibility tests), so the
+# test cache builds it, and the SDK installs it as the GalleryControls and
+# GalleryGraphics components by default (cp14 decision 1):
+# the two Gallery programs and the other demonstrators live in
 # malkuth-software/gui_forms_devkit and build against the installed SDK. A
 # tree added with add_subdirectory builds it only when asked, and a cross
 # build only with a host form compiler to generate its window
@@ -141,7 +143,7 @@ else()
 endif()
 option(GUI_FORMS_BUILD_GALLERY_MODEL "Build the Gallery model (the test cache and the SDK carry it)"
        ${GUI_FORMS_GALLERY_MODEL_DEFAULT})
-option(GUI_FORMS_INSTALL_GALLERY_MODEL "Install the Gallery model as the GalleryModel package component"
+option(GUI_FORMS_INSTALL_GALLERY_MODEL "Install the Gallery model as the GalleryControls and GalleryGraphics package components"
        ${GUI_FORMS_BUILD_GALLERY_MODEL})
 # Checked borrowed views (borrow sanitizer, gui_forms/borrow/borrowed_view/
 # borrowed_view.hpp; owner rulings 2026-11-11): the sanitizer tree turns it
@@ -2976,23 +2978,23 @@ foreach(_gf_archive IN ITEMS
 endforeach()
 
 if(GUI_FORMS_BUILD_GALLERY_MODEL)
-    # One demonstration program (decision F.1): the registry-driven Gallery.
-    # gallery_pages.cpp holds the shell; the pages migrated from the retired
-    # Complete Showcase live one per file under src/controls/gallery/pages/.
-    # All of them stay under the public-controls-only policy test below.
-    set(gui_forms_gallery_page_sources
-        src/controls/gallery/pages/snapshot-studio.cpp
-        src/controls/gallery/pages/playback-desk.cpp
-        src/controls/gallery/pages/print-workshop.cpp
-        src/controls/gallery/pages/open-file.cpp
-        src/controls/gallery/pages/mail-desk.cpp
-        src/controls/gallery/pages/picture-properties.cpp
-        src/controls/gallery/pages/editor-preferences.cpp
+    # The Gallery's shared model, for two programs (gui_forms_devkit builds
+    # them): GUI.Forms Controls, which exercises the control set, and
+    # GUI.Forms Graphics, which exercises the graphics engine, the live
+    # surfaces and the instruments. Three static libraries:
+    #   gui_forms_gallery_shell     the window, the navigation, the page
+    #                               headers and the Gallery theme
+    #   gui_forms_gallery_controls  GalleryProgram::controls: its page table's
+    #                               builders and what they share
+    #   gui_forms_gallery_graphics  GalleryProgram::graphics, the same
+    # The shell names neither page library, so a program links the pages of
+    # the one it shows. One page to a file under src/controls/gallery/pages/;
+    # all of them stay under gui_forms_tests' public-controls-only policy.
+    set(gui_forms_gallery_controls_page_sources
         src/controls/gallery/pages/control-spectrum.cpp
         src/controls/gallery/pages/controls-inspection.cpp
         src/controls/gallery/pages/ranges-and-progress.cpp
         src/controls/gallery/pages/containers-and-focus.cpp
-        src/controls/gallery/pages/animation-laboratory.cpp
         src/controls/gallery/pages/states-and-diagnostics.cpp
         src/controls/gallery/pages/text-and-input.cpp
         src/controls/gallery/pages/collections-and-overlays.cpp
@@ -3015,22 +3017,24 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/value-editors.cpp
         src/controls/gallery/pages/responsive-layouts.cpp
         src/controls/gallery/pages/anchored-overlays.cpp
-        src/controls/gallery/pages/live-surfaces.cpp
         src/controls/gallery/pages/typography-and-inspection.cpp
         src/controls/gallery/pages/semantic-feedback.cpp
         src/controls/gallery/pages/notices-and-badges.cpp
         src/controls/gallery/pages/input-and-rules.cpp
         src/controls/gallery/pages/theme-settings.cpp
         src/controls/gallery/pages/spinners-and-rings.cpp
-        src/controls/gallery/pages/instruments.cpp
         src/controls/gallery/pages/guided-tasks.cpp
         src/controls/gallery/pages/help-book.cpp
+        src/controls/gallery/pages/composite-controls.cpp
+        src/controls/gallery/pages/hit-areas.cpp
+    )
+    set(gui_forms_gallery_graphics_page_sources
+        src/controls/gallery/pages/instrument.cpp
+        src/controls/gallery/pages/animation-laboratory.cpp
+        src/controls/gallery/pages/live-surfaces.cpp
+        src/controls/gallery/pages/instruments.cpp
         src/controls/gallery/pages/industrial-surfaces.cpp
         src/controls/gallery/pages/node-graphs.cpp
-        src/controls/gallery/pages/composite-controls.cpp
-        src/controls/gallery/pages/lookups-and-pickers.cpp
-        src/controls/gallery/pages/hit-areas.cpp
-        src/controls/gallery/pages/media-and-motion.cpp
         src/controls/gallery/pages/graphics_exhibit.cpp
         src/controls/gallery/pages/graphics-polygons.cpp
         src/controls/gallery/pages/graphics-curves.cpp
@@ -3040,88 +3044,8 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/graphics-mesh.cpp
         src/controls/gallery/pages/graphics-surface.cpp
         src/controls/gallery/pages/chart-marks.cpp
-        src/controls/gallery/pages/navigation-patterns.cpp
-        src/controls/gallery/pages/dashboard-pieces.cpp
         src/controls/gallery/pages/lcd-panes.cpp
-        src/controls/gallery/pages/authoring-pieces.cpp
-        src/controls/gallery/pages/workspaces-and-themes.cpp
-        src/controls/gallery/pages/ui-templates.cpp
     )
-    # The four bridge panels show an ARINC 661 half imported from definition
-    # files (GUIForms::A661): without GUI_FORMS_BUILD_A661 they are left out
-    # of the model and of its page lists (GUI_FORMS_GALLERY_BRIDGE_PANELS,
-    # demo/gallery_page_specs.hpp and pages.hpp), and every other page is
-    # built unchanged. (cmake/A661.cmake is included only outside a
-    # high-integrity build, which has no Gallery model either.)
-    if(GUI_FORMS_BUILD_A661 AND NOT GUI_FORMS_HIGH_INTEGRITY)
-        set(gui_forms_gallery_bridge_panels 1)
-        list(APPEND gui_forms_gallery_page_sources
-            src/controls/gallery/pages/bridge_panels.cpp
-            src/controls/gallery/pages/bridge_panels_a661.cpp
-            src/controls/gallery/pages/avionics-panel.cpp
-            src/controls/gallery/pages/naval-panel.cpp
-            src/controls/gallery/pages/radio-panel.cpp
-            src/controls/gallery/pages/engine-room-panel.cpp)
-    else()
-        set(gui_forms_gallery_bridge_panels 0)
-    endif()
-    add_library(gui_forms_gallery_model STATIC
-        src/controls/gallery_controls.cpp
-        src/controls/gallery_pages.cpp
-        ${gui_forms_gallery_page_sources}
-        demo/gallery.cpp
-        demo/gallery_model.cpp
-        demo/gallery_instrument.cpp
-        demo/gallery_parts.cpp
-    )
-    # The page header's Source button (src/controls/gallery/page_sources.hpp):
-    # the page builders, the shared page parts and the page documents,
-    # embedded at build time by cmake/GalleryPageSources.cmake into an
-    # include beside the generated forms; only gallery_pages.cpp reads it.
-    file(GLOB gui_forms_gallery_embedded_sources CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/controls/gallery/pages/*.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/controls/gallery/pages/demo_parts.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/demo/pages/*.form"
-        "${CMAKE_CURRENT_SOURCE_DIR}/demo/pages/templates/*.form"
-        "${CMAKE_CURRENT_SOURCE_DIR}/demo/gallery_form_pages.form")
-    set(gui_forms_gallery_page_sources_include "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms/gallery_page_sources.inc")
-    add_custom_command(OUTPUT "${gui_forms_gallery_page_sources_include}"
-        COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
-                "-DOUTPUT=${gui_forms_gallery_page_sources_include}"
-                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GalleryPageSources.cmake"
-        DEPENDS ${gui_forms_gallery_embedded_sources} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GalleryPageSources.cmake"
-        COMMENT "Embedding the Gallery page sources for the Source button"
-        VERBATIM)
-    target_sources(gui_forms_gallery_model PRIVATE "${gui_forms_gallery_page_sources_include}")
-    target_include_directories(gui_forms_gallery_model PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/demo>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/controls>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/gui_forms_gallery>
-    )
-    # The industrial-surfaces page's lamps read the bakes Core ships
-    # (shipped_light_plane_store): no directory is named.
-    target_compile_definitions(gui_forms_gallery_model PRIVATE
-        GUI_FORMS_VERSION_STRING="${PROJECT_VERSION}")
-    # Installed, the model names no GUI.Forms library: a program links it with
-    # GUIForms::Application and a headless test with GUIForms::Controls, so a
-    # process holds one engine (the SDK's linking rule).
-    target_link_libraries(gui_forms_gallery_model PUBLIC $<BUILD_INTERFACE:gui_forms_controls>)
-    # The timer page's easing calls STXlib's cosine (stxlib/math.hpp).
-    target_link_libraries(gui_forms_gallery_model PRIVATE stxlib::algorithms)
-    # The lab and demonstration controls its pages show (audit F9).
-    # Installed, the model names GUIForms::Lab (GUI_FORMS_INSTALL_LAB) and
-    # GUIForms::DemoControls (installed beside it).
-    target_link_libraries(gui_forms_gallery_model PUBLIC gui_forms_lab gui_forms_demo_controls)
-    # Whether the four bridge panels are in the model: public, so that every
-    # reader of the page lists (the shell, the tests, an installed model's
-    # programs) sees the same pages. The panels import their ARINC 661
-    # halves through GUIForms::A661 (cmake/A661.cmake, included later: the
-    # name is resolved at generation).
-    target_compile_definitions(gui_forms_gallery_model PUBLIC
-        GUI_FORMS_GALLERY_BRIDGE_PANELS=${gui_forms_gallery_bridge_panels})
-    if(gui_forms_gallery_bridge_panels)
-        target_link_libraries(gui_forms_gallery_model PRIVATE gui_forms_a661)
-    endif()
     # The Gallery's window (stage B): demo/gallery.form, compiled into
     # gallery_window.hpp, the GalleryWindow class bound to its GalleryModel
     # (demo/gallery_model.hpp); gallery_context.hpp includes it, so its
@@ -3131,390 +3055,288 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
                             "demo/gallery.form (set GUI_FORMS_BUILD_FORM_COMPILER=ON, or "
                             "GUI_FORMS_HOST_TOOLS_DIR for a host one)")
     endif()
-    gui_forms_add_form(gui_forms_gallery_model demo/gallery.form
+    add_library(gui_forms_gallery_shell STATIC
+        src/controls/gallery_controls.cpp
+        src/controls/gallery_pages.cpp
+        demo/gallery.cpp
+        demo/gallery_model.cpp
+    )
+    target_include_directories(gui_forms_gallery_shell PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/demo>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/controls>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/gui_forms_gallery>
+    )
+    target_compile_definitions(gui_forms_gallery_shell PRIVATE
+        GUI_FORMS_VERSION_STRING="${PROJECT_VERSION}")
+    # Installed, the three name no GUI.Forms library: a program links them
+    # with GUIForms::Application and a headless test with GUIForms::Controls,
+    # so a process holds one engine (the SDK's linking rule).
+    target_link_libraries(gui_forms_gallery_shell PUBLIC $<BUILD_INTERFACE:gui_forms_controls>)
+    gui_forms_add_form(gui_forms_gallery_shell demo/gallery.form
         CLASS GalleryWindow NAMESPACE gui_forms::gallery
         OUTPUT gui_forms_forms/gallery_window.hpp
         MODEL gui_forms::gallery::GalleryModel MODEL_HEADER gallery_model.hpp)
-    # The Gallery's own pages, apart from the window so each control is
-    # attached once (in its page body): a document class over the model.
-    gui_forms_add_form(gui_forms_gallery_model demo/gallery_form_pages.form
-        CLASS GalleryFormPagesDocument NAMESPACE gui_forms::gallery
-        TYPES
-            "gallery_lifecycle_card,gui_forms::gallery::LifecycleCard,user_control,gallery_parts.hpp"
-            "gallery_collection,gui_forms::gallery::CollectionList,list_box,gallery_parts.hpp"
-            "gallery_instrument,gui_forms::gallery::Instrument,user_control,gallery_instrument.hpp")
-    # The pages converted to form documents (FD6.3), one class each.
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/typography-and-inspection.form
-        CLASS TypographyDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
-        USED_BY src/controls/gallery/pages/typography-and-inspection.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/animation-laboratory.form
-        CLASS AnimationDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
-        USED_BY src/controls/gallery/pages/animation-laboratory.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/collections-and-overlays.form
-        CLASS CollectionsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/collections-and-overlays.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/images-and-drawing.form
-        CLASS ImagesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/images-and-drawing.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/ranges-and-progress.form
-        CLASS RangesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/ranges-and-progress.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/checked-collections.form
-        CLASS CheckedCollectionsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/checked-collections.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/choices-and-sections.form
-        CLASS ChoicesDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
-        USED_BY src/controls/gallery/pages/choices-and-sections.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/tree-and-object-views.form
-        CLASS TreeAndObjectViewsDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
-        USED_BY src/controls/gallery/pages/tree-and-object-views.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/text-and-input.form
-        CLASS TextAndInputDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/text-and-input.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/states-and-diagnostics.form
-        CLASS StatesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/states-and-diagnostics.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/timing-and-tooltips.form
-        CLASS TimingDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/timing-and-tooltips.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/dates-and-calendar.form
-        CLASS DatesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/dates-and-calendar.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/values-and-spinners.form
-        CLASS ValuesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/values-and-spinners.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/value-editors.form
-        CLASS ValueEditorsDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
-        USED_BY src/controls/gallery/pages/value-editors.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/dialogs-and-host-services.form
-        CLASS HostServicesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/dialogs-and-host-services.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/semantic-feedback.form
-        CLASS SemanticFeedbackDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/semantic-feedback.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/notices-and-badges.form
-        CLASS NoticesAndBadgesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/notices-and-badges.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/input-and-rules.form
-        CLASS InputAndRulesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/input-and-rules.cpp)
-    # Original Gallery content and command images. The window loads
-    # these through its public PNG registry, with no runtime file access.
-    foreach(asset shore dawn dusk shore_small dawn_small dusk_small new compare export open print preview)
-        set(snapshot_png "${CMAKE_CURRENT_SOURCE_DIR}/demo/assets/snapshots/${asset}.png")
-        set(snapshot_inc "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms/snapshot_${asset}.inc")
-        add_custom_command(OUTPUT "${snapshot_inc}"
-            COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${snapshot_png}" "-DNAME=${asset}.png"
-                    "-DOUTPUT=${snapshot_inc}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_text_file.cmake"
-            DEPENDS "${snapshot_png}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_text_file.cmake"
-            VERBATIM)
-        target_sources(gui_forms_gallery_model PRIVATE "${snapshot_inc}")
-    endforeach()
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/snapshot-studio.form
-        CLASS SnapshotStudioDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/snapshot-studio.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/playback-desk.form
-        CLASS PlaybackDeskDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/playback-desk.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/print-workshop.form
-        CLASS PrintWorkshopDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/print-workshop.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/open-file.form
-        CLASS OpenFileDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/open-file.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/mail-desk.form
-        CLASS MailDeskDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/mail-desk.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/picture-properties.form
-        CLASS PicturePropertiesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/picture-properties.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/editor-preferences.form
-        CLASS EditorPreferencesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/editor-preferences.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/theme-settings.form
-        CLASS ThemeSettingsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/theme-settings.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/spinners-and-rings.form
-        CLASS SpinnersAndRingsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/spinners-and-rings.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/instruments.form
-        CLASS InstrumentsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/instruments.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/guided-tasks.form
-        CLASS GuidedTasksDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/guided-tasks.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/industrial-surfaces.form
-        CLASS IndustrialSurfacesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/industrial-surfaces.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/node-graphs.form
-        CLASS NodeGraphsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/node-graphs.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/help-book.form
-        CLASS HelpBookPageDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/help-book.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/control-spectrum.form
-        CLASS ControlSpectrumDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/control-spectrum.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/retained-layout-panels.form
-        CLASS RetainedLayoutDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/retained-layout-panels.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/responsive-layouts.form
-        CLASS ResponsiveLayoutsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/responsive-layouts.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/css-layout-panels.form
-        CLASS CssLayoutDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/css-layout-panels.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/perceptual-depth.form
-        CLASS PerceptualDepthDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/perceptual-depth.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/dock-and-anchor.form
-        CLASS DockAnchorDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/dock-and-anchor.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/docking-workspace.form
-        CLASS DockingWorkspaceDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/docking-workspace.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/docking-panels.form
-        CLASS DockingPanelsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/docking-panels.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/containers-and-focus.form
-        CLASS ContainersDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/containers-and-focus.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/tabs-and-pages.form
-        CLASS TabsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/tabs-and-pages.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/anchored-overlays.form
-        CLASS AnchoredOverlaysDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/anchored-overlays.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/commands-and-menus.form
-        CLASS CommandsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/commands-and-menus.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/live-surfaces.form
-        CLASS LiveSurfacesDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/live-surfaces.cpp)
-    # The composite-controls page (cp34): the worked examples generated as
-    # classes, and a form naming them whose children fill the card's slot.
-    # Each generated page header is included only by its page's source (the
-    # composite classes through the composite-controls page's header), so
-    # USED_BY keeps a changed document from rebuilding every gallery object.
-    # The window and the form pages are included through gallery_context.hpp
-    # by most sources, so they keep the default (every source).
-    gui_forms_add_control(gui_forms_gallery_model demo/composites/toggle-pill.control
-        CLASS TogglePill NAMESPACE gui_forms::gallery::composites
-        USED_BY src/controls/gallery/pages/composite-controls.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/composites/card-with-action.control
-        CLASS CardWithAction NAMESPACE gui_forms::gallery::composites
-        USED_BY src/controls/gallery/pages/composite-controls.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/composite-controls.form
-        CLASS CompositeControlsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/composite-controls.cpp
-        COMPOSITES
-            "demo/composites/toggle-pill.control,gui_forms::gallery::composites::TogglePill,toggle_pill_control.hpp"
-            "demo/composites/card-with-action.control,gui_forms::gallery::composites::CardWithAction,card_with_action_control.hpp")
-    if(gui_forms_gallery_bridge_panels)
-        # The four bridge panels: the bridge composites (demo/bridge/controls),
-        # OpenBridge-style controls made of stock controls, generated as classes
-        # for the panel pages; the panel forms naming them; and the Lodestar
-        # theme the pages set on each panel (its sheet only: the theme sets no
-        # lengths, and its palette is its own).
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-button.control
-            CLASS BridgeAlertButton NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-row.control
-            CLASS BridgeAlertRow NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-attitude.control
-            CLASS BridgeAttitude NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-bar-gauge.control
-            CLASS BridgeBarGauge NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-brilliance.control
-            CLASS BridgeBrilliance NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-command-lever.control
-            CLASS BridgeCommandLever NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-frequency.control
-            CLASS BridgeFrequency NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-heading.control
-            CLASS BridgeHeading NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-mode-key.control
-            CLASS BridgeModeKey NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-radial-gauge.control
-            CLASS BridgeRadialGauge NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rate-of-turn.control
-            CLASS BridgeRateOfTurn NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-readout.control
-            CLASS BridgeReadout NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rudder.control
-            CLASS BridgeRudder NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-setpoint-readout.control
-            CLASS BridgeSetpointReadout NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-switch-unit.control
-            CLASS BridgeSwitchUnit NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-top-bar.control
-            CLASS BridgeTopBar NAMESPACE gui_forms::gallery::bridge
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-        gui_forms_add_form(gui_forms_gallery_model demo/pages/avionics-panel.form
-            CLASS AvionicsPanelDocument NAMESPACE gui_forms::gallery::pages
-            USED_BY src/controls/gallery/pages/avionics-panel.cpp
-            COMPOSITES
-                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-        gui_forms_add_form(gui_forms_gallery_model demo/pages/naval-panel.form
-            CLASS NavalPanelDocument NAMESPACE gui_forms::gallery::pages
-            USED_BY src/controls/gallery/pages/naval-panel.cpp
-            COMPOSITES
-                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-        gui_forms_add_form(gui_forms_gallery_model demo/pages/radio-panel.form
-            CLASS RadioPanelDocument NAMESPACE gui_forms::gallery::pages
-            USED_BY src/controls/gallery/pages/radio-panel.cpp
-            COMPOSITES
-                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-        gui_forms_add_form(gui_forms_gallery_model demo/pages/engine-room-panel.form
-            CLASS EngineRoomPanelDocument NAMESPACE gui_forms::gallery::pages
-            USED_BY src/controls/gallery/pages/engine-room-panel.cpp
-            COMPOSITES
-                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-        gui_forms_add_theme(gui_forms_gallery_model demo/themes/lodestar CHECK
-            FUNCTION lodestar_theme_package NAMESPACE gui_forms::gallery
-            FORMS demo/pages/avionics-panel.form demo/pages/naval-panel.form
-                demo/pages/radio-panel.form demo/pages/engine-room-panel.form)
-    endif()
-    # The ui-templates page's four starting screens, one document class
-    # each, placed on the page whole.
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/templates/template-sign-in.form
-        CLASS TemplateSignInDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/ui-templates.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/templates/template-settings.form
-        CLASS TemplateSettingsDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/ui-templates.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/templates/template-record.form
-        CLASS TemplateRecordDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/ui-templates.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/templates/template-dashboard.form
-        CLASS TemplateDashboardDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/ui-templates.cpp)
     # The Gallery's project theme (owner rulings of 2026-11-04): the forms
     # name roles by class; the theme gives the roles their look.
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/gallery CHECK
+    gui_forms_add_theme(gui_forms_gallery_shell demo/themes/gallery CHECK
         FUNCTION gallery_theme_package NAMESPACE gui_forms::gallery
         FORMS demo/gallery.form demo/gallery_form_pages.form demo/pages/typography-and-inspection.form
             demo/pages/animation-laboratory.form demo/pages/collections-and-overlays.form
             demo/pages/images-and-drawing.form demo/pages/ranges-and-progress.form
             demo/pages/semantic-feedback.form demo/pages/control-spectrum.form
-            demo/pages/notices-and-badges.form
-            demo/pages/input-and-rules.form demo/pages/theme-settings.form
-            demo/pages/snapshot-studio.form demo/pages/playback-desk.form demo/pages/print-workshop.form
-            demo/pages/open-file.form demo/pages/mail-desk.form
-            demo/pages/picture-properties.form demo/pages/editor-preferences.form
-            demo/pages/spinners-and-rings.form
-            demo/pages/instruments.form demo/pages/guided-tasks.form demo/pages/help-book.form
-            demo/pages/retained-layout-panels.form demo/pages/responsive-layouts.form
-            demo/pages/css-layout-panels.form demo/pages/perceptual-depth.form
-            demo/pages/checked-collections.form demo/pages/choices-and-sections.form
-            demo/pages/tree-and-object-views.form demo/pages/text-and-input.form
-            demo/pages/states-and-diagnostics.form demo/pages/timing-and-tooltips.form
-            demo/pages/dates-and-calendar.form demo/pages/values-and-spinners.form
-            demo/pages/value-editors.form demo/pages/dialogs-and-host-services.form
-            demo/pages/dock-and-anchor.form demo/pages/docking-workspace.form demo/pages/docking-panels.form
+            demo/pages/notices-and-badges.form demo/pages/input-and-rules.form demo/pages/theme-settings.form
+            demo/pages/spinners-and-rings.form demo/pages/instrument.form demo/pages/instruments.form
+            demo/pages/guided-tasks.form demo/pages/help-book.form demo/pages/retained-layout-panels.form
+            demo/pages/responsive-layouts.form demo/pages/css-layout-panels.form
+            demo/pages/perceptual-depth.form demo/pages/checked-collections.form
+            demo/pages/choices-and-sections.form demo/pages/tree-and-object-views.form
+            demo/pages/text-and-input.form demo/pages/states-and-diagnostics.form
+            demo/pages/timing-and-tooltips.form demo/pages/dates-and-calendar.form
+            demo/pages/values-and-spinners.form demo/pages/value-editors.form
+            demo/pages/dialogs-and-host-services.form demo/pages/dock-and-anchor.form
+            demo/pages/docking-workspace.form demo/pages/docking-panels.form
             demo/pages/containers-and-focus.form demo/pages/tabs-and-pages.form
-            demo/pages/anchored-overlays.form demo/pages/commands-and-menus.form
-            demo/pages/live-surfaces.form demo/pages/industrial-surfaces.form
-            demo/pages/node-graphs.form)
+            demo/pages/anchored-overlays.form demo/pages/commands-and-menus.form demo/pages/live-surfaces.form
+            demo/pages/industrial-surfaces.form demo/pages/node-graphs.form)
+
+    add_library(gui_forms_gallery_controls STATIC
+        src/controls/gallery/programs/controls_program.cpp
+        src/controls/gallery/programs/controls_fixtures.cpp
+        src/controls/gallery/raster_reuse.cpp
+        ${gui_forms_gallery_controls_page_sources}
+        demo/gallery_parts.cpp
+    )
+    add_library(gui_forms_gallery_graphics STATIC
+        src/controls/gallery/programs/graphics_program.cpp
+        src/controls/gallery/programs/theme_strip.cpp
+        ${gui_forms_gallery_graphics_page_sources}
+        demo/gallery_instrument.cpp
+    )
+    # The lab and demonstration controls the pages show (audit F9).
+    # Installed, the libraries name GUIForms::Lab (GUI_FORMS_INSTALL_LAB) and
+    # GUIForms::DemoControls (installed beside them).
+    target_link_libraries(gui_forms_gallery_controls PUBLIC gui_forms_gallery_shell gui_forms_lab
+                                                            gui_forms_demo_controls)
+    target_link_libraries(gui_forms_gallery_graphics PUBLIC gui_forms_gallery_shell gui_forms_demo_controls)
+    # The page header's Source button (src/controls/gallery/page_sources.hpp):
+    # each program's page builders, the shared page parts and the page
+    # documents, embedded at build time by cmake/GalleryPageSources.cmake into
+    # an include beside the generated forms; only the program's own source
+    # (programs/<program>_program.cpp) reads it.
+    foreach(gallery_program IN ITEMS controls graphics)
+        set(gallery_embedded_sources ${gui_forms_gallery_${gallery_program}_page_sources}
+            src/controls/gallery/pages/demo_parts.hpp)
+        foreach(page_source IN LISTS gui_forms_gallery_${gallery_program}_page_sources)
+            get_filename_component(page_stem "${page_source}" NAME_WE)
+            if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/demo/pages/${page_stem}.form")
+                list(APPEND gallery_embedded_sources "demo/pages/${page_stem}.form")
+            endif()
+        endforeach()
+        if(gallery_program STREQUAL "controls")
+            list(APPEND gallery_embedded_sources demo/gallery_form_pages.form)
+        else()
+            list(APPEND gallery_embedded_sources src/controls/gallery/pages/graphics_exhibit.hpp)
+        endif()
+        list(TRANSFORM gallery_embedded_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/"
+             OUTPUT_VARIABLE gallery_embedded_dependencies)
+        list(JOIN gallery_embedded_sources "|" gallery_embedded_argument)
+        set(gallery_embedded_include
+            "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms/gallery_${gallery_program}_page_sources.inc")
+        add_custom_command(OUTPUT "${gallery_embedded_include}"
+            COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+                    "-DSOURCES=${gallery_embedded_argument}" "-DOUTPUT=${gallery_embedded_include}"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GalleryPageSources.cmake"
+            DEPENDS ${gallery_embedded_dependencies} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GalleryPageSources.cmake"
+            COMMENT "Embedding the Gallery's ${gallery_program} page sources for the Source button"
+            VERBATIM)
+        target_sources(gui_forms_gallery_${gallery_program} PRIVATE "${gallery_embedded_include}")
+        # The pages' own mathematics calls STXlib (stxlib/math.hpp).
+        target_link_libraries(gui_forms_gallery_${gallery_program} PRIVATE stxlib::algorithms)
+    endforeach()
+
+    # The Controls program's model pages, apart from the window so each
+    # control is attached once (in its page body): a document class over the
+    # model.
+    gui_forms_add_form(gui_forms_gallery_controls demo/gallery_form_pages.form
+        CLASS GalleryFormPagesDocument NAMESPACE gui_forms::gallery
+        TYPES
+            "gallery_lifecycle_card,gui_forms::gallery::LifecycleCard,user_control,gallery_parts.hpp"
+            "gallery_collection,gui_forms::gallery::CollectionList,list_box,gallery_parts.hpp"
+        USED_BY src/controls/gallery/programs/controls_program.cpp
+            src/controls/gallery/pages/timing-and-tooltips.cpp
+            src/controls/gallery/pages/values-and-spinners.cpp)
+    # The pages converted to form documents (FD6.3), one class each.
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/typography-and-inspection.form
+        CLASS TypographyDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
+        USED_BY src/controls/gallery/pages/typography-and-inspection.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/collections-and-overlays.form
+        CLASS CollectionsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/collections-and-overlays.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/images-and-drawing.form
+        CLASS ImagesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/images-and-drawing.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/ranges-and-progress.form
+        CLASS RangesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/ranges-and-progress.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/checked-collections.form
+        CLASS CheckedCollectionsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/checked-collections.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/choices-and-sections.form
+        CLASS ChoicesDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
+        USED_BY src/controls/gallery/pages/choices-and-sections.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/tree-and-object-views.form
+        CLASS TreeAndObjectViewsDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
+        USED_BY src/controls/gallery/pages/tree-and-object-views.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/text-and-input.form
+        CLASS TextAndInputDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/text-and-input.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/states-and-diagnostics.form
+        CLASS StatesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/states-and-diagnostics.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/timing-and-tooltips.form
+        CLASS TimingDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/timing-and-tooltips.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/dates-and-calendar.form
+        CLASS DatesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/dates-and-calendar.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/values-and-spinners.form
+        CLASS ValuesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/values-and-spinners.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/value-editors.form
+        CLASS ValueEditorsDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
+        USED_BY src/controls/gallery/pages/value-editors.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/dialogs-and-host-services.form
+        CLASS HostServicesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/dialogs-and-host-services.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/semantic-feedback.form
+        CLASS SemanticFeedbackDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/semantic-feedback.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/notices-and-badges.form
+        CLASS NoticesAndBadgesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/notices-and-badges.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/input-and-rules.form
+        CLASS InputAndRulesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/input-and-rules.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/theme-settings.form
+        CLASS ThemeSettingsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/theme-settings.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/spinners-and-rings.form
+        CLASS SpinnersAndRingsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/spinners-and-rings.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/guided-tasks.form
+        CLASS GuidedTasksDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/guided-tasks.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/help-book.form
+        CLASS HelpBookPageDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/help-book.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/control-spectrum.form
+        CLASS ControlSpectrumDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/control-spectrum.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/retained-layout-panels.form
+        CLASS RetainedLayoutDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/retained-layout-panels.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/responsive-layouts.form
+        CLASS ResponsiveLayoutsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/responsive-layouts.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/css-layout-panels.form
+        CLASS CssLayoutDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/css-layout-panels.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/perceptual-depth.form
+        CLASS PerceptualDepthDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/perceptual-depth.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/dock-and-anchor.form
+        CLASS DockAnchorDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/dock-and-anchor.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/docking-workspace.form
+        CLASS DockingWorkspaceDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/docking-workspace.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/docking-panels.form
+        CLASS DockingPanelsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/docking-panels.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/containers-and-focus.form
+        CLASS ContainersDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/containers-and-focus.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/tabs-and-pages.form
+        CLASS TabsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/tabs-and-pages.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/anchored-overlays.form
+        CLASS AnchoredOverlaysDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/anchored-overlays.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/commands-and-menus.form
+        CLASS CommandsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/commands-and-menus.cpp)
+    # The composite-controls page (cp34): the worked examples generated as
+    # classes, and a form naming them whose children fill the card's slot.
+    # Each generated page header is included only by its page's source (the
+    # composite classes through the composite-controls page's header), so
+    # USED_BY keeps a changed document from rebuilding every gallery object.
+    # The window (the shell's) is included through gallery_context.hpp by
+    # most sources, so it keeps the default (every source).
+    gui_forms_add_control(gui_forms_gallery_controls demo/composites/toggle-pill.control
+        CLASS TogglePill NAMESPACE gui_forms::gallery::composites
+        USED_BY src/controls/gallery/pages/composite-controls.cpp)
+    gui_forms_add_control(gui_forms_gallery_controls demo/composites/card-with-action.control
+        CLASS CardWithAction NAMESPACE gui_forms::gallery::composites
+        USED_BY src/controls/gallery/pages/composite-controls.cpp)
+    gui_forms_add_form(gui_forms_gallery_controls demo/pages/composite-controls.form
+        CLASS CompositeControlsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/composite-controls.cpp
+        COMPOSITES
+            "demo/composites/toggle-pill.control,gui_forms::gallery::composites::TogglePill,toggle_pill_control.hpp"
+            "demo/composites/card-with-action.control,gui_forms::gallery::composites::CardWithAction,card_with_action_control.hpp")
+
+    # The Graphics program's page documents.
+    gui_forms_add_form(gui_forms_gallery_graphics demo/pages/instrument.form
+        CLASS InstrumentDocument NAMESPACE gui_forms::gallery::pages
+        TYPES
+            "gallery_instrument,gui_forms::gallery::Instrument,user_control,gallery_instrument.hpp"
+        USED_BY src/controls/gallery/pages/instrument.cpp)
+    gui_forms_add_form(gui_forms_gallery_graphics demo/pages/animation-laboratory.form
+        CLASS AnimationDocument NAMESPACE gui_forms::gallery::pages COMPILER gui_forms_form_compiler_lab
+        USED_BY src/controls/gallery/pages/animation-laboratory.cpp)
+    gui_forms_add_form(gui_forms_gallery_graphics demo/pages/instruments.form
+        CLASS InstrumentsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/instruments.cpp)
+    gui_forms_add_form(gui_forms_gallery_graphics demo/pages/industrial-surfaces.form
+        CLASS IndustrialSurfacesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/industrial-surfaces.cpp)
+    gui_forms_add_form(gui_forms_gallery_graphics demo/pages/node-graphs.form
+        CLASS NodeGraphsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/node-graphs.cpp)
+    gui_forms_add_form(gui_forms_gallery_graphics demo/pages/live-surfaces.form
+        CLASS LiveSurfacesDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/live-surfaces.cpp)
     # The industrial-surfaces page's theme and the GOST palette it imports
     # (skeudoindustrial surfaces, phases 4 and 5). The industrial package is
     # checked with the palette installed in the check's library, as the
     # page installs it (theme_check --library); the palette is checked
-    # through that import.
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/gost_paints
+    # through that import. The page's lamps read the bakes Core ships
+    # (shipped_light_plane_store): no directory is named.
+    gui_forms_add_theme(gui_forms_gallery_graphics demo/themes/gost_paints
         FUNCTION gost_paints_theme_package NAMESPACE gui_forms::gallery)
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/industrial CHECK
+    gui_forms_add_theme(gui_forms_gallery_graphics demo/themes/industrial CHECK
         LIBRARY demo/themes/gost_paints
         FUNCTION industrial_theme_package NAMESPACE gui_forms::gallery)
-    target_include_directories(gui_forms_gallery_model PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms>)
     # The Gallery is compiled with the localizable-literal plugin: its own
     # literals are the first table a translator reads.
-    gui_forms_compile_with_localizable_plugin(gui_forms_gallery_model)
-    # GUIForms::GalleryModel, for malkuth-software/gui_forms_devkit, which
-    # builds the Gallery executables against an installed SDK: the static model and its one
-    # entry header, gui_forms_gallery/gallery.hpp.
+    foreach(gallery_library IN ITEMS gui_forms_gallery_shell gui_forms_gallery_controls gui_forms_gallery_graphics)
+        gui_forms_compile_with_localizable_plugin(${gallery_library})
+    endforeach()
+    # GUIForms::GalleryControls and GUIForms::GalleryGraphics, for
+    # malkuth-software/gui_forms_devkit, which builds the two programs against
+    # an installed SDK: the static libraries and their one entry header,
+    # gui_forms_gallery/gallery.hpp.
     if(GUI_FORMS_INSTALL_GALLERY_MODEL)
-        set_target_properties(gui_forms_gallery_model PROPERTIES EXPORT_NAME GalleryModel)
+        set_target_properties(gui_forms_gallery_shell PROPERTIES EXPORT_NAME GalleryShell)
+        set_target_properties(gui_forms_gallery_controls PROPERTIES EXPORT_NAME GalleryControls)
+        set_target_properties(gui_forms_gallery_graphics PROPERTIES EXPORT_NAME GalleryGraphics)
         # Components gallery_model, demo_controls and lab (above): a full
         # install (every native job's SDK, tools/toolkit_configure.py) carries
-        # all three, which gui_forms_devkit's programs link as GUIForms::GalleryModel,
-        # GUIForms::DemoControls and GUIForms::Lab.
-        install(TARGETS gui_forms_gallery_model
+        # all three. A program names GUIForms::GalleryControls or
+        # GUIForms::GalleryGraphics; the shell, GUIForms::DemoControls and
+        # GUIForms::Lab come with it.
+        install(TARGETS gui_forms_gallery_shell gui_forms_gallery_controls gui_forms_gallery_graphics
                 EXPORT GUIFormsGalleryModelTargets
                 ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT gallery_model)
         install(FILES demo/gallery.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/gui_forms_gallery
@@ -3552,7 +3374,7 @@ endif()
 # programs are gui_forms_devkit's; these are never installed.
 # demo/labs/program_options.hpp and visual_inspector_poll.hpp are the two
 # shell headers the models include.
-if(TARGET gui_forms_gallery_model)
+if(TARGET gui_forms_gallery_shell)
     add_library(gui_forms_compositor_lab_model STATIC demo/labs/compositor_lab.cpp)
     target_include_directories(gui_forms_compositor_lab_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/demo/labs)
     target_link_libraries(gui_forms_compositor_lab_model PUBLIC gui_forms_controls)
@@ -3567,14 +3389,16 @@ endif()
 # The internal-allocation gate's runtime leg (tools/internal_allocation_trace;
 # owner, 2026-12-15: "anything internal is on our allocator"): the Gallery,
 # headless, in a program that links GUI.Forms statically without the
-# library-allocator opt-in, recording each call of its own operator new.
+# library-allocator opt-in, recording each call of its own operator new,
+# over both programs' pages.
 # tools/internal_allocations/trace_report.py judges the records. It links no
 # desktop host, so the opt-in loop below leaves it alone. Not on Windows
 # (the POSIX trace and symbolizer route) nor the browser target.
-if(TARGET gui_forms_gallery_model AND NOT EMSCRIPTEN AND NOT WIN32)
+if(TARGET gui_forms_gallery_shell AND NOT EMSCRIPTEN AND NOT WIN32)
     add_executable(gui_forms_internal_allocation_trace tools/internal_allocation_trace/internal_allocation_trace.cpp)
-    target_link_libraries(gui_forms_internal_allocation_trace PRIVATE gui_forms_gallery_model gui_forms_host_headless
-                                                                      stxlib::boundary)
+    target_link_libraries(gui_forms_internal_allocation_trace PRIVATE gui_forms_gallery_controls
+                                                                      gui_forms_gallery_graphics
+                                                                      gui_forms_host_headless stxlib::boundary)
     if(NOT APPLE)
         target_link_libraries(gui_forms_internal_allocation_trace PRIVATE ${CMAKE_DL_LIBS})
     endif()
@@ -3610,7 +3434,7 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 endif()
 
-if(GUI_FORMS_INSTALL_GALLERY_MODEL AND NOT TARGET gui_forms_gallery_model)
+if(GUI_FORMS_INSTALL_GALLERY_MODEL AND NOT TARGET gui_forms_gallery_shell)
     message(FATAL_ERROR "GUI_FORMS_INSTALL_GALLERY_MODEL needs GUI_FORMS_BUILD_GALLERY_MODEL")
 endif()
 # The installed Gallery model's pages show CorrespondenceView, ReviewCard and
@@ -3640,13 +3464,13 @@ if((GUI_FORMS_ENABLE_FRAMEBUFFER_HOST OR CMAKE_SYSTEM_NAME STREQUAL "Haiku") AND
     target_link_libraries(gui_forms_framebuffer_panel PRIVATE gui_forms_application)
 endif()
 
-# gui_forms_tests' menu probe: the Gallery model under Application::run, so
+# gui_forms_tests' menu probe: the Controls program's Gallery under Application::run, so
 # menus open in Popup windows (gui_forms_tests tools/menu_probe.py and
 # popup_margin_probe.py drive it). Application::run is built in (not the
 # shared application library), since the Gallery model links the static
 # controls. A test fixture, not one of the programs (gui_forms_devkit has
 # those); never installed.
-if(TARGET gui_forms_gallery_model AND GUI_FORMS_ENABLE_WINDOWS_HOST)
+if(TARGET gui_forms_gallery_controls AND GUI_FORMS_ENABLE_WINDOWS_HOST)
     add_executable(gui_forms_menu_probe_windows
         src/host/windows/menu_probe_main.cpp
         src/runtime/application/application.cpp
@@ -3654,7 +3478,7 @@ if(TARGET gui_forms_gallery_model AND GUI_FORMS_ENABLE_WINDOWS_HOST)
     target_compile_definitions(gui_forms_menu_probe_windows PRIVATE
         GUI_FORMS_APPLICATION_WINDOWS=1 GUI_FORMS_APPLICATION_SKIA=1)
     target_link_libraries(gui_forms_menu_probe_windows PRIVATE
-        gui_forms_gallery_model
+        gui_forms_gallery_controls
         gui_forms_host_windows
     )
 endif()

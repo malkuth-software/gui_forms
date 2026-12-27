@@ -6,8 +6,8 @@ The page is rebuilt around the owner's process-control dialog (owner,
 notes:experiments/industrial-surfaces/demo.html): the blasted enamel, the
 jewel status lamps and the CANCEL and OK keys lit from the shipped bakes,
 with the industrial theme's preview (the lamp radio choice and the coolant
-flow pinpoint) and a carbon fibre swatch. This tool runs a built Gallery
-headless on that page in the windows-professional theme, with the
+flow pinpoint) and a carbon fibre swatch. This tool runs a built GUI.Forms
+Graphics headless on that page in the windows-professional theme, with the
 industrial theme on the preview group (``--check gallery.industrial.theme``),
 and writes PNGs:
 
@@ -72,8 +72,8 @@ BESIDE_SOURCE: str = f"{PAGE}-light-2x.png"
 BESIDE_GAP: int = 16
 BESIDE_GROUND: tuple[int, int, int] = (30, 30, 30)
 GALLERY_PROGRAMS: tuple[str, ...] = (
-    "GUI.Forms Gallery.app/Contents/MacOS/GUI.Forms Gallery",
-    "gui_forms_gallery", "gui_forms_gallery.exe", "GUI.Forms Gallery.exe", "GUI.Forms Gallery",
+    "GUI.Forms Graphics.app/Contents/MacOS/GUI.Forms Graphics",
+    "gui-forms-graphics", "GUI.Forms Graphics.exe", "GUI.Forms Graphics",
 )
 DEMONSTRATOR: str = "process-control"
 DEMONSTRATOR_BESIDE_NAME: str = f"{DEMONSTRATOR}-beside-study.png"

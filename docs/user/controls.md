@@ -15,7 +15,7 @@ which records its header, type name, function category, Windows Forms counterpar
 "GUI.Forms-only"), status and gallery page. The by-function and alphabetical
 indexes below are generated from that registry, so they cannot drift from the
 headers; a test fails when a public control type is missing from the
-registry or listed twice. The Gallery program builds its navigation from the
+registry or listed twice. GUI.Forms Controls and GUI.Forms Graphics build their navigation from the
 same file.
 
 ## Status labels
