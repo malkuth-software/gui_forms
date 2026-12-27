@@ -1,6 +1,8 @@
 """sdk_cross.py: why a host cannot build a target, the inputs a route names, and what counts as generated."""
 from __future__ import annotations
 
+import argparse
+from dataclasses import replace
 import os
 import tempfile
 import unittest
@@ -50,6 +52,92 @@ class InputTests(unittest.TestCase):
                 sdk_cross.check_inputs(target, NOTHING)
             self.assertNotIn('--sysroot', str(raised.exception))
             self.assertNotIn('--runtime', str(raised.exception))
+
+
+def arguments(target: str, **given: str) -> argparse.Namespace:
+    """build_sdk.py's cross options for target, each left out unless given."""
+    values: dict[str, str] = {name: '' for name in ('llvm_bin', 'host_tools', 'stxlib', 'sysroot', 'runtime',
+                                                    'target_runtime', 'host_runtime')}
+    values.update(given)
+    return argparse.Namespace(target=target, **values)
+
+
+def complete_inputs(root: Path, target: str) -> sdk_cross.Inputs:
+    """Inputs that satisfy target's route on this host, made under root."""
+    folders: dict[str, Path] = {'llvm_bin': root / 'bin', 'host_runtime': root / 'host-runtime/include/c++/v1',
+                                'stxlib': root / 'stxlib/cmake', 'sysroot': root / 'sysroot/usr/include',
+                                'runtime': root / 'runtime/include/c++/v1'}
+    folder: Path
+    for folder in folders.values():
+        folder.mkdir(parents=True, exist_ok=True)
+    linux: bool = target in sdk_cross.LINUX_TARGETS
+    result: sdk_cross.Inputs = sdk_cross.Inputs(root / 'bin', None, root / 'stxlib', root / 'sysroot' if linux else None,
+                                                root / 'runtime' if linux else None, None, root / 'host-runtime')
+    return result
+
+
+class RouteInputTests(unittest.TestCase):
+    """The class: every cross target is admitted with its route's inputs, from options or from the variables its
+    toolchain names, and refused, naming the input, without any one of them."""
+
+    def test_a_cross_target_with_its_inputs_is_admitted_and_without_any_one_refused(self) -> None:
+        target: str
+        for target in build_sdk.TARGETS:
+            if target == 'linux-x64':
+                continue
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
+                self.assertTrue(build_sdk.check_target(target, 'linux-x64'))
+                inputs: sdk_cross.Inputs = complete_inputs(Path(directory), target)
+                sdk_cross.check_inputs(target, inputs)
+                needed: dict[str, str] = {'llvm_bin': '--llvm-bin', 'stxlib': '--stxlib', 'host_runtime': '--host-tools'}
+                if target in sdk_cross.LINUX_TARGETS:
+                    needed.update({'sysroot': '--sysroot', 'runtime': '--runtime'})
+                field: str
+                for field, option in needed.items():
+                    with self.subTest(missing=field), self.assertRaisesRegex(ValueError, option):
+                        sdk_cross.check_inputs(target, replace(inputs, **{field: None}))
+
+    def test_given_host_tools_stand_in_for_a_host_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            inputs: sdk_cross.Inputs = complete_inputs(Path(directory), 'macos-arm64')
+            sdk_cross.check_inputs('macos-arm64', replace(inputs, host_runtime=None, host_tools=Path(directory)))
+
+    def test_the_macos_route_reads_the_variables_its_toolchain_names(self) -> None:
+        environment: dict[str, str] = {'STXMAC_LLVM_BIN': '/p/bin', 'STXMAC_RUNTIMES_PREFIX': '/p/runtime',
+                                       'GUI_FORMS_HOST_LLVM_RUNTIME': '/p/host'}
+        with mock.patch.object(sdk_cross.shutil, 'which', return_value=None):
+            macos: sdk_cross.Inputs = sdk_cross.inputs_of(arguments('macos-arm64', host_runtime='/p/host'), environment)
+            self.assertEqual((macos.llvm_bin, macos.target_runtime, macos.host_runtime),
+                             (Path('/p/bin'), Path('/p/runtime'), Path('/p/host')))
+            # Negative control: another route does not read the macOS variables.
+            windows: sdk_cross.Inputs = sdk_cross.inputs_of(arguments('windows-x64'), environment)
+            self.assertEqual((windows.llvm_bin, windows.target_runtime), (None, None))
+            # LLVM_BIN comes first, and an option wins over every variable.
+            first: sdk_cross.Inputs = sdk_cross.inputs_of(arguments('macos-arm64'), {**environment, 'LLVM_BIN': '/l'})
+            self.assertEqual(first.llvm_bin, Path('/l'))
+            given: sdk_cross.Inputs = sdk_cross.inputs_of(arguments('macos-arm64', llvm_bin='/o', target_runtime='/r'),
+                                                          environment)
+            self.assertEqual((given.llvm_bin, given.target_runtime), (Path('/o'), Path('/r')))
+
+    def test_host_tools_are_built_with_the_host_runtime_only_when_not_given(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {'GUI_FORMS_LLVM_RUNTIME': '/mac'}), \
+                mock.patch.object(sdk_cross, 'build_tools') as built:
+            root: Path = Path(directory)
+            inputs: sdk_cross.Inputs = complete_inputs(root, 'macos-arm64')
+            given: sdk_cross.Inputs = replace(inputs, host_tools=root)
+            self.assertIs(sdk_cross.ensure_host_tools('linux-x64', root, root / 'work', given, 1), given)
+            built.assert_not_called()
+
+            def tools_build(host: str, source: Path, prefix: Path, work: Path, tools: sdk_cross.Inputs, jobs: int) -> None:
+                os.environ['GUI_FORMS_LLVM_RUNTIME'] = str(tools.runtime)
+
+            built.side_effect = tools_build
+            made: sdk_cross.Inputs = sdk_cross.ensure_host_tools('linux-x64', root, root / 'work', inputs, 1)
+            self.assertEqual(made.host_tools, root / 'work/host-tools')
+            tools: sdk_cross.Inputs = built.call_args.args[4]
+            self.assertEqual((tools.runtime, tools.sysroot, tools.target_runtime), (root / 'host-runtime', None, None))
+            # The cross build's environment is the one it had before the tools build.
+            self.assertEqual(os.environ['GUI_FORMS_LLVM_RUNTIME'], '/mac')
 
 
 class RuntimeTests(unittest.TestCase):
