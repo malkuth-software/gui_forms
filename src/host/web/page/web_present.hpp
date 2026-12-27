@@ -121,10 +121,14 @@ struct WebPresentFrame final {
     std::atomic<double> input_at{0.0};
     // The frame-record ring: one entry of frame_fields per present, entry
     // (seq - 1) % frame_entries, filled by the program at present and by the
-    // presenting thread at upload and draw (WebFrameField; gfFrameRing).
+    // presenting thread at upload and draw (WebFrameField; gfFrameRing). An
+    // entry is a row of its own, so a field is named by the entry the ring
+    // gives and the field's enumerator, never by a computed offset; the rows
+    // lie end to end, as the page reads them.
     static constexpr std::size_t frame_entries = 64U;
     static constexpr std::size_t frame_fields = 40U;
-    std::array<double, frame_entries * frame_fields> frames{};
+    using FrameEntry = std::array<double, frame_fields>;
+    std::array<FrameEntry, frame_entries> frames{};
 };
 
 // The fields of one frame-record entry (milliseconds of the shared clock,
