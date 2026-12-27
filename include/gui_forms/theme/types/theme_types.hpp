@@ -465,12 +465,10 @@ public:
     }
 
 private:
-    // The default families every empty table reads.
-    [[nodiscard]] static const Families& default_families() noexcept {
-        // Never destroyed (rule 1: process termination releases none of our state).
-        static const detail::ProcessStatic<const Families> defaults{};
-        return defaults.get();
-    }
+    // The default families every empty table reads: built at the first
+    // such read, which has no failure channel, so an allocation failure in
+    // that build is stopped at the fail-fast gate (theme.cpp).
+    [[nodiscard]] static const Families& default_families() noexcept;
     [[nodiscard]] const Families& families() const noexcept {
         return families_ == nullptr ? default_families() : *families_;
     }

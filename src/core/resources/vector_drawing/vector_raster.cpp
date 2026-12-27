@@ -270,7 +270,7 @@ Premultiplied ramp_colour(const std::span<const float> offsets, const std::span<
 class Rasterizer final {
 public:
     Rasterizer(const detail::VectorDrawingState& state, const VectorColours& colours, const std::uint32_t width,
-               const std::uint32_t height) noexcept
+               const std::uint32_t height)
         : state_(state), drawing_(state.drawing()), colours_(colours), width_(width), height_(height) {}
 
     // Every draw into `pixels` (premultiplied BGRA). `role`: when not

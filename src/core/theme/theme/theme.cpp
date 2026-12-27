@@ -1239,7 +1239,21 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
     return;
 }
 
+// The default families an empty ControlRoleTable reads, built once; the
+// build allocates (each recipe's default material holds its fill).
+const ControlRoleTable::Families* built_default_role_families() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const detail::ProcessStatic<const ControlRoleTable::Families> defaults{};
+    return &defaults.get();
+}
+
 } // namespace
+
+const ControlRoleTable::Families& ControlRoleTable::default_families() noexcept {
+    const Families* const defaults =
+        detail::call_failing_fast("theme.control_role_defaults", &built_default_role_families);
+    return *defaults;
+}
 
 bool valid_control_visual_recipe(
     const ControlVisualRecipe& value) noexcept {
