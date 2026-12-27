@@ -255,7 +255,7 @@ private:
             return;
         }
         const float narrow = static_cast<float>(value);
-        if (value == value && std::bit_cast<std::uint64_t>(static_cast<double>(narrow)) == bits) {
+        if (std::bit_cast<std::uint64_t>(static_cast<double>(narrow)) == bits) {
             byte(double_float);
             const std::uint32_t narrow_bits = std::bit_cast<std::uint32_t>(narrow);
             for (std::uint32_t shift = 0U; shift < 32U; shift += 8U) {
